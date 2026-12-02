@@ -55,9 +55,15 @@ class MCPCalculatorClient:
         """List all available tools on the server"""
         print("\n📋 Listing available tools:")
         try:
-            tools = await session.list_tools()
-            for tool in tools.tools:
-                print(f"  - {tool.name}: {tool.description}")
+            page = await session.list_tools()
+            while True:
+                for tool in page.tools:
+                    print(f"  - {tool.name}: {tool.description}")
+                if page.next_cursor is None:
+                    break
+                page = await session.list_tools(
+                    params=types.PaginatedRequestParams(cursor=page.next_cursor)
+                )
         except Exception as e:
             print(f"  Error listing tools: {e}")
 

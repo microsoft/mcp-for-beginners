@@ -861,7 +861,7 @@ We've provided complete, working client implementations for all programming lang
 | **Java** | [`client_example_java.java`](./client_example_java.java) | Complete Java client using Streamable HTTP transport with comprehensive error handling |
 | **C#** | [`client_example_csharp.cs`](./client_example_csharp.cs) | Complete C# client using stdio transport with automatic server startup |
 | **TypeScript** | [`client_example_typescript.ts`](./client_example_typescript.ts) | Complete TypeScript client with full MCP protocol support |
-| **Python** | [`client_example_python.py`](./client_example_python.py) | Complete Python client using async/await patterns |
+| **Python** | [`client_example_python.py`](./client_example_python.py) | Async Python client that follows pagination cursors to list every available tool |
 | **Rust** | [`client_example_rust.rs`](./client_example_rust.rs) | Complete Rust client using Tokio for async operations |
 
 Each complete example includes:
