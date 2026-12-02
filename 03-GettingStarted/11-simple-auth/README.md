@@ -147,6 +147,9 @@ In our first step, we need to create the web server instance and the MCP Server.
 **Python**
 
 Here we create an MCP server instance, create a starlette web app and host it with uvicorn.
+This authentication example uses the MCP Python SDK 1.x API; follow the
+[basic sample setup](./code/basic/python/README.md) or
+[solution setup](./solution/python/README.md) in a separate environment.
 
 ```python
 # creating MCP Server

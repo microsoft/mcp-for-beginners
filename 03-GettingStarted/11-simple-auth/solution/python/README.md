@@ -9,8 +9,11 @@ source ./venv/bin/activate
 
 ## Install dependencies
 
+This sample uses MCP Python SDK 1.x and its legacy streamable HTTP session API.
+Use a separate virtual environment from SDK 2.x lessons.
+
 ```sh
-pip install "mcp[cli]" dotenv PyJWT requests
+pip install "mcp[cli]>=1.30.0,<2" python-dotenv PyJWT requests
 ```
 
 ## Generate token
@@ -70,4 +73,3 @@ User exists, proceeding...
 ```
 
 You can either change back your server code or generate a new token that contains this additional scope, up to you.
-

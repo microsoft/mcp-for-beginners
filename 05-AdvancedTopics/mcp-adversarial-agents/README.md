@@ -74,17 +74,17 @@ flowchart TD
 
 ### Step 1 — Shared MCP Tool Server
 
-Start by exposing the tools that both agents will call. In this example we use a minimal Python MCP server built with FastMCP.
+Start by exposing the tools that both agents will call. This example uses the official MCP Python SDK 2.x. Install its dependencies with `pip install "mcp>=2.3.0,<3" httpx`.
 
 <details>
 <summary>Python – Shared Tool Server</summary>
 
 ```python
 # shared_tools_server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 import httpx
 
-mcp = FastMCP("debate-tools")
+mcp = MCPServer("debate-tools")
 
 @mcp.tool()
 async def web_search(query: str) -> str:

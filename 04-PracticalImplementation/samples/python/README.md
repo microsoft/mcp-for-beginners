@@ -30,10 +30,10 @@ This implementation demonstrates several key MCP features:
 
 ## Installation
 
-To use this MCP implementation, install the required packages:
+This sample uses the official MCP Python SDK 2.x (Python 3.10 or later):
 
 ```powershell
-pip install mcp-server mcp-client
+pip install "mcp[cli]>=2.3.0,<3"
 ```
 
 ## Running the Server and Client
@@ -49,8 +49,10 @@ python server.py
 The server can also be run in development mode using the MCP CLI:
 
 ```powershell
-mcp dev server.py
+mcp dev server.py --with typer
 ```
+
+`mcp dev` starts the server in a separate environment; `--with typer` supplies the CLI dependency there.
 
 Or installed in Claude Desktop (if available):
 
@@ -86,7 +88,7 @@ This will connect to the server and exercise all features including tools, resou
 
 ## Implementation Details
 
-The server is implemented using the `FastMCP` API, which provides high-level abstractions for defining MCP services. Here's a simplified example of how tools are defined:
+The server is implemented using the SDK's `MCPServer` API, which provides high-level abstractions for defining MCP services. Here's a simplified example of how tools are defined:
 
 ```python
 @mcp.tool()

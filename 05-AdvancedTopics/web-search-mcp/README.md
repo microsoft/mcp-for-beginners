@@ -95,21 +95,23 @@ if __name__ == "__main__":
 
 Before you begin, make sure your environment is set up properly by following these steps. This will ensure that all dependencies are installed and your API keys are configured correctly for seamless development and testing.
 
-- Python 3.8 or higher
+- Python 3.10 or higher
 - SerpAPI API Key (Sign up at [SerpAPI](https://serpapi.com/) - free tier available)
 
 ## Installation
 
 To get started, follow these steps to set up your environment:
 
-1. Install dependencies using uv (recommended) or pip:
+1. Install the shared advanced-topics dependencies from this directory. This
+   sample uses the MCP Python SDK 1.x `FastMCP` API; use a separate virtual
+   environment from SDK 2.x lessons.
 
 ```bash
 # Using uv (recommended)
-uv pip install -r requirements.txt
+uv pip install -r ../requirements.txt
 
 # Using pip
-pip install -r requirements.txt
+pip install -r ../requirements.txt
 ```
 
 2. Create a `.env` file in the project root with your SerpAPI key:
@@ -408,7 +410,7 @@ Below are some of the most frequent problems users encounter, along with clear e
    - If you see the error `SERPAPI_KEY environment variable not found`, it means your application can't find the API key needed to access SerpAPI. To fix this, create a file named `.env` in your project root (if it doesn't already exist) and add a line like `SERPAPI_KEY=your_serpapi_key_here`. Make sure to replace `your_serpapi_key_here` with your actual key from the SerpAPI website.
 
 2. **Module not found errors**
-   - Errors such as `ModuleNotFoundError: No module named 'httpx'` indicate that a required Python package is missing. This usually happens if you haven't installed all the dependencies. To resolve this, run `pip install -r requirements.txt` in your terminal to install everything your project needs.
+   - Errors such as `ModuleNotFoundError: No module named 'httpx'` indicate that a required Python package is missing. This usually happens if you haven't installed all the dependencies. To resolve this, run `pip install -r ../requirements.txt` from this sample directory.
 
 3. **Connection issues**
    - If you get an error like `Error during client execution`, it often means the client can't connect to the server, or the server isn't running as expected. Double-check that both the client and server are compatible versions, and that `server.py` is present and running in the correct directory. Restarting both the server and client can also help.
