@@ -1,5 +1,9 @@
 # Sample
 
+This calculator uses the legacy MCP `2025-11-25` handshake through the
+TypeScript SDK 1.x. It is not a `2026-07-28` implementation. Startup messages
+go to stderr; stdout is reserved for MCP JSON-RPC messages.
+
 This is a JavaScript sample for an MCP Server
 
 Here's what the calculator portion of it looks like:
@@ -71,4 +75,13 @@ npm install
 
 ```bash
 npm start
+```
+
+## Test
+
+Run the local stdio smoke test, which starts the server, lists and calls every
+calculator tool, and checks division by zero:
+
+```bash
+npm test
 ```

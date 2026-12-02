@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "tsc && node ./build/index.js",
-    "build": "tsc && node ./build/index.js"
+    "build": "tsc",
+    "test": "npm run build && node ../calculator.test.mjs build/index.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": ">=1.32.0",

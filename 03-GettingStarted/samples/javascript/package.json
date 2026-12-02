@@ -4,7 +4,8 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node ../calculator.test.mjs index.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": ">=1.32.0",
