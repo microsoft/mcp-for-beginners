@@ -4,6 +4,9 @@ This sample starts an MCP Server with a middleware that checks for a valid Autho
 
 ## Install dependencies
 
+This sample uses MCP Python SDK 2.x and its streamable HTTP client API.
+Install the dependencies below in a virtual environment.
+
 ```bash
 pip install "mcp[cli]>=2.3.0,<3" "requests>=2.34.2,<3"
 ```
@@ -14,7 +17,12 @@ pip install "mcp[cli]>=2.3.0,<3" "requests>=2.34.2,<3"
 python server.py
 ```
 
-start the client in another terminal
+Before starting the client, set the Authorization header in `client.py` to
+`Bearer` followed by a space and the toy token `secret-token` from `server.py`.
+This fixed credential is for local demonstration only; use real authentication
+and secure credential storage in production.
+
+Start the client in another terminal:
 
 ```bash
 python client.py

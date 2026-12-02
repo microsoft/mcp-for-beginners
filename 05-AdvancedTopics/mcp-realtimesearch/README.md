@@ -211,6 +211,9 @@ These examples follow the current MCP specification which focuses on a JSON-RPC 
 <details>
 <summary>Python Implementation with Generic Search API</summary>
 
+This example uses the MCP Python SDK 2.x API. In a
+separate virtual environment, install `pip install "mcp>=2.3.0,<3" aiohttp`.
+
 ```python
 import asyncio
 import json

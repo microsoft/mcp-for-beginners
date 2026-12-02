@@ -30,7 +30,7 @@ This implementation demonstrates several key MCP features:
 
 ## Installation
 
-To use this MCP implementation, install the required packages:
+This sample uses the official MCP Python SDK 2.x (Python 3.10 or later):
 
 ```powershell
 pip install "mcp[cli]>=2.3.0,<3"
@@ -51,6 +51,8 @@ The server can also be run in development mode using the MCP CLI:
 ```powershell
 mcp dev server.py --with typer
 ```
+
+`mcp dev` starts the server in a separate environment; `--with typer` supplies the CLI dependency there.
 
 Or installed in Claude Desktop (if available):
 
