@@ -297,7 +297,7 @@ python -m pip install --upgrade pip
 pip install -r requirements.lock.txt
 
 # Verify key packages
-pip list | grep fastmcp
+pip list | grep mcp
 pip list | grep asyncpg
 pip list | grep azure
 ```
@@ -561,7 +561,6 @@ import subprocess
 import requests
 import asyncpg
 from azure.identity import DefaultAzureCredential
-from azure.ai.projects import AIProjectClient
 
 async def validate_environment():
     """Comprehensive environment validation."""
@@ -570,13 +569,13 @@ async def validate_environment():
     # Check Python version
     python_version = sys.version_info
     results['python'] = {
-        'status': 'pass' if python_version >= (3, 8) else 'fail',
+        'status': 'pass' if python_version >= (3, 10) else 'fail',
         'version': f"{python_version.major}.{python_version.minor}.{python_version.micro}",
-        'required': '3.8+'
+        'required': '3.10+'
     }
     
     # Check required packages
-    required_packages = ['fastmcp', 'asyncpg', 'azure-ai-projects']
+    required_packages = ['mcp', 'asyncpg', 'azure.identity']
     for package in required_packages:
         try:
             __import__(package)
@@ -606,7 +605,6 @@ async def validate_environment():
     
     # Check environment variables
     required_env_vars = [
-        'PROJECT_ENDPOINT',
         'AZURE_OPENAI_ENDPOINT',
         'EMBEDDING_MODEL_DEPLOYMENT_NAME',
         'AZURE_CLIENT_ID',
@@ -658,22 +656,35 @@ async def validate_environment():
             'error': str(e)
         }
     
-    # Check Azure AI service
-    try:
-        credential = DefaultAzureCredential()
-        project_client = AIProjectClient(
-            endpoint=os.getenv('PROJECT_ENDPOINT'),
-            credential=credential
-        )
-        
-        # This will fail if credentials are invalid
-        results['azure_ai'] = {'status': 'pass'}
-        
-    except Exception as e:
+    # Optional: check the Microsoft Foundry project. The sample's
+    # requirements.lock.txt doesn't include azure-ai-projects, so this check
+    # only runs when PROJECT_ENDPOINT is set; install the package with
+    # `pip install azure-ai-projects` to enable it.
+    project_endpoint = os.getenv('PROJECT_ENDPOINT')
+    if not project_endpoint:
         results['azure_ai'] = {
-            'status': 'fail',
-            'error': str(e)
+            'status': 'skip',
+            'note': 'PROJECT_ENDPOINT not set'
         }
+    else:
+        try:
+            from azure.ai.projects import AIProjectClient
+        except ImportError:
+            results['azure_ai'] = {
+                'status': 'fail',
+                'error': 'PROJECT_ENDPOINT is set but azure-ai-projects is not '
+                         'installed (pip install azure-ai-projects)'
+            }
+        else:
+            try:
+                credential = DefaultAzureCredential()
+                AIProjectClient(endpoint=project_endpoint, credential=credential)
+                results['azure_ai'] = {'status': 'pass'}
+            except Exception as e:
+                results['azure_ai'] = {
+                    'status': 'fail',
+                    'error': str(e)
+                }
     
     return results
 
@@ -684,12 +695,16 @@ def print_results(results):
     
     passed = 0
     failed = 0
+    skipped = 0
     
     for component, result in results.items():
         status = result.get('status', 'unknown')
         if status == 'pass':
             print(f"✅ {component}: PASS")
             passed += 1
+        elif status == 'skip':
+            print(f"⏭️  {component}: SKIPPED ({result.get('note', '')})")
+            skipped += 1
         else:
             print(f"❌ {component}: FAIL")
             if 'error' in result:
@@ -697,7 +712,7 @@ def print_results(results):
             failed += 1
     
     print("\n" + "=" * 50)
-    print(f"Summary: {passed} passed, {failed} failed")
+    print(f"Summary: {passed} passed, {failed} failed, {skipped} skipped")
     
     if failed > 0:
         print("\n❗ Please fix the failed components before proceeding.")
@@ -706,13 +721,13 @@ def print_results(results):
         print("\n🎉 All validations passed! Your environment is ready.")
         return True
 
-if __name__ == "__main__":
-    asyncio.run(main())
-
 async def main():
     results = await validate_environment()
     success = print_results(results)
     sys.exit(0 if success else 1)
+
+if __name__ == "__main__":
+    asyncio.run(main())
 
 EOF
 
@@ -725,7 +740,7 @@ python validate_setup.py
 **✅ Basic Tools**
 - [ ] Docker version 20.10+ installed and running
 - [ ] Azure CLI 2.40+ installed and authenticated
-- [ ] Python 3.8+ with pip installed
+- [ ] Python 3.10+ with pip installed
 - [ ] Git 2.30+ installed
 - [ ] VS Code with required extensions
 
@@ -818,9 +833,10 @@ python -m pip install --upgrade pip setuptools wheel
 pip cache purge
 
 # Install packages one by one to identify issues
-pip install fastmcp
-pip install asyncpg
-pip install azure-ai-projects
+# (version ranges match the sample repository's requirements.in)
+pip install "mcp[cli]>=1.28.1,<2.0.0"
+pip install "asyncpg>=0.30.0,<0.31.0"
+pip install "azure-identity>=1.23.0,<2.0.0"
 ```
 
 **Problem**: VS Code can't find Python interpreter
