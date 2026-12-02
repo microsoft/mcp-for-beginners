@@ -36,7 +36,7 @@ MCP is the **"USB-C for AI"** - a universal standard that connects AI models to 
 **✨ Key Features:**
 
 - 🔄 **Standardized Integration**: Universal interface for AI-tool connections
-- 🏛️ **Flexible Architecture**: Local & remote servers via stdio/SSE transport
+- 🏛️ **Flexible Architecture**: Local & remote servers via stdio/Streamable HTTP transport
 - 🧰 **Rich Ecosystem**: Tools, prompts, and resources in one protocol
 - 🔒 **Enterprise-Ready**: Built-in security and reliability
 
@@ -94,7 +94,7 @@ Microsoft's flagship AI development extension that transforms VS Code into an AI
 **Duration**: 20 minutes
 
 - 💻 Create custom MCP servers using Microsoft Foundry Toolkit
-- 🐍 Configure and use the latest MCP Python SDK (v1.9.3)
+- 🐍 Configure and use the latest MCP Python SDK (v2.3.0)
 - 🔍 Set up and utilize MCP Inspector for debugging
 - 🛠️ Build a Weather MCP Server with professional debugging workflows
 - 🧪 Debug MCP servers in both Agent Builder and Inspector environments
@@ -157,7 +157,7 @@ Create exceptional customer interactions:
 |-----------|-------------|-------|
 | **Operating System** | Windows 10+, macOS 10.15+, Linux | Any modern OS |
 | **Visual Studio Code** | Latest stable version | Required for Microsoft Foundry Toolkit |
-| **Node.js** | v18.0+ and npm | For MCP server development |
+| **Node.js** | v22 LTS+ and npm | For MCP server development |
 | **Python** | 3.10+ | Optional for Python MCP servers |
 | **Memory** | 8GB RAM minimum | 16GB recommended for local models |
 
@@ -210,7 +210,7 @@ By completing this workshop, you will achieve mastery in:
 ## 📖 Additional Resources
 
 - [MCP Specification (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Microsoft Foundry Toolkit GitHub Repository](https://github.com/microsoft/vscode-ai-toolkit)
+- [Microsoft Foundry Toolkit GitHub Repository](https://github.com/microsoft/foundry-dev-tools)
 - [Sample MCP Servers Collection](https://github.com/modelcontextprotocol/servers)
 - [Best Practices Guide](https://modelcontextprotocol.io/docs/best-practices)
 - [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Security best practices

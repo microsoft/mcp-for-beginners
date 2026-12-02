@@ -1,6 +1,13 @@
 """
-cd to the `examples/snippets/clients` directory and run:
-    uv run client
+MCP client that answers the server's sampling requests with Azure OpenAI.
+
+DEPRECATED FEATURE: Sampling is deprecated in MCP 2026-07-28. This client keeps
+the legacy flow working: it connects with the 2025-11-25 `initialize` handshake
+and answers the server's `sampling/createMessage` requests by calling Azure OpenAI.
+
+Set AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_KEY and AZURE_OPENAI_DEPLOYMENT,
+then run (from this folder):
+    python client.py
 """
 
 import asyncio
@@ -10,7 +17,7 @@ from pydantic import AnyUrl
 
 from mcp import ClientSession, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
-from mcp.shared.context import RequestContext
+from mcp.client.context import ClientRequestContext
 
 from openai import OpenAI
 
@@ -46,7 +53,7 @@ async def call_llm(prompt: str, system_prompt: str) -> str:
 
 # Optional: create a sampling callback
 async def handle_sampling_message(
-    context: RequestContext[ClientSession, None], params: types.CreateMessageRequestParams
+    context: ClientRequestContext, params: types.CreateMessageRequestParams
 ) -> types.CreateMessageResult:
     print(f"Sampling request: {params.messages}")
 
@@ -69,7 +76,8 @@ async def handle_sampling_message(
 async def run():
     async with stdio_client(server_params) as (read, write):
         async with ClientSession(read, write, sampling_callback=handle_sampling_message) as session:
-            # Initialize the connection
+            # The 2025-11-25 initialize handshake. Sampling needs it: on a
+            # 2026-07-28 connection the server cannot send sampling requests.
             await session.initialize()
 
             # List available prompts
@@ -105,7 +113,7 @@ async def run():
             # result_unstructured = result.content[0]
             # if isinstance(result_unstructured, types.TextContent):
             #     print(f"Tool result: {result_unstructured.text}")
-            # result_structured = result.structuredContent
+            # result_structured = result.structured_content
             # print(f"Structured tool result: {result_structured}")
 
 
