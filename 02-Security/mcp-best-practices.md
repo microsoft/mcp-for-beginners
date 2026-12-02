@@ -157,8 +157,8 @@ unique to MCP deployments.
 ### Advanced Security Resources
 - [Microsoft Security Development Lifecycle](https://www.microsoft.com/sdl) - Secure development practices
 - [AI Red Team Guidance](https://learn.microsoft.com/security/ai-red-team/) - AI-specific security testing
-- [Threat Modeling for AI Systems](https://learn.microsoft.com/security/adoption/approach/threats-ai) - AI threat modeling methodology
-- [Privacy Engineering for AI](https://www.microsoft.com/security/blog/2021/07/13/microsofts-pet-project-privacy-enhancing-technologies-in-action/) - Privacy-preserving AI techniques
+- [Threat Modeling for AI Systems](https://learn.microsoft.com/en-us/security/engineering/threat-modeling-aiml) - AI threat modeling methodology
+- [Privacy Engineering for AI](https://www.microsoft.com/en-us/research/group/privacy-preserving-machine-learning-innovation/) - Privacy-preserving AI techniques
 
 ### Compliance & Governance
 - [GDPR Compliance for AI](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Privacy compliance in AI systems
