@@ -74,7 +74,7 @@ flowchart TD
 
 ### Step 1 — Shared MCP Tool Server
 
-Start by exposing the tools that both agents will call. This example uses the official MCP Python SDK 2.x. Install its dependencies with `pip install "mcp>=2.3.0,<3" httpx`.
+Start by exposing the tools that both agents will call. In this example we use a minimal Python MCP server built with `MCPServer` from the official MCP Python SDK (`mcp>=2.3.0,<3`; this class was called `FastMCP` in mcp 1.x).
 
 <details>
 <summary>Python – Shared Tool Server</summary>
@@ -279,7 +279,7 @@ async def run_agent_turn(
         {
             "name": t.name,
             "description": t.description or "",
-            "input_schema": t.inputSchema,
+            "input_schema": t.input_schema,
         }
         for t in tools_result.tools
     ]

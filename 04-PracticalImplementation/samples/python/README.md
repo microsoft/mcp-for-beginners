@@ -88,7 +88,7 @@ This will connect to the server and exercise all features including tools, resou
 
 ## Implementation Details
 
-The server is implemented using the SDK's `MCPServer` API, which provides high-level abstractions for defining MCP services. Here's a simplified example of how tools are defined:
+The server is implemented using the `MCPServer` API from the official MCP Python SDK (called `FastMCP` in mcp 1.x), which provides high-level abstractions for defining MCP services. Here's a simplified example of how tools are defined:
 
 ```python
 @mcp.tool()
