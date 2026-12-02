@@ -1,9 +1,10 @@
 # Setting Up Popular MCP Host Clients
 
 > [!NOTE]
-> Host configurations that point to `/sse` are legacy HTTP+SSE examples for
-> MCP `2025-11-25`. For MCP `2026-07-28`, select Streamable HTTP in hosts that
-> support it and use the endpoint configured by the server.
+> Remote examples in this guide use the **Streamable HTTP** transport, served at
+> the server's `/mcp` endpoint (for example `http://localhost:8080/mcp`). The
+> older HTTP+SSE transport (`/sse` endpoint) was deprecated in MCP spec
+> `2025-03-26`; only use it for legacy servers that have not migrated yet.
 
 This guide covers how to configure and use MCP servers with popular AI host applications. Each host has its own configuration approach, but once set up, they all communicate with MCP servers using the standardized protocol.
 
@@ -69,12 +70,9 @@ Claude Desktop uses a JSON configuration file to define MCP servers.
       "command": "node",
       "args": ["/path/to/weather-server/build/index.js"]
     },
-    "database": {
+    "memory": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-postgres"],
-      "env": {
-        "DATABASE_URL": "postgresql://user:pass@localhost/mydb"
-      }
+      "args": ["-y", "@modelcontextprotocol/server-memory"]
     }
   }
 }
@@ -88,6 +86,11 @@ Claude Desktop uses a JSON configuration file to define MCP servers.
 | `args` | Command line arguments | `["-m", "my_server"]` |
 | `env` | Environment variables | `{"API_KEY": "xxx"}` |
 | `cwd` | Working directory | `"/path/to/server"` |
+
+> **Remote servers:** `claude_desktop_config.json` launches local (stdio)
+> servers. To connect Claude Desktop to a remote Streamable HTTP server, open
+> **Settings → Connectors → Add custom connector** and enter the server's
+> `https://.../mcp` URL. See [Connect to remote MCP servers](https://modelcontextprotocol.io/docs/develop/connect-remote-servers).
 
 ### Testing Your Setup
 
@@ -135,33 +138,36 @@ VS Code uses `.vscode/mcp.json` in your workspace or user settings.
       "command": "python",
       "args": ["-m", "mcp_calculator_server"]
     },
-    "my-database": {
-      "type": "sse",
-      "url": "http://localhost:8080/sse"
+    "my-remote-server": {
+      "type": "http",
+      "url": "http://localhost:8080/mcp"
     }
   }
 }
 ```
 
-**User settings** (`settings.json`):
+Use `"type": "http"` for servers that use the Streamable HTTP transport, and `"type": "sse"` only for servers that still use the legacy HTTP+SSE transport.
+
+**User configuration:** to make a server available in every workspace, run **MCP: Add Server** from the Command Palette (Ctrl+Shift+P / Cmd+Shift+P) and add it to your user configuration instead of the workspace. The entry uses the same format, for example:
 
 ```json
 {
-  "mcp.servers": {
-    "global-server": {
+  "servers": {
+    "memory": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@anthropic/mcp-server-memory"]
+      "args": ["-y", "@modelcontextprotocol/server-memory"]
     }
-  },
-  "mcp.enableLogging": true
+  }
 }
 ```
 
+See [Use MCP servers in VS Code](https://code.visualstudio.com/docs/copilot/chat/mcp-servers) for all options.
+
 ### Using MCP in VS Code
 
-1. Open the Copilot Chat panel (Ctrl+Shift+I / Cmd+Shift+I)
-2. Type `@` to see available MCP tools
+1. Open the Copilot Chat panel (Ctrl+Shift+I / Cmd+Shift+I) and switch to **Agent** mode
+2. Select **Configure Tools** in the chat input to see the MCP tools and enable or disable them
 3. Use natural language to invoke tools: "Calculate 25 * 48 using the calculator"
 
 ### Troubleshooting VS Code
@@ -179,7 +185,7 @@ VS Code uses `.vscode/mcp.json` in your workspace or user settings.
 
 ### Installation
 
-1. Download Cursor from [cursor.sh](https://cursor.sh)
+1. Download Cursor from [cursor.com](https://cursor.com)
 2. Install and sign in
 
 ### Configuration
@@ -201,15 +207,16 @@ Cursor uses a similar configuration format to Claude Desktop.
       "args": ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/allowed/directory"]
     },
     "github": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-github"],
-      "env": {
-        "GITHUB_TOKEN": "ghp_your_token_here"
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${env:GITHUB_PAT}"
       }
     }
   }
 }
 ```
+
+The `github` entry uses GitHub's official remote MCP server ([github/github-mcp-server](https://github.com/github/github-mcp-server)); the older `@modelcontextprotocol/server-github` npm package is archived and unmaintained. `${env:GITHUB_PAT}` reads a GitHub personal access token from your environment, so the token isn't stored in the file.
 
 ### Using MCP in Cursor
 
@@ -219,60 +226,50 @@ Cursor uses a similar configuration format to Claude Desktop.
 
 ---
 
-## 4. Cline (Terminal-Based)
+## 4. Cline
 
-**Cline** is a terminal-based MCP client, ideal for command-line workflows.
+**Cline** is an open-source coding agent that runs as a VS Code extension, a JetBrains plugin, and a command-line tool. All of them share the same MCP support. The sections below use the CLI.
 
 ### Installation
 
 ```bash
-npm install -g @anthropic/cline
+npm install -g cline
 ```
 
 ### Configuration
 
-Cline uses environment variables and command-line arguments.
-
-**Using environment variables:**
+Sign in or configure a model provider first:
 
 ```bash
-export ANTHROPIC_API_KEY="your-api-key"
-export MCP_SERVER_CALCULATOR="python -m mcp_calculator_server"
+cline auth
 ```
 
-**Using command-line arguments:**
+Add MCP servers with the interactive wizard. For a stdio server, everything after `--` is the command and its arguments; remote servers take a transport and a URL:
 
 ```bash
-cline --mcp-server "calculator:python -m mcp_calculator_server" \
-      --mcp-server "weather:node /path/to/weather/index.js"
+# stdio server started by Cline
+cline mcp install calculator -- python /path/to/server.py
+
+# remote Streamable HTTP server
+cline mcp install my-remote-server --transport http http://localhost:8080/mcp
+
+# open the MCP settings wizard
+cline mcp
 ```
 
-**Configuration file** (`~/.clinerc`):
-
-```json
-{
-  "apiKey": "your-api-key",
-  "mcpServers": {
-    "calculator": {
-      "command": "python",
-      "args": ["-m", "mcp_calculator_server"]
-    }
-  }
-}
-```
+The wizard needs an interactive terminal (TTY).
 
 ### Using Cline
 
 ```bash
 # Start an interactive session
-cline
+cline -i
 
-# Single query with MCP
+# Single task
 cline "Calculate the square root of 144 using the calculator"
-
-# List available tools
-cline --list-tools
 ```
+
+See `cline --help` and [cline.bot](https://cline.bot) for all options.
 
 ---
 
@@ -280,33 +277,9 @@ cline --list-tools
 
 **Windsurf** is another AI-powered code editor with MCP support.
 
-### Installation
-
-1. Download Windsurf from [codeium.com/windsurf](https://codeium.com/windsurf)
-2. Install and create an account
-
 ### Configuration
 
-Windsurf configuration is managed through the settings UI:
-
-1. Open Settings (Ctrl+, / Cmd+,)
-2. Search for "MCP"
-3. Click "Edit in settings.json"
-
-**Example configuration:**
-
-```json
-{
-  "windsurf.mcp.servers": {
-    "my-tools": {
-      "command": "python",
-      "args": ["/path/to/server.py"],
-      "env": {}
-    }
-  },
-  "windsurf.mcp.enabled": true
-}
-```
+Windsurf is now part of Devin Desktop, and its MCP setup has changed. MCP servers are configured in an `mcp_config.json` file, either for a project (checked into the repository) or for your user. The file locations and format are described in the [MCP documentation](https://docs.windsurf.com/windsurf/cascade/mcp). It supports the stdio, Streamable HTTP, and SSE transports.
 
 ---
 
@@ -314,16 +287,20 @@ Windsurf configuration is managed through the settings UI:
 
 Different hosts support different transport mechanisms:
 
-| Host | stdio | SSE/HTTP | WebSocket |
-|------|-------|----------|-----------|
-| Claude Desktop | ✅ | ❌ | ❌ |
+| Host | stdio | Streamable HTTP | WebSocket |
+|------|-------|-----------------|-----------|
+| Claude Desktop | ✅ | ✅ (remote, via Connectors) | ❌ |
 | VS Code | ✅ | ✅ | ❌ |
 | Cursor | ✅ | ✅ | ❌ |
 | Cline | ✅ | ✅ | ❌ |
 | Windsurf | ✅ | ✅ | ❌ |
 
 **stdio** (standard input/output): Best for local servers started by the host
-**SSE/HTTP**: Best for remote servers or servers shared between multiple clients
+**Streamable HTTP**: Best for remote servers or servers shared between
+multiple clients (endpoint usually `/mcp`)
+
+Legacy HTTP+SSE (`/sse`) is deprecated. Some hosts still accept it for older
+servers, but new servers should use Streamable HTTP.
 
 ---
 
@@ -388,6 +365,7 @@ Different hosts support different transport mechanisms:
 ## Additional Resources
 
 - [Claude Desktop MCP Documentation](https://docs.anthropic.com/en/docs/claude-desktop/mcp)
-- [VS Code MCP Extension](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-mcp)
+- [Use MCP servers in VS Code](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
 - [MCP Specification - Transports](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/)
+- [Cursor MCP documentation](https://cursor.com/docs/context/mcp)
 - [Official MCP Servers Registry](https://github.com/modelcontextprotocol/servers)
