@@ -4,14 +4,15 @@
         "weather": "./build/index.js"
     },
     "scripts": {
-        "build": "tsc && node ./build/index.js",
+        "build": "tsc",
+        "start": "node ./build/index.js",
         "inspector": "npx @modelcontextprotocol/inspector node build/index.js"
     },
     "files": [
         "build"
     ],
     "dependencies": {
-        "@modelcontextprotocol/sdk": ">=1.26.0",
+        "@modelcontextprotocol/sdk": ">=1.32.0",
         "type": "^2.7.3",
         "uuid": "^11.1.0",
         "zod": "^3.24.2"

@@ -10,15 +10,15 @@
     "test": "node --test --import=tsx test/dcr.test.ts test/oauth.test.ts test/registration.test.ts test/server.test.ts"
   },
   "dependencies": {
-    "@modelcontextprotocol/express": "^2.0.0",
+    "@modelcontextprotocol/express": "^2.0.2",
     "@modelcontextprotocol/node": "^2.0.0",
-    "@modelcontextprotocol/server": "^2.0.0",
+    "@modelcontextprotocol/server": "^2.3.1",
     "express": "^5.2.1",
     "jose": "^6.2.12",
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "^2.0.0",
+    "@modelcontextprotocol/client": "^2.3.0",
     "@types/express": "^5.0.6",
     "@types/node": "^24.10.0",
     "tsx": "^4.21.0",
