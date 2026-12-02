@@ -4,8 +4,8 @@ This sample starts an MCP Server with a middleware that checks for a valid Autho
 
 ## Install dependencies
 
-This sample uses MCP Python SDK 1.x and its legacy streamable HTTP session API.
-Use a separate virtual environment from SDK 2.x lessons.
+This sample uses MCP Python SDK 2.x and its streamable HTTP client API.
+Install the dependencies below in a virtual environment.
 
 ```bash
 pip install "mcp[cli]>=2.3.0,<3" "requests>=2.34.2,<3"
