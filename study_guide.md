@@ -237,6 +237,7 @@ lesson; direct provider generation isn't the deprecated MCP Sampling feature.
 | [05 Custom transports](./05-AdvancedTopics/mcp-transport/README.md) | Standard transports and JSON-RPC | 60-120 min |
 | [05 Protocol features](./05-AdvancedTopics/mcp-protocol-features/README.md) | Discovery, metadata, and errors | 60-120 min |
 | [05 Adversarial multi-agent reasoning](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Agent orchestration and bounded tool access | 60-120 min |
+| [05.18 Hosted agent with Foundry Toolbox](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (optional – cloud required) | Lesson 03.16; Azure subscription, a Foundry project with a toolbox, and a deployed model (paid resources); Python or .NET only | 60-90 min |
 
 ### Learn from the community
 

@@ -6,10 +6,11 @@ This document serves as a record of all significant changes made to the Model Co
 
 Entries for this date are listed newest first.
 
-### Microsoft Foundry Toolbox coverage (phases 1 and 2)
+### Microsoft Foundry Toolbox coverage (phases 1–3)
 
 Stacked PRs [#1335](https://github.com/microsoft/mcp-for-beginners/pull/1335)
-(phase 1) and phase 2, which builds on it.
+(phase 1), [#1336](https://github.com/microsoft/mcp-for-beginners/pull/1336)
+(phase 2) and phase 3, each building on the one before.
 
 - **Explained Foundry Toolkit vs Toolbox vs the MCP bridge** in lesson 3.7, the
   glossary and lesson 5.13 (#1335).
@@ -20,6 +21,14 @@ Stacked PRs [#1335](https://github.com/microsoft/mcp-for-beginners/pull/1335)
   doesn't block a call at the endpoint, and includes cleanup steps. Offline
   tests are in `03-GettingStarted/tests/python/test_toolbox.py`; live runs
   against a real toolbox weren't performed.
+- **Added optional lesson 5.18,
+  [Hosted agent with Foundry Toolbox](./05-AdvancedTopics/mcp-foundry-toolbox/README.md)**,
+  marked *Optional – cloud required*, with Python and .NET samples only. A
+  caller asks the user before any tool that needs approval and denies when no
+  one can answer. The lesson also covers version pinning, tool search and
+  signing in on the user's behalf, labels Preview features, and includes
+  cleanup steps. Offline approval tests run in CI (pytest for Python and a
+  .NET smoke runner); live runs against a real toolbox weren't performed.
 - Toolbox compatibility with MCP `2026-07-28` hasn't been tested; it's tracked
   in [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 

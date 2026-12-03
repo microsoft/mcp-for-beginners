@@ -129,6 +129,7 @@ Times are approximate planning estimates, not measured durations, and exclude se
 | 5.15 | MCP Custom Transport | Custom Transport implementations | [Guide](./05-AdvancedTopics/mcp-transport/README.md) | Advanced | 60–120 min |
 | 5.16 | Protocol Features | Progress notifications, cancellation, resource templates | [Guide](./05-AdvancedTopics/mcp-protocol-features/README.md) | Advanced | 60–120 min |
 | 5.17 | Adversarial Multi-Agent Reasoning | Two agents argue opposite sides using shared MCP tools, evaluated by a judge agent | [Guide](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Advanced | 60–120 min |
+| 5.18 | Hosted Agent with Foundry Toolbox | **Optional – cloud required.** Python or .NET hosted agent that uses a Foundry toolbox, with a caller-side approval check, version pinning and tool search; needs Azure (paid resources) | [Guide](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) | Advanced | 60–90 min |
 | 06 | Community Contributions | How to contribute to the MCP ecosystem | [Guide](./06-CommunityContributions/README.md) | Intermediate | 20–40 min |
 | 07 | Insights from Early Adoption | Real-world implementation stories | [Guide](./07-LessonsfromEarlyAdoption/README.md) | Intermediate | 20–40 min |
 | 7.1 | Microsoft MCP servers | Explore Microsoft MCP server examples | [Guide](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | Intermediate | 20–40 min |

@@ -154,6 +154,20 @@
       ],
       "runner": "04-PracticalImplementation/samples/csharp/tests/SmokeTests.csproj"
     },
+    "05-AdvancedTopics/mcp-foundry-toolbox/dotnet/tests": {
+      "ecosystem": "nuget",
+      "working_directory": ".",
+      "members": [
+        "05-AdvancedTopics/mcp-foundry-toolbox/dotnet/Caller",
+        "05-AdvancedTopics/mcp-foundry-toolbox/dotnet/HostedAgent"
+      ],
+      "projects": [
+        "05-AdvancedTopics/mcp-foundry-toolbox/dotnet/Caller/Caller.csproj",
+        "05-AdvancedTopics/mcp-foundry-toolbox/dotnet/HostedAgent/HostedAgent.csproj",
+        "05-AdvancedTopics/mcp-foundry-toolbox/dotnet/tests/SmokeTests.csproj"
+      ],
+      "runner": "05-AdvancedTopics/mcp-foundry-toolbox/dotnet/tests/SmokeTests.csproj"
+    },
     "03-GettingStarted/tests/javascript": {
       "ecosystem": "npm",
       "working_directory": ".",
