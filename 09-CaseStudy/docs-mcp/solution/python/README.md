@@ -100,8 +100,8 @@ For the command above, check for `# Study plan: Azure Functions` and sections
 - **`No module named mcp`:** Activate the virtual environment and rerun the
   installation commands above using the same `python` executable.
 - **Activation is blocked in PowerShell:** Run the virtual environment's
-  interpreter directly, for example `.\.venv\Scripts\python.exe scenario1.py --query "MCP"`.
-  Use the same interpreter with `-m pip` for installation.
+  interpreter directly with `-m pip` for installation and for both the server
+  and client commands above, replacing `python` with `.\.venv\Scripts\python.exe`.
 - **No local references match:** Try `Azure Functions`, `Key Vault`, or `MCP`.
   The offline demo doesn't search arbitrary topics.
 - **Remote discovery fails:** Check the URL and provider's supported revision.
