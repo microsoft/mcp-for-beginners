@@ -16,6 +16,7 @@ SHARED = [
     "07-aitk/README.md", "07-aitk/solution/README.md", "08-testing/README.md",
     "10-advanced/README.md", "11-simple-auth/README.md",
     "13-mcp-inspector/README.md", "14-sampling/README.md",
+    "16-foundry-toolbox/README.md",
 ]
 
 

@@ -71,6 +71,7 @@ server can ask its client for more input.
 | `11-simple-auth/solution/python` | Token verification and `Admin.Write` |
 | `14-sampling/code/python` | Create and list blog posts using MRTR |
 | `14-sampling/solution/python` | Create and list products using MRTR |
+| `16-foundry-toolbox/python` | Bearer header, tool listing and approval metadata against a local stand-in; no Azure |
 | `samples/python` | Calculator tools, division by zero and client |
 
 Some examples share helpers: the two authentication samples use the same

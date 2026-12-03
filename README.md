@@ -108,6 +108,7 @@ Times are approximate planning estimates, not measured durations, and exclude se
 | 3.13 | MCP Inspector | Debug and test MCP servers with the Inspector tool | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) | Beginner | 30–45 min |
 | 3.14 | Client-owned model requests | Use multi-round-trip requests (MRTR) for client-owned model input; legacy Sampling is deprecated in MCP `2026-07-28` | [Guide](./03-GettingStarted/14-sampling/README.md) | Advanced | 60–120 min |
 | 3.15 | MCP Apps | Build MCP Apps | [Guide](./03-GettingStarted/15-mcp-apps/README.md) | Advanced | 60–120 min |
+| 3.16 | What is Foundry Toolbox? | **Optional – cloud required.** List the tools in a Microsoft Foundry toolbox with MCP Inspector and Python; needs Azure (paid resources) | [Guide](./03-GettingStarted/16-foundry-toolbox/README.md) | Intermediate | 30–45 min |
 | 04 | Practical Implementation | SDKs, debugging, testing, reusable prompt templates | [Read more](./04-PracticalImplementation/README.md) | Intermediate | 60–120 min |
 | 4.1 | Pagination | Handle large result sets with cursor-based pagination | [Guide](./04-PracticalImplementation/pagination/README.md) | Intermediate | 45–90 min |
 | 05 | Advanced Topics in MCP | Multi-modal AI, scaling, enterprise use | [Read more](./05-AdvancedTopics/README.md) | Advanced | Navigation |

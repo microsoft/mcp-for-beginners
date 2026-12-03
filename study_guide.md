@@ -106,6 +106,7 @@ don't place credentials in source files.
 | 7 | [03.13 MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) | 30-45 min |
 | Optional | [03.07 Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | 45-90 min |
 | Optional | [03.12 Configure MCP hosts](./03-GettingStarted/12-mcp-hosts/README.md) | 45-90 min |
+| Optional – cloud required | [03.16 What is Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (Azure, paid resources) | 30-45 min |
 
 For 03.02, the [complete client examples](./03-GettingStarted/02-client/complete_examples.md)
 are optional supporting material, not another timed core step.
@@ -219,6 +220,7 @@ lesson; direct provider generation isn't the deprecated MCP Sampling feature.
 | [03.10 Advanced server usage](./03-GettingStarted/10-advanced/README.md) | Tools, resources, and prompts | 60-120 min |
 | [03.14 Client-owned model requests](./03-GettingStarted/14-sampling/README.md) | LLM client and approved user-input handling | 60-120 min |
 | [03.15 MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | Compatible host with Apps support | 60-120 min |
+| [03.16 What is Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (optional – cloud required) | Azure subscription and a Foundry project with a toolbox (paid resources) | 30-45 min |
 | [05 Azure integration](./05-AdvancedTopics/mcp-integration/README.md) | Azure configuration for live work | 60-120 min |
 | [05 Multimodality](./05-AdvancedTopics/mcp-multi-modality/README.md) | Model/provider support for selected media | 60-120 min |
 | [05 OAuth deployment design appendix](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (optional) | [Local OAuth lesson](./05-AdvancedTopics/mcp-oauth2-demo/README.md) and [case studies](./09-CaseStudy/README.md) | 60-120 min |
