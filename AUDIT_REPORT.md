@@ -280,7 +280,7 @@ coverage is incomplete. The complete per-root matrix follows.
 | npm project checks | In each of 17 projects: `npm ci --ignore-scripts --no-audit --no-fund`, declared build, declared tests where present | 14 command bundles passed, 3 failed. Most projects do not have tests. Lifecycle scripts were deliberately disabled, so this is not literal execution of every README setup procedure. |
 | Calculator regression | JavaScript `npm test`; TypeScript `npm test` builds then runs the shared test | Both passed. Before the fix, stdout startup text caused JSON parsing to fail. All four arithmetic tools and division by zero are checked. |
 | TypeScript auth | `npm run build` and `npm test` | Build and 12 tests passed. External authorization-provider sign-in was not exercised. |
-| Python calculator | `python -m pytest -q`; existing `calculator_test.py` | Two pytest tests and direct protocol/function checks passed. |
+| Python calculator | `python -m pytest -q`; existing `test_calculator.py` | Two pytest tests and direct protocol/function checks passed. |
 | Reliability sidecar | `python -m unittest discover` in its example directory | Six tests passed, including failure/restart/concurrency cases. |
 | Stdio protocol smoke | Session-local `smoke-stdio.py` starts each server and sends JSON-RPC | 14 PASS, 1 BLOCKED. Discovery or legacy initialization, repeated tool listing, reviewed safe tool calls, exposed resources/templates and prompts were exercised. Required modern `resultType` and cache fields were inspected. |
 | Python syntax | Parse all tracked English Python files with `ast.parse` | 39 files parsed. This does not establish runtime correctness. |
