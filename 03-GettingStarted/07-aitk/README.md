@@ -9,6 +9,8 @@ setup. **Prerequisite:** [Your first server](../01-first-server/README.md).
 then return to [the learning path](../README.md#your-learning-path).
 
 When you’re building an AI agent, it’s not just about generating smart responses; it’s also about giving your agent the ability to take action. That’s where the Model Context Protocol (MCP) comes in. MCP makes it easy for agents to access external tools and services in a consistent way. Think of it like plugging your agent into a toolbox it can *actually* use.
+That's only an analogy, not the Microsoft Foundry Toolbox product; see
+[Toolkit vs Toolbox vs bridge](#toolkit-vs-toolbox-vs-bridge).
 
 Let’s say you connect an agent to your calculator MCP server. Suddenly, your agent can perform math operations just by receiving a prompt like “What’s 47 times 89?”—no need to hardcode logic or build custom APIs.
 
@@ -22,6 +24,25 @@ Microsoft Foundry Toolkit streamlines the development and testing of generative
 AI applications with local and cloud-hosted models.
 
 *Note*: The Toolkit currently supports Python and TypeScript MCP templates.
+
+## Toolkit vs Toolbox vs bridge
+
+Three similar names mean different things
+([glossary](../../00-Introduction/glossary.md#foundry-toolkit)).
+
+| Name | What it is | Use it when | Learn more |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | A VS Code extension, used in this lesson | You develop agents and MCP servers in your editor | [Toolkit overview](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | A managed MCP endpoint in a Foundry project for many tools: MCP servers, OpenAPI, A2A, web search, and more | Several agents need one governed endpoint; needs Azure (paid resources) | [Toolbox overview](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **MCP bridge** | A course pattern: your host code offers MCP tools to a Foundry agent as function tools | You want your code to approve and run each call | [Lesson 5.13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) and [function calling](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
+
+The Toolkit can scaffold starter code for a toolbox. A Toolbox tool marked
+`require_approval=always` doesn't block `tools/call`, so your agent's code must
+[ask the user first](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
+
+> **Protocol note:** Toolbox compatibility with MCP 2026-07-28 hasn't been
+> tested; this course makes no compatibility claim. Track it in
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
 ## Learning Objectives
 

@@ -38,6 +38,20 @@ Each Responses request includes an `AgentReference` pinned to the created
 version. The bridge doesn't use the preview-only agent endpoint or silently
 switch to the newest version created by another process.
 
+## Bridge vs Toolkit vs Toolbox
+
+This lesson's bridge is a course pattern, not a Microsoft product: your host
+code offers MCP tools to a Foundry agent as function tools and approves each
+call. [Foundry Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+is different: a managed MCP endpoint in a Foundry project. A Toolbox tool
+marked `require_approval=always` doesn't block `tools/call`, so agent code
+must still ask the user first, as this bridge does. Toolbox compatibility with
+MCP 2026-07-28 **hasn't been tested**
+([#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334)).
+[Foundry Toolkit](../../00-Introduction/glossary.md#foundry-toolkit) is the
+VS Code extension. Compare all three in
+[Toolkit vs Toolbox vs bridge](../../03-GettingStarted/07-aitk/README.md#toolkit-vs-toolbox-vs-bridge).
+
 ## Run the bridge
 
 Creating an agent and invoking a model can incur charges; use an authorized
