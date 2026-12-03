@@ -27,7 +27,10 @@ You can control your MCP server in two different ways:
 - User interface, you will see how this is done later in this chapter.
 - Terminal, it's possible to control things from the terminal using the `code` executable:
 
-  To add an MCP server to your user profile, use the --add-mcp command line option, and provide the JSON server configuration in the form {\"name\":\"server-name\",\"command\":...}.
+  As an optional alternative, `code --add-mcp` adds a server to your user
+  profile. This example requires `uvx` from [uv](https://docs.astral.sh/uv/)
+  and downloads a separate server. Review a server and its permissions before
+  running it:
 
   ```bash
   code --add-mcp "{\"name\":\"my-server\",\"command\": \"uvx\",\"args\": [\"mcp-server-fetch\"]}"
@@ -116,7 +119,7 @@ Now that you've added an entry, let's start the server:
 
 1. Click the "play" icon, you should see the tools icon in the GitHub Copilot Chat increase the number of available tools. If you click said tools icon, you will see a list of registered tools. You can check/uncheck each tool depending if you want GitHub Copilot to use them as context:
 
-  ![Starting server in Visual Studio Code](./assets/vscode-tool.png)
+  ![Selecting available tools in GitHub Copilot Chat](./assets/vscode-tool.png)
 
 1. To run a tool, type a prompt that you know will match the description of one of your tools, for example a prompt like so "add 22 to 1":
 

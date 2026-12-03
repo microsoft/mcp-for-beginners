@@ -295,7 +295,7 @@ Add to `.vscode/launch.json`:
       "request": "launch",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
-        "@modelcontextprotocol/inspector",
+        "@modelcontextprotocol/inspector@2.17.0",
         "python",
         "${workspaceFolder}/server.py"
       ],
@@ -436,6 +436,7 @@ npx @modelcontextprotocol/inspector@2.17.0 \
 npx @modelcontextprotocol/inspector@2.17.0 --cli http://localhost:8080/mcp \
   --transport http \
   --header "Authorization: Bearer your-token" \
+  --protocol-era modern \
   --method tools/list
 ```
 
@@ -452,7 +453,8 @@ MCP_DEBUG=1 npx @modelcontextprotocol/inspector@2.17.0 python server.py
 Inspector can export message logs for later analysis:
 1. Click **Export Log** in the message panel
 2. Save the JSON file
-3. Share with team members for debugging
+3. Before sharing, remove credentials, tokens, personal data, and other
+   sensitive information from the log.
 
 ---
 
