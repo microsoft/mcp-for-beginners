@@ -130,9 +130,9 @@ The server doesn't accept URLs, open files, evaluate formulas, or infer
 numeric data types. Conversion returns JSON-compatible records; it doesn't
 export a spreadsheet. These are application-level limits, not transport-level
 message-size or rate limits. A host should still bound incoming messages,
-concurrency, and total process resources. Remote HTTP deployment,
-authentication, registry publication, and host UI integration are
-**UNVERIFIED** and outside this local exercise.
+concurrency, and total process resources. This local exercise doesn't
+demonstrate remote HTTP deployment, authentication, registry publication,
+or host UI integration.
 
 ## Tests
 

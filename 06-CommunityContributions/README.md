@@ -219,10 +219,9 @@ artifact in a clean environment. Don't assume that importing a fictional
 `mcp_tools` or `mcp_server` package implements the MCP SDK. The official SDK
 dependency used here is `mcp`.
 
-Package publication, registry submission, and hosted deployment are
-**UNVERIFIED** in this lesson; the sample isn't published to PyPI or operated
-as a remote service. Publishing requires your own package identity,
-credentials, and release review. Never put credentials in source or logs.
+This exercise doesn't publish a package, submit a registry listing, or deploy
+a remote service. Publishing requires your own package identity, credentials,
+and release review. Never put credentials in source or logs.
 
 ### Use the existing MCP Registry
 
