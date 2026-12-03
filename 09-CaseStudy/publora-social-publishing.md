@@ -29,9 +29,9 @@ The source snapshot and hosted service differ. Hosted protocol compatibility,
 publication, retry behavior, and no-op behavior are **UNVERIFIED**; don't treat
 either version as a verified MCP 2026-07-28 implementation.
 
-Agents are good at drafting content and poor at delivering it. A model can write a release announcement in seconds, and then the work stops: publishing it means an API per network, an OAuth app per network, and a different set of media rules for each. Most teams solve this by copying the text into a browser by hand.
-
-This case study looks at how that last step is closed with a single remote MCP server, and — more usefully for anyone building one — at the design decisions a **write-capable** server has to get right. Reading data is forgiving. Publishing is not: a wrong tool call is visible to an audience and cannot be undone.
+An agent might draft a post for several networks, each with its own API and
+media rules. A publishing tool can perform the next step, but a mistaken call
+can make content public. This case focuses on safeguards for that write.
 
 ## Scenario
 
@@ -123,17 +123,13 @@ refresh-token behavior, and registration mechanisms remain **UNVERIFIED** here.
 Inspect actual protected-resource metadata and the associated authorization
 server before selecting a registration flow.
 
-Dynamic registration removed the manual step for legacy clients: without it,
-each client needed a pre-issued `client_id` from the vendor.
-
-Treat DCR as compatibility behavior rather than the design to copy. MCP
-`2026-07-28` recommends Client ID Metadata Documents (CIMD), where the client
-hosts metadata at an HTTPS URL used as the `client_id`. Pre-registration is also
-supported; DCR is deprecated compatibility behavior. Authorization-server
-discovery supports OAuth metadata and OpenID Connect discovery. Clients validate
-the authorization-response issuer as specified, use PKCE, and request tokens
-for the intended resource. None of those requirements establishes that this
-particular hosted service already supports CIMD.
+Dynamic client registration (DCR) lets a client register with an authorization
+server. In MCP 2026-07-28, treat it as deprecated compatibility behavior.
+The recommended alternative is a Client ID Metadata Document (CIMD): the client
+hosts its metadata at an HTTPS URL used as its `client_id`. Pre-registration is
+also supported. Clients validate the authorization-response issuer, use PKCE,
+and request tokens for the intended resource. Check the actual server before
+assuming that it supports CIMD.
 
 ### Tool annotations are not decoration
 
@@ -151,14 +147,15 @@ Copy platform identifiers from `list_connections` rather than guessing them.
 In your server, validate those identifiers and their ownership before changing
 or publishing a post. Vendor-side rejection behavior remains **UNVERIFIED** here.
 
-Models are fluent guessers. Any write-capable server should assume an identifier will eventually be hallucinated and make that path fail loudly and early, rather than act on a plausible-looking value.
+Reject unknown or unauthorized identifiers rather than acting on a guessed value.
 
 ### Fail before publishing, with an actionable message
 
 Some networks require media. Validate platform-specific requirements before
 scheduling and return an error that identifies the missing requirement.
 
-An agent can recover from "Instagram requires media — attach an image or video" without another round trip. It cannot recover from a generic `400`.
+For example, "Instagram requires media — attach an image or video" is more
+actionable than a generic `400` error.
 
 ### Make retries safe
 

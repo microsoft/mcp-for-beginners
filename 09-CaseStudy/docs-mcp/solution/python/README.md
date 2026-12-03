@@ -111,8 +111,10 @@ For the command above, check for `# Study plan: Azure Functions` and sections
   `microsoft_docs_search`; not every MCP server provides that tool.
 - **Local stdio discovery times out:** On Windows with Python 3.13.14 and
   `mcp==2.3.0`, the default demo timed out during `server/discover` in one
-  environment. Try the loopback HTTP server in [Modern remote servers](#modern-remote-servers)
-  instead. The cause and behavior on other configurations are **UNVERIFIED**.
+  environment. Setting `$env:PYTHONUNBUFFERED = "1"` in PowerShell allowed
+  some stdio calls to succeed in that environment, but didn't eliminate every
+  timeout. Use the [loopback HTTP server](#start-the-offline-server) instead
+  if a call still fails. Behavior on other configurations is **UNVERIFIED**.
 
 ## Modern remote servers
 

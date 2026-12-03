@@ -18,22 +18,19 @@ claims used for authorization; a rate limit caps requests within a time window.
 - Explain how an API operation becomes an MCP tool through a gateway.
 - Select a read-only operation and identify its access and rate-limit needs.
 
-Azure API Management, is a service that provides a Gateway on top of your API Endpoints. How it works is that Azure API Management acts like a proxy in front of your APIs and can decide what to do with incoming requests.
-
-By using it, you add a whole host of features like:
-
-- **Security**, you can use everything from API keys, JWT to managed identity.
-- **Rate limiting**, a great feature is being able to decide how many calls get through per a certain time unit. This helps ensure all users have a great experience and also that your service isn't overwhelmed with requests.
-- **Scaling & Load balancing**. You can set up a number of endpoints to balance out the load and you can also decide how to "load balance". 
-- **AI features like semantic caching**, token limit and token monitoring and more. These are great features that improves responsiveness as well as helps you be on top of your token spending. [Read more here](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities). 
+Azure API Management places a gateway in front of APIs. Depending on your
+configuration, it can check credentials, limit request rates, and route
+requests to backend endpoints. It also offers
+[AI gateway capabilities](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
 
 ## Why MCP + Azure API Management?
 
-Model Context Protocol is quickly becoming a standard for agentic AI apps and how to expose tools and data in a consistent way. Azure API Management is a natural choice when you need to "manage" APIs. MCP Servers often integrate with other APIs to resolve requests to a tool for example. Therefore combining Azure API Management and MCP makes a lot of sense.
+An MCP tool can use an existing API operation. API Management exposes selected
+operations through an MCP server while applying the gateway policies you configure.
 
 ## Overview
 
-In this specific use case we'll learn to expose API endpoints as an MCP Server. By doing this, we can easily make this endpoints part of an agentic app while also leveraging the features from Azure API Management.
+This case explores how to expose selected API operations as MCP tools.
 
 The optional portal workflow follows the
 [API Management instructions](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
@@ -47,8 +44,8 @@ discovery boundary; an APIM deployment also needs its own authentication setup.
 
 ## Key Features
 
-- You select the endpoint methods you want exposed as tools.
-- The additional features you get is dependent on what you configure in the policy section for your API. But here we will show you how you can add rate limiting.
+- Select which operations are exposed as tools.
+- Configure policies, such as a rate limit, for those operations.
 
 ## Practice without deploying
 
@@ -60,7 +57,8 @@ expose the delete operation without an explicit business need and approval.
 
 ## Optional: Import an API
 
-If you have an API in Azure API Management already great, then you can skip this step. If not, check out this link, [importing an API to Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
+If your API Management instance doesn't contain an API, follow
+[Import and publish a backend API](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
 
 ## Optional: Expose an API as an MCP server
 
@@ -88,7 +86,8 @@ Navigate to your API Management instance.
 
 ## Optional: Configure policies
 
-Azure API Management has the core concept of policies where you set up different rules for your endpoints like for example rate limiting or semantic caching. These policies are authored in XML.
+Policies are XML rules applied to requests. The following example limits calls
+by client IP address. A rate limit doesn't replace authentication or authorization.
 
 Here's how you can set up a policy to rate limit your MCP Server:
 
