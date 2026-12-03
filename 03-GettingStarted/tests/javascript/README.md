@@ -2,18 +2,40 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Use Node.js 26.14.0 LTS. The samples pin modular SDK server/client/core 2.4.0,
-Node adapter 2.1.2, and MCP Apps extension 2.0.4 where used. No test-only
-manifest is needed: the central runner resolves the first server's installed
-SDK with `createRequire`.
+## What you'll learn
 
-## Install and build
+Use this optional, intermediate reference with
+[Testing and debugging](../../08-testing/README.md).
+It's part of that lesson's 45–90 minute estimate, excluding setup.
+You'll run the sample tests, then check whether the servers respond correctly
+to a real MCP client.
 
-Run `npm ci` in each directory below, relative to `03-GettingStarted`.
-Then run `npm run build` in every directory except `samples/javascript`,
-which uses `node --check index.js`.
+## Prerequisites
 
-```text
+Complete the [TypeScript first server](../../01-first-server/solution/typescript/README.md).
+For a refresher on tools, resources and prompts, see
+[Core concepts](../../../01-CoreConcepts/README.md).
+Use Node.js 26.14.0 LTS and npm. The commands below use Bash (Git Bash on
+Windows) from the repository root. Read [Module 02](../../../02-Security/README.md)
+before working with the authentication samples. The tests don't need real credentials.
+
+## How the checks work
+
+Each sample has its own dependencies. The shared runner imports SDK 2.4.0
+from the first-server sample rather than installing another copy. The Node
+adapter is 2.1.2; samples that use the MCP Apps extension pin 2.0.4.
+
+## Step 1: Install and build
+
+Install the exact packages in each lockfile before you build. The parent
+[MCP Apps](../../15-mcp-apps/README.md) launcher builds `my-app` too, so both
+need their packages first. Run this block in Bash:
+
+```bash
+(
+set -e
+cd 03-GettingStarted
+projects=(
 01-first-server/solution/typescript
 02-client/solution/typescript
 03-llm-client/solution/typescript
@@ -28,50 +50,75 @@ which uses `node --check index.js`.
 15-mcp-apps/ext-apps/examples/basic-host
 samples/javascript
 samples/typescript
+)
+for project in "${projects[@]}"; do
+  npm --prefix "$project" ci
+done
+for project in "${projects[@]}"; do
+  if [ "$project" = samples/javascript ]; then
+    node --check "$project/index.js"
+  else
+    npm --prefix "$project" run build
+  fi
+done
+)
 ```
 
-The `15-mcp-apps/code/typescript` launcher delegates to `my-app`; its
-`npm run setup` installs the child. When installing the entire list, the
-child's own `npm ci` already performs that step.
+## Step 2: Test the individual samples
 
-## Run focused tests
+Run the samples' own tests from the repository root:
 
-Run `npm test` in these six directories:
-
-```text
+```bash
+(
+set -e
+cd 03-GettingStarted
+projects=(
 03-llm-client/solution/typescript
 10-advanced/code/typescript
 15-mcp-apps/code/typescript/my-app
 15-mcp-apps/ext-apps/examples/basic-host
 samples/javascript
 samples/typescript
+)
+for project in "${projects[@]}"; do
+  npm --prefix "$project" test
+done
+)
 ```
 
-Run the shared protocol suite **once**, from the repository root:
+## Step 3: Test the servers together
+
+Run the shared protocol suite once, from the repository root:
 
 ```sh
 node --test 03-GettingStarted/tests/javascript/protocol.test.mjs
 ```
 
-The runner launches nine stdio targets, three MCP HTTP targets, and a
-host/sandbox regression fixture. It uses
-official SDK clients pinned to `2026-07-28`, discovery without downgrade,
-and raw JSON-RPC requests. It exercises every exposed tool and resource,
-resource templates and prompts where supported, repeated deterministic
-lists, wire `resultType` and cache fields, unsupported-version error
-`-32022`, and missing-resource error `-32602`.
+Look for zero failures in Node's final test summary. If the runner reports
+a missing SDK package or `build/index.js`, check which sample the error
+names. Finish both loops in step 1 before rerunning step 3.
+
+The runner launches nine servers that use standard input and output (stdio),
+three HTTP targets, and a test host for MCP Apps. Its clients use the
+`2026-07-28` revision without falling back to an older version. They discover
+features, list and call tools, and read resources, templates and prompts
+where available. Other checks inspect the messages directly: for example,
+an unsupported version returns `-32022` and a missing resource returns `-32602`.
 
 The same suite transpiles and executes the actual standalone
 `02-client/client_example_typescript.ts`, as well as running the built basic
-client. Changes to that aggregate source must select this suite in CI.
+client.
 
-HTTP checks cover routing headers, loopback Host and Origin guards,
-authentication failures, JWT scope/user/issuer/audience/expiry rejection,
-absence of protocol session headers, and no standalone GET stream.
+HTTP checks cover routing headers, local Host and Origin checks,
+authentication failures, and the token checks from
+[Simple authentication](../../11-simple-auth/README.md):
+scope, user, issuer, audience and expiry. They also check the
+absence of protocol session headers and verify that there's no standalone
+GET stream.
 The JWT exercise uses explicitly supplied filenames, not connection state.
 The standalone JWT lab is a token-signing exercise, not an MCP server.
 
-Focused LLM tests mock the provider endpoint while running the real MCP
+The model-client tests simulate the provider while running the real MCP
 server. No cloud credentials, deployment, or billable services are required.
 Browser rendering, live provider calls, external editor integrations, and
 container/cloud deployment require separate verification.
@@ -83,5 +130,17 @@ for this version, build the
 [official release](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0)
 instead of substituting an older package. SDK tests aren't Inspector runs.
 
-Inspector's normalized output omits some wire metadata; raw protocol tests
-verify that metadata independently.
+Inspector simplifies the output it displays. The shared tests also check
+fields in the original protocol messages.
+
+## Check your understanding
+
+Does a passing model-client test mean your live provider is configured?
+No. The model response is simulated; the client still calls a real local
+MCP server.
+
+## Summary and next step
+
+The focused tests check individual samples. The shared suite checks the
+messages clients and servers exchange. Return to
+[Testing and debugging](../../08-testing/README.md) to plan your own test.
