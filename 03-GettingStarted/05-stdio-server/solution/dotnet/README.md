@@ -15,6 +15,7 @@ Start a stdio server and inspect its four tools.
 - [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15)
 - [Node.js 26.14.0 LTS](https://nodejs.org/) for Inspector 2.17.0
 - Basic understanding of .NET dependency injection
+- Review the [stdio lesson](../../README.md).
 
 ## Setup instructions
 
@@ -104,7 +105,7 @@ out of the stdio protocol stream.
 
 ## Project structure
 
-```
+```text
 dotnet/
 ├── Program.cs           # Main server setup and configuration
 ├── Tools.cs            # Tool implementations

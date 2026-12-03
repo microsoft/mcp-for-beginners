@@ -1,4 +1,4 @@
-# Running this sample
+# .NET Streamable HTTP server
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
 
@@ -12,6 +12,7 @@ Discover and call an HTTP server's addition tool.
 
 Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) and [Node.js 26.14.0 LTS](https://nodejs.org/) (for Inspector 2.17.0).
 Run the commands below from this directory.
+Review the [Streamable HTTP lesson](../../README.md).
 
 The SDK serves stateless requests with `server/discover`, per-request version and capability metadata, and `resultType` fields. Current HTTP clients send `Mcp-Method` and, for tool calls, `Mcp-Name`; there's no initialization handshake or protocol session.
 
@@ -27,7 +28,12 @@ dotnet restore
 dotnet run
 ```
 
-The server binds to `127.0.0.1:3001` by default and serves MCP over Streamable HTTP at `/mcp`. The default Host allowlist permits only loopback names and addresses. Requests without an `Origin` header are accepted; a supplied `Origin` must exactly match the request's scheme and authority. This local demo has no authentication. Add authorization and configure `AllowedHosts` for your deployment hostname before exposing it remotely.
+The server binds to `127.0.0.1:3001` by default and serves MCP over Streamable
+HTTP at `/mcp`. The default Host allowlist permits only loopback names and
+addresses. Requests without an `Origin` header are accepted; a supplied
+`Origin` must exactly match the request's scheme and authority. This local
+demo has no authentication. Add HTTPS and authorization, and configure
+`AllowedHosts` for your deployment hostname before exposing it remotely.
 
 ## -3- Test the sample
 
@@ -58,37 +64,8 @@ You can launch it directly in CLI mode by running the following command:
 npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/list --protocol-era modern
 ```
 
-This will list all the tools available in the server. You should see the following output:
-
-The excerpts below show the tool data. Full responses also contain `resultType`, and list responses include `ttlMs` and `cacheScope`.
-
-```text
-{
-  "tools": [
-    {
-      "name": "add_numbers",
-      "description": "Add two numbers together.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "description": "The first number",
-            "type": "integer"
-          },
-          "b": {
-            "description": "The second number",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
-```
+The list should include `add_numbers` with integer inputs `a` and `b`. Full
+responses also include `resultType`, `ttlMs`, and `cacheScope`.
 
 To invoke a tool type:
 
@@ -96,18 +73,7 @@ To invoke a tool type:
 npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/call --tool-name add_numbers --tool-arg a=1 b=2 --protocol-era modern
 ```
 
-You should see the following output:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ]
-}
-```
+The tool result should contain `3`.
 
 > [!TIP]
 > Read more about the [MCP Inspector](https://github.com/modelcontextprotocol/inspector).

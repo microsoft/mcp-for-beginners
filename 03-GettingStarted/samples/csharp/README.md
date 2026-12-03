@@ -6,9 +6,14 @@ This service provides basic calculator operations through the Model Context Prot
 
 For more information, see [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 
+## What you'll learn
+
+Connect a host to a local calculator and inspect a tool result.
+
 ## Prerequisites and automated tests
 
 Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). From a full repository clone, follow [the .NET test instructions](../../tests/dotnet/README.md) to build the sample and run arithmetic unit tests and a strict `2026-07-28` stdio smoke test.
+Review the [first-server lesson](../../01-first-server/README.md).
 
 The SDK handles discovery, per-request metadata, and result envelopes. The smoke test calls every tool and verifies that division by zero returns a tool error.
 
@@ -128,12 +133,24 @@ native Copilot configuration. For a new Copilot session, add the command
 
 ## Test the Dockerized Version
 
-Start the MCP Server by clicking the little Start button above `"mcp-calculator": {`, and just like before you can ask the calculator service to do some math for you.
+In the legacy editor-managed configuration, start the server using its
+**Start** action. In a Copilot session, use the configured command instead.
+Then ask the calculator to perform an operation and inspect the tool result.
+
+## Troubleshooting
+
+If the server doesn't start, check the project path and the selected .NET SDK.
+For the container option, verify that Docker is running and the local image
+was built successfully.
 
 ## Check your understanding
 
 Why does the Docker command use `-i`? It keeps standard input open for MCP
 messages.
+
+## Summary
+
+The local calculator exposes arithmetic and prime-checking tools over stdio.
 
 ## What's next
 
