@@ -17,8 +17,8 @@ python server.py
 On macOS or Linux, activate with `source .venv/bin/activate`.
 In a second terminal using the same environment, run `python client.py`.
 The endpoint is `http://127.0.0.1:8000/mcp`.
-Expect increasing progress reports `1.0/3.0`, `2.0/3.0`, `3.0/3.0`, followed by the
-processed file names and the message `hello`.
+Expect increasing progress reports `1.0/3.0`, `2.0/3.0`, `3.0/3.0`, followed
+by the processed file names and the message `hello`.
 
 ## What you learn
 

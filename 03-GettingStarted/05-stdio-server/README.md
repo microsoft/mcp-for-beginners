@@ -408,6 +408,7 @@ You can also debug your MCP server directly in VS Code:
 - Test with simple tools first before adding complex functionality
 - Use the Inspector to verify message formats
 
+<!-- markdownlint-disable-next-line MD033 -->
 <a id="consuming-your-stdio-server-in-vs-code"></a>
 
 ## Connect your stdio server to Claude Desktop

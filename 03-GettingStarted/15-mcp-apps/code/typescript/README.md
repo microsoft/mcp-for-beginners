@@ -72,7 +72,9 @@ Keep the backend from the previous step running, then in a separate terminal:
     npm start
     ```
 
-    This serves the host on `http://localhost:8080` (and its sandbox on port 8081). Open it in your browser; it connects to the backend at `http://127.0.0.1:3001/mcp` and you should see the app running like so:
+    This serves the host on `http://localhost:8080` (and its sandbox on port
+    8081). Open it in your browser; it connects to the backend at
+    `http://127.0.0.1:3001/mcp` and you should see the app running like so:
 
     ![App running](../../assets/mcp-app.png)
 
