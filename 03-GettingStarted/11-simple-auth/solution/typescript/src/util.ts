@@ -35,7 +35,11 @@ export function createToken() {
         audience: "http://127.0.0.1:8000/mcp"
     });
 
-    fs.writeFileSync(path.join(process.cwd(), '.env.token'), `token=${token}\n`, { mode: 0o600 });
+    fs.writeFileSync(
+        path.join(process.cwd(), '.env.token'),
+        `token=${token}\n`,
+        { mode: 0o600 }
+    );
     console.log('Token stored in .env.token; keep this file private.');
 }
 
