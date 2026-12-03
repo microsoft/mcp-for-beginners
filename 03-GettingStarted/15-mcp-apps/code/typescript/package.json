@@ -1,0 +1,11 @@
+{
+  "name": "mcp-app-lesson-launcher",
+  "private": true,
+  "engines": { "node": ">=26.14.0" },
+  "scripts": {
+    "setup": "npm --prefix my-app ci",
+    "build": "npm --prefix my-app run build",
+    "start": "npm --prefix my-app start",
+    "test": "npm --prefix my-app test"
+  }
+}

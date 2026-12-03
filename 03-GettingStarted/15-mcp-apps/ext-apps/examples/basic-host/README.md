@@ -1,6 +1,10 @@
 # Example: Basic Host
 
-A reference implementation showing how to build an MCP host application that connects to MCP servers and renders tool UIs in a secure sandbox.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+A local reference host that connects to current MCP servers and renders
+tool UIs through a separate-origin iframe sandbox. It isn't a production
+security boundary for arbitrary untrusted applications.
 
 This basic host can also be used to test MCP Apps during local development.
 
@@ -12,16 +16,24 @@ This basic host can also be used to test MCP Apps during local development.
 
 ## Getting Started
 
+Run `npm test` for the theme regression check with Vitest 4, and
+`npm run build` to type-check and bundle both host pages.
+
 ```bash
-npm install
+npm ci
 npm run start
-# Open http://localhost:8080
+# Open http://127.0.0.1:8080
 ```
 
-By default, the host application will try to connect to an MCP server at `http://localhost:3001/mcp`. You can configure this behavior by setting the `SERVERS` environment variable with a JSON array of server URLs:
+First build and start the [App server](../../../code/typescript/README.md).
+By default, the host connects to `http://127.0.0.1:3001/mcp` using pinned
+`2026-07-28` discovery, without SSE or legacy fallback. Both host ports
+8080 and 8081 must be free. The servers bind only to `127.0.0.1` and reject
+unlisted Hosts and Origins. Configure different MCP endpoints with a JSON
+array in `SERVERS`:
 
 ```bash
-SERVERS='["http://localhost:1234/mcp", "http://localhost:5678/mcp"]' npm run start
+SERVERS='["http://127.0.0.1:1234/mcp"]' npm run start
 ```
 
 ## Architecture
@@ -40,4 +52,6 @@ Host (port 8080)
 - The inner iframe receives HTML via `srcdoc` and is restricted by sandbox attributes
 - Messages flow through the outer iframe which validates and relays them bidirectionally
 
-This architecture ensures that even if tool UI code is malicious, it cannot access the host application's DOM, cookies, or JavaScript context.
+Origin separation and sandbox restrictions reduce access to the host DOM.
+Review message validation, CSP, allowed resource domains, authorization,
+and deployment configuration before trusting external app content.

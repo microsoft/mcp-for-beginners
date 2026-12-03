@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-toolkit-workshop"
+version = "1.0.0"
+description = "Validation environment for the Module 10 MCP workshop"
+requires-python = ">=3.13"
+dependencies = [
+    "mcp==2.3.0",
+    "httpx2==2.16.2",
+    "openai==3.59.0",
+    "playwright==1.65.2",
+]
+
+[project.optional-dependencies]
+dev = ["debugpy==1.8.22", "pytest==9.2.0"]
+
+[tool.setuptools]
+py-modules = []
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"

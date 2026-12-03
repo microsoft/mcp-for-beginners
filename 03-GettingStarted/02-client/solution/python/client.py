@@ -1,51 +1,35 @@
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+"""Discover and use a local MCP 2026-07-28 server."""
 
-# Create server parameters for stdio connection
-server_params = StdioServerParameters(
-    command="mcp",  # Executable
-    args=["run", "server.py"],  # Optional command line arguments
-    env=None,  # Optional environment variables
-)
+import asyncio
+from pathlib import Path
+import sys
 
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # Initialize the connection
-            await session.initialize()
+from mcp import Client, StdioServerParameters
+from mcp.types import DiscoverResult, TextResourceContents
 
-            # List available resources
-            resources = await session.list_resources()
-            print("LISTING RESOURCES")
-            for resource in resources.resources:
-                print("Resource: ", resource.uri)
 
-            # List resource templates (resources with parameters, like greeting://{name})
-            templates = await session.list_resource_templates()
-            print("LISTING RESOURCE TEMPLATES")
-            for template in templates.resource_templates:
-                print("Resource template: ", template.uri_template)
-
-            # List available tools
-            tools = await session.list_tools()
-            print("LISTING TOOLS")
-            for tool in tools.tools:
-                print("Tool: ", tool.name)
-
-            # Read a resource
-            print("READING RESOURCE")
-            resource = await session.read_resource("greeting://hello")
-            print(resource.contents[0].text)
-
-            # Call a tool
-            print("CALL TOOL")
-            result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-            print(result.content)
+async def run() -> None:
+    server = StdioServerParameters(
+        command=sys.executable,
+        args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        if "2026-07-28" not in discovery.supported_versions:
+            raise RuntimeError("The server does not support MCP 2026-07-28")
+        print("Tools:", [tool.name for tool in (await client.list_tools()).tools])
+        print("Resources:", (await client.list_resources()).resources)
+        print("Templates:", (await client.list_resource_templates()).resource_templates)
+        resource = await client.read_resource("greeting://World")
+        for content in resource.contents:
+            if isinstance(content, TextResourceContents):
+                print(content.text)
+        result = await client.call_tool("add", {"a": 1, "b": 7})
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
 
 
 if __name__ == "__main__":
-    import asyncio
-
     asyncio.run(run())

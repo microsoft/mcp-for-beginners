@@ -1,18 +1,24 @@
+"""Run the weather server over stdio or loopback-only Streamable HTTP."""
+
+import argparse
 import os
-import sys
+
+from mcp.server.transport_security import TransportSecuritySettings
 from server import server
 
 if __name__ == "__main__":
-    """Main entry point"""
-    transport_type = sys.argv[1] if len(sys.argv) > 1 else None
-    server.settings.log_level = os.environ.get("LOG_LEVEL", "DEBUG")
-    if transport_type in ("http", "streamable-http"):
-        port = int(os.environ.get("PORT", 3001))
-        # Streamable HTTP is the current MCP HTTP transport; the endpoint is
-        # http://127.0.0.1:<port>/mcp. In mcp 2.x, host and port are passed to run().
-        server.run(transport="streamable-http", host="127.0.0.1", port=port)
-    elif transport_type == "stdio":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("transport", choices=["stdio", "http", "streamable-http"])
+    args = parser.parse_args()
+    if args.transport == "stdio":
         server.run(transport="stdio")
     else:
-        print("Invalid transport type. Use 'http' or 'stdio'.")
-        sys.exit(1)
+        port = int(os.environ.get("PORT", "3001"))
+        server.run(
+            transport="streamable-http", host="127.0.0.1", port=port,
+            stateless_http=True, json_response=True,
+            transport_security=TransportSecuritySettings(
+                allowed_hosts=[f"127.0.0.1:{port}"],
+                allowed_origins=[f"http://127.0.0.1:{port}"],
+            ),
+        )

@@ -10,6 +10,16 @@ The Model Context Protocol (MCP) is transforming how AI applications interact wi
 
 This section showcases concrete examples of MCP implementations, highlighting how organizations are leveraging this protocol to solve complex business challenges. By examining these case studies, you'll gain insights into the versatility, scalability, and practical benefits of MCP in real-world scenarios.
 
+**Protocol baseline: MCP 2026-07-28.** The local
+[documentation clients](./docs-mcp/solution/python/README.md) use Python SDK
+2.3.0 with actual modern discovery and reproducible offline SDK tests.
+The public Learn endpoint rejected modern discovery on December 3, 2026;
+its read-only live exercise uses explicit legacy interoperability and reports
+the negotiated revision. **UNVERIFIED:** External travel-agent builds, APIM
+deployments, authenticated ADO/social workflows, and VS Code UI interactions
+were not executed in this module's validation. Links to external projects are
+not claims that every upstream sample uses the current specification.
+
 ## Key Learning Objectives
 
 By exploring these case studies, you will:
@@ -26,13 +36,14 @@ By exploring these case studies, you will:
 
 This case study examines Microsoft's comprehensive reference solution that demonstrates how to build a multi-agent, AI-powered travel planning application using MCP, Azure OpenAI, and Azure AI Search. The project showcases:
 
-- Multi-agent orchestration through MCP
-- Enterprise data integration with Azure AI Search
-- Secure, scalable architecture using Azure services
+- Application orchestration with LangChain.js, LlamaIndex.TS, or Microsoft Agent Framework
+- Independently hosted MCP tools in multiple languages
+- Container-based deployment and observability patterns
 - Extensible tooling with reusable MCP components
 - Conversational user experience powered by Azure OpenAI
 
-The architecture and implementation details provide valuable insights into building complex, multi-agent systems with MCP as the coordination layer.
+The application orchestrator coordinates agents; MCP provides the client/server
+tool boundary rather than an agent-coordination protocol.
 
 ### 2. [Updating Azure DevOps Items from YouTube Data](./UpdateADOItemsFromYT.md)
 
@@ -50,22 +61,25 @@ This example illustrates how even relatively simple MCP implementations can prov
 This case study guides you through connecting a Python console client to a Model Context Protocol (MCP) server to retrieve and log real-time, context-aware Microsoft documentation. You'll learn how to:
 
 - Connect to an MCP server using a Python client and the official MCP SDK
-- Use streaming HTTP clients for efficient, real-time data retrieval
+- Use Streamable HTTP for remote tool requests without assuming token-streamed results
 - Call documentation tools on the server and log responses directly to the console
 - Integrate up-to-date Microsoft documentation into your workflow without leaving the terminal
 
 The chapter includes a hands-on assignment, a minimal working code sample, and links to additional resources for deeper learning. See the full walkthrough and code in the linked chapter to understand how MCP can transform documentation access and developer productivity in console-based environments.
 
-### 4. [Interactive Study Plan Generator Web App with MCP](./docs-mcp/README.md)
+### 4. [Interactive study plan generator with MCP](./docs-mcp/README.md)
 
-This case study demonstrates how to build an interactive web application using Chainlit and the Model Context Protocol (MCP) to generate personalized study plans for any topic. Users can specify a subject (such as "AI-900 certification") and a study duration (e.g., 8 weeks), and the app will provide a week-by-week breakdown of recommended content. Chainlit enables a conversational chat interface, making the experience engaging and adaptive.
+Enter a topic and study duration to retrieve documentation and produce weekly
+learning sections. The current solution uses a small CLI and the official MCP
+client instead of adapters that required an older SDK.
 
-- Conversational web app powered by Chainlit
-- User-driven prompts for topic and duration
-- Week-by-week content recommendations using MCP
-- Real-time, adaptive responses in a chat interface
+- Interactive or command-line topic and duration inputs
+- Bounded weekly documentation queries through MCP
+- A real modern local demo with clearly labelled curated references
+- Explicit external-server compatibility without automatic protocol downgrade
 
-The project illustrates how conversational AI and MCP can be combined to create dynamic, user-driven educational tools in a modern web environment.
+The output is a search-based study plan, not an LLM-generated answer or verified
+certification syllabus.
 
 ### 5. [In-Editor Docs with MCP Server in VS Code](./docs-mcp/README.md)
 
@@ -111,17 +125,20 @@ Developers building agentic workflows faced several challenges:
 - **Lack of standardization** in server quality and compatibility
 
 #### Solution Architecture
-GitHub's MCP Registry centralizes trusted MCP servers with key features:
+GitHub's MCP directory helps discover server integrations. Evaluate each
+publisher, source, requested permissions, and protocol compatibility before
+connecting; listing or popularity does not establish trust. The directory
+highlights:
 - **One-click install** integration via VS Code for streamlined setup
 - **Signal-over-noise sorting** by stars, activity, and community validation
 - **Direct integration** with GitHub Copilot and other MCP-compatible tools
 - **Open contribution model** enabling both community and enterprise partners to contribute
 
-#### Business Impact
-The registry has delivered measurable improvements:
+#### Potential benefits
+These are intended benefits, not measured outcomes verified in this module:
 - **Faster onboarding** for developers using tools like the Microsoft Learn MCP Server, which streams official documentation directly into agents
 - **Improved productivity** via specialized servers like `github-mcp-server`, enabling natural language GitHub automation (PR creation, CI reruns, code scanning)
-- **Stronger ecosystem trust** through curated listings and transparent configuration standards
+- **More visible integration information** through listings and configuration details
 
 #### Strategic Value
 For practitioners specializing in agent lifecycle management and reproducible workflows, the MCP Registry provides:
@@ -137,12 +154,16 @@ This case study walks through a **write-capable remote MCP server** — one whos
 
 The interesting part is the design constraints that publishing imposes, which apply to any server that writes rather than reads:
 
-- **Open discovery, authenticated execution** — `tools/list` answered without credentials so registries and clients can introspect, while every `tools/call` requires a token and otherwise returns `401` with a `WWW-Authenticate` header
-- **OAuth registration without an out-of-band step** — dynamic client registration today, with Client ID Metadata Documents as the direction the `2026-07-28` specification points to
+- **Explicit discovery and authorization boundaries** — do not assume anonymous
+  tool listing or infer execution permission from a schema
+- **Current OAuth guidance** — prefer Client ID Metadata Documents or
+  pre-registration; treat dynamic registration as deprecated compatibility
 - **Tool annotations** (`readOnlyHint`, `destructiveHint`, `idempotentHint`) that clients use to decide what to confirm — hints rather than enforcement, and something connector directories now expect at review
 - **Un-inventable identifiers**, so a hallucinated value fails loudly instead of acting on a plausible-looking one
-- **Idempotency keys on the post-creating tools**, so an agent runtime's retry does not become a duplicate publication
-- **A no-op target described in the tool schema** that exercises the full write path and publishes nothing, for reviewers and CI
+- **Verified retry contracts**, so an uncertain result does not trigger a
+  duplicate publication
+- **Isolated test providers or documented sandboxes**, not an unverified magic
+  target string on a production service
 
 The chapter closes with a short checklist you can apply to a server you are building.
 
@@ -164,7 +185,9 @@ By studying these implementations, you gain critical insights into:
 - **Best practices** for MCP server development and client integration
 - **Ecosystem thinking** for building interconnected AI-powered solutions
 
-These examples collectively demonstrate that MCP is not merely a theoretical framework but a mature, production-ready protocol enabling practical solutions to complex business challenges. Whether you're building simple automation tools or sophisticated multi-agent systems, the patterns and approaches illustrated here provide a solid foundation for your own MCP projects.
+Use these patterns as starting points, not production-readiness certifications.
+Verify the selected protocol revision, SDK, provider behavior, and authorization
+in the environment where you intend to run each integration.
 
 ## Additional Resources
 

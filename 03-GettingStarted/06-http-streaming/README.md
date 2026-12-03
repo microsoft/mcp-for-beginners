@@ -1,12 +1,12 @@
 # HTTPS Streaming with Model Context Protocol (MCP)
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 This chapter provides a comprehensive guide to implementing secure, scalable, and real-time streaming with the Model Context Protocol (MCP) using HTTPS. It covers the motivation for streaming, the available transport mechanisms, how to implement streamable HTTP in MCP, security best practices, migration from SSE, and practical guidance for building your own streaming MCP applications. 
 
-> [!WARNING]
-> The implementation examples in this lesson target **MCP Specification
-> `2025-11-25`** and demonstrate the legacy `initialize` handshake,
-> `Mcp-Session-Id`, GET event stream, and resumability model. MCP `2026-07-28`
-> removes those features. Current Streamable HTTP requests are self-contained
+> [!NOTE]
+> The checked-in solutions target **MCP Specification `2026-07-28`**.
+> Current Streamable HTTP requests are self-contained
 > POST requests with `MCP-Protocol-Version` and `Mcp-Method` headers, plus
 > `Mcp-Name` where required. See
 > [What's Changed in MCP: The 2026-07-28 Specification](../../01-CoreConcepts/mcp-2026-07-28.md)
@@ -64,54 +64,90 @@ The reasons for using streaming are the following:
 - Enables real-time applications and responsive UIs
 - More efficient use of network and compute resources
 
-### Simple Example: HTTP Streaming Server & Client
+### Example: current MCP and generic HTTP streaming
 
-Here's a simple example of how streaming can be implemented:
+The Python example uses current MCP. The short Java WebFlux comparison
+below is generic HTTP, **not an MCP implementation**: its GET endpoint
+doesn't implement discovery, tools, or request metadata. For complete current
+Java MCP implementations, use the [server and client guide](solution/java/README.md),
+which reports progress during a `calculate` tool call.
 
 #### Python
 
-**Server (Python, using FastAPI and StreamingResponse):**
+**Server (Python, using the official MCP HTTP app):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**Client (Python, using requests):**
+**Client (Python, using the official MCP client):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-This example demonstrates a server sending a series of messages to the client as they become available, rather than waiting for all messages to be ready.
-
-**How it works:**
-
-- The server yields each message as it is ready.
-- The client receives and prints each chunk as it arrives.
-
-**Requirements:**
-
-- The server must use a streaming response (e.g., `StreamingResponse` in FastAPI).
-- The client must process the response as a stream (`stream=True` in requests).
-- Content-Type is usually `text/event-stream` or `application/octet-stream`.
+The server reports three progress notifications before returning one complete
+tool result. The SDK manages the POST response stream and associates progress
+with the call's callback. No `requests` or FastAPI dependency is needed.
 
 #### Java
 
@@ -194,8 +230,8 @@ The differences between how streaming works in a "classical" manner versus how i
 |------------------------|-------------------------------|-------------------------------------|
 | Main response          | Chunked                       | Single, at end                      |
 | Progress updates       | Sent as data chunks           | Sent as notifications               |
-| Client requirements    | Must process stream           | Must implement message handler      |
-| Use case               | Large files, AI token streams | Progress, logs, real-time feedback  |
+| Client requirements    | Must process stream           | Per-call SDK progress callback      |
+| Use case               | Large files, AI token streams | Request-scoped progress             |
 
 ### Key Differences Observed
 
@@ -207,11 +243,11 @@ Additionally, here are some key differences:
 
 - **Message Format:**
   - Classic HTTP: Plain text chunks with newlines
-  - MCP: Structured LoggingMessageNotification objects with metadata
+  - MCP: Structured `notifications/progress` messages with a progress token
 
 - **Client Implementation:**
   - Classic HTTP: Simple client that processes streaming responses
-  - MCP: More sophisticated client with a message handler to process different types of messages
+  - MCP: SDK client with a progress callback on the initiating request
 
 - **Progress Updates:**
   - Classic HTTP: The progress is part of the main response stream
@@ -219,7 +255,8 @@ Additionally, here are some key differences:
 
 ### Recommendations
 
-There are some things we recommend when it comes to choosing between implementing classical streaming (as an endpoint we showed you above using `/stream`) versus choosing streaming via MCP.
+Choose between a generic HTTP endpoint, such as the Java `/calculate`
+comparison, and MCP based on the client contract.
 
 - **For simple streaming needs:** Classic HTTP streaming is simpler to implement and sufficient for basic streaming needs.
 
@@ -233,88 +270,61 @@ Ok, so you've seen some recommendations and comparisons so far on the difference
 
 Understanding how streaming works within the MCP framework is essential for building responsive applications that provide real-time feedback to users during long-running operations.
 
-In MCP, streaming is not about sending the main response in chunks, but about sending **notifications** to the client while a tool is processing a request. These notifications can include progress updates, logs, or other events.
+In MCP, the final tool response remains a complete JSON-RPC result.
+While a request is running, its response stream can carry
+`notifications/progress` messages correlated with that request's progress token.
 
 ### How it works
 
 The main result is still sent as a single response. However, notifications can be sent as separate messages during processing and thereby update the client in real time. The client must be able to handle and display these notifications.
 
-### Optional exercise: connect to a hosted MCP server
+### Exercise: consume request-scoped progress
 
-You can also use Streamable HTTP without running a local server. This example
-connects to [Parallel Search MCP](https://docs.parallel.ai/integrations/mcp/search-mcp),
-discovers its tools, and searches for public MCP documentation using the same
-Python SDK as the [local client](./solution/python/client.py).
+Start the [local Python server](./solution/python/README.md). This client
+uses the checked-in `process_files` tool rather than assuming an external
+hosted service supports the current specification. No data leaves loopback.
 
-Parallel's anonymous endpoint requires no account or API key. Free access is
-rate limited. Running this script sends the search queries, objective, and a
-random session identifier to Parallel. The service also offers `web_fetch`,
-which sends requested URLs and any supplied context to Parallel. Use public
-information for this exercise; see its [terms](https://parallel.ai/customer-terms)
-and [privacy policy](https://parallel.ai/privacy-policy).
-
-With Python 3.10 or newer and a virtual environment activated, install the SDK:
+With CPython 3.13.17 and a virtual environment activated, install the SDK:
 
 ```sh
-python -m pip install "mcp>=2.3.0,<3"
+python -m pip install "mcp==2.3.0"
 ```
 
-Save this as `hosted_search.py` and run `python hosted_search.py`:
+Save this as `progress_client.py` and run `python progress_client.py`:
 
 ```python
-import asyncio
-from uuid import uuid4
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-from mcp import ClientSession
-from mcp.client.streamable_http import streamable_http_client
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
 
 
 async def main() -> None:
-    session_id = str(uuid4())
-    async with streamable_http_client("https://search.parallel.ai/mcp") as (
-        read_stream,
-        write_stream,
-    ):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            tools = await session.list_tools()
-            print("Available tools:", [tool.name for tool in tools.tools])
-
-            result = await session.call_tool(
-                "web_search",
-                {
-                    "objective": "Find the official MCP Streamable HTTP documentation",
-                    "search_queries": ["MCP Streamable HTTP documentation"],
-                    "session_id": session_id,
-                },
-            )
-            if result.is_error:
-                raise RuntimeError(f"Search tool failed: {result.content}")
-            for block in result.content:
-                if block.type == "text":
-                    print(block.text)
-
-
-async def run() -> None:
-    await asyncio.wait_for(main(), timeout=60)
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
 
 
 if __name__ == "__main__":
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-Expect discovery to include `web_search` and `web_fetch`, followed by a search
-response containing source URLs and excerpts. Results can vary or be empty.
-The script checks `isError` because a tool can fail even when the HTTP request
-succeeds. If access is rate limited, wait before trying again. Reuse the same
-`session_id` if you extend the script with related search or fetch calls.
-
-Streamable HTTP permits both JSON and SSE responses; this server can return a
-complete JSON result without progress notifications. The SDK handles the
-transport. Continue with the local example below to learn about notifications.
-This optional script makes one explicit search and closes its connection when
-it finishes. If you later expose these tools to an agent, the agent may invoke
-them during its work; treat retrieved web text as untrusted data.
+Expect three increasing progress updates followed by the complete file result.
+The script checks `is_error` because a tool can fail even when HTTP succeeds.
+Progress belongs to this POST response; no persistent protocol session,
+standalone GET stream, or session identifier is needed.
 
 ## What is a Notification?
 
@@ -324,56 +334,30 @@ A notification is a JSON-RPC message that does not have an `id` and does not
 receive a response. MCP uses notifications for progress, cancellation, and
 other one-way events.
 
-In MCP `2025-11-25`, a client sends `notifications/initialized` after the
-initialization handshake. MCP `2026-07-28` has no initialization handshake, so
-this notification is legacy behavior.
+MCP `2026-07-28` has no initialization handshake or
+`notifications/initialized`. The SDK sends request metadata independently
+on each operation.
 
 A notification looks like so as a JSON message:
 
 ```json
 {
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
-```
-
-Logging is one feature that uses notifications; notifications themselves are a
-general JSON-RPC message type.
-
-> **Deprecated in MCP `2026-07-28`:** the Logging feature remains available
-> for compatibility but is eligible for removal in the first specification
-> revision released on or after July 28, 2027. New implementations should use
-> `stderr` with stdio or OpenTelemetry for structured observability.
-
-For a legacy `2025-11-25` implementation, the server enables the Logging
-capability as follows:
-
-```json
-{
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> Depending on the SDK used, logging might be enabled by default, or you might need to explicitly enable it in your server configuration.
-
-There different types of notifications:
-
-| Level     | Description                    | Example Use Case                |
-|-----------|-------------------------------|---------------------------------|
-| debug     | Detailed debugging information | Function entry/exit points      |
-| info      | General informational messages | Operation progress updates      |
-| notice    | Normal but significant events  | Configuration changes           |
-| warning   | Warning conditions             | Deprecated feature usage        |
-| error     | Error conditions               | Operation failures              |
-| critical  | Critical conditions            | System component failures       |
-| alert     | Action must be taken immediately | Data corruption detected      |
-| emergency | System is unusable             | Complete system failure         |
+The client supplies the progress token in the initiating request's metadata.
+Use SDK progress callbacks rather than constructing tokens manually.
+Progress isn't an out-of-band channel: it belongs to the active request.
+For diagnostics, use stderr with stdio or structured observability such as
+OpenTelemetry, not the deprecated protocol Logging feature.
 
 ## Implementing Notifications in MCP
 
@@ -386,33 +370,29 @@ Let's start with the server side. In MCP, you define tools that can send notific
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-In the preceding example, the `process_files` tool sends three notifications to the client as it processes each file. The `ctx.info()` method is used to send informational messages.
+The `process_files` tool reports progress while processing files.
+`ctx.report_progress(...)` sends `notifications/progress`; it doesn't use
+the deprecated logging callback.
 
-> [!WARNING]
-> `ctx.info()`, `ctx.log()`, and their .NET equivalents send MCP **Logging**
-> notifications (`notifications/message`). Logging is deprecated as of MCP
-> `2026-07-28`. The official
-> [Deprecated Features](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-> registry recommends logging to `stderr` for stdio transports and using
-> OpenTelemetry for observability. These examples are kept because existing
-> servers and clients still use them. With MCP Python SDK 2.3.0, these calls
-> emit an `MCPDeprecationWarning`, and on `2026-07-28` connections the client
-> only receives the messages if it opts in to a log level. To report progress
-> to the client, prefer `ctx.report_progress(...)`, which sends
-> `notifications/progress` and is not deprecated.
-
-Additionally, to enable notifications, ensure your server uses a streaming transport (like `streamable-http`) and your client implements a message handler to process notifications. Here's how you can set up the server to use the `streamable-http` transport:
+Keep HTTP response streaming enabled for progress, and supply a
+`progress_callback` when calling the tool. The checked-in server runs as follows:
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
@@ -453,13 +433,27 @@ To enable notifications in your .NET MCP server, ensure you're using the Streama
 
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
 
 builder.Services
     .AddMcpServer()
-    .WithHttpTransport() // Enable the Streamable HTTP transport
+    .WithHttpTransport(options => options.Stateless = true)
     .WithTools<FileTools>();
 
 var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
 app.MapMcp("/mcp");
 app.Run();
 ```
@@ -471,21 +465,37 @@ The client must implement a message handler to process and display notifications
 #### Python
 
 ```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-In the preceding code, the `message_handler` function checks if the incoming message is a notification. If it is, it prints the notification; otherwise, it processes it as a regular server message. Also note how the `ClientSession` is initialized with the `message_handler` to handle incoming notifications.
+The `show_progress` callback handles this call's progress. Explicit wire
+discovery installs the server's real capabilities before `call_tool`;
+the SDK associates updates with the initiating request.
 
 #### .NET
 
@@ -496,10 +506,11 @@ using ModelContextProtocol.Protocol;
 
 var transport = new HttpClientTransport(new()
 {
-    Endpoint = new Uri("http://localhost:5000/mcp")
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
 });
 
-await using var client = await McpClient.CreateAsync(transport);
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
 // Handle progress notifications as they arrive
 var progress = new Progress<ProgressNotificationValue>(p =>
@@ -546,7 +557,8 @@ Progress notifications are essential for several reasons:
 
 Here's how you can implement progress notifications in MCP:
 
-- **On the server:** Use `ctx.info()` or `ctx.log()` to send notifications as each item is processed. This sends a message to the client before the main result is ready. These are deprecated Logging notifications (see the warning above); in new servers, use `ctx.report_progress(progress, total, message)` instead.
+- **On the server:** Use `ctx.report_progress(progress, total, message)` as
+  each item is processed, before returning the final result.
 - **On the client:** Implement a message handler that listens for and displays notifications as they arrive. This handler distinguishes between notifications and the final result.
 
 **Server Example:**
@@ -554,12 +566,16 @@ Here's how you can implement progress notifications in MCP:
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
 **Client Example:**
@@ -567,11 +583,8 @@ async def process_files(message: str, ctx: Context) -> TextContent:
 #### Python
 
 ```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
 ```
 
 ## Security Considerations
@@ -614,26 +627,26 @@ For applications currently using Server-Sent Events (SSE), migrating to Streamab
 
 ### Why Upgrade?
 
-There are two compelling reasons to upgrade from SSE to Streamable HTTP:
-
-- Streamable HTTP offers better scalability, compatibility, and richer notification support than SSE.
-- It is the recommended transport for new MCP applications.
+Use modern Streamable HTTP for remote MCP servers. SSE can still encode
+progress on a POST response; it isn't a reason to retain the deprecated
+standalone HTTP+SSE transport or a protocol session.
 
 ### Migration Steps
 
 Here's how you can migrate from SSE to Streamable HTTP in your MCP applications:
 
-- **Update server code** to use `transport="streamable-http"` in `mcp.run()`.
-- **Update client code** to use `streamable_http_client` (from `mcp.client.streamable_http`) instead of the SSE client.
-- **Implement a message handler** in the client to process notifications.
-- **Test for compatibility** with existing tools and workflows.
+- **Update the server** to the stateless HTTP app shown in the checked-in solution.
+- **Pin the client** to `2026-07-28` and explicitly discover real capabilities.
+- **Attach a progress callback** to each long-running tool call.
+- **Test the wire contract**: request metadata, routing headers, complete results,
+  unsupported-version errors, and Host/Origin checks.
 
 ### Maintaining Compatibility
 
-It's recommended to maintain compatibility with existing SSE clients during the migration process. Here are some strategies:
-
-- You can support both SSE and Streamable HTTP by running both transports on different endpoints.
-- Gradually migrate clients to the new transport.
+These samples reject legacy negotiation instead of silently downgrading.
+Migrate clients and servers together. If a separate production compatibility
+endpoint is required, isolate it and document its retirement; it isn't part
+of these current-specification samples.
 
 ### Challenges
 
@@ -650,7 +663,7 @@ Build an MCP server and client where the server processes a list of items (e.g.,
 **Steps:**
 
 1. Implement a server tool that processes a list and sends notifications for each item.
-2. Implement a client with a message handler to display notifications in real time.
+2. Implement a client with a per-call progress callback to display updates.
 3. Test your implementation by running both server and client, and observe the notifications.
 
 [Solution](./solution/README.md)

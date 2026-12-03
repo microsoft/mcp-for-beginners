@@ -1,87 +1,117 @@
-# Case Study: Azure AI Travel Agents – Reference Implementation
+# Case study: Azure AI Travel Agents
 
 ## Overview
 
-[Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents) is a comprehensive reference solution developed by Microsoft that demonstrates how to build a multi-agent, AI-powered travel planning application using the Model Context Protocol (MCP), Azure OpenAI, and Azure AI Search. This project showcases best practices for orchestrating multiple AI agents, integrating enterprise data, and providing a secure, extensible platform for real-world scenarios.
+[Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
+is a multi-agent reference application. Its orchestrator interprets a travel
+request and calls specialized tools through MCP clients. MCP standardizes those
+tool interactions; it does not itself orchestrate agents or store conversations.
 
-## Key Features
-- **Multi-Agent Orchestration:** Utilizes MCP to coordinate specialized agents (e.g., flight, hotel, and itinerary agents) that collaborate to fulfill complex travel planning tasks.
-- **Enterprise Data Integration:** Connects to Azure AI Search and other enterprise data sources to provide up-to-date, relevant information for travel recommendations.
-- **Secure, Scalable Architecture:** Leverages Azure services for authentication, authorization, and scalable deployment, following enterprise security best practices.
-- **Extensible Tooling:** Implements reusable MCP tools and prompt templates, enabling rapid adaptation to new domains or business requirements.
-- **User Experience:** Provides a conversational interface for users to interact with the travel agents, powered by Azure OpenAI and MCP.
+This description follows the upstream
+[README at revision c80ca461](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md),
+reviewed on December 3, 2026. **UNVERIFIED:** The external application's builds,
+model execution, Azure deployment, authorization, and MCP 2026-07-28 support
+were not executed in this module's validation. An architecture description is
+not production-readiness or protocol-conformance evidence.
+
+## Learning objectives
+
+- Distinguish application orchestration from MCP tool access.
+- Follow a user request through specialized services and back to the UI.
+- Compare orchestration frameworks while keeping the tool boundary consistent.
+- Identify where deployment, identity, model inference, and observability belong.
 
 ## Architecture
-![Architecture](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/main/docs/ai-travel-agents-architecture-diagram.png)
 
-### Architecture Diagram Description
+![Travel application UI, orchestrators, and independently hosted MCP tool servers](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/docs/ai-travel-agents-architecture-diagram.png)
 
-The Azure AI Travel Agents solution is architected for modularity, scalability, and secure integration of multiple AI agents and enterprise data sources. The main components and data flow are as follows:
+The upstream application documents three standalone orchestration options:
+**LangChain.js**, **LlamaIndex.TS**, and **Microsoft Agent Framework**. Each
+orchestrator coordinates agents and MCP clients. MCP servers are implemented
+independently in Python, Node.js, Java, and .NET.
 
-- **User Interface:** Users interact with the system through a conversational UI (such as a web chat or Teams bot), which sends user queries and receives travel recommendations.
-- **MCP Server:** Serves as the central orchestrator, receiving user input, managing context, and coordinating the actions of specialized agents (e.g., FlightAgent, HotelAgent, ItineraryAgent) via the Model Context Protocol.
-- **AI Agents:** Each agent is responsible for a specific domain (flights, hotels, itineraries) and is implemented as an MCP tool. Agents use prompt templates and logic to process requests and generate responses.
-- **Azure OpenAI Service:** Provides advanced natural language understanding and generation, enabling agents to interpret user intent and generate conversational responses.
-- **Azure AI Search & Enterprise Data:** Agents query Azure AI Search and other enterprise data sources to retrieve up-to-date information on flights, hotels, and travel options.
-- **Authentication & Security:** Integrates with Microsoft Entra ID for secure authentication and applies least-privilege access controls to all resources.
-- **Deployment:** Designed for deployment on Azure Container Apps, ensuring scalability, monitoring, and operational efficiency.
+The documented agent responsibilities are:
 
-This architecture enables seamless orchestration of multiple AI agents, secure integration with enterprise data, and a robust, extensible platform for building domain-specific AI solutions.
+| Component | Responsibility |
+|---|---|
+| Customer query understanding | Extract travel preferences from the user's request. |
+| Destination recommendation | Suggest destinations based on those preferences. |
+| Itinerary planning | Assemble an itinerary and travel plan. |
+| Echo Ping | Provide a small MCP server example for connectivity checks. |
 
-## Step-by-Step Explanation of the Architecture Diagram
-Imagine planning a big trip and having a team of expert assistants helping you with every detail. The Azure AI Travel Agents system works in a similar way, using different parts (like team members) that each have a special job. Here’s how it all fits together:
+Containers support deployment to Azure Container Apps. The upstream README
+also describes OpenTelemetry instrumentation and the Aspire Dashboard. The
+orchestrator, model provider, and MCP servers are separate concerns: changing a
+model endpoint need not change a tool's input schema.
 
-### User Interface (UI):
-Think of this as your travel agent’s front desk. It’s where you (the user) ask questions or make requests, like “Find me a flight to Paris.” This could be a chat window on a website or a messaging app.
+Do not assume that every deployment includes Azure AI Search, that an MCP
+server manages the conversation, or that identity controls are enabled merely
+because the application runs in Azure. Inspect the selected upstream variant
+and deployment configuration for those properties.
 
-### MCP Server (The Coordinator):
-The MCP Server is like the manager who listens to your request at the front desk and decides which specialist should handle each part. It keeps track of your conversation and makes sure everything runs smoothly.
+## Follow a travel request
 
-### AI Agents (Specialist Assistants):
-Each agent is an expert in a specific area—one knows all about flights, another about hotels, and another about planning your itinerary. When you ask for a trip, the MCP Server sends your request to the right agent(s). These agents use their knowledge and tools to find the best options for you.
+Consider the request: "Plan a three-day visit to Paris with museums and public
+transport."
 
-### Azure OpenAI Service (Language Expert):
-This is like having a language expert who understands exactly what you’re asking, no matter how you phrase it. It helps the agents understand your requests and respond in natural, conversational language.
+1. The UI sends the request to the selected application orchestrator.
+2. The query-understanding component extracts destination, duration, and
+   preferences. The host retains any conversation state it needs.
+3. The orchestrator uses MCP clients to invoke the appropriate destination and
+   itinerary tools. Each server validates its tool arguments independently.
+4. The orchestrator combines tool results with model output and returns a plan
+   to the UI.
+5. Observability records the individual calls so that failures can be
+   distinguished from an incomplete or unsupported recommendation.
 
-### Azure AI Search & Enterprise Data (Information Library):
-Imagine a huge, up-to-date library with all the latest travel info—flight schedules, hotel availability, and more. The agents search this library to get the most accurate answers for you.
+This is a conceptual trace of the documented components, not a captured
+execution. Travel recommendations are not confirmed bookings. Any extension
+that books or pays needs explicit approval and server-side authorization;
+tool annotations are hints, not permission enforcement.
 
-### Authentication & Security (Security Guard):
-Just like a security guard checks who can enter certain areas, this part makes sure only authorized people and agents can access sensitive information. It keeps your data safe and private.
+## Hands-on investigation
 
-### Deployment on Azure Container Apps (The Building):
-All these assistants and tools work together inside a secure, scalable building (the cloud). This means the system can handle lots of users at once and is always available when you need it.
+Use the upstream
+[setup and architecture instructions](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md)
+for the chosen revision rather than copying an old deployment script.
 
-## How it all works together:
+1. Select an orchestrator and identify the MCP client creation point.
+2. Trace the itinerary tool from its schema to its implementation. Record its
+   inputs, outputs, data sources, and failure behavior.
+3. If running it in your own environment, inspect the actual protocol revision.
+   For MCP 2026-07-28, transmit `server/discover`, verify `supportedVersions`,
+   then list and call a read-only tool. A working `initialize` handshake proves
+   only legacy interoperability, not current-protocol support.
+4. Compare the same tool boundary in another orchestration variant. Separate
+   framework-specific state from protocol messages and business logic.
+5. Record reproducible commands, revisions, and results; label anything you
+   did not execute **UNVERIFIED**.
 
-You start by asking a question at the front desk (UI).
-The manager (MCP Server) figures out which specialist (agent) should help you.
-The specialist uses the language expert (OpenAI) to understand your request and the library (AI Search) to find the best answer.
-The security guard (Authentication) makes sure everything is safe.
-All of this happens inside a reliable, scalable building (Azure Container Apps), so your experience is smooth and secure.
-This teamwork allows the system to quickly and safely help you plan your trip, just like a team of expert travel agents working together in a modern office!
+The upstream local preview uses Docker Model Runner and a large model; it is
+not part of this module's offline Python test suite. Azure deployment can create
+billable resources. Review prerequisites, cost estimates, identity settings,
+and cleanup instructions before running it.
 
-## Technical Implementation
-- **MCP Server:** Hosts the core orchestration logic, exposes agent tools, and manages context for multi-step travel planning workflows.
-- **Agents:** Each agent (e.g., FlightAgent, HotelAgent) is implemented as an MCP tool with its own prompt templates and logic.
-- **Azure Integration:** Uses Azure OpenAI for natural language understanding and Azure AI Search for data retrieval.
-- **Security:** Integrates with Microsoft Entra ID for authentication and applies least-privilege access controls to all resources.
-- **Deployment:** Supports deployment to Azure Container Apps for scalability and operational efficiency.
+## Transferable patterns
 
+Keep orchestration in the application, expose narrow tool interfaces, and
+validate data at the server boundary. Use per-request identity and authorization
+for protected HTTP tools rather than relying on a previous connection or a
+session identifier. Prefer the
+[current MCP authorization flow](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+for protected remote servers; retrieve stdio credentials from the environment.
 
-
-## Results and Impact
-- Demonstrates how MCP can be used to orchestrate multiple AI agents in a real-world, production-grade scenario.
-- Accelerates solution development by providing reusable patterns for agent coordination, data integration, and secure deployment.
-- Serves as a blueprint for building domain-specific, AI-powered applications using MCP and Azure services.
+These are design recommendations for your implementation, not assertions that
+every upstream variant already implements them.
 
 ## References
-- [Azure AI Travel Agents GitHub Repository](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Azure OpenAI Service](https://azure.microsoft.com/en-us/products/ai-services/openai-service/)
-- [Azure AI Search](https://azure.microsoft.com/en-us/products/ai-services/ai-search/)
-- [Model Context Protocol (MCP)](https://modelcontextprotocol.io/)
 
-## What's Next
+- [Azure AI Travel Agents source](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [MCP 2026-07-28 versioning](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/)
+- [Local modern MCP documentation client](./docs-mcp/solution/python/README.md)
 
-- Back to: [Case Studies Overview](./README.md)
-- Next: [Updating ADO Items from YouTube](./UpdateADOItemsFromYT.md)
+## What's next
+
+- Back to: [Case studies overview](./README.md)
+- Next: [Updating ADO items from YouTube](./UpdateADOItemsFromYT.md)

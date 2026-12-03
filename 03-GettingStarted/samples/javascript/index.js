@@ -1,54 +1,54 @@
 // mcp_calculator_server.js - Sample MCP Calculator Server implementation in JavaScript
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod"; 
 
-// Create an MCP server
+function createServer() {
 const server = new McpServer({
   name: "Calculator MCP Server",
   version: "1.0.0"
 });
 
 // Define calculator tools for each operation
-server.tool(
+server.registerTool(
   "add",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.tool(
+server.registerTool(
   "subtract",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a - b) }]
   })
 );
 
-server.tool(
+server.registerTool(
   "multiply",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a * b) }]
   })
 );
 
-server.tool(
+server.registerTool(
   "divide",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => {
     if (b === 0) {
       return {
@@ -62,8 +62,8 @@ server.tool(
   }
 );
 
-// Connect the server using stdio transport
-const transport = new StdioServerTransport();
-server.connect(transport).catch(console.error);
+return server;
+}
 
-console.log("Calculator MCP Server started");
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("Calculator MCP Server started");

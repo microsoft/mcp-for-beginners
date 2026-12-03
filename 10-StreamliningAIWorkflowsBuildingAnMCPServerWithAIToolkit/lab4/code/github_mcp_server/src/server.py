@@ -1,167 +1,118 @@
-import json
-import random
+"""Explicitly authorized GitHub cloning and editor launch inside a dedicated workspace."""
+
+import asyncio
+import logging
 import os
-import platform
+import re
+import shutil
 import subprocess
 from pathlib import Path
+
+from mcp import types
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from pydantic import BaseModel
 
-# Initialize the MCP server
-server = MCPServer("github_mcp_server")
+server = MCPServer("github_mcp_server", version="1.0.0")
+logger = logging.getLogger(__name__)
 
-@server.tool()
-async def get_weather(location: str) -> str:
-    """Get weather for a location.
 
-    Args:
-        location: Location to get weather for, e.g., city name, state, or coordinates
-    
-    """
-    if not location:
-        return "Location is required."
-    
-    # mock weather data
-    conditions = [ "Sunny", "Rainy", "Cloudy", "Snowy" ]
-    weather = {
-        "location": location,
-        "temperature": f"{random.randint(10, 90)}°F",
-        "condition": random.choice(conditions),
-    }
-    return json.dumps(weather, ensure_ascii=False)
+class CloneResult(BaseModel):
+    """The successfully cloned folder."""
 
-@server.tool()
-async def git_clone_repo(repo_url: str, target_folder: str) -> str:
-    """Clone a git repository to a specified folder.
-    
-    Args:
-        repo_url: URL of the git repository to clone
-        target_folder: Path to the folder where the repository should be cloned
-    """
-    # Check if target folder exists
-    target_path = Path(target_folder).expanduser().absolute()
-    if target_path.exists():
-        return json.dumps({
-            "success": False,
-            "error": f"Target folder already exists: {str(target_path)}"
-        })
-    
-    # Check if git is installed
+    target_folder: str
+    repo_url: str
+
+
+class EditorResult(BaseModel):
+    """The editor process was launched, not proof the GUI rendered."""
+
+    folder_path: str
+    editor: str
+
+
+def workspace_path(folder: str) -> Path:
+    """Resolve a relative path under a separately configured, existing workspace."""
+    configured = os.environ.get("MCP_WORKSPACE")
+    if not configured:
+        raise ToolError("Set MCP_WORKSPACE to a dedicated existing directory before using this tool.")
     try:
-        subprocess.run(["git", "--version"], check=True, capture_output=True, text=True)
-    except FileNotFoundError:
-        return json.dumps({
-            "success": False,
-            "error": "Git is not installed. Please install Git first."
-        })
-    except subprocess.CalledProcessError:
-        return json.dumps({
-            "success": False,
-            "error": "Error checking Git installation."
-        })
-    
-    # Create parent directory if it doesn't exist
-    target_path.parent.mkdir(parents=True, exist_ok=True)
-    
-    # Clone the repository
+        root = Path(configured).resolve(strict=True)
+    except FileNotFoundError as exc:
+        raise ToolError("MCP_WORKSPACE doesn't exist. Create a dedicated workspace first.") from exc
+    if not root.is_dir():
+        raise ToolError("MCP_WORKSPACE must be a directory.")
+    relative = Path(folder)
+    if not folder.strip() or relative.is_absolute() or relative.drive or ":" in folder:
+        raise ToolError("Use a nonempty relative folder path inside MCP_WORKSPACE.")
+    target = (root / relative).resolve()
+    if target == root or not target.is_relative_to(root):
+        raise ToolError("The folder must be strictly inside MCP_WORKSPACE.")
+    return target
+
+
+@server.tool(annotations=types.ToolAnnotations(
+    readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True
+))
+async def git_clone_repo(repo_url: str, target_folder: str) -> CloneResult:
+    """Clone an explicitly allowlisted HTTPS GitHub repository into a new workspace folder."""
+    if not re.fullmatch(r"https://github\.com/[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+", repo_url):
+        raise ToolError("Use an HTTPS github.com owner/repository URL without credentials or query parameters.")
+    allowed = {url.strip() for url in os.environ.get("MCP_ALLOWED_REPOSITORIES", "").split(",")}
+    if repo_url not in allowed:
+        raise ToolError("Repository is not in MCP_ALLOWED_REPOSITORIES. Ask the operator to authorize it.")
+    target = workspace_path(target_folder)
+    if target.exists():
+        raise ToolError("Target folder already exists; choose a new folder.")
+    if not target.parent.is_dir():
+        raise ToolError("The target's parent directory must already exist.")
+    git = shutil.which("git")
+    if not git:
+        raise ToolError("Git is not installed or isn't on PATH.")
     try:
-        result = subprocess.run(
-            ["git", "clone", repo_url, str(target_path)],
-            check=True,
-            capture_output=True,
-            text=True
+        await asyncio.to_thread(
+            subprocess.run,
+            [git, "-c", "protocol.file.allow=never", "-c", "core.hooksPath=",
+             "clone", "--no-recurse-submodules", "--", repo_url, str(target)],
+            check=True, capture_output=True, text=True, timeout=120,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
         )
-        return json.dumps({
-            "success": True,
-            "target_folder": str(target_path)
-        })
-    except subprocess.CalledProcessError as e:
-        return json.dumps({
-            "success": False,
-            "error": f"Git clone failed: {e.stderr}"
-        })
+    except subprocess.TimeoutExpired as exc:
+        raise ToolError("Clone timed out. Inspect the partial target before retrying.") from exc
+    except subprocess.CalledProcessError as exc:
+        logger.error("Git clone failed: %s", exc.stderr.strip())
+        raise ToolError(f"Git clone failed (exit {exc.returncode}). Check the server stderr.") from exc
+    return CloneResult(target_folder=str(target), repo_url=repo_url)
 
-@server.tool()
-async def open_in_vscode(folder_path: str, use_insiders: bool = False) -> str:
-    """Open a folder in VS Code or VS Code Insiders application.
-    
-    Args:
-        folder_path: Path to the folder to open
-        use_insiders: Whether to use VS Code Insiders instead of regular VS Code
-    """
-    folder_path = Path(folder_path).expanduser().absolute()
-    
-    if not folder_path.exists():
-        return json.dumps({
-            "success": False,
-            "error": f"Folder does not exist: {str(folder_path)}"
-        })
-    
-    # Determine the command based on OS and whether to use Insiders
-    system = platform.system()
-    
+
+@server.tool(annotations=types.ToolAnnotations(
+    readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True
+))
+async def open_in_vscode(folder_path: str, use_insiders: bool = False) -> EditorResult:
+    """Open an existing workspace folder only when desktop launch was explicitly enabled."""
+    if os.environ.get("MCP_ALLOW_EDITOR") != "1":
+        raise ToolError("Set MCP_ALLOW_EDITOR=1 only after approving desktop application launches.")
+    folder = workspace_path(folder_path)
+    if not folder.is_dir():
+        raise ToolError("The requested folder doesn't exist or isn't a directory.")
+    # Configure the native executable, not code.cmd: no shell or file association dispatch.
+    configured = os.environ.get("MCP_VSCODE_INSIDERS_EXE" if use_insiders else "MCP_VSCODE_EXE")
+    if not configured:
+        raise ToolError("Set MCP_VSCODE_EXE (or MCP_VSCODE_INSIDERS_EXE) to a trusted native executable.")
     try:
-        if system == "Darwin":  # macOS
-            app_name = "Visual Studio Code - Insiders" if use_insiders else "Visual Studio Code"
-            subprocess.run(["open", "-a", app_name, str(folder_path)], check=True)
-        elif system == "Windows":
-            # On Windows, use the start command to open the application
-            vscode_path = os.path.join(os.environ.get("LOCALAPPDATA", ""), 
-                                      "Programs",
-                                      "Microsoft VS Code Insiders" if use_insiders else "Microsoft VS Code",
-                                      "Code.exe")
-            
-            # Check if VS Code exists at the expected path
-            if not os.path.exists(vscode_path):
-                # Try alternative installation paths
-                program_files = os.environ.get("ProgramFiles", "C:\\Program Files")
-                program_files_x86 = os.environ.get("ProgramFiles(x86)", "C:\\Program Files (x86)")
-                
-                alt_paths = [
-                    os.path.join(program_files, "Microsoft VS Code" + (" Insiders" if use_insiders else ""), "Code.exe"),
-                    os.path.join(program_files_x86, "Microsoft VS Code" + (" Insiders" if use_insiders else ""), "Code.exe")
-                ]
-                
-                for path in alt_paths:
-                    if os.path.exists(path):
-                        vscode_path = path
-                        break
-            
-            if os.path.exists(vscode_path):
-                # Launch the resolved executable directly (no shell) to avoid
-                # command injection via shell metacharacters in folder_path.
-                subprocess.run([vscode_path, str(folder_path)], check=True)
-            else:
-                # Fallback to command line approach
-                cmd = "code-insiders" if use_insiders else "code"
-                subprocess.run([cmd, str(folder_path)], check=True)
-                
-        elif system == "Linux":
-            # On Linux, try to use the desktop application
-            app_name = "code-insiders" if use_insiders else "code"
-            
-            # Try using xdg-open which should use the desktop application
-            try:
-                subprocess.run(["xdg-open", str(folder_path)], check=True)
-            except (FileNotFoundError, subprocess.CalledProcessError):
-                # Fallback to direct command
-                subprocess.run([app_name, str(folder_path)], check=True)
-        else:
-            return json.dumps({
-                "success": False,
-                "error": f"Unsupported operating system: {system}"
-            })
-        
-        return json.dumps({
-            "success": True,
-            "message": f"Opened {str(folder_path)} in {'VS Code Insiders' if use_insiders else 'VS Code'}"
-        })
-    except subprocess.CalledProcessError as e:
-        return json.dumps({
-            "success": False,
-            "error": f"Failed to open VS Code: {str(e)}"
-        })
-    except FileNotFoundError:
-        return json.dumps({
-            "success": False,
-            "error": f"{'VS Code Insiders' if use_insiders else 'VS Code'} is not installed or not in PATH"
-        })
+        editor = Path(configured).resolve(strict=True)
+    except FileNotFoundError as exc:
+        raise ToolError("The configured editor executable doesn't exist.") from exc
+    if not editor.is_file() or editor.suffix.lower() in {".cmd", ".bat", ".ps1", ".sh"}:
+        raise ToolError("The configured editor must be a native executable, not a shell script.")
+    try:
+        await asyncio.to_thread(
+            subprocess.run, [str(editor), "--new-window", "--", str(folder)],
+            check=True, capture_output=True, text=True, timeout=30,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise ToolError("Editor launch timed out; inspect desktop state before retrying.") from exc
+    except subprocess.CalledProcessError as exc:
+        logger.error("Editor launch failed: %s", exc.stderr.strip())
+        raise ToolError(f"Editor launch failed (exit {exc.returncode}). Check the server stderr.") from exc
+    return EditorResult(folder_path=str(folder), editor=str(editor))

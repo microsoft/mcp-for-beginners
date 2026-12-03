@@ -1,31 +1,42 @@
 use rmcp::{
-    RmcpError,
     model::*,
-    service::ServiceExt,
-    transport::{StreamableHttpClientTransport},
+    service::{ClientLifecycleMode, ClientServiceExt},
+    transport::StreamableHttpClientTransport,
 };
 
 #[tokio::main]
-async fn main() -> Result<(), RmcpError> {
-    // Assume the server is running locally on 8000
-    let transport = StreamableHttpClientTransport::from_uri("http://localhost:8000/mcp");
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let uri = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| "http://127.0.0.1:8000/mcp".to_string());
+    let transport = StreamableHttpClientTransport::from_uri(uri);
 
-    let client_info = ClientInfo::new(
+    let client_info = ClientConfig::new(
         ClientCapabilities::default(),
         Implementation::new("calculator http client", "0.0.1"),
-    );
+    )
+    .with_protocol_version(ProtocolVersion::V_2026_07_28);
 
-    let client = client_info.serve(transport).await.inspect_err(|e| {
-        println!("client error: {:?}", e);
-    })?;
+    let client = client_info
+        .serve_with_lifecycle(
+            transport,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
+        )
+        .await
+        .inspect_err(|e| {
+            println!("client error: {:?}", e);
+        })?;
 
-    // Initialize
     let server_info = client.peer_info();
     match server_info {
         Some(info) => {
             println!("🔗 Connected to server:");
-            println!("   Name: {}", info.server_info.name);
-            println!("   Version: {}", info.server_info.version);
+            if let Some(identity) = &info.server_info {
+                println!("   Name: {}", identity.name);
+                println!("   Version: {}", identity.version);
+            }
             println!("   Protocol: {:?}", info.protocol_version);
             if let Some(instructions) = &info.instructions {
                 println!("   Instructions: {}", instructions);
@@ -81,6 +92,10 @@ async fn main() -> Result<(), RmcpError> {
         )
         .await?;
 
+    if tool_result.is_error.unwrap_or(false) {
+        return Err(format!("Tool reported an error: {:?}", tool_result.content).into());
+    }
+
     // Parse and display result
     match tool_result.content.first() {
         Some(content) => match content.as_text() {
@@ -88,13 +103,7 @@ async fn main() -> Result<(), RmcpError> {
             None => println!("✅ Result: {:?}", content),
         },
         None => {
-            println!("⚠️  No result returned from tool");
-        }
-    }
-
-    if let Some(error) = &tool_result.is_error {
-        if *error {
-            println!("❌ Tool reported an error");
+            return Err("No result returned from tool".into());
         }
     }
 

@@ -1,12 +1,12 @@
 package com.example.mcp;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.stereotype.Component;
 
-@RestController
+@Component
 public class HelloController {
 
-    @GetMapping("/hello")
+    @Tool(description = "Return a greeting from the OAuth-protected MCP server")
     public String hello() {
         return "Hello from MCP OAuth2 Demo!";
     }

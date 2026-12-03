@@ -2,6 +2,41 @@
 
 This document serves as a record of all significant changes made to the Model Context Protocol (MCP) for Beginners curriculum. Changes are documented in reverse chronological order (newest changes first).
 
+## December 3, 2026
+
+### Historical baseline and remediation navigation
+
+- Marked the [audit report](./AUDIT_REPORT.md) as a historical December 2
+  baseline without rewriting its original counts or sample outcomes.
+- Linked the [remediation report](./REMEDIATION_REPORT.md) for subsequent
+  changes, current verification coverage, and remaining blockers. This
+  companion is delivered separately in
+  [PR #1281](https://github.com/microsoft/mcp-for-beginners/pull/1281);
+  its relative link requires that PR to be integrated.
+- Clarified host, client, server, and model responsibilities in the root
+  README and study guide. SDK versions alone do not establish conformance.
+- Recorded that the December 3 paginated follow-up still found 185 open
+  Dependabot alerts. Open patches are not live closures; inaccessible
+  secret-scanning and security settings remain unverified.
+
+## December 2, 2026
+
+### Validation audit and protocol clarifications
+
+- Added a dated [audit report](./AUDIT_REPORT.md) with an official-source
+  baseline, sample inventory, observed command results, coverage gaps, and
+  prioritized follow-up work. This is a partial audit, not a security clearance
+  or a claim that every sample works.
+- Corrected the `2026-07-28` MRTR example, required result and cache fields,
+  transport removals, discovery requirements, and authorization-response issuer
+  checks. Clarified integrity protection and caller binding for echoed state.
+- Distinguished intentionally retained legacy SDK examples from current SDK
+  availability and corrected the study guide's Tasks and SSE labels.
+- Prepared separate module-scoped dependency and calculator fixes; their
+  verification and merge status are recorded in the audit report.
+- English source changes need automatic retranslation. Generated translations
+  and translated images were not edited.
+
 ## September 9th, 2026
 
 ### MCP 2026-07-28 Final Specification Alignment

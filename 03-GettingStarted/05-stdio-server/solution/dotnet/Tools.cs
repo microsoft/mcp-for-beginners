@@ -56,7 +56,7 @@ public sealed class Tools
             ["version"] = "1.0.0",
             ["transport"] = "stdio",
             ["capabilities"] = new JsonArray("tools"),
-            ["description"] = "Example MCP server using stdio transport (MCP 2025-06-18 specification)"
+            ["description"] = "Example MCP server using stdio transport (MCP 2026-07-28 specification)"
         };
 
         var json = serverInfo.ToJsonString(new JsonSerializerOptions { WriteIndented = true });

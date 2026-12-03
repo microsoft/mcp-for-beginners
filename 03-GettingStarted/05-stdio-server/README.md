@@ -1,12 +1,15 @@
 # MCP Server with stdio Transport
 
-> **⚠️ Important Update**: As of MCP Specification 2025-06-18, the standalone SSE (Server-Sent Events) transport has been **deprecated** and replaced by "Streamable HTTP" transport. The current MCP specification defines two primary transport mechanisms:
-> 1. **stdio** - Standard input/output (recommended for local servers)
-> 2. **Streamable HTTP** - For remote servers that may use SSE internally
->
-> This lesson has been updated to focus on the **stdio transport**, which is the recommended approach for most MCP server implementations.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-The stdio transport allows MCP servers to communicate with clients through standard input and output streams. This is the most commonly used and recommended transport mechanism in the current MCP specification, providing a simple and efficient way to build MCP servers that can be easily integrated with various client applications.
+Use **stdio** when a client launches a local server process. Use
+**Streamable HTTP** for a separately hosted server, with authentication
+and HTTP security controls. Neither transport is universally more secure
+or faster; choose for your deployment boundary.
+
+The stdio transport carries MCP messages over the child process's standard
+input and output. The legacy HTTP+SSE transport is deprecated; that doesn't
+deprecate SSE responses within current Streamable HTTP.
 
 ## Overview
 
@@ -19,7 +22,7 @@ By the end of this lesson, you will be able to:
 - Build an MCP Server using the stdio transport.
 - Debug an MCP Server using the Inspector.
 - Consume an MCP Server using Visual Studio Code.
-- Understand the current MCP transport mechanisms and why stdio is recommended.
+- Choose stdio for a client-managed local process and HTTP for a hosted server.
 
 
 ## stdio Transport - How it Works
@@ -39,52 +42,74 @@ The stdio transport is one of the two standard transports in MCP Specification
 
 ### TypeScript
 
+Use the modern serving entry instead of a legacy handshake connection:
+
 ```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+#!/usr/bin/env node
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
-
-In the preceding code:
-
-- We import the `Server` class and `StdioServerTransport` from the MCP SDK
-- We create a server instance with basic configuration and capabilities
-- We create a `StdioServerTransport` instance and connect the server to it, enabling communication over stdin/stdout
 
 ### Python
 
 ```python
 import logging
-from mcp.server.mcpserver import MCPServer
+
+from mcp.server import MCPServer
+
+
 
 # Create server instance
+
 server = MCPServer("example-server")
 
+
+
 @server.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 
+
+
 if __name__ == "__main__":
+
     # Run the server over the stdio transport
+
     server.run(transport="stdio")
 ```
 
@@ -133,7 +158,7 @@ To create our server, we need to keep two things in mind:
 
 ## Lab: Creating a simple MCP stdio server
 
-In this lab, we'll create a simple MCP server using the recommended stdio transport. This server will expose tools that clients can call using the standard Model Context Protocol.
+In this lab, create a local stdio server with tools that an MCP client can call.
 
 ### Prerequisites
 
@@ -145,27 +170,49 @@ Let's start by creating our first MCP stdio server:
 
 ```python
 import logging
-from mcp.server.mcpserver import MCPServer
+
+from mcp.server import MCPServer
+
+
 
 # Configure logging
+
 logging.basicConfig(level=logging.INFO)
+
 logger = logging.getLogger(__name__)
 
+
+
 # Create the server
+
 server = MCPServer("example-stdio-server")
 
+
+
 @server.tool()
+
 def calculate_sum(a: int, b: int) -> int:
+
     """Calculate the sum of two numbers"""
+
     return a + b
 
-@server.tool() 
+
+
+@server.tool()
+
 def get_greeting(name: str) -> str:
+
     """Generate a personalized greeting"""
+
     return f"Hello, {name}! Welcome to MCP stdio server."
 
+
+
 if __name__ == "__main__":
+
     # Run the server over the stdio transport
+
     server.run(transport="stdio")
 ```
 
@@ -200,22 +247,39 @@ Let's build this step by step:
 
 ```python
 import logging
-from mcp.server.mcpserver import MCPServer
+
+from mcp.server import MCPServer
+
+
 
 # Configure logging
+
 logging.basicConfig(level=logging.INFO)
+
 logger = logging.getLogger(__name__)
 
+
+
 # Create the server
+
 server = MCPServer("example-stdio-server")
 
+
+
 @server.tool()
+
 def get_greeting(name: str) -> str:
+
     """Generate a personalized greeting"""
+
     return f"Hello, {name}! Welcome to MCP stdio server."
 
+
+
 if __name__ == "__main__":
+
     # Run the server over the stdio transport
+
     server.run(transport="stdio")
 ```
 
@@ -223,23 +287,41 @@ if __name__ == "__main__":
 
 ```python
 @server.tool()
+
 def calculate_sum(a: int, b: int) -> int:
+
     """Calculate the sum of two numbers"""
+
     return a + b
 
-@server.tool()
-def calculate_product(a: int, b: int) -> int:
-    """Calculate the product of two numbers"""
-    return a * b
+
 
 @server.tool()
+
+def calculate_product(a: int, b: int) -> int:
+
+    """Calculate the product of two numbers"""
+
+    return a * b
+
+
+
+@server.tool()
+
 def get_server_info() -> dict:
+
     """Get information about this MCP server"""
+
     return {
+
         "server_name": "example-stdio-server",
+
         "version": "1.0.0",
+
         "transport": "stdio",
+
         "capabilities": ["tools"]
+
     }
 ```
 
@@ -281,7 +363,7 @@ The MCP Inspector is a valuable tool for debugging and testing MCP servers. Here
 
 2. **Run the Inspector**:
    ```bash
-   npx @modelcontextprotocol/inspector python server.py
+   npx @modelcontextprotocol/inspector@2.17.0 python server.py
    ```
 
 3. **Test your server**: The Inspector provides a web interface where you can:
@@ -348,69 +430,43 @@ Once you've built your MCP stdio server, you can integrate it with VS Code to us
 
 ### TypeScript stdio server example
 
-Here's a complete TypeScript example for reference:
+The checked-in [TypeScript solution](solution/typescript/README.md) implements these four tools. Its complete entry point is:
 
 ```typescript
 #!/usr/bin/env node
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-stdio-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-// Add tools
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "get_greeting",
-        description: "Get a personalized greeting",
-        inputSchema: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Name of the person to greet",
-            },
-          },
-          required: ["name"],
-        },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === "get_greeting") {
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${request.params.arguments?.name}! Welcome to MCP stdio server.`,
-        },
-      ],
-    };
-  } else {
-    throw new Error(`Unknown tool: ${request.params.name}`);
-  }
-});
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
 
 ### .NET stdio server example
@@ -453,13 +509,15 @@ public class Tools
 
 In this updated lesson, you learned how to:
 
-- Build MCP servers using the current **stdio transport** (recommended approach)
+- Build local MCP servers using the current **stdio transport**
 - Understand why SSE transport was deprecated in favor of stdio and Streamable HTTP
 - Create tools that can be called by MCP clients
 - Debug your server using the MCP Inspector
 - Integrate your stdio server with VS Code and Claude
 
-The stdio transport provides a simpler, more secure, and more performant way to build MCP servers compared to the deprecated SSE approach. It's the recommended transport for most MCP server implementations as of the 2025-06-18 specification.
+Stdio avoids opening an HTTP listener for a local child process. It doesn't
+replace authorization, safe tool design, or the modern HTTP transport for
+remote deployments.
 
 
 ### .NET
@@ -489,7 +547,7 @@ Now that you've built your stdio server, let's test it to make sure it works cor
 
 1. **Start the Inspector with your server**:
    ```bash
-   npx @modelcontextprotocol/inspector python server.py
+   npx @modelcontextprotocol/inspector@2.17.0 python server.py
    ```
 
 2. **Open the web interface**: The Inspector will open a browser window showing your server's capabilities.

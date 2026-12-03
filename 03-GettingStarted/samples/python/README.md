@@ -1,54 +1,38 @@
-# MCP Calculator Server (Python)
+# Python calculator MCP sample
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Use CPython **3.13.17** and **mcp==2.3.0**.
 
+## Set up and run
 
-A simple Model Context Protocol (MCP) server implementation in Python that provides basic calculator functionality.
+From this directory:
 
-
-## Installation
-
-Install the required dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-Or install the MCP Python SDK directly:
-
-```bash
-pip install "mcp>=2.3.0,<3.0.0"
-```
-
-## Usage
-
-### Running the Server
-
-The server is designed to be used by MCP clients (like Claude Desktop). To start the server:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-**Note**: When run directly in a terminal, you'll see JSON-RPC validation errors. This is normal behavior - the server is waiting for properly formatted MCP client messages.
+On macOS or Linux, activate with `source .venv/bin/activate`.
+The server waits for JSON-RPC on stdin. Configure a modern MCP host with
+this environment's Python executable and the absolute script path.
 
-### Testing the Functions
+## What you learn and verify
 
-To test that the calculator functions work correctly:
+The SDK generates schemas for `add`, `subtract`, `multiply`, and `divide`.
+Division by zero produces `isError: true`; it isn't a success-shaped string.
+The sample uses SDK-native discovery and metadata, not custom stream
+wrappers that inject versions or rewrite error responses.
 
-```bash
-python test_calculator.py
+From the repository root:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
 
-## Troubleshooting
+See the [shared test matrix](../../tests/python/README.md) for wire coverage
+and limitations. `test_calculator.py` also runs independently with pytest.
 
-### Import Errors
-
-If you see `ModuleNotFoundError: No module named 'mcp'`, install the MCP Python SDK:
-
-```bash
-pip install "mcp>=2.3.0,<3.0.0"
-```
-
-### JSON-RPC Errors When Running Directly
-
-Errors like "Invalid JSON: EOF while parsing a value" when running the server directly are expected. The server needs MCP client messages, not direct terminal input.
+Source pattern: [official SDK tools](https://py.sdk.modelcontextprotocol.io/servers/tools/).

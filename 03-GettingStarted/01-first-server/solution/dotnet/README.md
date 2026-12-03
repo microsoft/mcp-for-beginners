@@ -1,6 +1,10 @@
 # Running this sample
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). To test the server you also need [Node.js](https://nodejs.org/) for `npx`.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
+
+Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). For Inspector 2.17.0, install [Node.js 26.14.0 LTS](https://nodejs.org/).
+
+The SDK handles `server/discover`, per-request version and capability metadata, and `resultType` fields. The automated test pins the protocol version so it can't silently fall back to an older handshake.
 
 ## -1- Install the dependencies
 
@@ -20,8 +24,11 @@ The server uses the stdio transport: it waits for a client on stdin and writes i
 
 The inspector starts its own copy of the server, so you don't need to keep the one from step 2 running. Run the following command:
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+Build first, then launch the compiled server so package restoration or build output doesn't interfere with the protocol:
+
+```powershell
+dotnet build --configuration Debug
+npx @modelcontextprotocol/inspector@2.17.0 dotnet .\bin\Debug\net10.0\dotnet.dll
 ```
 
 This should start a web server with a visual interface allowing you to test the sample.
@@ -32,11 +39,13 @@ Once the server is connected, try listing tools and run `add`, with args 2 and 4
 
 You can launch it directly in CLI mode by running the following command:
 
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/list
+```powershell
+npx @modelcontextprotocol/inspector@2.17.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
 ```
 
 This will list all the tools available in the server. You should see the following output (the server's log messages on stderr are printed as well):
+
+The excerpts below show the tool data. Full responses also contain protocol fields such as `resultType`, and list responses include `ttlMs` and `cacheScope`.
 
 ```text
 {
@@ -69,8 +78,8 @@ This will list all the tools available in the server. You should see the followi
 
 To invoke a tool type:
 
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
+```powershell
+npx @modelcontextprotocol/inspector@2.17.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
 ```
 
 You should see the following output:
@@ -89,3 +98,9 @@ You should see the following output:
 > [!TIP]
 > It's usually a lot faster to run the inspector in CLI mode than in the browser.
 > Read more about the inspector [here](https://github.com/modelcontextprotocol/inspector).
+
+### Automated protocol test
+
+From a full repository clone, follow [the .NET test instructions](../../../tests/dotnet/README.md). They build this server and check discovery, tool listing, `add`, and rejection of an unsupported protocol version.
+
+Inspector CLI checks also passed using the official 2.17.0 source build. The linked test instructions explain that build option if your npm registry doesn't contain the pinned release. Keep `--protocol-era modern` to avoid the CLI's legacy default.

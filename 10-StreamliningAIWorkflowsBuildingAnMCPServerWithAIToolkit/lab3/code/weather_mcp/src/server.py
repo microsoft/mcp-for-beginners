@@ -1,26 +1,42 @@
-import json
-import random
+"""Weather tools, resources, and prompts with deterministic teaching fixtures."""
+
+from typing import Annotated
+
+from mcp import types
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from pydantic import BaseModel, Field
 
-# Initialize the MCP server
-server = MCPServer("weather_mcp")
+server = MCPServer("weather_mcp", version="1.0.0")
 
-@server.tool()
-async def get_weather(location: str) -> str:
-    """Get weather for a location.
 
-    Args:
-        location: Location to get weather for, e.g., city name, state, or coordinates
-    
-    """
+class Weather(BaseModel):
+    """A synthetic observation; this sample doesn't call a weather service."""
+
+    location: str
+    temperature_c: int
+    condition: str
+    source: str = "teaching fixture, not a live forecast"
+
+
+@server.tool(annotations=types.ToolAnnotations(
+    readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False
+))
+async def get_weather(location: Annotated[str, Field(min_length=1, max_length=120)]) -> Weather:
+    """Get synthetic weather for a nonempty location."""
+    location = location.strip()
     if not location:
-        return "Location is required."
-    
-    # mock weather data
-    conditions = [ "Sunny", "Rainy", "Cloudy", "Snowy" ]
-    weather = {
-        "location": location,
-        "temperature": f"{random.randint(10, 90)}°F",
-        "condition": random.choice(conditions),
-    }
-    return json.dumps(weather, ensure_ascii=False)
+        raise ToolError("Location must contain non-whitespace characters.")
+    return Weather(location=location, temperature_c=21, condition="Sunny")
+
+
+@server.resource("weather://guide", mime_type="text/plain")
+def weather_guide() -> str:
+    """Explain how to interpret the sample weather."""
+    return "All weather is a deterministic teaching fixture, not a live forecast."
+
+
+@server.prompt()
+def weather_report(location: str) -> str:
+    """Ask the model for a weather report with an explicit data-source caveat."""
+    return f"Call get_weather for {location!r}. Explain that the result is synthetic, not a live forecast."

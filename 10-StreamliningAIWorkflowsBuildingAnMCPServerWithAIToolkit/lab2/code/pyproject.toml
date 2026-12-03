@@ -1,0 +1,12 @@
+[project]
+name = "mcp-browser-agent-lesson"
+version = "1.0.0"
+description = "Modern MCP browser automation and Microsoft Foundry tool calling"
+requires-python = ">=3.13"
+dependencies = ["mcp==2.3.0", "openai==3.59.0", "playwright==1.65.2"]
+
+[project.optional-dependencies]
+dev = ["debugpy==1.8.22"]
+
+[tool.uv]
+package = false

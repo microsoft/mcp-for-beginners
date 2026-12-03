@@ -1,27 +1,32 @@
-# Run sample
+# Register Python tools with schemas
 
-## Set up virtual environment
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Use CPython **3.13.17** and **mcp==2.3.0**.
 
-```sh
-python -m venv venv
-source ./venv/bin/activate
-```
+## Set up and run
 
-## Install dependencies
+From this directory:
 
-```sh
-pip install "mcp[cli]>=2.3.0,<3"
-```
-
-## Run code
-
-```sh
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-You should see the text:
+On macOS or Linux, activate with `source .venv/bin/activate`.
+The client launches the low-level stdio server and calls `add(5, 3)`.
+The result content contains `8.0`.
 
-```text
-Available tools: ['add']
-Result of add tool: meta=None content=[TextContent(type='text', text='8.0', annotations=None, meta=None)] structured_content=None is_error=False result_type='complete'
-```
+## What you learn
+
+`tools/schema.py` defines the validated Pydantic input model;
+`tools/add.py` pairs the schema with its handler. The server advertises the
+complete `model_json_schema()` instead of rebuilding a lossy schema by hand.
+It registers SDK `on_*` handlers and returns tool errors for invalid inputs.
+
+Run the [shared Python tests](../../../tests/python/README.md) from the
+repository root. They verify discovery, correct and invalid calls, list
+stability, and client execution outside this directory.
+
+Source pattern: [official low-level server guide](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).

@@ -1,8 +1,14 @@
 import jwt from 'jsonwebtoken';
 import fs from 'fs';
 import path from 'path';
+import { pathToFileURL } from "node:url";
+import { config } from "dotenv";
 
-const secretKey = 'your-secret-key'; // Use env vars in production
+config();
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey || Buffer.byteLength(secretKey) < 32) {
+    throw new Error("Set JWT_SECRET to at least 32 random bytes for this local lesson");
+}
 
 export function createToken() {
     // Define the payload
@@ -24,7 +30,9 @@ export function createToken() {
     // Create the token
     const token = jwt.sign(payload, secretKey, {
         algorithm: 'HS256',
-        header: header
+        header: header,
+        issuer: "local-mcp-lesson",
+        audience: "http://127.0.0.1:8000/mcp"
     });
 
     console.log('JWT:', token);
@@ -33,10 +41,19 @@ export function createToken() {
     console.log('Token stored to .env file');
 }
 
-export function verifyToken(token: string) {
+export function verifyToken(token: string): { name: string; scopes: string[] } | null {
     try {
-        const decoded = jwt.verify(token, secretKey);
-        return decoded;
+        const decoded = jwt.verify(token, secretKey, {
+            algorithms: ["HS256"],
+            issuer: "local-mcp-lesson",
+            audience: "http://127.0.0.1:8000/mcp",
+        });
+        if (typeof decoded === "string" || typeof decoded.name !== "string"
+            || !Array.isArray(decoded.scopes) || !decoded.scopes.every(scope => typeof scope === "string")) {
+            console.error("Token has invalid name or scopes");
+            return null;
+        }
+        return { name: decoded.name, scopes: decoded.scopes };
     } catch (err) {
         console.error('Token verification failed:', err);
         return null;
@@ -44,6 +61,6 @@ export function verifyToken(token: string) {
 }
 
 // if run as script, create a token
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
     createToken();
 }

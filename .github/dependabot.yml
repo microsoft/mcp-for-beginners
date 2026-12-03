@@ -1,0 +1,47 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directories:
+      - "/02-Security/**"
+      - "/03-GettingStarted/**"
+      - "/04-PracticalImplementation/**"
+      - "/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/**"
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directories:
+      - "/02-Security/**"
+      - "/03-GettingStarted/**"
+      - "/04-PracticalImplementation/**"
+      - "/05-AdvancedTopics/**"
+      - "/06-CommunityContributions/**"
+      - "/07-LessonsfromEarlyAdoption/**"
+      - "/08-BestPractices/**"
+      - "/09-CaseStudy/**"
+      - "/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/**"
+      - "/11-MCPServerHandsOnLabs/**"
+    schedule:
+      interval: weekly
+  - package-ecosystem: nuget
+    directories:
+      - "/03-GettingStarted/**"
+      - "/04-PracticalImplementation/**"
+    schedule:
+      interval: weekly
+  - package-ecosystem: maven
+    directories:
+      - "/03-GettingStarted/**"
+      - "/04-PracticalImplementation/**"
+      - "/05-AdvancedTopics/**"
+    schedule:
+      interval: weekly
+  - package-ecosystem: cargo
+    directories:
+      - "/03-GettingStarted/**"
+    schedule:
+      interval: weekly

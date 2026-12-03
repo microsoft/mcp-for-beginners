@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP stdio server example - Updated for MCP Specification 2025-06-18
+MCP stdio server example - MCP specification 2026-07-28.
 
 This server demonstrates the recommended stdio transport instead of the 
 deprecated SSE transport. The stdio transport is simpler, more secure,
@@ -123,7 +123,7 @@ async def call_tool(ctx: ServerRequestContext, params: CallToolRequestParams) ->
             "version": "1.0.0",
             "transport": "stdio",
             "capabilities": ["tools"],
-            "description": "Example MCP server using stdio transport (MCP 2025-06-18 specification)"
+            "description": "Example MCP server using stdio transport (MCP 2026-07-28 specification)"
         }
         return CallToolResult(content=[TextContent(type="text", text=str(info))])
     
