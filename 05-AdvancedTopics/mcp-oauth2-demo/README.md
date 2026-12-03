@@ -82,6 +82,16 @@ Call `client.discover()`, `client.tools().list()`, then
 `Hello from MCP OAuth2 Demo!`; the tool result has `resultType: "complete"`.
 Resources and prompts are empty.
 
+With the same in-memory `$token`, check the greeting through Inspector:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8081/mcp --transport http --protocol-era modern --connect-timeout 15000 --stored-auth-only --method tools/call --tool-name hello --header "Authorization: Bearer $token"
+```
+
+Pass the protocol era explicitly and keep the token out of files and source
+control. `--stored-auth-only` prevents an unexpected interactive sign-in; this
+command supplies its bearer token directly rather than using browser OAuth.
+
 ## Container
 
 ```powershell
