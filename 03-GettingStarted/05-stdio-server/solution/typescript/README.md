@@ -24,3 +24,11 @@ MCP session. Startup diagnostics go to stderr, never stdout.
 `npm start` waits for JSON-RPC input and doesn't open an HTTP port. A host
 normally starts this process itself. Use a host that supports `2026-07-28`
 discovery and pin that version rather than assuming an SDK's default.
+
+## Check your understanding
+
+Does `npm start` open an HTTP port? No. The server waits for stdio messages.
+
+## What's next
+
+Continue with [Streamable HTTP](../../../06-http-streaming/README.md).

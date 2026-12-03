@@ -57,3 +57,12 @@ Making tool call
 Calling tool add with args "{\"a\":2,\"b\":3}"
 Tool result:  { content: [ { type: 'text', text: '5' } ] }
 ```
+
+## Check your understanding
+
+Does the offline test prove your Foundry deployment works? No. It mocks the
+model endpoint and doesn't check cloud authorization.
+
+## What's next
+
+Continue with [using a server in VS Code](../../../04-vscode/README.md).

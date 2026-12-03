@@ -32,3 +32,12 @@ repository root. They discover the real subprocess, call every tool, and
 check modern result metadata and unsupported-version errors.
 
 Source pattern: [official low-level server guide](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Check your understanding
+
+What must this low-level handler do with tool arguments? Validate them against
+the advertised schema before running the tool.
+
+## What's next
+
+Continue with [Streamable HTTP](../../../06-http-streaming/README.md).

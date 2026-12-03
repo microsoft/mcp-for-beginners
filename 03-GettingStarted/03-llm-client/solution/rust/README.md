@@ -69,3 +69,11 @@ run requires your own deployment and credentials.
 ## What you learned
 
 Convert MCP tool schemas into model function definitions and return tool results to the model.
+
+## Check your understanding
+
+Does `cargo test` contact the cloud model? No. It uses a local model mock.
+
+## What's next
+
+Continue with [using a server in VS Code](../../../04-vscode/README.md).

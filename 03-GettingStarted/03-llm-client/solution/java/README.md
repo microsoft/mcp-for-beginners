@@ -163,3 +163,12 @@ own credentials and aren't proven by the offline suite.
 ## License
 
 See the repository [license](../../../../LICENSE) for details.
+
+## Check your understanding
+
+Does the offline test prove your provider credentials work? No. Live calls
+require your own credentials and an available deployment.
+
+## What's next
+
+Continue with [using a server in VS Code](../../../04-vscode/README.md).

@@ -70,3 +70,12 @@ From a full repository clone, follow [the .NET test instructions](../../../tests
 
 Live Microsoft Foundry execution requires credentials and an active deployment.
 The mock doesn't validate cloud authorization or model availability.
+
+## Check your understanding
+
+Does the offline mock verify access to your cloud deployment? No. It tests the
+client and MCP server without making a cloud request.
+
+## What's next
+
+Continue with [using a server in VS Code](../../../04-vscode/README.md).

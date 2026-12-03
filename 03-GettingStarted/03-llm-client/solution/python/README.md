@@ -41,3 +41,12 @@ real SDK client and verifies that `22` returns to the provider.
 Live cloud execution requires provider credentials and a deployed model.
 
 Source pattern: [official SDK client](https://py.sdk.modelcontextprotocol.io/client/).
+
+## Check your understanding
+
+Who executes the tool the model selects? The MCP client calls the MCP server,
+then returns the result to the model.
+
+## What's next
+
+Continue with [using a server in VS Code](../../../04-vscode/README.md).

@@ -86,3 +86,12 @@ The node.js entry corresponds to running `node <repository-root>/03-GettingStart
     ![VS Code indicating it wanting to run a tool](../assets/vscode-agent.png)
 
     Selecting the tool should produce a numeric result saying "23" if your prompt was like we mentioned previously.
+
+## Check your understanding
+
+What does `${workspaceFolder}` refer to? It's the folder you opened in VS Code,
+so the server path must be relative to that folder.
+
+## What's next
+
+Continue with the [stdio transport](../../05-stdio-server/README.md).

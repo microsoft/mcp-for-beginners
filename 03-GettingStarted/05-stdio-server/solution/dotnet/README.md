@@ -59,7 +59,10 @@ List the tools without opening the interactive UI:
 npx @modelcontextprotocol/inspector@2.17.0 --cli dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll --method tools/list --protocol-era modern
 ```
 
-Inspector CLI checks passed for all four tools using the official 2.17.0 source build. The [.NET test instructions](../../../tests/dotnet/README.md) explain that build option if your npm registry doesn't contain the pinned release. Keep `--protocol-era modern` to avoid the CLI's legacy default.
+If your npm registry doesn't contain the pinned Inspector release, the
+[.NET test instructions](../../../tests/dotnet/README.md) explain how to
+build it from source. Keep `--protocol-era modern` to avoid the CLI's legacy
+default.
 
 ### Available tools
 
@@ -124,3 +127,11 @@ This console application uses `Host.CreateApplicationBuilder()` and `WithStdioSe
 - The server handles graceful shutdown signals
 
 This solution follows the current MCP specification and demonstrates best practices for stdio transport implementation using .NET.
+
+## Check your understanding
+
+Why should server logs go to stderr? Stdout carries MCP messages to the client.
+
+## What's next
+
+Continue with [Streamable HTTP](../../../06-http-streaming/README.md).
