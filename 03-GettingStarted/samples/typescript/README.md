@@ -8,15 +8,19 @@ Run and test a local calculator that exposes arithmetic tools over stdio.
 
 ## Prerequisites
 
-This calculator uses modular SDK 2.4.0 and modern per-request stdio. Startup messages go to stderr; stdout is reserved for MCP JSON-RPC messages. Use Node.js 26.14.0 LTS.
+This calculator uses modular SDK 2.4.0 and modern per-request stdio. Startup
+messages go to stderr; stdout is reserved for MCP JSON-RPC messages. Use
+Node.js 26.14.0 LTS.
 
 This optional sample accompanies [your first server](../../01-first-server/README.md).
 It exposes arithmetic tools to a local MCP client without an AI service or API key.
+Stdio means standard input and output; the server receives requests from a
+local client through those streams.
 
-Here's what the calculator portion looks like:
+Here's the calculator implementation in [`src/index.ts`](src/index.ts):
 
 ```typescript
-// mcp_calculator_server.ts - Sample MCP Calculator Server implementation in TypeScript
+// src/index.ts - Sample MCP Calculator Server implementation in TypeScript
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";

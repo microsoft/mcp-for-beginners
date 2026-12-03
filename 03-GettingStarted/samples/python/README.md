@@ -7,6 +7,15 @@ This optional sample accompanies [your first server](../../01-first-server/READM
 It exposes four arithmetic tools over a local stdio connection; it doesn't
 require an AI service or an API key.
 
+## What you'll learn
+
+Run a local calculator and identify how it reports an invalid division.
+
+## Prerequisites
+
+Review the first-server lesson above and use CPython 3.13.17 with the MCP
+Python SDK.
+
 ## Set up and run
 
 From this directory:
@@ -27,6 +36,8 @@ Press Ctrl+C to stop it.
 ## What you learn and verify
 
 The SDK generates schemas for `add`, `subtract`, `multiply`, and `divide`.
+Each schema describes the tool's expected inputs. Stdio means the client and
+server communicate through standard input and output.
 Division by zero produces `isError: true`; it isn't a success-shaped string.
 The sample uses SDK-native discovery and metadata, not custom stream
 wrappers that inject versions or rewrite error responses.
@@ -53,6 +64,10 @@ Source pattern: [official SDK tools](https://py.sdk.modelcontextprotocol.io/serv
 ## Check your understanding
 
 What happens when the divisor is zero? The tool returns an error result.
+
+## Summary
+
+The local server exposes four arithmetic tools and rejects division by zero.
 
 ## What's next
 
