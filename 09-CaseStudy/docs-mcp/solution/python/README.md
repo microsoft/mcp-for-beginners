@@ -10,8 +10,11 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 This solution supports the [documentation case](../../README.md), an
 intermediate exercise estimated at 45–90 minutes excluding setup. Complete
 the [client introduction](../../../../03-GettingStarted/02-client/README.md)
-first. The client requests a search; the local server supplies a small
-curated set of references over standard input and output (stdio).
+first. The client requests a search; the local server supplies a small,
+curated set of references. The walkthrough below connects to the local server
+over Streamable HTTP using `--server`. Without `--server` (or with
+`--server demo`), the client starts the local server and communicates over
+standard input and output (stdio) instead.
 
 ## Prerequisites and installation
 

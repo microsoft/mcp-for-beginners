@@ -14,7 +14,9 @@ needs neither an account nor an ongoing network connection.
 
 The client is the program requesting a tool; the server supplies the tool.
 *stdio* means the programs exchange messages through standard input and output.
-Streamable HTTP is the transport used for the optional remote example.
+The walkthrough uses Streamable HTTP for both the local server and the optional
+remote example. Without `--server` (or with `--server demo`), the Python client
+starts the local server and uses stdio instead.
 
 ## Learning objectives
 
