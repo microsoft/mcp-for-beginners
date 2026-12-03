@@ -7,6 +7,8 @@
 > Start the chapter 1 server with Spring AI 2.1.0's `MODERN` transport.
 
 A Java application that demonstrates how to use LangChain4j to connect to an MCP (Model Context Protocol) calculator service through the MiniMax OpenAI-compatible API.
+An LLM is a large language model. A tool definition tells the model which
+operations are available and what arguments they accept.
 
 ## What you'll learn
 
@@ -21,6 +23,8 @@ Connect a model to a calculator server and inspect its responses.
   running at `http://127.0.0.1:8080/mcp`
 
 Run commands from this directory. Provider requests may incur charges.
+The example prompts and tool definitions are sent to MiniMax; use
+non-sensitive examples if you change them.
 
 ## Get an API key
 

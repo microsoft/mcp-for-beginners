@@ -16,6 +16,9 @@ Use Rust 1.100.1 (edition 2024); see the [official install guide](https://www.ru
 Use a full repository clone containing the sibling Rust server and a Microsoft
 Foundry model deployment. Run commands from this directory. Provider requests
 may incur charges.
+The fixed arithmetic prompt and tool definitions are sent to the provider, as
+is the tool result when the model selects a tool. Use non-sensitive examples
+if you change the prompt.
 
 The client calls a deployed Microsoft Foundry model through the Azure OpenAI
 v1 endpoint.

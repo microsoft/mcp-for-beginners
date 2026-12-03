@@ -30,7 +30,9 @@ Convert MCP tools into model tool definitions and execute a selected tool.
 
 Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15).
 Use a full repository clone and run commands from this directory. Provider
-requests may incur charges.
+requests may incur charges. The fixed arithmetic prompt and tool definitions
+are sent to the model provider; use non-sensitive examples if you change them.
+Tool-call arguments are printed, so review output before sharing it.
 
 The MCP client pins protocol version `2026-07-28` so discovery and per-request metadata don't silently fall back to a legacy handshake. The OpenAI client calls the model directly; this sample doesn't use server-initiated MCP sampling.
 
@@ -58,7 +60,8 @@ This installs the OpenAI .NET client and the Model Context Protocol SDK.
 dotnet run
 ```
 
-You should see an output similar to:
+With a model that selects the `add` tool, output can resemble the following.
+The model's tool choice and response can vary.
 
 ```text
 Setting up stdio transport
@@ -72,7 +75,9 @@ Tool call 0: add with arguments {"a":2,"b":4}
 Sum 6
 ```
 
-A lot of the output is just debugging but what's important is that you are listing tools from the MCP Server, turn those into LLM tools and you end up with an MCP client response "Sum 6".
+The client lists the server tools, supplies their definitions to the model,
+and prints the result when the model selects a tool. This sample doesn't send
+the tool result back to the model for another response.
 
 ## Test without cloud credentials
 
@@ -80,6 +85,12 @@ From a full repository clone, follow [the .NET test instructions](../../../tests
 
 Live Microsoft Foundry execution requires credentials and an active deployment.
 The mock doesn't validate cloud authorization or model availability.
+
+## Troubleshooting
+
+If the client can't start its server, check that `dotnet build` completed in
+the server directory. For provider errors, check the endpoint, deployment name,
+and API key in the same terminal; don't share the key.
 
 ## Check your understanding
 
