@@ -116,27 +116,42 @@ Use the actual dashboard endpoint and append `/mcp` if testing Aspire
 instead. If the connection fails, confirm that the server is running and the
 port matches.
 
-## Test MCP Server with GitHub Copilot Chat in VS Code
+## Test with GitHub Copilot Chat in VS Code
 
-To use the Streamable HTTP transport with GitHub Copilot Chat, change the configuration of the `calc-mcp` server created previously to look like this:
+With the standalone server running, select the Copilot harness in VS Code.
+Run **Chat: Open Customizations**, select **MCP Servers**, then **Add Server**.
+Choose an HTTP server and enter `http://127.0.0.1:5058/mcp`. Choose the
+workspace-root `.mcp.json` destination when offered, or **Global** >
+**Copilot Global** for your personal configuration.
 
-```jsonc
-// .vscode/mcp.json
+Alternatively, add this entry to the `mcpServers` object in the workspace-root
+`.mcp.json` or your Copilot user configuration. Preserve any existing entries;
+see the [configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+for file locations and setup:
+
+```json
 {
-  "servers": {
+  "mcpServers": {
     "calc-mcp": {
       "type": "http",
-      "url": "http://127.0.0.1:5058/mcp"
+      "url": "http://127.0.0.1:5058/mcp",
+      "tools": ["*"]
     }
   }
 }
 ```
 
-Do some tests:
+The older `.vscode/mcp.json` uses the editor-managed `servers` format for
+Local compatibility; eligible definitions may be forwarded to Copilot, but
+the Copilot harness doesn't read that file directly.
 
-- Ask for "3 prime numbers after 6780". Note how Copilot will use the new tool `next_five_prime_numbers` and only return the first 3 prime numbers.
-- Ask for "7 prime numbers after 111", to see what happens.
-- Ask for "John has 24 lollies and wants to distribute them all to his 3 kids. How many lollies does each kid have?", to see what happens.
+In chat, ask for "3 prime numbers after 6780" and approve the tool call if
+prompted. Check the returned values: the tool returns five primes, so the
+assistant must select the first three. If the tool isn't available, confirm
+the server is running and inspect the server's status in **MCP Servers**.
+Adding a configuration alone doesn't confirm that a tool call works.
+You can also ask for seven primes after 111, or ask how to share 24 lollies
+equally among three children, and inspect which tools the assistant uses.
 
 ## Consider Azure deployment
 
