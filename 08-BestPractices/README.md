@@ -294,9 +294,9 @@ The workflow failure test checks that a failed required lookup doesn't become
 a successful partial reading list.
 
 These are focused regression tests, **not a complete MCP conformance suite**.
-HTTP headers, Origin checks, OAuth, subscriptions, MRTR, Tasks, and production
-load remain **UNVERIFIED**: this stdio sample doesn't exercise them. Add tests
-for the features and deployment you use before claiming support.
+They don't exercise HTTP headers, Origin checks, OAuth, subscriptions, MRTR,
+Tasks, or production load. Add tests for the features and deployment you use
+before claiming support.
 
 ### Test automation
 
