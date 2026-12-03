@@ -17,6 +17,9 @@
     "jose": "^6.2.12",
     "zod": "^4.5.4"
   },
+  "overrides": {
+    "cross-spawn": "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/515dc55a97592a3d96745b8ed47d084baff00f1f"
+  },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.3.0",
     "@types/express": "^5.0.6",
