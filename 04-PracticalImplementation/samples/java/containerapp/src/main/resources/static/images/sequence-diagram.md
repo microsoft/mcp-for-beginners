@@ -23,14 +23,21 @@ sequenceDiagram
     alt Content is safe
         SafetyService->>LangChain: Pass prompt to Bot.chat()
         LangChain->>McpClient: Process prompt
-        McpClient->>McpServer: Call appropriate calculator tool via SSE
+        McpClient->>McpServer: Call calculator tool via Streamable HTTP
         McpServer->>CalcService: Execute calculation<br/>(add, subtract, multiply, etc.)
         CalcService-->>McpServer: Calculation result
         McpServer-->>McpClient: Tool execution result
         McpClient-->>LangChain: Tool result
         LangChain-->>SafetyService: Bot response
-        SafetyService-->>WebApp: Return result map<br/>{isSafe: "true", botResponse: result, safetyResult: details}
-        WebApp-->>User: Display calculation result and safety info
+        SafetyService->>AzureAPI: Analyze bot response
+        AzureAPI-->>SafetyService: Output safety analysis
+        alt Response is safe
+            SafetyService-->>WebApp: Return response and both analyses
+            WebApp-->>User: Display calculation result and safety info
+        else Response is unsafe
+            SafetyService-->>WebApp: Return warning and analyses
+            WebApp-->>User: Display warning instead of response
+        end
     else Content is unsafe
         SafetyService-->>WebApp: Return result map<br/>{isSafe: "false", safetyResult: details}
         WebApp-->>User: Display safety warning<br/>(without calculation)

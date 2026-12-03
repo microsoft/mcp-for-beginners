@@ -1,7 +1,11 @@
 # Python practical server and client
 
-**Targets, checked 2026-12-03:** MCP `2026-07-28`, CPython `3.13.17`,
-official `mcp` SDK `2.3.0`, pytest `9.2.0`.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Use CPython `3.13.17`, the official `mcp` SDK `2.3.0`, and pytest `9.2.0`.
+This is one option in the [practical implementation lesson](../../README.md):
+allow 60–120 minutes for the lesson, excluding setup and downloads. You
+should be comfortable running Python and understand tools and resources.
 
 [server.py](server.py) exposes these features:
 
@@ -24,6 +28,7 @@ From this directory, using the target Python interpreter:
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-test.txt
+$env:PYTHONUNBUFFERED = "1"
 python client.py
 ```
 
@@ -31,6 +36,19 @@ python client.py
 same Python interpreter. Don't start another server in a separate terminal.
 It prints JSON containing the discovered version, tool names, sum `12`,
 simulated completion, model description, greeting, and review prompt.
+For example, find `"sum": "12"` and `"greeting": "Hello, MCP Explorer!"`.
+
+If activation is blocked, run
+`.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt`,
+then `.\.venv\Scripts\python.exe client.py` without activating. Use that
+same interpreter for the tests below. If an import fails, check that the
+install succeeded for the interpreter running the client.
+
+**Windows limitation:** On Python `3.13.14` with `mcp` `2.3.0`, this client
+timed out waiting for `server/discover` without `PYTHONUNBUFFERED=1`. The
+command above enabled unbuffered output and the practical client passed;
+the separate pagination checks still timed out. The target Python `3.13.17`
+hasn't been checked for this issue.
 
 To let another stdio client launch the server, configure `python server.py`.
 Starting that command directly waits for MCP messages. Server logs go to
@@ -74,3 +92,10 @@ node $env:INSPECTOR_CLI python server.py `
 
 Keep the virtual environment active so Inspector launches the same interpreter
 and installed SDK.
+
+## Check and continue
+
+Find `add` in [server.py](server.py) and its call in [client.py](client.py).
+Why isn't `review_code` itself a code review? It returns a prompt; it doesn't
+call a model. Return to the [lesson exercise](../../README.md#exercise) or
+try [pagination](../../pagination/README.md).

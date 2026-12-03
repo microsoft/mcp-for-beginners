@@ -8,7 +8,18 @@ This chapter turns MCP concepts into working tools, resources, prompts, and
 clients. Start with a local example, exercise its protocol behavior, then
 consider the additional controls required for a remote deployment.
 
-**Protocol target, checked 2026-12-03:** MCP `2026-07-28`.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Intermediate. **Estimated practice time:** 60–120 minutes,
+excluding setup, downloads, and cloud provisioning.
+
+## Before you start
+
+Complete the [testing](../03-GettingStarted/08-testing/README.md) and
+[deployment](../03-GettingStarted/09-deployment/README.md) lessons first.
+You should be able to run a local server, use a client to call a tool, and
+explain why remote access needs authentication and authorization. Choose
+one language you can read; you don't need to install every runtime.
 
 ## Learning objectives
 
@@ -20,7 +31,18 @@ By the end of this lesson, you'll be able to:
 - Design a workflow that composes several tools.
 - Explain pagination, failure handling, and remote deployment boundaries.
 
-## Choose a runnable sample
+## Practice: choose one sample
+
+1. Select one row and follow its setup and test instructions. Python is a
+   useful starting point if you want to see a server and client together.
+2. Locate one registered tool and follow its inputs through the client call
+   and result. Then find a resource or prompt, if that sample exposes one.
+3. Run an invalid-input check in the sample's tests. Identify whether the
+   failure is a validation error, a tool error, or a connection problem.
+4. Return here for the exercise and the knowledge check below.
+
+The sample READMEs use PowerShell commands; run them from their stated
+directories. Setup and dependencies vary by language.
 
 | Sample | SDK target | Runtime target | Focus |
 | --- | --- | --- | --- |
@@ -93,10 +115,9 @@ repeat its side effect. For larger listings, follow the
 
 ## Inspector CLI setup
 
-Validation used Inspector `2.17.0` built from official source commit
-`2069a1a4d8c777360621f4c90c04017012bd5fae`. Published npm version metadata
-returned `404` during this validation, so a successful published-package
-installation isn't claimed. Don't silently substitute an older Inspector.
+Inspector is an optional separate tool for sending requests to an MCP server. The
+optional commands below build its CLI from the official `2.17.0` source;
+the sample tests don't require it.
 
 In a separate tools directory, using Node.js `26.14.0`:
 
@@ -118,10 +139,8 @@ Always specify `--protocol-era modern`: ad-hoc commands otherwise default to
 legacy. `--connect-timeout 15000` takes milliseconds. Use one variadic
 `--tool-arg` option for several `key=value` arguments.
 
-This builds the CLI, not the interactive web application. CLI operation
-success doesn't prove the upstream tool dependency tree is free of
-vulnerabilities. Audit that separate tool installation before using private
-content; don't treat a failed advisory request as a clean audit.
+This builds the CLI, not the interactive web application. Use only
+non-sensitive sample data, and review dependencies before using private data.
 
 ## Secure a remote deployment
 
@@ -153,10 +172,9 @@ Use this deployment exercise after the local sample passes:
 6. Exercise cleanup, credential rotation, and observability without logging
    tokens or raw private content.
 
-**UNVERIFIED:** This chapter's local execution evidence doesn't establish an
-Azure deployment, production identity-provider integration, gateway policy,
-or interactive editor/Inspector UI result. Provisioning resources can incur
-cost and requires separate operator approval and acceptance evidence.
+**UNVERIFIED:** The remote deployment, identity-provider integration and
+gateway policy aren't established by the local examples. Provisioning
+resources can incur costs; use a test subscription and clean up resources.
 
 See the [authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 and [security lessons](../02-Security/README.md) before deploying.
@@ -172,4 +190,22 @@ Design a workflow for a problem in your domain:
 5. Test successful execution, invalid input, denial, and a repeated request.
 6. Decide which state needs an explicit handle, expiry, or operation key.
 
-Next: [Advanced topics](../05-AdvancedTopics/README.md).
+## Check your understanding
+
+1. What is the difference between a tool, a resource, and a prompt?
+2. Why does schema validation alone not authorize a tool call?
+3. What must a client do with a pagination cursor?
+
+**Check:** A tool performs an operation, a resource supplies context, and a
+prompt supplies reusable messages. Authorization separately decides whether
+the caller may perform the operation. Pass the cursor back unchanged until
+the server returns no next cursor.
+
+## Summary and next steps
+
+You've traced a local MCP operation and considered what changes at a network
+boundary. Continue with [pagination](pagination/README.md) for a focused
+optional exercise, then apply what you've learned in
+[best practices](../08-BestPractices/README.md) and
+[case studies](../09-CaseStudy/README.md). For a deeper optional branch, see
+[advanced topics](../05-AdvancedTopics/README.md).

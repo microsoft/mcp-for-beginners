@@ -1,7 +1,14 @@
 # Pagination and large result sets
 
-**Targets, checked 2026-12-03:** MCP `2026-07-28`, CPython `3.13.17`,
-official `mcp` SDK `2.3.0`.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Intermediate. **Estimated time:** 45–90 minutes, excluding setup
+and downloads. Use CPython `3.13.17` and the official `mcp` SDK `2.3.0`.
+
+Before starting, complete [practical implementation](../README.md) or be
+comfortable running a Python client and server over standard input/output
+(`stdio`). A cursor is a server-provided bookmark for the next page; an
+opaque cursor is one the client treats as an uninterpreted value.
 
 Learn to return bounded pages, carry an opaque cursor, preserve stable ordering,
 and reject invalid cursors. The runnable
@@ -45,6 +52,22 @@ python -m pytest -q ..\samples\python\tests
 
 The client starts its own subprocess and prints all twelve item names in JSON.
 The five-test suite covers both this catalog and the practical Python sample.
+Look for `"items": ["Item 001", ... "Item 012"]` and
+`"supported_versions"` containing `2026-07-28`. The exact JSON is printed on
+one line. To stop early, press Ctrl+C.
+
+If PowerShell blocks activation, use the interpreter directly instead:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+then `.\.venv\Scripts\python.exe client.py` and
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` after
+installation. If an import fails, check that the install command succeeded
+in the active environment.
+
+**Windows limitation:** With Python `3.13.14` and `mcp` `2.3.0`, the
+client and SDK-driven tests timed out waiting for `server/discover`, even
+with `PYTHONUNBUFFERED=1`. The target Python `3.13.17` hasn't been checked
+for this issue. If discovery times out, record the error and versions instead
+of assuming the catalog was traversed.
 
 The catalog is public, immutable, and deliberately small: twelve resources
 served in pages of four. It doesn't demonstrate database performance or
@@ -134,7 +157,12 @@ twelve entries. Use the SDK tests to inspect the individual four-entry pages.
 
 ## Continue learning
 
-- [Testing MCP servers](../../03-GettingStarted/08-testing/README.md)
-- [Context engineering](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Best practices](../../08-BestPractices/README.md)
-- [Current MCP specification](https://modelcontextprotocol.io/specification/2026-07-28/)
+**Check:** Why must a client pass `nextCursor` back unchanged? The server
+owns the bookmark's meaning; constructing or changing it can select the
+wrong page or produce an invalid-cursor error.
+
+You've followed three bounded pages and learned that a cursor isn't an
+authorization grant. Return to [practical implementation](../README.md), or
+continue to [best practices](../../08-BestPractices/README.md) and
+[case studies](../../09-CaseStudy/README.md). For deeper context management,
+see the optional [context engineering](../../05-AdvancedTopics/mcp-contextengineering/README.md) lesson.

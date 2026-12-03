@@ -5,11 +5,22 @@ Use Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2 and
 LangChain4j 1.24.1. The MCP client explicitly selects `2026-07-28`, without
 legacy fallback.
 
+This is an advanced optional branch of the
+[practical implementation lesson](../../../README.md), estimated at 60–120
+minutes excluding setup, downloads, and cloud provisioning. You should be
+comfortable with Java, running an HTTP MCP server, and environment variables.
+The offline tests need no Azure resources; the web exercise needs a Microsoft
+Foundry model deployment, an Azure Content Safety resource, and a running
+calculator server. Cloud services may incur charges.
+
+You'll trace a prompt through screening, a model, and a calculator tool, and
+identify which checks don't replace authentication or authorization.
+
 ## System architecture
 
 This project demonstrates a web application that uses content safety checking before passing user prompts to a calculator service via Model Context Protocol (MCP).
 
-![System Architecture Diagram](src/main/resources/diagrams/plant.png)
+![Sequence diagram showing prompt screening, calculator calls, and response screening.](src/main/resources/diagrams/plant.png)
 
 ### How it works
 
@@ -47,24 +58,44 @@ Before using the content safety features, you need to create an Azure Content Sa
 
 ### Configure environment variables
 
-Set the Microsoft Foundry model endpoint, API key, and deployment name:
+Set the Microsoft Foundry model endpoint, API key, and your existing
+deployment name in the terminal that will start the app. The following
+example is for PowerShell; replace placeholders locally and never commit keys:
+
+```powershell
+$env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+$env:AZURE_OPENAI_API_KEY = "<api-key>"
+$env:AZURE_OPENAI_DEPLOYMENT = "<deployment-name>"
+$env:CONTENT_SAFETY_ENDPOINT = "<content-safety-endpoint>"
+$env:CONTENT_SAFETY_KEY = "<content-safety-key>"
+```
+
+In a POSIX shell, use `export` instead:
+
 ```sh
 export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
 export AZURE_OPENAI_API_KEY="<api-key>"
-export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
+export AZURE_OPENAI_DEPLOYMENT="<deployment-name>"
 ```
 
 For content safety features, set:
 ```sh
-export CONTENT_SAFETY_ENDPOINT=<your_content_safety_endpoint>
-export CONTENT_SAFETY_KEY=<your_content_safety_key>
+export CONTENT_SAFETY_ENDPOINT="<your_content_safety_endpoint>"
+export CONTENT_SAFETY_KEY="<your_content_safety_key>"
 ```
 
-These environment variables are used by the application to authenticate with the Azure Content Safety service. If these variables are not set, the application will use placeholder values for demonstration purposes, but the content safety features will not work properly.
+The application needs valid credentials. Missing Content Safety settings
+cause placeholder values to be used, which don't authenticate; a missing
+model endpoint also prevents startup. Don't paste secrets into prompts or
+share terminal output containing them.
 
 ### Start the calculator MCP server
 
-Before running the client, you need to start the calculator MCP server (for example `03-GettingStarted/01-first-server/solution/java`) on localhost:8080. The client connects to its Streamable HTTP endpoint at `http://localhost:8080/mcp`.
+In a separate terminal, follow the
+[Java calculator server instructions](../../../../03-GettingStarted/01-first-server/solution/java/README.md)
+to build and run the server on localhost:8080. Keep it running while using
+the app. The client connects to `http://127.0.0.1:8080/mcp` over Streamable
+HTTP.
 
 ## Project description
 
@@ -81,6 +112,11 @@ This project demonstrates the integration of Model Context Protocol (MCP) with L
 ```powershell
 mvn clean verify
 ```
+
+Run this from `04-PracticalImplementation/samples/java/containerapp` and
+expect Maven's `BUILD SUCCESS`. If Maven or Java isn't found, check the
+installed versions and terminal `PATH`; if dependency downloads fail, check
+the registry connection and retry after diagnosing the error.
 
 The offline MCP regression test starts a local HTTP fixture, exercises the
 production client factory, and checks discovery, listing, calling, per-request
@@ -136,4 +172,18 @@ The application includes a user-friendly web interface that allows users to inte
    - Content safety analysis of the bot's response
    - Any safety warnings if either the input or output was flagged
 
-The web client displays both input and output screening results.
+For the example above, a successful response should show a result of `41.8`
+and both safety analyses. The model's wording may vary. If startup fails,
+check the environment variables and confirm the calculator is listening on
+port 8080. If screening or model calls fail, check the relevant endpoint,
+deployment, credentials, and service access; don't publish credentials when
+sharing errors. Press Ctrl+C in each terminal to stop both local processes.
+Delete any cloud resources created only for this exercise when finished.
+
+## Check and continue
+
+The app screens both the submitted prompt and the generated response. A
+screening result isn't permission to access a tool or a guarantee of safety.
+The sample is a local demonstration, not a production security boundary.
+Return to the [lesson exercise](../../../README.md#exercise) or continue to
+[best practices](../../../../08-BestPractices/README.md).

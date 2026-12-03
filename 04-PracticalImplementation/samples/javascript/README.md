@@ -1,7 +1,11 @@
 # JavaScript practical server
 
-**Targets, checked 2026-12-03:** MCP `2026-07-28`, Node.js `26.14.0`,
-`@modelcontextprotocol/server` and test client `2.4.0`, Zod `4.6.7`.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Use Node.js `26.14.0`, `@modelcontextprotocol/server` and test client `2.4.0`,
+and Zod `4.6.7`. This is one option in the
+[practical implementation lesson](../../README.md), estimated at 60–120
+minutes excluding setup and downloads. Know basic JavaScript and MCP tools.
 
 [index.js](index.js) demonstrates a completion tool, a templated
 `search://{query}` resource, schema validation, and local monitoring events.
@@ -20,6 +24,8 @@ npm start
 
 The stdio server waits for a client. Don't type shell commands into it.
 Logging goes to stderr; stdout is reserved for MCP messages.
+Press Ctrl+C to stop the server. To exercise it without Inspector, stop it
+and run the shared test suite below; the suite launches its own server.
 
 The implementation uses modular SDK imports, `registerTool` and
 `registerResource`. `serveStdio` selects the current wire format and rejects
@@ -43,6 +49,9 @@ The four tests exercise actual discovery, the completion tool, invalid model
 input, resource templates and reads, deterministic tool listing, per-request
 metadata, cache fields, unsupported versions, and absence of legacy handshakes.
 They use the real official SDK and raw stdio messages, not a mock protocol.
+Expect four passing tests and no failures. If `npm ci` fails, check Node's
+version and the package registry connection. If the suite can't find the
+TypeScript build, repeat its install and build steps before running `npm test`.
 
 ## Inspect the server
 
@@ -60,3 +69,10 @@ node $env:INSPECTOR_CLI node index.js `
 Ad-hoc Inspector commands otherwise default to the legacy protocol era.
 This sample has no remote listener or OAuth implementation; local subprocess
 launch is its trust boundary.
+
+## Check and continue
+
+Find the `completion` registration in [index.js](index.js). Its response is
+simulated, not model output; its `search` resource is simulated too. Return
+to the [lesson exercise](../../README.md#exercise) or try
+[pagination](../../pagination/README.md).
