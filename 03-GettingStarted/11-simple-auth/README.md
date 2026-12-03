@@ -646,31 +646,18 @@ The idea is that we want to express that different roles have different permissi
 - User.Read
 - Guest.Read
 
-Let's look at how we can implement such a control with middleware. Middlewares can be added per route as well as for all routes.
+Roles and OAuth scopes aren't the same: an identity system may map roles to
+scopes, but the following examples check scopes rather than implement that
+mapping. An endpoint-wide check applies to every request; finer-grained
+authorization must also be enforced for individual operations.
 
 **Python**
 
-```python
-import os
-from pydantic import AnyHttpUrl
-from mcp.server import MCPServer
-from mcp.server.auth.settings import AuthSettings
-# Use the verifier in solution/python/util.py, not a fixed-token lookup.
-from util import JWTVerifier
+In the [earlier verifier configuration](#-2--implement-a-middleware-for-the-server),
+set `required_scopes=["Admin.Write"]` to require that scope for the entire
+endpoint. This isn't a per-tool permission check.
 
-issuer = os.environ["OAUTH_ISSUER"]
-resource = os.environ["MCP_RESOURCE"]
-server = MCPServer(
-    "Protected clock",
-    token_verifier=JWTVerifier(issuer, resource, os.environ["OAUTH_JWKS_URL"]),
-    auth=AuthSettings(
-        issuer_url=AnyHttpUrl(issuer), resource_server_url=AnyHttpUrl(resource),
-        required_scopes=["Admin.Write"], validate_token_resource=True,
-    ),
-)
-```
-
-There a few different ways to add the middleware like below:
+Run the server locally with Host and Origin validation:
 
 ```python
 from mcp.server.transport_security import TransportSecuritySettings

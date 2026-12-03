@@ -510,14 +510,6 @@ Progress notifications are real-time messages sent from the server to the client
 
 ```
 
-### Why Use Progress Notifications?
-
-Progress notifications are essential for several reasons:
-
-- **Better user experience:** Users see updates as work progresses, not just at the end.
-- **Real-time feedback:** Clients can display progress bars or logs, making the app feel responsive.
-- **Easier debugging and monitoring:** Developers and users can see where a process might be slow or stuck.
-
 ### How to Implement Progress Notifications
 
 Here's how you can implement progress notifications in MCP:
