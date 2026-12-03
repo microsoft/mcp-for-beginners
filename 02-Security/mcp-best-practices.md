@@ -1,10 +1,34 @@
-# MCP Security Best Practices - September 2026 Update
+# MCP security quick reference
+
+This lesson targets [MCP specification 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
 This comprehensive guide outlines essential security best practices for
 implementing Model Context Protocol (MCP) systems based on
 **MCP Specification 2026-07-28** and current industry standards. These
 practices address both traditional security concerns and AI-specific threats
 unique to MCP deployments.
+
+Use the [MCP `2026-07-28` specification](https://modelcontextprotocol.io/specification/2026-07-28/),
+[authorization requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization),
+and [official security guidance](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+as the source of protocol requirements.
+
+## Current request model
+
+Send the reserved protocol version, client identity, and capabilities in
+`_meta` on every request. HTTP also requires `MCP-Protocol-Version`,
+`Mcp-Method`, and `Mcp-Name` for named operations. Use `server/discover`;
+there is no handshake or protocol session. Validate Host and Origin before
+dispatch. Use `resultType` and private cache hints for caller-dependent data.
+
+Use MRTR for additional input, reauthorize each retry, and bind protected
+`requestState` to its principal, operation, and expiry. Treat tool output and
+resource text as untrusted data. Use explicit arguments and principal-bound
+handles, not a connection, for application state. See the
+[complete request-model checklist](./README.md#secure-the-current-request-model)
+and [authorization sample](./samples/cimd-dcr-auth/README.md).
 
 ## Critical Security Requirements
 
@@ -28,6 +52,16 @@ unique to MCP deployments.
 ### 2. Authentication & Authorization Excellence  
 - **External Identity Providers**: Delegate authentication to established identity providers (Microsoft Entra ID, OAuth 2.1 providers) rather than implementing custom authentication
 - **Client Registration**: Prefer Client ID Metadata Documents or pre-registration; use deprecated Dynamic Client Registration only for compatibility
+- **OAuth discovery**: Publish RFC 9728 resource metadata and a
+  `resource_metadata` challenge. Include RFC 8707 `resource` in both
+  authorization and token requests
+- **PKCE and response validation**: Use S256. Validate a present RFC 9207 `iss`
+  by exact comparison before token exchange even without advertisement;
+  reject a missing `iss` when support was advertised
+- **Issuer-keyed credentials**: Bind registrations and tokens to the issuer;
+  re-register when changing authorization servers
+- **Metadata fetching**: Apply CIMD identity/redirect validation and SSRF
+  controls for resolved addresses, redirects, DNS changes, sizes, and timeouts
 - **Fine-grained Permissions**: Implement granular, tool-specific permissions following the principle of least privilege
 - **Token Lifecycle Management**: Use short-lived access tokens with secure rotation and proper audience validation
 - **Multi-Factor Authentication**: Require MFA for all administrative access and sensitive operations
@@ -86,6 +120,8 @@ unique to MCP deployments.
 
 ### 10. Tool Execution Security
 - **Execution Sandboxing**: Run tool executions in containerized, isolated environments with resource limits
+- **Filesystem jail**: Canonicalize paths and resolve symlinks before enforcing
+  the allowed directory; a path parameter or resource URI isn't authorization
 - **Privilege Separation**: Execute tools with minimal required privileges and separate service accounts
 - **Network Isolation**: Implement network segmentation for tool execution environments
 - **Execution Monitoring**: Monitor tool execution for anomalous behavior, resource usage, and security violations
@@ -103,6 +139,13 @@ unique to MCP deployments.
 - **Supply Chain Monitoring**: Continuously monitor for compromises in AI service providers and model repositories
 
 ## Advanced Security Patterns
+
+### Legacy notes
+
+[Roots, Sampling, Logging, and DCR are deprecated, not removed](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Prefer explicit arguments, direct LLM provider APIs, stderr/OpenTelemetry,
+and CIMD or pre-registration. Retained protocol logging uses per-request
+`_meta["io.modelcontextprotocol/logLevel"]`, not `logging/setLevel`.
 
 ### Zero Trust Architecture for MCP
 - **Never Trust, Always Verify**: Implement continuous verification for all MCP participants

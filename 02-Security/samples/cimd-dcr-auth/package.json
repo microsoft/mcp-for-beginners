@@ -3,16 +3,20 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=26.14.0"
+  },
   "scripts": {
     "build": "tsc",
     "register:dcr": "node --env-file=.env dist/src/register-dcr.js",
     "start": "node --env-file=.env dist/src/server.js",
-    "test": "node --test --import=tsx test/dcr.test.ts test/oauth.test.ts test/registration.test.ts test/server.test.ts"
+    "test": "node --test --import=tsx test/dcr.test.ts test/oauth.test.ts test/registration.test.ts test/server.test.ts test/flow.test.ts",
+    "test:inspector": "node --test --import=tsx test/inspector.test.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/express": "^2.0.2",
-    "@modelcontextprotocol/node": "^2.0.0",
-    "@modelcontextprotocol/server": "^2.3.1",
+    "@modelcontextprotocol/node": "2.1.2",
+    "@modelcontextprotocol/server": "2.4.0",
     "express": "^5.2.1",
     "jose": "^6.2.12",
     "zod": "^4.5.4"
@@ -21,7 +25,7 @@
     "cross-spawn": "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/515dc55a97592a3d96745b8ed47d084baff00f1f"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "^2.3.0",
+    "@modelcontextprotocol/client": "2.4.0",
     "@types/express": "^5.0.6",
     "@types/node": "^24.10.0",
     "tsx": "^4.21.0",

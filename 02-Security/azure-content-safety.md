@@ -1,5 +1,13 @@
 # Advanced MCP Security with Azure Content Safety
 
+This lesson targets [MCP specification 2026-07-28][mcp-spec].
+Apply the current [authorization requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+and [security best practices](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+before adding content inspection. Content filtering is one defense layer,
+not proof that an operation is authorized or that tool output is safe.
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
 > **OWASP MCP Risk Addressed**: [MCP06 - Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 
 Azure Content Safety provides several powerful tools that can enhance the security of your MCP implementations. For hands-on implementation experience, see [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) Camp 3: I/O Security.
@@ -21,6 +29,20 @@ This approach provides multi-layered protection:
 - Validating outputs before returning
 - Using blocklists for known harmful patterns
 - Leveraging Azure's continuously updated content safety models
+
+## Preserve request and trust boundaries
+
+Authorize each request independently. Validate the required `_meta` fields
+and HTTP `MCP-Protocol-Version`, `Mcp-Method`, and applicable `Mcp-Name`
+headers before dispatch. There is no MCP handshake or protocol session.
+Use `server/discover`, explicit tool arguments, and principal-bound state
+handles as described in the [module checklist](./README.md#secure-the-current-request-model).
+
+Treat retrieved documents and tool output as untrusted data even after a
+classifier accepts them. Restrict tool permissions, jail filesystem access,
+and require approval for sensitive actions. A detector can miss an injection;
+it must never grant new permissions or replace JWT/scope validation.
+MRTR retries need renewed authorization and content checks.
 
 ## Azure Content Safety Resources
 

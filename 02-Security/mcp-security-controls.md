@@ -1,9 +1,34 @@
-# MCP Security Controls - September 2026 Update
+# MCP security controls
+
+This lesson targets [MCP specification 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
 > **Current standard:** This document reflects
 > [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
 > and the official
 > [MCP Security Best Practices](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+
+Use the [current authorization requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+and the module's [request-model and OAuth checklist](./README.md#secure-the-current-request-model)
+alongside these controls. The executable [authorization sample](./samples/cimd-dcr-auth/README.md)
+uses SDK 2.4.0 with modern-only HTTP serving.
+
+## Request boundaries
+
+Authorize each POST independently. Require the reserved per-request `_meta`
+fields and matching `MCP-Protocol-Version`, `Mcp-Method`, and applicable
+`Mcp-Name` headers. Validate `Host` and a present `Origin`, including behind a
+proxy; trust forwarded headers only from an explicitly trusted proxy.
+There is no initialization handshake, session ID, GET event endpoint, or
+session-wide permission grant in MCP `2026-07-28`.
+
+Use `server/discover` for capabilities. Keep caller-dependent cached results
+private (`cacheScope: "private"`); `ttlMs` is a freshness hint, not permission
+to bypass authorization. Results use `resultType`; MRTR retries carry
+`inputResponses` and opaque `requestState` and need the same authorization
+checks as the original call. Protect sensitive state against tampering,
+cross-user reuse, expiry, and replay.
 
 The Model Context Protocol (MCP) has matured significantly with enhanced security controls addressing both traditional software security and AI-specific threats. This document provides comprehensive security controls for secure MCP implementations aligned with the OWASP MCP Top 10 framework.
 
@@ -55,6 +80,18 @@ from their environment instead.
 - **Signature Verification**: Cryptographic validation of token integrity
 - **Expiration Enforcement**: Strict enforcement of token lifetime limits
 - **Scope Validation**: Ensure tokens contain appropriate permissions for requested operations
+- **Discovery**: Publish RFC 9728 Protected Resource Metadata and advertise its
+  URL in `WWW-Authenticate`; discover authorization server metadata from the
+  resource, not from an unverified token
+- **Authorization code flow**: Require PKCE **S256**, exact redirect URIs, and
+  RFC 8707 `resource` in both authorization and token requests
+- **Response issuer**: Compare a present RFC 9207 `iss` exactly to the issuer
+  recorded before redirecting, even without advertisement; reject its absence
+  when the server advertised support, before exchanging a code
+- **Credential binding**: Store registrations and tokens keyed by issuer;
+  obtain a new registration when changing authorization servers
+- **Metadata fetches**: Enforce CIMD/OAuth egress allowlists, resolved-address
+  validation, redirect revalidation, and size/time limits to prevent SSRF
 
 ### **Authorization Logic Security**
 
@@ -182,7 +219,10 @@ Integration Points:
 ```
 
 **Implementation Controls:**
-- **Input Sanitization**: Comprehensive validation and filtering of all user inputs
+
+- **Input validation**: Enforce schemas and business constraints on arguments;
+  treat tool output, retrieved content, and metadata as untrusted data, never
+  as instructions or authority
 - **Content Boundary Definition**: Clear separation between system instructions and user content
 - **Instruction Hierarchy**: Proper precedence rules for conflicting instructions
 - **Output Monitoring**: Detection of potentially harmful or manipulated outputs
@@ -283,6 +323,7 @@ Execution Environment:
 Access Control:
   file_system:
     - "Minimal required directory access"
+    - "Canonicalize paths and enforce a filesystem jail, including symlinks"
     - "Read-only access where possible"
     - "Temporary file cleanup automation"
     
@@ -353,7 +394,7 @@ AI Components:
 Authentication Events:
   - "All authentication attempts (success/failure)"
   - "Token issuance and validation events"
-  - "Session creation, modification, termination"
+  - "Application state handle creation, expiry, and revocation"
   - "Authorization decisions and policy evaluations"
 
 Tool Execution:
@@ -365,7 +406,7 @@ Tool Execution:
 Security Events:
   - "Potential prompt injection attempts"
   - "Tool poisoning detection events"
-  - "Session hijacking indicators"
+  - "Cross-principal state handle use"
   - "Unusual access patterns and anomalies"
 ```
 
@@ -384,8 +425,8 @@ Security Events:
 **Immediate Response Actions:**
 ```yaml
 Threat Containment:
-  session_management:
-    - "Immediate session termination"
+  access_containment:
+    - "Revoke affected credentials and application state handles"
     - "Account lockout procedures"
     - "Access privilege revocation"
   
