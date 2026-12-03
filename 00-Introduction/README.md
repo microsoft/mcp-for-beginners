@@ -79,8 +79,7 @@ MCP follows a **client-server model**, where:
   or a remote model provider.
 - **MCP clients** are protocol components within a host that send requests to
   MCP servers.
-- **MCP servers** expose tools, resources, prompts, and other supported protocol
-  features.
+- **MCP servers** offer tools, resources, prompts, and other protocol features.
 
 ### What a server can offer
 
@@ -108,8 +107,8 @@ The following optional protocol details aren't needed for the exercise:
 
 MCP defines both the messages and how they travel:
 
-- **Messages**: MCP uses JSON-RPC 2.0, a common format for software requests
-  and responses.
+- **Messages**: MCP uses JSON-RPC 2.0, a common way for software to send
+  requests and responses.
 - **Transport**: Standard input and output (stdio) lets a host communicate
   with a local program. Streamable HTTP connects to a remote server. It can use
   server-sent events (SSE) to stream responses. The older HTTP+SSE transport
