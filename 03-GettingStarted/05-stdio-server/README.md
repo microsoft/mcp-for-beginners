@@ -405,13 +405,20 @@ You can also debug your MCP server directly in VS Code:
 - Test with simple tools first before adding complex functionality
 - Use the Inspector to verify message formats
 
-## Consuming your stdio server in VS Code
+<a id="consuming-your-stdio-server-in-vs-code"></a>
 
-Once you've built your MCP stdio server, you can integrate it with VS Code to use it with Claude or other MCP-compatible clients.
+## Connect your stdio server to Claude Desktop
+
+Once you've built your MCP stdio server, you can connect it to Claude Desktop
+as a separate host. For VS Code with Copilot, follow the
+[VS Code lesson](../04-vscode/README.md) instead.
 
 ### Configuration
 
-1. **Create an MCP configuration file** at `%APPDATA%\Claude\claude_desktop_config.json` (Windows) or `~/Library/Application Support/Claude/claude_desktop_config.json` (Mac):
+1. **Add an MCP server entry** to `%APPDATA%\Claude\claude_desktop_config.json`
+   (Windows) or `~/Library/Application Support/Claude/claude_desktop_config.json`
+   (Mac). Create the file if it doesn't exist, and preserve existing entries.
+   Replace the example path with the absolute path to your server:
 
    ```json
    {
@@ -423,6 +430,10 @@ Once you've built your MCP stdio server, you can integrate it with VS Code to us
      }
    }
    ```
+
+   Set `command` to the Python executable in the environment where you
+   installed the server's dependencies. Escape backslashes in Windows paths
+   as `\\` in JSON.
 
 2. **Restart Claude**: Close and reopen Claude to load the new server configuration.
 
