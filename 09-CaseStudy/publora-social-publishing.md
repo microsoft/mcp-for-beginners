@@ -4,6 +4,17 @@
 
 ## Overview
 
+**Evidence boundary (December 3, 2026):** Product capabilities below are
+attributed to the vendor's
+[README at revision baa17aa7](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
+It distinguishes its older April 2026 source snapshot from the hosted service.
+**UNVERIFIED:** Hosted protocol compatibility, OAuth flows, publication,
+idempotency, and no-op behavior were not successfully exercised. Unauthenticated
+modern discovery and an explicit legacy listing attempt returned errors.
+No credentials were supplied and no publishing tools were invoked. Do not
+treat the hosted service or the source snapshot as verified MCP 2026-07-28
+implementations.
+
 Agents are good at drafting content and poor at delivering it. A model can write a release announcement in seconds, and then the work stops: publishing it means an API per network, an OAuth app per network, and a different set of media rules for each. Most teams solve this by copying the text into a browser by hand.
 
 This case study looks at how that last step is closed with a single remote MCP server, and — more usefully for anyone building one — at the design decisions a **write-capable** server has to get right. Reading data is forgiving. Publishing is not: a wrong tool call is visible to an audience and cannot be undone.
@@ -22,16 +33,26 @@ Crucially, they want the agent to be *unable* to publish accidentally while they
 
 ## Tools Used
 
-- [Publora MCP Server](https://github.com/publora/mcp-server) — a remote MCP server (`streamable-http`) exposing publishing, scheduling, media and LinkedIn analytics tools. Registered in the official MCP registry as `com.publora/mcp-server`.
+- [Publora MCP Server](https://github.com/publora/mcp-server) — the vendor
+  documents a hosted Streamable HTTP service with publishing, scheduling,
+  media, and account tools. Its current README states that LinkedIn analytics
+  is available through its REST API, **not** hosted MCP. Registry listings and
+  tool names are not evidence of protocol conformance or authorization safety.
 
 ## Step-by-Step Workflow
 
-1. **Connect the server.** Clients that speak OAuth complete the authorization-code flow with PKCE against the server's own consent screen; clients that do not, such as headless CLIs, use a Publora API key in a header. Both paths are supported, and which one you get depends on the client, not on the server.
+1. **Connect the server.** The vendor documents browser sign-in for supported
+   OAuth clients and API keys for other environments. Headless execution does
+   not inherently imply that OAuth is unsupported. Verify the client and
+   server's actual capabilities; keep credentials out of committed configuration.
 2. **List connections.** The agent calls `list_connections` and receives the connected accounts with their identifiers.
 3. **Draft.** The agent calls `create_post` *without* a scheduled time. The post is stored as a draft — nothing is published.
 4. **Attach media.** Public image URLs are passed in the same call; the server downloads and validates them.
 5. **Schedule.** After a human approves, `update_post` sets the status to scheduled with an ISO 8601 time.
-6. **Measure.** For LinkedIn, `linkedin_post_stats` returns engagement once the post is live.
+6. **Measure.** Discover the available statistics tools for your network.
+   The vendor documents `post_stats` for supported Mastodon and Bluesky accounts;
+   use its REST API documentation for LinkedIn analytics rather than assuming
+   that the older `linkedin_post_stats` MCP tool still exists on the hosted service.
 
 ## Example Prompt
 
@@ -55,71 +76,105 @@ flowchart TD
     G -- Approved --> H[update_post: status=scheduled]
     G -- Rejected --> I[delete_post]
     H --> J[Server publishes at the scheduled time]
-    J --> K[linkedin_post_stats for engagement]
+    J --> K[Use supported statistics tool or documented REST API]
 ```
 
 ## Technical Implementation
 
-The lessons below are the transferable part of this case study.
+The lessons below are design requirements to evaluate in a write-capable
+integration, not claims that unexecuted vendor behavior has been verified.
 
 ### Open discovery, authenticated execution
 
-`tools/list` is served without credentials; every `tools/call` requires a token
-and otherwise returns `401` with a `WWW-Authenticate` header pointing at the
-protected-resource metadata. The server's legacy endpoint also answers an
-unauthenticated `initialize` for clients on protocol versions before
-`2026-07-28`; current clients do not use that handshake.
+An implementation may make tool schemas public while requiring authorization
+for execution, or it may protect both. Do not assume that Publora permits
+anonymous `tools/list`: this audit did not obtain a successful unauthenticated
+listing, and the published source snapshot checks an API key before handling
+MCP requests
+([source](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
-This server-specific split lets registries, catalogues, and clients inspect tool
-names, schemas, and annotations without a secret while preventing anonymous
-execution. Open discovery is a deployment choice, not an MCP requirement; a
-protected deployment may also require authorization for `tools/list`.
+For a current-protocol implementation, use per-request metadata and
+`server/discover`, not an `initialize` handshake. For OAuth-protected operations,
+follow the current specification's `401` challenge, protected-resource metadata,
+and authorization-server discovery requirements. Open discovery is a deployment
+choice, not permission to invoke a tool.
 
 ### Registration: dynamic client registration, and what replaces it
 
-The server advertises `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`, and supports the authorization-code flow with PKCE (`S256`), refresh tokens, and **dynamic client registration**.
+The vendor documents browser OAuth sign-in, but the hosted metadata, PKCE,
+refresh-token behavior, and registration mechanisms remain **UNVERIFIED** here.
+Inspect actual protected-resource metadata and the associated authorization
+server before selecting a registration flow.
 
 Dynamic registration removed the manual step for legacy clients: without it,
 each client needed a pre-issued `client_id` from the vendor.
 
-Treat this as compatibility behaviour rather than as the design to copy. The `2026-07-28` revision of the specification deprecates dynamic client registration in favour of Client ID Metadata Documents, where the client hosts a metadata document at a stable HTTPS URL and that URL *is* the `client_id`. DCR keeps working for now, but a server being built today should plan for CIMD and keep DCR only for older clients.
+Treat DCR as compatibility behavior rather than the design to copy. MCP
+`2026-07-28` recommends Client ID Metadata Documents (CIMD), where the client
+hosts metadata at an HTTPS URL used as the `client_id`. Pre-registration is also
+supported; DCR is deprecated compatibility behavior. Authorization-server
+discovery supports OAuth metadata and OpenID Connect discovery. Clients validate
+the authorization-response issuer as specified, use PKCE, and request tokens
+for the intended resource. None of those requirements establishes that this
+particular hosted service already supports CIMD.
 
 ### Tool annotations are not decoration
 
-Every tool carries a `title` and the applicable hints: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`.
+For your implementation, give tools useful titles and applicable hints:
+`readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint`.
 
-Two reasons to invest in them. First, clients use the hints to decide what to confirm with the user — a client can auto-run a read-only lookup and stop for approval before a delete. The specification is explicit that annotations are untrusted hints, not an authorization mechanism: they shape what a client offers to do, they do not stop anything on the server, and a server must still enforce its own rules. Second, the major connector directories now *require* them for review; a server whose tools lack titles and hints will be sent back regardless of how well it works.
+Clients may use these hints when presenting confirmation choices. They are
+untrusted hints, not authorization or approval enforcement; a server must enforce
+its own rules. Check each connector directory's current review requirements
+rather than assuming a universal policy.
 
 ### Make identifiers un-inventable
 
-Platform identifiers are opaque strings returned by `list_connections`, and the schema description says explicitly that they must be copied verbatim and never guessed. The server rejects anything else.
+Copy platform identifiers from `list_connections` rather than guessing them.
+In your server, validate those identifiers and their ownership before changing
+or publishing a post. Vendor-side rejection behavior remains **UNVERIFIED** here.
 
 Models are fluent guessers. Any write-capable server should assume an identifier will eventually be hallucinated and make that path fail loudly and early, rather than act on a plausible-looking value.
 
 ### Fail before publishing, with an actionable message
 
-Some networks refuse text-only posts and require an image or video. That is validated when the post is scheduled, and the error names the platform and the missing requirement.
+Some networks require media. Validate platform-specific requirements before
+scheduling and return an error that identifies the missing requirement.
 
 An agent can recover from "Instagram requires media — attach an image or video" without another round trip. It cannot recover from a generic `400`.
 
 ### Make retries safe
 
-The two tools that create content, `create_post` and `update_post`, accept an idempotency key: reusing it with an identical request replays the original response instead of creating a second post. Agent runtimes retry on timeouts; without idempotency, a slow response becomes a duplicate publication. The other write tools — deletions, media steps, LinkedIn reactions and comments — do not take one, so a retry there is not automatically safe. Worth knowing which of your own mutations are protected and which are not.
+Do not assume that `create_post` or `update_post` accepts or enforces an
+idempotency key: their hosted behavior was not verified. Discover the current
+schemas and read the provider's retry contract. If a timeout leaves a publication
+outcome uncertain, inspect the existing post before retrying instead of creating
+another one.
+
+For a server you control, accept an idempotency key, bind it to the caller and
+request, reject conflicting reuse, and replay the recorded outcome for identical
+retries. Test duplicate and concurrent requests with an injected publishing
+provider before relying on that guarantee.
 
 ### Provide a way to test that publishes nothing
 
-The server accepts a reserved target, `publora-playground`, which is validated and acknowledged like a real destination and then discarded — nothing reaches a live account. It is described in the tool schema itself, which any client can read without credentials: the `platforms` field of `create_post` documents it as "a connection-test target that requires no real connection — the post is acknowledged and discarded, nothing is published". Invoke it by passing it as the only entry: `platforms: ["publora-playground"]`.
+Use a provider-documented sandbox or an injected publisher when testing write
+paths. A magic target string is not a safety boundary: the previously described
+`publora-playground` behavior is **UNVERIFIED**, so this lesson does not instruct
+you to invoke it against the hosted service.
 
-This turned out to be one of the most useful details of the whole surface. Reviewers of connector directories, contributors and CI can exercise the full write path end to end with no risk to a real audience. Any MCP server with irreversible actions benefits from a documented no-op target.
+For a server you control, isolate test credentials and destinations from
+production, test approval and duplicate-request handling, and assert that the
+publisher received no real-account request. Do not run mutation probes merely
+to discover whether an undocumented no-op exists.
 
 ## Results and Impact
 
 - The publishing step moved from a browser to the same conversation where the content is written, and a draft-first habit keeps a human in the loop. Be precise about what that is: a draft is a convention, not a boundary. The same credential can schedule or publish, so anyone who needs a real approval gate has to enforce it outside the tool surface — separate credentials, or a policy layer in front of the server.
 - Per-network differences — media requirements, threading, reply controls — are handled once in the server instead of in every agent that talks to it.
-- The same server backs several MCP clients without pre-issued credentials.
-    Current clients can use Client ID Metadata Documents; DCR remains a fallback
-    for older clients.
-- The design constraints above were shaped by connector-directory reviews as much as by users: annotations, OAuth and a safe test target were each required by at least one of them.
+- The vendor documents multiple client integrations. Whether a particular
+  integration supports current-protocol discovery or CIMD must be checked
+  independently; neither was verified here.
 
 ## References
 
@@ -127,10 +182,12 @@ This turned out to be one of the most useful details of the whole surface. Revie
 - [Publora API and MCP documentation](https://docs.publora.com)
 - [MCP Registry entry: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
 - [MCP specification — Authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [MCP specification — Tool annotations](https://modelcontextprotocol.io/docs/concepts/tools)
+- [MCP specification — Tools and annotations](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
 ## What's Next
 
 - Take an MCP server you are building and check the three cheapest wins here: annotations on every tool, an idempotency key on every write, and a documented no-op target.
-- Try the open-discovery split: call `tools/list` against a public remote server with no credentials, then call a tool and inspect the `401` challenge.
+- Compare discovery and listing access without invoking write tools. Inspect a
+  documented authentication challenge using a safe read-only operation; do not
+  test permission boundaries by attempting a real publication.
 - Consider what "undo" means for your domain. Publishing has drafts and deletion; if your actions have no equivalent, confirmation belongs in the tool design, not in the prompt.
