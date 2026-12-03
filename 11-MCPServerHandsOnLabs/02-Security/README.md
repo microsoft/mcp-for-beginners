@@ -68,7 +68,9 @@ its **audience** identifies the intended recipient. Proof Key for Code
 Exchange (PKCE) binds an authorization code to the client that requested it.
 Cross-site request forgery (CSRF) tricks a browser into an unwanted request;
 server-side request forgery (SSRF) tricks a server into fetching an unwanted
-destination. Complete these controls before exposing an endpoint:
+destination. DNS rebinding changes name-resolution results to redirect a
+request to an unintended address. Transport Layer Security (TLS) protects
+network traffic. Complete these controls before exposing an endpoint:
 
 | Area | Required design |
 | --- | --- |
