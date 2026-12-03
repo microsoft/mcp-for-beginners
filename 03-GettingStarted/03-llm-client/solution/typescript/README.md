@@ -2,7 +2,10 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-This sample has an LLM on the client: it lists the MCP server's tools, passes them to the model, and calls the tool the model picks. You need [Node.js](https://nodejs.org/) 26.14.0 LTS and a model deployment in Microsoft Foundry (Azure OpenAI). Use a supported Node.js LTS release.
+This sample has a large language model (LLM) on the client: it lists the MCP
+server's tools, passes them to the model, and calls the tool the model picks.
+You need [Node.js](https://nodejs.org/) 26.14.0 LTS and a model deployment in
+Microsoft Foundry (Azure OpenAI). Use a supported Node.js LTS release.
 
 ## -1- Install the dependencies
 
@@ -47,7 +50,8 @@ npm run build
 npm run client
 ```
 
-The client starts the server (`build/index.js`) itself over stdio and exits when it's done. You should see a result similar to:
+The client starts the server (`build/index.js`) over standard input and
+output (stdio) and exits when it's done. You should see a result similar to:
 
 ```text
 MCPClient started on stdin/stdout
@@ -57,6 +61,13 @@ Making tool call
 Calling tool add with args "{\"a\":2,\"b\":3}"
 Tool result:  { content: [ { type: 'text', text: '5' } ] }
 ```
+
+## Troubleshooting
+
+If the client reports that `AZURE_OPENAI_ENDPOINT` and
+`AZURE_OPENAI_API_KEY` are required, set both in the terminal where you run
+the client. If the deployment can't be found, check the endpoint and
+`AZURE_OPENAI_DEPLOYMENT` against your Foundry deployment.
 
 ## Check your understanding
 

@@ -3,6 +3,7 @@
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 You need [Node.js](https://nodejs.org/) 26.14.0 LTS. Use a supported LTS release.
+This sample accompanies the [client lesson](../../README.md).
 
 ## -1- Install the dependencies
 
@@ -16,7 +17,8 @@ npm ci
 npm run build
 ```
 
-This compiles the server (`src/index.ts`) and the client (`src/client.ts`) into `build/`.
+This compiles the server (`src/index.ts`) and the client (`src/client.ts`)
+into `build/`.
 
 ## -3- Run the client
 
@@ -24,7 +26,10 @@ This compiles the server (`src/index.ts`) and the client (`src/client.ts`) into 
 npm run client
 ```
 
-The client starts the server itself over stdio, so you don't need to run the server in another terminal. It gets a prompt, lists the resource templates, reads the `greeting://hello` resource, calls the `add` tool, and then exits.
+The client starts the server over standard input and output (stdio), so you
+don't need a separate server terminal. It gets a prompt (a reusable message),
+lists resource templates (patterns for resource addresses), reads the
+`greeting://hello` resource, calls the `add` tool, and then exits.
 
 You should see a result similar to:
 
