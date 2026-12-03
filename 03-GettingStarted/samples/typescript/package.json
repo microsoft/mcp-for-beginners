@@ -9,8 +9,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": ">=1.32.0",
-    "openai": "^4.95.0",
-    "zod": "^3.24.2"
+    "openai": "^7.68.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.13.17",
