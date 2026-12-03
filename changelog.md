@@ -4,20 +4,111 @@ This document serves as a record of all significant changes made to the Model Co
 
 ## December 3, 2026
 
+Entries for this date are listed newest first.
+
+### Beginner learning journey and current status
+
+Merged in PRs [#1318](https://github.com/microsoft/mcp-for-beginners/pull/1318)
+through [#1332](https://github.com/microsoft/mcp-for-beginners/pull/1332), one
+PR per area. This was mostly a documentation change, but four of the PRs also
+changed code, notebooks, or tests (listed below).
+
+- **Refocused the root README** on a quick start, learning goals, a five-stage
+  learning journey, level and time estimates, and essential background.
+  Maintainer-status material moved out of the learner text and into this
+  changelog and the [remediation report](./REMEDIATION_REPORT.md).
+- **Added a glossary** of 42 core terms in
+  [`00-Introduction/glossary.md`](./00-Introduction/glossary.md) and updated
+  the [study guide](./study_guide.md) with learning paths, including a
+  fast-track route (00, 01, 03.01, 03.02, 03.13, then 02) with time estimates.
+- **Revised all 13 modules (00-12)** for beginners, with clearer goals,
+  prerequisites, and next steps. Each module PR lists its changed English
+  sources.
+- **Changed code and tests alongside the lessons:**
+  - Model-suggested tool calls now need approval in the LLM-client solutions
+    for all five languages, and the MCP Apps lesson labels its controls
+    (#1332).
+  - The simple-auth TypeScript solution handles token files in a dedicated
+    module and has token tests (#1332).
+  - Added a Python calculator test
+    (`03-GettingStarted/samples/python/test_calculator.py`, #1325) and a
+    database-lab document test
+    (`11-MCPServerHandsOnLabs/solution/tests/test_documents.py`, #1329).
+  - Revised two Module 05 notebooks (#1323) and updated the sample validation
+    registry (`.github/samples.json`) and its tests (#1332).
+- **Main branch validation:** At `main` commit `5fea3b7`, the
+  [Sample validation run](https://github.com/microsoft/mcp-for-beginners/actions/runs/47148374840)
+  passed all 29 jobs (one selection job and 28 sample-project jobs), and the
+  [CodeQL run](https://github.com/microsoft/mcp-for-beginners/actions/runs/47148371357)
+  passed all six language analyses. These counts cover those workflows only.
+  They aren't proof that every lesson snippet runs, and they don't cover live
+  providers, graphical tools or assistive technology, Windows token-file
+  privacy, or the closure of any security alert.
+- English source changes need automatic retranslation. No translation changes
+  have landed since December 2, so translated copies might lag behind these
+  updates. Generated translations and translated images were not edited.
+
+### MCP 2026-07-28 migration, CI coverage, and dependency updates
+
+Merged on December 3, 2026 in PRs
+[#1277](https://github.com/microsoft/mcp-for-beginners/pull/1277) through
+[#1302](https://github.com/microsoft/mcp-for-beginners/pull/1302).
+
+- **Migrated first-party lessons and samples in modules 00-12** to MCP
+  `2026-07-28`: stateless requests, `server/discover`, request metadata,
+  `resultType`, and the revised authorization and security guidance. Module
+  PRs: [#1293](https://github.com/microsoft/mcp-for-beginners/pull/1293) (00),
+  [#1302](https://github.com/microsoft/mcp-for-beginners/pull/1302) (01),
+  [#1284](https://github.com/microsoft/mcp-for-beginners/pull/1284) (02),
+  [#1289](https://github.com/microsoft/mcp-for-beginners/pull/1289) (03),
+  [#1301](https://github.com/microsoft/mcp-for-beginners/pull/1301) (04),
+  [#1285](https://github.com/microsoft/mcp-for-beginners/pull/1285) (05),
+  [#1296](https://github.com/microsoft/mcp-for-beginners/pull/1296) (06),
+  [#1298](https://github.com/microsoft/mcp-for-beginners/pull/1298) (07),
+  [#1297](https://github.com/microsoft/mcp-for-beginners/pull/1297) (08),
+  [#1286](https://github.com/microsoft/mcp-for-beginners/pull/1286) (09),
+  [#1290](https://github.com/microsoft/mcp-for-beginners/pull/1290) (10),
+  [#1283](https://github.com/microsoft/mcp-for-beginners/pull/1283) (11), and
+  [#1288](https://github.com/microsoft/mcp-for-beginners/pull/1288) (12).
+- **Replaced obsolete or unsupported examples** (invented APIs, legacy
+  backchannels, and unsupported statistics and compliance claims) with
+  executable current ones.
+- **Merged the module-scoped dependency updates** for modules 02, 03, 04, and
+  10 ([#1278](https://github.com/microsoft/mcp-for-beginners/pull/1278),
+  [#1279](https://github.com/microsoft/mcp-for-beginners/pull/1279),
+  [#1282](https://github.com/microsoft/mcp-for-beginners/pull/1282), and
+  [#1277](https://github.com/microsoft/mcp-for-beginners/pull/1277)). Module 04's
+  complete migration in #1301 supersedes the minimal #1282 update.
+- **Added sample validation and update coverage** in
+  [PR #1281](https://github.com/microsoft/mcp-for-beginners/pull/1281): a
+  sample registry, path-filtered native validation, manifest discovery, and
+  Dependabot coverage. It also added the [remediation report](./REMEDIATION_REPORT.md).
+  Missing commands, nonzero exits, and empty test discovery fail rather than
+  skip.
+- **Merged the historical-document updates** in
+  [PR #1280](https://github.com/microsoft/mcp-for-beginners/pull/1280).
+- **Merged routine dependency updates:** `@modelcontextprotocol/node` 2.1.0 in
+  the CIMD/DCR auth sample (#1304), Spring Boot starter parent 4.2.0 (#1313),
+  and pydantic, httpx, and python-dotenv (#1314 through #1317).
+- Merged patches don't establish that GitHub security alerts are closed.
+  Maintainers should confirm alert states, secret scanning, and effective
+  CodeQL settings with authorized Security-tab access. Details stay out of this
+  public file.
+
 ### Historical baseline and remediation navigation
 
 - Marked the [audit report](./AUDIT_REPORT.md) as a historical December 2
   baseline without rewriting its original counts or sample outcomes.
 - Linked the [remediation report](./REMEDIATION_REPORT.md) for subsequent
   changes, current verification coverage, and remaining blockers. This
-  companion is delivered separately in
-  [PR #1281](https://github.com/microsoft/mcp-for-beginners/pull/1281);
-  its relative link requires that PR to be integrated.
+  companion was merged in
+  [PR #1281](https://github.com/microsoft/mcp-for-beginners/pull/1281).
 - Clarified host, client, server, and model responsibilities in the root
   README and study guide. SDK versions alone do not establish conformance.
-- Recorded that the December 3 paginated follow-up still found 185 open
-  Dependabot alerts. Open patches are not live closures; inaccessible
-  secret-scanning and security settings remain unverified.
+- Recorded the early December 3 paginated Dependabot alert snapshot (185
+  returned records, one of them already fixed) as historical, not the current
+  alert state. Open patches are not live closures; inaccessible secret-scanning
+  and security settings remain unverified.
 
 ## December 2, 2026
 
@@ -33,7 +124,16 @@ This document serves as a record of all significant changes made to the Model Co
 - Distinguished intentionally retained legacy SDK examples from current SDK
   availability and corrected the study guide's Tasks and SSE labels.
 - Prepared separate module-scoped dependency and calculator fixes; their
-  verification and merge status are recorded in the audit report.
+  verification and merge status are recorded in the audit report and, for the
+  later migration, the [remediation report](./REMEDIATION_REPORT.md).
+- Also merged on December 2: the Python client now follows tool-catalog
+  pagination ([#1270](https://github.com/microsoft/mcp-for-beginners/pull/1270)),
+  broken advanced-security resource links were fixed
+  ([#1271](https://github.com/microsoft/mcp-for-beginners/pull/1271)), Python
+  examples were aligned with supported MCP SDK versions
+  ([#1272](https://github.com/microsoft/mcp-for-beginners/pull/1272)), and
+  routine dependency updates landed (#1257 through #1269 and #1273 through
+  #1276).
 - English source changes need automatic retranslation. Generated translations
   and translated images were not edited.
 

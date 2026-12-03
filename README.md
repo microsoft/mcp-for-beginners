@@ -15,11 +15,12 @@
 
 [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
 
-Learn how AI applications connect to tools and data with the Model Context Protocol (MCP), using hands-on examples in C#, Java, JavaScript, Python, Rust, and TypeScript.
+This open-source curriculum introduces the fundamentals of the Model Context Protocol (MCP) through real-world, cross-language examples in .NET (C#), Java, TypeScript, JavaScript, Rust, and Python. It's designed for developers and focuses on practical techniques for building modular, scalable, and secure AI workflows, from your first request-based server to discovery, authorization, testing, deployment, routing, and scaling.
 
 ## What you'll learn
 
 - Explain MCP hosts, clients, servers, and their capabilities.
+- Explain how MCP's stateless, request-based model works: there's no session to set up, servers describe themselves with `server/discover`, and each request carries its own metadata.
 - Build and test an MCP server and connect a client.
 - Apply security practices to MCP applications.
 - Use MCP in practical projects and explore advanced patterns.
@@ -58,6 +59,17 @@ You'll need basic programming knowledge, [Git](https://git-scm.com/downloads), [
 
 This curriculum targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28). MCP uses date-based protocol versions; see [specification versioning](https://modelcontextprotocol.io/specification/versioning) and [What's changed in MCP](./01-CoreConcepts/mcp-2026-07-28.md) for details.
 
+Version `2026-07-28` removes the `initialize` handshake and the `Mcp-Session-Id` protocol session. You don't open a session before calling a tool: each request includes the protocol version and client capabilities, and a client can call `server/discover` first to learn what a server supports. Applications can still keep their own state; MCP just doesn't require the protocol to carry it. Lessons that deliberately keep older behavior label it as legacy.
+
+## Current status
+
+As of December 3, 2026, the lessons and first-party samples in modules 00-12 target MCP `2026-07-28`. External servers, hosts, and providers that lessons mention might support other revisions.
+
+- **Automated checks:** The [Sample validation workflow](https://github.com/microsoft/mcp-for-beginners/actions/runs/47148374840) ([definition](./.github/workflows/samples-ci.yml)) passed all 29 jobs on `main` at commit `5fea3b7`: one selection job and 28 sample-project jobs (Rust, Java, JavaScript and TypeScript, .NET, and Python). Some jobs are shared test suites that cover several samples.
+- **What the checks don't prove:** They run offline builds and tests. They don't run every code snippet in the lessons, and they don't exercise live model or cloud providers, sign-in flows, or graphical tools. Check each lesson's prerequisites for steps that need your own accounts or resources.
+- **Details and history:** The [changelog](./changelog.md) lists curriculum changes by date. The [remediation report](./REMEDIATION_REPORT.md) records verification scope and remaining gaps, and the [audit report](./AUDIT_REPORT.md) is the historical December 2 baseline.
+- **Translations:** Only the English files are updated by hand. Translated copies are generated and might lag behind recent English changes.
+
 ## Your learning journey
 
 Follow these stages in order, or use the curriculum table to choose a topic.
@@ -75,6 +87,7 @@ Times are approximate planning estimates, not measured durations, and exclude se
 | Module | Topic | Description | Link | Level | Estimated time |
 |--------|-------|-------------|------|-------|----------------|
 | 00 | Introduction to MCP | Overview of the Model Context Protocol and its significance in AI pipelines | [Read more](./00-Introduction/README.md) | Beginner | 20–40 min |
+| 0.1 | MCP glossary | Plain-language definitions of hosts, clients, servers, discovery, authorization, and other core terms | [Glossary](./00-Introduction/glossary.md) | Beginner | Reference |
 | 01 | Core Concepts Explained | In-depth exploration of core MCP concepts | [Read more](./01-CoreConcepts/README.md) | Beginner | 20–40 min |
 | 1.1 | What's Changed in MCP (2026-07-28) | Stateless protocol, Extensions framework, and feature deprecations in the current specification | [Guide](./01-CoreConcepts/mcp-2026-07-28.md) | Beginner | 20–40 min |
 | 02 | Security in MCP | Security threats and best practices; enterprise checklists are optional | [Read more](./02-Security/README.md) | Beginner | 20–40 min |
@@ -175,7 +188,7 @@ MCP is a protocol: a shared set of rules for exchanging information. An MCP **ho
 
 ## Help and resources
 
-- Use the [study guide](./study_guide.md) for a visual map and suggested learning paths, and the [changelog](./changelog.md) for curriculum updates.
+- Use the [study guide](./study_guide.md) for a visual map and suggested learning paths, the [glossary](./00-Introduction/glossary.md) for unfamiliar terms, and the [changelog](./changelog.md) for curriculum updates.
 - Join the [Microsoft Foundry Discord](https://discord.gg/nTYy5BXMWG) to discuss MCP, or visit the [Microsoft Foundry Developer Forum](https://aka.ms/foundry/forum) for product feedback and errors.
 - Explore the [MCP documentation](https://modelcontextprotocol.io/) and [MCP community](https://modelcontextprotocol.io/community/communication).
 
