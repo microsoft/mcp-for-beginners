@@ -95,6 +95,9 @@ Now that you've defined your agent's system prompt—guiding its behavior and re
 Microsoft Foundry Toolkit includes templates for creating MCP servers. We'll
 use the Python template for the calculator MCP server.
 
+Keep the server bound to loopback for this local exercise. Don't send sensitive
+data in prompts or share credentials; the model provider receives the prompts.
+
 *Note*: The Toolkit currently supports Python and TypeScript MCP templates.
 
 1. In the **Tools** section of the **Agent (Prompt) Builder**, click the **+ MCP Server** button. The extension will launch a setup wizard via the **Command Palette**.
