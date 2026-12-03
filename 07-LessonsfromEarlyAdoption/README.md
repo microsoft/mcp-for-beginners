@@ -24,6 +24,10 @@ The local exercise needs Python and a terminal; its
 [setup instructions](samples/python/README.md) list the versions. No cloud
 account or real customer data is needed.
 
+In this lesson, a **fixture** is fixed test data, **model routing** means
+choosing which model provider handles a request, and **authorization** means
+checking whether an identity is allowed to perform an action.
+
 Follow this route: run the local client, read the three scenarios, check your
 understanding, and then choose whether to explore the
 [Microsoft server guide](microsoft-mcp-servers.md). The guide is an optional
@@ -223,8 +227,8 @@ test against explicit assertions. Treat page content as untrusted input.
 Browser access can expose credentials and perform writes; MCP itself doesn't
 sandbox a browser or make every interaction auditable.
 
-**UNVERIFIED:** This review didn't launch Playwright MCP, execute a browser
-workflow, measure productivity, or verify its supported protocol revisions.
+**UNVERIFIED:** Playwright MCP's supported protocol revisions, browser
+workflow, and productivity effects. Verify them for the version you use.
 
 ### Azure MCP and hosting are different concerns
 
@@ -238,8 +242,8 @@ For an experiment, identify one read-only operation and the least-privilege
 role it requires before connecting an account. Don't enable write operations
 just to explore the catalog.
 
-**UNVERIFIED:** No Azure service, deployment, identity configuration, cloud
-permission boundary, or external server protocol revision was tested here.
+**UNVERIFIED:** Azure service access, deployment, identity configuration, cloud
+permission boundaries, and external server protocol revisions.
 
 ### NLWeb and Foundry
 
@@ -252,9 +256,8 @@ The [old experimental Foundry repository](https://github.com/microsoft-foundry/m
 now directs users to a remote Foundry MCP Server preview. Don't follow the
 old experimental launch instructions as if they were the current service.
 
-**UNVERIFIED:** Neither project was installed or exercised in this review.
-Their existence doesn't prove current protocol support, production readiness,
-or measured customer outcomes.
+**UNVERIFIED:** Protocol support, production readiness, and customer outcomes
+for either project. Check the specific deployment before relying on it.
 
 ## Hands-on projects
 

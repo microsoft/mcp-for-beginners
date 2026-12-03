@@ -80,8 +80,8 @@ generated from the result. Retrieval improves access to sources; it doesn't
 guarantee that the model's answer is correct or that all documentation is fresh.
 
 **UNVERIFIED:** Modern protocol discovery, live tool results, host compatibility,
-and generated-code accuracy. This module didn't probe the endpoint; public
-documentation and available connector tools don't establish its wire revision.
+and generated-code accuracy. Public documentation doesn't establish the
+endpoint's protocol revision.
 
 ### 2. Azure MCP Server
 

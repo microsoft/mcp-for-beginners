@@ -33,13 +33,14 @@ In PowerShell on Windows:
 
 ```powershell
 python -m venv .venv
+$env:PYTHONUNBUFFERED = "1"
 .\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
 .\.venv\Scripts\python.exe client.py
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
 On macOS or Linux, change to `07-LessonsfromEarlyAdoption/samples/python`,
-use `python3` to create the environment, and replace
+use `python3` to create the environment, run `export PYTHONUNBUFFERED=1`, and replace
 `.\.venv\Scripts\python.exe` with `./.venv/bin/python`.
 No environment variables or credentials are required. The client launches and
 closes a stdio subprocess; it doesn't leave a listening network service.
@@ -78,10 +79,12 @@ diagnostics to stdout because that stream carries protocol messages.
   stdin, not typed commands.
 - **`server/discover` times out:** A fresh Windows run with Python 3.13.14,
   `mcp==2.3.0`, and `anyio==4.16.0` timed out during discovery; eight client
-  tests failed and the raw stdio test passed. The cause is not yet known.
-  Try the previously tested Python 3.13.17 baseline, but note that unpinned
-  transitive dependencies may differ; don't assume that changing Python fixes
-  it. Record the full error and installed versions for investigation.
+  tests failed and the raw stdio test passed. Setting `PYTHONUNBUFFERED=1`
+  allowed a subsequent client run and all nine tests to pass, but another
+  run still showed failures. The cause and reliability of this workaround are
+  unverified. Confirm the variable is set in the terminal, retry, and record
+  the full error and installed versions if the problem persists. Unpinned
+  transitive dependencies may differ between installations.
 - **A test fails or output differs:** Check the Python and installed SDK
   versions and read the reported error. The recorded baseline and its
   limitations are in the [validation record](../../VALIDATION.md).
