@@ -74,22 +74,7 @@ public static class ProtocolSmoke
                 }
             }
             var endpoint = new Uri($"{address}/mcp");
-            await CheckAsync(new HttpClientTransport(new()
-            {
-                Endpoint = endpoint,
-                TransportMode = HttpTransportMode.StreamableHttp
-            }, http), tools, divisionByZero);
-            using var forbidden = new HttpRequestMessage(HttpMethod.Post, endpoint);
-            forbidden.Headers.Add("Origin", "https://untrusted.invalid");
-            forbidden.Content = new StringContent("{}", Encoding.UTF8, "application/json");
-            using var response = await http.SendAsync(forbidden);
-            Require(response.StatusCode == HttpStatusCode.Forbidden, "HTTP must reject an untrusted Origin");
-            using var get = await http.GetAsync(endpoint);
-            Require(get.StatusCode == HttpStatusCode.MethodNotAllowed, "No standalone GET stream");
-            using var invalidHost = new HttpRequestMessage(HttpMethod.Get, endpoint);
-            invalidHost.Headers.Host = "untrusted.invalid";
-            using var hostResponse = await http.SendAsync(invalidHost);
-            Require(hostResponse.StatusCode == HttpStatusCode.BadRequest, "HTTP Host allowlist");
+            await CheckHttpEndpointAsync(endpoint, tools, divisionByZero);
             Console.WriteLine($"PASS HTTP {assembly}: request headers, no session, Origin/Host policy");
         }
         finally
@@ -100,10 +85,35 @@ public static class ProtocolSmoke
         }
     }
 
-    private static async Task CheckAsync(IClientTransport transport,
-        Dictionary<string, (object Arguments, string Expected)> tools, bool divisionByZero)
+    public static async Task CheckHttpEndpointAsync(Uri endpoint,
+        Dictionary<string, (object Arguments, string Expected)> tools, bool divisionByZero = false,
+        CancellationToken cancellationToken = default)
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+        using var http = new HttpClient(new WireHandler());
+        await CheckAsync(new HttpClientTransport(new()
+        {
+            Endpoint = endpoint,
+            TransportMode = HttpTransportMode.StreamableHttp
+        }, http), tools, divisionByZero, cancellationToken);
+        using var forbidden = new HttpRequestMessage(HttpMethod.Post, endpoint);
+        forbidden.Headers.Add("Origin", "https://untrusted.invalid");
+        forbidden.Content = new StringContent("{}", Encoding.UTF8, "application/json");
+        using var response = await http.SendAsync(forbidden, cancellationToken);
+        Require(response.StatusCode == HttpStatusCode.Forbidden, "HTTP must reject an untrusted Origin");
+        using var get = await http.GetAsync(endpoint, cancellationToken);
+        Require(get.StatusCode == HttpStatusCode.MethodNotAllowed, "No standalone GET stream");
+        using var invalidHost = new HttpRequestMessage(HttpMethod.Get, endpoint);
+        invalidHost.Headers.Host = "untrusted.invalid";
+        using var hostResponse = await http.SendAsync(invalidHost, cancellationToken);
+        Require(hostResponse.StatusCode == HttpStatusCode.BadRequest, "HTTP Host allowlist");
+    }
+
+    private static async Task CheckAsync(IClientTransport transport,
+        Dictionary<string, (object Arguments, string Expected)> tools, bool divisionByZero,
+        CancellationToken cancellationToken = default)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(45));
         var recording = new RecordingTransport(transport);
         await using var client = await McpClient.CreateAsync(recording,
             new McpClientOptions { ProtocolVersion = Version }, cancellationToken: timeout.Token);
