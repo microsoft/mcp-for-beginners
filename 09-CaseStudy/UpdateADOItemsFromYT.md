@@ -6,6 +6,19 @@
 
 This case study demonstrates one example of how the Model Context Protocol (MCP) and its tools can be used to automate the process of updating Azure DevOps (ADO) work items with information sourced from online platforms, such as YouTube. The described scenario is just one illustration of the broader capabilities of these tools, which can be adapted to many similar automation needs.
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Intermediate. **Time:** 20–40 minutes, excluding setup and
+provisioning. Complete the [documentation case](./docs-mcp/README.md) and
+review [MCP security](../02-Security/README.md). The exercise below is a
+paper-based design: no accounts or edits are required. A work item is an
+Azure DevOps record, and its revision identifies the version you read.
+
+## Learning objectives
+
+- Trace data from a work item through a browser tool and back to a proposed edit.
+- Explain why approval and revision checks matter for a write operation.
+
 In this example, an Advocate tracks online sessions using ADO items, where each item includes a YouTube video URL. By leveraging MCP tools, the Advocate can keep ADO items up to date with the latest video metrics, such as view counts, in a repeatable and automated way. This approach can be generalized to other use cases where information from online sources needs to be integrated into ADO or other systems.
 
 ## Scenario
@@ -14,11 +27,9 @@ An Advocate is responsible for tracking the impact of online sessions and commun
 
 ## Tools Used
 
-**UNVERIFIED (December 3, 2026):** This is an external-service workflow, not an
-executed sample or a guarantee of current server protocol support. No YouTube
-browser session or authenticated Azure DevOps update was run. Follow each
-upstream project's current setup instructions, inspect the available tools,
-and verify protocol compatibility before executing the exercise.
+This is a conceptual external-service workflow, not an executable sample.
+Their support for the target protocol revision has not been verified here.
+Follow their setup instructions and verify compatibility before connecting.
 
 - [Azure DevOps MCP](https://github.com/microsoft/azure-devops-mcp): Enables programmatic access and updates to ADO work items via MCP.
 - [Playwright MCP](https://github.com/microsoft/playwright-mcp): Automates browser actions to extract live data from web pages, such as YouTube video statistics.
@@ -70,7 +81,18 @@ flowchart TD
 - **Automation**: The process can be triggered manually or scheduled to run at regular intervals to keep ADO items up to date.
 - **Extensibility**: The same pattern can be extended to update ADO items with other online metrics (e.g., likes, comments) or from other platforms.
 
-## Results and Impact
+## Practice and check
+
+Without connecting to either service, write a proposed update for item `1234`:
+include a source URL, an observed count, its retrieval time, and the item
+revision. Use invented values and label them as such. If the count is missing,
+your proposal should say "unavailable" and make no update. If the revision
+changed after reading it, reread and obtain approval for the revised proposal.
+For an optional live implementation, confirm that the selected tool supports
+revision checking before allowing writes; if it doesn't, don't proceed with an
+unprotected update.
+
+## Summary
 
 - **Efficiency**: Reduces manual effort for Advocates by automating the retrieval and update of video metrics.
 - **Accuracy goal**: Record the observed count and retrieval time, rather than
@@ -87,5 +109,6 @@ flowchart TD
 
 ## What's Next
 
-- Back to: [Case Studies Overview](./README.md)
-- Next: [Real-Time Documentation Retrieval with MCP](./docs-mcp/README.md)
+- Previous optional case: [Travel agents](./travelagentsample.md)
+- Next optional case: [API Management](./apimsample.md)
+- Back to: [Case studies overview](./README.md)

@@ -4,6 +4,20 @@ Bring documentation into your terminal or editor through an MCP tool. This
 lesson uses the official Python SDK for documentation search, then reuses that
 search capability to build a week-by-week study plan.
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Intermediate. **Time:** 45–90 minutes, excluding installation and
+downloads. Start with the [module 3 client exercise](../../03-GettingStarted/02-client/README.md)
+and [module 8](../../08-BestPractices/README.md). You need Python 3.10 or later
+and a terminal; installation needs internet access. The default local exercise
+needs neither an account nor an ongoing network connection.
+
+The client is the program requesting a tool; the server supplies the tool.
+*stdio* means the programs exchange messages through standard input and output.
+The walkthrough uses Streamable HTTP for both the local server and the optional
+remote example. Without `--server` (or with `--server demo`), the Python client
+starts the local server and uses stdio instead.
+
 ## Learning objectives
 
 - Connect a client to an MCP server over stdio or Streamable HTTP.
@@ -17,7 +31,7 @@ search capability to build a week-by-week study plan.
 ## Protocol and provider boundaries
 
 The runnable Python examples use `mcp==2.3.0` and MCP **2026-07-28** by default.
-They start a real local SDK server with a clearly labelled, curated offline
+They use a real local SDK server with a clearly labelled, curated offline
 reference set. No model or cloud account is required.
 
 On **December 3, 2026**, the public Microsoft Learn endpoint rejected a real
@@ -33,19 +47,20 @@ streamed token by token. The examples await the typed tool result.
 
 ## Scenario 1: Search documentation
 
-Install the requirements using the
-[Python setup instructions](./solution/python/README.md), then run from the
-`solution/python` directory:
+Find both branches in the [solution index](./solution/README.md). Follow the
+[Python setup instructions](./solution/python/README.md), start the local HTTP
+server as described there, then run from the `solution/python` directory in
+another terminal:
 
 ```shell
-python scenario1.py --query "Azure Functions"
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
 ```
 
 The client transmits `server/discover`, checks `supportedVersions`, lists tools,
 and invokes `microsoft_docs_search`. It prints the returned documentation rather
 than assuming all text blocks have one vendor-specific JSON structure.
 
-For interactive use, run `python scenario1.py` and enter several queries.
+For interactive use, omit `--query` and enter several queries.
 Inspect [`scenario1.py`](./solution/python/scenario1.py) and the shared
 [`docs_client.py`](./solution/python/docs_client.py) to follow the request path.
 
@@ -69,7 +84,7 @@ modern demo. A successful search does not by itself establish the protocol era.
 ## Scenario 2: Generate a weekly study plan
 
 ```shell
-python scenario2.py --topic "Azure Functions" --weeks 4
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
 ```
 
 The CLI accepts the same topic and duration inputs as the former web-chat
@@ -77,10 +92,8 @@ exercise. It retrieves source material for each week and produces Markdown
 sections for fundamentals, tutorials, and a final project/review. Omit the
 arguments to enter values interactively.
 
-This replaces the Chainlit/Semantic Kernel adapters that held the SDK below
-version 2. The lesson retains input handling, reusable MCP integration, weekly
-content retrieval, and source-backed output, without adding an LLM deployment
-requirement. It does not claim to generate a complete certification syllabus.
+The output is a search-based plan, not an LLM-generated answer or a complete
+certification syllabus. The offline references are deliberately limited.
 Read the implementation in [`scenario2.py`](./solution/python/scenario2.py).
 
 ### Exercise: Compare offline and live study material
@@ -96,11 +109,13 @@ Read the implementation in [`scenario2.py`](./solution/python/scenario2.py).
 
 ## Scenario 3: Use documentation tools in VS Code
 
-Add this configuration to `.vscode/mcp.json`:
+For native GitHub Copilot setup, use the workspace-root `.mcp.json` format
+with `mcpServers`, or add the server to **Copilot Global** from the MCP server
+customizations in VS Code:
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "LearnDocsMCP": {
       "type": "http",
       "url": "https://learn.microsoft.com/api/mcp"
@@ -109,31 +124,35 @@ Add this configuration to `.vscode/mcp.json`:
 }
 ```
 
-Follow the [editor walkthrough](./solution/scenario3/README.md) to enable the
-tool in Copilot chat and request documentation links. VS Code manages its own
-protocol compatibility; do not infer MCP 2026-07-28 support from this JSON.
-The editor screenshots illustrate the workflow, not a verified current UI.
+Don't put this native format in `.vscode/mcp.json`; that editor-managed file
+uses the `servers` schema for the deprecated Local harness. See the
+[editor walkthrough](./solution/scenario3/README.md) for setup details.
+VS Code handles its own protocol compatibility; this JSON doesn't confirm that
+the server supports MCP 2026-07-28. The GUI steps haven't been tested here.
 
-## Validation and limitations
+## Check your understanding
 
-The [offline suite](./solution/python/test_scenarios.py) runs actual SDK clients
-and servers over loopback HTTP and stdio, without replacing the protocol with
-hand-authored responses. Only the documentation provider is injected. It checks
-real request metadata/routing headers, CLI output, input bounds, weekly
-retrieval, and error propagation.
+Why do the offline results repeat across weeks? The local server searches a
+small curated list; it doesn't search the live web. Why is a successful live
+search not proof of current protocol support? The external server may negotiate
+an older revision. For setup errors and expected output, see the
+[Python solution](./solution/python/README.md#troubleshooting).
 
-**UNVERIFIED:** VS Code interactions and authenticated or cloud deployments
-were not executed in this module's validation. Live Learn search was checked
-separately in explicit legacy mode; it is not modern conformance evidence.
+## Summary
+
+You called a read-only tool locally and used its results in a study plan.
+Verify sources before acting on them and keep legacy interoperability distinct
+from current-protocol discovery.
 
 ## Additional resources
 
 - [Official Python SDK, v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
 - [Microsoft Learn MCP server](https://github.com/MicrosoftDocs/mcp)
 - [MCP 2026-07-28 Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
-- [Use MCP servers in VS Code](https://code.visualstudio.com/docs/copilot/customization/mcp-servers)
+- [Configure MCP servers in VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 
 ## What's next
 
-- Back to: [Case studies overview](../README.md)
-- Continue to: [Module 10: Streamlining AI workflows with Microsoft Foundry Toolkit](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Previous: [Module 8: Best practices](../../08-BestPractices/README.md)
+- Choose another case: [Case studies overview](../README.md)
+- After the cases: [Module 5: Advanced topics](../../05-AdvancedTopics/README.md)
