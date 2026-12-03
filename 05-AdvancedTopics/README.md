@@ -85,7 +85,7 @@ Design an enterprise-grade MCP implementation for a specific use case:
 ## Additional Resources
 
 - [Azure OpenAI Documentation](https://learn.microsoft.com/en-us/azure/ai-services/openai/)
-- [Microsoft AI Foundry Documentation](https://learn.microsoft.com/en-us/ai-services/)
+- [Microsoft AI Foundry Documentation](https://learn.microsoft.com/azure/foundry/)
 
 ---
 

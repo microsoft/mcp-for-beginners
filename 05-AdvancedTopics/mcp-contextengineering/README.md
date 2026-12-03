@@ -418,8 +418,8 @@ graph TD
 - [Multi-Agent Collaboration: A Survey](https://arxiv.org/abs/2304.03442) - Research on multi-agent systems and their challenges
 
 ### Additional Resources
-- [Context Window Optimization Techniques](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/context-window)
-- [Advanced RAG Techniques](https://www.microsoft.com/en-us/research/blog/retrieval-augmented-generation-rag-and-frontier-models/)
+- [Manage conversation history and context windows](https://learn.microsoft.com/azure/foundry/openai/how-to/chatgpt)
+- [GraphRAG: Dynamic community selection](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)
 - [Semantic Kernel Documentation](https://github.com/microsoft/semantic-kernel)
 - [Microsoft Foundry Toolkit for Visual Studio Code](https://github.com/microsoft/foundry-dev-tools)
 
