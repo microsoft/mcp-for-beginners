@@ -82,7 +82,7 @@ The service exposes the following API endpoints through the MCP protocol:
    - "Divide 8 by 2"
    - "Is 37854 prime?"
 2. Select the configured calculator server's tools in Copilot. Review the
-   tool call and its result; a model response alone doesn't prove the tool ran.
+   tool-call details and result to confirm that the tool ran.
 
 
 ## Containerized Version
