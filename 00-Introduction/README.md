@@ -28,13 +28,15 @@ After this lesson, you'll be able to:
 ## What is the Model Context Protocol?
 
 The **Model Context Protocol (MCP)** is an **open protocol** through which AI
-applications connect to external tools and data sources. A **protocol** is a
-set of rules for exchanging messages. A **large language model (LLM)** is a
-model trained to understand and generate language. An application programming
-interface (API) is a way for software to request another component's
-functionality. The application uses an MCP client to communicate with an MCP
-server. An LLM can suggest a tool call, but the application controls whether to
-send it and what results to share with the model.
+applications connect to data and operations. A **protocol** is a set of rules
+for exchanging messages. A **large language model (LLM)** is a model trained
+to understand and generate language. A **tool** is an operation an application
+can request, such as a search or calculation. An MCP **server** is a program
+that offers tools or data. An MCP **client** is part of the application that
+sends requests to a server. An application programming interface (API) is a
+way for software to request another component's functionality. An LLM can
+suggest an action, but the application decides whether to take it and what
+results to share with the model.
 
 ---
 
