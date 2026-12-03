@@ -1482,17 +1482,17 @@ Continue with **[Lab 08: Testing and Debugging](../08-Testing/README.md)** to:
 ### Azure OpenAI
 - [Azure OpenAI Service Documentation](https://docs.microsoft.com/azure/cognitive-services/openai/) - Complete service guide
 - [Embeddings API Reference](https://platform.openai.com/docs/api-reference/embeddings) - API documentation
-- [Best Practices for Embeddings](https://platform.openai.com/docs/guides/embeddings/what-are-embeddings) - Implementation guidance
+- [Best Practices for Embeddings](https://developers.openai.com/api/docs/guides/embeddings) - Implementation guidance
 
 ### Vector Databases
 - [pgvector Documentation](https://github.com/pgvector/pgvector) - PostgreSQL vector extension
-- [Vector Search Optimization](https://www.pinecone.io/learn/vector-search-optimization/) - Performance tuning
+- [Vector Search Optimization](https://docs.pinecone.io/guides/optimize/decrease-latency) - Performance tuning
 - [HNSW Algorithm](https://arxiv.org/abs/1603.09320) - Hierarchical navigable small world graphs
 
 ### Semantic Search
 - [Information Retrieval Fundamentals](https://nlp.stanford.edu/IR-book/) - Stanford IR textbook
-- [Vector Search Best Practices](https://weaviate.io/blog/vector-search-best-practices) - Implementation patterns
-- [Hybrid Search Strategies](https://blog.vespa.ai/hybrid-search/) - Combining different search approaches
+- [Vector Search Best Practices](https://docs.weaviate.io/weaviate/best-practices) - Implementation patterns
+- [Hybrid Search Strategies](https://blog.vespa.ai/redefining-hybrid-search-possibilities-with-vespa/) - Combining different search approaches
 
 ---
 

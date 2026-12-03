@@ -1225,8 +1225,8 @@ Continue with **[Lab 03: Environment Setup](../03-Setup/README.md)** to:
 
 ### Database Security
 - [PostgreSQL Row Level Security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) - Official RLS documentation
-- [Database Security Checklist](https://www.postgresql.org/docs/current/security.html) - PostgreSQL security guide
-- [Multi-Tenant Database Patterns](https://docs.microsoft.com/azure/architecture/patterns/multitenancy) - Architecture patterns
+- [PostgreSQL client authentication](https://www.postgresql.org/docs/current/client-authentication.html) - Configure authentication for database connections
+- [Multi-Tenant Database Patterns](https://learn.microsoft.com/azure/architecture/guide/multitenant/approaches/storage-data) - Architecture patterns
 
 ### Security Testing
 - [OWASP Testing Guide](https://owasp.org/www-project-web-security-testing-guide/) - Comprehensive security testing

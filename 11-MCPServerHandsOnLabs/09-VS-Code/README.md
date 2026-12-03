@@ -1040,7 +1040,7 @@ Continue with **[Lab 10: Deployment Strategies](../10-Deployment/README.md)** to
 
 ### MCP Protocol
 - [Model Context Protocol Specification](https://modelcontextprotocol.io/specification) - Official MCP specification
-- [MCP Best Practices](https://modelcontextprotocol.io/docs/best-practices) - Implementation best practices
+- [MCP security best practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices) - Security guidance for MCP implementations
 - [FastMCP Framework](https://github.com/PrefectHQ/fastmcp) - Python MCP implementation
 
 ### Development Tools

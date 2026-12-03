@@ -1088,7 +1088,7 @@ Share your achievement:
 
 ### Community
 - [MCP Community Discord](https://discord.com/invite/ByRwuEEgH4) - Live discussions
-- [GitHub Discussions](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/discussions) - Q&A and sharing
+- [Sample issue tracker](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/issues) - Report problems with the reference implementation
 - [Stack Overflow](https://stackoverflow.com/questions/tagged/model-context-protocol) - Technical questions
 
 ---

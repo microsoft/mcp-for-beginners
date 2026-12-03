@@ -1105,8 +1105,8 @@ Continue with **[Lab 05: MCP Server Implementation](../05-MCP-Server/README.md)*
 
 ### Multi-Tenant Architecture
 - [Row Level Security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) - PostgreSQL RLS documentation
-- [Multi-Tenant Data Architecture](https://docs.microsoft.com/azure/architecture/patterns/multitenancy) - Azure architecture patterns
-- [Database Security Best Practices](https://www.postgresql.org/docs/current/security.html) - PostgreSQL security guide
+- [Multi-Tenant Data Architecture](https://learn.microsoft.com/azure/architecture/guide/multitenant/approaches/storage-data) - Azure architecture patterns
+- [PostgreSQL client authentication](https://www.postgresql.org/docs/current/client-authentication.html) - Configure authentication for database connections
 
 ### Vector Databases
 - [Vector Search Fundamentals](https://www.pinecone.io/learn/vector-database/) - Understanding vector databases

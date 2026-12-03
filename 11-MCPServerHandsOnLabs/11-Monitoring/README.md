@@ -1571,7 +1571,7 @@ Continue with **[Lab 12: Best Practices and Optimization](../12-Best-Practices/R
 
 ### Operational Excellence
 - [SRE Handbook](https://sre.google/sre-book/table-of-contents/) - Site Reliability Engineering principles
-- [Monitoring Best Practices](https://cloud.google.com/architecture/framework/reliability/monitoring-alerting-logging) - Industry best practices
+- [Monitoring Best Practices](https://docs.cloud.google.com/architecture/framework/reliability/observability) - Industry best practices
 - [Incident Response](https://response.pagerduty.com/) - Incident management guide
 
 ---

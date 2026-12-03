@@ -1313,7 +1313,7 @@ Continue with **[Lab 07: Semantic Search Integration](../07-Semantic-Search/READ
 
 ### Database Security
 - [SQL Injection Prevention](https://owasp.org/www-community/attacks/SQL_Injection) - OWASP security guide
-- [PostgreSQL Security](https://www.postgresql.org/docs/current/security.html) - Database security best practices
+- [PostgreSQL client authentication](https://www.postgresql.org/docs/current/client-authentication.html) - Configure authentication for database connections
 - [Query Validation Techniques](https://cheatsheetseries.owasp.org/cheatsheets/Query_Parameterization_Cheat_Sheet.html) - Secure query patterns
 
 ### Performance Optimization
