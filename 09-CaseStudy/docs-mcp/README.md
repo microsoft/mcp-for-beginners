@@ -45,7 +45,7 @@ streamed token by token. The examples await the typed tool result.
 
 ## Scenario 1: Search documentation
 
-Install the requirements using the
+Find both branches in the [solution index](./solution/README.md). Follow the
 [Python setup instructions](./solution/python/README.md), start the local HTTP
 server as described there, then run from the `solution/python` directory in
 another terminal:
