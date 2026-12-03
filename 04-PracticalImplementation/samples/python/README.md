@@ -21,6 +21,8 @@ describes a family of resource addresses, such as `greeting://{name}`.
 
 No model provider is contacted. Temperature and token parameters are
 illustrative inputs, not evidence of actual model generation or usage.
+Tokens are pieces of text used by a model; temperature normally influences
+how varied a model's responses are. Neither setting changes this simulation.
 
 ## Install and run
 
@@ -56,7 +58,8 @@ To let another stdio client launch the server, configure `python server.py`.
 Starting that command directly waits for MCP messages over standard
 input/output (stdio). Server logs go to standard error (stderr), never
 standard output (stdout), which carries protocol messages. There is no remote
-listener or OAuth in this sample.
+listener or OAuth in this sample. OAuth is a framework for granting access to
+services.
 
 ## Understand current-protocol discovery
 

@@ -8,6 +8,7 @@ Use Node.js `26.14.0`, `@modelcontextprotocol/server` `2.4.0`, and Zod
 minutes excluding setup and downloads. Know basic TypeScript and MCP tools.
 The SDK is the library used to build the server. A resource template defines
 addresses with a variable part, and validation checks tool argument types.
+Monitoring events are messages the program emits to record what happened.
 
 [src/index.ts](src/index.ts) demonstrates typed tool registration, validation,
 monitoring events, and the `test://{query}` resource template. Its `demo-model`
@@ -67,8 +68,9 @@ node $env:INSPECTOR_CLI node build\index.js `
   --tool-arg model=demo-model prompt=Hello
 ```
 
-The sample has no HTTP listener or OAuth implementation. Don't expose a
-subprocess transport as an unauthenticated remote service.
+The sample has no HTTP listener or OAuth implementation. OAuth is a
+framework for granting access to services. Don't expose this subprocess
+transport as an unauthenticated remote service.
 
 ## Check and continue
 

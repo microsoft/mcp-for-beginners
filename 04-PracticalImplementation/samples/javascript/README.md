@@ -8,7 +8,8 @@ and Zod `4.6.7`. This is one option in the
 minutes excluding setup and downloads. Know basic JavaScript and MCP tools.
 The SDK is the library used to build the server. A resource template defines
 addresses with a variable part; schema validation checks that tool arguments
-have the expected shape.
+have the expected shape. A monitoring event is a message the program emits
+to record what happened.
 
 [index.js](index.js) demonstrates a completion tool, a templated
 `search://{query}` resource, schema validation, and local monitoring events.
@@ -72,8 +73,9 @@ node $env:INSPECTOR_CLI node index.js `
 ```
 
 Ad-hoc Inspector commands otherwise default to the legacy protocol era.
-This sample has no remote listener or OAuth implementation; local subprocess
-launch is its trust boundary.
+This sample has no remote listener or OAuth implementation. OAuth is a
+framework for granting access to services; here, the trust boundary is the
+local process that launches the server.
 
 ## Check and continue
 

@@ -27,8 +27,9 @@ to run the calculator directly.
 
 Discovery lets a client learn what the server supports. The SDK handles
 discovery and independent requests: each request carries protocol details and
-the required HTTP `Mcp-Method`/`Mcp-Name` headers. The current protocol
-doesn't establish a connection-level session.
+the required HTTP `Mcp-Method`/`Mcp-Name` headers. A header is information
+attached to an HTTP request. The current protocol doesn't establish a
+connection-level session.
 
 ## Build and test without Azure
 

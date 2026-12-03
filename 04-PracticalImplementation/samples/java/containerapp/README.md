@@ -16,7 +16,8 @@ calculator server. Cloud services may incur charges.
 You'll trace a prompt through screening, a model, and a calculator tool, and
 identify which checks don't replace authentication or authorization.
 LangChain4j is a Java library that connects the model to the MCP client. An
-endpoint is the address the application uses to reach a service.
+endpoint is the address the application uses to reach a service. A model
+deployment is a model made available at a service endpoint.
 
 ## System architecture
 
