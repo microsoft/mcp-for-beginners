@@ -61,7 +61,8 @@ The point being is that you explicitly add each tool, resource or prompt that yo
 
 ### Low-level server approach
 
-However, when you use the low-level server approach you need to think about it differently. Instead of registering each tool, you instead create two handlers per feature type (tools, resources or prompts). So for example tools then only have two functions like so:
+With the low-level approach, you handle protocol methods directly. For the
+tools in this example, define two handlers:
 
 - Listing all tools. One function would be responsible for all attempts to list tools.
 - handle calling all tools. Here also, there's only one function handling calls to a tool
@@ -130,7 +131,9 @@ server.server.setRequestHandler("tools/list", async () => ({
   }));
 ```
 
-Here we now have a function that returns a list of features. Each entry in the tools list now has fields like `name`, `description` and `inputSchema` to adhere to the return type. This enables us to put our tools and feature definition elsewhere. We can now create all our tools in a tools folder and the same goes for all your features so your project can suddenly be organized like so:
+These functions return tool definitions. Each tool has a name and input
+schema; the Python example also includes a description. Definitions can live
+in a separate folder, for example:
 
 ```text
 app
@@ -210,7 +213,8 @@ As you can see from above code, we need to parse out the tool to call, and with 
 
 ## Improving the approach with validation
 
-So far, you've seen how all your registrations to add tools, resources and prompts can be replaced with these two handlers per feature type. What else do we need to do? Well, we should add some form of validation to ensure that the tool is called with right arguments. Each runtime has their own solution for this, for example Python uses Pydantic and TypeScript uses Zod. The idea is that we do the following:
+The tool handlers must also validate the arguments they receive. Python uses
+Pydantic in this example, and TypeScript uses Zod. The idea is to:
 
 - Move the logic for creating a feature (tool, resource or prompt) to its dedicated folder.
 - Add a way to validate an incoming request asking to for example call a tool.
@@ -413,7 +417,7 @@ Here we create a dictionary consisting of properties:
 
 - name, this is the name of the tool.
 - rawSchema, this is the Zod schema, it will be used to validate incoming requests to call this tool.
-- inputSchema, this schema will be used by the handler.
+- inputSchema, the JSON schema advertised to clients when they list tools.
 - callback, this is used to invoke the tool.
 
 The `schema.ts` file defines the input schema:
