@@ -15,7 +15,8 @@ Welcome to your first steps with the Model Context Protocol (MCP)! Whether you'r
 
 ## Overview
 
-This lesson provides practical guidance on setting up MCP environments and building your first MCP applications. You'll learn how to set up the necessary tools and frameworks, build basic MCP servers, create host applications, and test your implementations.
+This lesson guides you through building and testing a basic MCP server. The
+next lesson introduces a client that connects to it.
 
 The Model Context Protocol (MCP) is an open protocol that standardizes how applications provide context to LLMs. Think of MCP like a USB-C port for AI applications - it provides a standardized way to connect AI models to different data sources and tools.
 
@@ -24,9 +25,8 @@ The Model Context Protocol (MCP) is an open protocol that standardizes how appli
 By the end of this lesson, you will be able to:
 
 - Set up development environments for MCP in C#, Java, Python, TypeScript, and Rust
-- Build and deploy basic MCP servers with custom features (resources, prompts, and tools)
-- Create host applications that connect to MCP servers
-- Test and debug MCP implementations
+- Build a local MCP server with language-specific tools and resources
+- Test the server and troubleshoot common setup issues
 
 ## Setting Up Your MCP Environment
 
@@ -189,7 +189,7 @@ Great, now that we know what we can do for it, let's start coding.
 To create a server, you need to follow these steps:
 
 - Install the MCP SDK.
-- Create a a project and set up the project structure.
+- Create a project and set up the project structure.
 - Write the server code.
 - Test the server.
 
@@ -204,6 +204,7 @@ mkdir mcp-server
 cd mcp-server
 npm init -y
 npm pkg set type=module
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
@@ -244,8 +245,6 @@ Extract the zip file:
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# optional remove the unused test
-rm -rf src/test/java
 ```
 
 Add the following complete configuration to your *pom.xml* file:
@@ -320,7 +319,7 @@ Add the following complete configuration to your *pom.xml* file:
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
@@ -337,12 +336,19 @@ default or substitute the legacy session-based Streamable HTTP mode:
 
 ```properties
 spring.application.name=calculator-server
+server.address=127.0.0.1
 
 # Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
 spring.ai.mcp.server.name=calculator-server
 spring.ai.mcp.server.version=1.0.0
 spring.ai.mcp.server.protocol=MODERN
 ```
+
+For the local HTTP server, copy the checked-in
+[`TransportSecurityConfig.java`](solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+to the same package path in your project. It validates Host and Origin headers
+for loopback access. The server is a local example, not a secured remote
+deployment.
 
 #### Rust
 
@@ -374,10 +380,12 @@ venv\Scripts\activate
 pip install "mcp[cli]>=2.3.0,<3"
 ```
 
+On macOS or Linux, activate the environment with `source venv/bin/activate`
+instead.
+
 #### Java
 
 ```bash
-cd calculator-server
 ./mvnw clean install -DskipTests
 ```
 
@@ -397,11 +405,7 @@ The [solution package](solution/typescript/package.json) includes a reproducible
 
 #### Python
 
-Create a file *server.py*
-
-```sh
-touch server.py
-```
+Create a file named *server.py* in your editor.
 
 #### .NET
 
@@ -653,7 +657,8 @@ public class CalculatorService {
 }
 ```
 
-**Optional components for a production-ready service:**
+**Optional diagnostic components:** These additions don't secure the server
+for production; remote deployment requires additional controls.
 
 Create a startup configuration *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
@@ -756,8 +761,6 @@ _____      _            _       _
 Calculator MCP Server v1.0
 Spring Boot MCP Application
 ```
-
-</details>
 
 #### Rust
 
@@ -1170,14 +1173,14 @@ npm run build
 mcp run server.py
 ```
 
-> To use MCP Inspector, use `mcp dev server.py --with typer` which automatically launches the Inspector and provides the required proxy session token. If using `mcp run server.py`, you’ll need to manually start the Inspector and configure the connection.
+The server waits for a client over stdio. Stop it with Ctrl+C before starting
+Inspector, which launches its own server process.
 
 #### .NET
 
-Make sure you're in your project directory:
+From the project directory:
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1216,13 +1219,7 @@ Select protocol era **modern** in the Inspector UI too. A client must pin `2026-
 
 #### Python
 
-Python wraps a Node.js tool called inspector. It's possible to call said tool like so:
-
-```sh
-mcp dev server.py --with typer
-```
-
-However, it doesn't implement all the methods available on the tool so you're recommended to run the Node.js tool directly like below:
+From the directory containing `server.py`, start the pinned Inspector:
 
 ```sh
 npx @modelcontextprotocol/inspector@2.17.0 mcp run server.py
@@ -1233,10 +1230,9 @@ make sure to set `python` in the `Command` field and `server.py` as `Arguments`.
 
 #### .NET
 
-Make sure you're in your project directory:
+From the project directory:
 
 ```sh
-cd McpCalculatorServer
 npx @modelcontextprotocol/inspector@2.17.0 dotnet run
 ```
 
