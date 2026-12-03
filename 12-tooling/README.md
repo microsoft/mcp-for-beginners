@@ -4,11 +4,13 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 
 ## Your final stage: Go further
 
+**Previous:** [MCP database and RAG labs](../11-MCPServerHandsOnLabs/README.md)
+
 **Level:** Intermediate. **Time:** 20–40 minutes to explore this overview and
 its resources, excluding installation, downloads, and cloud provisioning.
 
-After the [database and RAG labs](../11-MCPServerHandsOnLabs/README.md), use
-this optional final stage to connect MCP servers to a host application: the
+Use this optional final stage after the database and RAG labs to connect MCP
+servers to a host application: the
 program that makes server tools available to an AI agent. You don't need an
 Azure deployment or a running database for the exercises here.
 

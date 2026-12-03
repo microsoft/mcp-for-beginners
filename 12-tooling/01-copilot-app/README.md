@@ -2,6 +2,8 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Previous:** [Module 12 overview](../README.md)
+
 **Level:** Intermediate. **Time:** 45–90 minutes, excluding installation,
 dependency downloads, and cloud provisioning.
 
