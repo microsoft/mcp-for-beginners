@@ -122,8 +122,12 @@ resource reads according to your application's budget.
 | Snapshot report, fixed at one point in time | Snapshot ID and last key | Expire retained snapshots |
 | Private query | State protected and tied to the caller | Reauthorize every page |
 
+When rows share a sort value, a tie-breaker is an additional unique value,
+such as an item ID, that gives them a consistent order.
+
 Opaque doesn't mean encrypted or unguessable. A cursor isn't authentication
-or permission to read an item. Base64 alone provides neither integrity nor
+or permission to read an item. Base64 represents data as text and is easily
+decoded; it isn't encryption. Base64 alone provides neither integrity nor
 confidentiality. For sensitive data, bind any cursor state to the verified
 caller, query, sort order, dataset version, and expiry. Reject tampered or
 expired state and avoid putting secrets in cursors.

@@ -119,8 +119,11 @@ programs. Follow their READMEs for exact commands.
 
 Keep logs off stdout for stdio servers. Diagnose a failure before retrying;
 retrying a write without an application operation key and reconciliation can
-repeat its side effect. For larger listings, follow the
-[pagination exercise](pagination/README.md).
+repeat its side effect. An operation key is an identifier the application
+uses to recognize retries of the same write; the server must check and record
+it for that protection to work. Reconciliation means checking whether the
+write already took effect before deciding what to do next. For larger
+listings, follow the [pagination exercise](pagination/README.md).
 
 ## Inspector CLI setup
 
