@@ -58,6 +58,10 @@ test requirements. If discovery times out on Windows, try setting
 What must this low-level handler do with tool arguments? Validate them against
 the advertised schema before running the tool.
 
+## Summary
+
+The server validates tool inputs and exchanges MCP messages over stdio.
+
 ## What's next
 
 Continue with [Streamable HTTP](../../../06-http-streaming/README.md).

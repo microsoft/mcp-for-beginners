@@ -24,8 +24,9 @@ python ../../../02-client/client_example_python.py
 ```
 
 The client starts its own server, discovers it, calls `add` and `subtract`,
-and reads `greeting://World`. It resolves the server path independently of
-your current directory. Stop the first server separately when you're done.
+and reads `greeting://World`. Its output includes results `8` and `6` and the
+greeting `Hello, World!`. It resolves the server path independently of your
+current directory. Stop the first server separately when you're done.
 
 ## What you learn
 
@@ -50,6 +51,10 @@ sends a request over stdio.
 
 Does the example client need the server you started in the first terminal?
 No. It starts its own server process.
+
+## Summary
+
+The server provides arithmetic tools and a greeting resource over stdio.
 
 ## What's next
 

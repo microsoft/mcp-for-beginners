@@ -52,6 +52,10 @@ activate the environment where you installed the requirements.
 Does `process_files` read files from disk? No. It simulates work and reports
 progress for the supplied names.
 
+## Summary
+
+The client receives request-scoped progress while the local HTTP server runs.
+
 ## What's next
 
 Continue with [MCP Inspector](../../../13-mcp-inspector/README.md).

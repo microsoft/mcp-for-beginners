@@ -47,6 +47,10 @@ client and server files are present in this solution directory.
 Why does this client send an explicit discovery request? Pinned mode alone can
 return a cached synthetic result instead of contacting the server.
 
+## Summary
+
+The client starts a server, discovers its capabilities, and calls a tool.
+
 ## What's next
 
 Continue with the [LLM client lesson](../../../03-llm-client/README.md).
