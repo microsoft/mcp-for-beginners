@@ -5,6 +5,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 **Level:** Beginner. **Planning estimate:** 45–90 minutes, excluding setup.
 **Prerequisite:** [Your first server](../01-first-server/README.md).
 
+**Journey:** [Previous: VS Code](../04-vscode/README.md) |
+[Next: Streamable HTTP](../06-http-streaming/README.md).
+
 Use **stdio** when a client launches a local server process. Use
 **Streamable HTTP** for a separately hosted server, with authentication
 and HTTP security controls. Neither transport is universally more secure

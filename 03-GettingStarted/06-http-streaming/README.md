@@ -6,6 +6,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 **Prerequisite:** [The stdio transport](../05-stdio-server/README.md) and
 basic familiarity with HTTP.
 
+**Journey:** [Previous: stdio transport](../05-stdio-server/README.md) |
+[Next: MCP Inspector](../13-mcp-inspector/README.md).
+
 This lesson introduces streaming with Streamable HTTP. The local examples use
 HTTP on loopback; a remote deployment needs HTTPS and appropriate authorization
 and network controls. You'll explore transports, progress notifications, and

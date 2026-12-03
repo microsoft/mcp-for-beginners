@@ -6,6 +6,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 **Prerequisite:** [Inspector](../13-mcp-inspector/README.md) and the security
 stage described in [the learning path](../README.md#your-learning-path).
 
+**Journey:** [Previous: Microsoft Entra security](../../05-AdvancedTopics/mcp-security-entra/README.md) |
+[Next: Deployment](../09-deployment/README.md).
+
 Before you begin testing your MCP server, it's important to understand the available tools and best practices for debugging. Effective testing ensures your server behaves as expected and helps you quickly identify and resolve issues. The following section outlines recommended approaches for validating your MCP implementation.
 
 ## Overview

@@ -6,6 +6,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 and service provisioning. **Prerequisite:** [Create a client](../02-client/README.md).
 Some examples require an external model service and credentials.
 
+**Journey:** [Previous: Create a client](../02-client/README.md) |
+[Next: VS Code](../04-vscode/README.md).
+
 > [!NOTE]
 > The Java client examples connect through Streamable HTTP at
 > `http://localhost:8080/mcp`. The Java calculator server negotiates MCP

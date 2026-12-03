@@ -6,6 +6,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 and provisioning. **Prerequisite:** [Testing](../08-testing/README.md) and the
 security stage described in [the learning path](../README.md#your-learning-path).
 
+**Journey:** [Previous: Testing](../08-testing/README.md) |
+[Next: Practical implementation](../../04-PracticalImplementation/README.md).
+
 Package a current MCP server before choosing a hosting platform. A package
 upgrade alone isn't enough: deployed clients must use modern discovery and
 send request metadata and HTTP routing headers on every call.

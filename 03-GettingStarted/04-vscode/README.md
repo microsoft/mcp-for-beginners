@@ -6,6 +6,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 **Prerequisite:** [Create a client](../02-client/README.md), a local MCP
 server, Visual Studio Code, and the GitHub Copilot extension.
 
+**Journey:** [Previous: Client with an LLM](../03-llm-client/README.md) |
+[Next: stdio transport](../05-stdio-server/README.md).
+
 Visual Studio Code with GitHub Copilot is an MCP host. The host creates an
 MCP client for each server, making that server's tools available in your
 editor. For example, a GitHub MCP server can let you work with GitHub through

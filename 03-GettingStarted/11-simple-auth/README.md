@@ -6,6 +6,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 **Prerequisite:** [MCP security](../../02-Security/README.md) and a working
 local MCP server.
 
+**Journey:** [Previous: MCP security](../../02-Security/README.md) |
+[Next: OAuth for MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
+
 MCP SDKs support the use of OAuth 2.1 which to be fair is a pretty involved process involving concepts like auth server, resource server, posting credentials, getting a code, exchanging the code for a bearer token until you can finally get your resource data. If you're unused to OAuth which is a great thing to implement, it's a good idea to start with some basic level of auth and build up to better and better security. That's why this chapter exists, to build you up to more advanced auth.
 
 ## Auth, what do we mean?

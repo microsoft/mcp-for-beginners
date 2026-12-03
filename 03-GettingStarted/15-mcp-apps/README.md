@@ -6,6 +6,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 setup. **Prerequisite:** Build and test a server in the
 [core learning path](../README.md#your-learning-path).
 
+**Optional path:** Explore [model requests](../14-sampling/README.md) or
+return to [the learning path](../README.md#your-learning-path).
+
 MCP Apps is a new paradigm in MCP. The idea is that not only do you respond with data back from a tool call, you also provide information on how this information should be interacted with. That means tool results now can contain UI information. Why would we want that though? Well, consider how you do things today. You're likely consuming the results of an MCP Server by putting some type of frontend in front of it, that's code you need to write and maintain. Sometimes that's what you want, but sometimes it would be great if you could just bring in a snippet of information that is self-contained that has it all from data to user interface.
 
 ## Overview

@@ -6,6 +6,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 **Prerequisite:** [Your first server](../01-first-server/README.md) and
 [Streamable HTTP](../06-http-streaming/README.md).
 
+**Journey:** [Previous: Streamable HTTP](../06-http-streaming/README.md) |
+[Next: MCP security](../../02-Security/README.md).
+
 > [!NOTE]
 > Network examples in this guide use the **Streamable HTTP** transport
 > (`--transport http`) and the server's `/mcp` endpoint. The older HTTP+SSE

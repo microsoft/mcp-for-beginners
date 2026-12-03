@@ -5,6 +5,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 **Level:** Beginner. **Planning estimate:** 45–90 minutes, excluding setup.
 **Prerequisite:** [Your first server](../01-first-server/README.md).
 
+**Journey:** [Previous: First server](../01-first-server/README.md) |
+[Next: Client with an LLM](../03-llm-client/README.md).
+
 Clients are custom applications or scripts that communicate directly with an MCP Server to request resources, tools, and prompts. Unlike using the inspector tool, which provides a graphical interface for interacting with the server, writing your own client allows for programmatic and automated interactions. This enables developers to integrate MCP capabilities into their own workflows, automate tasks, and build custom solutions tailored to specific needs.
 
 ## Overview

@@ -6,6 +6,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 setup and service provisioning. **Prerequisite:** Build and test a server and
 client in the [core learning path](../README.md#your-learning-path).
 
+**Optional path:** From [the learning path](../README.md#your-learning-path);
+then explore [MCP Apps](../15-mcp-apps/README.md) or return to the path.
+
 Keep model selection, credentials, and approval in the client while a server
 asks for generated text. The original lesson used server-initiated Sampling
 requests over a persistent connection. This replacement teaches the same

@@ -5,6 +5,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 **Level:** Beginner; optional. **Planning estimate:** 45–90 minutes, excluding
 setup. **Prerequisite:** [Your first server](../01-first-server/README.md).
 
+**Optional path:** From [your first server](../01-first-server/README.md);
+then return to [the learning path](../README.md#your-learning-path).
+
 > [!NOTE]
 > Remote examples in this guide use the **Streamable HTTP** transport, served at
 > the server's `/mcp` endpoint (for example `http://localhost:8080/mcp`). The
@@ -371,9 +374,10 @@ files or networks using permissions granted on your machine.
 
 ## What's Next
 
-- [3.13 - Debugging with MCP Inspector](../13-mcp-inspector/README.md)
-- [3.1 - Create your first MCP server](../01-first-server/README.md)
-- [Module 5 - Advanced Topics](../../05-AdvancedTopics/README.md)
+Return to [the learning path](../README.md#your-learning-path). For related
+material, see [MCP Inspector](../13-mcp-inspector/README.md),
+[your first server](../01-first-server/README.md), or
+[advanced topics](../../05-AdvancedTopics/README.md).
 
 ---
 
