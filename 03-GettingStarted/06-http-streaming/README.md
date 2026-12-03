@@ -636,10 +636,10 @@ You will face some challenges when implementing security in MCP streaming server
 - Balancing security with ease of development
 - Ensuring compatibility with various client environments
 
-
 ## Upgrading from SSE to Streamable HTTP
 
-For applications currently using Server-Sent Events (SSE), migrating to Streamable HTTP provides enhanced capabilities and better long-term sustainability for your MCP implementations.
+For applications using the legacy HTTP+SSE transport, migrate to Streamable
+HTTP. Server-Sent Events (SSE) remain a response format within Streamable HTTP.
 
 ### Why Upgrade?
 
@@ -649,7 +649,7 @@ standalone HTTP+SSE transport or a protocol session.
 
 ### Migration Steps
 
-Here's how you can migrate from SSE to Streamable HTTP in your MCP applications:
+Here's how to migrate from HTTP+SSE to Streamable HTTP:
 
 - **Update the server** to the stateless HTTP app shown in the checked-in solution.
 - **Pin the client** to `2026-07-28` and explicitly discover real capabilities.

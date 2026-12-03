@@ -148,7 +148,7 @@ var app = builder.Build();
 await app.RunAsync();
 ```
 
-The key difference from SSE is that stdio servers:
+Unlike servers using the legacy HTTP+SSE transport, stdio servers:
 
 - Don't require web server setup or HTTP endpoints
 - Are launched as subprocesses by the client
@@ -224,14 +224,20 @@ if __name__ == "__main__":
 
 ## Key differences from the deprecated SSE approach
 
+Here, the deprecated approach means the legacy HTTP+SSE transport, not the
+SSE response format used by Streamable HTTP.
+
 **Stdio Transport (Current Standard):**
+
 - Simple subprocess model - client launches server as child process
 - Communication via stdin/stdout using JSON-RPC messages
 - No HTTP server setup required
-- Better performance and security
+- No network listener for the local server process
 - Easier debugging and development
 
-**SSE Transport (Deprecated as of MCP 2025-06-18):**
+**HTTP+SSE transport** (deprecated since
+[MCP 2025-03-26](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#backwards-compatibility)):
+
 - Required HTTP server with SSE endpoints
 - More complex setup with web server infrastructure
 - Additional security considerations for HTTP endpoints
@@ -528,7 +534,7 @@ public class Tools
 In this updated lesson, you learned how to:
 
 - Build local MCP servers using the current **stdio transport**
-- Understand why SSE transport was deprecated in favor of stdio and Streamable HTTP
+- Distinguish the deprecated HTTP+SSE transport from stdio and Streamable HTTP
 - Create tools that can be called by MCP clients
 - Debug your server using the MCP Inspector
 - Integrate your stdio server with VS Code and Claude

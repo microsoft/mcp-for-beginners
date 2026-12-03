@@ -82,7 +82,9 @@ wire-level result types, cache policy, version mismatch and Origin rejection.
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-The server listens on port 8080. Keep it running while you test it, because the inspector connects to it over HTTP. You can check that it is up with `curl http://localhost:8080/health`.
+The server listens on `127.0.0.1:8080`. Keep it running while you test it,
+because Inspector connects to it over HTTP. Check it with
+`curl http://127.0.0.1:8080/health`; the response includes `"status":"UP"`.
 
 ### Use MCP Inspector
 
@@ -97,7 +99,8 @@ The MCP Inspector is a helpful tool for interacting with MCP services. To use it
 
 3. **Configure the connection**:
    - Set the transport type to "Streamable HTTP"
-   - Set the URL to your running server's MCP endpoint: `http://localhost:8080/mcp`
+   - Set the URL to your running server's MCP endpoint:
+     `http://127.0.0.1:8080/mcp`
    - Click "Connect"
 
 4. **Use the tools**:
