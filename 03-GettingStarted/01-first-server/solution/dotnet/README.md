@@ -2,7 +2,16 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
 
+Run a local .NET server that exposes an addition tool.
+
+## What you'll learn
+
+Start the server over stdio and inspect its tool.
+
+## Prerequisites
+
 Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). For Inspector 2.17.0, install [Node.js 26.14.0 LTS](https://nodejs.org/).
+Run the commands below from this directory.
 
 The SDK handles `server/discover`, per-request version and capability metadata, and `resultType` fields. The automated test pins the protocol version so it can't silently fall back to an older handshake.
 
@@ -96,8 +105,7 @@ You should see the following output:
 ```
 
 > [!TIP]
-> It's usually a lot faster to run the inspector in CLI mode than in the browser.
-> Read more about the inspector [here](https://github.com/modelcontextprotocol/inspector).
+> Read more about the [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
 
 ### Automated protocol test
 
@@ -107,10 +115,19 @@ If your npm registry doesn't contain the pinned Inspector release, the linked
 test instructions explain how to build it from source. Keep
 `--protocol-era modern` to avoid the CLI's legacy default.
 
+## Troubleshooting
+
+If Inspector can't start the server, check that `dotnet build` completed and
+the compiled DLL exists at the path shown above.
+
 ## Check your understanding
 
 Why build before starting Inspector? Launching the compiled server avoids
 putting build output into the stdio protocol stream.
+
+## Summary
+
+Inspector starts the server and calls its addition tool over stdio.
 
 ## What's next
 

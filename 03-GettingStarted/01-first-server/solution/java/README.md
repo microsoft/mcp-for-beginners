@@ -7,6 +7,10 @@
 
 This service provides basic calculator operations through the Model Context Protocol (MCP) using Spring Boot with the WebFlux Streamable HTTP transport. It's designed as a simple example for beginners learning about MCP implementations.
 
+## What you'll learn
+
+Build a local HTTP server and discover or call its calculator tools.
+
 For more information, see the [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) reference documentation.
 
 
@@ -28,6 +32,8 @@ The service exposes the following API endpoints through the MCP protocol:
 
 - Java 25 LTS (JDK), for example [Eclipse Temurin 25.0.5.1+2](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2). The included Maven wrapper downloads Maven 3.9.16.
 - [Node.js](https://nodejs.org/) for `npx`, to test the server with the MCP Inspector.
+
+Run the commands below from this directory.
 
 ## Dependencies
 
@@ -61,6 +67,7 @@ spring.ai.mcp.server.protocol=MODERN
 The server binds to `127.0.0.1`. Its SDK header validator permits only loopback
 Host and Origin values. It doesn't require a session or an initialization
 handshake: each request carries its version and capabilities.
+This local example doesn't authenticate callers; don't expose it publicly.
 
 ## Build the project
 
@@ -144,10 +151,21 @@ default to the older protocol era. Inspector normalizes its CLI output; the
 raw server response also carries `resultType: "complete"`, covered by the
 automated wire tests.
 
+## Troubleshooting
+
+If the client can't connect, check that the server is running on port 8080.
+If the pinned Inspector package isn't in your npm registry, use the
+[source-build instructions](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+for a CLI-only alternative.
+
 ## Check your understanding
 
 Why keep the Java server running when using Inspector? Inspector connects to
 the server's existing HTTP endpoint rather than starting the server.
+
+## Summary
+
+The local server exposes calculator tools over Streamable HTTP.
 
 ## What's next
 

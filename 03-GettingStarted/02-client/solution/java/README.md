@@ -77,6 +77,10 @@ transport. This client doesn't start an embedded server.
 Why start the calculator server separately? This client connects to its
 Streamable HTTP endpoint instead of launching a server process.
 
+## Summary
+
+The client discovers a running HTTP server and calls its calculator tools.
+
 ## What's next
 
 Continue with the [LLM client lesson](../../../03-llm-client/README.md).

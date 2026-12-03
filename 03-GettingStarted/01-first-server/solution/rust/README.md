@@ -4,7 +4,16 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 
 This sample uses the official Rust SDK `rmcp` 3.12.1.
 
+Run a local Rust server that exposes an addition tool.
+
+## What you'll learn
+
+Start the server over stdio and inspect its tool.
+
+## Prerequisites
+
 Use Rust 1.100.1 (edition 2024); see [rustup](https://rustup.rs/). Inspector commands also require [Node.js](https://nodejs.org/).
+Run the commands below from this directory.
 
 ## -1- Install the dependencies and build the project
 
@@ -18,7 +27,8 @@ cargo build --locked
 cargo run --locked
 ```
 
-The server uses the stdio transport, so it prints nothing and waits for a client on stdin. Press `Ctrl+C` to stop it.
+The server uses the stdio transport and waits for a client on stdin. Cargo may
+print build information. Press `Ctrl+C` to stop it.
 
 ## -3- Test the sample
 
@@ -94,10 +104,19 @@ protocol tests separately verify `resultType: "complete"`. The
 
 Expose a typed calculator tool over stdio and discover it with a self-contained MCP request.
 
+## Troubleshooting
+
+If Inspector can't start the server, check that Rust and Cargo are installed
+and that `cargo build --locked` succeeds in this directory.
+
 ## Check your understanding
 
 Does Inspector need the server from step 2 to keep running? No. The shown
 Inspector commands start their own server.
+
+## Summary
+
+Inspector starts the server and calls its addition tool over stdio.
 
 ## What's next
 
