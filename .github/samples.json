@@ -139,9 +139,27 @@
         "04-PracticalImplementation/samples/csharp/tests/SmokeTests.csproj"
       ],
       "runner": "SmokeTests.csproj"
+    },
+    "05-AdvancedTopics": {
+      "ecosystem": "pip",
+      "members": [
+        "05-AdvancedTopics/web-search-mcp"
+      ]
     }
   },
   "commands": {
+    "05-AdvancedTopics": {
+      "install": [
+        ["python", "-m", "pip", "install", "-r", "requirements-test.txt"]
+      ],
+      "build": [
+        ["python", "-m", "compileall", "-q", "."]
+      ],
+      "test": [
+        ["python", "-m", "pytest", "tests", "-q"],
+        ["python", "samples/advanced_client.py"]
+      ]
+    },
     "11-MCPServerHandsOnLabs/solution": {
       "install": [
         ["python", "-m", "pip", "install", "-r", "requirements-test.txt"]

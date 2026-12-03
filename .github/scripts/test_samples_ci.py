@@ -132,6 +132,26 @@ class SelectionTests(unittest.TestCase):
             "python", "-m", "pip", "install", "-r", "requirements-test.txt"]])
         self.assertEqual(commands["test"], [["python", "-m", "pytest", "-q"]])
 
+    def test_module05_new_suite_promotes_historical_documentary_root(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        entries = ci.discover([
+            "05-AdvancedTopics/requirements.txt",
+            "05-AdvancedTopics/requirements-test.txt",
+            "05-AdvancedTopics/mcp-oauth2-demo/pom.xml",
+        ], cfg)
+        chosen = ci.select(entries, [
+            "05-AdvancedTopics/web-search-mcp/server.py"], cfg)
+        self.assertEqual([e["path"] for e in chosen], ["05-AdvancedTopics"])
+        self.assertEqual(chosen[0]["audit_kinds"], ["documentary"])
+        self.assertEqual(chosen[0]["validation"], "executable")
+        commands = ci.commands_for(chosen[0], ci.ROOT, cfg)
+        self.assertEqual(commands["test"], [
+            ["python", "-m", "pytest", "tests", "-q"],
+            ["python", "samples/advanced_client.py"]])
+        member = next(e for e in entries if e["path"].endswith("/web-search-mcp"))
+        self.assertEqual(member["validation"], "covered-by-suite")
+
     def test_real_git_diff_tracks_both_sides_of_renamed_source(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

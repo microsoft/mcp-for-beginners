@@ -40,6 +40,16 @@ executing the assertion-based runner. Production manifest directories remain
 visible as `covered-by-suite`; changes to any member trigger its suite.
 This avoids executing the same seven-sample harness seven times.
 
+The Module 05 Python suite runs from `05-AdvancedTopics`: it installs
+`requirements-test.txt`, compiles Python syntax, runs `pytest tests -q`, and
+executes `samples/advanced_client.py`. Its web-search candidate maps to this
+suite rather than a second missing-manifest job. The original audit's
+documentary classification of the module root is preserved as historical
+evidence, while the explicit suite registration promotes current validation
+to executable. Provider-backed tests use the sample owner's offline mocks;
+this does not claim live provider or notebook execution. The nested Java
+sample remains a separate Maven job.
+
 Module 11 adds one canonical Python app at
 `11-MCPServerHandsOnLabs/solution`, discovered when its manifests are present.
 The 13 documentary lesson roots retain their audit classifications. Changes

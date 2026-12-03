@@ -96,7 +96,8 @@ def discover(files, config):
             else "executable")
         for path, suite in config.get("suites", {}).items():
             if entry["path"] == path:
-                entry["inputs"] = [*suite["members"], *suite["projects"]]
+                entry["validation"] = "executable"
+                entry["inputs"] = [*suite["members"], *suite.get("projects", [])]
             elif entry["path"] in suite["members"]:
                 entry["validation"] = "covered-by-suite"
                 entry["suite"] = path
