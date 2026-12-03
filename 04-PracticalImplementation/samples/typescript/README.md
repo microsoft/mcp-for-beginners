@@ -6,6 +6,8 @@ Use Node.js `26.14.0`, `@modelcontextprotocol/server` `2.4.0`, and Zod
 `4.6.7`. This is one option in the
 [practical implementation lesson](../../README.md), estimated at 60–120
 minutes excluding setup and downloads. Know basic TypeScript and MCP tools.
+You'll build and run the server, exercise its typed tool and resource, and
+identify which responses are simulated.
 The SDK is the library used to build the server. A resource template defines
 addresses with a variable part, and validation checks tool argument types.
 Monitoring events are messages the program emits to record what happened.
@@ -48,8 +50,9 @@ npm run build
 npm test
 ```
 
-The four checks start both servers and cover discovery, tool and resource
-operations, invalid models, and unsupported versions. They also inspect
+Discovery lets a client learn what the server supports. The four checks start
+both servers and cover discovery, tool and resource operations, invalid models,
+and unsupported versions. They also inspect
 result and cache metadata: cache metadata describes whether a result may be
 stored and reused.
 Expect four passing tests and no failures. If a dependency is missing, check
@@ -75,6 +78,9 @@ transport as an unauthenticated remote service.
 ## Check and continue
 
 Find the typed `completion` registration in [src/index.ts](src/index.ts).
-Its results are simulated and no provider is contacted. Return to the
+What does it return without contacting a model?
+
+The server uses typed tool registration and validates inputs. Its completion
+and resource results are simulated; no provider is contacted. Return to the
 [lesson exercise](../../README.md#exercise) or try
 [pagination](../../pagination/README.md).

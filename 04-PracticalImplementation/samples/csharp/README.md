@@ -11,6 +11,8 @@ This is one option in the [practical implementation lesson](../../README.md),
 estimated at 60–120 minutes excluding setup and downloads. First complete the
 [first server](../../../03-GettingStarted/01-first-server/README.md) lesson
 and learn how to run a .NET project.
+You'll run the calculator over HTTP, call its tools, and identify the
+additional controls needed for remote access.
 
 Unlike a server launched over standard input/output (`stdio`), this example
 listens locally over HTTP. A network transport doesn't itself make a server
@@ -67,9 +69,11 @@ dotnet run --project src/Calculator --launch-profile http
 ```
 
 The default address is `http://127.0.0.1:5058/mcp`. The server accepts only
-configured local Host names and addresses. A request may omit `Origin`; if it
-supplies one, it must match the request's scheme and address. This is an
-unauthenticated local demo. Before remote deployment, add authorization and
+configured local Host names and addresses. An `Origin` header identifies the
+scheme, host, and port of the page that initiated a browser request. A request
+may omit `Origin`; if it supplies one, it must match the request's scheme and
+address. This is an unauthenticated local demo. Before remote deployment, add
+authorization and
 an appropriate origin policy. Set `AllowedHosts` to your deployment hostname
 rather than `*`.
 

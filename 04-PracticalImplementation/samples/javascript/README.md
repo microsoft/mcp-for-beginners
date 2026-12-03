@@ -6,6 +6,8 @@ Use Node.js `26.14.0`, `@modelcontextprotocol/server` and test client `2.4.0`,
 and Zod `4.6.7`. This is one option in the
 [practical implementation lesson](../../README.md), estimated at 60–120
 minutes excluding setup and downloads. Know basic JavaScript and MCP tools.
+You'll run the server, exercise a tool and resource, and identify which
+responses are simulated.
 The SDK is the library used to build the server. A resource template defines
 addresses with a variable part; schema validation checks that tool arguments
 have the expected shape. A monitoring event is a message the program emits
@@ -15,7 +17,8 @@ to record what happened.
 `search://{query}` resource, schema validation, and local monitoring events.
 The model identifier is `demo-model`: responses, token counts, and delays are
 simulated. No AI or search provider is contacted, and this isn't a streaming
-generation example.
+generation example. Tokens are pieces of text used by a model; this example's
+token counts are simulated, not measurements of model usage.
 
 ## Install and run
 
@@ -50,7 +53,8 @@ Pop-Location
 npm test
 ```
 
-The four tests exercise actual discovery, the completion tool, invalid model
+Discovery lets a client learn what the server supports. The four tests
+exercise actual discovery, the completion tool, invalid model
 input, resource templates and reads, consistent tool listing, request and
 cache metadata, unsupported versions, and absence of older handshakes. Cache
 metadata describes whether a result may be stored and reused.
@@ -79,7 +83,10 @@ local process that launches the server.
 
 ## Check and continue
 
-Find the `completion` registration in [index.js](index.js). Its response is
-simulated, not model output; its `search` resource is simulated too. Return
-to the [lesson exercise](../../README.md#exercise) or try
+Find the `completion` registration in [index.js](index.js). What does it
+return without contacting a model?
+
+The server validates tool inputs and provides a resource template; both its
+completion and search responses are simulated. Return to the
+[lesson exercise](../../README.md#exercise) or try
 [pagination](../../pagination/README.md).

@@ -127,6 +127,7 @@ Other tests replace the model and Content Safety services with test doubles,
 so they can check input and output screening without Azure. The calculator
 tool list is fixed; the client doesn't subscribe to tool-list changes.
 
+Microsoft Entra ID is Microsoft's identity and access management service.
 Live Content Safety, Microsoft Foundry model calls, Entra ID and Azure
 deployment require separate credentials and must be checked separately.
 The web application binds to `127.0.0.1` by default; review authentication and
@@ -190,6 +191,8 @@ or that the user is authorized to call a tool? No. The app screens the
 response separately, and screening doesn't grant permission or guarantee
 safety.
 
-The sample is a local demonstration, not a production security boundary.
+The app screens the prompt, calls the model and calculator for accepted input,
+and screens the response. The sample is a local demonstration, not a
+production security boundary.
 Return to the [lesson exercise](../../../README.md#exercise) or continue to
 [best practices](../../../../08-BestPractices/README.md).
