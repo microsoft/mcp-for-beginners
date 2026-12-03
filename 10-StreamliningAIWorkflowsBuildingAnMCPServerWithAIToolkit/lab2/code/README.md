@@ -28,16 +28,36 @@ prints protocol `2026-07-28`, and returns a page summary with title
 `https://lesson.invalid/`, but Playwright fulfills that request from
 `lesson.html`; every other network request is aborted.
 
-For uv, first set `UV_PROJECT_ENVIRONMENT` to a short dedicated path such as
-`$env:TEMP\mcp10-browser-uv`. For the committed transitive resolution, use
-`uv sync --frozen --extra dev
---python 3.13.17`, then `uv run --frozen python -m playwright install chromium`
-and `uv run --frozen python agent.py`. See the
+For uv, set `UV_PROJECT_ENVIRONMENT` to the short dedicated path
+`$env:TEMP\mcp10-browser-uv` before syncing. Run these commands:
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-browser-uv"
+uv sync --frozen --extra dev --python 3.13.17
+uv run --frozen python -m playwright install chromium
+uv run --frozen python agent.py
+```
+
+See the
 [module's setup and platform notes](../../README.md#install-and-test-the-complete-module).
 
 ## Use Streamable HTTP
 
-Start the server in one terminal:
+In one terminal, return to this sample directory and set `$python` to the
+interpreter for the environment you created. For pip:
+
+```powershell
+$python = "$env:TEMP\mcp10-browser\Scripts\python.exe"
+```
+
+For uv, set the project environment to the same path you used for `uv sync`:
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-browser-uv"
+$python = "$env:UV_PROJECT_ENVIRONMENT\Scripts\python.exe"
+```
+
+Start the server:
 
 ```powershell
 & $python .\browser_server.py http
