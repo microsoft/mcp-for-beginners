@@ -46,11 +46,10 @@ Great, now that we understand the flow, let's configure an AI agent to leverage 
 
 - [Visual Studio Code](https://code.visualstudio.com/)
 - [Microsoft Foundry Toolkit for Visual Studio Code](https://aka.ms/AIToolkit)
+- Python 3.13.17 and a Microsoft Foundry project with a model deployment.
+  Model requests can incur charges.
 
 ## Exercise: Consuming a server
-
-> [!WARNING]
-> Note for macOS Users. We're currently investigating an issue affecting dependency installation on macOS. As a result, macOS users won’t be able to complete this tutorial at this time. We’ll update the instructions as soon as a fix is available. Thank you for your patience and understanding!
 
 In this exercise, you will build, run, and enhance an AI agent with tools from
 an MCP server inside Visual Studio Code using Microsoft Foundry Toolkit.
@@ -107,7 +106,7 @@ use the Python template for the calculator MCP server.
 1. A new Visual Studio Code window will open. Select **Yes, I trust the authors**.
 1. Using the terminal (**Terminal** > **New Terminal**), create a virtual environment: `python -m venv .venv`
 1. Using the terminal, activate the virtual environment:
-    1. Windows - `.venv\Scripts\activate`
+    1. Windows PowerShell - `.\.venv\Scripts\Activate.ps1`
     1. macOS/Linux - `source .venv/bin/activate`
 1. Open **pyproject.toml** and make sure the `mcp` dependency is pinned to the 2.x Python SDK used in this lesson: `"mcp[cli]>=2.3.0,<3"`.
 1. Using the terminal, install the dependencies: `pip install -e .[dev]`
@@ -115,83 +114,34 @@ use the Python template for the calculator MCP server.
 1. Replace the code in the **server.py** file with the following and save:
 
     ```python
-                """
+    """Calculator tools for an MCP server."""
 
-                Sample MCP Calculator Server implementation in Python.
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
 
+    server = MCPServer("calculator")
 
+    @server.tool()
+    def add(a: float, b: float) -> float:
+        """Add two numbers together and return the result."""
+        return a + b
 
+    @server.tool()
+    def subtract(a: float, b: float) -> float:
+        """Subtract b from a and return the result."""
+        return a - b
 
+    @server.tool()
+    def multiply(a: float, b: float) -> float:
+        """Multiply two numbers together and return the result."""
+        return a * b
 
-                This module demonstrates how to create a simple MCP server with calculator tools
-
-                that can perform basic arithmetic operations (add, subtract, multiply, divide).
-
-                """
-
-
-
-                from mcp.server import MCPServer
-
-                from mcp.server.mcpserver.exceptions import ToolError
-
-
-
-                server = MCPServer("calculator")
-
-
-
-                @server.tool()
-
-                def add(a: float, b: float) -> float:
-
-                    """Add two numbers together and return the result."""
-
-                    return a + b
-
-
-
-                @server.tool()
-
-                def subtract(a: float, b: float) -> float:
-
-                    """Subtract b from a and return the result."""
-
-                    return a - b
-
-
-
-                @server.tool()
-
-                def multiply(a: float, b: float) -> float:
-
-                    """Multiply two numbers together and return the result."""
-
-                    return a * b
-
-
-
-                @server.tool()
-
-                def divide(a: float, b: float) -> float:
-
-                    """
-
-                    Divide a by b and return the result.
-
-
-
-                    Raises:
-
-                        ToolError: If b is zero
-
-                    """
-
-                    if b == 0:
-
-                        raise ToolError("Cannot divide by zero")
-
-                    return a / b
+    @server.tool()
+    def divide(a: float, b: float) -> float:
+        """Divide a by b, or raise ToolError if b is zero."""
+        if b == 0:
+            raise ToolError("Cannot divide by zero")
+        return a / b
     ```
 
 1. Open **src/\_\_init\_\_.py**. In mcp 2.x, `host` and `port` are passed to `server.run()` instead of being set on `server.settings`. If the template contains `server.settings.port = port` and `server.settings.host = "127.0.0.1"`, remove those two lines and change the `server.run(...)` call in the same branch so the server uses the Streamable HTTP transport (endpoint `/mcp`) instead of the deprecated SSE transport:
@@ -205,7 +155,7 @@ use the Python template for the calculator MCP server.
     ```json
     {
       "type": "http",
-      "url": "http://localhost:3001/mcp"
+      "url": "http://127.0.0.1:3001/mcp"
     }
     ```
 
@@ -229,6 +179,12 @@ You will run the calculator MCP server on your local dev machine via the **Agent
     - The final output from the model is provided in the final **Model Response**.
 1. Submit additional prompts to further test the agent. You can modify the existing prompt in the **User prompt** field by clicking into the field and replacing the existing prompt.
 1. Once you're done testing the agent, you can stop the server via the **terminal** by entering **CTRL/CMD+C** to quit.
+
+## Troubleshooting
+
+If dependency installation fails, check the Python version and the terminal
+output, then retry after activating the virtual environment. If the agent
+can't connect, check the generated port and the server's terminal output.
 
 ## Assignment
 
