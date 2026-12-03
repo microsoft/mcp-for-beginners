@@ -1,38 +1,42 @@
 # MCP core concepts: hosts, clients, and servers
 
+**Previous:** [Introduction to MCP](../00-Introduction/README.md) ·
+**Next:** [The 2026-07-28 revision](./mcp-2026-07-28.md)
+
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 [![MCP Core Concepts](../images/video-thumbnails/02.png)](https://youtu.be/earDzWGtE84)
 
-Select the image above to watch the lesson video.
+Select the image above to watch the optional lesson video. It may show an
+earlier protocol revision; use this lesson for the current request model.
 
-The [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol) is a powerful, standardized framework that optimizes communication between Large Language Models (LLMs) and external tools, applications, and data sources.
-This guide will walk you through the core concepts of MCP. You will learn about its client-server architecture, essential components, communication mechanics, and implementation best practices.
+The [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol)
+provides a standard way for applications to connect to external tools and
+data. A large language model (LLM) may suggest using a tool, but the
+application decides whether to send the request and what to share.
 
-- **User Control and Consent**: Hosts should clearly show what data and tools a
-  server exposes, let users deny operations, and obtain explicit confirmation
-  for sensitive or consequential actions. MCP does not require a confirmation
-  dialog before every tool call.
+**Prerequisite:** Read the [introduction](../00-Introduction/README.md). No
+programming environment, account, or prior MCP experience is required for the
+conceptual exercise.
 
-- **Data Privacy Protection**: User data is only exposed with explicit consent and must be protected by robust access controls throughout the entire interaction lifecycle. Implementations must prevent unauthorized data transmission and maintain strict privacy boundaries.
+**Estimated time:** 20–40 minutes, excluding setup and downloads. Read the
+architecture, server primitives, information flow, and key takeaways, then
+complete the exercise. The protocol details and language-specific code are
+optional reference material; return to them after the first server lesson.
 
-- **Tool Execution Safety**: Hosts should make tool invocations visible and keep
-  a human able to deny them. Sensitive operations should show the tool inputs
-  and impact before execution, with security boundaries that prevent unintended
-  or malicious actions.
+## Terms to know
 
-- **Transport Security**: Remote connections should use HTTPS and the MCP
-  authorization model. Local stdio servers rely on process isolation, trusted
-  configuration, and secure handling of inherited credentials.
-
-## Implementation guidelines
-
-- **Permission Management**: Implement fine-grained permission systems that allow users to control which servers, tools, and resources are accessible
-- **Authentication & Authorization**: For protected HTTP servers, follow MCP's OAuth authorization specification, validate token audience and issuer, and never pass through a client's token to an unrelated upstream API. Local stdio credentials belong in trusted process configuration, not tool arguments.
-- **Input Validation**: Validate arguments against their schemas and use operation-specific protections such as parameterized queries; schema validation alone doesn't prevent injection
-- **Audit Logging**: Record operations and failures for security monitoring without logging credentials or unnecessary personal data
-
-## Overview
-
-This lesson explores the fundamental architecture and components that make up the Model Context Protocol (MCP) ecosystem. You'll learn about the client-server architecture, key components, and communication mechanisms that power MCP interactions.
+- **Protocol:** agreed rules for exchanging messages.
+- **Host:** the application you use. Its **client** sends MCP messages to a
+  **server**, a program that provides capabilities.
+- **Transport:** how messages travel. Standard input/output (stdio) connects
+  local processes; Streamable HTTP sends messages over HTTP.
+- **JSON-RPC:** a format for requests and responses written in JSON. A
+  **schema** describes the shape and constraints of data such as tool inputs.
+- **Capability:** a supported feature. **Discovery** lets a client learn what a
+  server supports; a **URI** is an identifier for a resource.
+- **Multi-round-trip request (MRTR):** a request where the server returns an
+  input-needed result and the client may retry with the requested input.
 
 ## Key learning objectives
 
@@ -42,7 +46,7 @@ By the end of this lesson, you will:
 - Identify roles and responsibilities of Hosts, Clients, and Servers.
 - Analyze the core features that make MCP a flexible integration layer.
 - Learn how information flows within the MCP ecosystem.
-- Gain practical insights through code examples in .NET, Java, Python, and JavaScript.
+- Describe a safe tool request and check your understanding with an example.
 
 ## MCP architecture: a deeper look
 
@@ -79,7 +83,7 @@ flowchart LR
 - **Local Data Sources**: Your computer's files, databases, and services that MCP servers can securely access
 - **Remote Services**: External systems available over the internet that MCP servers can connect to through APIs.
 
-The MCP Protocol is an evolving standard using date-based versioning
+The MCP specification is an evolving standard using date-based versioning
 (YYYY-MM-DD format). The current stable protocol version is **2026-07-28**
 (checked December 3, 2026). See the
 [2026-07-28 protocol specification](https://modelcontextprotocol.io/specification/2026-07-28/).
@@ -89,7 +93,7 @@ The MCP Protocol is an evolving standard using date-based versioning
 > session IDs. It also formalizes an Extensions framework and deprecates
 > Roots, Sampling, and Logging in favor of newer patterns. See
 > [What's Changed in MCP: The 2026-07-28 Specification](./mcp-2026-07-28.md)
-> for a full breakdown and migration guidance. The runnable examples below
+> for an explanation and migration guidance. The optional code examples below
 > target `2026-07-28`; the release lesson labels its historical comparison.
 
 ### 1. Hosts
@@ -356,7 +360,7 @@ The **Data Layer** implements the core MCP protocol using **JSON-RPC 2.0** as it
 - **JSON-RPC 2.0 Protocol**: All communication uses standardized JSON-RPC 2.0 message format for method calls, responses, and notifications
 - **Versioning and Discovery**: Declares protocol version and client capabilities per request; `server/discover` exposes server support
 - **Server Primitives**: Enables servers to provide core functionality through tools, resources, and prompts
-- **Client Input**: Uses MRTR for user elicitation; Sampling and Roots remain deprecated compatibility features
+- **Client Input**: Uses MRTR for user elicitation (asking for additional input); Sampling and Roots remain deprecated compatibility features
 - **Notifications**: Separates opt-in change subscriptions from request-related progress
 
 #### Key features
@@ -378,7 +382,7 @@ The **Transport Layer** manages communication channels, message framing, and aut
 
 2. **Streamable HTTP Transport**:
    - Uses HTTP POST for client-to-server messages  
-   - Returns either JSON or a request-scoped Server-Sent Events (SSE) response; HTTP clients must support both
+   - Returns either JSON or a request-scoped Server-Sent Events (SSE) response, a stream of events over HTTP; HTTP clients must support both
    - Enables remote server communication across networks
    - Uses MCP's OAuth authorization specification for protected remote servers
    - Has no standalone GET event stream; opted-in changes use a POST `subscriptions/listen` response stream
@@ -408,6 +412,10 @@ These complete stdio servers expose an `add` tool. Arithmetic keeps the example
 deterministic: no weather API, credentials, or model-provider account is needed.
 Each SDK handles framing, discovery, per-request metadata, and result envelopes.
 Use a client configured for MCP `2026-07-28`, not an `initialize`-only client.
+These are reference implementations, not prerequisites for the conceptual
+exercise. For a guided setup, run the
+[first server lesson](../03-GettingStarted/01-first-server/README.md) instead;
+it supplies the environment and testing workflow.
 
 ### .NET: attributes and dependency injection
 
@@ -465,7 +473,8 @@ The Java SDK separates the modern protocol into
 and a name lookup; the transport serves the protocol without an initialization
 handshake.
 
-With JDK 25 and Maven, create this `pom.xml`:
+With JDK 25 and Maven, create an empty project directory and place this
+`pom.xml` in it:
 
 ```xml
 <project xmlns="http://maven.apache.org/POM/4.0.0">
@@ -496,7 +505,8 @@ With JDK 25 and Maven, create this `pom.xml`:
 </project>
 ```
 
-Save this as `src/main/java/AddServer.java`:
+Create the `src/main/java` directories inside the project, then save this as
+`src/main/java/AddServer.java`:
 
 ```java
 import io.modelcontextprotocol.json.McpJsonDefaults;
@@ -573,7 +583,7 @@ and [validated tool feature](https://github.com/modelcontextprotocol/java-sdk/bl
 
 ### Python: type hints and decorators
 
-Use Python 3.10 or later and the official `mcp` package, not the separate
+Use Python 3.13.17 and the official `mcp` package, not the separate
 third-party `fastmcp` package:
 
 ```shell
@@ -612,7 +622,7 @@ and [server implementation](https://github.com/modelcontextprotocol/python-sdk/b
 
 ### JavaScript: schemas and a server factory
 
-Use Node.js 20 or later. In an empty directory, install the modular server
+Use Node.js 26.14.0. In an empty directory, install the modular server
 package and Zod:
 
 ```shell
@@ -656,7 +666,7 @@ and [modern stdio entry point](https://github.com/modelcontextprotocol/typescrip
 
 ### Try the same operation across languages
 
-Have a modern client send `server/discover`, then `tools/list`, and call `add`
+If you've already configured a modern client, send `server/discover`, then `tools/list`, and call `add`
 with `{"a": 2, "b": 3}`. The result should represent `5`. The SDKs may wrap a
 primitive result differently, so inspect `content` and, when present,
 `structuredContent` rather than assuming every SDK returns identical text.
@@ -666,8 +676,13 @@ metadata: a running process alone doesn't prove which protocol it serves.
 
 All four inline servers use stdio and wait for client input; running one in
 an ordinary terminal doesn't print a chat response. Keep stdout exclusively
-for MCP messages and use stderr for diagnostics. For full clients and additional
-languages, continue to [Getting started](../03-GettingStarted/README.md).
+for MCP messages and use stderr for diagnostics. If the client can't start the
+server, check the executable and absolute script or DLL path, its working
+directory, and the installed SDK version. If discovery fails, check that the
+client uses `2026-07-28` rather than the older initialization handshake.
+Inspect the server's stderr rather than assuming a running process is
+responding. For a guided client, see the
+[client lesson](../03-GettingStarted/02-client/README.md).
 
 ## Security and authorization
 
@@ -811,18 +826,26 @@ Tasks wrap standard MCP requests to enable asynchronous execution patterns for o
 
 ## Exercise
 
-Design a simple MCP tool that would be useful in your domain. Define:
+Practice without installing anything:
 
-1. What the tool would be named
-2. What parameters it would accept
-3. What output it would return
-4. How a model might use this tool to solve user problems
+1. A user asks an assistant to add 2 and 3. Identify the host, client, server,
+   tool, input, and result in this scenario.
+2. Name one action the host should take before a consequential tool call.
+3. Design a tool useful in your domain. Write its name, input parameters,
+   expected output, and a situation in which a model might suggest it.
+
+**Check your work:** The assistant application is the host, its MCP component
+is the client, and the calculator program is the server. Its `add` tool
+receives `2` and `3` and returns `5`. The host should show the action and ask
+for confirmation when it is sensitive or consequential; the server must
+still authorize the request. Your own tool's answer will vary.
 
 ---
 
 ## What's next
 
-Next: [Chapter 2: Security](../02-Security/README.md)
-
-Read [What's Changed in MCP: The 2026-07-28 Specification](./mcp-2026-07-28.md)
-for migration guidance from `2025-11-25`.
+Continue to [the 2026-07-28 revision](./mcp-2026-07-28.md) to understand
+the current request model and recognize older examples. Then build a
+[first server](../03-GettingStarted/01-first-server/README.md). The
+[security lesson](../02-Security/README.md) follows the introductory hands-on
+sequence.
