@@ -12,6 +12,10 @@ tools available to the agent. A **tool** is an operation a server offers, such
 as adding two numbers. A prompt alone doesn't prove a tool ran; inspect the
 tool call and its result.
 
+The exercises use two ways to communicate, called **transports**. HTTP connects
+to a network endpoint, or URL. With **stdio**, the app starts a local server
+process and exchanges messages through its standard input and output.
+
 ## Learning objectives
 
 - Find and manage MCP servers in the app.
@@ -61,9 +65,10 @@ instructions.
 
 The [Microsoft Learn MCP Server](https://learn.microsoft.com/en-us/training/support/mcp)
 searches official documentation and retrieves articles and code samples. Its
-published endpoint (the URL a client contacts) uses Streamable HTTP and
-requires no authentication. HTTP is a network transport; Streamable HTTP can
-return a response as a stream of events.
+published endpoint uses Streamable HTTP and requires no authentication.
+Streamable HTTP can return a response as a stream of events. Server-sent events
+(SSE) is the format used for such a stream; the older SSE transport is a
+separate option.
 
 1. In **Customize** > **MCP**, search for Microsoft Learn. If it's listed, select
    it and review the installation prompts. If it isn't listed, add a custom
@@ -103,22 +108,24 @@ reason to disable TLS verification or add credentials to this public endpoint.
 
 Use the [Python calculator](../../03-GettingStarted/samples/python/README.md).
 It exposes `add`, `subtract`, `multiply`, and `divide`, and needs no API key
-or database. **stdio** means the app starts the server as a child process and
-exchanges messages through its standard input and output.
+or database.
 
 1. In a terminal, change to `03-GettingStarted/samples/python` in your clone,
    activate the virtual environment described in the sample README, and run:
 
-   ```text
+   ```powershell
    python -m pip install pytest==9.2.0
+   $env:PYTHONUNBUFFERED = "1"
    python -m pytest -q test_calculator.py
    ```
 
+   On macOS or Linux, install pytest as above, then run
+   `PYTHONUNBUFFERED=1 python -m pytest -q test_calculator.py`.
    Expect `1 passed`. This checks the calculator over stdio, not its connection
    to the app. Resolve any dependency or test failures before continuing.
-   On Windows with CPython 3.13.14, this test timed out waiting for
-   `server/discover`; the cause and behavior with CPython 3.13.17 are
-   **UNVERIFIED**. If it times out, don't assume the server is ready.
+   On Windows with CPython 3.13.14, the test timed out waiting for
+   `server/discover` without `PYTHONUNBUFFERED=1` and passed with it. Behavior
+   with CPython 3.13.17 is **UNVERIFIED**.
 2. In **Customize** > **MCP**, add a custom server with the following settings.
    Exact field names depend on the app version; the older screenshot below
    calls the stdio transport **Local**.
@@ -129,7 +136,7 @@ exchanges messages through its standard input and output.
    | Transport | stdio (Local), not HTTP or legacy SSE |
    | Command | Absolute path to your virtual environment's Python executable |
    | Arguments | Absolute path to `mcp_calculator_server.py`, as one argument |
-   | Environment variables | None required by this sample |
+   | Environment variables | On Windows, add `PYTHONUNBUFFERED` with value `1` |
 
    For example, on Windows the command might be
    `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\.venv\Scripts\python.exe`
@@ -170,7 +177,8 @@ below don't establish what revision your installed app will use.
 
 For an HTTP server that requires authentication, follow its provider's
 instructions. Prefer the host's supported OAuth sign-in flow when the provider
-requires OAuth. An OAuth client ID identifies a client; it isn't an access
+requires OAuth, a protocol for granting limited access to a service. An OAuth
+client ID identifies a client; it isn't an access
 token and entering it alone doesn't complete authorization.
 
 If a provider explicitly requires an API-key header, enter it only in the
@@ -188,8 +196,9 @@ tested in this lesson.
 
 For stdio, supply required environment variables to the child process rather
 than putting secrets in its command arguments. Don't assume arbitrary variables
-from an interactive shell are inherited. The calculator needs none. Review a
-server's permissions even when no credentials are required.
+from an interactive shell are inherited. The calculator requires no secrets;
+the Windows buffering setting above isn't a credential. Review a server's
+permissions even when no credentials are required.
 
 ## Check protocol compatibility separately
 
@@ -225,7 +234,7 @@ evidence.
 | --- | --- |
 | Microsoft Learn isn't listed | Add it as a custom HTTP server using the URL above; check your organization's policy and network access. |
 | The calculator won't start | Check the absolute Python and script paths, the selected stdio transport, and whether the dependencies are installed in that Python environment. Run the pytest command again. |
-| The calculator test times out on `server/discover` | The Windows failure described above is unresolved. Record your Python and SDK versions and the error; don't claim the connection works. |
+| The calculator test times out on `server/discover` | On Windows, check that `PYTHONUNBUFFERED` is set to `1` in the terminal and retry. If it still fails, record your Python and SDK versions and the error; don't claim the connection works. |
 | The tool isn't available in chat | Check the server status and enabled tools in **Installed**, then review any permission prompt or error. Confirm the chat uses the environment where the server is available. |
 | A response has no tool call | Ask explicitly for the named tool and inspect the invocation. Don't treat an unaided answer as a successful connection. |
 | Division by zero returns an error | This is expected: the sample rejects a zero divisor. Try a nonzero divisor for a successful result. |
