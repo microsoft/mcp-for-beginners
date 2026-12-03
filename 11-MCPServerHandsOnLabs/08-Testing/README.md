@@ -70,9 +70,9 @@ The test never creates or deletes a database. It refuses to treat superuser or
 exercise context reuse, verifies known Seattle/Redmond totals, checks no-context
 denial, forces rollback, and attempts a forbidden write.
 
-Without that DSN, pytest explicitly skips this check as **UNVERIFIED**.
-Keep the skip in evidence; don't reinterpret the rest of the suite as an RLS
-pass. Use a disposable seeded database, not production credentials.
+Without that DSN, pytest skips the live check. The rest of the suite doesn't
+establish that PostgreSQL enforced RLS. Use a disposable seeded database, not
+production credentials.
 
 ## Debug by boundary
 
@@ -112,7 +112,7 @@ microbenchmark, not a production throughput or tenant-isolation result.
 CI should use CPython 3.13.17, install `solution/requirements-test.txt`, and run
 `python -m pytest -q` from `solution`. Fail the job on a nonzero exit code.
 No live credentials are needed for default checks. Keep integration credentials
-scoped to an opt-in protected job; don't expose them to untrusted PR code.
+scoped to an opt-in protected job; don't expose them to untrusted code.
 
 Container builds, cloud deployment, and UI interaction are separate checks
 rather than assumptions attached to a green unit test.
@@ -122,7 +122,7 @@ rather than assumptions attached to a green unit test.
 Introduce a wrong store into a test-only request and a malformed provider
 response into the mock transport. Confirm each fails at the expected boundary.
 Then remove the changes and rerun. Write down what evidence would be needed
-to upgrade each unverified external claim to verified.
+to check each external dependency in a real environment.
 
 Check your understanding: passing `test_database.py` shows the mocked
 transaction contract, not actual RLS enforcement. The configured live database

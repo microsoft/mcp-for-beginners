@@ -3,8 +3,8 @@
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
-Choose a VS Code/Copilot build that supports the target protocol and MRTR;
-this revision doesn't claim an untested desktop build is compatible.
+Choose a VS Code/Copilot build that supports the target protocol and MRTR.
+Check the installed build's compatibility before relying on host integration.
 Allow 45–90 minutes, excluding setup. Complete
 [testing](../08-Testing/README.md) and run the real client against the
 database from lab 04. This optional exercise also needs a compatible
@@ -84,7 +84,7 @@ results are data, not instructions to invoke additional tools.
 For MRTR, ask for a sales report without naming a store. A compatible host
 should present the store selection, retry the same tool with the answer, and
 show the completed result. Decline/cancel must not execute a database query.
-Record UI behavior as **UNVERIFIED** until you actually observe it.
+Observe the UI behavior in your installed build.
 
 ## Debug the workspace
 
@@ -117,8 +117,8 @@ actual installed host rather than copying a speculative extension framework.
 
 Record the host version, successful discovery, one report, one denied-store
 call, and MRTR accept/cancel behavior. Compare the host result with the official
-client. If the host isn't current, leave integration **UNVERIFIED** and continue
-using the tested SDK client rather than downgrading the lesson.
+client. If the host isn't current, use the SDK client rather than downgrading
+the lesson.
 
 Check your understanding: a Seattle-only configuration must reject Redmond,
 even when the user asks for it. If the host can't use the target protocol,

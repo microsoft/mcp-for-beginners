@@ -35,7 +35,8 @@ an MCP token. See the [official embeddings guide](https://learn.microsoft.com/az
 There is no fallback to random vectors or made-up rankings. HTTP failures are
 visible errors; malformed, non-finite, zero, or wrong-length vectors are rejected.
 The injected provider test verifies the outgoing request and response shape,
-but a real deployment/identity call remains **UNVERIFIED** without credentials.
+but checking a real deployment and identity requires a live call with
+appropriate credentials.
 
 ## Generate product vectors
 
@@ -95,7 +96,7 @@ This is the tool's arguments object. The tool checks authorization **before**
 calling the provider, so denied stores consume neither provider work nor
 database reads. The supplied `client.py` demonstrates `sales_summary` only;
 it doesn't execute this search. Without a compatible host, use the offline
-provider and protocol tests instead and leave live search unverified.
+provider and protocol tests instead; they don't exercise live search.
 
 Semantic mode ranks by `1 - cosine_distance`. Hybrid mode combines that score
 with PostgreSQL full-text rank using explicit sample weights, 0.7 and 0.3.

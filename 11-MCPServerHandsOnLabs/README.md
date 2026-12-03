@@ -53,7 +53,7 @@ analytics without suggesting that a SQL keyword filter is a security boundary.
 Store selection is explicit on each call; a missing selection uses a
 multi-round-trip request (MRTR), not connection state.
 
-## Evidence and limits
+## Choose the right checks
 
 Offline tests exercise the **actual official SDK**, discovery, JSON-RPC stdio,
 required `resultType`, version rejection, all five tools, MRTR, argument
@@ -63,9 +63,9 @@ Foundry deployment availability, VS Code interoperability, container builds,
 or Azure infrastructure.
 
 The live database test runs only when `TEST_DATABASE_URL` identifies an already
-provisioned, seeded, disposable lab database. Missing credentials produce an
-explicit **UNVERIFIED** skip, not a passing RLS claim. Nothing in the default
-test command deploys cloud resources, starts Docker, or incurs cloud charges.
+provisioned, seeded, disposable lab database. Without that setting, pytest
+skips the live test; use a real database to check RLS. The default test command
+doesn't deploy cloud resources, start Docker, or incur cloud charges.
 
 ## Official references
 

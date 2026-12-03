@@ -49,9 +49,9 @@ search additionally needs an approved noninteractive Entra credential or a
 managed identity on a suitable host. A developer's host-side Azure CLI login
 doesn't automatically exist in the image. Never bake credentials into layers.
 
-Until you build, run, and scan the container in your environment, those checks
-remain **UNVERIFIED**. A syntactically valid Dockerfile isn't proof that the
-base image, binary wheels, or container network work on every platform.
+Build, run, and scan the container in your environment. A syntactically valid
+Dockerfile isn't proof that the base image, binary wheels, or container network
+work on every platform.
 
 ## Design a remote Container Apps deployment
 
@@ -107,7 +107,7 @@ cancellation policies.
 Use CI to install/test the app, parse SQL/configuration, build and scan the
 image, and publish an immutable artifact. Keep deployment in a protected stage
 with explicit environment approval, scoped identity, and rollback criteria.
-Don't pass protected secrets to untrusted PR jobs.
+Don't pass protected secrets to jobs running untrusted code.
 
 After deployment, monitor tool error rate, p95 latency, database pool wait,
 provider throttling, and store-isolation denials. Verify the protocol revision
@@ -118,7 +118,8 @@ again at the actual ingress; a local SDK test doesn't prove gateway behavior.
 Write an acceptance record for a staging deployment: source revision, image
 digest, service settings, auth issuer/audience/scopes, database role, replica
 and connection limits, executed negative tests, restore evidence, and rollback
-owner. Leave each unexecuted item **UNVERIFIED**, not "production-ready."
+owner. Don't describe the deployment as production-ready until the required
+checks have been completed.
 
 Check your understanding: the supplied image speaks stdio and has no HTTP
 listener. A public ingress alone can't turn it into an authenticated MCP server.

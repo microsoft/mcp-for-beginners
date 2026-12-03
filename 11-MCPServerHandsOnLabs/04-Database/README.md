@@ -110,8 +110,8 @@ It checks missing context, both stores on a one-connection pool, concurrent
 requests, rollback cleanup, and denied writes.
 
 Offline transaction mocks don't prove RLS. A PostgreSQL parser doesn't prove
-the pgvector extension exists or that role grants/policies work. Until the
-live test executes, those properties are **UNVERIFIED**.
+the pgvector extension exists or that role grants and policies work. Run the
+live test against your own database to check those properties.
 
 ## Understand vector storage and indexes
 

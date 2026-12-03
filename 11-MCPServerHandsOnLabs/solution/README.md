@@ -136,7 +136,7 @@ you've finished the live exercises.
 The test doesn't provision/drop databases, create roles, or deploy anything.
 It checks real RLS denial without context, both stores on a reused connection,
 concurrent operations, rollback cleanup, and denied writes. Without the DSN,
-these checks remain **UNVERIFIED**, not passed by the mocks.
+pytest skips these checks; mocks don't establish real RLS behavior.
 
 ## What you learned
 

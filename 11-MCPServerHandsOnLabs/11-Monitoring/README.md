@@ -69,9 +69,9 @@ doesn't install a cloud exporter or pretend to have transmitted telemetry.
 1. Generate a synthetic success, denied store, timeout, and provider failure.
    Confirm receipt, redaction, sampling, and flush/shutdown behavior.
 
-Exporter installation/configuration and actual Application Insights receipt
-are **UNVERIFIED** here. Follow the installed SDK/exporter's current APIs rather
-than copying unexecuted auto-instrumentation fragments.
+This exercise requires you to install and configure an exporter and confirm
+that Application Insights receives the events. Follow the installed
+SDK/exporter's current APIs rather than copying speculative instrumentation.
 
 ## Choose metrics that answer operational questions
 
@@ -107,8 +107,8 @@ Audit and monitoring credentials must have least privilege and limited retention
 
 Capture a local successful report, a denied store, and a dependency failure
 without recording private arguments. Draft a dashboard and alert rule from
-those event fields. Only mark the cloud path verified after observing the
-same synthetic cases in the intended resource.
+those event fields. For the cloud exercise, observe the same synthetic cases
+in the intended resource.
 
 Check your understanding: `tool_finished` includes both successful and failed
 operations. It cannot by itself serve as a success counter.

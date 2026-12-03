@@ -43,10 +43,10 @@ Don't disable certificate verification to repair a package download.
 ## Configure a real database
 
 Use a **dedicated disposable** PostgreSQL database with pgvector installed.
-PostgreSQL and pgvector version availability depends on your platform; this
-revision doesn't claim an unexecuted server version has been tested. Use
-the [database lab](../04-Database/README.md) to create the schema, seed it,
-and create a restricted login.
+PostgreSQL and pgvector version availability varies by provider and
+installation. Use the
+[database lab](../04-Database/README.md) to create the schema, seed it, and
+create a restricted login.
 
 Copy `.env.example` to `.env` for your own configuration reference. Python
 doesn't automatically load this file. Supply values through the shell or your

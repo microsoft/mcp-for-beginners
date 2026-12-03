@@ -88,10 +88,9 @@ and `Mcp-Name` for named operations), version metadata, and Authorization on
 every request. Don't reintroduce a handshake, session ID, legacy SSE endpoint,
 or a persistent `logging/setLevel` setting.
 
-This lesson specifies the remote boundary; it doesn't ship a pretend
-token verifier or an unauthenticated cloud endpoint. Authorization-server,
-gateway, and Entra interoperability remain **UNVERIFIED** without an actual
-deployment and negative tests.
+This lesson describes the remote boundary; the app doesn't include a token
+verifier or a cloud endpoint. Test authorization-server, gateway, and Entra
+interoperability in an actual deployment, including negative tests.
 
 ## Audit and validate
 
@@ -125,7 +124,7 @@ tool call should not reach the repository or provider.
 For an incident, restrict access, preserve sanitized evidence, revoke affected
 credentials/handles through the approved process, verify tenant boundaries,
 and follow the repository's [security policy](../../SECURITY.md). Don't publish
-undisclosed vulnerability details in issues or PRs.
+undisclosed vulnerability details publicly.
 
 ## What you learned
 
