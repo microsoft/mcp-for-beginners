@@ -126,7 +126,8 @@ This console application uses `Host.CreateApplicationBuilder()` and `WithStdioSe
 - All logging goes to stderr: `Program.cs` sets `LogToStandardErrorThreshold = LogLevel.Trace` on the console logger, whose default target is stdout
 - The server handles graceful shutdown signals
 
-This solution follows the current MCP specification and demonstrates best practices for stdio transport implementation using .NET.
+This solution demonstrates stdio transport using .NET and the current MCP
+specification.
 
 ## Check your understanding
 
