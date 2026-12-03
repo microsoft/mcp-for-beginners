@@ -9,11 +9,14 @@ setup. **Prerequisite:** Build and test a server in the
 **Optional path:** Explore [model requests](../14-sampling/README.md) or
 return to [the learning path](../README.md#your-learning-path).
 
-MCP Apps is a new paradigm in MCP. The idea is that not only do you respond with data back from a tool call, you also provide information on how this information should be interacted with. That means tool results now can contain UI information. Why would we want that though? Well, consider how you do things today. You're likely consuming the results of an MCP Server by putting some type of frontend in front of it, that's code you need to write and maintain. Sometimes that's what you want, but sometimes it would be great if you could just bring in a snippet of information that is self-contained that has it all from data to user interface.
+MCP Apps lets a server provide an interactive interface alongside a tool
+result. A compatible host can display that interface, so a learner can work
+with the result without building a separate frontend.
 
 ## Overview
 
-This lesson provides practical guidance on MCP Apps, how to get started with it and how to integrate it in your existing Web Apps. MCP Apps is a very new addition to the MCP Standard.
+This lesson introduces the MCP Apps extension and shows how to build and
+try a simple app in a compatible host.
 
 ## Learning Objectives
 
@@ -32,6 +35,9 @@ By the end of this lesson, you will be able to:
 ## MCP Apps - how does it work
 
 The idea with MCP Apps is to provide a response that essentially is a component to be rendered. Such a component can have both visuals and interactivity, e.g., button clicks, user input and more. Let's start with the server side and our MCP Server. To create an MCP App component you need to create a tool but also the application resource. These two halves are connected by a resourceUri. 
+The fragments below illustrate the pieces; use the
+[complete sample](./code/typescript/README.md) for all imports, resource
+registrations and startup instructions.
 
 Here's an example. Let's try to visualize what's involved and what parts does what:
 
@@ -212,6 +218,8 @@ const faq: { [key: string]: string } = {
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
 
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
+
 registerAppTool(
     server,
     "get-faq",
@@ -246,16 +254,19 @@ Ok, let's move on to *mcp-app.html* to see what UI we need to create for this:
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
 
-Great, now we have an input element and button. Let's go to *mcp-app.ts* next to wire up these events:
+This fragment adds a visible label for the input; add the same label when
+adapting the sample UI. Next, wire up the events in *mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -275,6 +286,7 @@ What actually happens when you call `callServerTool` is that it sends a message 
 ### Try it out
 
 Trying this out we should now see the following:
+These images illustrate the example; host interfaces can differ.
 
 ![FAQ query field with a loading response and Get FAQ Response button](assets/faq.png)
 
@@ -293,13 +305,14 @@ target. Run **MCP: Add Server**, choose **HTTP**, and enter
 [configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 for other configuration destinations.
 
-You can trigger it via a prompt, for example "#get-faq":
+Ask the host to use `get-faq` and inspect the tool-call details. The model's
+choice and the host interface can vary:
 
-![Visual Studio run prompt](assets/vscode-run.png)
+![VS Code requests permission to run the Search FAQ tool.](assets/vscode-run.png)
 
-and just like when you ran it through a web browser, it renders the same way like so:
+For example, the host may render the FAQ interface:
 
-![UI Visual Studio Code](assets/vscode-ui.png)
+![FAQ interface in VS Code showing a warranty response.](assets/vscode-ui.png)
 
 ## Assignment
 
@@ -321,9 +334,9 @@ Server:
 
 ## Summary
 
-We learned about this new paradigm MCP Apps. It's a new paradigm that allows MCP Servers to have an opinion about not only the data but also how this data should be presented. 
-
-Additionally, we learned that these MCP Apps are hosted into an IFrame and to communicate with MCP Servers they would need to send messages to the parent web app. There are several libraries out there for both plain JavaScript and React and more that makes this communication easier. 
+MCP Apps lets a server offer an interface along with its data. A host can
+display the interface in an iframe and relay its messages to the server.
+Libraries for JavaScript and React help manage that communication.
 
 ## Key Takeaways
 

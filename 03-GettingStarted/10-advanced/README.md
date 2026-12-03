@@ -9,6 +9,15 @@ setup. **Prerequisite:** Build and test a server in the
 **Optional path:** From [the learning path](../README.md#your-learning-path);
 then return to it or explore [model requests](../14-sampling/README.md).
 
+## What you'll learn
+
+Compare high-level registration with low-level handlers and validate tool
+arguments using Pydantic or Zod.
+
+The code fragments below illustrate individual parts of the implementation.
+For complete setup and runnable examples, choose the
+[Python or TypeScript guide](./code/README.md).
+
 There are two different types of servers exposed in the MCP SDK, your normal server and the low-level server. Normally, you would use the regular server to add features to it. For some cases though, you want to rely on the low-level server such as:
 
 - Better architecture. It's possible to create a clean architecture with both the regular server and a low-level server but it can be argued that it's slightly easier with a low-level server.
@@ -26,11 +35,7 @@ Here's what the creation of an MCP Server looks like with the regular server
 ```python
 from mcp.server import MCPServer
 
-
-
 mcp = MCPServer("Demo")
-
-
 
 # Add an addition tool
 
@@ -71,8 +76,6 @@ Let's have a look at how the code now looks:
 import mcp.types as types
 
 from mcp.server import Server, ServerRequestContext
-
-
 
 async def handle_list_tools(
 
@@ -245,7 +248,8 @@ add = {
 here you can see how we do the following:
 
 - Create a schema using Pydantic `AddInputModel` with fields `a` and `b` in file *schema.py*.
-- Attempt to parse the incoming request to be of type `AddInputModel`, if there's a mismatch in parameters this will crash:
+- Validate the incoming request as an `AddInputModel`. If the arguments don't
+  match, validation raises an error that the call handler reports to the client:
 
    ```python
    input_model = AddInputModel.model_validate(args)
@@ -256,6 +260,7 @@ You can choose whether to put this parsing logic in the tool call itself or in t
 **TypeScript**
 
 ```typescript
+// tools/tool.ts
 import { z } from 'zod';
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { MathInputSchema } from "./schema.js";
@@ -266,6 +271,10 @@ export interface Tool {
     rawSchema: typeof MathInputSchema;
     callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
+```
+
+```typescript
+// tools/add.ts
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
 import { z } from "zod";
@@ -355,14 +364,12 @@ add = {
 }
 ```
 
-What we see here is how we define name, description, and input schema using Pydantic and a handler that will be invoked once this tool is being called. Lastly, we expose `tool_add` which is a dictionary holding all these properties.
+The `add` dictionary contains the name, description, input schema, and handler.
 
 There's also *schema.py* that's used to define the input schema used by our tool:
 
 ```python
 from pydantic import BaseModel
-
-
 
 class AddInputModel(BaseModel):
 
@@ -409,7 +416,7 @@ Here we create a dictionary consisting of properties:
 - inputSchema, this schema will be used by the handler.
 - callback, this is used to invoke the tool.
 
-There's also `Tool` that's used to convert this dictionary into a type the mcp server handler can accept and it looks like so:
+The `schema.ts` file defines the input schema:
 
 ```typescript
 import { z } from 'zod';
@@ -417,7 +424,7 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-And there's *schema.ts* where we store the input schemas for each tool that looks like so with only one schema at present but as we add tools we can add more entries:
+The `index.ts` file collects the tools for the server:
 
 ```typescript
 import addTool from "./add.js";
@@ -436,6 +443,7 @@ Next, to handle listing our tools, we need to set up a request handler for that.
 **Python**
 
 ```python
+import sys
 import mcp.types as types
 from mcp.server import ServerRequestContext
 from tools import tools
@@ -566,9 +574,10 @@ See the [full example](./code/README.md) here
 
 ## Assignment
 
-Extend the code you've been given with a number of tools, resources and prompt and reflect over how you notice that you only need to add files in tools directory and nowhere else. 
+Add a tool to the tools directory and its index. For resources or prompts,
+add the corresponding handlers and registrations as well.
 
-*No solution given*
+Use the [complete examples](./code/README.md) as a starting point.
 
 ## Summary
 
