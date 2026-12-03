@@ -38,7 +38,7 @@ repository root. Change only the interpreter path for macOS/Linux.
     "zava-retail": {
       "type": "stdio",
       "command": "${workspaceFolder}\\11-MCPServerHandsOnLabs\\solution\\.venv\\Scripts\\python.exe",
-      "args": ["${workspaceFolder}\\11-MCPServerHandsOnLabs\\solution\\server.py"],
+      "args": ["${workspaceFolder}/11-MCPServerHandsOnLabs/solution/server.py"],
       "env": {
         "DATABASE_URL": "${input:retailDatabaseUrl}",
         "ALLOWED_STORES": "seattle",
