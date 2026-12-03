@@ -7,10 +7,10 @@ below for the current protocol.
 
 ## Overview
 
-Build reliable Model Context Protocol (MCP) tools by separating three contracts:
-the MCP messages, your application's behavior, and the external services it
-calls. A passing unit test proves neither wire compatibility nor production
-readiness.
+Build reliable Model Context Protocol (MCP) tools by checking three things:
+the messages between client and server, your application's behavior, and the
+external services it calls. A passing unit test alone doesn't prove that a
+client and server can communicate or that a deployment is production-ready.
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 It includes a local Python MCP server and client, plus an optional SQLite
@@ -37,8 +37,9 @@ By the end of this lesson, you'll be able to:
 - Design focused tools with bounded inputs and structured outputs.
 - Distinguish protocol errors from tool execution failures.
 - Compose tools without hiding failures or repeating uncertain writes.
-- Test application behavior, SDK interoperability, and raw messages separately.
-- Plan authorization, observability, caching, and performance tests without
+- Test application behavior, client-server communication, and raw messages
+  separately.
+- Plan access controls, monitoring, caching, and performance tests without
   confusing an exercise with a production deployment.
 
 ## MCP core principles
@@ -50,48 +51,48 @@ to the server's MCP POST endpoint. For stdio, exchange newline-delimited
 messages with the server process over its standard input and output streams.
 
 An SDK (software development kit) provides code for implementing a client or
-server. A schema describes the shape and constraints of input or output.
+server. A schema describes the shape and limits of input or output.
 Authorization determines whether an identified caller may perform an action.
 An operation is *idempotent* when repeating it doesn't repeat its effect.
 
-The [versioning rules][versioning], [transport binding][http], and
-[changelog][changelog] define these current behaviors:
+### Start with discovery and a tool call
 
-| Area | Design and test for `2026-07-28` |
+The local example later in this lesson follows these steps:
+
+1. The client asks the server what protocol versions and capabilities it
+   offers. This step is called *discovery* and uses `server/discover`.
+2. The client checks that the server offers `2026-07-28` and calls
+   `search_documents`. The tests also check the available tools.
+3. The server returns a result; the client checks for a tool error and
+   validates the result before using it.
+
+Each request carries the protocol version, client identity, and client
+capabilities in a metadata object named `_meta`. This metadata isn't proof of
+identity: protected operations still need authentication and authorization.
+In this revision, requests don't rely on an MCP handshake or protocol session.
+
+For Streamable HTTP, send the `MCP-Protocol-Version` and `Mcp-Method` headers.
+Also send `Mcp-Name` for `tools/call`, `resources/read`, and `prompts/get`.
+Each header value must match the corresponding field in the request body.
+The local exercise uses stdio, so it doesn't test these HTTP headers.
+
+### Features to check when you need them
+
+The sample uses a small subset of MCP. When your application adds other
+features, test them separately:
+
+| If your application needs... | Check this behavior |
 | --- | --- |
-| Request context | Per-request `_meta`; no handshake or protocol session. |
-| Discovery | Implement `server/discover`; inspect versions and capabilities. |
-| HTTP metadata | Mirror version, method, and relevant name into headers. |
-| Results | `resultType` is `"complete"` or `"input_required"`. |
-| Cacheable results | Include and test `ttlMs` and `cacheScope` on the wire. |
-| Notifications | Opt in to changes with `subscriptions/listen`. |
-| Continuations | Verify MRTR state before trusting a resumed request. |
-| Long-running work | Tasks is an optional extension, not an idempotency key. |
+| Results or reusable responses | `resultType` is `"complete"` or `"input_required"`. Discovery, lists, and resource reads include cache hints: `ttlMs` describes how long a response can be reused, and `cacheScope` describes where it can be reused. |
+| Change notifications | Opt in with `subscriptions/listen`. A change notification is separate from progress updates for an individual request. |
+| More than one exchange to finish a request | A multi round-trip request (MRTR) continues with the same `requestState` and a new JSON-RPC ID. Before trusting that state, the server verifies its integrity, caller, originating request, and expiry. |
+| Long-running work | Use the optional Tasks extension instead of the experimental Tasks API from `2025-11-25`. A Task ID doesn't prevent duplicate writes. |
 
-*Discovery* is how a client asks a server what versions and capabilities it
-offers. `_meta` is a metadata object carried with a request; it isn't a
-substitute for authentication. A *cache hint* tells a client how long and
-where a response may be reused.
-
-Carry protocol version and client capabilities in each request's `_meta`;
-identify the client there as well. Discovery, lists, and resource reads
-include cache hints. Request-scoped progress is separate from the change
-notification subscription stream.
-
-For HTTP, send `MCP-Protocol-Version` and `Mcp-Method`; include `Mcp-Name` for
-`tools/call`, `resources/read`, and `prompts/get`. Header values must match the
-corresponding body fields.
-
-For multi round-trip requests (MRTR), where an operation needs another exchange
-before completion, echo `requestState` unchanged and use a
-new JSON-RPC ID. The server verifies integrity, caller, originating request,
-and expiry before trusting continuation state. Use the current Tasks
-extension rather than the experimental Tasks API from `2025-11-25`.
-
-Use an SDK that implements the selected revision, and test the actual transport.
-A package name, constructor mode, or successful import doesn't establish wire
-compliance. Supporting older clients is a separate, explicitly tested
-compatibility choice.
+Use an SDK that implements the selected revision, then test the messages sent
+over the actual transport. A successful import or a version setting alone
+doesn't establish compatibility. Supporting older clients is a separate
+choice that needs its own tests. The [versioning rules][versioning],
+[transport binding][http], and [changelog][changelog] provide the details.
 
 ## Official MCP best practices
 
@@ -271,22 +272,22 @@ limits, a valid empty page, invalid input, quoted values, and missing-database
 behavior. Temporary fixtures isolate tests and are removed after each run.
 They don't need a cloud account or an LLM.
 
-Mock external services only at the boundary being isolated. A mocked MCP
-client can test workflow error handling, but cannot prove serialization,
-discovery, schema validation, or transport compatibility.
+Replace an external service with a test double only where you need to isolate
+it. For example, a pretend MCP client can test workflow error handling, but
+it can't prove that real messages, discovery, schemas, or the transport work.
 
 ### SDK and wire tests
 
-`ProtocolTests` launch the real server subprocess and use the installed MCP
-client. The tests send actual `server/discover`, verify the offered revision,
-and adopt that response before listing and calling tools. This matters because
-pinning `Client(..., mode="2026-07-28")` alone seeds a synthetic discovery cache
-in the tested SDK.
+`ProtocolTests` start the real server process and use the installed MCP
+client. They send `server/discover`, check the offered revision, and use the
+response before listing and calling tools. This matters because the tested SDK
+can populate its discovery cache from `Client(..., mode="2026-07-28")` without
+asking the server. A version setting alone isn't evidence of server support.
 
-The SDK test checks the exposed schema, typed output, JSON text agreement,
-and invalid calls. A separate raw stdio test sends per-request metadata and
-asserts the server's actual `resultType`, `ttlMs`, `cacheScope`, identity, and
-unsupported-version error. This catches differences an SDK could normalize.
+The SDK test checks the tool schema, structured and JSON text results, and
+invalid calls. A separate raw stdio test inspects the messages themselves,
+including request metadata, `resultType`, cache hints, server identity, and
+the unsupported-version error. This can reveal differences hidden by the SDK.
 
 The subprocess test runs the documented client command and parses its output.
 The workflow failure test checks that a failed required lookup doesn't become
@@ -310,8 +311,9 @@ Keep three kinds of evidence separate:
 3. Deployment tests establish behavior with your proxy, identity provider,
    database, resource limits, and observability configuration.
 
-A model-driven end-to-end test adds evidence about tool selection, approval
-UX, and result presentation. It doesn't replace deterministic protocol tests.
+A model-driven end-to-end test adds evidence about tool selection, the
+approval experience, and result presentation. It doesn't replace repeatable
+protocol tests.
 Use fictional fixtures and least-privilege test identities rather than a
 hard-coded bearer token.
 
