@@ -39,9 +39,10 @@ This teaching sample isn't a production certification.
 
 ## Start here
 
-First complete [module 10](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
-or gain equivalent experience running an MCP server and client. Familiarity
-with Python, a terminal, basic SQL, and environment variables is useful.
+**Previous journey:** [module 10](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
+If you already have equivalent experience running an MCP server and client,
+continue with this optional stage. Familiarity with Python, a terminal, basic
+SQL, and environment variables is useful.
 Read [the introduction](./00-Introduction/README.md), then follow the labs
 in order. Start with [offline tests](./solution/README.md#run-without-external-services)
 before provisioning anything. Python and dependency downloads are required;
