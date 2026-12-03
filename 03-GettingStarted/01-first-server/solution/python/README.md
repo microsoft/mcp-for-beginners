@@ -3,6 +3,8 @@
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 Build a local server that offers arithmetic tools and a greeting resource.
+The server uses standard input and output (stdio) to exchange structured
+JSON-RPC messages with a client.
 
 ## What you'll learn
 
@@ -40,7 +42,9 @@ current directory. Stop the first server separately when you're done.
 ## What you learn
 
 `MCPServer` derives tool schemas from type hints and registers a dynamic
-resource template. The SDK handles discovery, request metadata, and errors.
+resource template. A schema describes a tool's expected inputs; a resource
+template includes a variable, such as `{name}` in `greeting://{name}`.
+The SDK handles discovery, request metadata, and errors.
 No custom protocol stream adapter or initialization handshake is needed.
 
 From the repository root, follow the
