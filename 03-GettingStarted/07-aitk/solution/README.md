@@ -149,6 +149,12 @@ Here are some natural language prompts you can use to test the square root funct
 - "What is the square root of 2.25?"
 
 These prompts should trigger the agent to invoke the `sqrt` tool and return the correct results.
+For example, `sqrt(25)` returns `5.0`; a negative input raises `ToolError`.
+
+## Check your understanding
+
+What happens if `sqrt` receives a negative number? It raises `ToolError`
+instead of returning a numeric result.
 
 ## ✅ Summary
 By completing this assignment, you've:
@@ -158,3 +164,7 @@ By completing this assignment, you've:
 - Practiced adding new tools and restarting the server to integrate additional functionalities.
 
 Feel free to experiment further by adding more mathematical tools, such as exponentiation or logarithmic functions, to continue enhancing your agent's capabilities!
+
+## What's next
+
+Return to the [Foundry Toolkit lesson](../README.md).
