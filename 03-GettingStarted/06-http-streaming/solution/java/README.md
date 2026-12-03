@@ -73,8 +73,11 @@ No credentials or external services are needed.
 With the server running, inspect the tool from the command line:
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --method tools/call --tool-name calculate --tool-arg a=7 --tool-arg b=5 --tool-arg op=mul
+npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name calculate --tool-arg a=7 b=5 op=mul
 ```
+
+The explicit protocol era avoids the Inspector's older default for ad-hoc
+targets. The final tool content is `35.0`.
 
 If port 8080 is occupied, set `SERVER_PORT` for the server and update the
 client endpoint. Stop applications with Ctrl+C in their owning terminals.

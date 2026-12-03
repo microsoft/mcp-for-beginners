@@ -210,6 +210,15 @@ The MCP Inspector is a helpful tool for interacting with MCP services. To use it
 
 ![MCP Inspector Screenshot](images/tool.png)
 
+For a deterministic current-protocol CLI check, pass the protocol era explicitly:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+The tool returns `5.00 + 3.00 = 8.00`. Ad-hoc Inspector targets otherwise
+default to the older protocol era.
+
 ### Use Docker
 
 The project includes a Dockerfile for containerized deployment:

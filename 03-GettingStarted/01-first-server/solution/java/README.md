@@ -111,20 +111,32 @@ The MCP Inspector is a helpful tool for interacting with MCP services. To use it
 With the server running, you can also test it from the command line:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --format json --method tools/call --tool-name add --tool-arg a=5 b=3
 ```
 
 You should see the following output:
 
-```text
+```json
 {
-  "resultType": "complete",
-  "content": [
-    {
-      "type": "text",
-      "text": "1.00 + 2.00 = 3.00"
-    }
-  ],
-  "isError": false
+  "result": {
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": {
+        "name": "calculator-server",
+        "version": "1.0.0"
+      }
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "5.00 + 3.00 = 8.00"
+      }
+    ],
+    "isError": false
+  }
 }
 ```
+
+Pass `--protocol-era modern` explicitly: ad-hoc Inspector targets otherwise
+default to the older protocol era. Inspector normalizes its CLI output; the
+raw server response also carries `resultType: "complete"`, covered by the
+automated wire tests.
