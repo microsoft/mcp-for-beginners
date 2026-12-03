@@ -9,18 +9,24 @@ local MCP server.
 **Journey:** [Previous: MCP security](../../02-Security/README.md) |
 [Next: OAuth for MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
-MCP SDKs support the use of OAuth 2.1 which to be fair is a pretty involved process involving concepts like auth server, resource server, posting credentials, getting a code, exchanging the code for a bearer token until you can finally get your resource data. If you're unused to OAuth which is a great thing to implement, it's a good idea to start with some basic level of auth and build up to better and better security. That's why this chapter exists, to build you up to more advanced auth.
+This lesson introduces credentials and token validation before the OAuth
+lesson. An authorization server issues access tokens; the MCP server is a
+resource server that validates them before granting access. The Python example
+requires an external issuer. The TypeScript examples use local teaching
+credentials and aren't a complete OAuth implementation.
 
 ## Auth, what do we mean?
 
 Auth is short for authentication and authorization. The idea is that we need to do two things:
 
-- **Authentication**, which is the process of figuring out whether we let a person enter our house, that they have the right to be "here" that is have access to our resource server where our MCP Server features live.
+- **Authentication** establishes the identity of a caller.
 - **Authorization**, is the process of finding out if a user should have access to these specific resources they're asking for, for example these orders or these products or whether they're allowed to read the content but not delete as another example.
 
 ## Credentials: how we tell the system who we are
 
-Well, most web developers out there start thinking in terms of providing a credential to the server, usually a secret that says if they're allowed to be here "Authentication". This credential is usually a base64 encoded version of username and password or an API key that uniquely identifies a specific user. 
+A client presents a credential to a server. Examples include a password, API
+key, or access token. An API key or bearer token doesn't necessarily identify
+a particular person.
 
 This involves sending it via a header called "Authorization" like so:
 
@@ -66,61 +72,37 @@ server = MCPServer(
 )
 ```
 
-Here we have: 
+Here the SDK uses `JWTVerifier` to validate issuer-provided tokens and
+requires the `mcp:read` scope. Once the server is running, a discovery request
+without a credential receives a 401 challenge:
 
-- Created a middleware called `AuthMiddleware` where its `dispatch` method is being invoked by the web server. 
-- Added the middleware to the web server:
+```python
+import httpx2
 
-    ```python
-    app = server.streamable_http_app(stateless_http=True, host="127.0.0.1")
-    ```
+response = httpx2.post(
+    "http://127.0.0.1:8000/mcp",
+    headers={
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "server/discover",
+    },
+    json={
+        "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+        "params": {"_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }},
+    },
+)
+assert response.status_code == 401
+assert "resource_metadata=" in response.headers["WWW-Authenticate"]
+```
 
-- Written validation logic that checks if Authorization header is present and if the secret being sent is valid:
-
-    ```python
-    import httpx2
-
-    response = httpx2.post(
-        "http://127.0.0.1:8000/mcp",
-        headers={
-            "Accept": "application/json, text/event-stream",
-            "MCP-Protocol-Version": "2026-07-28",
-            "Mcp-Method": "server/discover",
-        },
-        json={
-            "jsonrpc": "2.0", "id": 1, "method": "server/discover",
-            "params": {"_meta": {
-                "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-                "io.modelcontextprotocol/clientCapabilities": {},
-            }},
-        },
-    )
-    assert response.status_code == 401
-    assert "resource_metadata=" in response.headers["WWW-Authenticate"]
-    ```
-
-    if the secret is present and valid then we let the request pass through by calling `call_next` and return the response.
-
-    ```python
-    # SDK middleware checks every request before the MCP handler runs.
-    from mcp.server.transport_security import TransportSecuritySettings
-
-    security = TransportSecuritySettings(
-        enable_dns_rebinding_protection=True,
-        allowed_hosts=["127.0.0.1:*", "localhost:*"],
-        allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
-    )
-    server.run(
-        transport="streamable-http", host="127.0.0.1", port=8000,
-        stateless_http=True, transport_security=security,
-    )
-    ```
-
-How it works is that if a web request is made towards the server the middleware will be invoked and given its implementation it will either let the request pass through or end up returning an error that indicates the client isn't allowed to proceed.
+The SDK's authentication layer checks the token before the MCP handler runs.
 
 **TypeScript**
 
-Here we create a middleware with the popular framework Express and intercept the request before it reaches the MCP Server. Here's the code for that:
+This client sends a bearer token to the local teaching server:
 
 ```typescript
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
@@ -141,11 +123,8 @@ try {
 }
 ```
 
-In this code we:
-
-1. Check if the Authorization header is present in the first place, if not, we send a 401 error.
-2. Reject a missing or invalid credential with 401 and return immediately. Reserve 403 for a valid credential that lacks permission.
-3. Finally passes on the request in the request pipeline and returns the asked for resource.
+The server below rejects missing or invalid credentials with 401. A valid
+credential that lacks permission may receive 403.
 
 ## Exercise: Implement authentication
 
@@ -173,7 +152,7 @@ In our first step, we need to create the web server instance and the MCP Server.
 **Python**
 
 Create an MCP server with the Python SDK 2.3.0 authentication interfaces
-and host its stateless HTTP app with Uvicorn. Follow the
+and run its stateless HTTP app. Follow the
 [basic sample setup](./code/basic/python/README.md) or
 [solution setup](./solution/python/README.md) in a separate environment.
 
@@ -233,9 +212,8 @@ if __name__ == "__main__":
 
 In this code we:
 
-- Create the MCP Server. With the Python SDK 2.x, `host` and `port` are not constructor arguments; they're used when the app is built and served.
-- Construct the the starlette web app from the MCP Server, `app.streamable_http_app()`.
-- Host and server the web app using uvicorn `server.serve()`.
+- Configure the verifier, required scope and protected resource metadata.
+- Register a clock tool and run the server on loopback with Host and Origin checks.
 
 **TypeScript**
 
@@ -294,12 +272,8 @@ Let's get to the middleware portion next. Here we will create a middleware that 
 
 **Python**
 
-To create the middleware, we need to create a class that inherits from `BaseHTTPMiddleware`. There are two interesting pieces:
-
-- The request `request` , that we read the header info from.
-- `call_next` the callback we need to invoke if the client has brought a credential we accept.
-
-First, we need to handle the case if the `Authorization` header is missing:
+The SDK supplies the authentication layer. With the server running, check a
+request that omits the `Authorization` header:
 
 ```python
 import httpx2
@@ -325,14 +299,8 @@ assert "resource_metadata=" in response.headers["WWW-Authenticate"]
 
 Here we send a 401 unauthorized message as the client is failing authentication.
 
-Next, if a credential was submitted, we need to check its validity like so:
-
-```python
-assert response.status_code == 401
-print(response.headers["WWW-Authenticate"])
-```
-
-An invalid credential should return 401 Unauthorized. Reserve 403 Forbidden for a valid credential without permission for the requested operation. Let's see the full middleware below implementing everything we mentioned above:
+An invalid credential should also return 401 Unauthorized. A valid credential
+without permission can receive 403 Forbidden. Configure the SDK verifier:
 
 ```python
 import os
@@ -354,7 +322,9 @@ server = MCPServer(
 )
 ```
 
-Great, but what about `valid_token` function? Here it is below:
+The `JWTVerifier` implementation in the solution validates the issuer,
+audience, signature, expiry, and required claims using the issuer's JWKS
+(JSON Web Key Set):
 
 ```python
 """Verify access tokens with the configured authorization server's JWKS."""
@@ -406,29 +376,26 @@ class JWTVerifier(TokenVerifier):
             return None
 ```
 
-This should obviously improve. 
-
-IMPORTANT: You should NEVER have secrets like this in code. You should ideally retrieve the value to compare with from a data source or from an IDP (identity service provider) or better yet, let the IDP do the validation.
+Keep credentials out of source code and configure the trusted issuer and
+its keys through a trusted deployment configuration.
 
 **TypeScript**
 
-To implement this with Express, we need to call the `use` method that takes middleware functions.
+The Node HTTP server above checks credentials before forwarding requests.
 
 We need to:
 
 - Interact with the request variable to check the passed credential in the `Authorization` property.
 - Validate the credential, and if so let the request continue and have the client's MCP request do what it should (e.g list tools, read resource or anything other MCP related).
 
-Here, we're checking if the `Authorization` header is present and if not, we stop the request from going through:
+First, require a server-side teaching token at startup:
 
 ```typescript
 const token = process.env.MCP_TOKEN;
 if (!token) throw new Error("Set MCP_TOKEN before starting the server");
 ```
 
-If the header isn't sent in the first place, you receive a 401.
-
-Next, we check if the credential is valid, if not we again stop the request but with a slightly different message:
+Next, compare the request's credential and reject a missing or invalid one:
 
 ```typescript
 const supplied = Buffer.from(req.headers.authorization ?? "");
@@ -440,7 +407,7 @@ if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected))
 
 An invalid credential returns 401. A valid credential with insufficient permission for an operation returns 403.
 
-Here's the full code:
+An accepted request proceeds to the MCP handler:
 
 ```typescript
 // Only authenticated requests reach this adapter.
@@ -548,7 +515,7 @@ authorization:
 Identity providers can issue tokens as part of OAuth and OpenID Connect
 flows. This local exercise shows token mechanics, not a complete OAuth flow.
 
-## Turning basic auth into JWT
+## Exploring JWT validation
 
 So, the changes we need to make at mile-high level are to:
 
@@ -607,12 +574,16 @@ if __name__ == "__main__":
 
 In the above code we've:
 
-- Defined a header using HS256 as algorithm and type to be JWT.
-- Constructed a payload that contains a subject or user id, a username, a role, when it was issued and when it's set to expire thereby implementing the time bound aspect we mentioned earlier. 
+- Signed a token using RS256 and a generated RSA private key.
+- Added issuer, audience, subject, client ID, scope, issue time and expiry
+  claims, then verified the token with the corresponding public key.
 
 **TypeScript**
 
 Here we will need some dependencies that will help us construct the JWT token.
+Follow the [TypeScript solution guide](./solution/typescript/README.md) for
+setup. Its generator prints the token and overwrites `.env`; save any
+existing contents first, and don't share the token or commit the file.
 
 Dependencies
 
@@ -713,7 +684,8 @@ claims = demonstrate()
 print(claims)
 ```
 
-In this code, we call `jwt.decode` using the token, the secret key and the chosen algorithm as input. Note how we use a try-catch construct as a failed validation leads to an error being raised.
+The `demonstrate` function verifies the signature with the public key and
+checks the configured claims. Validation failures raise an exception.
 
 **TypeScript**
 
@@ -778,7 +750,7 @@ server.run(
 
 **TypeScript**
 
-We can use `app.use` and a middleware that will run for all requests. 
+This Node HTTP handler checks the token before forwarding each request.
 
 ```typescript
 import { createServer } from "node:http";
@@ -821,47 +793,11 @@ createServer(async (req, res) => {
 }).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-There's quite a few things we can let our middleware and that our middleware SHOULD do, namely:
+The handler uses `verifyToken`, then checks a small hardcoded teaching-user
+list and the `User.Read` scope. A real application needs trusted identity
+data and authorization rules appropriate to each operation.
 
-1. Check if authorization header is present
-2. Check if token is valid, we call `isValid` which is a method we wrote that check integrity and validity of JWT token.
-3. Verify the user exists in our system, we should check this.
-
-```typescript
-const claims = verifyToken(token);
-if (!claims || !claims.scopes.includes("User.Read")) {
-  throw new Error("Invalid token or insufficient scope");
-}
-```
-
-   Above, we've created a very simple `users` list, which should be in a database obviously.
-
-4. Additionally, we should also check the token has the right permissions.
-
-```typescript
-const claims = verifyToken(token);
-if (!claims || !claims.scopes.includes("User.Read")) {
-  throw new Error("Invalid token or insufficient scope");
-}
-```
-
-   In this code above from the middleware, we check that the token contains User.Read permission, if not we send a 403 error. Below is the `hasScopes` helper method.
-
-```typescript
-const claims = verifyToken(token);
-if (!claims || !claims.scopes.includes("User.Read")) {
-  throw new Error("Invalid token or insufficient scope");
-}
-```
-
-Have a think which additional checks you should be doing, but these are the absolute minimum of checks you should be doing.
-
-Using Express as a web framework is a common choice. There are helpers library when you use JWT so you can write less code.
-
-- `express-jwt`, helper library that provides a middleware that helps decode your token.
-- `express-jwt-permissions`, this provides a middleware `guard` that helps check if a certain permission is on the token.
-
-Here's what these libraries can look like when used:
+The client sends its generated JWT to the local handler:
 
 ```typescript
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
@@ -890,70 +826,35 @@ Now you have seen how middleware can be used for both authentication and authori
 
 ### -3- Add RBAC to MCP
 
-You've seen so far how you can add RBAC via middleware, however, for MCP there's no easy way to add a per MCP feature RBAC, so what do we do? Well, we just have to add code like this that checks in this case whether the client has the rights to call a specific tool:
+Authorization may also need to differ by tool, resource, or prompt. For
+example, the Python SDK makes the verified access token available in a tool
+handler:
 
-You have a few different choices on how to accomplish per feature RBAC, here are some:
+```python
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.mcpserver.exceptions import ToolError
 
-- Add a check for each tool, resource, prompt where you need to check permission level.
+def require_scope(required: str) -> None:
+    token = get_access_token()
+    if token is None or required not in token.scopes:
+        raise ToolError("Insufficient permission")
 
-   **python**
-
-   ```python
-   from mcp.server.auth.middleware.auth_context import get_access_token
-   from mcp.server.mcpserver.exceptions import ToolError
-
-   def require_scope(required: str) -> None:
-       token = get_access_token()
-       if token is None or required not in token.scopes:
-           raise ToolError("Insufficient permission")
-   ```
-
-   **typescript**
-
-```typescript
-const claims = verifyToken(token);
-if (!claims || !claims.scopes.includes("User.Read")) {
-  throw new Error("Invalid token or insufficient scope");
-}
+@server.tool()
+def admin_status() -> str:
+    require_scope("Admin.Write")
+    return "The authenticated caller has Admin.Write."
 ```
 
-
-- Use advanced server approach and the request handlers so you minimize how many places you need to make the check.
-
-   **Python**
-
-   ```python
-   from mcp.server.auth.middleware.auth_context import get_access_token
-   from mcp.server.mcpserver.exceptions import ToolError
-
-   def require_scope(required: str) -> None:
-       token = get_access_token()
-       if token is None or required not in token.scopes:
-           raise ToolError("Insufficient permission")
-
-   @server.tool()
-   def admin_status() -> str:
-       require_scope("Admin.Write")
-       return "The authenticated caller has Admin.Write."
-   ```   
-   
-
-   **TypeScript**
-
-```typescript
-const claims = verifyToken(token);
-if (!claims || !claims.scopes.includes("User.Read")) {
-  throw new Error("Invalid token or insufficient scope");
-}
-```
-
-   Note, you will need to ensure your middleware assigns a decoded token to the request's user property so the code above is made simple.
+The TypeScript handler above checks `User.Read` for the whole endpoint; it
+doesn't implement per-tool authorization. Add a request-specific check before
+performing any privileged operation rather than relying on that endpoint
+check alone.
 
 ### Summing up
 
 Now that we discussed how to add support for RBAC in general and for MCP in particular, it's time to try to implement security on your own to ensure you understood the concepts presented to you.
 
-## Assignment 1: Build an mcp server and mcp client using basic authentication
+## Assignment 1: Build an MCP server and client using a bearer credential
 
 Here you will take what you've learnt in terms of sending credentials through headers.
 
@@ -965,7 +866,7 @@ Here you will take what you've learnt in terms of sending credentials through he
 
 Take the first solution but this time, let's improve upon it. 
 
-Instead of using Basic Auth, let's use JWT. 
+Replace the local fixed bearer credential with the JWT exercise.
 
 ## Solution 2
 
