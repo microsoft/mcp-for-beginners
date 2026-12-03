@@ -9,6 +9,7 @@ This solution communicates through standard input and output rather than opening
 ## Prerequisites
 
 - [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15)
+- [Node.js 26.14.0 LTS](https://nodejs.org/) for Inspector 2.17.0
 - Basic understanding of .NET dependency injection
 
 ## Setup instructions
@@ -42,7 +43,7 @@ For automated checks, follow [the .NET test instructions](../../../tests/dotnet/
 ### Method 1: Using the MCP Inspector (Recommended)
 
 ```bash
-npx @modelcontextprotocol/inspector dotnet run
+npx @modelcontextprotocol/inspector@2.17.0 dotnet run
 ```
 
 This will:
@@ -55,7 +56,7 @@ This will:
 You can also test by launching the Inspector directly:
 
 ```bash
-npx @modelcontextprotocol/inspector dotnet run --project .
+npx @modelcontextprotocol/inspector@2.17.0 dotnet run --project .
 ```
 
 ### Available tools

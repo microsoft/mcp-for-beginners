@@ -2,7 +2,7 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
 
-Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) and [Node.js](https://nodejs.org/) (for the MCP Inspector).
+Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) and [Node.js 26.14.0 LTS](https://nodejs.org/) (for Inspector 2.17.0).
 
 The SDK serves stateless requests with `server/discover`, per-request version and capability metadata, and `resultType` fields. Current HTTP clients send `Mcp-Method` and, for tool calls, `Mcp-Name`; there's no initialization handshake or protocol session.
 
@@ -27,7 +27,7 @@ Start a separate terminal before you run the below (ensure the server is still r
 With the server running in one terminal, open another terminal and run the following command:
 
 ```bash
-npx @modelcontextprotocol/inspector http://127.0.0.1:3001/mcp
+npx @modelcontextprotocol/inspector@2.17.0 http://127.0.0.1:3001/mcp
 ```
 
 This should start a web server with a visual interface allowing you to test the sample.
@@ -46,7 +46,7 @@ Once the server is connected:
 You can launch it directly in CLI mode by running the following command:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://127.0.0.1:3001/mcp --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:3001/mcp --method tools/list
 ```
 
 This will list all the tools available in the server. You should see the following output:
@@ -84,7 +84,7 @@ The excerpts below show the tool data. Full responses also contain `resultType`,
 To invoke a tool type:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://127.0.0.1:3001/mcp --method tools/call --tool-name add_numbers --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:3001/mcp --method tools/call --tool-name add_numbers --tool-arg a=1 --tool-arg b=2
 ```
 
 You should see the following output:

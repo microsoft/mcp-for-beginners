@@ -141,6 +141,7 @@ In the preceding code we've:
 
 ```csharp
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 using OpenAI;
 using OpenAI.Chat;
 using System.ClientModel;
@@ -149,10 +150,16 @@ using System.Text.Json;
 var endpoint = Environment.GetEnvironmentVariable("AZURE_OPENAI_ENDPOINT");
 var apiKey = Environment.GetEnvironmentVariable("AZURE_OPENAI_API_KEY");
 var deployment = Environment.GetEnvironmentVariable("AZURE_OPENAI_DEPLOYMENT") ?? "gpt-5.1";
+if (string.IsNullOrWhiteSpace(endpoint) || string.IsNullOrWhiteSpace(apiKey))
+{
+    Console.WriteLine("Please set AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY.");
+    return;
+}
+
 var client = new ChatClient(
-    deployment,
-    new ApiKeyCredential(apiKey),
-    new OpenAIClientOptions
+    model: deployment,
+    credential: new ApiKeyCredential(apiKey),
+    options: new OpenAIClientOptions
     {
         Endpoint = new Uri($"{endpoint.TrimEnd('/')}/openai/v1/")
     });
@@ -160,11 +167,18 @@ var client = new ChatClient(
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "/workspaces/mcp-for-beginners/03-GettingStarted/02-client/solution/server/bin/Debug/net10.0/server",
-    Arguments = [],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../../../02-client/solution/server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
 #### Java
@@ -661,10 +675,7 @@ In the preceding code, we've:
 - Update the function to convert the MCP tool response to an LLM tool. Let's highlight the code we added:
 
    ```csharp
-   JsonElement propertiesElement;
-   tool.JsonSchema.TryGetProperty("properties", out propertiesElement);
-
-   var def = ConvertFrom(tool.Name, tool.Description, propertiesElement);
+   var def = ConvertFrom(tool.Name, tool.Description, tool.JsonSchema);
    Console.WriteLine($"Tool definition: {def}");
    toolDefinitions.Add(def);
    ```
@@ -1166,13 +1177,20 @@ var chatHistory = new List<ChatMessage>
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "/workspaces/mcp-for-beginners/03-GettingStarted/02-client/solution/server/bin/Debug/net10.0/server",
-    Arguments = [],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../../../02-client/solution/server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
 Console.WriteLine("Setting up stdio transport");
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
 ChatTool ConvertFrom(string name, string description, JsonElement jsonElement)
 { 
