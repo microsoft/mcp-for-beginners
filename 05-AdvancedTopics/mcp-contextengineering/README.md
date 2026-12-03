@@ -4,11 +4,17 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 The executable context examples use Python **3.13.17** and the official
 `mcp` SDK **2.3.0**, pinned in [requirements.txt](../requirements.txt).
 
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
+and the [explicit-context lesson](../mcp-root-contexts/README.md).
+Tokenization splits text into units a model processes; tokens don't always
+correspond one-to-one with words.
+
 MCP doesn't implicitly persist a conversation or initialize a protocol session.
 Pass selected context in tool arguments or resource URIs, and use authorized,
 server-minted handles for cross-call application state. The
-[explicit-context lesson](../mcp-root-contexts/README.md) provides the tested
-replacement for deprecated Roots. Operational logs go to stderr or
+[explicit-context lesson](../mcp-root-contexts/README.md) shows alternatives
+to deprecated Roots. Operational logs go to stderr or
 OpenTelemetry rather than a deprecated protocol Logging capability.
 
 ## Overview
@@ -177,6 +183,8 @@ As the field of context engineering develops, several promising approaches are e
 ### 1. Single-Threaded Linear Processing
 
 In contrast to multi-agent architectures that distribute context, some practitioners are finding that single-threaded linear processing produces more consistent results. This aligns with the principle of maintaining unified context.
+The following diagram shows a task passing through three sequential processing
+steps before producing a result.
 
 ```mermaid
 graph TD
@@ -192,7 +200,9 @@ graph TD
     style E fill:#D2B4DE,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-While this approach may seem less efficient than parallel processing, it often produces more coherent and reliable results because each step builds on a complete understanding of previous decisions.
+Linear processing lets each step receive the preceding results. Whether it
+is more reliable or efficient than parallel processing depends on the task;
+compare both approaches with the same evaluation set.
 
 ### 2. Context Chunking and Prioritization
 
@@ -201,8 +211,7 @@ Breaking large contexts into manageable pieces and prioritizing what's most impo
 Start with the runnable [context server](../samples/advanced_server.py) and
 [client](../samples/advanced_client.py). The server exposes an allowlisted
 catalog and document resource template; the client selects a document and
-passes an explicit handle between tool calls. This replaces the former
-pseudocode's undefined chunking, ranking, and generation functions.
+passes an explicit handle between tool calls. The fixture doesn't implement chunking, ranking, or generation.
 
 For a larger corpus, authorize documents before ranking, split them into
 bounded chunks, rank against the query, and retain source identifiers when
@@ -222,9 +231,23 @@ The fixture uses public local documents. Live retrieval indexes and model
 generation quality are **UNVERIFIED** without configured providers and an
 evaluation dataset.
 
+Check the output for the catalog entries `security` and `weather`, followed
+by the selected weather document and a beginner brief. The context handle
+refers to server-held state; it isn't a credential or a protocol session.
+If the client can't import `mcp`, activate the environment from the
+[module setup](../README.md#run-and-validate) and rerun it.
+
+Try this check: if the question concerns weather, which fixture should you
+select, and should you send the entire catalog as private context? Select
+`weather` and send only relevant, authorized information. The catalog is
+synthetic; selecting it doesn't prove the quality of a live retrieval system.
+
 ### 3. Progressive Context Loading
 
 Loading context progressively as needed rather than all at once.
+In the following diagram, an application sends an initial request, the server
+asks the model using minimal context, and, if needed, adds context before
+returning a final response to the user.
 
 ```mermaid
 sequenceDiagram
@@ -399,6 +422,10 @@ The field of context engineering is still in its early stages, but several promi
 - The tension between context completeness and token limitations will likely drive innovation in context handling
 - As models become more capable at efficient human-like communication, true multi-agent collaboration may become more viable
 - MCP implementations may evolve to standardize context management patterns that emerge from current experimentation
+
+The following diagram illustrates a cycle: exploration leads to emerging
+patterns, validation to established practices, application to new challenges,
+and innovation back to exploration.
 
 ```mermaid
 graph TD

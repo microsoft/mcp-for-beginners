@@ -5,6 +5,11 @@ All executable Python examples use **3.13.17** and the official `mcp` SDK
 **2.3.0**. Install [requirements-test.txt](../requirements-test.txt) for
 `pytest` **9.2.0** and the pinned dependency set.
 
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md),
+then prepare the [local test environment](../README.md#run-and-validate).
+Time to live (TTL) indicates how long a cached result may be reused.
+
 ## Learning objectives
 
 - Discover server capabilities without an initialization handshake.
@@ -29,6 +34,11 @@ lesson. The client launches a real stdio subprocess with `sys.executable`,
 uses `Client(..., mode="2026-07-28")`, and calls discovery, tool listing,
 resource reading, prompt retrieval, and an eliciting tool. It doesn't call
 `initialize()` or advertise Roots, Sampling, or Logging.
+
+The client prints `Protocol: 2026-07-28 complete`, a tool list, the resource,
+and results from the brief and observation tools. The test command reports a
+pass/fail summary. If the `mcp` import fails, activate the environment from
+the [module setup](../README.md#run-and-validate) and run the commands again.
 
 ## Discovery and request metadata
 
@@ -131,6 +141,13 @@ Inspect the raw MRTR result in the test. Decline the elicitation and confirm
 that no brief is returned. Add a cancellation test around a provider operation
 you control, including its resource cleanup, rather than assuming cancellation
 undoes an external action.
+
+## Check and recap
+
+Does an `input_required` result authorize a side effect? No. It requests
+additional input; authorization and any required approval remain separate.
+Discovery describes capabilities, and each current request carries its own
+metadata rather than relying on a protocol session.
 
 ## References
 

@@ -4,6 +4,13 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Runnable examples use Python **3.13.17**, `mcp` **2.3.0**, and the module's
 [pinned dependencies](../requirements.txt).
 
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
+and prepare the [local test environment](../README.md#run-and-validate).
+Scaling increases capacity by adding resources or service copies (replicas).
+For example, p95 latency is the response time at or below which 95% of the
+measured requests completed.
+
 ## Learning objectives
 
 - Scale replicas without relying on MCP connection state.
@@ -13,9 +20,8 @@ Runnable examples use Python **3.13.17**, `mcp` **2.3.0**, and the module's
 
 ## Start with the actual protocol
 
-The former examples referenced undefined server, cache, and queue frameworks.
-Use [http_server.py](../samples/http_server.py) as the current-protocol
-replacement. It exposes a real arithmetic tool, uses Streamable HTTP, and
+Use [http_server.py](../samples/http_server.py). It exposes an arithmetic
+tool, uses Streamable HTTP, and
 binds only to loopback with Host and Origin checks.
 
 From `05-AdvancedTopics`:
@@ -23,6 +29,11 @@ From `05-AdvancedTopics`:
 ```powershell
 python samples\http_server.py
 ```
+
+The server listens on `http://127.0.0.1:8000` and stays running until you
+press Ctrl+C. A running process alone doesn't demonstrate scaling. If the
+port is already in use, stop the other local service or choose a free port in
+a copy of the example before retrying.
 
 This is a public-data **local fixture**, not an authenticated deployment.
 For protected workloads, start from the
@@ -83,6 +94,13 @@ with a fixed workload, concurrency limit, target latency, and failure budget.
 Run it against two protected replicas and a shared context store. **Distributed
 load, autoscaling, and cloud failover are UNVERIFIED** until that deployment
 is provisioned and measured.
+
+## Check and recap
+
+Can two replicas safely share this fixture's context handles as written? No.
+The handles live in one process. A multi-replica deployment needs an
+authorized shared store, per-use checks, and measured capacity rather than
+assuming that functional tests establish a throughput target.
 
 ## What's next
 

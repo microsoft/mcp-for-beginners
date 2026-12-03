@@ -5,6 +5,12 @@ Use Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**,
 `azure-identity` **1.27.0**, `azure-ai-projects` **2.10.0**, and
 `azure-ai-ml` **1.35.2**, pinned in [requirements.txt](../requirements.txt).
 
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
+before returning to this lesson. For the local test environment, follow the
+[module setup](../README.md#run-and-validate).
+Role-based access control (RBAC) grants permissions through assigned roles.
+
 ## Learning objectives
 
 - Invoke a configured Azure OpenAI/Foundry model from an MCP tool.
@@ -12,11 +18,10 @@ Use Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**,
 - Submit an operator-configured Azure ML pipeline and expose model metadata.
 - Keep cloud credentials and resource selection outside model-controlled input.
 
-## Runnable replacements
+## Choose an example
 
-The earlier multi-language snippets used incomplete or invented MCP adapters.
-These source files use actual current SDKs and are exercised with mocked
-providers and official MCP clients:
+These source files use current SDKs. Their tests use mocked providers and
+official MCP clients:
 
 | Integration | Source | Boundary |
 | --- | --- | --- |
@@ -89,6 +94,13 @@ Choose one integration and draw its identity, consent, data-retention, and
 cost boundaries. Test a provider failure and denied operation before running
 the live exercise. Preserve returned job IDs so an operator can inspect or
 cancel work without submitting it again.
+
+## Check and recap
+
+If `submit_pipeline` returns a job ID, has training completed? No. The ID
+confirms submission, not completion; inspect the job status separately. The
+host must approve the side effect, and cloud credentials remain separate from
+MCP authorization.
 
 ## References
 

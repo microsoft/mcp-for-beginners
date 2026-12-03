@@ -4,6 +4,13 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Use Python **3.13.17** and the official `mcp` SDK **2.3.0**, pinned in
 [requirements.txt](../requirements.txt).
 
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
+and prepare the [local test environment](../README.md#run-and-validate).
+A transport carries MCP messages between a client and server.
+A poison message repeatedly fails processing and requires a deliberate
+handling policy rather than an endless retry loop.
+
 ## Learning objectives
 
 - Separate JSON-RPC/MCP semantics from a transport's delivery mechanism.
@@ -12,12 +19,10 @@ Use Python **3.13.17** and the official `mcp` SDK **2.3.0**, pinned in
 - Evaluate Event Grid/Event Hubs designs without inventing SDK interfaces.
 - Prefer standard transports when an interoperable client needs to connect.
 
-## Runnable replacement
+## Run the example
 
-The former Event Grid and Event Hubs snippets referenced transport interfaces
-that weren't implementations of an installed MCP SDK. The
-[queue transport](../samples/queue_transport.py) is a working replacement for
-learning the adapter boundary. It uses public low-level `Server` callbacks,
+The [queue transport](../samples/queue_transport.py) demonstrates
+the adapter boundary. It uses public low-level `Server` callbacks,
 official SDK memory streams, and `ClientSession`.
 
 From `05-AdvancedTopics`:
@@ -26,6 +31,10 @@ From `05-AdvancedTopics`:
 python samples\queue_transport.py
 python -m pytest tests\test_advanced.py -q
 ```
+
+The queue example lists an `echo` tool and prints `Bounded queue transport`.
+The tests report their pass/fail summary. If `mcp` can't be imported, activate
+the environment from the [module setup](../README.md#run-and-validate).
 
 Two bounded one-message queues carry `SessionMessage` objects between the
 client and server. The SDK handles request IDs, discovery, version metadata,
@@ -92,6 +101,13 @@ cancellation, expired requests, and lost replies. Measure latency and queue
 depth under a bounded workload. **Live Azure broker delivery, deployment,
 and performance are UNVERIFIED without provisioned resources.** The queue
 sample's passing tests don't establish those properties.
+
+## Check and recap
+
+Does the in-process queue example provide durable delivery? No. Its bounded
+queues demonstrate message exchange and cleanup in one process. A distributed
+adapter needs independently verified authentication, delivery, and replay
+behavior, while preserving the MCP request and response contract.
 
 ## References
 

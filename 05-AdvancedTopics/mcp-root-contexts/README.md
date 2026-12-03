@@ -1,7 +1,12 @@
 # Explicit context and server-minted handles
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
-The runnable replacement uses Python **3.13.17** and the official `mcp` SDK **2.3.0**.
+The example uses Python **3.13.17** and the official `mcp` SDK **2.3.0**.
+
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
+and prepare the [local test environment](../README.md#run-and-validate).
+A handle is an opaque identifier used to refer to server-held state.
 
 ## Learning objectives
 
@@ -25,7 +30,7 @@ an initialized connection. Choose one of three current patterns:
 Neither a URI nor a handle is an authorization decision. A supplied filesystem
 path doesn't grant permission to read that path.
 
-## Run the replacement
+## Run the example
 
 From `05-AdvancedTopics`, install the [pinned requirements](../requirements.txt)
 in a virtual environment, then run:
@@ -65,7 +70,7 @@ audience choice only affects a read-only brief.
 
 ## Exercise
 
-Run the context tests, then add a second document to the server's allowlist.
+Run the context tests, then add a third document to the server's allowlist.
 Verify that an unknown name, traversal string, wrong owner, expired handle,
 and closed handle fail. Explain where authentication would supply identity in
 a remote deployment.
@@ -80,6 +85,13 @@ Roots is deprecated in MCP `2026-07-28`. During compatibility maintenance,
 `roots/list` travels inside MRTR rather than an unsolicited server request;
 roots still aren't an access-control boundary. New examples in this lesson
 use explicit arguments, resource URIs, and server-minted handles instead.
+
+## Check and recap
+
+Does possession of a handle prove the caller may read a document? No. The
+server must check the caller and expiry on each read. This local example binds
+handles to the operating-system user; a shared service needs an authenticated
+principal and appropriate shared storage.
 
 ## References
 

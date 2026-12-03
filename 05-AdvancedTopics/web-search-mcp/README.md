@@ -5,6 +5,12 @@ Use Python **3.13.17**, `mcp` **2.3.0**, `httpx` **0.28.1**,
 `pydantic` **2.14.2**, and `python-dotenv` **1.2.4** from the module's
 [pinned requirements](../requirements.txt).
 
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md).
+The live exercise also requires a SerpAPI account and key; use the mocked
+tests below if you don't have one.
+A MIME type identifies a content format when a future tool fetches a page.
+
 ## Learning objectives
 
 - Integrate an external API without exposing its credential to the model.
@@ -39,6 +45,7 @@ From `05-AdvancedTopics`, create a virtual environment and install dependencies:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
+$env:PYTHONUNBUFFERED = "1"
 python -m pip install -r requirements.txt
 ```
 
@@ -56,6 +63,13 @@ To configure another MCP host, use your environment's Python executable and
 the absolute path to `server.py` as the stdio command. Missing credentials
 fail startup explicitly. The server doesn't require a key merely to import
 its factory for tests.
+
+The automated client prints the selected protocol, tool names, and a
+structured result for each search. In interactive mode, enter a listed tool
+name, then a query; submit a blank tool name to exit. If startup reports a
+missing key, set `SERPAPI_KEY` in the same terminal before launching the client.
+Provider results vary, and a provider failure is reported rather than
+replaced with example results.
 
 ## Current protocol features
 
@@ -105,6 +119,12 @@ Add a freshness filter supported by your provider and test its outgoing
 parameters with the mock transport. Compare two sources, preserve their
 URLs and dates, and explain the difference between search time and publication
 time. Don't infer freshness from the position of a result.
+
+## Check and recap
+
+Does a search result's position prove that its information is current? No.
+Check the source and publication date independently. Keep the provider key
+outside tool arguments, and treat returned snippets as untrusted data.
 
 ## What's next
 

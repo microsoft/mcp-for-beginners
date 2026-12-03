@@ -4,6 +4,12 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Use Python **3.13.17** and `mcp` **2.3.0**, pinned in
 [requirements.txt](../requirements.txt).
 
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md),
+then prepare the [local test environment](../README.md#run-and-validate).
+Multimodal content combines formats such as text, images, and audio.
+A MIME type identifies a content format, such as `image/png`.
+
 ## Learning objectives
 
 - Distinguish image/audio transport from model analysis or generation.
@@ -11,10 +17,9 @@ Use Python **3.13.17** and `mcp` **2.3.0**, pinned in
 - Preserve MIME types and validate payload size and provenance.
 - Design an accessible text alternative for non-text output.
 
-## Runnable replacement
+## Run the example
 
-The earlier snippets mixed invented MCP adapters and provider APIs. The
-`media_preview` tool in [advanced_server.py](../samples/advanced_server.py)
+The `media_preview` tool in [advanced_server.py](../samples/advanced_server.py)
 returns an actual `CallToolResult` containing text, a base64-encoded PNG, and
 a short PCM WAV. The SDK serializes `mimeType` and the required
 `resultType: "complete"` field.
@@ -33,6 +38,9 @@ The official SDK client calls the tool; the test decodes the returned image
 and WAV, checks the PNG signature, and reads the audio frame count. To explore
 the server interactively, configure your MCP host to launch
 `samples\advanced_server.py` with the same Python environment.
+Expect pytest's pass/fail summary; a passing test confirms this fixture's
+payloads, not that a model understands them. If `mcp` can't be imported,
+activate the environment in the [module setup](../README.md#run-and-validate).
 
 ## Analysis and generation boundaries
 
@@ -69,6 +77,14 @@ limit and tests for an invalid payload and MIME type. Then design a
 provider-backed transcription tool with explicit data-retention and approval
 requirements; don't label it verified until you exercise the live API.
 
+## Check and recap
+
+Does receiving a PNG content block mean a model interpreted the image? No.
+MCP transports the typed content; a separate model or provider performs
+analysis. The fixture contains one synthetic pixel, silence, and a text
+alternative describing them.
+
 ## What's next
 
-Continue to the [OAuth-protected MCP sample](../mcp-oauth2-demo/README.md).
+Continue to [explicit context](../mcp-root-contexts/README.md). If you need
+an authorization refresher, revisit the [Stage 3 OAuth lesson](../mcp-oauth2-demo/README.md).

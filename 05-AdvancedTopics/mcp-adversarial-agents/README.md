@@ -4,6 +4,14 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Use Python **3.13.17**, `mcp` **2.3.0**, and `openai` **3.44.0**, pinned in
 [requirements.txt](../requirements.txt).
 
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
+and prepare the [local test environment](../README.md#run-and-validate).
+Here, adversarial means the agents deliberately consider opposing arguments;
+it doesn't give them permission to bypass tool safeguards.
+A baseline is a comparison approach, such as answering the same questions
+with one agent, against which you evaluate the debate.
+
 ## Learning objectives
 
 - Give independent agents opposing reasoning roles over shared MCP evidence.
@@ -11,11 +19,9 @@ Use Python **3.13.17**, `mcp` **2.3.0**, and `openai` **3.44.0**, pinned in
 - Add a bounded judge step that reports uncertainty.
 - Distinguish debate agreement from correctness and enforce tool policy centrally.
 
-## Runnable replacement
+## Explore the example
 
-The former multi-language orchestrators mixed unsupported tool adapters and
-placeholder provider calls. The replacement
-[debate function](../samples/debate.py) uses the current provider SDK and an
+The [debate function](../samples/debate.py) uses the current provider SDK and an
 official MCP `Client`. It retrieves the same read-only evidence through
 `route_query`, then sends it to two independent Responses calls:
 
@@ -65,7 +71,7 @@ latency and cost as well as error rate.
 
 Tool access remains a host/server policy decision. Opposing roles don't grant
 permission to execute code, browse private resources, or bypass approvals.
-This replacement deliberately exposes no arbitrary code-execution tool.
+This example deliberately exposes no arbitrary code-execution tool.
 Retrieved text stays untrusted data, even when both agents quote it.
 
 MCP has no protocol session that implicitly shares agent history. This
@@ -80,6 +86,12 @@ single-agent, debate, and human-reviewed results. Add a failed-provider case
 and confirm the application reports failure instead of manufacturing an
 argument or declaring consensus.
 
+## Check and recap
+
+If both agents agree, is the claim proven? No. They can share a false premise
+or misleading evidence. Check sources independently and compare the debate
+with a baseline; the host still enforces the same tool permissions.
+
 ## What's next
 
-Continue to [community contributions](../../06-CommunityContributions/README.md).
+Return to the [advanced topics index](../README.md) to choose another topic.

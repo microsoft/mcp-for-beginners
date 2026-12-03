@@ -4,6 +4,18 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Use Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
 Spring AI 2.1.0 and MCP Java SDK 2.2.0.
 
+**Stage 3 · Intermediate · Estimated 60–120 minutes**, excluding setup,
+downloads, and cloud provisioning. First complete [Module 02 security](../../02-Security/README.md)
+and [simple authentication](../../03-GettingStarted/11-simple-auth/README.md).
+
+OAuth lets a client obtain an access token for a protected resource. Here the
+resource is the MCP endpoint, and the token's audience identifies that
+endpoint. This example uses a client-credentials grant for a program acting
+on its own behalf; it doesn't demonstrate a user signing in.
+The access token is a JSON Web Token (JWT): a signed set of claims, including
+its issuer, intended audience, and permissions. A scope names a permission
+requested by the client.
+
 > [!WARNING]
 > This is a local machine-to-machine learning sample, not a production identity
 > provider. Clients and tokens are stored in memory, and signing keys change
@@ -17,14 +29,21 @@ Spring AI 2.1.0 and MCP Java SDK 2.2.0.
 - Validate the JWT issuer, audience and `mcp.access` scope on MCP requests.
 - Call a real MCP tool using the official SDK and bearer authentication.
 
-The former REST-only `/hello` example is now a `hello` MCP tool at `/mcp`.
-There is no session or startup handshake. The SDK supplies per-request
-metadata and HTTP headers.
+The `hello` MCP tool is available at `/mcp`. There is no session or startup
+handshake. The SDK supplies per-request metadata and HTTP headers.
 
 ## Setup
 
-Set `OAUTH_CLIENT_SECRET` to a unique local value in your terminal, keeping it
-out of source files and shell history. `.env.example` lists the settings;
+Open PowerShell in `05-AdvancedTopics\mcp-oauth2-demo`. Set
+`OAUTH_CLIENT_SECRET` to a unique local value, keeping it out of source
+files and shell history. Enter the value at the prompt:
+
+```powershell
+$secret = Read-Host "Local client secret" -AsSecureString
+$env:OAUTH_CLIENT_SECRET = [System.Net.NetworkCredential]::new("", $secret).Password
+```
+
+`.env.example` lists the settings;
 Spring Boot doesn't automatically load `.env` files.
 
 ```powershell
@@ -34,6 +53,9 @@ mvn clean verify
 The tests supply an ephemeral local secret, start a random local port, obtain
 a token, and use the official SDK to discover and call the greeting tool.
 No Azure credentials or external authorization provider are used.
+The build should end with `BUILD SUCCESS`. If Maven or Java isn't found,
+install the versions listed above and reopen the terminal; if the build fails,
+read the first Maven error rather than proceeding to the server command.
 
 ## Run locally
 
@@ -83,6 +105,8 @@ Call `client.discover()`, `client.tools().list()`, then
 Resources and prompts are empty.
 
 With the same in-memory `$token`, check the greeting through Inspector:
+This optional step requires Node.js **26.14.0** and network access to obtain
+the specified Inspector package.
 
 ```powershell
 npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8081/mcp --transport http --protocol-era modern --connect-timeout 15000 --stored-auth-only --method tools/call --tool-name hello --header "Authorization: Bearer $token"
@@ -91,6 +115,16 @@ npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8081/mcp --tra
 Pass the protocol era explicitly and keep the token out of files and source
 control. `--stored-auth-only` prevents an unexpected interactive sign-in; this
 command supplies its bearer token directly rather than using browser OAuth.
+Expect `Hello from MCP OAuth2 Demo!` in a completed tool result. If you get a
+401, check that the server is running, both terminals use the same secret,
+and the token was requested for `http://127.0.0.1:8081/mcp`. Stop the server
+with Ctrl+C when finished.
+
+## Check your understanding
+
+Why isn't an access token for a different API sufficient here? The server
+checks the token audience against its own MCP resource. The local sample
+validates that boundary; it doesn't establish a production identity service.
 
 ## Container
 
@@ -100,7 +134,16 @@ docker run --rm -p 127.0.0.1:8081:8081 -e SERVER_ADDRESS=0.0.0.0 -e OAUTH_CLIENT
 ```
 
 The container uses Java 25. The published host port stays loopback-only.
-Container execution is separate from the Maven tests.
+Container execution is separate from the Maven tests. Run it in the terminal
+where `OAUTH_CLIENT_SECRET` is still set, and stop it with Ctrl+C.
+
+After the local or optional container exercise, clear the variables and
+environment setting in each PowerShell terminal:
+
+```powershell
+Remove-Variable secret, credentials, response, token -ErrorAction SilentlyContinue
+Remove-Item Env:\OAUTH_CLIENT_SECRET -ErrorAction SilentlyContinue
+```
 
 ## Production and interactive sign-in
 
@@ -109,6 +152,8 @@ authorization code plus PKCE, issuer checks, persistent keys, short-lived
 resource-bound tokens, and managed credentials. This sample's client
 credentials grant doesn't implement browser sign-in, PKCE, CIMD or DCR.
 It doesn't pass model-provider tokens through to the MCP server.
+The [Entra lesson](../mcp-security-entra/README.md) defines PKCE and CIMD
+before discussing interactive authorization.
 
 If changing the local address, configure `DEMO_OAUTH_ISSUER` and
 `DEMO_OAUTH_RESOURCE` consistently with the token request and metadata, and
@@ -117,3 +162,8 @@ as a production service. Live Entra ID, external-provider, Azure deployment
 and container flows remain separate credential-dependent validation.
 
 See the [current authorization requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+
+## What's next
+
+Continue to [Microsoft Entra ID and MCP authorization](../mcp-security-entra/README.md).
+The [Azure deployment design](./apimoauth.md) is an optional advanced revisit.

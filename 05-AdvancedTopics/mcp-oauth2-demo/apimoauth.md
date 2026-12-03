@@ -4,11 +4,25 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Azure Container Apps hosts the container; Azure API Management (APIM) is the
 gateway in front of its MCP endpoint.
 
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. First complete [Module 02 security](../../02-Security/README.md),
+the [local OAuth lesson](README.md), and [Module 09](../../09-CaseStudy/README.md).
+APIM is a gateway that can authenticate and route requests before they reach
+your backend; it doesn't replace the backend's authorization checks.
+Cross-origin resource sharing (CORS) controls which browser origins may read
+responses; it isn't a substitute for authorization.
+
 > [!IMPORTANT]
 > **Azure deployment is UNVERIFIED.** This appendix is a deployment design
 > checklist, not a tested deployment recipe. The unchanged local demo isn't
 > ready for public ingress. No Container App, APIM policy, external identity
 > provider or cloud credentials were exercised by the local tests.
+
+## What you'll learn
+
+- Identify the public MCP resource and the authorization-server issuer.
+- Describe the checks required at the gateway and backend.
+- Plan acceptance tests before calling a deployment production-ready.
 
 ## Target versions and tested source
 
@@ -40,8 +54,7 @@ implementation, rather than a second configuration example, is the reference:
   checks client configuration and rejects incorrect JWT issuers and audiences.
 
 Those tests don't establish that a gateway preserves the same behavior.
-No replacement Java configuration or APIM policy is supplied here without
-deployment evidence.
+This exercise doesn't provide a deployable APIM policy.
 
 ## Choose the public resource and issuer
 
@@ -175,7 +188,13 @@ and outputs before describing the deployment as working:
 - Restart, signing-key rotation and replica tests preserve the intended
   authorization behavior without exposing tokens in logs.
 
-**Current outcome: UNVERIFIED.** Local Java and Inspector results are evidence
-for the local sample only. Azure resources, routing, policies, provider trust
-and deployment costs require an explicitly configured deployment and its own
-verification.
+**Azure deployment is UNVERIFIED.** Local Java and Inspector results apply
+only to the local sample. Verify Azure resources, routing, policies, provider
+trust, and deployment costs against your own configured deployment.
+
+## Check and next step
+
+If a gateway validates a token, may the backend skip its own audience and
+permission checks? No. Apply and verify authorization at both boundaries.
+This appendix is a design exercise, not a deployment recipe. Return to the
+[advanced topics index](../README.md) to choose another Stage 5 topic.

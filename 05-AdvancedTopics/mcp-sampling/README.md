@@ -4,6 +4,12 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Use Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**, and
 `azure-identity` **1.27.0**, pinned in [requirements.txt](../requirements.txt).
 
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
+and prepare the [local test environment](../README.md#run-and-validate).
+A model provider supplies the service that generates model responses.
+The Responses API is the provider interface used here to request generation.
+
 ## Learning objectives
 
 - Select generation parameters for extraction, explanation, and brainstorming.
@@ -12,7 +18,7 @@ Use Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**, and
 - Separate reproducibility goals from guarantees a model service doesn't make.
 - Keep human approval and provider credentials outside untrusted model input.
 
-## Replacement architecture
+## Architecture
 
 The [generation server](../samples/generation_server.py) exposes a `generate`
 tool through the official MCP SDK. It calls a configured Microsoft Foundry
@@ -93,7 +99,14 @@ correctness or determinism guarantee.
 MCP Sampling is deprecated in `2026-07-28`; new implementations should call
 provider APIs directly. During compatibility maintenance, sampling requests
 use MRTR rather than unsolicited `sampling/createMessage` calls. Don't add a
-sampling capability to this replacement.
+sampling capability to the example.
+
+## Check and recap
+
+Does setting temperature to zero guarantee the same answer every time? No.
+The deployment and provider can still produce variation. MCP carries the
+tool request; the configured provider performs generation and must enforce
+its own access and cost controls.
 
 ## References
 
