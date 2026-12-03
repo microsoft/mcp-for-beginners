@@ -2,19 +2,33 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
 
-Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) and a full repository clone. The automated test shares a helper with Module 03; copying only this directory isn't sufficient. This is one option in the [practical implementation lesson](../../README.md), estimated at 60–120 minutes excluding setup and downloads. Before starting, complete the [first server](../../../03-GettingStarted/01-first-server/README.md) and know how to run a .NET project.
+Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0)
+(runtime 10.0.15) and a full repository clone. An SDK is a set of tools and
+libraries for building software. The automated test shares a helper with
+Module 03, so copying only this directory isn't sufficient.
+
+This is one option in the [practical implementation lesson](../../README.md),
+estimated at 60–120 minutes excluding setup and downloads. First complete the
+[first server](../../../03-GettingStarted/01-first-server/README.md) lesson
+and learn how to run a .NET project.
 
 Unlike a server launched over standard input/output (`stdio`), this example
 listens locally over HTTP. A network transport doesn't itself make a server
 safe to expose remotely.
 
-The `src/Calculator` project reuses the earlier sample's arithmetic tools, adds `next_five_prime_numbers`, and uses `ModelContextProtocol.AspNetCore` for HTTP requests. Its prime-checking helper is private rather than exposed as a tool.
+The `src/Calculator` project reuses the earlier sample's arithmetic tools
+and adds `next_five_prime_numbers`. It uses `ModelContextProtocol.AspNetCore`
+to handle HTTP requests. Its prime-checking helper is private rather than
+exposed as a tool.
 
 The [Aspire](https://aspire.dev/get-started/what-is-aspire/) projects
 orchestrate the local server and provide a dashboard. Aspire isn't required
 to run the calculator directly.
 
-The SDK handles discovery and stateless requests, including per-request protocol metadata and HTTP `Mcp-Method`/`Mcp-Name` headers. The current protocol doesn't create a connection-level handshake or session.
+Discovery lets a client learn what the server supports. The SDK handles
+discovery and independent requests: each request carries protocol details and
+the required HTTP `Mcp-Method`/`Mcp-Name` headers. The current protocol
+doesn't establish a connection-level session.
 
 ## Build and test without Azure
 
@@ -27,9 +41,14 @@ dotnet run --project 04-PracticalImplementation/samples/csharp/tests/SmokeTests.
 if ($LASTEXITCODE -ne 0) { throw "Smoke tests failed" }
 ```
 
-The test runner checks arithmetic units and uses a strict `2026-07-28` official SDK client over loopback HTTP. It discovers the server, lists and calls every tool, checks result and cache fields, rejects unsupported versions, and verifies HTTP metadata headers and absence of session headers. It also checks rejected cross-origin requests, unlisted hosts, and standalone GET streams. The server exposes no resources, prompts, or multi-round-trip input requests.
+The tests check arithmetic and use an official SDK client over loopback HTTP,
+which stays on your machine. They discover the server, list and call every
+tool, and check errors and HTTP headers. They also check cache fields, which
+describe whether a client may reuse a result. The server doesn't expose
+resources or prompts.
 
-The suite first launches `Calculator` directly, then uses `Aspire.Hosting.Testing` 13.6.5 to start the real AppHost and repeat the same checks through its dynamically assigned HTTP endpoint. It waits for the endpoint to serve requests before probing discovery.
+The suite launches `Calculator` directly, then starts the Aspire AppHost and
+repeats the checks through its assigned HTTP address.
 
 If you're using a portable SDK, set `DOTNET_HOST_PATH` to its executable, `DOTNET_ROOT` to its installation directory, and prepend that directory to the current process's `PATH`. Aspire's child processes invoke `dotnet`; `DOTNET_ROOT` alone doesn't select the SDK executable. Don't change the machine-wide `PATH`.
 
@@ -46,7 +65,13 @@ To run just the calculator without Aspire, use this command from this directory:
 dotnet run --project src/Calculator --launch-profile http
 ```
 
-The default listener is `http://127.0.0.1:5058/mcp`, with a Host allowlist restricted to loopback names and addresses. Requests without an `Origin` header are accepted; a supplied `Origin` must exactly match the request's scheme and authority. This is an unauthenticated local demo: add authorization and a suitable origin policy before exposing it remotely. Explicit hosting configuration can override the loopback binding for deployment; set `AllowedHosts` to your deployment hostname rather than `*`.
+The default address is `http://127.0.0.1:5058/mcp`. The server accepts only
+configured local Host names and addresses. A request may omit `Origin`; if it
+supplies one, it must match the request's scheme and address. This is an
+unauthenticated local demo. Before remote deployment, add authorization and
+an appropriate origin policy. Set `AllowedHosts` to your deployment hostname
+rather than `*`.
+
 Keep the terminal open while testing and press Ctrl+C to stop the server. If
 the port is occupied, stop the other process or configure a different
 loopback port, then use that same port in your client. If the build reports
@@ -120,6 +145,10 @@ configure and verify access controls, and arrange resource cleanup before
 provisioning.
 
 ## What's next?
+
+**Check:** Does an HTTP address authorize a caller to use these tools? No.
+HTTP carries the requests; a remotely accessible server also needs to
+authenticate callers and authorize their operations.
 
 The HTTP server exposes arithmetic tools locally; HTTP alone doesn't secure
 them for remote users. Return to the [lesson exercise](../../README.md#exercise)

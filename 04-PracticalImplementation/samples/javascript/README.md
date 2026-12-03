@@ -6,6 +6,9 @@ Use Node.js `26.14.0`, `@modelcontextprotocol/server` and test client `2.4.0`,
 and Zod `4.6.7`. This is one option in the
 [practical implementation lesson](../../README.md), estimated at 60–120
 minutes excluding setup and downloads. Know basic JavaScript and MCP tools.
+The SDK is the library used to build the server. A resource template defines
+addresses with a variable part; schema validation checks that tool arguments
+have the expected shape.
 
 [index.js](index.js) demonstrates a completion tool, a templated
 `search://{query}` resource, schema validation, and local monitoring events.
@@ -22,15 +25,16 @@ npm ci
 npm start
 ```
 
-The stdio server waits for a client. Don't type shell commands into it.
-Logging goes to stderr; stdout is reserved for MCP messages.
+The server waits for a client over standard input/output (stdio). Don't type
+shell commands into it. Logs go to standard error (stderr); standard output
+(stdout) is reserved for MCP messages.
 Press Ctrl+C to stop the server. To exercise it without Inspector, stop it
 and run the shared test suite below; the suite launches its own server.
 
-The implementation uses modular SDK imports, `registerTool` and
-`registerResource`. `serveStdio` selects the current wire format and rejects
-legacy openings. Setting a supported-version list alone isn't a replacement
-for this transport entrypoint.
+The implementation uses the SDK's `registerTool` and `registerResource`
+methods. `serveStdio` starts communication using the current protocol and
+rejects older connection openings. A list of supported versions alone
+doesn't select how messages are sent.
 
 ## Run the shared protocol tests
 
@@ -46,8 +50,9 @@ npm test
 ```
 
 The four tests exercise actual discovery, the completion tool, invalid model
-input, resource templates and reads, deterministic tool listing, per-request
-metadata, cache fields, unsupported versions, and absence of legacy handshakes.
+input, resource templates and reads, consistent tool listing, request and
+cache metadata, unsupported versions, and absence of older handshakes. Cache
+metadata describes whether a result may be stored and reused.
 They use the real official SDK and raw stdio messages, not a mock protocol.
 Expect four passing tests and no failures. If `npm ci` fails, check Node's
 version and the package registry connection. If the suite can't find the

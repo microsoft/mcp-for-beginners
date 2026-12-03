@@ -6,6 +6,8 @@ Use CPython `3.13.17`, the official `mcp` SDK `2.3.0`, and pytest `9.2.0`.
 This is one option in the [practical implementation lesson](../../README.md):
 allow 60–120 minutes for the lesson, excluding setup and downloads. You
 should be comfortable running Python and understand tools and resources.
+An SDK is a library for building an MCP application. A resource template
+describes a family of resource addresses, such as `greeting://{name}`.
 
 [server.py](server.py) exposes these features:
 
@@ -51,16 +53,19 @@ the separate pagination checks still timed out. The target Python `3.13.17`
 hasn't been checked for this issue.
 
 To let another stdio client launch the server, configure `python server.py`.
-Starting that command directly waits for MCP messages. Server logs go to
-stderr, never stdout. There is no remote listener or OAuth in this sample.
+Starting that command directly waits for MCP messages over standard
+input/output (stdio). Server logs go to standard error (stderr), never
+standard output (stdout), which carries protocol messages. There is no remote
+listener or OAuth in this sample.
 
 ## Understand current-protocol discovery
 
-The client pins `mode="2026-07-28"` so it cannot silently downgrade. In SDK
-`2.3.0`, pinning seeds a synthetic discovery cache; calling
-`session.discover()` alone doesn't prove a request reached the server.
-The client therefore explicitly calls `session.send_discover`, validates the
-`DiscoverResult`, checks the offered version, and adopts that real result.
+The client selects `mode="2026-07-28"` so it cannot silently use an older
+version. In SDK `2.3.0`, selecting a version also pre-fills a local discovery
+result. Calling `session.discover()` alone can return that saved result
+without asking the server. To check the actual server, the client sends
+`session.send_discover`, validates the response, checks the offered version,
+and then uses that response.
 
 Subsequent requests carry their protocol version and client metadata. There
 is no `initialize` / `notifications/initialized` exchange in this modern flow.

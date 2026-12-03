@@ -15,6 +15,8 @@ calculator server. Cloud services may incur charges.
 
 You'll trace a prompt through screening, a model, and a calculator tool, and
 identify which checks don't replace authentication or authorization.
+LangChain4j is a Java library that connects the model to the MCP client. An
+endpoint is the address the application uses to reach a service.
 
 ## System architecture
 
@@ -118,12 +120,12 @@ expect Maven's `BUILD SUCCESS`. If Maven or Java isn't found, check the
 installed versions and terminal `PATH`; if dependency downloads fail, check
 the registry connection and retry after diagnosing the error.
 
-The offline MCP regression test starts a local HTTP fixture, exercises the
-production client factory, and checks discovery, listing, calling, per-request
-version metadata and `Mcp-Method`/`Mcp-Name` headers. Service tests mock the model
-and Content Safety calls to exercise input and output screening without Azure.
-The calculator tool catalog is fixed, so the client doesn't subscribe to
-tool-list changes.
+The offline tests start a local test server and check that the MCP client can
+discover, list and call tools using the required version and HTTP headers.
+Other tests replace the model and Content Safety services with test doubles,
+so they can check input and output screening without Azure. The calculator
+tool list is fixed; the client doesn't subscribe to tool-list changes.
+
 Live Content Safety, Microsoft Foundry model calls, Entra ID and Azure
 deployment require separate credentials and remain unverified by this test.
 The web application binds to `127.0.0.1` by default; review authentication and
@@ -182,8 +184,11 @@ Delete any cloud resources created only for this exercise when finished.
 
 ## Check and continue
 
-The app screens both the submitted prompt and the generated response. A
-screening result isn't permission to access a tool or a guarantee of safety.
+**Check:** Does passing input screening mean the generated response is safe
+or that the user is authorized to call a tool? No. The app screens the
+response separately, and screening doesn't grant permission or guarantee
+safety.
+
 The sample is a local demonstration, not a production security boundary.
 Return to the [lesson exercise](../../../README.md#exercise) or continue to
 [best practices](../../../../08-BestPractices/README.md).

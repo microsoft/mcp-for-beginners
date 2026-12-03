@@ -78,10 +78,11 @@ authorization. Both endpoints are local stdio processes, not remote services.
 ### Server callbacks
 
 [server.py](server.py) uses the low-level SDK's `on_list_resources` callback
-because it needs to control paging explicitly. The callback receives typed
-pagination parameters and returns a `ListResourcesResult`. The SDK supplies
-the current result envelope, server metadata, and default private,
-zero-lifetime cache hints.
+because it needs to control paging explicitly. A callback is a function the
+SDK calls when a request arrives. This callback receives pagination
+parameters and returns a `ListResourcesResult`. The SDK adds the server's
+details and cache hints: private means the result isn't for a shared cache,
+and zero lifetime means it shouldn't be reused as a fresh result.
 
 The server recognizes only the exact bookmarks it can issue for catalog
 version `v1`. It never converts arbitrary input into an unchecked list offset.
@@ -95,9 +96,11 @@ mustn't parse it, increment it, or manufacture their own bookmarks.
 
 ### Client traversal
 
-[client.py](client.py) pins the current protocol and explicitly transmits
-`server/discover`, rather than treating the pinned SDK's synthetic discovery
-cache as wire evidence. It validates and adopts the actual result.
+[client.py](client.py) selects the current protocol and sends
+`server/discover` to ask what the server supports. The SDK also holds a
+pre-filled discovery result when a version is selected. That local result
+alone doesn't prove the server received a request, so the client checks and
+uses the actual response.
 
 The traversal then:
 
@@ -118,8 +121,8 @@ resource reads according to your application's budget.
 | --- | --- | --- |
 | Immutable catalog | Exact versioned bookmarks | Reject stale versions |
 | Changing table | Stable key plus tie-breaker | Define insert/delete behavior |
-| Snapshot report | Snapshot ID and last key | Expire retained snapshots |
-| Private query | Caller-bound protected state | Reauthorize every page |
+| Snapshot report, fixed at one point in time | Snapshot ID and last key | Expire retained snapshots |
+| Private query | State protected and tied to the caller | Reauthorize every page |
 
 Opaque doesn't mean encrypted or unguessable. A cursor isn't authentication
 or permission to read an item. Base64 alone provides neither integrity nor

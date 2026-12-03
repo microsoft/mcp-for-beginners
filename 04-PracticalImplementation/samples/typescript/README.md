@@ -6,6 +6,8 @@ Use Node.js `26.14.0`, `@modelcontextprotocol/server` `2.4.0`, and Zod
 `4.6.7`. This is one option in the
 [practical implementation lesson](../../README.md), estimated at 60–120
 minutes excluding setup and downloads. Know basic TypeScript and MCP tools.
+The SDK is the library used to build the server. A resource template defines
+addresses with a variable part, and validation checks tool argument types.
 
 [src/index.ts](src/index.ts) demonstrates typed tool registration, validation,
 monitoring events, and the `test://{query}` resource template. Its `demo-model`
@@ -23,8 +25,10 @@ npm run build
 npm start
 ```
 
-The server waits for a stdio client. It uses `serveStdio` with legacy rejection,
-not the older direct-transport initialization flow. All logs go to stderr.
+The server waits for a client over standard input/output (stdio). It uses
+`serveStdio` to start the current protocol and reject older connection
+openings. Logs go to standard error (stderr), not standard output (stdout),
+which carries protocol messages.
 Press Ctrl+C to stop it. To exercise it without Inspector, stop it and run
 the shared tests below; they launch their own server.
 
@@ -43,10 +47,10 @@ npm run build
 npm test
 ```
 
-The four real-process checks cover both languages, actual current-protocol
-discovery and tool/resource operations, invalid models, result/cache metadata,
-unsupported versions, and no legacy handshake. The suite depends on both
-sample directories; changing either must rerun it.
+The four checks start both servers and cover discovery, tool and resource
+operations, invalid models, and unsupported versions. They also inspect
+result and cache metadata: cache metadata describes whether a result may be
+stored and reused.
 Expect four passing tests and no failures. If a dependency is missing, check
 that `npm ci` succeeded in both directories. If the build is missing, rerun
 `npm run build` in this directory.

@@ -21,6 +21,13 @@ You should be able to run a local server, use a client to call a tool, and
 explain why remote access needs authentication and authorization. Choose
 one language you can read; you don't need to install every runtime.
 
+An **SDK** (software development kit) is a set of libraries for building
+software. **stdio** (standard input/output) lets a client exchange messages
+with a process it starts. A **cache** stores a result for possible reuse;
+cache metadata tells a client whether and for how long it may reuse it. A
+**gateway** sits between a client and a server and can check or route network
+requests.
+
 ## Learning objectives
 
 By the end of this lesson, you'll be able to:
@@ -100,9 +107,11 @@ The modern protocol doesn't use `initialize`,
 version and client metadata. Servers implement `server/discover`, return
 server metadata, and reject unsupported revisions.
 
-The sample suites exercise actual SDK clients and real subprocess or
-loopback HTTP transports. Raw-message checks cover details an Inspector view
-can normalize away, including result types and cache metadata.
+The tests start real clients and servers. Some exchange messages between
+processes over stdio; others send HTTP requests to a loopback address, which
+stays on your own machine. Some tests also inspect the original messages,
+including the result type and cache metadata, rather than only Inspector's
+formatted display.
 
 The Node shared suite installs both language variants, builds TypeScript,
 and runs once from JavaScript. The Python suite also launches both pagination
@@ -115,9 +124,9 @@ repeat its side effect. For larger listings, follow the
 
 ## Inspector CLI setup
 
-Inspector is an optional separate tool for sending requests to an MCP server. The
-optional commands below build its CLI from the official `2.17.0` source;
-the sample tests don't require it.
+Inspector is an optional tool for sending requests to an MCP server. These
+commands build its command-line interface (CLI) from the official `2.17.0`
+source; the sample tests don't require it.
 
 In a separate tools directory, using Node.js `26.14.0`:
 
@@ -151,19 +160,20 @@ required, `Mcp-Name` headers. A gateway must preserve the body and required
 metadata, validate or forward the appropriate authentication challenge, and
 not reintroduce the removed session-ID or legacy `/sse` flow.
 
-Azure API Management can add policy enforcement, rate limiting, and
-observability, but it doesn't replace the backend's resource-audience
-validation and per-operation authorization. Don't pass a token intended for
-another resource straight through to a downstream service. Redact credentials
-and sensitive request bodies from logs.
+Azure API Management is one example of a gateway. It can apply policies and
+limit request rates, but the server must still check that a token was issued
+for it and that the caller may perform the requested operation. Don't pass a
+token intended for another resource straight through to a downstream service.
+Remove credentials and sensitive request bodies from logs.
 
 Use this deployment exercise after the local sample passes:
 
 1. Select the HTTP sample and document its actual port, endpoint, and runtime.
 2. Package the current source, not a legacy external template assumed to be
    protocol-compatible. Keep secrets in the platform's secret store.
-3. Configure HTTPS, the authorization server, resource audience, least-privilege
-   scopes, and backend validation before opening public access.
+3. Configure HTTPS and authorization before opening public access. Check that
+   the token is intended for this server and grants only the permissions the
+   caller needs.
 4. Configure gateway request/header handling and bounded request sizes,
    execution time, and rates.
 5. From a real SDK client, verify discovery and a permitted operation through
