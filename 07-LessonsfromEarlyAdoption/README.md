@@ -160,9 +160,9 @@ access on **every request**. Describe useful audit events without placing
 patient text in diagnostic logs.
 
 **Measure before claiming improvement:** With clinician-approved synthetic
-fixtures, evaluate source fidelity and omitted information. Clinical safety,
-real-world efficacy, and legal compliance remain **UNVERIFIED**: no clinical
-study, real deployment, or compliance assessment was performed.
+fixtures, evaluate source fidelity and omitted information. The example doesn't
+establish clinical safety, real-world efficacy, or legal compliance: no
+clinical study, real deployment, or compliance assessment was performed.
 
 ### Scenario 3: Financial risk arithmetic
 
@@ -227,8 +227,8 @@ test against explicit assertions. Treat page content as untrusted input.
 Browser access can expose credentials and perform writes; MCP itself doesn't
 sandbox a browser or make every interaction auditable.
 
-**UNVERIFIED:** Playwright MCP's supported protocol revisions, browser
-workflow, and productivity effects. Verify them for the version you use.
+This lesson doesn't test Playwright MCP's supported protocol revisions,
+browser workflow, or productivity effects. Verify them for the version you use.
 
 ### Azure MCP and hosting are different concerns
 
@@ -242,8 +242,8 @@ For an experiment, identify one read-only operation and the least-privilege
 role it requires before connecting an account. Don't enable write operations
 just to explore the catalog.
 
-**UNVERIFIED:** Azure service access, deployment, identity configuration, cloud
-permission boundaries, and external server protocol revisions.
+Azure service access, deployment, identity configuration, cloud permission
+boundaries, and external server protocol revisions aren't tested here.
 
 ### NLWeb and Foundry
 
@@ -256,8 +256,8 @@ The [old experimental Foundry repository](https://github.com/microsoft-foundry/m
 now directs users to a remote Foundry MCP Server preview. Don't follow the
 old experimental launch instructions as if they were the current service.
 
-**UNVERIFIED:** Protocol support, production readiness, and customer outcomes
-for either project. Check the specific deployment before relying on it.
+This lesson doesn't establish protocol support, production readiness, or
+customer outcomes for either project. Check a deployment before relying on it.
 
 ## Hands-on projects
 
@@ -347,7 +347,7 @@ prevent a write.
    boundaries, failure behavior, and executable acceptance criteria.
 3. Choose an external server from the companion guide. Record its exact release,
    host version, transport, discovery response, and one read-only tool result.
-   Label any step you can't run **UNVERIFIED** and explain why.
+   Record any step you can't run and explain why.
 4. Propose an experiment in another industry. Separate illustrative goals from
    measured results, and state what would disprove your hypothesis.
 

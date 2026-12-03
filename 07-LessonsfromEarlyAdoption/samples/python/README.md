@@ -121,7 +121,7 @@ Registration follows official source at
 The domain fixtures and arithmetic are original teaching examples, not copied
 customer implementations or clinical/financial models. Only local stdio was
 tested. HTTP, authentication, deployment, model routing, compliance, external
-servers, and non-Windows execution remain **UNVERIFIED**. The SDK's legacy
+servers, and non-Windows execution weren't tested. The SDK's legacy
 compatibility isn't disabled or covered by these tests.
 
 ## Next steps
