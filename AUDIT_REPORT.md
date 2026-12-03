@@ -8,9 +8,16 @@
 > delivered separately in [PR #1281](https://github.com/microsoft/mcp-for-beginners/pull/1281);
 > its relative link requires that PR to be integrated.
 >
-> **Follow-up, December 3, 2026, approximately 02:00 UTC:** A full paginated
-> API export still returned 185 open Dependabot alerts (21 critical, 45 high,
-> 97 medium, 22 low), with no change to the alert set. Dismissed Dependabot
+> **Correction, December 3, 2026:** The coordinating audit's inspection of
+> each record's actual state found that both 185-record exports contained
+> **184 open alerts** (21 critical, 45 high, 96 medium, 22 low) and one medium
+> alert already fixed on October 23, before this audit. An independent
+> paginated query confirmed these states. The 184-count push banner was
+> correct; 185 returned records did not mean 185 open alerts. No live closure
+> is credited to the proposed patches. The original counts below are retained
+> as historical reporting, not corrected current-state totals; see the
+> [remediation report](./REMEDIATION_REPORT.md) for the final reconciliation.
+> Dismissed Dependabot
 > alerts, open code-scanning alerts, and repository advisories each returned
 > zero; these counts do not establish scanner coverage. Secret scanning
 > returned HTTP 404, and security settings returned HTTP 403/404, so those
