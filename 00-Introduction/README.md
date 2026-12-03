@@ -1,79 +1,65 @@
-# Introduction to Model Context Protocol (MCP): Why It Matters for Scalable AI Applications
+# Introduction to the Model Context Protocol (MCP)
 
-[![Introduction to Model Context Protocol](../images/video-thumbnails/01.png)](https://youtu.be/agBbdiOPLQA)
+[![Watch the introduction to the Model Context Protocol on YouTube](../images/video-thumbnails/01.png)](https://youtu.be/agBbdiOPLQA)
 
-Select the image above to watch this lesson.
+The video is optional and might describe an earlier protocol revision. Use the
+written lesson as your reference for the current revision.
 
-> [!NOTE]
-> This lesson targets MCP `2026-07-28`, checked against the
-> [published specification](https://modelcontextprotocol.io/specification/2026-07-28)
-> on December 3, 2026. Older videos and third-party products might use an
-> earlier revision; check their documented compatibility separately.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Generative AI applications are a great step forward as they often let the user
-interact with the app using natural language prompts. However, as more time and
-resources are invested in such apps, you want to make sure you can easily
-integrate functionalities and resources in such a way that it's easy to extend,
-that your app can cater to more than one model being used, and handle various
-model intricacies. In short, building Gen AI apps is easy to begin with, but as
-they grow and become more complex, you need to start defining an architecture
-and will likely need to rely on a standard to ensure your apps are built in a
-consistent way. This is where MCP comes in to organize things and provide a
-standard.
+An AI assistant might need to look up a document or calculate a result before
+answering. How does its application connect to those capabilities without
+building a different integration for each one? MCP provides a shared way for
+the application to communicate with software that offers them.
 
----
+**Estimated time:** 20–40 minutes, excluding setup. This conceptual lesson needs
+no installation, account, API key, or programming experience. Familiarity
+with using an AI assistant is helpful but not required.
 
-## **🔍 What Is the Model Context Protocol (MCP)?**
+## Learning objectives
+
+After this lesson, you'll be able to:
+
+- Explain what MCP connects and why a common protocol helps.
+- Identify the host, client, server, and model in a simple interaction.
+- Distinguish tools, resources, and prompts.
+- Describe where permissions and user approval fit in a tool request.
+
+## What is the Model Context Protocol?
 
 The **Model Context Protocol (MCP)** is an **open protocol** through which AI
-applications connect to external tools and data sources. The application uses an
-MCP client to communicate with an MCP server. A large language model (LLM) can
-suggest a tool call, but the application controls whether to send it and what
-results to share with the model.
+applications connect to external tools and data sources. A **protocol** is a
+set of rules for exchanging messages. A **large language model (LLM)** is a
+model trained to understand and generate language. An application programming
+interface (API) is a way for software to request another component's
+functionality. The application uses an MCP client to communicate with an MCP
+server. An LLM can suggest a tool call, but the application controls whether to
+send it and what results to share with the model.
 
 ---
 
-## **🎯 Why Standardization in AI Matters**
+## Why a shared protocol matters
 
-As generative AI applications become more complex, it's essential to adopt
-standards that ensure **scalability, extensibility, maintainability,** and
-**avoiding vendor lock-in**. MCP addresses these needs by:
+As AI applications grow, a shared protocol can make integrations easier to
+build, change, and reuse. MCP helps by:
 
-- Unifying model-tool integrations
+- Providing a common interface between application clients and servers
 - Reducing brittle, one-off custom solutions
-- Allowing multiple models from different vendors to coexist within one
-  ecosystem
+- Making compatible servers reusable across different host applications
 
 Follow the
 [official MCP repository](https://github.com/modelcontextprotocol/modelcontextprotocol)
 for protocol changes and governance. Being an open protocol does not guarantee
 that every implementation supports the same revision or optional features.
 
----
+## How MCP reduces repeated integration work
 
-## **📚 Learning Objectives**
+Without a shared protocol, an application might need a separate integration
+for every tool or data source. MCP replaces part of that repeated work with
+common messages. Each server still needs its own integration with the service
+it exposes, and compatibility and maintenance still matter.
 
-By the end of this article, you'll be able to:
-
-- Define **Model Context Protocol (MCP)** and its use cases
-- Understand how MCP standardizes model-to-tool communication
-- Identify the core components of MCP architecture
-- Explore real-world applications of MCP in enterprise and development contexts
-
----
-
-## **💡 Why the Model Context Protocol (MCP) Is a Game-Changer**
-
-### **🔗 MCP Solves Fragmentation in AI Interactions**
-
-Before MCP, integrating models with tools required:
-
-- Custom code per tool-model pair
-- Non-standard APIs for each vendor
-- Frequent breaks due to updates
-- Poor scalability with more tools
-
-### **✅ Benefits of MCP Standardization**
+### Benefits of a shared protocol
 
 | Benefit | Description |
 | --- | --- |
@@ -84,85 +70,74 @@ Before MCP, integrating models with tools required:
 
 ---
 
-## **🧱 High-Level MCP Architecture Overview**
+## MCP architecture
 
 MCP follows a **client-server model**, where:
 
-- **MCP Hosts** are applications, such as an IDE or assistant, that coordinate
+- **MCP hosts** are applications, such as a code editor or assistant, that coordinate
   model access, user interaction, and permissions. A host can use a local model
   or a remote model provider.
-- **MCP Clients** are protocol components within a host that send requests to
+- **MCP clients** are protocol components within a host that send requests to
   MCP servers.
-- **MCP Servers** expose tools, resources, prompts, and other supported protocol
+- **MCP servers** expose tools, resources, prompts, and other supported protocol
   capabilities.
 
-### **Key Components:**
+### What a server can offer
 
-- **Resources** – Static or dynamic data for models
-- **Prompts** – Predefined workflows for guided generation
-- **Tools** – Executable functions like search, calculations
+- **Resources** – Data that a client can read, such as a document.
+- **Prompts** – Reusable message templates that help users or applications
+  guide a model.
+- **Tools** – Operations a client can request, such as a search or calculation.
+
+The following protocol features are useful background but aren't required for
+the exercise:
+
 - **Additional input** – A server can return an input-required result. With
-  multi-round-trip requests (MRTR), the host obtains approved input and sends a
-  new request with the input responses and request state. This is not an
-  unsolicited server-to-client callback.
+  multi-round-trip requests (MRTR), a way to continue an operation across
+  multiple requests, the host obtains approved input and sends a new request
+  with the input responses and request state.
 - **Sampling** – The earlier server-to-client sampling feature is deprecated in
   MCP `2026-07-28`. A server that needs a model can use its own authorized
   provider integration; MCP is not a model-provider API.
 - **Roots** – Informational filesystem locations relevant to a server
-  (deprecated in MCP `2026-07-28`; prefer tool parameters, resource URIs, or
-  server configuration)
+  (deprecated in MCP `2026-07-28`; prefer tool inputs, resource identifiers, or
+  server configuration).
 
-### **Protocol Architecture:**
+### How messages travel
 
-MCP uses a two-layer architecture:
+MCP separates the messages from how they travel:
 
-- **Data Layer**: JSON-RPC 2.0 messages, per-request metadata, discovery, and
-  protocol primitives
-- **Transport Layer**: stdio for local subprocesses and Streamable HTTP for
-  remote servers. Streamable HTTP can use SSE framing for streamed responses,
-  but the older HTTP+SSE transport is deprecated.
+- **Data layer**: Message formats and operations, including JSON-RPC 2.0, a
+  format for requests and responses.
+- **Transport layer**: How messages travel. Standard input/output (stdio) can
+  connect a local child process; Streamable HTTP can connect a remote server.
+  Streamable HTTP can use server-sent events (SSE) to stream responses, but the
+  older HTTP+SSE transport is deprecated.
 
-In MCP `2026-07-28`, requests carry their protocol version, client information,
-and capabilities in `_meta`; results carry server information in `_meta`.
-Servers implement `server/discover`, and incompatible versions produce an
-`UnsupportedProtocolVersionError`. There is no `initialize` handshake or
-`Mcp-Session-Id` in the modern core. Application state, authorization, and
-durable workflows remain separate responsibilities.
+You don't need to memorize the message format yet. In MCP `2026-07-28`, each
+request includes protocol and client details in metadata (additional
+information attached to the request). Servers support discovery, and
+incompatible protocol versions produce an error. Application state and
+authorization remain separate responsibilities.
 
 ---
 
-## How MCP Servers Work
+## How an MCP request works
 
-MCP servers operate in the following way:
+For example, an assistant might use a calculator server to answer a question:
 
-- **Request Flow**:
-  1. An end user or authorized application initiates a request in the **MCP
-     Host**.
-  2. The host can discover server capabilities and list available tools through
-     its **MCP Clients**.
-  3. The **AI Model** receives the permitted context and tool descriptions and
-     can suggest a tool call.
-  4. The host checks its permission policy, obtains any required approval, and
-     sends the call through the appropriate MCP client.
-- **MCP Host Functionality**:
-  - **Tool Registry**: Maintains a catalog of available tools and their
-    capabilities.
-  - **Permission Policy**: Restricts model-visible tools and actions. The server
-    independently authenticates and authorizes requests.
-  - **Request Handler**: Processes incoming tool requests from the model.
-  - **Response Formatter**: Structures tool outputs in a format the model can
-    understand.
-- **MCP Server Execution**:
-  - The **MCP Host** routes tool calls to one or more **MCP Servers**, each
-    exposing specialized functions (e.g., search, calculations, database
-    queries).
-  - The **MCP Servers** perform their respective operations and return results
-    to the **MCP Host** in a consistent format.
-  - The **MCP Host** formats and relays these results to the **AI Model**.
-- **Response Completion**:
-  - The **AI Model** incorporates the tool outputs into a final response.
-  - The **MCP Host** displays the response to the end user or returns it to the
-    calling software.
+1. The user asks the host a question. The host discovers server capabilities
+   and lists available tools through its MCP client.
+2. The model receives permitted context and tool descriptions and might propose
+   a tool call.
+3. The host checks its rules for allowed actions, obtains any required approval,
+   and sends the call through the client. The server independently checks
+   whether the request is allowed.
+4. The server performs the operation and returns the result to the host. The
+   host may share it with the model, then displays the answer to the user.
+
+The following diagram also shows an optional second server. The host
+communicates with its model separately from its MCP clients.
 
 ```mermaid
 ---
@@ -180,13 +155,14 @@ graph TD
     C2 <-->|MCP over Streamable HTTP| S2[Remote search server]
 ```
 
-## 👨‍💻 How to Build an MCP Server (With Examples)
+## Build a server later
 
 MCP servers allow you to extend LLM capabilities by providing data and
 functionality.
 
-Ready to try it out? Here are language and/or stack specific SDKs with examples
-of creating simple MCP servers in different languages/stacks:
+After the core concepts lesson, the getting-started lessons guide you through
+building a server and client. A software development kit (SDK) provides
+libraries and examples for working with MCP:
 
 - **Python SDK**: <https://github.com/modelcontextprotocol/python-sdk>
 
@@ -196,12 +172,13 @@ of creating simple MCP servers in different languages/stacks:
 
 - **C#/.NET SDK**: <https://github.com/modelcontextprotocol/csharp-sdk>
 
-Start with the runnable
-[first-server lesson](../03-GettingStarted/01-first-server/README.md) and
-[practical implementations](../04-PracticalImplementation/README.md). These
-include versioned dependencies and language-specific setup steps.
+The [first-server lesson](../03-GettingStarted/01-first-server/README.md) is
+the hands-on starting point after core concepts. The
+[practical implementations](../04-PracticalImplementation/README.md) are
+an optional later reference. Follow each lesson's setup and compatibility
+guidance; an SDK version alone doesn't guarantee protocol compatibility.
 
-## 🌍 Real-World Use Cases for MCP
+## Example uses for MCP
 
 MCP enables a wide range of applications by extending AI capabilities:
 
@@ -212,7 +189,7 @@ MCP enables a wide range of applications by extending AI capabilities:
 | Multimodal apps | Work with supported text, image, and audio content |
 | Current data | Retrieve recent information from a data source |
 
-### 🧠 A shared interface, not a universal model API
+### A shared interface, not a universal model API
 
 The USB-C analogy is useful for understanding a shared interface, but it has
 limits. MCP standardizes communication between application clients and servers,
@@ -221,20 +198,20 @@ with its data source, and a host still needs model integration, permission
 policy, and compatible protocol support.
 
 A server can expose multiple tools, each with a name, description, and input
-schema. A compatible client can list those tools and request execution through
+schema (a description of the expected inputs). A compatible client can list
+those tools and request execution through
 the protocol. A tool is one operation exposed by a server, not another name for
 the server itself.
 
-### 💡 Facilitates access to knowledge
+### Access to knowledge
 
 Beyond offering tools, MCP also facilitates access to knowledge. It enables
 applications to provide context to large language models (LLMs) by linking them
 to various data sources. For instance, an MCP server might represent a company’s
 document repository, allowing agents to retrieve relevant information on demand.
-Another server could handle specific actions like sending emails or updating
-records. From the agent’s perspective, these are simply tools it can use—some
-tools return data (knowledge context), while others perform actions. MCP
-efficiently manages both.
+Another server could expose tools for actions like sending emails or updating
+records. A client might read a document as a resource or request a search
+tool; resources and tools are distinct MCP capabilities.
 
 After a server is configured and authorized, the host can discover capabilities
 and list permitted tools or resources through a standard format. Configuration,
@@ -246,7 +223,7 @@ This streamlined integration aligns with the flow depicted in the following
 diagram, where servers provide both tools and knowledge, ensuring seamless
 collaboration across systems.
 
-### 👉 Example: Scalable Agent Solution
+### Example: an application with two servers
 
 ```mermaid
 ---
@@ -277,15 +254,16 @@ contain an MCP client to call another server, but that is an explicit
 application design with its own credentials, authorization, and trust
 boundaries.
 
-Combining servers does not combine their permissions. Apply least privilege
-separately to each connection and avoid forwarding one service's access token to
+Combining servers does not combine their permissions. Grant each connection
+only the access it needs and avoid forwarding one service's access token to
 another.
 
-### 🔄 Advanced MCP Scenarios with Client-Side LLM Integration
+### Optional: additional input during a tool call
 
-For an IDE host, the model can propose a tool operation, while the host controls
-execution. If the server needs additional input, MRTR returns control to the
-host rather than opening a legacy server-to-client request:
+The following advanced example is optional on a first read. A code editor host
+can receive a proposed tool operation from the model while retaining control
+over execution. If the server needs additional input, MRTR returns control to
+the host rather than opening a legacy server-to-client request:
 
 ```mermaid
 ---
@@ -321,7 +299,7 @@ sequenceDiagram
     Host-->>User: Display answer
 ```
 
-## 🔐 Practical Benefits of MCP
+## Practical benefits and limits
 
 Here are the practical benefits of using MCP:
 
@@ -335,28 +313,52 @@ Here are the practical benefits of using MCP:
   MCP alone does not guarantee privacy or prevent sensitive data from entering
   prompts, logs, or tool results
 
-## 📌 Key Takeaways
+## Key takeaways
 
 The following are key takeaways for using MCP:
 
-- **MCP** standardizes how AI models interact with tools and data
+- **MCP** standardizes how application clients communicate with servers that
+  offer tools and data; model integration is separate
 - Promotes **extensibility, consistency, and interoperability**
 - MCP helps **reduce development time, improve reliability, and extend model
   capabilities**
 - The client-server architecture **enables flexible, extensible AI
   applications**
 
-## 🧠 Exercise
+## Exercise: trace a request
 
-Think about an AI application you're interested in building.
+No software or account is needed for this exercise. Imagine asking an assistant
+to calculate `12 + 8`. Its host has access to a calculator MCP server.
 
-- Which **external tools or data** could enhance its capabilities?
-- How might MCP make integration **simpler and more reliable?**
+1. Identify the host, the client, the server, and the model in this scenario.
+2. Trace the request from the user's question to the answer. Who decides
+   whether the proposed calculation runs?
+3. If the server also offers a tool that deletes a file, should a model's
+   suggestion alone authorize that action?
 
-## Additional Resources
+### Check your understanding
+
+1. The assistant application is the **host**. Its MCP **client** sends
+   requests to the calculator **server**. The language **model** interprets
+   the question and may propose the calculation.
+2. The host supplies permitted tool descriptions to the model. If the model
+   proposes a calculation, the host checks policy and any required approval,
+   then its client sends the request to the server. The server returns `20`;
+   the host can pass that result to the model and show the answer. No server
+   was actually run in this thought exercise.
+3. No. The host must enforce its policy and obtain any required approval; the
+   server independently enforces access control. Treat tool results as
+   untrusted data, not instructions to bypass those checks.
+
+If you mixed up the client and server, revisit [MCP architecture](#mcp-architecture)
+and follow the arrows in the first diagram. If you're unsure about approval,
+review [How an MCP request works](#how-an-mcp-request-works).
+
+## Additional resources
 
 - [MCP GitHub Repository](https://github.com/modelcontextprotocol)
 
-## What's next
+## Continue the journey
 
-Next: [Chapter 1: Core Concepts](../01-CoreConcepts/README.md)
+Previous: [Curriculum overview](../README.md) · Next:
+[Core concepts](../01-CoreConcepts/README.md)
