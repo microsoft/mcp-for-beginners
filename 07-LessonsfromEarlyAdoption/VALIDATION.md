@@ -130,6 +130,56 @@ The [integration tests](samples/python/tests/test_scenarios.py) establish:
 The raw requests are independent of the high-level client's serialization.
 This isn't exhaustive protocol conformance testing.
 
+## Independent Inspector CLI check
+
+On 2026-12-03, the official Inspector CLI reported version `2.17.0` and
+successfully listed and called the new server's tools in **modern** mode.
+The read-only source checkout was verified at
+[`2069a1a4d8c777360621f4c90c04017012bd5fae`](https://github.com/modelcontextprotocol/inspector/tree/2069a1a4d8c777360621f4c90c04017012bd5fae).
+Node.js reported `v26.14.0`. This is evidence for that **source-built CLI**,
+not the published npm package, browser UI, or an audit of the Inspector tree.
+
+Both invocations exited zero. `tools/list` returned three tools:
+`lookup_support_article`, `get_training_case`, and `estimate_demo_expected_loss`.
+Calling `estimate_demo_expected_loss` returned `isError=false`,
+`expected_loss_usd="12.00"`, `synthetic=true`, and `formula_version="demo-el-v1"`.
+
+Commands below use the same Python environment as above. Set `$node` to the
+Node executable, `$inspector` to the source build's
+`clients\cli\build\index.js`, and `$artifacts` to an existing private scratch
+directory containing `inspector-client.json` with `{}`. Config and state stay
+in that scratch directory, not in another user's Inspector configuration.
+
+```powershell
+$env:XDG_CONFIG_HOME = "$artifacts\inspector-config"
+$env:XDG_STATE_HOME = "$artifacts\inspector-state"
+$server = (Resolve-Path `
+  "07-LessonsfromEarlyAdoption\samples\python\server.py").Path
+& $node $inspector --protocol-era modern --connect-timeout 15000 `
+  --client-config "$artifacts\inspector-client.json" `
+  --method tools/list --output "$artifacts\module07-inspector-tools.json" `
+  -- $python $server
+$arguments = '{"exposure_usd":"1000.00",' +
+  '"default_probability":"0.02","recovery_rate":"0.40"}'
+& $node $inspector --protocol-era modern --connect-timeout 15000 `
+  --client-config "$artifacts\inspector-client.json" `
+  --method tools/call --tool-name estimate_demo_expected_loss `
+  --tool-args-json $arguments `
+  --output "$artifacts\module07-inspector-loss.json" -- $python $server
+```
+
+`--tool-args-json` preserves decimal inputs as strings rather than relying on
+key/value coercion. Each command launches its own stdio server process.
+The recorded run persisted the complete result JSON files plus corresponding
+`module07-inspector-tools.stdout.log`, `module07-inspector-tools.stderr.log`,
+`module07-inspector-loss.stdout.log`, and
+`module07-inspector-loss.stderr.log` in session artifact storage. The parsed
+results were checked for exactly three tools and a successful, synthetic
+expected-loss result of `"12.00"`.
+
+This adds cross-client evidence for the local server only. It doesn't verify
+external integrations, HTTP, UI workflows, or full protocol conformance.
+
 ## Limits and ongoing validation
 
 **UNVERIFIED:** HTTP transport and headers, remote OAuth/authorization, cloud
