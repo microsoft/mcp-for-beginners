@@ -2,20 +2,22 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Use optional MCP Inspector **2.17.0** with Node.js **26.14.0 LTS** and Git.
+MCP Inspector is an optional client for listing and calling a server's
+capabilities. Use it with [Labs 2–4](../README.md#learning-path) after
+installing the module's Python environment. You need Inspector **2.17.0**,
+Node.js **26.14.0 LTS**, Git, and access to the source repository and npm.
 Keep Inspector separate from the Python servers' runtime dependencies.
 This procedure uses the official source at the immutable revision
 `2069a1a4d8c777360621f4c90c04017012bd5fae`, tagged `2.17.0`.
 
-The published `@modelcontextprotocol/inspector@2.17.0` metadata wasn't available
-from the validation registry. Don't substitute Inspector 2.0 or claim that an
-unresolvable npm dependency installs. The former per-lab Inspector 2.0
-manifests and dependency trees have been retired.
+This source build avoids depending on registry availability of the matching
+Inspector package. If a dependency review or install fails, resolve that
+problem before continuing rather than substituting an older Inspector.
 
 ## Build the official CLI
 
-Run from the Module 10 directory in PowerShell. Use a short external directory
-if your Windows checkout approaches the maximum-path limit:
+Run from the Module 10 directory in PowerShell. If your Windows checkout
+approaches the maximum-path limit, use a short checkout path instead:
 
 ```powershell
 node --version
@@ -72,15 +74,18 @@ node $inspector $python $browser stdio --method tools/call `
     --tool-name inspect_lesson_page @modern
 node $inspector $python $weather stdio --method tools/call `
     --tool-name get_weather --tool-arg location=Seattle @modern
+node $inspector $python $weather stdio --method resources/list @modern
 node $inspector $python $weather stdio --method resources/read `
     --uri weather://guide @modern
+node $inspector $python $weather stdio --method prompts/list @modern
 node $inspector $python $weather stdio --method prompts/get `
     --prompt-name weather_report --prompt-args location=Seattle @modern
 node $inspector $python $github stdio --method tools/list @modern
 ```
 
-The modern era uses `server/discover`, not `initialize`. Check the advertised
-version. Inspector normalizes CLI results and can omit the wire envelope's
+The modern era uses `server/discover`, not `initialize`. Expect the browser
+result to include `MCP browser lesson`, and the weather result to identify
+synthetic weather for Seattle. Inspector normalizes CLI results and can omit the wire envelope's
 `resultType: "complete"`; the real-SDK tests verify that raw field. The
 Git/editor example
 intentionally lists tools without granting side effects. Its
@@ -90,9 +95,12 @@ exercise actual cloning of a temporary fixture and capture the editor launch.
 ## Exercise Streamable HTTP
 
 Start one server at a time using its documented `http` command. In another
-terminal, run:
+terminal, return to Module 10 and set `$inspector` and `$modern` again, then
+run:
 
 ```powershell
+$inspector = (Resolve-Path .\.inspector\clients\cli\build\index.js).Path
+$modern = @("--protocol-era", "modern", "--connect-timeout", "15000")
 node $inspector http://127.0.0.1:3001/mcp --transport http `
     --method tools/list @modern
 ```
@@ -137,12 +145,17 @@ token and proxy private, connect to the loopback
 endpoint, list capabilities, and invoke the fixture tool. Don't disable
 Inspector authentication or expose the proxy publicly.
 
-The CLI source build and protocol calls are the automation baseline. Modern
-weather discovery and a `get_weather` call with visible structured output were
-also exercised in the 2.17.0 web UI. The web overrides above are independent
-of the root overrides because npm treats that directory as a separate project.
-A web build, web listener, or older screenshot isn't proof of a completed
-interactive tool flow. If the optional UI isn't available, record that
-limitation and use the tested CLI rather than reporting a visual pass.
+The web overrides are independent of the root overrides because npm treats
+that directory as a separate project. If the optional UI isn't available,
+use the CLI commands above. Stop the launcher and server when finished.
 
-Official source: `modelcontextprotocol/inspector@2069a1a4d8c777360621f4c90c04017012bd5fae:clients/cli`.
+## Troubleshooting
+
+- If the source revision differs, stop and check the tag and network source.
+- If an install or audit fails, review the reported dependency or registry
+  error; don't bypass the checks.
+- If the client can't connect over HTTP, verify the server is running at the
+  URL shown and that no other process is occupying the port.
+
+Return to [Lab 2](../lab2/README.md), [Lab 3](../lab3/README.md), or
+[Lab 4](../lab4/README.md).

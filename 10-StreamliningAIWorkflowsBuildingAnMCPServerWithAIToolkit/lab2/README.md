@@ -2,8 +2,9 @@
 
 Build a browser automation agent that discovers tools, navigates a page with
 Playwright, and optionally sends tool results to a Microsoft Foundry model.
-Allow about 20 minutes.
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Level:** Intermediate. **Time:** 45–90 minutes, excluding setup, downloads,
+and cloud provisioning.
 
 ## Learning objectives
 
@@ -20,16 +21,11 @@ The sample pins MCP SDK **2.3.0**, Playwright **1.65.2**, OpenAI SDK **3.59.0**,
 and optional debugpy **1.8.22**. Install commands, both transports, and tests
 are in the [runnable sample](code/README.md).
 
-## Why replace the old adapter
+## How the browser tool works
 
-The old example invoked `@playwright/mcp@latest` and used `ClientSession.initialize()`.
-An unpinned external process plus automatic protocol negotiation couldn't
-establish that the lesson actually used the current specification.
-
-The replacement [browser server](code/browser_server.py) uses the official
-Python SDK directly and wraps Playwright's Chromium API. It preserves the
-navigation and extraction lesson without depending on an unverified external
-server revision. Its only tool, `inspect_lesson_page`, loads a bundled page
+The [browser server](code/browser_server.py) uses the Python SDK and wraps
+Playwright's Chromium API. Playwright controls a browser from Python. The
+server's only tool, `inspect_lesson_page`, loads a bundled page
 through Playwright request interception; all other browser requests are
 aborted. No account, website scraping, file upload, or real-site mutation is
 needed. This is a deliberately bounded browser adapter, not a replacement
@@ -37,9 +33,14 @@ for every tool in the external Playwright MCP project.
 
 ## Run and inspect the agent
 
-Follow [sample setup](code/README.md#install-and-run), then run `agent.py`
-without `--model`. Read the discovered version and structured page summary.
-Compare its title, headings, and text with [lesson.html](code/lesson.html).
+1. Follow [sample setup](code/README.md#install-and-run) and run `agent.py`
+   without `--model`.
+2. Find `MCP 2026-07-28` and `"resultType": "complete"` in the output.
+   The structured result has the title `MCP browser lesson` and three
+   headings: `Browser automation with MCP`, `Discover`, and `Inspect`.
+3. Compare the returned text with [lesson.html](code/lesson.html). Change the
+   text in your local copy, rerun the agent, and observe the changed output.
+   Restore the original text afterward.
 
 Open [agent.py](code/agent.py). The connection pins
 `mode="2026-07-28"` and sends `client.session.send_discover("2026-07-28")`
@@ -82,4 +83,15 @@ Explain which boundary keeps page content from becoming instructions,
 why this tool has no arbitrary URL parameter, and how the
 `resultType`/`structuredContent` fields differ from provider chat messages.
 
-Continue to [Lab 3: Build and debug a weather server](../lab3/README.md).
+**Check:** The model receives page text as untrusted tool data, while the
+server limits navigation to its bundled page. The MCP result describes the
+tool call; the provider messages carry the conversation and tool response.
+Model instructions alone aren't an enforcement boundary.
+
+If Chromium is missing, rerun the browser install command in the sample
+environment. For connection or provider errors, see the
+[sample troubleshooting](code/README.md#troubleshooting).
+
+You discovered a server and inspected a bounded page. Return to
+the [previous lesson: Lab 1](../lab1/README.md), or continue to
+[Lab 3: Build and debug a weather server](../lab3/README.md).

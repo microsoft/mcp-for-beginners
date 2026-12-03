@@ -3,7 +3,8 @@
 Publish a typed weather tool, resource, and prompt with MCP SDK **2.3.0**,
 then inspect their behavior over stdio and Streamable HTTP.
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
-Allow about 20 minutes.
+**Level:** Intermediate. **Time:** 45–90 minutes, excluding setup, downloads,
+and cloud provisioning.
 
 ## Learning objectives
 
@@ -20,6 +21,10 @@ debugpy **1.8.22**, and optional Inspector **2.17.0** with Node.js **26.14.0 LTS
 All install/run commands are in the [weather sample README](code/weather_mcp/README.md).
 
 ## Examine the server
+
+An MCP **tool** runs an operation, a **resource** supplies data identified by
+a URI, and a **prompt** is a reusable message template. A schema describes
+the fields and constraints that a client can inspect before calling a tool.
 
 Open [src/server.py](code/weather_mcp/src/server.py).
 `MCPServer` is the high-level server class in SDK 2.x; it replaces the 1.x
@@ -48,17 +53,20 @@ Streamable HTTP MCP server and select an available model deployment. Ask:
 `What does the Seattle weather fixture say, and is it a live forecast?`
 Verify that the answer discloses the synthetic data.
 
-The checked-in sample has no `.aitk` files, automatic Agent Builder launch,
-or preconfigured **Debug in Agent Builder** compound. Generated template
-layouts vary by extension version. Use the manual connection rather than
-copying nonexistent task files or old `/sse` settings.
+If you don't have an approved deployment, skip Agent Builder and use
+Inspector or the automated tests below. The sample doesn't supply an
+automatic Agent Builder launch profile.
 
 ## Debug and verify
 
 Use [Inspector source setup and CLI commands](../inspector/README.md).
 Discover the server, list tools/resources/prompts, call `get_weather`, read
 `weather://guide`, and retrieve `weather_report` with a location argument.
-Inspect `resultType: "complete"`, structured tool content, and list cache hints.
+Inspect the structured tool content and available cache hints. Inspector's
+CLI may omit the wire envelope's `resultType: "complete"`.
+For Seattle, expect `temperature_c` 21, `condition` `Sunny`, and a `source`
+that identifies the result as a teaching fixture. The same values aren't a
+forecast for any city.
 
 The [sample debugging instructions](code/weather_mcp/README.md#debug-and-test)
 start debugpy only on loopback. Set a breakpoint in `get_weather`, attach
@@ -76,4 +84,17 @@ current metadata and routing headers, resources/prompts, invalid inputs,
 missing-resource error `-32602`, and independent HTTP requests without
 initialization or a session ID.
 
-Continue to [Lab 4: Automate a development workflow](../lab4/README.md).
+## Check and troubleshoot
+
+Why expose both a tool and a resource? The tool returns a structured
+observation for a location; the resource explains how to interpret it. The
+prompt is a template and doesn't itself call the tool. A blank location is
+an error, not a forecast.
+
+If the HTTP port is busy or Inspector can't connect, stop the other listener
+and check the URL and transport in the
+[sample troubleshooting](code/weather_mcp/README.md#troubleshooting).
+
+You explored all three capability types and their limits. Return to
+[the previous lesson: Lab 2](../lab2/README.md), or continue to
+[Lab 4: Automate a development workflow](../lab4/README.md).

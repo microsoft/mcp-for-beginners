@@ -3,7 +3,15 @@
 Compare model deployments and design a tool-aware agent before writing MCP
 code. This is a UI exercise, not a protocol implementation.
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
-Allow about 15 minutes.
+**Level:** Intermediate. **Time:** 45–90 minutes, excluding setup, downloads,
+and cloud provisioning.
+
+## What you'll learn
+
+Compare model responses, distinguish a model from its deployment, and
+describe how an agent connects to an MCP server. A deployment is a named
+instance of a model available through a provider; the host runs the agent,
+the client connects to the server, and the server offers tools.
 
 ## Prerequisites
 
@@ -33,7 +41,9 @@ if your extension presents a different layout.
 Don't deploy resources just to complete this lab. If no approved provider is
 available, compare the architecture explanations in the
 [MCP introduction](../../00-Introduction/README.md) and proceed to the
-credential-free code in Lab 2.
+credential-free code in Lab 2. A useful answer identifies the host as the
+application, the client as its connection to the server, and the server as
+the provider of capabilities. Model wording and response times will vary.
 
 ## Create a focused agent
 
@@ -53,6 +63,11 @@ a file.` Compare its response with the same prompt without the instruction.
 Tune only parameters supported by your chosen model; not every deployment
 supports temperature or the same token-limit fields.
 
+If the catalog is empty or the playground can't connect, check that your
+provider account and deployment are available to your organization. If the
+agent-building interface differs, use the linked Foundry guide or continue
+with the credential-free alternative above. Don't enter secrets into prompts.
+
 ## Check your understanding
 
 You should be able to explain why an available model name isn't necessarily
@@ -61,9 +76,10 @@ access needs permissions beyond a prompt. In the next lab, the Python agent
 is the host, `mcp.Client` is the protocol client, and the browser adapter is
 the MCP server.
 
-There is no install/run/test command for this UI-only lab. For automated
-evidence, run the [complete module tests](../README.md#install-and-test-the-complete-module).
-Successful automated tests don't certify the Toolkit UI or a live provider
-connection.
+**Check:** A deployment name identifies a configured instance, not necessarily
+the model's catalog name. Instructions guide the model, but the host must
+enforce permissions independently.
 
+You compared model responses and identified the agent's trust boundaries.
+Previous: [Module 10 overview](../README.md).
 Continue to [Lab 2: Connect a browser agent](../lab2/README.md).
