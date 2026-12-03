@@ -161,4 +161,5 @@ Design an enterprise-grade MCP implementation for a specific use case:
 
 In Stage 3, start with [OAuth](./mcp-oauth2-demo/README.md). In Stage 5,
 start with [integration](./mcp-integration/README.md) or use the lesson table
-to select an advanced topic.
+to select an advanced topic. After finishing your chosen topics, continue to
+[community contributions](../06-CommunityContributions/README.md).
