@@ -6,6 +6,10 @@ Use CPython **3.13.17**, MCP SDK **2.3.0**, optional debugpy **1.8.22**,
 and optional Inspector **2.17.0**. These local teaching tools aren't an
 authenticated production service.
 
+This is the runnable companion to [Lab 4](../../README.md). The server exposes
+two tools, but the operator must explicitly authorize their side effects.
+An allowlist is the set of repository URLs the operator permits.
+
 ## Install and run
 
 From this directory in PowerShell:
@@ -20,12 +24,13 @@ $python = "$env:TEMP\mcp10-github\Scripts\python.exe"
 The endpoint is `http://127.0.0.1:3001/mcp`. For stdio clients, use the same
 interpreter with `src\__init__.py stdio`. Both tools are listed immediately,
 but side effects are refused until the operator configures permissions.
+Stop the HTTP server with Ctrl+C when finished.
 
 For uv, set `UV_PROJECT_ENVIRONMENT` to a short dedicated path such as
 `$env:TEMP\mcp10-github-uv`. For the committed transitive resolution, run
 `uv sync --frozen --extra dev
 --python 3.13.17`, then `uv run --frozen python src/__init__.py http`.
-See the [module's mirror and platform notes](../../../README.md#install-and-test-the-complete-module).
+See the [module's setup and platform notes](../../../README.md#install-and-test-the-complete-module).
 
 ## Authorize a specific workflow
 
@@ -99,6 +104,17 @@ Prefer stdio for desktop applications. Production use requires the
 [authorization and isolation controls](../../../README.md#connect-and-deploy-safely)
 described in the module overview.
 
-Source pattern:
-`modelcontextprotocol/python-sdk@v2.3.0:src/mcp/server/mcpserver/server.py`.
+## Troubleshooting
+
+- If cloning is refused, check that the URL exactly matches an entry in
+  `MCP_ALLOWED_REPOSITORIES`, and that `MCP_WORKSPACE` exists. Restart the
+  server after changing environment variables.
+- If the target already exists, choose another relative folder. After a
+  timeout, inspect any partial target before retrying.
+- If editor launch is refused, confirm your approval, `MCP_ALLOW_EDITOR`,
+  the native executable path, and the existing folder. An attempted launch
+  isn't proof that an editor window opened.
+- If port 3001 is busy, stop the other listener or set `PORT` and update the
+  client URL.
+
 Return to [Lab 4](../../README.md).

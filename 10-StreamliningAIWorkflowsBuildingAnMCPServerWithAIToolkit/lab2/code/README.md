@@ -6,6 +6,10 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 The server wraps Playwright directly instead of starting an unpinned external
 MCP server.
 
+This is the runnable companion to [Lab 2](../README.md). It starts an MCP
+server for a bundled page and a client that calls its single read-only tool.
+Install Python 3.13.17 before running the commands below.
+
 ## Install and run
 
 From this directory in PowerShell:
@@ -29,7 +33,7 @@ For uv, first set `UV_PROJECT_ENVIRONMENT` to a short dedicated path such as
 `uv sync --frozen --extra dev
 --python 3.13.17`, then `uv run --frozen python -m playwright install chromium`
 and `uv run --frozen python agent.py`. See the
-[module's mirror and platform notes](../../README.md#install-and-test-the-complete-module).
+[module's setup and platform notes](../../README.md#install-and-test-the-complete-module).
 
 ## Use Streamable HTTP
 
@@ -39,15 +43,17 @@ Start the server in one terminal:
 & $python .\browser_server.py http
 ```
 
-In a second terminal, set `$python` to the same environment's interpreter:
+In a second terminal, return to this sample directory and set `$python` to
+the same environment's interpreter:
 
 ```powershell
+$python = "$env:TEMP\mcp10-browser\Scripts\python.exe"
 & $python .\agent.py --url http://127.0.0.1:3001/mcp
 ```
 
 `PORT` changes the listener and Host/Origin allowlist together. Update the
 client URL as well. The server binds to loopback only; don't expose this
-unauthenticated teaching server publicly.
+unauthenticated teaching server publicly. Stop it with Ctrl+C when finished.
 
 ## Optional Microsoft Foundry inference
 
@@ -100,9 +106,19 @@ This covers real browser execution, modern stdio/HTTP discovery and wire
 metadata, typed provider tool messages, and invalid provider calls. Live
 Foundry inference and visual hosts require separate interactive validation.
 
-Source patterns: `modelcontextprotocol/python-sdk@v2.3.0:src/mcp/client/client.py`
-and `src/mcp/client/session.py`; the browser wrapper is workshop code using
-[Playwright's documented browser API](https://playwright.dev/python/docs/api/class-browser).
-No inline runnable SDK snippets need to move to another samples repository.
+## Troubleshooting
+
+- If the browser tool reports that Chromium is missing, run
+  `& $python -m playwright install chromium` in the same environment.
+- If HTTP fails to connect, start the server first, check the URL and port,
+  and stop any other server using that port.
+- If `server/discover` times out, check the selected Python version and
+  environment and look for server errors. A timeout means discovery didn't
+  complete; don't treat it as a successful run or silently use an older
+  protocol. If stdio remains unavailable, try the local
+  [Streamable HTTP steps](#use-streamable-http) instead.
+- If `--model` reports missing environment variables, set the three
+  `AZURE_OPENAI_...` values described above. Check deployment access and
+  provider error details rather than putting credentials in source files.
 
 Return to [Lab 2](../README.md).

@@ -1,8 +1,10 @@
 # Lab 4: Automate a GitHub and VS Code workflow
 
 Build MCP tools that clone an explicitly authorized GitHub repository and open
-the resulting folder in VS Code with MCP SDK **2.3.0**. Allow about 30 minutes.
+the resulting folder in VS Code with MCP SDK **2.3.0**.
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Level:** Intermediate. **Time:** 45–90 minutes, excluding setup, downloads,
+and cloud provisioning.
 
 ## Learning objectives
 
@@ -26,7 +28,8 @@ Read [src/server.py](code/github_mcp_server/src/server.py). It provides
 `git_clone_repo` and `open_in_vscode`; the copied weather tool has been removed.
 The tools return Pydantic models so clients receive machine-readable output.
 
-The operator configures a dedicated existing `MCP_WORKSPACE`.
+The operator (the person running the server) configures a dedicated existing
+`MCP_WORKSPACE`. An allowlist is an explicit set of permitted values.
 Every requested folder must resolve strictly inside it. Cloning additionally
 requires an exact HTTPS GitHub URL in `MCP_ALLOWED_REPOSITORIES`.
 Existing targets are rejected. The Git process doesn't recurse into submodules
@@ -46,6 +49,9 @@ permissions and a confirmation flow before cloning or launching an editor.
 Follow the [sample's exact setup and commands](code/github_mcp_server/README.md).
 By default, discovery works but both tools refuse side effects. Keep that
 default while exploring schemas and error results in Inspector.
+Try `git_clone_repo` with an HTTPS GitHub URL and a new relative folder
+without configuring an allowlist. Expect an error saying the repository isn't
+in `MCP_ALLOWED_REPOSITORIES`; no clone should start.
 
 For desktop Agent Builder or Copilot agent mode, manually add the local
 Streamable HTTP endpoint, or configure the stdio process. Use only a host
@@ -85,9 +91,18 @@ checks only with separate permission in a dedicated directory. See the
 [production boundary](../README.md#connect-and-deploy-safely) before deploying
 any process-launching service.
 
+## Check and troubleshoot
+
+Why isn't the example prompt sufficient authorization? The model can request
+a tool, but the server enforces the workspace, URL allowlist, and editor
+switch; a production host also needs user-specific confirmation. If a call
+is refused after approval, check the exact URL, existing workspace, and
+relative folder using the [sample instructions](code/github_mcp_server/README.md#troubleshooting).
+
 ## Workshop outcomes
 
 You have practiced model selection, modern tool discovery, browser automation,
 typed weather capabilities, and authorization-aware workflow tools.
-Continue to [Module 11](../../11-MCPServerHandsOnLabs/README.md), or return to
-the [Module 10 overview](../README.md).
+Return to [Lab 3](../lab3/README.md), continue to
+[Module 11](../../11-MCPServerHandsOnLabs/README.md), or revisit the
+[Module 10 overview](../README.md).

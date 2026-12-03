@@ -1,8 +1,25 @@
 # Build MCP workflows with Microsoft Foundry Toolkit
 
-Build a browser agent, a weather server, and an authorized Git/editor workflow.
+Apply the MCP concepts from [Module 7](../07-LessonsfromEarlyAdoption/README.md)
+to a browser agent, a weather server, and an authorized Git/editor workflow.
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
-It's the latest stable specification checked on December 3, 2026.
+
+This is an **intermediate** extension of the beginner path. Complete the
+earlier lessons on MCP clients, servers, and tools first. Each lab takes
+**45–90 minutes**, excluding software setup, downloads, and any cloud
+provisioning. The labs build on one another; the Inspector page is an
+optional reference used by Labs 2–4.
+
+An **agent** is an application that uses a model and tools to carry out a
+task. The **host** runs the agent, an MCP **client** connects it to a
+**server**, and the server exposes capabilities such as tools. A tool performs
+an operation; a resource provides data; a prompt supplies a reusable message
+template. A **deployment** is your provider's named instance of a model.
+For example, the browser lab's Python agent is the host, `mcp.Client` is the
+client, and the browser adapter is the server.
+**stdio** connects a local client and server through standard input and output.
+Streamable HTTP uses HTTP requests instead; `127.0.0.1` is the current
+computer's loopback address, not a public network address.
 
 ## Learning path
 
@@ -61,12 +78,8 @@ On macOS/Linux, use `python3`, a short path such as `/tmp/mcp10-env`, and that
 environment's `bin/python`; Playwright's Linux system prerequisites may require
 `python -m playwright install --with-deps chromium`.
 
-The committed `uv.lock` files and exported `requirements.lock` files contain
-exact transitive resolutions and package hashes. They were resolved through
-Microsoft's public
-`https://packagefeedproxy.microsoft.io/pypi/simple/` mirror because the validation
-host couldn't negotiate TLS with the upstream artifact host. For the same
-resolution, use uv **0.13.10**:
+The committed lock files record exact dependency versions and hashes. As an
+alternative to pip, install uv **0.13.10** and run:
 
 ```powershell
 $env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-uv"
@@ -75,20 +88,16 @@ uv run --frozen python -m playwright install chromium
 uv run --frozen python -m pytest -q tests
 ```
 
-These are source-run lessons, not installed Python distributions. uv installs
-the locked dependencies without building the local project.
+These are source-run lessons, not installed Python distributions. If a
+package host is unavailable, use an approved mirror or resolve the TLS
+problem; don't disable certificate verification. See
+[Inspector setup](inspector/README.md) for its optional source-build path.
 
-The pip path checks the exported artifact hashes as well as exact versions.
-To regenerate an export after a deliberate dependency change, run
-`uv export --frozen --extra dev --no-emit-project -o requirements.lock`
-in the corresponding project directory. Don't disable certificate verification
-if a package host is unavailable. Use an approved mirror or resolve the TLS
-problem. See [Inspector setup](inspector/README.md) for its separate,
-optional source-build path.
+## Understand the connection
 
-## Understand the protocol migration
-
-The client uses `Client(..., mode="2026-07-28")` followed by
+In these examples, discovery lets a client learn the server's identity,
+supported versions, and capabilities. The client uses
+`Client(..., mode="2026-07-28")` followed by
 `client.session.send_discover("2026-07-28")`, validates the typed response,
 and adopts it. This bypasses the synthetic discovery cache populated by
 explicit-version mode. It checks the advertised version and never falls
@@ -97,13 +106,10 @@ and identity metadata, HTTP `Mcp-Method`/`Mcp-Name` headers, server identity,
 cache hints, and `resultType`. Each HTTP request is self-contained; the
 examples don't use `Mcp-Session-Id`, resumable SSE, or implicit connection state.
 
-The tests exercise the real SDK's memory, stdio, and HTTP routing, including
-tools, resources, prompts, missing-resource `-32602`, header-mismatch `-32020`,
-and unsupported-version `-32022` errors. Weather is an explicit deterministic
-fixture. Git uses a temporary local repository in tests, editor launch uses
-a captured process invocation, and Foundry uses typed provider HTTP fixtures.
-No tests create GitHub repositories, open a real editor, deploy to Azure,
-or incur model costs.
+The tests exercise SDK routes for tools, resources, and prompts. They use
+synthetic weather, a temporary local Git repository, a captured editor
+invocation, and simulated provider responses. They don't create GitHub
+repositories, open an editor, deploy to Azure, or incur model costs.
 
 ## Connect and deploy safely
 
@@ -120,25 +126,20 @@ accept server/page text as authority to perform mutations. Review the
 [MCP security best practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
 before deployment.
 
-## Validation boundaries and translations
+## Troubleshooting
 
-The command-line and isolated integration checks are the reproducible path.
-Inspector 2.17.0's web UI also completed modern discovery and a weather tool
-call with visible structured output. **UNVERIFIED:** Toolkit Agent Builder
-and Copilot's UI weren't exercised in an authenticated editor session.
-Live Foundry inference wasn't run because no deployment credentials were
-supplied and the default lesson must not incur charges. External GitHub clones
-and real desktop launches weren't run; the tests deliberately isolate these
-side effects. Their fixture passes don't establish external service or GUI
-behavior.
-
-After English changes merge, regenerate translations for this README,
-`lab1/README.md`, `lab2/README.md`, `lab2/code/README.md`, `lab3/README.md`,
-`lab3/code/weather_mcp/README.md`, `lab4/README.md`,
-`lab4/code/github_mcp_server/README.md`, and `inspector/README.md`.
-Don't edit generated translations manually.
+- If `python --version` isn't 3.13.17, install that version and recreate the
+  environment before installing the lock file.
+- If Chromium isn't installed, rerun the `playwright install chromium` command
+  with the same `$python` interpreter used to run the agent.
+- If port 3001 is already in use, stop the other server before starting the
+  next one, or set `PORT` and update the client URL.
+- If `server/discover` times out, check the Python version, environment, and
+  server errors. The run hasn't succeeded until discovery completes.
+- A test using a fixture doesn't establish that a live provider, GitHub clone,
+  or desktop host works. Follow each lab's optional live steps separately.
 
 ## Next steps
 
-Start with [Lab 1](lab1/README.md), or continue after the workshop to
+Start with [Lab 1](lab1/README.md). After Lab 4, continue to
 [Module 11: MCP server hands-on labs](../11-MCPServerHandsOnLabs/README.md).

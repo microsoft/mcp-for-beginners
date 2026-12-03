@@ -6,6 +6,10 @@ Use CPython **3.13.17**, MCP SDK **2.3.0**, optional debugpy **1.8.22**,
 and optional Inspector **2.17.0**. Weather data is a deterministic fixture,
 not a live forecast; no external weather account is needed.
 
+This is the runnable companion to [Lab 3](../../README.md). A tool executes
+the weather lookup, a resource explains the fixture, and a prompt supplies a
+reusable request to a model.
+
 ## Install and run
 
 From this directory in PowerShell:
@@ -19,13 +23,14 @@ $python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
 
 Keep the server running. Its endpoint is `http://127.0.0.1:3001/mcp`.
 For stdio instead, run `& $python .\src\__init__.py stdio` through an MCP
-client; stdout is reserved for protocol messages.
+client; stdout is reserved for protocol messages. Stop the HTTP server with
+Ctrl+C when finished.
 
 For uv, set `UV_PROJECT_ENVIRONMENT` to a short dedicated path such as
 `$env:TEMP\mcp10-weather-uv`. To use the committed transitive resolution, run
 `uv sync --frozen --extra dev
 --python 3.13.17`, then `uv run --frozen python src/__init__.py http`.
-See the [module's platform and mirror notes](../../../README.md#install-and-test-the-complete-module).
+See the [module's setup and platform notes](../../../README.md#install-and-test-the-complete-module).
 
 ## Exercise all capabilities
 
@@ -37,7 +42,7 @@ part of the server's runtime dependencies.
 | --- | --- | --- |
 | `server/discover` | No arguments | Includes `2026-07-28` and server identity |
 | `tools/list` | No arguments | `get_weather` with input and output schemas |
-| `tools/call` | `get_weather`, Seattle | Structured synthetic weather |
+| `tools/call` | `get_weather`, Seattle | `temperature_c: 21`, `condition: Sunny`, and a synthetic-data source |
 | `resources/read` | `weather://guide` | Explains fixture data |
 | `prompts/get` | `weather_report`, Seattle | Synthetic-data caveat |
 
@@ -80,9 +85,13 @@ authentication: don't publish it through a tunnel or bind it publicly.
 For production authorization, TLS, isolation, and per-user permissions, see
 the [deployment boundary](../../../README.md#connect-and-deploy-safely).
 
-Source patterns:
-`modelcontextprotocol/python-sdk@v2.3.0:src/mcp/server/mcpserver/server.py`
-and `src/mcp/client/session.py`. SDK references are
-[listed here](https://modelcontextprotocol.io/docs/2026-07-28/sdk).
+## Troubleshooting
+
+- If the listener can't start because port 3001 is occupied, stop the other
+  server or set `PORT` and update your client URL.
+- If Inspector can't connect, check that the server is running and that you
+  selected HTTP for the loopback URL or stdio for the Python command.
+- If a tool reports an invalid location, provide a nonblank string of at most
+  120 characters. A missing resource is a protocol error, not weather data.
 
 Return to [Lab 3](../../README.md).
