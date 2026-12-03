@@ -1,31 +1,37 @@
 {
-    "type": "module",
-    "bin": {
-        "weather": "./build/index.js"
-    },
-    "scripts": {
-        "build": "tsc",
-        "test": "npm run build && node --test test/client.test.mjs",
-        "start": "node ./build/index.js",
-        "inspector": "npx @modelcontextprotocol/inspector node build/index.js",
-        "client": "tsc && node ./build/client.js"
-    },
-    "files": [
-        "build"
-    ],
-    "dependencies": {
-        "@modelcontextprotocol/sdk": ">=1.32.0",
-        "openai": "^7.64.0",
-        "type": "^2.7.3",
-        "uuid": "^14.0.0",
-        "zod": "^4.6.7"
-    },
-    "devDependencies": {
-        "@types/node": "^20.11.24",
-        "@types/uuid": "^10.0.0",
-        "typescript": "^5.3.3"
-    },
-    "overrides": {
-        "cross-spawn": "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/515dc55a97592a3d96745b8ed47d084baff00f1f"
-    }
+  "type": "module",
+  "bin": {
+    "weather": "./build/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test test/client.test.mjs",
+    "start": "node ./build/index.js",
+    "inspector": "npx @modelcontextprotocol/inspector@2.17.0 node build/index.js",
+    "client": "tsc && node ./build/client.js"
+  },
+  "files": [
+    "build"
+  ],
+  "dependencies": {
+    "openai": "^7.64.0",
+    "type": "^2.7.3",
+    "uuid": "^14.0.0",
+    "zod": "^4.6.7",
+    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/core": "2.4.0",
+    "@modelcontextprotocol/node": "2.1.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.24",
+    "@types/uuid": "^10.0.0",
+    "typescript": "^5.3.3"
+  },
+  "overrides": {
+    "cross-spawn": "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/515dc55a97592a3d96745b8ed47d084baff00f1f"
+  },
+  "engines": {
+    "node": ">=26.14.0"
+  }
 }

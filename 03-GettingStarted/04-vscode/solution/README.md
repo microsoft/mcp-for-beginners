@@ -1,5 +1,7 @@
 # Running the sample
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 Here we assume you already have a working server code. Please locate a server from one of the earlier chapters.
 
 ## Set up mcp.json

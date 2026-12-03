@@ -1,12 +1,12 @@
 # HTTPS Streaming with Model Context Protocol (MCP)
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 This chapter provides a comprehensive guide to implementing secure, scalable, and real-time streaming with the Model Context Protocol (MCP) using HTTPS. It covers the motivation for streaming, the available transport mechanisms, how to implement streamable HTTP in MCP, security best practices, migration from SSE, and practical guidance for building your own streaming MCP applications. 
 
-> [!WARNING]
-> The implementation examples in this lesson target **MCP Specification
-> `2025-11-25`** and demonstrate the legacy `initialize` handshake,
-> `Mcp-Session-Id`, GET event stream, and resumability model. MCP `2026-07-28`
-> removes those features. Current Streamable HTTP requests are self-contained
+> [!NOTE]
+> The checked-in solutions target **MCP Specification `2026-07-28`**.
+> Current Streamable HTTP requests are self-contained
 > POST requests with `MCP-Protocol-Version` and `Mcp-Method` headers, plus
 > `Mcp-Name` where required. See
 > [What's Changed in MCP: The 2026-07-28 Specification](../../01-CoreConcepts/mcp-2026-07-28.md)
@@ -67,6 +67,13 @@ The reasons for using streaming are the following:
 ### Simple Example: HTTP Streaming Server & Client
 
 Here's a simple example of how streaming can be implemented:
+
+The following FastAPI and Spring WebFlux examples compare generic HTTP
+streaming with MCP. They are **not MCP samples**: their GET endpoints don't
+implement discovery, tools, or MCP request metadata. For runnable current MCP
+streaming, use the [Java server](solution/java/calculator-server/README.md)
+and [client](solution/java/calculator-client/README.md), which stream progress
+notifications during a `calculate` tool call.
 
 #### Python
 
@@ -207,7 +214,7 @@ Additionally, here are some key differences:
 
 - **Message Format:**
   - Classic HTTP: Plain text chunks with newlines
-  - MCP: Structured LoggingMessageNotification objects with metadata
+  - MCP: Structured `notifications/progress` messages with a progress token
 
 - **Client Implementation:**
   - Classic HTTP: Simple client that processes streaming responses
@@ -233,7 +240,9 @@ Ok, so you've seen some recommendations and comparisons so far on the difference
 
 Understanding how streaming works within the MCP framework is essential for building responsive applications that provide real-time feedback to users during long-running operations.
 
-In MCP, streaming is not about sending the main response in chunks, but about sending **notifications** to the client while a tool is processing a request. These notifications can include progress updates, logs, or other events.
+In MCP, the final tool response remains a complete JSON-RPC result.
+While a request is running, its response stream can carry
+`notifications/progress` messages correlated with that request's progress token.
 
 ### How it works
 
@@ -324,56 +333,30 @@ A notification is a JSON-RPC message that does not have an `id` and does not
 receive a response. MCP uses notifications for progress, cancellation, and
 other one-way events.
 
-In MCP `2025-11-25`, a client sends `notifications/initialized` after the
-initialization handshake. MCP `2026-07-28` has no initialization handshake, so
-this notification is legacy behavior.
+MCP `2026-07-28` has no initialization handshake or
+`notifications/initialized`. The SDK sends request metadata independently
+on each operation.
 
 A notification looks like so as a JSON message:
 
 ```json
 {
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
-```
-
-Logging is one feature that uses notifications; notifications themselves are a
-general JSON-RPC message type.
-
-> **Deprecated in MCP `2026-07-28`:** the Logging feature remains available
-> for compatibility but is eligible for removal in the first specification
-> revision released on or after July 28, 2027. New implementations should use
-> `stderr` with stdio or OpenTelemetry for structured observability.
-
-For a legacy `2025-11-25` implementation, the server enables the Logging
-capability as follows:
-
-```json
-{
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> Depending on the SDK used, logging might be enabled by default, or you might need to explicitly enable it in your server configuration.
-
-There different types of notifications:
-
-| Level     | Description                    | Example Use Case                |
-|-----------|-------------------------------|---------------------------------|
-| debug     | Detailed debugging information | Function entry/exit points      |
-| info      | General informational messages | Operation progress updates      |
-| notice    | Normal but significant events  | Configuration changes           |
-| warning   | Warning conditions             | Deprecated feature usage        |
-| error     | Error conditions               | Operation failures              |
-| critical  | Critical conditions            | System component failures       |
-| alert     | Action must be taken immediately | Data corruption detected      |
-| emergency | System is unusable             | Complete system failure         |
+The client supplies the progress token in the initiating request's metadata.
+Use SDK progress callbacks rather than constructing tokens manually.
+Progress isn't an out-of-band channel: it belongs to the active request.
+For diagnostics, use stderr with stdio or structured observability such as
+OpenTelemetry, not the deprecated protocol Logging feature.
 
 ## Implementing Notifications in MCP
 
@@ -394,20 +377,9 @@ async def process_files(message: str, ctx: Context) -> TextContent:
     return TextContent(type="text", text=f"Done: {message}")
 ```
 
-In the preceding example, the `process_files` tool sends three notifications to the client as it processes each file. The `ctx.info()` method is used to send informational messages.
-
-> [!WARNING]
-> `ctx.info()`, `ctx.log()`, and their .NET equivalents send MCP **Logging**
-> notifications (`notifications/message`). Logging is deprecated as of MCP
-> `2026-07-28`. The official
-> [Deprecated Features](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-> registry recommends logging to `stderr` for stdio transports and using
-> OpenTelemetry for observability. These examples are kept because existing
-> servers and clients still use them. With MCP Python SDK 2.3.0, these calls
-> emit an `MCPDeprecationWarning`, and on `2026-07-28` connections the client
-> only receives the messages if it opts in to a log level. To report progress
-> to the client, prefer `ctx.report_progress(...)`, which sends
-> `notifications/progress` and is not deprecated.
+The `process_files` tool reports progress while processing files.
+`ctx.report_progress(...)` sends `notifications/progress`; it doesn't use
+the deprecated logging callback.
 
 Additionally, to enable notifications, ensure your server uses a streaming transport (like `streamable-http`) and your client implements a message handler to process notifications. Here's how you can set up the server to use the `streamable-http` transport:
 
@@ -453,13 +425,27 @@ To enable notifications in your .NET MCP server, ensure you're using the Streama
 
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
 
 builder.Services
     .AddMcpServer()
-    .WithHttpTransport() // Enable the Streamable HTTP transport
+    .WithHttpTransport(options => options.Stateless = true)
     .WithTools<FileTools>();
 
 var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
 app.MapMcp("/mcp");
 app.Run();
 ```
@@ -496,10 +482,11 @@ using ModelContextProtocol.Protocol;
 
 var transport = new HttpClientTransport(new()
 {
-    Endpoint = new Uri("http://localhost:5000/mcp")
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
 });
 
-await using var client = await McpClient.CreateAsync(transport);
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
 // Handle progress notifications as they arrive
 var progress = new Progress<ProgressNotificationValue>(p =>
@@ -546,7 +533,8 @@ Progress notifications are essential for several reasons:
 
 Here's how you can implement progress notifications in MCP:
 
-- **On the server:** Use `ctx.info()` or `ctx.log()` to send notifications as each item is processed. This sends a message to the client before the main result is ready. These are deprecated Logging notifications (see the warning above); in new servers, use `ctx.report_progress(progress, total, message)` instead.
+- **On the server:** Use `ctx.report_progress(progress, total, message)` as
+  each item is processed, before returning the final result.
 - **On the client:** Implement a message handler that listens for and displays notifications as they arrive. This handler distinguishes between notifications and the final result.
 
 **Server Example:**

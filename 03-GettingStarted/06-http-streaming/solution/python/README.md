@@ -1,5 +1,7 @@
 # Running this sample
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 Here's how to run the classic HTTP streaming server and client, as well as the MCP streaming server and client using Python.
 
 ### Overview

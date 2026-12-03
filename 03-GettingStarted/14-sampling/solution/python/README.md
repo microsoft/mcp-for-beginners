@@ -1,5 +1,7 @@
 # Running this sample
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 > [!WARNING]
 > This solution uses Sampling (`sampling/createMessage`), which is deprecated
 > as of MCP `2026-07-28`, and the server prints an `MCPDeprecationWarning`. New

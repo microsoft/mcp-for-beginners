@@ -1,5 +1,7 @@
 # Advanced server usage
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 There are two different types of servers exposed in the MCP SDK, your normal server and the low-level server. Normally, you would use the regular server to add features to it. For some cases though, you want to rely on the low-level server such as:
 
 - Better architecture. It's possible to create a clean architecture with both the regular server and a low-level server but it can be argued that it's slightly easier with a low-level server.
@@ -28,22 +30,10 @@ def add(a: int, b: int) -> int:
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// Add an addition tool
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
 The point being is that you explicitly add each tool, resource or prompt that you want the server to have. Nothing wrong with that.  
@@ -90,23 +80,15 @@ async def handle_list_tools(
 **TypeScript**
 
 ```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Return the list of registered tools
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
+server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
 ```
 
 Here we now have a function that returns a list of features. Each entry in the tools list now has fields like `name`, `description` and `inputSchema` to adhere to the return type. This enables us to put our tools and feature definition elsewhere. We can now create all our tools in a tools folder and the same goes for all your features so your project can suddenly be organized like so:
@@ -163,24 +145,24 @@ server = Server("demo", on_list_tools=handle_list_tools, on_call_tool=handle_cal
 **TypeScript**
 
 ```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        // A tool error is a normal result with isError set
-        return {
-            content: [{ type: "text", text: `Tool ${name} not found.` }],
-            isError: true
-        };
+server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
     }
-    
-    // args: request.params.arguments
-    // TODO call the tool, 
-
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
 ```
 
 As you can see from above code, we need to parse out the tool to call, and with what arguments, and then we need to proceed to calling the tool.
@@ -249,43 +231,16 @@ You can choose whether to put this parsing logic in the tool call itself or in t
 **TypeScript**
 
 ```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       // A tool error is a normal result with isError set
-       return {
-          content: [{ type: "text", text: `Tool ${name} not found.` }],
-          isError: true
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          content: [{ type: "text", text: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}` }],
-          isError: true
-       };
-   }
-
-});
-
-// schema.ts
 import { z } from 'zod';
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { MathInputSchema } from "./schema.js";
 
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
+}
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
 import { z } from "zod";
@@ -305,17 +260,14 @@ export default {
 - In the handler dealing with all tool calls, we now try to parse the incoming request into the tool's defined schema:
 
     ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
+const input = tool.rawSchema.parse(request.params.arguments);
+```
 
     if that works then we proceed to call the actual tool:
 
     ```typescript
-    const result = await tool.callback(input);
-    ```
+const result = await tool.callback(input);
+```
 
 As you can see, this approach creates a great architecture as everything has its place, the *server.ts* is a very small file that only wires up the request handlers and each feature is in their respective folder i.e tools/, resources/ or /prompts.
 
@@ -440,20 +392,17 @@ There's also `Tool` that's used to convert this dictionary into a type the mcp s
 ```typescript
 import { z } from 'zod';
 
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
+export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
 And there's *schema.ts* where we store the input schemas for each tool that looks like so with only one schema at present but as we add tools we can add more entries:
 
 ```typescript
-import { z } from 'zod';
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
+export const tools: Tool[] = [addTool, subtractTool];
 ```
 
 Great, let's proceed to handle the listing of our tools next.
@@ -488,30 +437,50 @@ Here, we implement the function `handle_list_tools` and later pass it to the ser
 
 **TypeScript**
 
-To set up the request handler for listing tools, we need to call `setRequestHandler` on the server with a schema fitting what we're trying to do, in this case `ListToolsRequestSchema`. 
+Use `setRequestHandler` with the method string `"tools/list"` to install the listing handler:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// code omitted for brevity
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Return the list of registered tools; only the MCP fields, not the
-  // zod schema or the callback
-  return {
-    tools: tools.map(({ name, inputSchema }) => ({ name, inputSchema }))
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
 Great, now we have solved the piece of listing tools, let's look at how we could be calling tools next.

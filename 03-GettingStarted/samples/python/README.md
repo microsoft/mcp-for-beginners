@@ -1,5 +1,7 @@
 # MCP Calculator Server (Python)
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 
 
 A simple Model Context Protocol (MCP) server implementation in Python that provides basic calculator functionality.

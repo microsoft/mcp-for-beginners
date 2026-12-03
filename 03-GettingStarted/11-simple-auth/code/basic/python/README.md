@@ -1,5 +1,7 @@
 # Run sample
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 This sample starts an MCP Server with a middleware that checks for a valid Authorization header.
 
 ## Install dependencies

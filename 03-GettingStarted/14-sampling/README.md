@@ -1,5 +1,7 @@
 # Sampling - delegate features to the Client
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 > [!WARNING]
 > **Sampling is deprecated as of MCP `2026-07-28`**
 > ([SEP-2577](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2577)).

@@ -1,9 +1,11 @@
 # Creating a client with LLM
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 > [!NOTE]
 > The Java client examples connect through Streamable HTTP at
 > `http://localhost:8080/mcp`. The Java calculator server negotiates MCP
-> `2025-11-25`; it is not yet a `2026-07-28` example.
+> `2026-07-28` through modern discovery with no legacy fallback.
 
 So far, you've seen how to create a server and a client. The client has been able to call the server explicitly to list its tools, resources, and prompts. However, this is not a very practical approach. Your users live in the agentic era and expect to use prompts and communicate with an LLM instead. They do not care whether you use MCP to store your capabilities; they simply expect to interact using natural language. So how do we solve this? The solution is to add an LLM to the client.
 
@@ -61,46 +63,17 @@ Let's create our client first:
 
 #### TypeScript
 
+Use the [runnable TypeScript solution](solution/typescript/README.md) with Node.js 26.14.0. It uses `@modelcontextprotocol/client@2.4.0` and pins modern discovery:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
-import OpenAI from "openai";
-import { z } from "zod"; // Import zod for schema validation
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
-class MCPClient {
-    private openai: OpenAI;
-    private client: Client;
-    constructor(){
-        const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
-        const apiKey = process.env.AZURE_OPENAI_API_KEY;
-        if (!endpoint || !apiKey) {
-            throw new Error("AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY must be set");
-        }
-
-        this.openai = new OpenAI({
-            baseURL: `${endpoint.replace(/\/$/, "")}/openai/v1/`,
-            apiKey,
-        });
-
-        this.client = new Client(
-            {
-                name: "example-client",
-                version: "1.0.0"
-            },
-            {
-                capabilities: {}
-            }
-            );    
-    }
-}
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
+});
+await client.connect(new StdioClientTransport({ command: process.execPath, args: ["build/index.js"] }));
 ```
-
-In the preceding code we've:
-
-- Imported the needed libraries
-- Create a class with two members, `client` and `openai` that will help us manage a client and interact with an LLM respectively.
-- Configured the OpenAI client to use the Microsoft Foundry v1 endpoint and API key.
 
 #### Python
 
@@ -115,7 +88,6 @@ server_params = StdioServerParameters(
     env=None,  # Optional environment variables
 )
 
-
 async def run():
     async with stdio_client(server_params) as (read, write):
         async with ClientSession(
@@ -123,7 +95,6 @@ async def run():
         ) as session:
             # Initialize the connection
             await session.initialize()
-
 
 if __name__ == "__main__":
     import asyncio
@@ -210,13 +181,13 @@ First, you'll need to add the LangChain4j dependencies to your `pom.xml` file. A
         <groupId>dev.langchain4j</groupId>
         <artifactId>langchain4j-mcp</artifactId>
     </dependency>
-    
+
     <!-- OpenAI Official API Client (the BOM resolves it to 1.23.0-beta33) -->
     <dependency>
         <groupId>dev.langchain4j</groupId>
         <artifactId>langchain4j-open-ai-official</artifactId>
     </dependency>
-    
+
     <!-- Spring Boot Starter (optional, for production apps) -->
     <dependency>
         <groupId>org.springframework.boot</groupId>
@@ -439,32 +410,15 @@ Now we will connect to the server and ask for its capabilities:
 
 #### Typescript
 
-In the same class, add the following methods:
+Retrieve complete tool schemas. Do not send only their `properties` to the model:
 
 ```typescript
-async connectToServer(transport: Transport) {
-     await this.client.connect(transport);
-     console.error("MCPClient started on stdin/stdout");
-     try {
-       await this.run();
-     } finally {
-       // Close the connection so the process can exit
-       await this.client.close();
-     }
-}
-
-async run() {
-    console.log("Asking server for available tools");
-
-    // listing tools
-    const toolsResult = await this.client.listTools();
-}
+const toolsResult = await client.listTools();
+const tools = toolsResult.tools.map(tool => ({
+  type: "function" as const,
+  function: { name: tool.name, description: tool.description, parameters: tool.inputSchema },
+}));
 ```
-
-In the preceding code we've:
-
-- Added code for connecting to the server, `connectToServer`.
-- Created a `run` method responsible for handling our app flow. So far it only lists the tools but we will add more to it shortly.
 
 #### Python
 
@@ -550,52 +504,18 @@ Next step after listing server capabilities is to convert them into a format tha
 
 #### TypeScript
 
-1. Add the following code to convert response from MCP Server to a tool format the LLM can use:
+Pass the complete MCP `inputSchema` as the model function's `parameters`. Keep `type`, `properties`, `required`, and any nested constraints intact:
 
-    ```typescript
-    openAiToolAdapter(tool: {
-        name: string;
-        description?: string;
-        input_schema: any;
-        }) {
-        // Create a zod schema based on the input_schema
-        const schema = z.object(tool.input_schema);
-    
-        return {
-            type: "function" as const, // Explicitly set type to "function"
-            function: {
-            name: tool.name,
-            description: tool.description,
-            parameters: {
-            type: "object",
-            properties: tool.input_schema.properties,
-            required: tool.input_schema.required,
-            },
-            },
-        };
-    }
+```typescript
+import type { Tool } from "@modelcontextprotocol/client";
 
-    ```
-
-    The above code takes a response from the MCP Server and converts that to a tool definition format the LLM can understand.
-
-2. Let's update the `run` method next to list server capabilities:
-
-    ```typescript
-    async run() {
-        console.log("Asking server for available tools");
-        const toolsResult = await this.client.listTools();
-        const tools = toolsResult.tools.map((tool) => {
-            return this.openAiToolAdapter({
-            name: tool.name,
-            description: tool.description,
-            input_schema: tool.inputSchema,
-            });
-        });
-    }
-    ```
-
-    In the preceding code, we've update the `run` method to map through the result and for each entry call `openAiToolAdapter`.
+function openAiToolAdapter(tool: Tool) {
+  return {
+    type: "function" as const,
+    function: { name: tool.name, description: tool.description, parameters: tool.inputSchema },
+  };
+}
+```
 
 #### Python
 
@@ -676,7 +596,7 @@ In the preceding code we've:
         return toolDefinitions;
     }
     ```
-    
+
 In the preceding code, we've:
 
 - Update the function to convert the MCP tool response to an LLM tool. Let's highlight the code we added:
@@ -687,7 +607,7 @@ In the preceding code, we've:
    toolDefinitions.Add(def);
    ```
 
-The input schema is part of the tool response but on the "properties" attribute, so we need to extract. Furthermore, we now call `ConvertFrom` with the tool details. Now we've done the heavy lifting, let's see how it call comes together as we handle a user prompt next.
+Pass the complete `Tool.JsonSchema` to `ConvertFrom`, including `type`, `properties`, and `required`. Passing only `properties` loses validation constraints. The local model fixture verifies this complete schema.
 
 #### Java
 
@@ -748,108 +668,12 @@ In this part of the code, we will handle user requests.
 
 #### TypeScript
 
-1. Add a method that will be used to call our LLM:
-
-    ```typescript
-    async callTools(
-        tool_calls: OpenAI.Chat.Completions.ChatCompletionMessageToolCall[],
-        toolResults: any[]
-    ) {
-        for (const tool_call of tool_calls) {
-        const toolName = tool_call.function.name;
-        const args = tool_call.function.arguments;
-
-        console.log(`Calling tool ${toolName} with args ${JSON.stringify(args)}`);
-
-
-        // 2. Call the server's tool 
-        const toolResult = await this.client.callTool({
-            name: toolName,
-            arguments: JSON.parse(args),
-        });
-
-        console.log("Tool result: ", toolResult);
-
-        // 3. Do something with the result
-        // TODO  
-
-        }
-    }
-    ```
-
-    In the preceding code we:
-
-    - Added a method `callTools`.
-    - The method takes an LLM response and checks to see what tools have been called, if any:
-
-        ```typescript
-        for (const tool_call of tool_calls) {
-        const toolName = tool_call.function.name;
-        const args = tool_call.function.arguments;
-
-        console.log(`Calling tool ${toolName} with args ${JSON.stringify(args)}`);
-
-        // call tool
-        }
-        ```
-
-    - Calls a tool, if LLM indicates it should be called:
-
-        ```typescript
-        // 2. Call the server's tool 
-        const toolResult = await this.client.callTool({
-            name: toolName,
-            arguments: JSON.parse(args),
-        });
-
-        console.log("Tool result: ", toolResult);
-
-        // 3. Do something with the result
-        // TODO  
-        ```
-
-2. Update the `run` method to include calls to the LLM and calling `callTools`:
-
-    ```typescript
-
-    // 1. Create messages that's input for the LLM
-    const prompt = "What is the sum of 2 and 3?"
-
-    const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
-            {
-                role: "user",
-                content: prompt,
-            },
-        ];
-
-    console.log("Querying LLM: ", messages[0].content);
-
-    // 2. Calling the LLM
-    let response = this.openai.chat.completions.create({
-        model: process.env.AZURE_OPENAI_DEPLOYMENT ?? "gpt-5.1",
-        max_completion_tokens: 1000,
-        messages,
-        tools: tools,
-    });    
-
-    let results: any[] = [];
-
-    // 3. Go through the LLM response,for each choice, check if it has tool calls 
-    for (const choice of (await response).choices) {
-        const message = choice.message;
-        if (message.tool_calls) {
-            console.log("Making tool call")
-            await this.callTools(message.tool_calls, results);
-        }
-    }
-    ```
-
-Great, let's list the code in full:
+The complete client below validates model-supplied arguments, calls the real MCP server, and closes it in `finally`. Run `npm test` for a local model fixture; live Azure OpenAI calls require credentials and are not covered by that test.
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
+import { Client, type Tool } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import type { Transport } from "@modelcontextprotocol/client";
 import OpenAI from "openai";
 import { z } from "zod"; // Import zod for schema validation
 
@@ -857,16 +681,18 @@ class MyClient {
     private openai: OpenAI;
     private client: Client;
     constructor(){
-        const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
-        const apiKey = process.env.AZURE_OPENAI_API_KEY;
-        if (!endpoint || !apiKey) {
-            throw new Error("AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY must be set");
-        }
+      const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
+      const apiKey = process.env.AZURE_OPENAI_API_KEY;
+      if (!endpoint || !apiKey) {
+        throw new Error("AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY are required");
+      }
 
         this.openai = new OpenAI({
-            baseURL: `${endpoint.replace(/\/$/, "")}/openai/v1/`,
-            apiKey,
+        baseURL: `${endpoint.replace(/\/$/, "")}/openai/v1/`,
+        apiKey,
         });
+
+
 
         this.client = new Client(
             {
@@ -874,7 +700,8 @@ class MyClient {
                 version: "1.0.0"
             },
             {
-                capabilities: {}
+              capabilities: {},
+              versionNegotiation: { mode: { pin: "2026-07-28" } }
             }
             );    
     }
@@ -890,50 +717,41 @@ class MyClient {
         }
     }
 
-    openAiToolAdapter(tool: {
-        name: string;
-        description?: string;
-        input_schema: any;
-          }) {
-          // Create a zod schema based on the input_schema
-          const schema = z.object(tool.input_schema);
-      
+    openAiToolAdapter(tool: Tool) {
           return {
             type: "function" as const, // Explicitly set type to "function"
             function: {
               name: tool.name,
               description: tool.description,
-              parameters: {
-              type: "object",
-              properties: tool.input_schema.properties,
-              required: tool.input_schema.required,
-              },
+              parameters: tool.inputSchema,
             },
           };
     }
-    
+
     async callTools(
-        tool_calls: OpenAI.Chat.Completions.ChatCompletionMessageToolCall[],
-        toolResults: any[]
+        tool_calls: OpenAI.Chat.Completions.ChatCompletionMessageToolCall[]
       ) {
         for (const tool_call of tool_calls) {
+          if (tool_call.type !== "function") {
+            throw new Error(`Unsupported tool call type: ${tool_call.type}`);
+          }
           const toolName = tool_call.function.name;
           const args = tool_call.function.arguments;
-    
+
           console.log(`Calling tool ${toolName} with args ${JSON.stringify(args)}`);
-    
-    
+
+
           // 2. Call the server's tool 
           const toolResult = await this.client.callTool({
             name: toolName,
-            arguments: JSON.parse(args),
+            arguments: z.record(z.string(), z.unknown()).parse(JSON.parse(args)),
           });
-    
+
           console.log("Tool result: ", toolResult);
-    
+
           // 3. Do something with the result
           // TODO  
-    
+
          }
     }
 
@@ -944,39 +762,35 @@ class MyClient {
             return this.openAiToolAdapter({
               name: tool.name,
               description: tool.description,
-              input_schema: tool.inputSchema,
+              inputSchema: tool.inputSchema,
             });
         });
 
-        const prompt = "What is the sum of 2 and 3?";
-    
         const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
             {
                 role: "user",
-                content: prompt,
+                content: "What is the sum of 2 and 3?",
             },
         ];
 
         console.log("Querying LLM: ", messages[0].content);
         let response = this.openai.chat.completions.create({
-            model: process.env.AZURE_OPENAI_DEPLOYMENT ?? "gpt-5.1",
-            max_completion_tokens: 1000,
+          model: process.env.AZURE_OPENAI_DEPLOYMENT ?? "gpt-5.1",
+          max_completion_tokens: 1000,
             messages,
             tools: tools,
         });    
 
-        let results: any[] = [];
-    
-        // 3. Go through the LLM response, for each choice, check if it has tool calls 
+        // 1. Go through the LLM response, for each choice, check if it has tool calls
         for (const choice of (await response).choices) {
           const message = choice.message;
           if (message.tool_calls) {
               console.log("Making tool call")
-              await this.callTools(message.tool_calls, results);
+              await this.callTools(message.tool_calls);
           }
         }
     }
-    
+
 }
 
 let client = new MyClient();
@@ -1033,7 +847,7 @@ await client.connectToServer(transport);
         )
 
         response_message = response.choices[0].message
-        
+
         functions_to_call = []
 
         if response_message.tool_calls:

@@ -3,7 +3,7 @@ Here's a sample demonstrating MCP App
 ## Install 
 
 1. Navigate to the *my-app* folder
-1. Run `npm install`, this should install frontend and backend dependencies
+1. Run `npm ci` to install the locked frontend and backend dependencies.
 
 Verify the backend compiles by running:
 
@@ -29,9 +29,9 @@ Start the backend by calling:
 npm start
 ```
 
-This should start the backend on `http://localhost:3001/mcp`. It exposes the tools `get-time`, `get-faq`, `play-rps`, `get-app-info`, `simple-click` and `ping`; all but `ping` have a UI resource (`ui://...`) that a host renders.
+This starts the backend on `http://127.0.0.1:3001/mcp`. It exposes `get-time`, `get-faq`, `play-rps`, `get-app-info`, `simple-click`, and the application tool named `ping` (not the removed protocol ping method). All but `ping` link to a UI resource (`ui://...`) that a host renders.
 
-> Note, if you're in a Codespace, you may need to set port visibility to public. Check you can reach endpoint in the browser through https://<name of Codespace>.app.github.dev/mcp
+The sample is loopback-only and allows browser origins `http://127.0.0.1:8080` and `http://localhost:8080`. Don't make a forwarded port public. A remote deployment needs explicit trusted Host/Origin settings, HTTPS, and authentication; deployment is not part of this local exercise.
 
 ## Choice -1 Test the app in Visual Studio Code
 
@@ -67,7 +67,7 @@ Keep the backend from the previous step running, then in a separate terminal:
 1. Install dependencies:
 
     ```sh
-    npm install
+    npm ci
     ```
 
 1. Build and start the host:
@@ -80,7 +80,7 @@ Keep the backend from the previous step running, then in a separate terminal:
 
     ![App running](../../assets/mcp-app.png)
 
-> **Codespace:** forward ports 8080 and 8081, and point the host at your forwarded backend URL with the `SERVERS` environment variable, for example `SERVERS='["https://<codespace-name>-3001.app.github.dev/mcp"]' npm start`.
+The included host pins `2026-07-28` and doesn't retry with a legacy SSE transport. Use Node.js 26.14.0 LTS and an MCP Apps host that supports this protocol revision.
 
 ## Test out the app
 

@@ -15,27 +15,38 @@ test("calculator serves valid stdio messages and every arithmetic tool", { timeo
     server.kill();
   });
   let id = 0;
-  async function request(method, params = {}) {
+  async function request(method, params = {}, version = "2026-07-28", expectedError) {
     const requestId = ++id;
-    server.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: requestId, method, params }) + "\n");
+    server.stdin.write(JSON.stringify({
+      jsonrpc: "2.0", id: requestId, method,
+      params: { ...params, _meta: {
+        "io.modelcontextprotocol/protocolVersion": version,
+        "io.modelcontextprotocol/clientCapabilities": {},
+        "io.modelcontextprotocol/clientInfo": { name: "calculator-smoke-test", version: "1.0.0" },
+      } },
+    }) + "\n");
     while (true) {
       const { value: line, done } = await lines.next();
       assert.equal(done, false, `Server closed before responding to ${method}`);
       const response = JSON.parse(line);
       if (response.id === requestId) {
+        if (expectedError) {
+          assert.equal(response.error?.code, expectedError);
+          return response.error;
+        }
         assert.equal(response.error, undefined, JSON.stringify(response.error));
+        assert.equal(response.result.resultType, "complete");
         return response.result;
       }
     }
   }
-  const initialized = await request("initialize", {
-    protocolVersion: "2025-11-25",
-    capabilities: {},
-    clientInfo: { name: "calculator-smoke-test", version: "1.0.0" }
-  });
-  assert.ok(initialized.capabilities.tools);
-  server.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
+  const discovery = await request("server/discover");
+  assert.ok(discovery.capabilities.tools);
+  await request("server/discover", {}, "1900-01-01", -32022);
   const listing = await request("tools/list");
+  assert.equal(typeof listing.ttlMs, "number");
+  assert.equal(listing.cacheScope, "private");
+  assert.deepEqual((await request("tools/list")).tools, listing.tools);
   assert.deepEqual(listing.tools.map((tool) => tool.name).sort(), ["add", "divide", "multiply", "subtract"]);
   for (const [name, expected] of [["add", 12], ["subtract", 4], ["multiply", 32], ["divide", 2]]) {
     const result = await request("tools/call", { name, arguments: { a: 8, b: 4 } });

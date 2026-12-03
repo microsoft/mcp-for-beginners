@@ -1,5 +1,7 @@
 # Creating a client
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 Clients are custom applications or scripts that communicate directly with an MCP Server to request resources, tools, and prompts. Unlike using the inspector tool, which provides a graphical interface for interacting with the server, writing your own client allows for programmatic and automated interactions. This enables developers to integrate MCP capabilities into their own workflows, automate tasks, and build custom solutions tailored to specific needs.
 
 ## Overview
@@ -31,20 +33,23 @@ Let's have a look at this example client:
 
 ### TypeScript
 
+This complete client runs from `solution/typescript` after `npm ci` and `npm run build`:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
@@ -54,41 +59,46 @@ const prompts = await client.listPrompts();
 
 // Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
+
+console.log("Prompt: ", prompt.messages[0].content);
 
 // List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
+
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
 
 // Read a resource
 const resource = await client.readResource({
-  uri: "greeting://example"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
 // Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
 
-// Close the connection so the process can exit
+console.log("Tool result: ", result);
+
 await client.close();
 ```
-
-In the preceding code we:
-
-- Import the libraries
-- Create an instance of a client and connect it using stdio for transport.
-- List prompts, resources and tools and invoke them all.
-
-There you have it, a client that can talk to an MCP Server.
-
-Let's take our time in the next exercise section and break down each code snippet and explain what's going on.
 
 ## Exercise: Writing a client
 
@@ -101,8 +111,8 @@ Let's import the libraries we need, we will need references to a client and to o
 #### TypeScript
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 ```
 
 #### Python
@@ -170,48 +180,24 @@ We will need to create an instance of the transport and that of our client:
 
 #### TypeScript
 
+Pin the revision explicitly. `connect()` performs `server/discover`; a server that does not offer this version fails instead of silently downgrading.
+
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
-
-In the preceding code we've:
-
-- Created an stdio transport instance. Note how it specifies command and args for how to find and start up the server as that's something we will need to do as we create the client.
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- Instantiated a client by giving it a name and version.
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- Connected the client to the chosen transport.
-
-    ```typescript
-    await client.connect(transport);
-    ```
 
 #### Python
 
@@ -316,12 +302,12 @@ In the preceding code we've:
 
 - Created a main method that sets up a Streamable HTTP transport pointing to `http://localhost:8080`; it talks to the server's default MCP endpoint, `/mcp`.
 - Created a client class that takes the transport as a constructor parameter.
-- In the `run` method, we create a synchronous MCP client using the transport and initialize the connection.
-- Used the Streamable HTTP transport (`WebClientStreamableHttpTransport` from Spring AI 2.0's `mcp-spring-webflux` module), which replaces the legacy SSE transport for HTTP-based communication with Java Spring Boot MCP servers.
+- Create a synchronous client from the official SDK's `io.modelcontextprotocol.modern` package and discover `2026-07-28`.
+- Use `HttpClientMcpTransport` for per-request Streamable HTTP, without legacy initialization or protocol sessions.
 
 #### Rust
 
-Note this Rust client assumes the server is a sibling project named "calculator-server" in the same directory. The code below will start the server and connect to it.
+The checked-in Rust client starts the server from `03-GettingStarted/01-first-server/solution/rust`. It uses discovery with `2026-07-28` as its only preferred version.
 
 ```rust
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -359,15 +345,13 @@ Now, we have a client that can connect to should the program be run. However, it
 
 #### TypeScript
 
+Inspect the server's advertised features:
+
 ```typescript
-// List prompts
-const prompts = await client.listPrompts();
-
-// List resources
-const resources = await client.listResources();
-
-// list tools
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
 #### Python
@@ -412,7 +396,7 @@ System.out.println("Available Tools = " + toolsList);
 In the preceding code we've:
 
 - Called `listTools()` to get all available tools from the MCP server.
-- Used `ping()` to verify that the connection to the server is working.
+- Use discovery to verify version support and retrieve capabilities; the protocol no longer defines `ping`.
 - The `ListToolsResult` contains information about all tools including their names, descriptions, and input schemas.
 
 Great, now we've captures all the features. Now the question is when do we use them? Well, this client is pretty simple, simple in the sense that we will need to explicitly call the features when we want them. In the next chapter, we will create a more advanced client that has access to it's own large language model, LLM. For now though, let's see how we can invoke the features on the server:
@@ -436,88 +420,15 @@ To invoke the features we need to ensure we specify the correct arguments and in
 
 #### TypeScript
 
+Read the greeting, get the review prompt, and call addition:
+
 ```typescript
-
-// Read a resource
-const resource = await client.readResource({
-  uri: "greeting://example"
-});
-
-// Call a tool
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// call prompt
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
-
-In the preceding code we:
-
-- Read a resource, we call the resource by calling `readResource()` specifying `uri`. Here's what it most likely look like on the server side:
-
-    ```typescript
-    server.resource(
-        "greeting",
-        new ResourceTemplate("greeting://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    Our `uri` value `greeting://example` matches `greeting://{name}` on the server. `example` will be mapped to `name`.
-
-- Call a tool, we call it by specifying its `name` and its `arguments` like so:
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- Get prompt, to get a prompt, you call `getPrompt()` with `name` and `arguments`. The server code looks like so:
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    and your resulting client code therefore looks like so to match what's declared on the server:
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
 
 #### Python
 
@@ -608,15 +519,15 @@ To run the client, type the following command in the terminal:
 
 #### TypeScript
 
-Add the following entry to your "scripts" section in *package.json*:
-
-```json
-"client": "tsc && node build/client.js"
-```
+From `solution/typescript`, run:
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
+
+The client starts its sibling `build/index.js` server; no separate server terminal is needed.
 
 #### Python
 
@@ -670,29 +581,32 @@ Here's a server you can use that you need to call via your client code, see if y
 
 ### TypeScript
 
+Use this current server for the assignment. Add another tool, then extend the pinned client to call it:
+
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Create an MCP server
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
 // Add an addition tool
-server.tool("add",
-  { a: z.number(), b: z.number() },
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
 // Add a dynamic greeting resource
-server.resource(
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -701,18 +615,24 @@ server.resource(
   })
 );
 
-// Start receiving messages on stdin and sending messages on stdout
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 ### Python

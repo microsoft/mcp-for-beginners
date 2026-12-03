@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 test("app tools and bundled resources work through an official SDK client", { timeout: 20000 }, async (t) => {
-  const client = new Client({ name: "app-test", version: "1.0.0" });
+  const client = new Client({ name: "app-test", version: "1.0.0" }, {
+    versionNegotiation: { mode: { pin: "2026-07-28" } },
+  });
   t.after(() => client.close());
   await client.connect(new StdioClientTransport({
     command: process.execPath,

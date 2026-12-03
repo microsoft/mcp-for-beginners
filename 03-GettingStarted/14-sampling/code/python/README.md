@@ -1,5 +1,7 @@
 # Run the sample
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 > [!WARNING]
 > `server.py` uses Sampling (`sampling/createMessage`), which is deprecated as
 > of MCP `2026-07-28`. The official

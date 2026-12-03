@@ -1,5 +1,7 @@
 # Debugging with MCP Inspector
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 > [!NOTE]
 > Network examples in this guide use the **Streamable HTTP** transport
 > (`--transport http`) and the server's `/mcp` endpoint. The older HTTP+SSE
@@ -19,7 +21,7 @@ When building MCP servers, you'll often encounter these challenges:
 
 ## Prerequisites
 
-- Node.js 22.19+ (required by the current MCP Inspector)
+- Node.js 26.14.0 LTS (used to validate this lesson)
 - npm (comes with Node.js)
 - An MCP server to test (see [Module 3.1 - First Server](../01-first-server/README.md))
 
@@ -28,13 +30,13 @@ When building MCP servers, you'll often encounter these challenges:
 ### Option 1: Run with npx (Recommended for Quick Testing)
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.17.0
 ```
 
 ### Option 2: Install Globally
 
 ```bash
-npm install -g @modelcontextprotocol/inspector
+npm install -g @modelcontextprotocol/inspector@2.17.0
 mcp-inspector
 ```
 
@@ -42,7 +44,7 @@ mcp-inspector
 
 ```bash
 cd your-mcp-server-project
-npm install --save-dev @modelcontextprotocol/inspector
+npm install --save-dev @modelcontextprotocol/inspector@2.17.0
 ```
 
 Add to `package.json`:
@@ -58,6 +60,14 @@ Add to `package.json`:
 
 ## Connecting to Your Server
 
+Select protocol era **modern** in the UI. CLI commands must include
+`--protocol-era modern`; the default for an ad-hoc target can be legacy.
+The checks for this migration used Inspector 2.17.0 built from its official
+tag, commit `2069a1a4d8c777360621f4c90c04017012bd5fae`, not an
+unavailable registry artifact. If your registry returns 404, build the
+[official release](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0)
+instead of substituting an older version.
+
 ### stdio Servers (Local Process)
 
 For servers that communicate via standard input/output:
@@ -66,13 +76,13 @@ The Inspector starts your server with only a minimal environment (such as `HOME`
 
 ```bash
 # Python server
-npx @modelcontextprotocol/inspector python -m your_server_module
+npx @modelcontextprotocol/inspector@2.17.0 python -m your_server_module
 
 # Node.js server
-npx @modelcontextprotocol/inspector node ./build/index.js
+npx @modelcontextprotocol/inspector@2.17.0 node ./build/index.js
 
 # With environment variables for the server (-e KEY=VALUE, repeatable)
-npx @modelcontextprotocol/inspector -e OPENAI_API_KEY=xxx python server.py
+npx @modelcontextprotocol/inspector@2.17.0 -e OPENAI_API_KEY=xxx python server.py
 ```
 
 ### Streamable HTTP Servers (Network)
@@ -87,10 +97,10 @@ For servers running as HTTP services:
 2. Launch Inspector and connect:
    ```bash
    # Streamable HTTP server
-   npx @modelcontextprotocol/inspector --transport http --server-url http://localhost:8080/mcp
+   npx @modelcontextprotocol/inspector@2.17.0 --transport http --server-url http://localhost:8080/mcp
 
    # Legacy HTTP+SSE server (only exposes /sse)
-   npx @modelcontextprotocol/inspector --transport sse --server-url http://localhost:8080/sse
+   npx @modelcontextprotocol/inspector@2.17.0 --transport sse --server-url http://localhost:8080/sse
    ```
 
 ---
@@ -112,8 +122,8 @@ When Inspector launches, you'll see a web interface (by default at `http://local
 │  ┌───────────────────────────────────────────────────────┐ │
 │  │  📋 Message Log                                       │ │
 │  │  ─────────────────────────────────────────────────── │ │
-│  │  → initialize                                         │ │
-│  │  ← initialized (server info)                          │ │
+│  │  → server/discover                                    │ │
+│  │  ← supported versions and capabilities                │ │
 │  │  → tools/list                                         │ │
 │  │  ← tools (3 tools)                                    │ │
 │  └───────────────────────────────────────────────────────┘ │
@@ -237,14 +247,14 @@ Content-Type: application/json
 
 ## Message Log Analysis
 
-The message log shows all MCP protocol messages. The transcript below is from a
-legacy `2025-11-25` server and includes the removed `initialize` handshake. A
-`2026-07-28` server uses self-contained request metadata and `server/discover`
-instead.
+The message log shows MCP protocol messages. A `2026-07-28` exchange starts
+with discovery, not `initialize`. This abbreviated view omits mandatory
+request metadata and content for readability; use the complete
+[manual HTTP example](../08-testing/README.md#manual-testing) for raw requests.
 
 ```
-14:32:01 → {"jsonrpc":"2.0","id":1,"method":"initialize",...}
-14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25",...}}
+14:32:01 → {"jsonrpc":"2.0","id":1,"method":"server/discover",...}
+14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","supportedVersions":["2026-07-28"],...}}
 14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list"}
 14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"tools":[...]}}
 14:32:05 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add",...}}
@@ -306,7 +316,7 @@ Add to `.vscode/tasks.json`:
     {
       "label": "Start MCP Inspector",
       "type": "shell",
-      "command": "npx @modelcontextprotocol/inspector node ${workspaceFolder}/build/index.js",
+      "command": "npx @modelcontextprotocol/inspector@2.17.0 node ${workspaceFolder}/build/index.js",
       "options": {
         "env": {
           "MCP_INSPECTOR_API_TOKEN": "local-dev-token",
@@ -417,13 +427,13 @@ async def my_tool(param1: str, param2: int) -> str:
 
 ```bash
 # Web UI, preconfigured for an SSE server
-npx @modelcontextprotocol/inspector \
+npx @modelcontextprotocol/inspector@2.17.0 \
   --transport sse \
   --server-url http://localhost:8080/sse \
   --header "Authorization: Bearer your-token"
 
 # CLI mode against a Streamable HTTP server
-npx @modelcontextprotocol/inspector --cli http://localhost:8080/mcp \
+npx @modelcontextprotocol/inspector@2.17.0 --cli http://localhost:8080/mcp \
   --transport http \
   --header "Authorization: Bearer your-token" \
   --method tools/list
@@ -432,7 +442,7 @@ npx @modelcontextprotocol/inspector --cli http://localhost:8080/mcp \
 ### Stack Traces for Inspector Errors
 
 ```bash
-MCP_DEBUG=1 npx @modelcontextprotocol/inspector python server.py
+MCP_DEBUG=1 npx @modelcontextprotocol/inspector@2.17.0 python server.py
 ```
 
 `MCP_DEBUG` (or `DEBUG`) makes the Inspector print full stack traces when it fails. To see what your server is doing, look at its stderr output, which the Inspector shows in the web UI, and the messages in the history panel.

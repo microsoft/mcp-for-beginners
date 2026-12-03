@@ -1,11 +1,13 @@
 # Running this sample
 
-This sample has an LLM on the client: it lists the MCP server's tools, passes them to the model, and calls the tool the model picks. You need [Node.js](https://nodejs.org/) 20 or later and a model deployment in Microsoft Foundry (Azure OpenAI). Use a supported Node.js LTS release.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+This sample has an LLM on the client: it lists the MCP server's tools, passes them to the model, and calls the tool the model picks. You need [Node.js](https://nodejs.org/) 26.14.0 LTS and a model deployment in Microsoft Foundry (Azure OpenAI). Use a supported Node.js LTS release.
 
 ## -1- Install the dependencies
 
 ```bash
-npm install
+npm ci
 ```
 
 ## -2- Configure Microsoft Foundry

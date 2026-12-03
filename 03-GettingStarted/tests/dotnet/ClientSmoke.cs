@@ -7,12 +7,37 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using System.Xml.Linq;
 
 public static class ClientSmoke
 {
     public static async Task RunAsync(string dotnet, string root)
     {
         await RunClient("02-client", "Result: Sum 4", null);
+        var standaloneDirectory = Directory.CreateTempSubdirectory("mcp-module03-client-").FullName;
+        try
+        {
+            var project = Path.Combine(standaloneDirectory, "Standalone.csproj");
+            new XElement("Project", new XAttribute("Sdk", "Microsoft.NET.Sdk"),
+                new XElement("PropertyGroup",
+                    new XElement("OutputType", "Exe"),
+                    new XElement("TargetFramework", "net10.0"),
+                    new XElement("ImplicitUsings", "enable"),
+                    new XElement("Nullable", "enable")),
+                new XElement("ItemGroup",
+                    new XElement("PackageReference", new XAttribute("Include", "ModelContextProtocol"),
+                        new XAttribute("Version", "2.4.0")),
+                    new XElement("Compile",
+                        new XAttribute("Include", Path.Combine(root, "02-client/client_example_csharp.cs")),
+                        new XAttribute("Link", "Program.cs")))).Save(project);
+            await RunClient("standalone C#", "Add 5 + 3 = Sum 8", null,
+                ["run", "--project", project, "--",
+                    Path.Combine(root, "01-first-server/solution/dotnet/bin/Debug/net10.0/dotnet.dll")]);
+        }
+        finally
+        {
+            Directory.Delete(standaloneDirectory, recursive: true);
+        }
 
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -67,13 +92,15 @@ public static class ClientSmoke
         }
         Console.WriteLine("PASS clients: stdio Sum 4; mocked model tool call Sum 6 (no cloud request).");
 
-        async Task RunClient(string lesson, string expected, string? endpoint)
+        async Task RunClient(string lesson, string expected, string? endpoint, string[]? arguments = null)
         {
             var start = new ProcessStartInfo(dotnet)
             {
                 RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false
             };
-            start.ArgumentList.Add(Path.Combine(root, lesson, "solution/dotnet/bin/Debug/net10.0/dotnet.dll"));
+            foreach (var argument in arguments ??
+                [Path.Combine(root, lesson, "solution/dotnet/bin/Debug/net10.0/dotnet.dll")])
+                start.ArgumentList.Add(argument);
             start.Environment["DOTNET_HOST_PATH"] = dotnet;
             start.Environment["AZURE_OPENAI_ENDPOINT"] = endpoint ?? "";
             start.Environment["AZURE_OPENAI_API_KEY"] = endpoint is null ? "" : "mock-key-not-a-credential";
@@ -81,7 +108,7 @@ public static class ClientSmoke
             using var process = Process.Start(start) ?? throw new InvalidOperationException("Cannot start client");
             var stdout = process.StandardOutput.ReadToEndAsync();
             var stderr = process.StandardError.ReadToEndAsync();
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(arguments is null ? 45 : 120));
             try
             {
                 await process.WaitForExitAsync(timeout.Token);
