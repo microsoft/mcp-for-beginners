@@ -36,6 +36,9 @@ The generator stores the token in the ignored `.env.token` file without
 printing it or changing `.env`. Generating another token replaces `.env.token`.
 Don't share the token or commit the file. Restrict access to the file using
 your operating system's permissions. The token expires after one hour.
+On POSIX systems, the generator sets owner-only permissions before writing,
+including when replacing an existing file. On Windows, configure the file's ACL
+yourself; POSIX mode bits don't provide Windows ACL protection.
 In a second terminal in this directory, run `npm run client`. The client reads
 this token and pins `2026-07-28`;
 the server verifies HS256, expiry, issuer, audience, user, and `User.Read` scope
@@ -63,6 +66,12 @@ run `npm run generate` from this directory to create `.env.token`, then retry.
 If the client receives `401`, generate a new token with the same `JWT_SECRET`
 used by the running server. Check that the server is running if the connection
 is refused.
+
+## Run the regression tests
+
+Run `npm test` from this directory for the token-generation and token-file
+regressions. The shared JavaScript validation suite also runs these tests.
+The POSIX permission test is skipped on Windows and doesn't validate Windows ACLs.
 
 ## Check your understanding
 

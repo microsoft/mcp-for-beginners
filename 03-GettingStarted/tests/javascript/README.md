@@ -75,6 +75,7 @@ cd 03-GettingStarted
 projects=(
 03-llm-client/solution/typescript
 10-advanced/code/typescript
+11-simple-auth/solution/typescript
 15-mcp-apps/code/typescript/my-app
 15-mcp-apps/ext-apps/examples/basic-host
 samples/javascript

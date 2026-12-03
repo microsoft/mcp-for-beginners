@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -35,6 +35,25 @@ test("token generation preserves .env and does not print the token", (t) => {
     encoding: "utf8",
   });
   assert.equal(readOutput, "");
+});
+
+test("token generation restricts new and existing files on POSIX", {
+  skip: process.platform === "win32" ? "POSIX mode bits do not verify Windows ACL protection" : false,
+}, (t) => {
+  const dir = mkdtempSync(fileURLToPath(new URL("../.token-test-", import.meta.url)));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const script = fileURLToPath(new URL("../build/util.js", import.meta.url));
+  const tokenPath = path.join(dir, ".env.token");
+  const generate = () => execFileSync(process.execPath, [script], {
+    cwd: dir,
+    env: { ...process.env, JWT_SECRET: "local-test-secret-with-at-least-32-bytes" },
+  });
+  generate();
+  assert.equal(statSync(tokenPath).mode & 0o777, 0o600);
+  chmodSync(tokenPath, 0o644);
+  assert.equal(statSync(tokenPath).mode & 0o777, 0o644);
+  generate();
+  assert.equal(statSync(tokenPath).mode & 0o777, 0o600);
 });
 
 for (const { name, prepare, expected } of [

@@ -525,6 +525,9 @@ Here we will need some dependencies that will help us construct the JWT token.
 Follow the [TypeScript solution guide](./solution/typescript/README.md) for
 setup. Its generator replaces `.env.token` without printing the token or
 modifying `.env`. Don't share the token or commit the file.
+On POSIX systems, the generator restricts new and existing token files to
+owner-only access before writing. On Windows, restrict the file's ACL yourself;
+POSIX mode bits don't provide Windows ACL protection.
 
 Dependencies
 
@@ -574,11 +577,13 @@ export function createToken() {
         audience: "http://127.0.0.1:8000/mcp"
     });
 
-    fs.writeFileSync(
-        path.join(process.cwd(), '.env.token'),
-        `token=${token}\n`,
-        { mode: 0o600 }
-    );
+    const fd = fs.openSync(path.join(process.cwd(), '.env.token'), 'w', 0o600);
+    try {
+        if (process.platform !== "win32") fs.fchmodSync(fd, 0o600);
+        fs.writeFileSync(fd, `token=${token}\n`);
+    } finally {
+        fs.closeSync(fd);
+    }
     console.log('Token stored in .env.token; keep this file private.');
 }
 

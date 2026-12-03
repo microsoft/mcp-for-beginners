@@ -194,6 +194,18 @@ class SelectionTests(unittest.TestCase):
         member = next(e for e in entries if e["path"].endswith("/web-search-mcp"))
         self.assertEqual(member["validation"], "covered-by-suite")
 
+    def test_module03_token_regressions_run_in_shared_npm_suite(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        project = "03-GettingStarted/11-simple-auth/solution/typescript"
+        suite = "03-GettingStarted/tests/javascript"
+        entries = ci.discover([project + "/package.json"], cfg)
+        chosen = ci.select(entries, [project + "/test/token.test.mjs"], cfg)
+        self.assertEqual([entry["path"] for entry in chosen], [suite])
+        commands = ci.commands_for(chosen[0], ci.ROOT, cfg)
+        self.assertIn(["npm", "--prefix", str(Path(project)), "test"],
+                      commands["test"])
+
     def test_module03_npm_assignment_and_old_orphan_select_shared_runner(self):
         cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
             encoding="utf-8"))

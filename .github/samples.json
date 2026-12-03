@@ -199,6 +199,7 @@
       "test_projects": [
         "03-GettingStarted/03-llm-client/solution/typescript",
         "03-GettingStarted/10-advanced/code/typescript",
+        "03-GettingStarted/11-simple-auth/solution/typescript",
         "03-GettingStarted/15-mcp-apps/code/typescript/my-app",
         "03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host",
         "03-GettingStarted/samples/javascript",
