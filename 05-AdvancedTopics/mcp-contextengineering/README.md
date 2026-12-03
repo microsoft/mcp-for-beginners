@@ -1,4 +1,15 @@
-# Context Engineering: An Emerging Concept in the MCP Ecosystem
+# Context engineering in the MCP ecosystem
+
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+The executable context examples use Python **3.13.17** and the official
+`mcp` SDK **2.3.0**, pinned in [requirements.txt](../requirements.txt).
+
+MCP doesn't implicitly persist a conversation or initialize a protocol session.
+Pass selected context in tool arguments or resource URIs, and use authorized,
+server-minted handles for cross-call application state. The
+[explicit-context lesson](../mcp-root-contexts/README.md) provides the tested
+replacement for deprecated Roots. Operational logs go to stderr or
+OpenTelemetry rather than a deprecated protocol Logging capability.
 
 ## Overview
 
@@ -66,9 +77,12 @@ This perspective highlights the dynamic nature of context in AI systems and rais
 
 As the field of context engineering takes shape, some early principles are beginning to emerge from practitioners. These principles may help inform MCP implementation choices:
 
-### Principle 1: Share Context Completely
+### Principle 1: Share relevant, authorized context
 
-Context should be shared completely between all components of a system rather than fragmented across multiple agents or processes. When context is distributed, decisions made in one part of the system may conflict with those made elsewhere.
+Keep the evidence needed for a decision consistent across the components
+authorized to make that decision. Don't share entire histories, credentials,
+or private documents just to avoid fragmentation. Select relevant evidence,
+preserve its provenance, and enforce each recipient's permissions.
 
 ```mermaid
 graph TD
@@ -79,7 +93,7 @@ graph TD
     end
     
     subgraph "Unified Context Approach"
-    B1[Agent] --- D1[Shared Complete Context]
+    B1[Agent] --- D1[Authorized shared evidence]
     end
     
     style A1 fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -92,7 +106,8 @@ graph TD
     style D1 fill:#D7BDE2,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-In MCP applications, this suggests designing systems where context flows seamlessly through the entire pipeline rather than being compartmentalized.
+In MCP applications, pass explicit evidence bundles across authorized
+boundaries. Consistency doesn't override least privilege.
 
 ### Principle 2: Recognize That Actions Carry Implicit Decisions
 
@@ -100,8 +115,8 @@ Each action a model takes embodies implicit decisions about how to interpret the
 
 This principle has important implications for MCP applications:
 - Prefer linear processing of complex tasks over parallel execution with fragmented context
-- Ensure that all decision points have access to the same contextual information
-- Design systems where later steps can see the full context of earlier decisions
+- Give each decision point the relevant information it is authorized to read
+- Preserve earlier decisions and source identifiers without forwarding secrets
 
 ### Principle 3: Balance Context Depth with Window Limitations
 
@@ -135,8 +150,9 @@ Determining which information is most relevant to include in context is difficul
 Managing state across interactions requires careful tracking of context.
 
 **MCP Design Response:**
-- Standardized session management
-- Clearly defined interaction patterns for context evolution
+- No implicit protocol session or conversation history
+- Explicit application state passed as arguments or authorized handles
+- Reauthorization, expiry, and revocation when resolving a stored handle
 
 ### Challenge 4: Multi-Modal Context
 Different types of data (text, images, structured data) require different handling.
@@ -182,26 +198,29 @@ While this approach may seem less efficient than parallel processing, it often p
 
 Breaking large contexts into manageable pieces and prioritizing what's most important.
 
-```python
-# Conceptual Example: Context Chunking and Prioritization
-def process_with_chunked_context(documents, query):
-    # 1. Break documents into smaller chunks
-    chunks = chunk_documents(documents)
-    
-    # 2. Calculate relevance scores for each chunk
-    scored_chunks = [(chunk, calculate_relevance(chunk, query)) for chunk in chunks]
-    
-    # 3. Sort chunks by relevance score
-    sorted_chunks = sorted(scored_chunks, key=lambda x: x[1], reverse=True)
-    
-    # 4. Use the most relevant chunks as context
-    context = create_context_from_chunks([chunk for chunk, score in sorted_chunks[:5]])
-    
-    # 5. Process with the prioritized context
-    return generate_response(context, query)
+Start with the runnable [context server](../samples/advanced_server.py) and
+[client](../samples/advanced_client.py). The server exposes an allowlisted
+catalog and document resource template; the client selects a document and
+passes an explicit handle between tool calls. This replaces the former
+pseudocode's undefined chunking, ranking, and generation functions.
+
+For a larger corpus, authorize documents before ranking, split them into
+bounded chunks, rank against the query, and retain source identifiers when
+assembling the selected context. Measure recall and token usage against a
+fixed evaluation set. This is application retrieval logic, not an MCP
+capability. Share only relevant, authorized context, not every available
+document.
+
+From `05-AdvancedTopics`, run the tested source:
+
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-The concept above illustrates how we might break large documents into manageable pieces and select only the most relevant parts for context. This approach can help work within context window limitations while still leveraging large knowledge bases.
+The fixture uses public local documents. Live retrieval indexes and model
+generation quality are **UNVERIFIED** without configured providers and an
+evaluation dataset.
 
 ### 3. Progressive Context Loading
 
@@ -418,8 +437,8 @@ graph TD
 - [Multi-Agent Collaboration: A Survey](https://arxiv.org/abs/2304.03442) - Research on multi-agent systems and their challenges
 
 ### Additional Resources
-- [Context Window Optimization Techniques](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/context-window)
-- [Advanced RAG Techniques](https://www.microsoft.com/en-us/research/blog/retrieval-augmented-generation-rag-and-frontier-models/)
+- [Manage conversation history and context windows](https://learn.microsoft.com/azure/foundry/openai/how-to/chatgpt)
+- [GraphRAG: Dynamic community selection](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)
 - [Semantic Kernel Documentation](https://github.com/microsoft/semantic-kernel)
 - [Microsoft Foundry Toolkit for Visual Studio Code](https://github.com/microsoft/foundry-dev-tools)
 
