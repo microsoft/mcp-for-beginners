@@ -363,8 +363,8 @@ verify the destination's record, and stop if evidence is missing or
 conflicting. The local sample demonstrates application recovery, not an MCP
 endpoint or a complete production implementation.
 
-Return to [MCP development best practices](../README.md), or continue to
-[Case studies](../../09-CaseStudy/README.md).
+Previous: [MCP development best practices](../README.md).
+Next: [Case studies](../../09-CaseStudy/README.md).
 
 ## References
 
