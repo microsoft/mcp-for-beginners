@@ -12,7 +12,7 @@ def test_calculator_protocol():
     async def check():
         server = StdioServerParameters(
             command=sys.executable,
-            args=[str(Path(__file__).with_name("mcp_calculator_server.py"))],
+            args=["-u", str(Path(__file__).with_name("mcp_calculator_server.py"))],
         )
         async with Client(server, mode="2026-07-28") as client:
             discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
