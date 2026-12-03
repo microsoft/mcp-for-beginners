@@ -85,7 +85,10 @@ The source-build alternative above covers the CLI, not the web UI.
 
 For servers that communicate via standard input/output:
 
-The Inspector starts your server with only a minimal environment (such as `HOME` and `PATH`), so variables you set in your shell, for example `OPENAI_API_KEY=xxx npx ...`, don't reach the server. Pass them with `-e` instead:
+Inspector starts the server with a minimal environment, so shell variables
+aren't automatically forwarded. Use `-e` only for non-sensitive values.
+For servers that require credentials, use a secure credential mechanism
+appropriate to your environment rather than putting secrets in arguments.
 
 ```bash
 # Python server
@@ -234,7 +237,7 @@ Common error codes:
 2. Click **Read Resource**
 3. View the content returned
 
-**Example output:**
+**Illustrative output:** Your server's resource and content will differ.
 
 ```
 Resource: file:///config/settings.json
