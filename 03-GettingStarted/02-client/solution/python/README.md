@@ -27,11 +27,14 @@ On macOS or Linux, activate with `source .venv/bin/activate`.
 The client launches `server.py` over stdio with `sys.executable`, discovers
 the server, lists tools and resources, reads `greeting://World`, and calls
 `add(1, 7)`. The tool result is `{"result": 8}`.
+Stdio means the processes exchange messages through standard input and output;
+`sys.executable` identifies the Python interpreter running the client.
 
 ## What you learn
 
 `Client(..., mode="2026-07-28")` prevents automatic fallback to a legacy
-handshake. Pinned mode caches a synthetic discovery result: a value generated
+handshake (an initial protocol-negotiation exchange). Pinned mode caches a
+synthetic discovery result: a value generated
 locally rather than received from the server. As a result,
 `session.discover()` can return without contacting the server. The client
 explicitly uses `send_discover("2026-07-28")`, validates `DiscoverResult`, and
