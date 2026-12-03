@@ -25,6 +25,9 @@ This project demonstrates a web application that uses content safety checking be
 
 ![Sequence diagram showing prompt screening, calculator calls, and response screening.](src/main/resources/diagrams/plant.png)
 
+The diagram's "Display warning" step is incomplete for an unsafe response:
+the displayed safety analysis also includes the flagged response text.
+
 ### How it works
 
 1. **User Input**: The user enters a calculation prompt in the web interface
@@ -36,7 +39,9 @@ This project demonstrates a web application that uses content safety checking be
 5. **Content Safety Screening (Output)**: The bot's response is analyzed by Azure Content Safety API
 6. **Safety Decision (Output)**:
    - If the bot response is safe, it's shown to the user
-   - If the bot response is flagged as potentially harmful, it's replaced with a warning
+   - If the bot response is flagged as potentially harmful, the response field
+     shows a warning, but the displayed safety analysis still includes the
+     flagged response text
 7. **Response**: Results (if safe) are displayed to the user along with both safety analyses
 
 ## Use Model Context Protocol with calculator services
@@ -139,7 +144,9 @@ The project screens both user inputs and system responses:
 
 1. **Input Screening**: All user prompts are analyzed for harmful content categories such as hate speech, violence, self-harm, and sexual content before processing.
 
-2. **Output Screening**: Even when using potentially uncensored models, the system checks all generated responses through the same content safety filters before displaying them to the user.
+2. **Output Screening**: The system checks generated responses through the
+   same content safety filters. The analysis displays the checked text,
+   including flagged responses.
 
 Screening reduces risk but doesn't guarantee that all harmful content is
 detected. Review the service's categories and thresholds for your use case.
