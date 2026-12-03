@@ -51,9 +51,13 @@ python3.13 -m venv .venv
 .venv/bin/python client.py
 ```
 
-Check the version output before continuing. The macOS/Linux command sequence
-hasn't been run as part of this exercise. For runtime-only use, install
-`requirements.txt` instead; the test command needs `requirements-test.txt`.
+Check the version output before continuing. Execution on CPython `3.13.17`
+and the macOS/Linux command sequence are **UNVERIFIED**: validation used
+Windows CPython `3.13.14`. The client and focused filter/raw-stdio checks
+passed there, but all three full-suite runs failed, mainly on intermittent
+stdio discovery or shutdown timeouts. These failures don't necessarily
+indicate a setup mistake. For runtime-only use, install `requirements.txt`
+instead; the test command needs `requirements-test.txt`.
 
 The client launches `csv_server.py` with the same interpreter, sends actual
 `server/discover`, checks and adopts its result, lists the tool, and calls all
