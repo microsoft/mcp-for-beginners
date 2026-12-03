@@ -2,8 +2,16 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-This sample targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) with the official Rust SDK `rmcp` 3.12.1.
+Run a Rust client against a separate local calculator server.
 
+## What you'll learn
+
+Discover and call an MCP tool over Streamable HTTP.
+
+## Prerequisites
+
+Use the official Rust SDK `rmcp` 3.12.1 and a full repository clone containing
+the sibling server.
 Use Rust 1.100.1 (edition 2024).
 
 ## -1- Run the Streamable HTTP server
@@ -67,10 +75,19 @@ request metadata and headers, discovery, listing, and addition.
 
 Discover and call tools over stateless Streamable HTTP.
 
+## Troubleshooting
+
+If the client can't connect, check that the sibling server is running on the
+URL supplied to the client and that the port isn't occupied by another process.
+
 ## Check your understanding
 
 Does the HTTP client start the server? No. Start the server in a separate
 terminal before running the client.
+
+## Summary
+
+The client discovers and calls a calculator server over HTTP.
 
 ## What's next
 

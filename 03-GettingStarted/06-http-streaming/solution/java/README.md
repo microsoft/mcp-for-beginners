@@ -1,6 +1,11 @@
 # Stream MCP calculation progress over HTTP
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Run a Java server and client that stream calculation progress over HTTP.
+
+## Prerequisites
+
 Use Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
 Spring AI 2.1.0 and MCP Java SDK 2.2.0.
 
@@ -83,10 +88,20 @@ The client uses `127.0.0.1:8080` as its fixed endpoint. If port 8080 is
 occupied, stop the other service if you own it, then start the server. Stop
 applications with Ctrl+C in their owning terminals.
 
+## Troubleshooting
+
+If the client can't connect, check that the server is running on
+`127.0.0.1:8080`. If Maven commands aren't found, install Maven 3.9.16 and
+check that it's on your path.
+
 ## Check your understanding
 
 When does the client receive progress notifications? During the request,
 before the final tool result.
+
+## Summary
+
+The server streams progress notifications before returning a tool result.
 
 ## What's next
 

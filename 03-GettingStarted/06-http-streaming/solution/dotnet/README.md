@@ -2,7 +2,16 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
 
+Run a local calculator server over Streamable HTTP.
+
+## What you'll learn
+
+Discover and call an HTTP server's addition tool.
+
+## Prerequisites
+
 Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) and [Node.js 26.14.0 LTS](https://nodejs.org/) (for Inspector 2.17.0).
+Run the commands below from this directory.
 
 The SDK serves stateless requests with `server/discover`, per-request version and capability metadata, and `resultType` fields. Current HTTP clients send `Mcp-Method` and, for tool calls, `Mcp-Name`; there's no initialization handshake or protocol session.
 
@@ -101,8 +110,7 @@ You should see the following output:
 ```
 
 > [!TIP]
-> It's usually a lot faster to run the inspector in CLI mode than in the browser.
-> Read more about the inspector [here](https://github.com/modelcontextprotocol/inspector).
+> Read more about the [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
 
 ### Automated protocol test
 
@@ -112,10 +120,19 @@ If your npm registry doesn't contain the pinned Inspector release, the linked
 test instructions explain how to build it from source. Keep
 `--protocol-era modern` to avoid the CLI's legacy default.
 
+## Troubleshooting
+
+If Inspector can't connect, check that the server is running on port 3001 and
+that you selected Streamable HTTP with the endpoint shown above.
+
 ## Check your understanding
 
 Does this loopback demo authenticate callers? No. Add appropriate authorization
 and deployment controls before making it available remotely.
+
+## Summary
+
+The local server handles calculator tool calls over Streamable HTTP.
 
 ## What's next
 
