@@ -2,10 +2,18 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-This sample has a large language model (LLM) on the client: it lists the MCP
-server's tools, passes them to the model, and calls the tool the model picks.
+This client uses a large language model (LLM) from a provider: it lists the
+MCP server's tools, passes them to the model, and calls the tool the model picks.
+
+## What you'll learn
+
+Pass MCP tool definitions to a model and execute its selected tool.
+
+## Prerequisites
+
 You need [Node.js](https://nodejs.org/) 26.14.0 LTS and a model deployment in
 Microsoft Foundry (Azure OpenAI). Use a supported Node.js LTS release.
+Run the commands below from this directory. Provider requests may incur charges.
 
 ## -1- Install the dependencies
 
@@ -52,6 +60,7 @@ npm run client
 
 The client starts the server (`build/index.js`) over standard input and
 output (stdio) and exits when it's done. You should see a result similar to:
+The model may respond without selecting a tool.
 
 ```text
 MCPClient started on stdin/stdout
@@ -61,6 +70,10 @@ Making tool call
 Calling tool add with args "{\"a\":2,\"b\":3}"
 Tool result:  { content: [ { type: 'text', text: '5' } ] }
 ```
+
+This sample prints the tool result; it doesn't send that result back to the
+model for a final answer. Logs include tool arguments and results, so use
+non-sensitive inputs and review logs before sharing them.
 
 ## Troubleshooting
 
@@ -73,6 +86,10 @@ the client. If the deployment can't be found, check the endpoint and
 
 Does the offline test prove your Foundry deployment works? No. It mocks the
 model endpoint and doesn't check cloud authorization.
+
+## Summary
+
+The model selects a tool and the MCP client executes it.
 
 ## What's next
 
