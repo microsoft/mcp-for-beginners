@@ -12,6 +12,9 @@ This basic host can also be used to test MCP Apps during local development.
 
 ## Getting Started
 
+Run `npm test` for the theme regression check with Vitest 4, and
+`npm run build` to type-check and bundle both host pages.
+
 ```bash
 npm install
 npm run start

@@ -15,11 +15,14 @@
         "@modelcontextprotocol/sdk": ">=1.32.0",
         "type": "^2.7.3",
         "uuid": "^11.1.0",
-        "zod": "^3.24.2"
+        "zod": "^4.6.7"
     },
     "devDependencies": {
         "@types/node": "^20.11.24",
         "@types/uuid": "^10.0.0",
         "typescript": "^5.3.3"
+    },
+    "overrides": {
+        "cross-spawn": "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/515dc55a97592a3d96745b8ed47d084baff00f1f"
     }
 }

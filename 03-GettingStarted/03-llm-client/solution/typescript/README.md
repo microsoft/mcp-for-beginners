@@ -10,6 +10,10 @@ npm install
 
 ## -2- Configure Microsoft Foundry
 
+For an offline check, run `npm test`. It builds the sample, mocks the model
+endpoint on localhost, and verifies that the OpenAI client calls an MCP tool.
+This does not verify a live Microsoft Foundry deployment.
+
 Deploy an active model such as `gpt-5.1` in Microsoft Foundry, then set:
 
 ```bash
