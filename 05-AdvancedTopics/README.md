@@ -98,21 +98,21 @@ check your Python version and the package error before rerunning.
 
 On Windows with Python 3.13.14, the stdio client and offline notebook timed
 out during discovery without `PYTHONUNBUFFERED=1`; setting it as shown allowed
-both to run in a local check. The underlying cause and behavior with the
-specified Python 3.13.17 remain **UNVERIFIED**. If discovery still times out,
-use the in-process queue exercise and report the failure rather than treating
-it as a successful run.
+both to run. The underlying cause is unknown, and the workaround may behave
+differently with Python 3.13.17. If discovery still times out, use the
+in-process queue exercise and report the failure rather than treating it as a
+successful run.
 
 The [sample index](./samples/README.md) maps each lesson to executable source.
 Tests use actual official MCP clients with mocked cloud/provider boundaries.
 The [offline notebook](./mcp-foundry-agent-integration/mcp_support_local.ipynb)
-requires no cloud credentials. The preview .NET agent notebook has been
-replaced with the current Python bridge and offline protocol exercise.
+requires no cloud credentials. For agent integration, use the Python bridge
+and offline protocol exercise.
 
-**Live Azure/Foundry, external identity providers, SerpAPI, broker deployment,
-and load characteristics are UNVERIFIED without configured resources and
-credentials.** Synthetic local data is labeled explicitly and is never a
-production fallback. Local arithmetic HTTP examples aren't secured deployments;
+Live Azure/Foundry, external identity providers, SerpAPI, and broker deployment
+require configured resources and credentials. Measure load characteristics
+against your deployment. Synthetic local data is labeled explicitly and is
+never a production fallback. Local arithmetic HTTP examples aren't secured deployments;
 use the OAuth sample for a protected transport and review the current
 [authorization](./mcp-security/README.md) requirements.
 
