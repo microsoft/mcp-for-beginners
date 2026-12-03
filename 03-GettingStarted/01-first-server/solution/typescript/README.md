@@ -120,6 +120,12 @@ You should see the following output:
 > It's usually a lot faster to run the inspector in CLI mode than in the browser.
 > Read more about the inspector [here](https://github.com/modelcontextprotocol/inspector).
 
+## Troubleshooting
+
+If your npm registry can't find Inspector 2.17.0, use the
+[source-build instructions](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+to build its CLI instead. The source-built CLI is separate from the web UI.
+
 ## Check your understanding
 
 Does Inspector need the server from step 3 to keep running? No. Inspector
