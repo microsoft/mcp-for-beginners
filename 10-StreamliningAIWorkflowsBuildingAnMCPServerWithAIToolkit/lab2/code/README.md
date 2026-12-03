@@ -44,10 +44,22 @@ Start the server in one terminal:
 ```
 
 In a second terminal, return to this sample directory and set `$python` to
-the same environment's interpreter:
+the interpreter for the environment you created. For pip:
 
 ```powershell
 $python = "$env:TEMP\mcp10-browser\Scripts\python.exe"
+```
+
+For uv, set the project environment to the same path you used for `uv sync`:
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-browser-uv"
+$python = "$env:UV_PROJECT_ENVIRONMENT\Scripts\python.exe"
+```
+
+Then start the client with either environment:
+
+```powershell
 & $python .\agent.py --url http://127.0.0.1:3001/mcp
 ```
 
