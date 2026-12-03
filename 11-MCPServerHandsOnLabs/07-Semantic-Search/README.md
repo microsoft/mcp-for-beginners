@@ -107,7 +107,9 @@ ranking for equal scores.
 The fixed hybrid query favors clarity and exact evaluation on a small dataset.
 It doesn't claim efficient HNSW candidate retrieval. For larger data, compare
 tenant-filtered candidate sets, reciprocal-rank fusion, and exact baselines
-before changing retrieval behavior. Evaluate recall after RLS filtering.
+before changing retrieval behavior. Reciprocal-rank fusion combines rankings
+using each item's position in the lists; recall measures how many relevant
+items a search finds. Evaluate recall after RLS filtering.
 
 ## Recommend related products
 

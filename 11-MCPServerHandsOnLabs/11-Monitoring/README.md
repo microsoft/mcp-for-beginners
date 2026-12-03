@@ -50,6 +50,7 @@ vectors, tokens, DSNs, customer data, or sensitive tool results in telemetry.
 
 An **exporter** sends telemetry from an application to an observability service.
 Application Insights is the Azure service used for this optional exercise.
+A **histogram** groups measurements into ranges, helping show their distribution.
 
 For an approved Azure environment, follow the current
 [Azure Monitor OpenTelemetry Python guidance](https://learn.microsoft.com/azure/azure-monitor/app/opentelemetry-enable?tabs=python).

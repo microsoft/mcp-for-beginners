@@ -119,9 +119,12 @@ The sample uses `vector(1536)`, cosine distance, and an HNSW index. This is an
 explicit schema choice, not a claim about every model's output. Ingestion and
 query embeddings must use the same deployment/model configuration and dimension.
 Review [semantic search](../07-Semantic-Search/README.md) before generating vectors.
+Cosine distance compares vector directions. Hierarchical Navigable Small World
+(HNSW) is an index for finding nearby vectors efficiently.
 
 The bounded sales query has a `(store_id, sold_on)` index. Product descriptions
-have a GIN full-text index. The simple combined hybrid-ranking query may not
+have a Generalized Inverted Index (GIN) for full-text search. The simple
+combined hybrid-ranking query may not
 use either text/vector index optimally; keep exact ranking for small labs,
 then evaluate candidate retrieval/fusion and tenant-selective plans on real data.
 

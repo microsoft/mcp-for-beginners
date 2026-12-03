@@ -46,7 +46,8 @@ Use a **dedicated disposable** PostgreSQL database with pgvector installed.
 PostgreSQL and pgvector version availability varies by provider and
 installation. Use the
 [database lab](../04-Database/README.md) to create the schema, seed it, and
-create a restricted login.
+create a restricted login. Transport Layer Security (TLS) protects network
+traffic between the app and a database service.
 
 Copy `.env.example` to `.env` for your own configuration reference. Python
 doesn't automatically load this file. Supply values through the shell or your

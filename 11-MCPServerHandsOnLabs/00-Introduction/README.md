@@ -41,6 +41,8 @@ A **principal** is the trusted identity or configuration whose permissions are
 checked. A **database role** is a PostgreSQL identity or group with specific
 privileges. A **connection pool** reuses a limited number of database
 connections; each operation still needs its own authorization.
+**Standard input/output (stdio)** connects processes through input and output
+streams. JSON-RPC is the message format used for MCP requests and responses.
 
 An **embedding** is a list of numbers representing content for similarity
 comparison. **pgvector** adds vector storage and comparison to PostgreSQL.

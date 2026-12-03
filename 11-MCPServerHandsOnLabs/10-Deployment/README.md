@@ -96,7 +96,8 @@ leaving headroom for administration, migrations, and ingestion. Scale based
 on measured concurrent work, pool wait, latency, and provider quota, not CPU
 count alone. Avoid retry storms after provider throttling or database failover.
 
-Enable the organization's required PostgreSQL HA, point-in-time recovery,
+Enable the organization's required PostgreSQL high availability (HA),
+point-in-time recovery,
 maintenance window, and backup retention. Test restore and failover against
 the actual service tier; HA availability isn't a guarantee of application
 correctness. Read-only application transactions still need safe retry and
