@@ -15,6 +15,15 @@ external host or service supports it; follow that lesson's compatibility notes.
 - **New to MCP:** Start at [Understand](#stage-1-understand), then complete
   [Build](#stage-2-build), [Secure](#stage-3-secure), and
   [Apply](#stage-4-apply) before choosing a [Go further](#stage-5-go-further) topic.
+- **Optional fast track:** [00](./00-Introduction/README.md) →
+  [01](./01-CoreConcepts/README.md) →
+  [03.01](./03-GettingStarted/01-first-server/README.md) →
+  [03.02](./03-GettingStarted/02-client/README.md) →
+  [03.13](./03-GettingStarted/13-mcp-inspector/README.md) →
+  [02](./02-Security/README.md).
+  **Estimated 180-345 minutes (about 3-6 hours), excluding setup.** This route
+  skips Build lessons; revisit them from [Stage 2](#stage-2-build) before
+  relying on LLM clients, host integrations, or remote transports.
 - **Already built a local server:** Check the Understand and Build milestones,
   then start at Secure. Choose one language, not every implementation.
 - **Exploring without cloud access:** Follow Understand and the local
