@@ -92,4 +92,5 @@ destination after policy checks; the routing choice itself isn't authorization.
 
 ## What's next
 
-Continue to [direct provider generation](../mcp-sampling/README.md).
+**Previous:** [explicit context](../mcp-root-contexts/README.md) ·
+**Next:** [direct provider generation](../mcp-sampling/README.md).

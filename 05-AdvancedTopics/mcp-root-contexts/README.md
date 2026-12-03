@@ -102,4 +102,5 @@ principal and appropriate shared storage.
 
 ## What's next
 
-Continue to [routing](../mcp-routing/README.md).
+**Previous:** [multimodal content](../mcp-multi-modality/README.md) ·
+**Next:** [routing](../mcp-routing/README.md).

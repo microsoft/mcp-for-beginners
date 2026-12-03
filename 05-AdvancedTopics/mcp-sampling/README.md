@@ -120,4 +120,5 @@ its own access and cost controls.
 
 ## What's next
 
-Continue to [scaling](../mcp-scaling/README.md).
+**Previous:** [routing](../mcp-routing/README.md) ·
+**Next:** [scaling](../mcp-scaling/README.md).

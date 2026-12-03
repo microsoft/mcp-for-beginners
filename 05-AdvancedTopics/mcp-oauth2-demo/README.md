@@ -174,5 +174,6 @@ See the [current authorization requirements](https://modelcontextprotocol.io/spe
 
 ## What's next
 
-Continue to [Microsoft Entra ID and MCP authorization](../mcp-security-entra/README.md).
+**Previous:** [simple authentication](../../03-GettingStarted/11-simple-auth/README.md) ·
+**Next:** [Microsoft Entra ID and MCP authorization](../mcp-security-entra/README.md).
 The [Azure deployment design](./apimoauth.md) is an optional advanced revisit.

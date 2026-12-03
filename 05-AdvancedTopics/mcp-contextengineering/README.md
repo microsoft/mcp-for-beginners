@@ -473,4 +473,5 @@ graph TD
 
 ## What's next 
 
-- [5.15 MCP Custom Transport](../mcp-transport/README.md)
+**Previous:** [Foundry agent integration](../mcp-foundry-agent-integration/README.md) ·
+**Next:** [MCP custom transport](../mcp-transport/README.md).

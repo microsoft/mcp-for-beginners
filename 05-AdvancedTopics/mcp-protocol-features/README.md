@@ -159,4 +159,5 @@ metadata rather than relying on a protocol session.
 
 ## What's next
 
-Continue to [adversarial multi-agent reasoning](../mcp-adversarial-agents/README.md).
+**Previous:** [custom transport](../mcp-transport/README.md) ·
+**Next:** [adversarial multi-agent reasoning](../mcp-adversarial-agents/README.md).

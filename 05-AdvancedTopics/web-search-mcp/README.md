@@ -130,4 +130,5 @@ outside tool arguments, and treat returned snippets as untrusted data.
 
 ## What's next
 
-Continue to [real-time streaming](../mcp-realtimestreaming/README.md).
+**Previous:** [security](../mcp-security/README.md) ·
+**Next:** [real-time streaming](../mcp-realtimestreaming/README.md).

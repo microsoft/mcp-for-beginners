@@ -151,6 +151,8 @@ live Entra deployment.
 
 ## What's next
 
-Return to [testing MCP implementations](../../03-GettingStarted/08-testing/README.md)
-and then deployment. Revisit [Foundry agent integration](../mcp-foundry-agent-integration/README.md)
+**Previous:** [OAuth](../mcp-oauth2-demo/README.md) ·
+**Next:** [testing MCP implementations](../../03-GettingStarted/08-testing/README.md),
+then deployment.
+Revisit [Foundry agent integration](../mcp-foundry-agent-integration/README.md)
 in Stage 5.

@@ -99,4 +99,5 @@ synthetic batch, not live events.
 
 ## What's next
 
-Continue to [real-time web search](../mcp-realtimesearch/README.md).
+**Previous:** [web search](../web-search-mcp/README.md) ·
+**Next:** [real-time web search](../mcp-realtimesearch/README.md).

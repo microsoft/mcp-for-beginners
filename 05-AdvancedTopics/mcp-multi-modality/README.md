@@ -89,5 +89,6 @@ alternative describing them.
 
 ## What's next
 
-Continue to [explicit context](../mcp-root-contexts/README.md). If you need
-an authorization refresher, revisit the [Stage 3 OAuth lesson](../mcp-oauth2-demo/README.md).
+**Previous:** [integration](../mcp-integration/README.md) ·
+**Next:** [explicit context](../mcp-root-contexts/README.md).
+For an authorization refresher, revisit the [Stage 3 OAuth lesson](../mcp-oauth2-demo/README.md).

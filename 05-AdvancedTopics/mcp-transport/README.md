@@ -122,4 +122,5 @@ behavior, while preserving the MCP request and response contract.
 
 ## What's next
 
-Continue to [protocol features](../mcp-protocol-features/README.md).
+**Previous:** [context engineering](../mcp-contextengineering/README.md) ·
+**Next:** [protocol features](../mcp-protocol-features/README.md).

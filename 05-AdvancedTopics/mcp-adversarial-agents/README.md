@@ -95,4 +95,5 @@ with a baseline; the host still enforces the same tool permissions.
 
 ## What's next
 
-Return to the [advanced topics index](../README.md) to choose another topic.
+**Previous:** [protocol features](../mcp-protocol-features/README.md) ·
+**Next:** return to the [advanced topics index](../README.md) to choose another topic.

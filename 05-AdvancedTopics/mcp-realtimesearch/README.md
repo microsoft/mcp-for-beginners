@@ -107,5 +107,6 @@ exercise the MCP search boundary, not the freshness of live results.
 
 ## What's next
 
-Continue to [Foundry agent integration](../mcp-foundry-agent-integration/README.md).
+**Previous:** [real-time streaming](../mcp-realtimestreaming/README.md) ·
+**Next:** [Foundry agent integration](../mcp-foundry-agent-integration/README.md).
 For an authorization refresher, revisit [Stage 3 Entra ID](../mcp-security-entra/README.md).

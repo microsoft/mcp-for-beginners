@@ -179,4 +179,5 @@ Discovery metadata and a client-supplied handle aren't proof of identity.
 
 ## What's next
 
-Continue to [web search](../web-search-mcp/README.md).
+**Previous:** [scaling](../mcp-scaling/README.md) ·
+**Next:** [web search](../web-search-mcp/README.md).

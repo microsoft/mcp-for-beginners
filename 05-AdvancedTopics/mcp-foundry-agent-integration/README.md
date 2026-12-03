@@ -126,4 +126,5 @@ separate result back to Foundry and cleans up the resources it created.
 
 ## What's next
 
-Continue to [context engineering](../mcp-contextengineering/README.md).
+**Previous:** [real-time web search](../mcp-realtimesearch/README.md) ·
+**Next:** [context engineering](../mcp-contextengineering/README.md).

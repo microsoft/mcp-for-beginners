@@ -113,4 +113,5 @@ MCP authorization.
 
 ## What's next
 
-Continue to [multimodal content](../mcp-multi-modality/README.md).
+**Previous:** [Module 09 case study](../../09-CaseStudy/README.md) ·
+**Next:** [multimodal content](../mcp-multi-modality/README.md).
