@@ -97,3 +97,11 @@ In PowerShell, use `$env:INSPECTOR_CLI` in place of `"$INSPECTOR_CLI"`.
 ## What you learned
 
 Expose multiple typed tools over stdio and report calculation errors explicitly.
+
+## Check your understanding
+
+What happens when the divisor is zero? The tool returns an error result.
+
+## What's next
+
+Continue with [your first client](../../02-client/README.md).

@@ -30,3 +30,12 @@ repository root. They verify discovery, correct and invalid calls, list
 stability, and client execution outside this directory.
 
 Source pattern: [official low-level server guide](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Check your understanding
+
+Why provide a complete input schema? It tells clients what arguments the tool
+accepts and supports validation.
+
+## What's next
+
+Return to the [advanced server lesson](../../README.md).

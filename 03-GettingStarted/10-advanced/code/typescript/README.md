@@ -46,3 +46,12 @@ arithmetic result.
 See the [shared protocol suite](../../../tests/javascript/README.md) for
 raw wire checks and the official-source Inspector fallback when a registry
 doesn't contain the pinned release.
+
+## Check your understanding
+
+What happens when a caller omits a required argument? The validator reports
+a tool error instead of returning an arithmetic result.
+
+## What's next
+
+Return to the [advanced server lesson](../../README.md).

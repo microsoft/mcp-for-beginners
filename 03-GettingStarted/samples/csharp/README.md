@@ -115,3 +115,12 @@ The local example doesn't require an upload.
 ## Test the Dockerized Version
 
 Start the MCP Server by clicking the little Start button above `"mcp-calculator": {`, and just like before you can ask the calculator service to do some math for you.
+
+## Check your understanding
+
+Why does the Docker command use `-i`? It keeps standard input open for MCP
+messages.
+
+## What's next
+
+Continue with [your first client](../../02-client/README.md).

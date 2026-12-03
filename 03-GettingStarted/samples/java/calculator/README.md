@@ -258,3 +258,12 @@ nonlocal deployment. Container execution is separate from the Maven tests.
 For more help, see the
 [LangChain4j documentation](https://github.com/langchain4j/langchain4j) and
 [Microsoft Foundry documentation](https://learn.microsoft.com/azure/ai-foundry/).
+
+## Check your understanding
+
+Does a passing local test require a live model deployment? No. The Maven tests
+use local fixtures; live model calls need separate credentials and a deployment.
+
+## What's next
+
+Continue with [your first client](../../../02-client/README.md).
