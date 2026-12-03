@@ -38,7 +38,7 @@ SERVERS='["http://127.0.0.1:1234/mcp"]' npm run start
 
 ## Architecture
 
-This example uses a double-iframe sandbox pattern for secure UI isolation:
+This example uses a double-iframe sandbox pattern to isolate the UI:
 
 ```
 Host (port 8080)

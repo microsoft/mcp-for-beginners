@@ -88,7 +88,7 @@ Try the app in the following way:
 
     ![Tool result](../../assets/tool-result.png)
 
-Great, it's all working.
+Check the tool result and the rendered interface before continuing.
 
 ## Check your understanding
 
