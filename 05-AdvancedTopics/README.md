@@ -74,7 +74,7 @@ By the end of this lesson, you will be able to:
 | [5.15 MCP Custom Transport](./mcp-transport/README.md) | Custom Transport | Learn how to implement custom transport mechanisms for specialized MCP communication scenarios. |
 | [5.16 Protocol Features Deep Dive](./mcp-protocol-features/README.md) | Protocol Features | Master advanced protocol features including progress notifications, request cancellation, resource templates, and error handling patterns. |
 | [5.17 Adversarial Multi-Agent Reasoning](./mcp-adversarial-agents/README.md) | Adversarial Agents | Use two agents with opposing positions, sharing a single MCP tool set, to catch hallucinations, surface edge cases, and produce better-calibrated outputs through structured debate. |
-
+| [5.18 Hosted Agent with Foundry Toolbox](./mcp-foundry-toolbox/README.md) | Foundry Toolbox | **Optional – cloud required.** Build a Python or .NET hosted agent that gets its tools from a Microsoft Foundry toolbox, ask the user before tools that need approval, pin toolbox versions, and use tool search. Needs Azure (paid resources). |
 ## Run and validate
 
 For the local Python examples, open PowerShell in `05-AdvancedTopics` and

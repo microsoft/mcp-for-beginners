@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    Only Agent Framework packages and DotNetEnv are listed. Their own dependencies
+    (Azure.AI.Projects, Azure.Identity, OpenAI, Microsoft.Extensions.AI) flow in transitively.
+    Pinning those here can cause NU1605 downgrade errors; bump AgentFrameworkVersion instead.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>HostedAgent</RootNamespace>
+    <AgentFrameworkVersion>1.28.0-preview.261106.1</AgentFrameworkVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Agents.AI.Foundry" Version="$(AgentFrameworkVersion)" />
+    <PackageReference Include="Microsoft.Agents.AI.Foundry.Hosting" Version="$(AgentFrameworkVersion)" />
+    <PackageReference Include="DotNetEnv" Version="3.2.0" />
+  </ItemGroup>
+
+</Project>
