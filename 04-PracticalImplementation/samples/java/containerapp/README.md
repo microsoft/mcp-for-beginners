@@ -1,10 +1,17 @@
-## System Architecture
+# Content safety calculator
+
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Use Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2 and
+LangChain4j 1.24.1. The MCP client explicitly selects `2026-07-28`, without
+legacy fallback.
+
+## System architecture
 
 This project demonstrates a web application that uses content safety checking before passing user prompts to a calculator service via Model Context Protocol (MCP).
 
 ![System Architecture Diagram](src/main/resources/diagrams/plant.png)
 
-### How It Works
+### How it works
 
 1. **User Input**: The user enters a calculation prompt in the web interface
 2. **Content Safety Screening (Input)**: The prompt is analyzed by Azure Content Safety API
@@ -18,11 +25,11 @@ This project demonstrates a web application that uses content safety checking be
    - If the bot response is flagged as potentially harmful, it's replaced with a warning
 7. **Response**: Results (if safe) are displayed to the user along with both safety analyses
 
-## Using Model Context Protocol (MCP) with Calculator Services
+## Use Model Context Protocol with calculator services
 
 This project demonstrates how to use Model Context Protocol (MCP) to call calculator MCP services from LangChain4j. The implementation uses a local MCP server running on port 8080 to provide calculator operations.
 
-### Setting up Azure Content Safety Service
+### Set up Azure Content Safety
 
 Before using the content safety features, you need to create an Azure Content Safety service resource:
 
@@ -38,7 +45,7 @@ Before using the content safety features, you need to create an Azure Content Sa
 10. In the left pane, under "Resource Management", select "Keys and Endpoint"
 11. Copy either of the keys and the endpoint URL for use in the next step
 
-### Configuring Environment Variables
+### Configure environment variables
 
 Set the Microsoft Foundry model endpoint, API key, and deployment name:
 ```sh
@@ -55,11 +62,11 @@ export CONTENT_SAFETY_KEY=<your_content_safety_key>
 
 These environment variables are used by the application to authenticate with the Azure Content Safety service. If these variables are not set, the application will use placeholder values for demonstration purposes, but the content safety features will not work properly.
 
-### Starting the Calculator MCP Server
+### Start the calculator MCP server
 
 Before running the client, you need to start the calculator MCP server (for example `03-GettingStarted/01-first-server/solution/java`) on localhost:8080. The client connects to its Streamable HTTP endpoint at `http://localhost:8080/mcp`.
 
-## Project Description
+## Project description
 
 This project demonstrates the integration of Model Context Protocol (MCP) with LangChain4j to call calculator services. Key features include:
 
@@ -67,23 +74,41 @@ This project demonstrates the integration of Model Context Protocol (MCP) with L
 - Dual-layer content safety checking on both user prompts and bot responses
 - Integration with a deployed Microsoft Foundry model via LangChain4j
 - Using the Streamable HTTP transport for MCP (LangChain4j `StreamableHttpMcpTransport`)
-- Built with Java 21, Spring Boot 4.1.2, and LangChain4j 1.23.0 (`langchain4j-mcp` 1.23.0-beta33)
+- Built with Java 25 LTS, Spring Boot 4.1.2, and LangChain4j 1.24.1
 
-## Content Safety Integration
+## Build and test
 
-The project includes comprehensive content safety features to ensure that both user inputs and system responses are free from harmful content:
+```powershell
+mvn clean verify
+```
+
+The offline MCP regression test starts a local HTTP fixture, exercises the
+production client factory, and checks discovery, listing, calling, per-request
+version metadata and `Mcp-Method`/`Mcp-Name` headers. Service tests mock the model
+and Content Safety calls to exercise input and output screening without Azure.
+The calculator tool catalog is fixed, so the client doesn't subscribe to
+tool-list changes.
+Live Content Safety, Microsoft Foundry model calls, Entra ID and Azure
+deployment require separate credentials and remain unverified by this test.
+The web application binds to `127.0.0.1` by default; review authentication and
+HTTP protections before exposing it beyond your machine.
+
+## Content Safety integration
+
+The project screens both user inputs and system responses:
 
 1. **Input Screening**: All user prompts are analyzed for harmful content categories such as hate speech, violence, self-harm, and sexual content before processing.
 
 2. **Output Screening**: Even when using potentially uncensored models, the system checks all generated responses through the same content safety filters before displaying them to the user.
 
-This dual-layer approach ensures that the system remains safe regardless of which AI model is being used, protecting users from both harmful inputs and potentially problematic AI-generated outputs.
+Screening reduces risk but doesn't guarantee that all harmful content is
+detected. Review the service's categories and thresholds for your use case.
 
-## Web Client
+## Web client
 
 The application includes a user-friendly web interface that allows users to interact with the Content Safety Calculator system:
 
-### Web Interface Features
+### Web interface features
 
 - Simple, intuitive form for entering calculation prompts
 - Dual-layer content safety validation (input and output)
@@ -92,7 +117,7 @@ The application includes a user-friendly web interface that allows users to inte
 - Clean, responsive design that works on various devices
 - Example safe prompts to guide users
 
-### Using the Web Client
+### Use the web client
 
 1. Start the application:
    ```sh
@@ -111,4 +136,4 @@ The application includes a user-friendly web interface that allows users to inte
    - Content safety analysis of the bot's response
    - Any safety warnings if either the input or output was flagged
 
-The web client automatically handles both content safety verification processes, ensuring all interactions are safe and appropriate regardless of which AI model is being used.
+The web client displays both input and output screening results.

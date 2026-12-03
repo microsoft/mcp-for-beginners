@@ -2,11 +2,15 @@
 // stdout carries the MCP messages of the stdio transport, so all logging
 // in this server goes to stderr with console.error
 import { EventEmitter } from 'events';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import {  ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { McpServer, ResourceTemplate } from '@modelcontextprotocol/server';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
 
+interface CompletionEvent {
+  model: string;
+  timestamp: Date;
+  type?: 'completion';
+}
 
 /**
  * Extended MCP Server implementation in TypeScript
@@ -25,14 +29,14 @@ export class ExtendedMcpServer {
   } = {}) {
     this.serverName = options.serverName || 'TypeScript MCP Server';
     this.version = options.version || '1.0.0';
-    this.models = options.models || ['gpt-5.1'];
+    this.models = options.models || ['demo-model'];
     this.events = new EventEmitter();
 
     // Create the core MCP server
     this.mcpServer = new McpServer({
       name: this.serverName,
       version: this.version
-    });
+    }, { supportedProtocolVersions: ['2026-07-28'] });
 
     // Register the completion tool
     this.registerCompletionTool();
@@ -49,16 +53,19 @@ export class ExtendedMcpServer {
    * Register the completion tool with the MCP server
    */
   private registerCompletionTool(): void {
-    this.mcpServer.tool(
+    this.mcpServer.registerTool(
       'completion',
       {
-        model: z.string(),
-        prompt: z.string(),
-        options: z.object({
-          temperature: z.number().optional(),
-          max_tokens: z.number().optional(),
-          stream: z.boolean().optional()
-        }).optional()
+        description: 'Return a simulated completion for the demonstration model.',
+        inputSchema: z.object({
+          model: z.string(),
+          prompt: z.string(),
+          options: z.object({
+            temperature: z.number().optional(),
+            max_tokens: z.number().optional(),
+            stream: z.boolean().optional()
+          }).optional()
+        })
       },
       async ({ model, prompt, options }) => {
         console.error(`Processing completion request for model: ${model}`);
@@ -113,9 +120,10 @@ export class ExtendedMcpServer {
    * Register search resource with the MCP server
    */
   private registerSearchResource(): void {
-    this.mcpServer.resource(
+    this.mcpServer.registerResource(
       'search',
       new ResourceTemplate("test://{query}", { list: undefined }),
+      { description: 'Simulated search results.', mimeType: 'application/json' },
       async (uri, { query }) => {
         
         console.error(`Processing search request for: ${uri}`);
@@ -150,8 +158,10 @@ export class ExtendedMcpServer {
    * @returns Promise that resolves when connected
    */
   public async connect(): Promise<void> {
-    const transport = new StdioServerTransport();
-    await this.mcpServer.connect(transport);
+    serveStdio(() => this.mcpServer, {
+      legacy: 'reject',
+      onerror: error => console.error('MCP transport error:', error),
+    });
     console.error(`Server connected via stdio transport`);
   }
 
@@ -160,7 +170,7 @@ export class ExtendedMcpServer {
    * @param event - The event name
    * @param listener - The event handler function
    */
-  public on(event: string, listener: (...args: any[]) => void): void {
+  public on(event: 'request' | 'completion', listener: (data: CompletionEvent) => void): void {
     this.events.on(event, listener);
   }
   

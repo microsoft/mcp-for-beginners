@@ -38,16 +38,7 @@ public class LangChain4jClient {
                                 .timeout(Duration.ofMinutes(60))
                                 .build();
 
-                McpTransport transport = StreamableHttpMcpTransport.builder()
-                                .url("http://localhost:8080/mcp")
-                                .timeout(Duration.ofMinutes(60))
-                                .logRequests(true)
-                                .logResponses(true)
-                                .build();
-
-                McpClient mcpClient = new DefaultMcpClient.Builder()
-                                .transport(transport)
-                                .build();
+                McpClient mcpClient = createMcpClient("http://127.0.0.1:8080/mcp");
 
                 ToolProvider toolProvider = McpToolProvider.builder()
                                 .mcpClients(List.of(mcpClient))
@@ -77,9 +68,22 @@ public class LangChain4jClient {
                                 } else {
                                         System.out.println("The prompt was flagged as unsafe. Skipping processing.");
                                 }
+
                         }
                 } finally {
                         mcpClient.close();
                 }
+        }
+
+        public static McpClient createMcpClient(String endpoint) {
+                McpTransport transport = StreamableHttpMcpTransport.builder()
+                                .url(endpoint)
+                                .timeout(Duration.ofSeconds(60))
+                                .build();
+                return new DefaultMcpClient.Builder()
+                                .protocolVersion("2026-07-28")
+                                .subscribeToToolListChanges(false)
+                                .transport(transport)
+                                .build();
         }
 }
