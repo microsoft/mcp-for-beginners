@@ -93,7 +93,9 @@ input; it doesn't open a web page.
 - **Import the `math` module**: To perform mathematical operations beyond basic arithmetic, Python provides the built-in `math` module. This module includes a variety of mathematical functions and constants. By importing it using `import math`, you gain access to functions like `math.sqrt()`, which computes the square root of a number.
 - **Function Definition**: The `@server.tool()` decorator registers the `sqrt` function as a tool accessible by your AI agent.
 - **Input Parameter**: The function accepts a single argument `a` of type `float`.
-- **Error Handling**: If `a` is negative, the function raises a `ToolError` to prevent computing the square root of a negative number, which is not supported by the `math.sqrt()` function. In MCP Python SDK 2.x, a `ToolError` message is returned to the agent (`isError: true`) so the model can explain the problem; any other exception, such as `ValueError`, is treated as a crash and the agent only sees `Error executing tool sqrt`.
+- **Error Handling**: If `a` is negative, the function raises a `ToolError`
+  rather than calling `math.sqrt()` with an unsupported value. Inspect the
+  tool result in your client to see how it presents the error.
 - **Return Value**: For non-negative inputs, the function returns the square root of `a` using Python's built-in `math.sqrt()` method.
 
 ## 🔄 Restarting the Server
@@ -107,7 +109,7 @@ Here are some natural language prompts you can use to test the square root funct
 - "Find the square root of 0."
 - "What is the square root of 2.25?"
 
-These prompts should trigger the agent to invoke the `sqrt` tool and return the correct results.
+The agent may choose to invoke `sqrt`; inspect the tool-call details to check.
 For example, `sqrt(25)` returns `5.0`; a negative input raises `ToolError`.
 
 ## Troubleshooting

@@ -16,7 +16,7 @@ For more information, see the [MCP Server Boot Starter](https://docs.spring.io/s
 
 ## Use the service
 
-The service exposes the following API endpoints through the MCP protocol:
+The service exposes the following tools through the MCP protocol:
 
 - `add(a, b)`: Add two numbers together
 - `subtract(a, b)`: Subtract the second number from the first
@@ -31,7 +31,8 @@ The service exposes the following API endpoints through the MCP protocol:
 ## Prerequisites
 
 - Java 25 LTS (JDK), for example [Eclipse Temurin 25.0.5.1+2](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2). The included Maven wrapper downloads Maven 3.9.16.
-- [Node.js](https://nodejs.org/) for `npx`, to test the server with the MCP Inspector.
+- [Node.js 26.14.0 LTS](https://nodejs.org/) for `npx`, to test the server
+  with the MCP Inspector.
 
 Run the commands below from this directory.
 
@@ -114,7 +115,10 @@ The MCP Inspector is a helpful tool for interacting with MCP services. To use it
    - Click "List Tools" to see available calculator operations
    - Select a tool and click "Run Tool" to execute an operation
 
-![MCP Inspector Screenshot](images/tool.png)
+This historical Inspector 0.10.2 image illustrates a tool call. It shows the
+deprecated HTTP+SSE transport, not the current connection settings above.
+
+![Earlier Inspector showing divide inputs and a successful result of 0.50.](images/tool.png)
 
 ### Use MCP Inspector in CLI mode
 
@@ -124,27 +128,8 @@ With the server running, you can also test it from the command line:
 npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --format json --method tools/call --tool-name add --tool-arg a=5 b=3
 ```
 
-You should see the following output:
-
-```json
-{
-  "result": {
-    "_meta": {
-      "io.modelcontextprotocol/serverInfo": {
-        "name": "calculator-server",
-        "version": "1.0.0"
-      }
-    },
-    "content": [
-      {
-        "type": "text",
-        "text": "5.00 + 3.00 = 8.00"
-      }
-    ],
-    "isError": false
-  }
-}
-```
+The `add` result text is `5.00 + 3.00 = 8.00`. Other fields in the
+Inspector output may vary.
 
 Pass `--protocol-era modern` explicitly: ad-hoc Inspector targets otherwise
 default to the older protocol era. Inspector normalizes its CLI output; the
