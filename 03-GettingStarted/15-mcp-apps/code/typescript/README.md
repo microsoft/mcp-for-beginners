@@ -41,24 +41,14 @@ The sample is loopback-only and allows browser origins `http://127.0.0.1:8080` a
 
 ## Choice -1 Test the app in Visual Studio Code
 
-To test the solution in Visual Studio Code, do the following:
+With the backend running, select **Copilot** as the VS Code session target.
+Run **MCP: Add Server**, choose **HTTP**, and enter
+`http://localhost:3001/mcp`. Name the server, choose **Global** >
+**Copilot Global**, and review any trust prompts.
 
-- Add a server entry to `mcp.json` like so:
-
-    ```json
-    {
-        "servers": {
-            "my-mcp-server-7178eca7": {
-                "url": "http://localhost:3001/mcp",
-                "type": "http"
-            }
-        },
-        "inputs": []
-    }
-    ```
-
-1. Click the "start" button in *mcp.json*
-1. Make sure a chat window is open and type `get-faq`, you should see a result like so:
+Ask Copilot to use the server's `get-faq` tool and inspect the tool result.
+An MCP Apps-capable host can render the associated interface, like this
+earlier VS Code example:
 
     ![Visual Studio Code MCP Apps](../../assets/vscode-ui.png)
 

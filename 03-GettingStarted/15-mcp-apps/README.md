@@ -283,20 +283,12 @@ To run this code, head over to [Code section](./code/README.md)
 
 ## Testing in Visual Studio Code
 
-Visual Studio Code has great support for MCP Apps and is probably one of the easiest ways of testing your MCP Apps. To use Visual Studio Code, add a server entry to *mcp.json* like so:
-
-```json
-{
-  "servers": {
-    "my-mcp-server-7178eca7": {
-      "url": "http://localhost:3001/mcp",
-      "type": "http"
-    }
-  }
-}
-```
-
-Then start the server, you should be able to communicate with your MCP App through the Chat Window provided you have GitHub Copilot installed. 
+With the sample server running, select **Copilot** as the VS Code session
+target. Run **MCP: Add Server**, choose **HTTP**, and enter
+`http://localhost:3001/mcp`. Name the server, then choose **Global** >
+**Copilot Global**. Review any trust prompts before accepting them. See the
+[configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+for other configuration destinations.
 
 You can trigger it via a prompt, for example "#get-faq":
 
