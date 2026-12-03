@@ -260,8 +260,8 @@ Ok, let's move on to *mcp-app.html* to see what UI we need to create for this:
   </div>
 ```
 
-This fragment adds a visible label for the input; add the same label when
-adapting the sample UI. Next, wire up the events in *mcp-app.ts*:
+The visible label identifies the input. Next, wire up the events in
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
