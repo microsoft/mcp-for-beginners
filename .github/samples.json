@@ -243,6 +243,18 @@
         "05-AdvancedTopics/mcp-foundry-agent-integration"
       ]
     },
+    "06-CommunityContributions/samples/python": {
+      "ecosystem": "pip",
+      "working_directory": ".",
+      "members": []
+    },
+    "08-BestPractices/samples/python": {
+      "ecosystem": "pip",
+      "working_directory": ".",
+      "members": [
+        "08-BestPractices/reliability-sidecars/python"
+      ]
+    },
     "09-CaseStudy/docs-mcp/solution/python": {
       "ecosystem": "pip",
       "working_directory": ".",
@@ -316,6 +328,30 @@
         ["python", "-m", "pytest", "tests", "-q"],
         ["python", "samples/advanced_client.py"],
         ["python", "samples/queue_transport.py"]
+      ]
+    },
+    "06-CommunityContributions/samples/python": {
+      "install": [
+        ["python", "-m", "pip", "install", "-r", "06-CommunityContributions/samples/python/requirements-test.txt"]
+      ],
+      "build": [
+        ["python", "-m", "compileall", "-q", "06-CommunityContributions/samples/python"]
+      ],
+      "test": [
+        ["python", "-m", "pytest", "-q", "06-CommunityContributions/samples/python"],
+        ["python", "06-CommunityContributions/samples/python/client.py"]
+      ]
+    },
+    "08-BestPractices/samples/python": {
+      "install": [
+        ["python", "-m", "pip", "install", "-r", "08-BestPractices/samples/python/requirements.txt"]
+      ],
+      "build": [
+        ["python", "-m", "compileall", "-q", "08-BestPractices/samples/python", "08-BestPractices/reliability-sidecars/python"]
+      ],
+      "test": [
+        ["python", "-m", "unittest", "discover", "-s", "08-BestPractices/samples/python", "-p", "test_*.py", "-v"],
+        ["python", "-m", "unittest", "discover", "-s", "08-BestPractices/reliability-sidecars/python", "-p", "test_*.py", "-v"]
       ]
     },
     "09-CaseStudy/docs-mcp/solution/python": {

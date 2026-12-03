@@ -289,6 +289,54 @@ class SelectionTests(unittest.TestCase):
         ci.dependabot_coverage(entries, (
             ci.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
 
+    def test_module06_restores_tests_and_runs_real_client_from_repository_root(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        sample = "06-CommunityContributions/samples/python"
+        entries = ci.discover([sample + "/requirements.txt",
+                               sample + "/requirements-test.txt"], cfg)
+        for path in (sample + "/csv_server.py",
+                     "06-CommunityContributions/README.md"):
+            chosen = ci.select(entries, [path], cfg)
+            self.assertEqual([e["path"] for e in chosen], [sample])
+        self.assertEqual(ci.working_directory(chosen[0], ci.ROOT, cfg), ci.ROOT)
+        commands = ci.commands_for(chosen[0], ci.ROOT, cfg)
+        self.assertEqual(commands["install"], [[
+            "python", "-m", "pip", "install", "-r",
+            sample + "/requirements-test.txt"]])
+        self.assertEqual(commands["build"], [[
+            "python", "-m", "compileall", "-q", sample]])
+        self.assertEqual(commands["test"], [
+            ["python", "-m", "pytest", "-q", sample],
+            ["python", sample + "/client.py"]])
+        ci.dependabot_coverage(entries, (
+            ci.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
+
+    def test_module08_runs_both_native_unittest_subtrees_in_one_job(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        sample = "08-BestPractices/samples/python"
+        reliability = "08-BestPractices/reliability-sidecars/python"
+        entries = ci.discover([sample + "/requirements.txt"], cfg)
+        for path in (sample + "/server.py", reliability + "/test_reliability.py"):
+            chosen = ci.select(entries, [path], cfg)
+            self.assertEqual([e["path"] for e in chosen], [sample])
+        member = next(e for e in entries if e["path"] == reliability)
+        self.assertEqual(member["validation"], "covered-by-suite")
+        self.assertEqual(ci.working_directory(chosen[0], ci.ROOT, cfg), ci.ROOT)
+        commands = ci.commands_for(chosen[0], ci.ROOT, cfg)
+        self.assertEqual(commands["install"], [[
+            "python", "-m", "pip", "install", "-r", sample + "/requirements.txt"]])
+        self.assertEqual(commands["build"], [[
+            "python", "-m", "compileall", "-q", sample, reliability]])
+        self.assertEqual(commands["test"], [
+            ["python", "-m", "unittest", "discover", "-s", sample,
+             "-p", "test_*.py", "-v"],
+            ["python", "-m", "unittest", "discover", "-s", reliability,
+             "-p", "test_*.py", "-v"]])
+        ci.dependabot_coverage(entries, (
+            ci.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
+
     def test_module09_uses_native_unittest_from_repository_root(self):
         cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
             encoding="utf-8"))

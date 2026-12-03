@@ -97,6 +97,21 @@ owner's provider mocks; this does not establish live provider, deployment or
 broker coverage. The nested Java
 sample remains a separate Maven job.
 
+Module 06's contribution sample runs from the repository root: install
+`06-CommunityContributions/samples/python/requirements-test.txt`, run pytest
+against that sample, then execute its real `client.py`. Its build phase is
+only Python syntax compilation, not a packaging build. The new manifests
+are covered by the `/06-CommunityContributions/**` pip Dependabot pattern.
+
+Module 08's canonical Python suite runs from the repository root. It installs
+`08-BestPractices/samples/python/requirements.txt`, compiles syntax in that
+sample and `08-BestPractices/reliability-sidecars/python`, and runs native
+`unittest discover -p "test_*.py" -v` separately in each subtree. The new
+stdio MCP example and preserved standard-library reliability tests share
+one job; either subtree selects it. No pytest dependency or separate
+manifest is invented for the reliability tests. The new sample manifest
+is covered by the existing `/08-BestPractices/**` pip Dependabot pattern.
+
 Module 09's Python sample uses its native standard-library `unittest` suite,
 not an added pytest dependency. From the repository root, it installs the
 sample's `requirements.txt`, runs `pip check`, compiles sample syntax and
