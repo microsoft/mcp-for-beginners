@@ -1,22 +1,34 @@
 # Running this sample
 
-You need a recent Rust toolchain (edition 2024, Rust 1.85 or later), see [rustup](https://rustup.rs/). To test the server you also need [Node.js](https://nodejs.org/) for `npx`.
+This sample targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) with the official Rust SDK `rmcp` 3.12.1.
+
+Use Rust 1.100.1 (edition 2024); see [rustup](https://rustup.rs/). Inspector commands also require [Node.js](https://nodejs.org/).
 
 ## -1- Install the dependencies and build the project
 
 ```bash
-cargo build
+cargo build --locked
 ```
 
 ## -2- Run the sample
 
 ```bash
-cargo run
+cargo run --locked
 ```
 
 The server uses the stdio transport, so it prints nothing and waits for a client on stdin. Press `Ctrl+C` to stop it.
 
 ## -3- Test the sample
+
+Run the arithmetic, official SDK client, and raw protocol tests:
+
+```bash
+cargo test --locked
+```
+
+The client uses `server/discover`, then sends version and capabilities in each
+request's `_meta`. No initialization handshake is needed. The tests also check
+`resultType`, list cache hints, and rejection of an unsupported protocol version.
 
 The inspector starts its own copy of the server, so you don't need to keep the one from step 2 running.
 
@@ -38,6 +50,7 @@ You should see the following output:
 
 ```text
 {
+  "resultType": "complete",
   "content": [
     {
       "type": "text",
@@ -49,3 +62,7 @@ You should see the following output:
 ```
 
 To use the visual interface instead, run `npx @modelcontextprotocol/inspector cargo run`, connect, then list tools and run `add`.
+
+## What you learned
+
+Expose a typed calculator tool over stdio and discover it with a self-contained MCP request.
