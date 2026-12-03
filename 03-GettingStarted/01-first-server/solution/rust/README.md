@@ -1,4 +1,4 @@
-# Running this sample
+# Rust first server
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
@@ -12,8 +12,10 @@ Start the server over stdio and inspect its tool.
 
 ## Prerequisites
 
-Use Rust 1.100.1 (edition 2024); see [rustup](https://rustup.rs/). Inspector commands also require [Node.js](https://nodejs.org/).
+Use Rust 1.100.1 (edition 2024); see [rustup](https://rustup.rs/). Inspector
+commands also require [Node.js](https://nodejs.org/).
 Run the commands below from this directory.
+Review the [first-server lesson](../../README.md).
 
 ## -1- Install the dependencies and build the project
 
@@ -60,18 +62,21 @@ export INSPECTOR_CLI="$PWD/clients/cli/build/index.js"
 
 In PowerShell, set the path with
 `$env:INSPECTOR_CLI = (Resolve-Path .\clients\cli\build\index.js).Path` instead
-of `export`, and use `$env:INSPECTOR_CLI` in place of `"$INSPECTOR_CLI"` below.
+of `export`, use `$env:INSPECTOR_CLI` in place of `"$INSPECTOR_CLI"` below,
+and replace each trailing `\` with a backtick.
 Return to the Rust sample directory before running the Inspector commands.
 Inspector filters the server's environment. For a session-local Rust
 installation, forward `RUSTUP_HOME`, `CARGO_HOME`, `RUSTUP_TOOLCHAIN`, and
 `CARGO_TARGET_DIR` explicitly with repeated `-e KEY=VALUE` options before `--`.
 
-The inspector starts its own copy of the server, so you don't need to keep the one from step 2 running.
+Inspector starts its own copy of the server, so you don't need to keep the one
+from step 2 running.
 
 To list the tools run:
 
 ```bash
-node "$INSPECTOR_CLI" --method tools/list --protocol-era modern -- cargo run --quiet --locked
+node "$INSPECTOR_CLI" --method tools/list --protocol-era modern \
+  -- cargo run --quiet --locked
 ```
 
 You should see the `add` tool with its `a` and `b` number parameters.
@@ -79,22 +84,11 @@ You should see the `add` tool with its `a` and `b` number parameters.
 To invoke the tool run:
 
 ```bash
-node "$INSPECTOR_CLI" --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern -- cargo run --quiet --locked
+node "$INSPECTOR_CLI" --method tools/call --tool-name add --tool-arg a=1 b=2 \
+  --protocol-era modern -- cargo run --quiet --locked
 ```
 
-You should see the following output:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
+The returned tool content should include `3` and indicate no tool error.
 
 Inspector displays the tool content, not the complete wire envelope. The raw
 protocol tests separately verify `resultType: "complete"`. The
@@ -102,7 +96,8 @@ protocol tests separately verify `resultType: "complete"`. The
 
 ## What you learned
 
-Expose a typed calculator tool over stdio and discover it with a self-contained MCP request.
+Expose a typed calculator tool over stdio and discover it with a
+self-contained MCP request.
 
 ## Troubleshooting
 

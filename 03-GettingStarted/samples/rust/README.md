@@ -7,7 +7,16 @@ and uses the official Rust SDK `rmcp` 3.12.1.
 
 Use Rust 1.100.1 (edition 2024).
 
-Here's what the calculator portion looks like:
+## What you'll learn
+
+Run a local calculator and identify how it reports an invalid division.
+
+## Prerequisites
+
+Review the first-server lesson above and use Rust 1.100.1. Inspector also
+requires Node.js.
+
+Here's the calculator portion of [`src/main.rs`](src/main.rs):
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -71,6 +80,7 @@ cargo run --locked
 ```
 
 The server waits for a client on stdin and keeps stdout for protocol messages.
+Stdio is the standard-input and standard-output connection used by the client.
 Clients start with `server/discover` and include protocol version and client
 capabilities in each request; no initialization handshake is needed.
 
@@ -89,10 +99,13 @@ Prepare the source-built Inspector 2.17.0 CLI using the
 To inspect a tool call, run in modern protocol mode:
 
 ```bash
-node "$INSPECTOR_CLI" --method tools/call --tool-name add --tool-arg a=3 b=2 --protocol-era modern -- cargo run --quiet --locked
+node "$INSPECTOR_CLI" --method tools/call --tool-name add --tool-arg a=3 b=2 \
+  --protocol-era modern -- cargo run --quiet --locked
 ```
 
-In PowerShell, use `$env:INSPECTOR_CLI` in place of `"$INSPECTOR_CLI"`.
+In PowerShell, use `$env:INSPECTOR_CLI` in place of `"$INSPECTOR_CLI"` and
+replace the trailing `\` with a backtick.
+The addition result should contain `5`.
 
 ## What you learned
 
@@ -101,6 +114,15 @@ Expose multiple typed tools over stdio and report calculation errors explicitly.
 ## Check your understanding
 
 What happens when the divisor is zero? The tool returns an error result.
+
+## Troubleshooting
+
+If the server doesn't build, check that Rust and Cargo are installed and that
+you ran the build command in this directory.
+
+## Summary
+
+The local server exposes arithmetic tools and rejects division by zero.
 
 ## What's next
 
