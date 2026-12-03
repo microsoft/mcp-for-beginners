@@ -1,4 +1,4 @@
 agent-framework-foundry
-agent-framework-foundry-hosting>=1.0.0b261106
+agent-framework-foundry-hosting>=1.0.0b261112
 azure-identity
 python-dotenv
