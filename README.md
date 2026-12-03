@@ -28,7 +28,7 @@ An MCP **host** is an application that manages interactions with a model and use
 
 ## Quick start
 
-You'll need basic programming knowledge, [Git](https://git-scm.com/downloads), [Visual Studio Code](https://code.visualstudio.com/), and one language runtime. For the Python path, use [Python 3.13.17](https://www.python.org/downloads/release/python-31317/); follow the sample's instructions to install its dependencies. Other language-specific prerequisites are in their sample guides.
+You'll need basic programming knowledge, [Git](https://git-scm.com/downloads), [Visual Studio Code](https://code.visualstudio.com/), and [Node.js 26.14.0 LTS](https://nodejs.org/dist/v26.14.0/), which includes npm.
 
 1. Clone the repository and open it in VS Code:
 
@@ -39,8 +39,22 @@ You'll need basic programming knowledge, [Git](https://git-scm.com/downloads), [
    ```
 
    To download without translations, use the sparse-checkout instructions in [Multi-language support](#multi-language-support).
-2. Follow [Build your first server](./03-GettingStarted/01-first-server/README.md), or choose a [calculator sample](#basic-mcp-calculator-samples), such as the [Python calculator](./03-GettingStarted/samples/python/README.md).
-3. Use the [MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) to explore and test a server. Then continue with the [learning journey](#your-learning-journey).
+2. Install and build the [TypeScript first-server sample](./03-GettingStarted/01-first-server/solution/typescript/README.md):
+
+   ```bash
+   cd 03-GettingStarted/01-first-server/solution/typescript
+   npm ci
+   npm run build
+   ```
+
+3. Run `npm run inspector` as described in the sample. Select the modern protocol, connect, and invoke `add` with `1` and `2`; the result should be `3`. The [Inspector guide](./03-GettingStarted/13-mcp-inspector/README.md) explains the tool.
+
+   If the Inspector package isn't available from your registry, follow the [source-build instructions](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md), then run this command from the sample directory, replacing `<inspector-cli-path>` with the built CLI path:
+
+   ```bash
+   node "<inspector-cli-path>" node build/index.js stdio --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
+   ```
+4. Continue with the [first-server lesson](./03-GettingStarted/01-first-server/README.md) and the [learning journey](#your-learning-journey). To use another language, choose a [calculator sample](#basic-mcp-calculator-samples), such as the [Python calculator](./03-GettingStarted/samples/python/README.md).
 
 ## MCP version
 
