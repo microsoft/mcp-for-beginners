@@ -721,35 +721,9 @@ The capabilities and setup differ; follow the README for your language.
 
 ### 📁 Solution Structure
 
-The solution directory is organized by programming language:
-
-```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
-```
+Choose a language in the [solution index](./solution/README.md). Each solution
+has its own project files and setup guide. The `solution/server` directory
+contains an additional .NET server.
 
 ### 🚀 What Each Solution Includes
 
@@ -758,30 +732,16 @@ with its setup and run instructions.
 
 ### 📖 Using the Solutions
 
-1. **Navigate to your preferred language folder**. Run only one of these
-   commands from the `02-client` directory:
+Follow the selected language's README to install dependencies, build and run
+the client. **TypeScript example output** includes a prompt object, a greeting
+template, the resource text and a tool result. For example:
 
-   ```bash
-   cd solution/typescript/    # For TypeScript
-   cd solution/java/          # For Java
-   cd solution/python/        # For Python
-   cd solution/dotnet/        # For .NET
-   ```
-
-2. **Follow the README instructions** in each folder for:
-   - Installing dependencies
-   - Building the project
-   - Running the client
-
-3. **TypeScript example output** includes a prompt object, a greeting
-   template, the resource text and a tool result. For example:
-
-   ```text
-   Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
-   Resource template:  greeting
-   Resource:  Hello, hello!
-   Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
-   ```
+```text
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
+```
 
 For complete documentation and step-by-step instructions, see: **[📖 Solution Documentation](./solution/README.md)**
 

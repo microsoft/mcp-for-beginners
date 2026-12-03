@@ -392,10 +392,7 @@ function createServer(): McpServer {
 
 from mcp.server import MCPServer
 
-
-
 # Create an MCP server
-
 mcp = MCPServer("Demo")
 ```
 
@@ -819,27 +816,15 @@ Tool results contain `content`; resource results contain `contents`. The SDK add
 
 ```python
 # Add an addition tool
-
 @mcp.tool()
-
 def add(a: int, b: int) -> int:
-
     """Add two numbers"""
-
     return a + b
 
-
-
-
-
 # Add a dynamic greeting resource
-
 @mcp.resource("greeting://{name}")
-
 def get_greeting(name: str) -> str:
-
     """Get a personalized greeting"""
-
     return f"Hello, {name}!"
 ```
 
@@ -954,6 +939,7 @@ mcp = MCPServer("Demo")
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
+
 @mcp.tool()
 def subtract(a: int, b: int) -> int:
     """Subtract two numbers"""
