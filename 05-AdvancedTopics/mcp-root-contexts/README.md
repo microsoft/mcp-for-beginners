@@ -1,146 +1,92 @@
-# MCP Roots (Legacy Feature)
+# Explicit context and server-minted handles
 
-> [!WARNING]
-> Roots are deprecated as of MCP `2026-07-28`. They remain in this revision for
-> compatibility and are eligible for removal in the first specification
-> revision released on or after July 28, 2027. New implementations should pass
-> directories or files through tool parameters, resource URIs, or server
-> configuration.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+The runnable replacement uses Python **3.13.17** and the official `mcp` SDK **2.3.0**.
 
-## Overview
+## Learning objectives
 
-Roots let an MCP client tell a server which filesystem locations are relevant
-to the current request. A root contains a required `file://` URI and an optional
-human-readable name.
+- Pass context explicitly through tool arguments and resource URIs.
+- Distinguish context selection from permission to access data.
+- Create, use, expire, and revoke an opaque context handle.
+- Design cross-call state without protocol sessions.
 
-Roots are informational hints. They are not conversation-history containers,
-protocol sessions, or an access-control mechanism. The protocol does not
-enforce that a server stays within the listed roots.
+## Why this replaces Roots
 
-## Learning Objectives
+An application often needs several calls to refer to the same document. That
+doesn't require a client to advertise filesystem roots or a server to remember
+an initialized connection. Choose one of three current patterns:
 
-By the end of this lesson, you will be able to:
+| Requirement | Pattern |
+| --- | --- |
+| Small context | Pass an allowlisted document name as an argument |
+| Addressable content | Read `lesson://documents/weather` |
+| Cross-call state | Pass a server-minted opaque handle as an argument |
 
-- Explain what MCP Roots represent and what they do not represent.
-- Recognize the current `roots/list` multi-round-trip flow.
-- Apply security controls independently of Roots.
-- Migrate new implementations to supported alternatives.
+Neither a URI nor a handle is an authorization decision. A supplied filesystem
+path doesn't grant permission to read that path.
 
-## Root Data
+## Run the replacement
 
-A client returns each root as a `file://` URI with an optional display name:
+From `05-AdvancedTopics`, install the [pinned requirements](../requirements.txt)
+in a virtual environment, then run:
 
-```json
-{
-  "roots": [
-    {
-      "uri": "file:///home/user/projects/weather-service",
-      "name": "Weather Service"
-    }
-  ]
-}
+```powershell
+python samples\advanced_client.py
 ```
 
-Clients should expose only locations approved by the user. Servers should treat
-the result as guidance about relevant files, not as proof of authorization.
+The [server](../samples/advanced_server.py) uses a small public document
+allowlist instead of accepting arbitrary filesystem paths. The
+[client](../samples/advanced_client.py) opens `weather`, passes the returned
+handle to `read_context`, and closes it in a `finally` block. It uses
+`Client(..., mode="2026-07-28")`; there is no initialization handshake.
 
-## MCP 2026-07-28 Flow
+The `ContextStore` binds each handle to the local OS principal, expires it
+after 60 seconds, and rechecks the document allowlist on every read. Revocation
+removes the handle. Unknown, expired, wrong-owner, and revoked handles produce
+the same error so callers can't distinguish another user's handle.
 
-A client that supports Roots declares the capability in every request:
+This is a **stdio-only context example**. Its OS-user binding is appropriate
+to a locally launched subprocess, not a shared remote HTTP server. A deployed
+version must obtain the principal from validated authentication middleware,
+not from a tool argument, client metadata, or an arbitrary request header.
+Store handles in an authorized shared backend if multiple replicas need them.
+Keep expiry and per-operation authorization checks even when the handle is
+cryptographically unpredictable.
 
-```json
-{
-  "_meta": {
-    "io.modelcontextprotocol/clientCapabilities": {
-      "roots": {}
-    }
-  }
-}
+## MRTR isn't a session
+
+When a tool needs more non-sensitive input, return an `InputRequiredResult`
+and let the client retry the original operation with `inputResponses`.
+The [protocol lesson](../mcp-protocol-features/README.md) exercises that flow.
+If you use `requestState`, bind integrity-protected state to the principal,
+operation, parameters, and a short expiry; enforce single use server-side when
+the operation requires it. This example needs no `requestState` because its
+audience choice only affects a read-only brief.
+
+## Exercise
+
+Run the context tests, then add a second document to the server's allowlist.
+Verify that an unknown name, traversal string, wrong owner, expired handle,
+and closed handle fail. Explain where authentication would supply identity in
+a remote deployment.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-While processing a client request, a server can return an
-`InputRequiredResult` containing a `roots/list` input request:
+## Legacy note
 
-```json
-{
-  "resultType": "input_required",
-  "inputRequests": {
-    "workspaceRoots": {
-      "method": "roots/list"
-    }
-  },
-  "requestState": "opaque-state-from-server"
-}
-```
+Roots is deprecated in MCP `2026-07-28`. During compatibility maintenance,
+`roots/list` travels inside MRTR rather than an unsolicited server request;
+roots still aren't an access-control boundary. New examples in this lesson
+use explicit arguments, resource URIs, and server-minted handles instead.
 
-The client gathers the approved roots and retries the original request with the
-matching `inputResponses` and unchanged `requestState`. This multi-round-trip
-pattern keeps the protocol stateless; there is no `initialize` handshake or
-protocol-level session.
+## References
 
-## Legacy 2025-11-25 Behavior
+- [Deprecated features and replacements](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [Stateless lifecycle](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Multi round-trip requests](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-In MCP `2025-11-25`, clients advertised Roots during initialization. A server
-could issue a direct `roots/list` request, and a client could send
-`notifications/roots/list_changed` when its roots changed.
+## What's next
 
-That lifecycle is legacy behavior. Do not combine its initialization or
-notification examples with a `2026-07-28` implementation.
-
-## Recommended Replacements
-
-### Tool Parameters
-
-Make the required directory or file explicit in the tool schema:
-
-```json
-{
-  "name": "analyze_project",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "projectDirectory": {
-        "type": "string",
-        "description": "Approved project directory to analyze"
-      }
-    },
-    "required": ["projectDirectory"]
-  }
-}
-```
-
-### Resource URIs
-
-Use MCP Resources when the server can expose the relevant files through stable
-URIs. This keeps discovery and retrieval explicit.
-
-### Server Configuration
-
-For fixed deployments, configure allowed directories when the server starts.
-This is often clearer than discovering them during a tool call.
-
-## Security Requirements
-
-Whichever replacement you choose:
-
-- Obtain user consent before exposing filesystem locations.
-- Canonicalize and validate paths to prevent traversal.
-- Enforce authorization and sandboxing independently of root values.
-- Recheck permissions when a file is accessed, not only when it is listed.
-- Avoid returning sensitive paths in logs or error messages.
-
-## Key Takeaways
-
-- Roots describe relevant filesystem locations; they do not store conversation
-  state.
-- Roots are guidance, not an access-control boundary.
-- MCP `2026-07-28` carries the capability per request and uses
-  `InputRequiredResult` for `roots/list`.
-- New implementations should use tool parameters, resource URIs, or server
-  configuration instead.
-
-## Additional Resources
-
-- [Roots in MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/client/roots)
-- [Deprecated features registry](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [What's Changed in MCP: The 2026-07-28 Specification](../../01-CoreConcepts/mcp-2026-07-28.md)
+Continue to [routing](../mcp-routing/README.md).

@@ -1,6 +1,12 @@
 # Sample
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 This is a Rust sample for an MCP Server
+
+This sample targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) with the official Rust SDK `rmcp` 3.12.1.
+
+Use Rust 1.100.1 (edition 2024).
 
 Here's what the calculator portion looks like:
 
@@ -41,11 +47,11 @@ impl Calculator {
     async fn divide(
         &self,
         Parameters(CalculatorRequest { a, b }): Parameters<CalculatorRequest>,
-    ) -> String {
+    ) -> CallToolResult {
         if b == 0.0 {
-            "Error: Division by zero".to_string()
+            CallToolResult::error(vec![ContentBlock::text("Division by zero")])
         } else {
-            (a / b).to_string()
+            CallToolResult::success(vec![ContentBlock::text((a / b).to_string())])
         }
     }
 }
@@ -56,11 +62,39 @@ impl Calculator {
 Run the following command:
 
 ```bash
-cargo build
+cargo build --locked
 ```
 
 ## Run
 
 ```bash
-cargo run
+cargo run --locked
 ```
+
+The server waits for a client on stdin and keeps stdout for protocol messages.
+Clients start with `server/discover` and include protocol version and client
+capabilities in each request; no initialization handshake is needed.
+
+## Test
+
+```bash
+cargo test --locked
+```
+
+Tests cover arithmetic, division by zero, and an official SDK client that
+discovers the server, lists tools in deterministic order, and calls every tool.
+Division by zero is a tool error (`isError: true`), not a successful text result.
+
+Prepare the source-built Inspector 2.17.0 CLI using the
+[first server instructions](../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2170).
+To inspect a tool call, run in modern protocol mode:
+
+```bash
+node "$INSPECTOR_CLI" --method tools/call --tool-name add --tool-arg a=3 b=2 --protocol-era modern -- cargo run --quiet --locked
+```
+
+In PowerShell, use `$env:INSPECTOR_CLI` in place of `"$INSPECTOR_CLI"`.
+
+## What you learned
+
+Expose multiple typed tools over stdio and report calculation errors explicitly.

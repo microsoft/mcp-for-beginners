@@ -1,4 +1,4 @@
-import { McpServer, type AuthInfo } from "@modelcontextprotocol/server";
+import { McpServer, requireScopes, type AuthInfo } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 
 import { classifyRegistration } from "./registration.js";
@@ -7,7 +7,10 @@ export function buildServer(
   authInfo: AuthInfo | undefined,
   dcrClientIdPrefix?: string
 ): McpServer {
-  const server = new McpServer({ name: "cimd-dcr-auth-sample", version: "1.0.0" });
+  const server = new McpServer(
+    { name: "cimd-dcr-auth-sample", version: "1.0.0" },
+    { supportedProtocolVersions: ["2026-07-28"] }
+  );
 
   server.registerTool(
     "registration-info",
@@ -34,15 +37,10 @@ export function buildServer(
       title: "Greet caller",
       description: "Greet a name when the caller has the tool:greet scope.",
       inputSchema: z.object({ name: z.string().min(1) }),
+      scopeChallenge: requireScopes("tool:greet"),
       annotations: { readOnlyHint: true, openWorldHint: false }
     },
     async ({ name }) => {
-      if (!authInfo?.scopes.includes("tool:greet")) {
-        return {
-          content: [{ type: "text", text: "insufficient_scope: greet requires tool:greet" }],
-          isError: true
-        };
-      }
       return { content: [{ type: "text", text: `Hello, ${name}.` }] };
     }
   );

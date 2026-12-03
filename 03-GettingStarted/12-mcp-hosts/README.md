@@ -1,5 +1,7 @@
 # Setting Up Popular MCP Host Clients
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 > [!NOTE]
 > Remote examples in this guide use the **Streamable HTTP** transport, served at
 > the server's `/mcp` endpoint (for example `http://localhost:8080/mcp`). The
@@ -327,7 +329,7 @@ servers, but new servers should use Streamable HTTP.
    pip list | grep mcp
    
    # Node.js
-   npm list @modelcontextprotocol/sdk
+   npm list @modelcontextprotocol/server @modelcontextprotocol/client @modelcontextprotocol/core
    ```
 
 ### Server connects but tools don't work

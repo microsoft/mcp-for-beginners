@@ -22,14 +22,21 @@ try
     var clientTransport = new StdioClientTransport(new()
     {
         Name = "Calculator Server",
-        Command = "dotnet",
-        Arguments = ["run", "--project", "../../01-first-server/solution/dotnet/dotnet.csproj"],
+        Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+        Arguments = [Path.GetFullPath(args.Length > 0 ? args[0]
+            : "../../01-first-server/solution/dotnet/bin/Debug/net10.0/dotnet.dll")],
+        InheritEnvironmentVariables = false,
+        EnvironmentVariables = new Dictionary<string, string?>
+        {
+            ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+        },
     });
 
     Console.WriteLine("📡 Connecting to MCP server...");
 
     // Create and connect the MCP client
-    await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+    await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+        new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
     Console.WriteLine("✅ Connected to MCP server successfully!");
 
@@ -55,6 +62,7 @@ try
 catch (Exception ex)
 {
     Console.WriteLine($"❌ Error running MCP client: {ex.Message}");
+    Environment.ExitCode = 1;
 }
 
 /// <summary>
@@ -63,5 +71,7 @@ catch (Exception ex)
 static string ExtractTextResult(CallToolResult result)
 {
     var text = result.Content.OfType<TextContentBlock>().FirstOrDefault()?.Text;
-    return text ?? "No text content";
+    if (result.IsError == true || string.IsNullOrEmpty(text))
+        throw new InvalidOperationException("The tool returned an error or no text content.");
+    return text;
 }

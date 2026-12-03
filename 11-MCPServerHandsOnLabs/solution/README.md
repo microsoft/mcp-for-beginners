@@ -1,0 +1,142 @@
+# Retail database and RAG solution
+
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Use **CPython 3.13.17**, **mcp 2.3.0**, and optional **Inspector 2.17.0**.
+This is the single runnable app for
+[all 13 Module 11 lessons](../README.md), not 13 pretend standalone servers.
+
+## What you'll build
+
+The app exposes read-only health, schema, sales-summary, semantic/hybrid search,
+and recommendation tools. The server uses the official `MCPServer` router.
+Clients explicitly discover with `mode="2026-07-28"`. A missing store selection
+uses MRTR; completed results and input-required results are inspected on the
+actual stdio wire in tests.
+
+Production uses PostgreSQL/pgvector and Azure OpenAI in Microsoft Foundry.
+Tests replace only those external boundaries through constructor injection.
+There is no production mock switch, fake vector fallback, arbitrary SQL tool,
+or unauthenticated HTTP listener.
+
+## Run without external services
+
+From the repository root in PowerShell:
+
+```powershell
+Set-Location 11-MCPServerHandsOnLabs\solution
+python --version
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Confirm Python reports `3.13.17`. On macOS/Linux, substitute
+`.venv/bin/python` and the corresponding shell syntax.
+
+The test requirements include the runtime requirements. All direct runtime
+versions are pinned in [requirements.txt](./requirements.txt). Test requirements
+also install a PostgreSQL parser for SQL syntax checks. No cloud login,
+database, Docker daemon, paid service, or desktop host is required.
+
+An absent `TEST_DATABASE_URL` produces one explicit live-database skip.
+See [VALIDATION.md](./VALIDATION.md) for actual executed results and limitations.
+The offline fakes are test-only code in `tests/fakes.py` and
+`tests/stdio_server.py`; don't launch those as your production server.
+
+## Configure the real app
+
+Review [.env.example](./.env.example). Copy it locally if useful, but note that
+Python doesn't load `.env` automatically. Supply the values through your shell
+or host. Never commit populated connection strings or tokens.
+
+| Setting | Meaning |
+| --- | --- |
+| `DATABASE_URL` | Restricted, password-protected asyncpg PostgreSQL DSN; not a provisioning/superuser login |
+| `ALLOWED_STORES` | Comma-separated store IDs selected by the trusted local operator, for example `seattle` |
+| `AZURE_OPENAI_ENDPOINT` | Optional until search/ingestion: HTTPS resource endpoint without a project path |
+| `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` | Your actual compatible embedding deployment's name |
+| `EMBEDDING_DIMENSIONS` | `1536`, matching schema and adapter |
+| `INGEST_DATABASE_URL` | Operator-only ingestion DSN; never supplied to an MCP host |
+| `TEST_DATABASE_URL` | Opt-in seeded disposable database using the restricted runtime login |
+
+This is a **local stdio trust boundary**. Do not accept `ALLOWED_STORES` from
+tool callers, client metadata, or unverified HTTP headers. For remote/multi-user
+serving, complete [the additional authorization design](../02-Security/README.md)
+before exposing a listener.
+
+## Provision PostgreSQL
+
+Use a new dedicated disposable database with pgvector available and appropriate
+password/TLS/network configuration. As the provisioning operator, apply
+[schema.sql](./schema.sql) once, then [seed.sql](./seed.sql).
+Follow [the database lab](../04-Database/README.md) for role/password steps.
+
+The schema creates a SELECT-only `mcp_reader` role and forces RLS on all tenant
+tables. Give the app a separate non-owner login inheriting this role. Never
+grant it superuser, `BYPASSRLS`, write permissions, or arbitrary schema creation.
+Startup refuses obvious bypass roles; database grants/ownership still need
+operator review and live verification.
+
+Seed data is synthetic and has known totals: Seattle rain-jacket revenue is
+`"160.00"` for two units; Redmond garden-glove revenue is `"36.00"` for three.
+No embeddings are invented in the seed script.
+
+## Run against real dependencies
+
+With `DATABASE_URL` and `ALLOWED_STORES=seattle` supplied, run:
+
+```powershell
+.\.venv\Scripts\python.exe client.py
+```
+
+The client uses this environment's Python to launch `server.py`, explicitly
+discovers, and requests the Seattle sales report. The host command for the
+server itself is `python server.py` using this virtual environment.
+It waits for MCP stdio input; it isn't a browser URL.
+
+Only search and ingestion require Foundry configuration. Use
+[the search lab](../07-Semantic-Search/README.md) to grant the separate provider
+identity access, generate real vectors with `python ingest.py`, and compare
+semantic/hybrid/recommendation results. A model change requires compatible
+re-ingestion rather than mixing vector spaces.
+
+## Verify real PostgreSQL isolation
+
+Set `TEST_DATABASE_URL` to the restricted runtime login for the already-seeded
+dedicated database. Then run from `solution`:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q tests\test_live_database.py
+```
+
+The test doesn't provision/drop databases, create roles, or deploy anything.
+It checks real RLS denial without context, both stores on a reused connection,
+concurrent operations, rollback cleanup, and denied writes. Without the DSN,
+these checks remain **UNVERIFIED**, not passed by the mocks.
+
+## Source provenance
+
+The retail business code is original curriculum code, composed against the
+official installed SDK **2.3.0** signatures and checked against these
+versioned upstream sources:
+
+- `modelcontextprotocol/python-sdk@v2.3.0:src/mcp/server/mcpserver/server.py`
+  ([server](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/server.py))
+- `modelcontextprotocol/python-sdk@v2.3.0:src/mcp/server/mcpserver/context.py`
+  ([request context](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/context.py))
+- `modelcontextprotocol/python-sdk@v2.3.0:src/mcp/client/client.py`
+  ([client](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/client.py))
+- `modelcontextprotocol/python-sdk@v2.3.0:src/mcp/client/session.py`
+  ([explicit discovery and MRTR retry](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/session.py))
+
+Provider REST contract:
+[Azure OpenAI embeddings](https://learn.microsoft.com/azure/foundry/openai/how-to/embeddings).
+Inline lesson code is limited to tested source excerpts or separately validated
+SQL/configuration. Runtime code belongs here, so fixes apply to every stage.
+
+## What you learned
+
+One coherent app can teach protocol routing, safe database access, retrieval,
+and operational boundaries without duplicating incomplete snippets.
+Continue through the [lesson map](../README.md).

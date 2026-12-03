@@ -1,5 +1,7 @@
 # MCP Apps
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
 MCP Apps is a new paradigm in MCP. The idea is that not only do you respond with data back from a tool call, you also provide information on how this information should be interacted with. That means tool results now can contain UI information. Why would we want that though? Well, consider how you do things today. You're likely consuming the results of an MCP Server by putting some type of frontend in front of it, that's code you need to write and maintain. Sometimes that's what you want, but sometimes it would be great if you could just bring in a snippet of information that is self-contained that has it all from data to user interface.
 
 ## Overview
@@ -7,6 +9,12 @@ MCP Apps is a new paradigm in MCP. The idea is that not only do you respond with
 This lesson provides practical guidance on MCP Apps, how to get started with it and how to integrate it in your existing Web Apps. MCP Apps is a very new addition to the MCP Standard.
 
 ## Learning Objectives
+
+For the complete TypeScript sample in `code/typescript/my-app`, run
+`npm ci` followed by `npm test` from that directory. The test builds the UI
+and uses an official SDK client over stdio to call every tool and read every
+resource. The samples use modular SDK 2.4.0, MCP Apps extension 2.0.4,
+and protocol `2026-07-28`.
 
 By the end of this lesson, you will be able to:
 
@@ -75,7 +83,7 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
+      inputSchema: zod.object({}),
       _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
@@ -274,10 +282,14 @@ To run this code, head over to [Code section](./code/README.md)
 Visual Studio Code has great support for MCP Apps and is probably one of the easiest ways of testing your MCP Apps. To use Visual Studio Code, add a server entry to *mcp.json* like so:
 
 ```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
+{
+  "servers": {
+    "my-mcp-server-7178eca7": {
+      "url": "http://localhost:3001/mcp",
+      "type": "http"
+    }
   }
+}
 ```
 
 Then start the server, you should be able to communicate with your MCP App through the Chat Window provided you have GitHub Copilot installed. 

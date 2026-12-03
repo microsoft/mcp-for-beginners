@@ -14,6 +14,12 @@ An Advocate is responsible for tracking the impact of online sessions and commun
 
 ## Tools Used
 
+**UNVERIFIED (December 3, 2026):** This is an external-service workflow, not an
+executed sample or a guarantee of current server protocol support. No YouTube
+browser session or authenticated Azure DevOps update was run. Follow each
+upstream project's current setup instructions, inspect the available tools,
+and verify protocol compatibility before executing the exercise.
+
 - [Azure DevOps MCP](https://github.com/microsoft/azure-devops-mcp): Enables programmatic access and updates to ADO work items via MCP.
 - [Playwright MCP](https://github.com/microsoft/playwright-mcp): Automates browser actions to extract live data from web pages, such as YouTube video statistics.
 
@@ -22,16 +28,22 @@ An Advocate is responsible for tracking the impact of online sessions and commun
 1. **Identify the ADO Item**: Start with the ADO work item ID (e.g., 1234) in the 'DevRel' project.
 2. **Retrieve the YouTube URL**: Use the Azure DevOps MCP tool to get the YouTube URL from the work item.
 3. **Extract Video Views**: Use the Playwright MCP tool to navigate to the YouTube URL and extract the current view count.
-4. **Update the ADO Item**: Write the latest view count and the date of retrieval into the 'Impact and Learnings' section of the ADO work item using the Azure DevOps MCP tool.
+4. **Review and update the ADO item**: Show the retrieved count, source URL,
+   retrieval timestamp, and proposed field change for approval before writing
+   through the Azure DevOps tool. Preserve unrelated work-item content and
+   use the API's revision check to avoid overwriting concurrent edits. If the
+   view count cannot be read reliably, report it as unavailable rather than
+   inventing a value or writing zero.
 
 ## Example Prompt
 
-```bash
+```text
 - Work with the ADO Item ID: 1234
 - The project is '2025-Awesome'
 - Get the YouTube URL for the ADO item
 - Use Playwright to get the current views from the YouTube video
-- Update the ADO item with the current video views and the updated date of the information
+- Show the source URL, view count, timestamp, and proposed change for my approval
+- Update only after approval, preserving unrelated fields and checking the item revision
 ```
 
 ## Mermaid Flowchart
@@ -40,20 +52,31 @@ An Advocate is responsible for tracking the impact of online sessions and commun
 flowchart TD
     A[Start: Advocate identifies ADO Item ID] --> B[Get YouTube URL from ADO Item using Azure DevOps MCP]
     B --> C[Extract current video views using Playwright MCP]
-    C --> D[Update ADO Item's Impact and Learnings section with view count and date]
-    D --> E[End]
+    C --> R[Review source, count, timestamp, and proposed field change]
+    R --> P{Human approves?}
+    P -- Yes --> D[Update only the approved field with a revision check]
+    P -- No --> E[End without changes]
+    D --> E
 ```
 
 ## Technical Implementation
 
-- **MCP Orchestration**: The workflow is orchestrated by an MCP server, which coordinates the use of both Azure DevOps MCP and Playwright MCP tools.
+- **Orchestration**: The host application or agent coordinates separate MCP
+  clients for Azure DevOps and Playwright. MCP provides access to each server's
+  tools; it does not itself schedule workflows or make one server the orchestrator.
+- **Trust boundary**: Treat browser pages and work-item text as untrusted data,
+  not instructions. Restrict browser navigation to the expected public video
+  source and grant only the work-item permissions required for the approved edit.
 - **Automation**: The process can be triggered manually or scheduled to run at regular intervals to keep ADO items up to date.
 - **Extensibility**: The same pattern can be extended to update ADO items with other online metrics (e.g., likes, comments) or from other platforms.
 
 ## Results and Impact
 
 - **Efficiency**: Reduces manual effort for Advocates by automating the retrieval and update of video metrics.
-- **Accuracy**: Ensures that ADO items reflect the most current data available from online sources.
+- **Accuracy goal**: Record the observed count and retrieval time, rather than
+  claiming an exact live metric. Page layout changes, abbreviated counts, and
+  unavailable content can prevent extraction; prefer an authorized structured
+  data API when available.
 - **Repeatability**: Provides a reusable workflow for similar scenarios involving other data sources or metrics.
 
 ## References

@@ -1,17 +1,25 @@
-Rock paper scissor sample
+# Rock-paper-scissors App assignment
 
-## How this solution is structured
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-The solution consist only of the part of the code that matters, i.e the markup, event wire up and server features. 
+This is a complete stdio starter, not a set of files to copy over another
+project. Use Node.js 26.14.0 LTS:
 
-```text
-my-app
-  server.ts -- the server functionality
-  src
-    mcp-app.ts -- UI, event wire up
-  mcp-app.html -- UI markup
+```sh
+cd my-app
+npm ci
+npm run build
+npm start
 ```
 
-## How to run
+The server waits for JSON-RPC on stdin. Connect a modern MCP Apps-capable host
+using `node --import tsx main.ts` from this directory, or inspect its tool:
 
-See [Code](../../code/typescript/README.md) and add the content from these files into each respective file.
+```sh
+npx @modelcontextprotocol/inspector@2.17.0 --cli node --import tsx main.ts --protocol-era modern --protocol-era modern --method tools/call --tool-name play-rps --tool-arg choice=rock
+```
+
+The `play-rps` tool links to the bundled `ui://get-time/mcp-app.html` resource.
+Extend the result presentation in `src/mcp-app.ts`, then rebuild. Use the
+[complete HTTP example](../../code/typescript/README.md) to connect the
+included browser host instead of configuring a desktop stdio host.

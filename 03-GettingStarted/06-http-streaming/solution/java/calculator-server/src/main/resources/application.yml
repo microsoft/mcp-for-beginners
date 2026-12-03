@@ -1,2 +1,9 @@
 server:
+  address: 127.0.0.1
   port: 8080
+spring:
+  ai:
+    mcp:
+      server:
+        name: streaming-calculator
+        protocol: MODERN

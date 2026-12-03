@@ -1,45 +1,54 @@
-# Run sample
+# Protect an MCP endpoint
 
-This sample starts an MCP Server with a middleware that checks for a valid Authorization header.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Use CPython **3.13.17**, **mcp==2.3.0**, and **PyJWT==2.15.1**.
 
-## Install dependencies
+## Set up and run
 
-This sample uses MCP Python SDK 2.x and its streamable HTTP client API.
-Install the dependencies below in a virtual environment.
+From this directory:
 
-```bash
-pip install "mcp[cli]>=2.3.0,<3" "requests>=2.34.2,<3"
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-## Start server
+On macOS or Linux, use `source .venv/bin/activate` and `cp .env.example .env`.
+Configure your trusted issuer, its JWKS URL, and
+`MCP_RESOURCE=http://127.0.0.1:8000/mcp`.
+Obtain an RS256 access token from that issuer with audience/resource equal
+to `MCP_RESOURCE` and the exact scope `mcp:read`. Put it in `MCP_ACCESS_TOKEN`.
+Use HTTPS for the issuer and JWKS outside local development.
 
-```bash
+```powershell
 python server.py
 ```
 
-Before starting the client, set the Authorization header in `client.py` to
-`Bearer` followed by a space and the toy token `secret-token` from `server.py`.
-This fixed credential is for local demonstration only; use real authentication
-and secure credential storage in production.
+Run `python client.py` in a second terminal using the same environment.
+The client discovers the modern server and calls `get_time`, which returns
+an aware UTC timestamp. Never commit `.env` or use a provider API key as an
+MCP access token.
 
-Start the client in another terminal:
+## What you learn
 
-```bash
-python client.py
-```
+The official SDK's `TokenVerifier` and `AuthSettings` enforce authentication,
+exact scopes, and resource binding. This stage uses the shared
+[`JWTVerifier`](../../../solution/python/util.py), which checks RS256
+signatures against JWKS, issuer, audience, required identity claims, and
+expiry. The solution stage requires `Admin.Write` instead of `mcp:read`.
+No fixed token or custom header-parsing middleware remains.
 
-You should see a result similar to:
+The SDK publishes `/.well-known/oauth-protected-resource/mcp` (RFC 9728).
+Unauthenticated calls receive 401 with `WWW-Authenticate` and a metadata
+pointer. Valid tokens without the required scope receive 403.
+Requesting a token for the exact resource follows RFC 8707.
+This sample consumes an existing token; it doesn't demonstrate interactive
+login, consent, or PKCE.
 
-```text
-2025-09-30 13:25:54 - mcp_client - INFO - Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-09-30T13:25:54.311900",\n  "timezone": "UTC",\n  "timestamp": 1759238754.3119,\n  "formatted": "2025-09-30 13:25:54"\n}', annotations=None, meta=None)] structured_content={'current_time': '2025-09-30T13:25:54.311900', 'timezone': 'UTC', 'timestamp': 1759238754.3119, 'formatted': '2025-09-30 13:25:54'} is_error=False result_type='complete'
-```
+Run the [shared Python tests](../../../../tests/python/README.md) from the
+repository root. They use a local test-only JWKS issuer with real RSA
+signatures, not a bypass verifier. External issuer integration is
+**UNVERIFIED** without credentials.
 
-this means the credential being sent through is being allowed.
-
-Try changing the credential in `client.py` to "secret-token2", then you should see this text as part of the response:
-
-```text
-2025-09-30 13:27:44 - httpx2 - INFO - HTTP Request: POST http://localhost:8000/mcp "HTTP/1.1 403 Forbidden"
-```
-
-this means you were authenticated (you had a credential), but it was invalid.
+Source pattern: [official SDK authorization](https://py.sdk.modelcontextprotocol.io/run/authorization/).

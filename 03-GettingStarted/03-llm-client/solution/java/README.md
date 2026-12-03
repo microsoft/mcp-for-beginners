@@ -1,21 +1,21 @@
-# Calculator LLM Client
+# Calculator LLM client
 
 > [!NOTE]
-> This solution uses LangChain4j 1.23.0 (`langchain4j-mcp` 1.23.0-beta33) on
-> Spring Boot 4.1.2 and connects to the chapter 1 calculator service over
-> Streamable HTTP at `http://localhost:8080/mcp`. The Java calculator server
-> negotiates MCP `2025-11-25`; it is not yet a `2026-07-28` example.
+> This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> It uses LangChain4j 1.24.1 and Spring Boot 4.1.2. The client explicitly selects
+> `2026-07-28`, so it never silently falls back to a legacy handshake.
+> Start the chapter 1 server with Spring AI 2.1.0's `MODERN` transport.
 
 A Java application that demonstrates how to use LangChain4j to connect to an MCP (Model Context Protocol) calculator service through the MiniMax OpenAI-compatible API.
 
 ## Prerequisites
 
-- Java 21 or higher
-- Maven 3.6+ (or use the included Maven wrapper)
+- Java 25 LTS (Temurin 25.0.5.1+2)
+- Maven 3.9.16 (or use the included Maven wrapper)
 - A MiniMax API key
 - An MCP calculator service running on `http://localhost:8080`
 
-## Getting the API Key
+## Get an API key
 
 This application uses the MiniMax OpenAI-compatible API. Follow these steps to get your key and endpoint:
 
@@ -27,7 +27,7 @@ This application uses the MiniMax OpenAI-compatible API. Follow these steps to g
 1. Create a MiniMax API key from your MiniMax account
 2. Keep the key somewhere secure
 
-### 3. Set the Environment Variables
+### 3. Set the environment variables
 
 #### On Windows (Command Prompt):
 ```cmd
@@ -50,7 +50,7 @@ export OPENAI_BASE_URL=https://api.minimax.io/v1
 export MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
-## Setup and Installation
+## Setup and installation
 
 1. **Clone or navigate to the project directory**
 
@@ -72,7 +72,7 @@ export MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 4. **Start the MCP Calculator Service**:
    Make sure you have chapter 1's MCP calculator service running with its Streamable HTTP endpoint at `http://localhost:8080/mcp`. This should be running before you start the client.
 
-## Running the Application
+## Run the application
 
 On Windows:
 
@@ -88,7 +88,7 @@ On macOS/Linux:
 java -jar target/calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
-## What the Application Does
+## What the application does
 
 The application demonstrates three main interactions with the calculator service:
 
@@ -96,7 +96,7 @@ The application demonstrates three main interactions with the calculator service
 2. **Square Root**: Calculates the square root of 144
 3. **Help**: Shows available calculator functions
 
-## Expected Output
+## Expected output
 
 When running successfully, you should see output similar to:
 
@@ -108,7 +108,7 @@ The calculator service provides the following functions: add, subtract, multiply
 
 ## Troubleshooting
 
-### Common Issues
+### Common issues
 
 1. **"OPENAI_API_KEY environment variable is not set"**
    - Make sure you've set the `OPENAI_API_KEY` environment variable
@@ -123,7 +123,7 @@ The calculator service provides the following functions: add, subtract, multiply
    - Check that `OPENAI_BASE_URL` matches the endpoint you intended to use
 
 4. **Maven build errors**
-   - Ensure you're using Java 21 or higher: `java -version`
+   - Ensure you're using Java 25 LTS: `java -version`
    - Try cleaning the build: `mvnw clean`
 
 ### Debugging
@@ -153,6 +153,13 @@ Key dependencies used in this project:
 - **LangChain4j OpenAI official**: For MiniMax OpenAI-compatible API integration
 - **Spring Boot**: For application framework and dependency injection
 
+## Test without cloud credentials
+
+Run `mvn clean verify` to execute the model-request tests against local mocks,
+plus a current-protocol MCP fixture test that exercises the production client
+factory. No MiniMax or Azure requests are made. Live model calls require your
+own credentials and aren't proven by the offline suite.
+
 ## License
 
-This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
+See the repository [license](../../../../LICENSE) for details.

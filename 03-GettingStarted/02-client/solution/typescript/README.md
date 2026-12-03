@@ -1,11 +1,13 @@
 # Running this sample
 
-You need [Node.js](https://nodejs.org/) 18 or later.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+You need [Node.js](https://nodejs.org/) 26.14.0 LTS. Use a supported LTS release.
 
 ## -1- Install the dependencies
 
 ```bash
-npm install
+npm ci
 ```
 
 ## -2- Build the sample

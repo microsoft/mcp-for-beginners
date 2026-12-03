@@ -1,5 +1,13 @@
 # Implementing Azure Content Safety with MCP
 
+This lesson targets [MCP specification 2026-07-28][mcp-spec].
+Apply the current [authorization requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+and [official security best practices](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+It describes an integration pattern, not a runnable Azure SDK implementation.
+No Azure resources are deployed by the accompanying local authorization sample.
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
 > **OWASP MCP Risk Addressed**: [MCP06 - Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 
 To strengthen MCP security against prompt injection, tool poisoning, and other AI-specific vulnerabilities, integrating Azure Content Safety is highly recommended. This implementation guide aligns with the [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) Camp 3: I/O Security.
@@ -8,13 +16,25 @@ To strengthen MCP security against prompt injection, tool poisoning, and other A
 
 To integrate Azure Content Safety with your MCP server, add the content safety filter as middleware in your request processing pipeline:
 
-1. Initialize the filter during server startup
-2. Validate all incoming tool requests before processing
-3. Check all outgoing responses before returning them to clients
-4. Log and alert on safety violations
-5. Implement appropriate error handling for failed content safety checks
+1. Initialize the filter during server startup.
+2. Authenticate each request, validate scopes and arguments, and check its
+   `Host`, `Origin`, reserved `_meta`, and mirrored HTTP headers.
+3. Inspect untrusted content before tool execution. Keep operation permissions
+   independent from the content classifier's decision.
+4. Inspect outgoing content before returning it, including content obtained
+   from downstream tools. Preserve the protocol's `resultType` envelope.
+5. Record redacted safety events and alert on policy violations without
+   logging tokens, personal data, or raw sensitive content.
+6. On inspection failure, stop the protected action and return an explicit
+   error. Never continue as if a safety check passed.
 
-This provides a robust defense against:
+MCP `2026-07-28` has no initialization handshake or protocol session. Use
+`server/discover` and explicit arguments or principal-bound handles. For
+MRTR, reauthorize and inspect content on every retry; verify protected
+`requestState` before using it. See the
+[request-model checklist](./README.md#secure-the-current-request-model).
+
+This adds a detection layer for:
 - Prompt injection attacks
 - Tool poisoning attempts
 - Data exfiltration via malicious inputs
@@ -25,10 +45,17 @@ This provides a robust defense against:
 1. **Custom Blocklists**: Create custom blocklists specifically for MCP injection patterns
 2. **Severity Tuning**: Adjust severity thresholds based on your specific use case and risk tolerance
 3. **Comprehensive Coverage**: Apply content safety checks to all inputs and outputs
-4. **Performance Optimization**: Consider implementing caching for repeated content safety checks
-5. **Fallback Mechanisms**: Define clear fallback behaviors when content safety services are unavailable
+4. **Caching**: Key inspection results by content, policy/model version, and
+   tenant boundary. Respect `ttlMs`/`cacheScope` for MCP results; don't reuse
+   another principal's cached content or authorization decisions.
+5. **Failure behavior**: Fail closed for operations that require inspection
+   when the service times out or is unavailable; return an explicit error
 6. **User Feedback**: Provide clear feedback to users when content is blocked due to safety concerns
 7. **Continuous Improvement**: Regularly update blocklists and patterns based on emerging threats
+
+Classifiers don't reliably prevent every prompt injection. Treat accepted
+content as untrusted, enforce least privilege, jail filesystem access after
+resolving symlinks, and keep human approval for sensitive actions.
 
 ## Additional Resources
 

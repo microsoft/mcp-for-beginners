@@ -5,7 +5,7 @@ import {
   type AuthInfo,
   type OAuthMetadata
 } from "@modelcontextprotocol/server";
-import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
+import { createRemoteJWKSet, errors, jwtVerify, type JWTPayload } from "jose";
 
 import { requireSecureUrl } from "./config.js";
 
@@ -42,25 +42,32 @@ export async function loadAuthorizationServerMetadata(
     throw new Error(`Authorization server metadata request failed: ${response.status}`);
   }
 
-  const metadata = (await response.json()) as Record<string, unknown>;
-  if (metadata.issuer !== expectedIssuer) {
+  const metadata: unknown = await response.json();
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+    throw new Error("Authorization server metadata must be an object");
+  }
+  const fields = metadata as Record<string, unknown>;
+  if (fields.issuer !== expectedIssuer) {
     throw new Error("Authorization server metadata issuer does not match AUTHORIZATION_SERVER_ISSUER");
   }
   if (
-    typeof metadata.authorization_endpoint !== "string" ||
-    typeof metadata.token_endpoint !== "string" ||
-    typeof metadata.jwks_uri !== "string"
+    typeof fields.authorization_endpoint !== "string" ||
+    typeof fields.token_endpoint !== "string" ||
+    typeof fields.jwks_uri !== "string"
   ) {
     throw new Error("Authorization server metadata is missing required endpoints");
   }
-  requireSecureUrl(new URL(metadata.authorization_endpoint), "authorization_endpoint");
-  requireSecureUrl(new URL(metadata.token_endpoint), "token_endpoint");
-  requireSecureUrl(new URL(metadata.jwks_uri), "jwks_uri");
+  requireSecureUrl(new URL(fields.authorization_endpoint), "authorization_endpoint");
+  requireSecureUrl(new URL(fields.token_endpoint), "token_endpoint");
+  requireSecureUrl(new URL(fields.jwks_uri), "jwks_uri");
   if (
-    metadata.registration_endpoint !== undefined &&
-    typeof metadata.registration_endpoint !== "string"
+    fields.registration_endpoint !== undefined &&
+    typeof fields.registration_endpoint !== "string"
   ) {
     throw new Error("Authorization server registration_endpoint must be a string");
+  }
+  if (typeof fields.registration_endpoint === "string") {
+    requireSecureUrl(new URL(fields.registration_endpoint), "registration_endpoint");
   }
   return metadata as ValidatedOAuthMetadata;
 }
@@ -83,17 +90,32 @@ export function createTokenVerifier(options: {
         });
         const clientId = stringClaim(payload, "client_id") ?? stringClaim(payload, "azp");
         if (!clientId || !payload.exp) {
-          throw new Error("Token must contain client_id (or azp) and exp claims");
+          throw new OAuthError(
+            OAuthErrorCode.InvalidToken,
+            "Token must contain client_id (or azp) and exp claims"
+          );
         }
 
         return {
           token,
           clientId,
           scopes: scopesFrom(payload),
-          expiresAt: payload.exp
+          expiresAt: payload.exp,
+          resource: new URL(options.audience)
         };
-      } catch {
-        throw new OAuthError(OAuthErrorCode.InvalidToken, "Access token is invalid or expired");
+      } catch (error: unknown) {
+        if (
+          error instanceof errors.JWTClaimValidationFailed ||
+          error instanceof errors.JWTExpired ||
+          error instanceof errors.JWTInvalid ||
+          error instanceof errors.JWSInvalid ||
+          error instanceof errors.JWSSignatureVerificationFailed ||
+          error instanceof errors.JOSEAlgNotAllowed ||
+          error instanceof errors.JWKSNoMatchingKey
+        ) {
+          throw new OAuthError(OAuthErrorCode.InvalidToken, "Access token is invalid or expired");
+        }
+        throw error;
       }
     }
   };

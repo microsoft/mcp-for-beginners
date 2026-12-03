@@ -4,6 +4,7 @@
   "version": "1.1.1",
   "type": "module",
   "scripts": {
+    "test": "cross-env INPUT=index.html vitest run",
     "build": "tsc --noEmit && concurrently \"cross-env INPUT=index.html vite build\" \"cross-env INPUT=sandbox.html vite build\"",
     "watch": "concurrently \"cross-env INPUT=index.html vite build --watch\" \"cross-env INPUT=sandbox.html vite build --watch\"",
     "serve": "tsx watch serve.ts",
@@ -13,15 +14,19 @@
   "overrides": {
     "vitest": {
       "tinypool": "2.1.2"
-    }
+    },
+    "cross-spawn": "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/515dc55a97592a3d96745b8ed47d084baff00f1f"
   },
   "dependencies": {
-    "@modelcontextprotocol/ext-apps": "^1.0.0",
-    "@modelcontextprotocol/sdk": "^1.24.0",
+    "@modelcontextprotocol/ext-apps": "2.0.4",
     "express-rate-limit": "^8.3.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "zod": "^4.1.13"
+    "zod": "^4.6.7",
+    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/core": "2.4.0",
+    "@modelcontextprotocol/node": "2.1.2"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
@@ -39,6 +44,9 @@
     "typescript": "^5.9.3",
     "vite": "^6.0.0",
     "vite-plugin-singlefile": "^2.3.0",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.12"
+  },
+  "engines": {
+    "node": ">=26.14.0"
   }
 }

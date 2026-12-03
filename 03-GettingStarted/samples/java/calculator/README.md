@@ -1,10 +1,10 @@
-# Basic Calculator MCP Service
+# Basic calculator MCP service
 
 > [!NOTE]
-> This sample uses Spring Boot 4.1.2, Spring AI 2.0.2 (MCP Java SDK 2.1.0), and
-> LangChain4j 1.23.0, and serves MCP over Streamable HTTP at `/mcp`. The Java SDK
-> currently negotiates MCP `2025-11-25`; move to `2026-07-28` once a Java SDK
-> release supports it. Requires Java 21 or later.
+> This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Use Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+> Spring AI 2.1.0, MCP Java SDK 2.2.0 and LangChain4j 1.24.1.
+> The `MODERN` transport serves independent POST requests at `/mcp`.
 
 This service provides basic calculator operations through the Model Context Protocol (MCP) using Spring Boot with the WebFlux Streamable HTTP transport. It's designed as a simple example for beginners learning about MCP implementations.
 
@@ -40,7 +40,7 @@ This calculator service offers the following capabilities:
 3. **Help System**:
    - Built-in help function explaining all available operations
 
-## Using the Service
+## Use the service
 
 The service exposes the following API endpoints through the MCP protocol:
 
@@ -54,11 +54,11 @@ The service exposes the following API endpoints through the MCP protocol:
 - `absolute(number)`: Calculate the absolute value
 - `help()`: Get information about available operations
 
-## Test Client
+## Test client
 
 A simple test client is included in the `com.microsoft.mcp.sample.client` package. The `SDKClient` class demonstrates the available operations of the calculator service.
 
-## Using the LangChain4j Client
+## Use the LangChain4j client
 
 The project includes a LangChain4j example client in
 `com.microsoft.mcp.sample.client.LangChain4jClient` that demonstrates how to
@@ -81,7 +81,7 @@ integrate the calculator service with a Microsoft Foundry model.
    before selecting a deployment.
 4. Ensure the calculator server is running on `localhost:8080`.
 
-### Running the LangChain4j Client
+### Run the LangChain4j client
 
 This example demonstrates:
 - Connecting to the calculator MCP server via the Streamable HTTP transport (`http://localhost:8080/mcp`)
@@ -95,7 +95,7 @@ The client sends the following sample queries to demonstrate functionality:
 
 Run the example and check the console output to see how the AI model uses the calculator tools to respond to queries.
 
-### Microsoft Foundry Model Configuration
+### Microsoft Foundry model configuration
 
 The LangChain4j client uses the Azure OpenAI v1-compatible endpoint exposed by
 Microsoft Foundry:
@@ -125,14 +125,14 @@ The project requires the following key dependencies:
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-bom</artifactId>
-            <version>2.0.2</version>
+            <version>2.1.0</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-bom</artifactId>
-            <version>1.23.0</version>
+            <version>${langchain4j.version}</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>
@@ -145,7 +145,7 @@ The project requires the following key dependencies:
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 
-<!-- For LangChain4j integration (the BOM resolves it to 1.23.0-beta33) -->
+<!-- For LangChain4j integration (version managed by the BOM) -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j-mcp</artifactId>
@@ -161,31 +161,40 @@ The project requires the following key dependencies:
 The server switches to the Streamable HTTP transport in `src/main/resources/application.properties`:
 
 ```properties
-spring.ai.mcp.server.protocol=STREAMABLE
+spring.ai.mcp.server.protocol=MODERN
 ```
 
-## Building the Project
+## Build the project
 
 Build the project using Maven:
 ```bash
-./mvnw clean install -DskipTests
+./mvnw clean verify
 ```
 
-## Running the Server
+On Windows, run `.\mvnw.cmd clean verify`. The tests start a random loopback
+port and use MCP Java SDK 2.2.0 and LangChain4j 1.24.1 to discover and call
+every calculator tool.
+No cloud credentials are needed. Live Microsoft Foundry calls remain a
+separate, credential-dependent step.
 
-### Using Java
+The server binds to `127.0.0.1` and validates Host and Origin headers against
+loopback allowlists. Each request carries its own version and capabilities.
+
+## Run the server
+
+### Use Java
 
 ```bash
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-### Using MCP Inspector
+### Use MCP Inspector
 
 The MCP Inspector is a helpful tool for interacting with MCP services. To use it with this calculator service:
 
 1. **Install and run MCP Inspector** in a new terminal window:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.17.0
    ```
 
 2. **Access the web UI** by clicking the URL displayed by the app (typically http://localhost:6274)
@@ -201,7 +210,16 @@ The MCP Inspector is a helpful tool for interacting with MCP services. To use it
 
 ![MCP Inspector Screenshot](images/tool.png)
 
-### Using Docker
+For a deterministic current-protocol CLI check, pass the protocol era explicitly:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+The tool returns `5.00 + 3.00 = 8.00`. Ad-hoc Inspector targets otherwise
+default to the older protocol era.
+
+### Use Docker
 
 The project includes a Dockerfile for containerized deployment:
 
@@ -212,20 +230,23 @@ The project includes a Dockerfile for containerized deployment:
 
 2. **Run the Docker container**:
    ```bash
-   docker run -p 8080:8080 calculator-mcp-service
+   docker run --rm -p 127.0.0.1:8080:8080 -e SERVER_ADDRESS=0.0.0.0 calculator-mcp-service
    ```
 
 This will:
-- Build a multi-stage Docker image with Maven 3.9.16 and Eclipse Temurin 21 (JRE 21.0.13 at runtime)
+- Build a multi-stage Docker image with Maven 3.9.16 and Eclipse Temurin 25
 - Create an optimized container image
 - Expose the service on port 8080
 - Start the MCP calculator service inside the container
 
 You can access the service at `http://localhost:8080` once the container is running.
+`SERVER_ADDRESS` permits container port forwarding; the published host port
+remains loopback-only. Review the allowlists and authorization before any
+nonlocal deployment. Container execution is separate from the Maven tests.
 
 ## Troubleshooting
 
-### Common Model Connection Issues
+### Common model connection issues
 
 1. **Authentication errors**: Confirm `AZURE_OPENAI_API_KEY` belongs to the
    resource identified by `AZURE_OPENAI_ENDPOINT`.

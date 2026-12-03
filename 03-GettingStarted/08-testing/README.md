@@ -1,4 +1,6 @@
-## Testing and Debugging
+# Testing and debugging
+
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 Before you begin testing your MCP server, it's important to understand the available tools and best practices for debugging. Effective testing ensures your server behaves as expected and helps you quickly identify and resolve issues. The following section outlines recommended approaches for validating your MCP implementation.
 
@@ -35,7 +37,7 @@ The [MCP Inspector](https://github.com/modelcontextprotocol/inspector) helps you
 A typical run of the tool looks like so:
 
 ```bash
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.17.0 node build/index.js
 ```
 
 The above command starts an MCP and its visual interface and launches a local web interface in your browser. You can expect to see a dashboard displaying your registered MCP servers, their available tools, resources, and prompts. The interface allows you to interactively test tool execution, inspect server metadata, and view real-time responses, making it easier to validate and debug your MCP server implementations.
@@ -45,115 +47,91 @@ Here's what it can look like: ![Inspector](../01-first-server/assets/connect.png
 You can also run this tool in CLI mode in which case you add `--cli` attribute. Here's an example of running the tool in "CLI" mode which lists all the tools on the server:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
 ### Manual Testing
 
 Apart from running the inspector tool to test server capabilities, another similar approach is to run a client capable of using HTTP like for example curl.
 
-An MCP server that uses the Streamable HTTP transport has a single endpoint (often `/mcp`) that accepts JSON-RPC messages in POST requests. There are no separate REST routes per tool. A client must first initialize a session, then it can list and call tools. Here's the exchange with curl, using the Python server from [06-http-streaming](../06-http-streaming/solution/python/) (`python server.py mcp`, listening on `http://localhost:8000/mcp`):
+Modern HTTP requests are independent. There is no initialization handshake or
+protocol session ID. Start the [basic authenticated TypeScript server](../11-simple-auth/code/basic/typescript/README.md)
+at `http://127.0.0.1:8000/mcp`, setting `MCP_TOKEN` to a locally generated
+secret in both shells. The following Bash example uses curl; in PowerShell,
+use `curl.exe` and the corresponding environment-variable syntax.
 
 ```bash
-# 1. Initialize; the response header Mcp-Session-Id identifies your session
-curl -i http://localhost:8000/mcp \
+# Discovery, including the mandatory per-request metadata.
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"curl","version":"1.0"}}}'
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
 
-# 2. Copy the Mcp-Session-Id value from the response headers
-SESSION_ID="<value of the Mcp-Session-Id header>"
-
-# 3. Tell the server initialization is complete (returns 202 Accepted)
-curl http://localhost:8000/mcp \
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
-  -H "Mcp-Session-Id: $SESSION_ID" \
-  -H "MCP-Protocol-Version: 2025-11-25" \
-  -d '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/list" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
 
-# 4. List the tools
-curl http://localhost:8000/mcp \
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
-  -H "Mcp-Session-Id: $SESSION_ID" \
-  -H "MCP-Protocol-Version: 2025-11-25" \
-  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
-
-# 5. Call a tool
-curl http://localhost:8000/mcp \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json, text/event-stream" \
-  -H "Mcp-Session-Id: $SESSION_ID" \
-  -H "MCP-Protocol-Version: 2025-11-25" \
-  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"process_files","arguments":{"message":"hello"}}}'
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/call" \
+  -H "Mcp-Name: get-current-time" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get-current-time","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
 ```
 
-The server answers as a Server-Sent Events stream (`event: message` / `data: {...}`). For the tool call you first see the progress notifications (`notifications/message`) and then the result:
+Successful wire results contain `resultType: "complete"`. Discovery and lists
+also carry cache metadata such as `ttlMs` and `cacheScope`. Inspector and SDK
+convenience methods can normalize these fields away: inspect raw responses
+when validating the wire contract. Unsupported revisions return error
+`-32022`. Missing credentials return HTTP 401; rejected Hosts and Origins
+return 403. The sample doesn't expose a standalone GET stream.
 
-```text
-event: message
-data: {"jsonrpc":"2.0","method":"notifications/message","params":{"level":"info","data":"Processing file_1.txt (1/3)..."}}
-
-...
-
-event: message
-data: {"jsonrpc":"2.0","id":3,"result":{"content":[{"text":"Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello","type":"text"}],"isError":false}}
-```
-
-Stateless servers, such as the .NET server in 06-http-streaming, don't return an `Mcp-Session-Id`; send the requests without that header. Use the approach that fits you best. CLI tools in general tend to be faster to use and lend themselves to be scripted which can be useful in a CI/CD environment.
+Use the [automated JS/TS protocol suite](../tests/javascript/README.md) to
+check these contracts reproducibly without cloud credentials.
 
 ### Unit Testing
 
 Create unit tests for your tools and resources to ensure they work as expected. Here's some example testing code.
 
 ```python
+from mcp.types import DiscoverResult
 import pytest
+from mcp import Client
+from mcp.server import MCPServer
 
-from mcp.client import Client
-from mcp.server.mcpserver import MCPServer
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
 
-# Mark the whole module for async tests
-pytestmark = pytest.mark.anyio
-
-
-async def test_list_tools_cursor_parameter():
-    """Test that the cursor parameter is accepted for list_tools.
-
-    Note: MCPServer doesn't currently implement pagination, so this test
-    only verifies that the cursor parameter is accepted by the client.
-    """
-
+@pytest.mark.anyio
+async def test_modern_tools():
     server = MCPServer("test")
 
-    # Create a couple of test tools
-    @server.tool(name="test_tool_1")
-    async def test_tool_1() -> str:
-        """First test tool"""
-        return "Result 1"
+    @server.tool()
+    def add(a: int, b: int) -> int:
+        return a + b
 
-    @server.tool(name="test_tool_2")
-    async def test_tool_2() -> str:
-        """Second test tool"""
-        return "Result 2"
-
-    # Client(server) connects to the server in memory, no network or subprocess needed
-    async with Client(server) as client:
-        # Test without cursor parameter (omitted)
-        result1 = await client.list_tools()
-        assert len(result1.tools) == 2
-
-        # Test with cursor=None
-        result2 = await client.list_tools(cursor=None)
-        assert len(result2.tools) == 2
-
-        # Test with cursor as string
-        result3 = await client.list_tools(cursor="some_cursor_value")
-        assert len(result3.tools) == 2
-
-        # Test with empty string cursor
-        result4 = await client.list_tools(cursor="")
-        assert len(result4.tools) == 2
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        assert "2026-07-28" in discovery.supported_versions
+        first = await client.list_tools()
+        second = await client.list_tools()
+        assert [tool.name for tool in first.tools] == ["add"]
+        assert first.model_dump() == second.model_dump()
+        result = await client.call_tool("add", {"a": 2, "b": 3})
+        assert not result.is_error
+        assert result.structured_content == {"result": 5}
+        assert (await client.call_tool("add", {"a": "invalid", "b": 3})).is_error
 ```
 
 The preceding code does the following:

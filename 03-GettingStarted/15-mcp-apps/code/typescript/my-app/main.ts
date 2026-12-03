@@ -1,94 +1,41 @@
-import { createMcpExpressApp } from "@modelcontextprotocol/sdk/server/express.js";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import cors from "cors";
-import type { Request, Response } from "express";
+import { createServer as createHttpServer } from "node:http";
+import { createMcpHandler, type McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
 import { createServer } from "./server.js";
 
-/**
- * Starts an MCP server with Streamable HTTP transport in stateless mode.
- *
- * @param createServer - Factory function that creates a new McpServer instance per request.
- */
-export async function startStreamableHTTPServer(
-  createServer: () => McpServer,
-): Promise<void> {
-  const port = parseInt(process.env.PORT ?? "3001", 10);
-
-  const app = createMcpExpressApp({ host: "0.0.0.0" });
-  app.use(
-    cors({
-      origin: "*",
-      methods: ["GET", "POST", "OPTIONS"],
-      allowedHeaders: ["Content-Type", "Authorization", "MCP-Protocol-Version", "Mcp-Method", "Mcp-Name"],
-      credentials: false,
-    }),
-  );
-
-  app.all("/mcp", async (req: Request, res: Response) => {
-    const server = createServer();
-    const transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: undefined,
-    });
-
-    res.on("close", () => {
-      transport.close().catch(() => {});
-      server.close().catch(() => {});
-    });
-
-    try {
-      await server.connect(transport);
-      await transport.handleRequest(req, res, req.body);
-    } catch (error) {
-      console.error("MCP error:", error);
-      if (!res.headersSent) {
-        res.status(500).json({
-          jsonrpc: "2.0",
-          error: { code: -32603, message: "Internal server error" },
-          id: null,
-        });
-      }
+export async function startStreamableHTTPServer(factory: () => McpServer): Promise<void> {
+  const port = Number(process.env.PORT ?? 3001);
+  const origins = new Set(["http://127.0.0.1:8080", "http://localhost:8080"]);
+  const validHost = localhostHostValidation();
+  const handler = toNodeHandler(createMcpHandler(factory, { legacy: "reject" }), { onerror: console.error });
+  createHttpServer(async (req, res) => {
+    if (!validHost(req, res)) return;
+    const origin = req.headers.origin;
+    if (origin && !origins.has(origin)) { res.writeHead(403).end("Forbidden origin"); return; }
+    if (origin) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Expose-Headers", "MCP-Protocol-Version");
     }
-  });
-
-  const httpServer = app.listen(port, (err) => {
-    if (err) {
-      console.error("Failed to start server:", err);
-      process.exit(1);
+    if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, {
+        "Access-Control-Allow-Methods": "POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept, MCP-Protocol-Version, Mcp-Method, Mcp-Name",
+      }).end();
+      return;
     }
-    console.log(`MCP server listening on http://localhost:${port}/mcp`);
-  });
-
-  const shutdown = () => {
-    console.log("\nShutting down...");
-    httpServer.close(() => process.exit(0));
-  };
-
-  process.on("SIGINT", shutdown);
-  process.on("SIGTERM", shutdown);
+    await handler(req, res);
+  }).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 }
 
-/**
- * Starts an MCP server with stdio transport.
- *
- * @param createServer - Factory function that creates a new McpServer instance.
- */
-export async function startStdioServer(
-  createServer: () => McpServer,
-): Promise<void> {
-  await createServer().connect(new StdioServerTransport());
+export async function startStdioServer(factory: () => McpServer): Promise<void> {
+  serveStdio(factory, { legacy: "reject", onerror: console.error });
 }
 
-async function main() {
-  if (process.argv.includes("--stdio")) {
-    await startStdioServer(createServer);
-  } else {
-    await startStreamableHTTPServer(createServer);
-  }
+if (process.argv.includes("--stdio")) {
+  await startStdioServer(createServer);
+} else {
+  await startStreamableHTTPServer(createServer);
 }
-
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});

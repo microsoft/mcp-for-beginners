@@ -15,6 +15,9 @@
     "@types/node": "^22.13.17",
     "typescript": "^5.8.2"
   },
+  "overrides": {
+    "cross-spawn": "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/515dc55a97592a3d96745b8ed47d084baff00f1f"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",

@@ -1,51 +1,27 @@
-# Run sample
+# Local bearer authentication
 
-This sample starts an MCP server (Streamable HTTP on `http://localhost:8000/mcp`) behind an Express middleware that checks for a valid `Authorization` header.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Install dependencies
+Use Node.js 26.14.0 LTS. This is a local teaching credential, not an OAuth
+authorization server or a production authentication design. Remote deployments
+require HTTPS and the specification's authorization flow.
 
-```bash
-npm install
-```
-
-## Build
-
-```bash
+```sh
+npm ci
 npm run build
 ```
 
-## Start server
+In PowerShell, generate a random teaching token and start the server:
 
-```bash
+```powershell
+$env:MCP_TOKEN = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 npm start
 ```
 
-this should start the server.
+In a second terminal, set `MCP_TOKEN` to the same value and run `npm run client`.
+The pinned client discovers the server and calls `get-current-time`.
+The server binds only to `127.0.0.1:8000`, checks Host and Origin, and validates
+the bearer credential on every request. It doesn't create an MCP session.
 
-### Start client
-
-In a separate terminal, run:
-
-```bash
-npm run client
-```
-
-You should see a result similar to:
-
-```text
-Connected to MCP server with session ID: 4bb7dbba-9095-412b-ab62-f2c430927a80
-Available tools: [ 'get-current-time' ]
-Tool result: [{"type":"text","text":"2026-11-10T20:52:30.428Z"}]
-Client disconnected.
-Client is ready to use.
-```
-
-this means the credential being sent through is being allowed, and in the server terminal you see a `Request received: ...` line for each request.
-
-Try changing the `token` in `src/client.ts` to "secret1234", run `npm run build` and `npm run client` again, then you should see:
-
-```text
-Error initializing client: StreamableHTTPError: Streamable HTTP error: Error POSTing to endpoint: Unauthorized
-```
-
-this means the server rejected the credential with `401 Unauthorized`. A missing `Authorization` header, a header without the `Bearer` prefix, or a wrong token all get the same response.
+Change the client's environment value to verify `401 Unauthorized`. Missing
+credentials and credentials without the `Bearer` prefix are rejected too.

@@ -8,7 +8,7 @@
 
 - **Programming Languages**: C#, Java, JavaScript, TypeScript, Python, Rust
 - **Frameworks & SDKs**: 
-  - MCP SDK (`@modelcontextprotocol/sdk`)
+  - Modular MCP SDK (`@modelcontextprotocol/server`, `@modelcontextprotocol/client`)
   - Spring Boot (Java)
   - MCP Python SDK 2.x (`MCPServer`, formerly FastMCP) for Python
   - LangChain4j (Java)
@@ -19,11 +19,48 @@
 
 ### Architecture
 
-- **11 Core Modules (00-11)**: Sequential learning path from fundamentals to advanced topics
+- **13 curriculum modules (00-12)**: Sequential learning path from fundamentals to advanced topics
 - **Hands-on Labs**: Practical exercises with complete solution code in multiple languages
 - **Sample Projects**: Working MCP server and client implementations
 - **Translation System**: Automated GitHub Actions workflow for multi-language support
 - **Image Assets**: Centralized images directory with translated versions
+
+## Current MCP versions
+
+Checked on **2026-12-03 (UTC)** against the official sources below. These are
+migration targets, not a claim that every sample has already been migrated.
+The specification landing page and the complete published release history
+both identify **2026-07-28** as the latest stable revision. Do not target a
+draft or release candidate.
+
+| Component | Target version | Protocol support or runtime policy | Official source |
+|---|---|---|---|
+| MCP specification | `2026-07-28` | Current stable revision | [Specification](https://modelcontextprotocol.io/specification/2026-07-28), [releases](https://github.com/modelcontextprotocol/modelcontextprotocol/releases), [changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog) |
+| Python SDK (`mcp`) | `2.3.0` | Use the current `MCPServer` API and verify the target protocol | [Release](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) |
+| TypeScript/JavaScript SDK | `2.4.0` | Use the modular client, server, and core packages; do not use the legacy adapter for new samples | [Release](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| TypeScript/JavaScript Node adapter | `2.1.2` | Adapter releases have their own version sequence | [SDK package versions](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| C# SDK (`ModelContextProtocol`) | `2.4.0` | Verify modern discovery and per-request negotiation, not just package version | [Release](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.4.0) |
+| Java SDK | `2.2.0` | Use `io.modelcontextprotocol.modern`; the legacy API is not the target | [Release](https://github.com/modelcontextprotocol/java-sdk/releases/tag/v2.2.0) |
+| Spring AI | `2.1.0` | Select `MODERN` explicitly; a legacy default does not establish conformance | [Release](https://github.com/spring-projects/spring-ai/releases/tag/v2.1.0) |
+| Rust SDK (`rmcp`) | `3.12.1` | Verify target-protocol behavior after migrating the API | [Release](https://github.com/modelcontextprotocol/rust-sdk/releases/tag/rmcp-v3.12.1) |
+| Go SDK, if a replacement needs Go | `1.9.0` | Supports the target revision; do not add another language without a lesson-specific reason | [Release](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0) |
+| MCP Inspector | `2.17.0` | Use this stable release, not an older package-mirror default | [Release](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0) |
+| Node.js | `26.14.0` | Latest LTS release checked; use the same target in sample instructions and CI | [Release index](https://nodejs.org/dist/index.json) |
+| .NET SDK / runtime | `10.0.404` / `10.0.15` | Current active LTS channel; target `net10.0` | [Release metadata](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json) |
+| Java | `25.0.5.1+2` (Temurin) | Latest LTS Java family is 25 | [LTS families](https://api.adoptium.net/v3/info/available_releases), [release](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2) |
+| Python | `3.13.17` | Supported CPython release selected for reproducible sample validation; not a claim that 3.13 is the newest minor release | [Windows releases](https://www.python.org/downloads/windows/), [release](https://www.python.org/downloads/release/python-31317/) |
+| Rust | `1.100.1` | Current stable compiler checked | [Stable channel manifest](https://static.rust-lang.org/dist/channel-rust-stable.toml) |
+
+Each current lesson and sample README must state:
+
+> This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Use the [revision changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+as the migration checklist. An SDK upgrade alone is insufficient: exercise
+`server/discover`, request metadata, `resultType`, version errors, and each
+feature the sample exposes. Upgrade or replace samples rather than presenting
+legacy protocol behavior as current. Keep unavoidable blockers visible and
+mark unexecuted checks **UNVERIFIED** with their reason.
 
 ## Setup Commands
 
@@ -159,11 +196,11 @@ To automate validation, configure a CI job that:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle>
 - [ ] Send `Mcp-Method` and `Mcp-Name` headers for raw HTTP requests:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http>
-- [ ] Audit hardcoded error codes (`missing resource` moved from `-32002` to `-32602`).
+- [ ] Return Invalid Params (`-32602`) for a missing resource.
 - [ ] Migrate deprecated Roots, Sampling, Logging, and Dynamic Client
   Registration:
   <https://modelcontextprotocol.io/specification/2026-07-28/deprecated>
-- [ ] Migrate off the experimental `2025-11-25` Tasks API:
+- [ ] Use the Tasks extension rather than the former experimental core API:
   <https://modelcontextprotocol.io/extensions/tasks>
 - [ ] Review authorization for OAuth and OpenID Connect hardening:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization>

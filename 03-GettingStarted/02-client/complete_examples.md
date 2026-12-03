@@ -1,5 +1,8 @@
 # Complete MCP Client Examples
 
+These examples target MCP `2026-07-28` and use discovery without a legacy
+initialization handshake. Use the language versions in the solution READMEs.
+
 This directory contains complete, working examples of MCP clients in different programming languages. Each client demonstrates the full functionality described in the main README.md tutorial.
 
 ## Available Clients
@@ -7,46 +10,48 @@ This directory contains complete, working examples of MCP clients in different p
 ### 1. Java Client (`client_example_java.java`)
 
 - **Transport**: Streamable HTTP
-- **Target Server**: `http://localhost:8080/mcp`
+- **Target Server**: `http://127.0.0.1:8080/mcp`
 - **Features**:
-  - Connection establishment and ping
+  - Modern discovery and server capabilities
   - Tool listing
   - Calculator operations (add, subtract, multiply, divide, help)
   - Error handling and result extraction
 
 **To run:**
 
-The file declares `public class SDKClient` and needs Spring AI 2.0.2 (MCP Java SDK
-2.1.0) on the classpath, so run it from the Java client project in
-`solution/java` (Java 21+):
+The file declares `SDKClient` and uses the official modern Java SDK 2.2.0.
+Start the Java first server, then compile this standalone copy with Java 25
+and Maven 3.9.16 from this directory. This PowerShell example uses a temporary
+output directory without replacing the solution source:
 
-```bash
-# Ensure your MCP server is running on localhost:8080
-cp client_example_java.java solution/java/src/main/java/com/microsoft/mcp/sample/client/SDKClient.java
-cd solution/java
-./mvnw clean compile exec:java
-
-# Afterwards, restore the solution's own SDKClient.java
-git checkout -- src/main/java/com/microsoft/mcp/sample/client/SDKClient.java
+```powershell
+mvn -B -ntp -f solution/java/pom.xml dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+$classpath = Get-Content solution/java/target/classpath.txt -Raw
+$output = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+New-Item $output -ItemType Directory | Out-Null
+Copy-Item client_example_java.java "$output/SDKClient.java"
+javac -cp $classpath -d $output "$output/SDKClient.java"
+java -cp "$output$([System.IO.Path]::PathSeparator)$classpath" com.microsoft.mcp.sample.client.SDKClient
 ```
 
-> **Note:** The `cp` command temporarily replaces the solution's `SDKClient.java`.
-> Run the `git checkout` line when you're done to restore the original file.
+Remove that specific temporary directory when you're finished.
 
 ### 2. C# Client (`client_example_csharp.cs`)
 
 - **Transport**: Stdio (Standard Input/Output)
-- **Target Server**: The .NET server from `01-first-server/solution/dotnet`, started with `dotnet run`
+- **Target Server**: The compiled .NET first server, started with the selected `dotnet` host
 - **Features**:
   - Automatic server startup via stdio transport
   - Tool listing
   - The `add` tool (the C# SDK publishes the method `Add` as `add`)
   - Text result extraction from `CallToolResult`
 
-**To run:** create a small console project next to the example and use the file as its `Program.cs`:
+**To run:** use .NET SDK 10.0.404. From this directory, build the server,
+then create a console project next to the example:
 
 ```bash
-dotnet new console -o csharp-example
+dotnet build ../01-first-server/solution/dotnet/dotnet.csproj --configuration Debug
+dotnet new console -f net10.0 -o csharp-example
 cd csharp-example
 dotnet add package ModelContextProtocol --version 2.4.0
 cp ../client_example_csharp.cs Program.cs
@@ -67,7 +72,7 @@ dotnet run
 
 ```bash
 cd ../01-first-server/solution/typescript
-npm install
+npm ci
 cp ../../../02-client/client_example_typescript.ts src/
 npm run build
 node build/client_example_typescript.js
@@ -86,7 +91,7 @@ node build/client_example_typescript.js
 **To run:** from this directory, in a virtual environment with the MCP Python SDK installed (see `01-first-server/solution/python/README.md`):
 
 ```bash
-pip install "mcp[cli]>=2.3.0,<3"
+python -m pip install "mcp==2.3.0"
 python client_example_python.py
 ```
 
