@@ -8,6 +8,7 @@ Run a Java server and client that stream calculation progress over HTTP.
 
 Use Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
 Spring AI 2.1.0 and MCP Java SDK 2.2.0.
+Review the [Streamable HTTP lesson](../../README.md) first.
 
 ## What you'll learn
 
@@ -16,9 +17,9 @@ Spring AI 2.1.0 and MCP Java SDK 2.2.0.
 - Consume streamed progress and the final result with the official SDK.
 - Return explicit tool errors for invalid operations.
 
-**Legacy note:** The earlier ad-hoc `GET /calculate` SSE demonstration has been replaced by
-`POST /mcp`. SSE still frames a streaming POST response; it isn't a separate
-legacy transport or a resumable GET connection.
+**Legacy note:** The earlier ad-hoc `GET /calculate` SSE demonstration has
+been replaced by `POST /mcp`. SSE still frames a streaming POST response; it
+isn't a separate legacy transport or a resumable GET connection.
 
 ## Setup
 
@@ -31,6 +32,7 @@ java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 
 The server binds to `127.0.0.1:8080` and allows only loopback Host and Origin
 headers. It doesn't require a session or initialization handshake.
+This local example has no authentication; don't expose it publicly.
 
 In another terminal, from `calculator-client`:
 
@@ -78,7 +80,10 @@ No credentials or external services are needed.
 With the server running, inspect the tool from the command line:
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name calculate --tool-arg a=7 b=5 op=mul
+npx @modelcontextprotocol/inspector@2.17.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
 The explicit protocol era avoids the Inspector's older default for ad-hoc

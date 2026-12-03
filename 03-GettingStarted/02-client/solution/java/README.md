@@ -16,6 +16,7 @@ on Spring Boot 4.1.2.
 - Maven 3.9.16, or the included Maven wrapper.
 - The [chapter 1 calculator server](../../../01-first-server/solution/java/README.md)
   running at `http://127.0.0.1:8080/mcp` with `spring.ai.mcp.server.protocol=MODERN`.
+- Review the [first client lesson](../../README.md).
 
 ## Build and test
 
