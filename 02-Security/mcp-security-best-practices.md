@@ -4,6 +4,33 @@ This lesson targets [MCP specification 2026-07-28][mcp-spec].
 
 [mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
+**Level:** Intermediate-to-advanced reference. **Estimated time:** 30 minutes,
+excluding setup.
+
+**Prerequisites:** Complete the [security lesson](./README.md) first. A
+**JWT** is a token format that carries claims; its audience names the intended
+service and its scope names allowed operations. The
+[advanced terms](./README.md#terms-for-the-advanced-references) explain MRTR,
+PKCE, and client registration.
+
+## Learning objectives
+
+After reading this reference, you will be able to:
+
+- Distinguish token validation, state ownership, and tool-content checks.
+- Choose which security checklist sections apply to a server review.
+
+## Choose a review path
+
+Start with token security, state handles, AI-specific threats, and permissions
+(sections 1–4). Sections 5–12 cover optional operational and enterprise
+practices. For each control, identify the component that enforces it and the
+evidence you would inspect; a checklist alone doesn't secure a server.
+
+**Check:** If a caller presents a valid token for a different server, should
+this server accept it? No. A token must be issued for this server and meet its
+authorization requirements, including any required scope.
+
 > **Important:** This document reflects
 > [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
 > and the official
@@ -97,7 +124,7 @@ passthrough vulnerabilities.
 
 **Prompt Injection Defense:**
    - **Microsoft Prompt Shields**: Deploy AI Prompt Shields for advanced detection and filtering of malicious instructions
-   - **Input Sanitization**: Validate and sanitize all inputs to prevent injection attacks and confused deputy problems
+   - **Input validation**: Validate arguments and enforce authorization; input validation alone doesn't prevent every prompt injection or confused deputy attack
    - **Content boundaries**: Treat tool output, resource text, and metadata as
      untrusted data. Delimiters and classifiers aren't authorization controls
 
@@ -272,8 +299,14 @@ each request's `_meta`; don't use a persistent logging-level setting.
 > and [official security documentation](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 > before implementation.
 
+## Takeaway
+
+Token validation, access decisions, state ownership checks, and content
+inspection protect different boundaries. None replaces the others.
+
 ## What's Next
 
-- Read: [MCP Security Controls](./mcp-security-controls.md)
+- Previous: [Security quick reference](./mcp-best-practices.md)
+- Optional next: [MCP Security Controls](./mcp-security-controls.md)
 - Return to: [Security Module Overview](./README.md)
-- Continue to: [Module 3: Getting Started](../03-GettingStarted/README.md)
+- Continue the core journey: [Simple authentication](../03-GettingStarted/11-simple-auth/README.md)

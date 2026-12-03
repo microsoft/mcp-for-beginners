@@ -4,6 +4,35 @@ This lesson targets [MCP specification 2026-07-28][mcp-spec].
 
 [mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
+**Level:** Advanced reference. **Estimated time:** 40 minutes, excluding setup.
+
+**Prerequisites:** Complete the [security lesson](./README.md) and the
+[security best-practices reference](./mcp-security-best-practices.md) first.
+A token's **audience** identifies its intended service; a **scope** names an
+allowed operation. The [advanced terms](./README.md#terms-for-the-advanced-references)
+define the OAuth and request-model terms used below. The YAML blocks are
+illustrative policies, not executable configuration.
+
+## Learning objectives
+
+After reading this reference, you will be able to:
+
+- Map a requested operation to authorization, state, and content-handling controls.
+- Identify what a control does and what still needs independent verification.
+
+## Use the controls
+
+For a first review, read sections 1–4: request authorization, tokens, state,
+and untrusted content. Choose a real operation and record the caller, the
+resource, the required permission, and what happens when verification fails.
+Sections 5–9 cover additional proxy, isolation, supply-chain, and operations
+controls for more complex systems.
+
+**Check:** A caller has a valid token and a handle belonging to another user.
+Can the server return that user's data? No. It must check that the authenticated
+caller is authorized to use that handle; an unguessable handle isn't proof of
+ownership. Don't copy the illustrative YAML into a production configuration.
+
 > **Current standard:** This document reflects
 > [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
 > and the official
@@ -65,7 +94,7 @@ from their environment instead.
 **OWASP MCP Risk Addressed**: [MCP07 - Insufficient Authentication & Authorization](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
 
 **Security Benefits:**
-1. **Eliminates Custom Authentication Risks**: Reduces vulnerability surface by avoiding custom authentication implementations
+1. **Reduces Custom Authentication Risks**: Avoids implementing an identity provider yourself; your server must still validate tokens and enforce permissions
 2. **Enterprise-Grade Security**: Leverages established identity providers like Microsoft Entra ID with advanced security features
 3. **Centralized Identity Management**: Simplifies user lifecycle management, access control, and compliance auditing
 4. **Multi-Factor Authentication**: Inherits MFA capabilities from enterprise identity providers
@@ -112,7 +141,7 @@ from their environment instead.
 
 **Security Risks Addressed:**
 - **Control Circumvention**: Bypasses essential security controls like rate limiting, request validation, and traffic monitoring
-- **Accountability Breakdown**: Makes client identification impossible, corrupting audit trails and incident investigation
+- **Accountability Risk**: Can obscure which client and intermediary performed an action, making audit and incident investigation harder
 - **Proxy-Based Exfiltration**: Enables malicious actors to use servers as proxies for unauthorized data access
 - **Trust Boundary Violations**: Breaks downstream service trust assumptions about token origins
 - **Lateral Movement**: Compromised tokens across multiple services enable broader attack expansion
@@ -398,9 +427,9 @@ Authentication Events:
   - "Authorization decisions and policy evaluations"
 
 Tool Execution:
-  - "Tool invocation details and parameters"
+  - "Tool name and authorization outcome, with sensitive parameters redacted"
   - "Execution duration and resource usage"
-  - "Output generation and content analysis"
+  - "Content analysis outcome without raw sensitive output"
   - "Error conditions and exception handling"
 
 Security Events:
@@ -504,7 +533,13 @@ Recovery Procedures:
 > [current official documentation](https://modelcontextprotocol.io/specification/2026-07-28/)
 > as standards continue to evolve.
 
+## Takeaway
+
+Choose controls for each trust boundary, then verify the implementation;
+the example policy lists aren't a substitute for enforcement.
+
 ## What's Next
 
-- Return to: [Security Module Overview](./README.md)
-- Continue to: [Module 3: Getting Started](../03-GettingStarted/README.md)
+- Previous: [MCP security best practices](./mcp-security-best-practices.md)
+- Return to: [Security lesson](./README.md)
+- Continue the core journey: [Simple authentication](../03-GettingStarted/11-simple-auth/README.md)

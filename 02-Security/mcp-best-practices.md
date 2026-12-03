@@ -4,6 +4,33 @@ This lesson targets [MCP specification 2026-07-28][mcp-spec].
 
 [mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
+**Level:** Intermediate reference. **Estimated time:** 30 minutes, excluding
+setup.
+
+**Prerequisites:** Complete the [security lesson](./README.md) first. A
+token's **audience** identifies the service it is intended for; its **scope**
+names an allowed operation. See the [advanced terms](./README.md#terms-for-the-advanced-references)
+for OAuth and request terminology.
+
+## Learning objectives
+
+After reading this reference, you will be able to:
+
+- Identify authentication, authorization, and input-handling checks for a tool.
+- Explain why a state handle or content filter doesn't grant permission.
+
+## How to use this reference
+
+For a first review, focus on the mandatory controls, input validation,
+authentication, and application state. The remaining sections are optional
+ideas for more complex deployments, not a list of products you must install.
+For example, if a tool reads a file, check that the caller may read that file
+and that the resolved path remains inside its allowed directory.
+
+**Check:** Is an unpredictable file handle enough to authorize the read?
+No. Verify the caller and their access to that specific file on each request.
+Use the [controls reference](./mcp-security-controls.md) for a deeper review.
+
 This comprehensive guide outlines essential security best practices for
 implementing Model Context Protocol (MCP) systems based on
 **MCP Specification 2026-07-28** and current industry standards. These
@@ -44,9 +71,9 @@ and [authorization sample](./samples/cimd-dcr-auth/README.md).
 ## Core Security Practices
 
 ### 1. Input Validation & Sanitization
-- **Comprehensive Input Validation**: Validate and sanitize all inputs to prevent injection attacks, confused deputy problems, and prompt injection vulnerabilities
+- **Input Validation**: Validate tool arguments against schemas and business rules. Treat retrieved content as untrusted; validation alone can't prevent every prompt injection.
 - **Parameter Schema Enforcement**: Implement strict JSON schema validation for all tool parameters and API inputs
-- **Content Filtering**: Use Microsoft Prompt Shields and Azure Content Safety to filter malicious content in prompts and responses
+- **Content Filtering**: Use detection tools such as Microsoft Prompt Shields and Azure Content Safety where appropriate; a passing result doesn't guarantee content is safe
 - **Output Sanitization**: Validate and sanitize all model outputs before presenting to users or downstream systems
 
 ### 2. Authentication & Authorization Excellence  
@@ -64,7 +91,7 @@ and [authorization sample](./samples/cimd-dcr-auth/README.md).
   controls for resolved addresses, redirects, DNS changes, sizes, and timeouts
 - **Fine-grained Permissions**: Implement granular, tool-specific permissions following the principle of least privilege
 - **Token Lifecycle Management**: Use short-lived access tokens with secure rotation and proper audience validation
-- **Multi-Factor Authentication**: Require MFA for all administrative access and sensitive operations
+- **Multi-factor authentication**: Require MFA for human administrative access; use appropriate noninteractive credentials for service workloads
 
 ### 3. Secure Communication Protocols
 - **Transport Layer Security**: Use HTTPS with proper certificate validation
@@ -241,8 +268,14 @@ and CIMD or pre-registration. Retained protocol logging uses per-request
 based on MCP Specification `2026-07-28`. Security practices should be regularly
 reviewed as the protocol and threat landscape evolve.*
 
+## Takeaway
+
+Authorize each operation independently, treat external content as untrusted,
+and protect state without relying on possession of a handle.
+
 ## What's Next
 
-- Read: [MCP Security Best Practices](./mcp-security-best-practices.md)
+- Previous: [Security lesson](./README.md)
+- Optional next: [MCP Security Best Practices](./mcp-security-best-practices.md)
 - Return to: [Security Module Overview](./README.md)
-- Continue to: [Module 3: Getting Started](../03-GettingStarted/README.md)
+- Continue the core journey: [Simple authentication](../03-GettingStarted/11-simple-auth/README.md)

@@ -8,6 +8,24 @@ No Azure resources are deployed by the accompanying local authorization sample.
 
 [mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
+**Level:** Intermediate design reference. **Estimated time:** 20 minutes,
+excluding setup.
+
+**Prerequisites:** Read [Azure Content Safety concepts](./azure-content-safety.md)
+and complete the [security lesson](./README.md). **Middleware** is code that
+runs as part of request processing; a **classifier** analyzes content for
+potential risks. A classifier's result does not grant authorization. See the
+[advanced terms](./README.md#terms-for-the-advanced-references) for OAuth
+request terms. This page describes where checks belong; it is not a runnable
+Azure SDK implementation. Use the linked Azure quickstart for service setup.
+
+## Learning objectives
+
+After reading this design reference, you will be able to:
+
+- Place content inspection and authorization in a request flow.
+- Describe what to do when a required inspection check times out.
+
 > **OWASP MCP Risk Addressed**: [MCP06 - Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 
 To strengthen MCP security against prompt injection, tool poisoning, and other AI-specific vulnerabilities, integrating Azure Content Safety is highly recommended. This implementation guide aligns with the [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) Camp 3: I/O Security.
@@ -34,11 +52,17 @@ MRTR, reauthorize and inspect content on every retry; verify protected
 `requestState` before using it. See the
 [request-model checklist](./README.md#secure-the-current-request-model).
 
-This adds a detection layer for:
-- Prompt injection attacks
-- Tool poisoning attempts
-- Data exfiltration via malicious inputs
-- Generation of harmful content
+Content inspection can help identify unsafe or adversarial text, but it can't
+guarantee detection of tool poisoning, data exfiltration, or harmful content.
+Use tool integrity checks, access controls, and output handling as separate
+defenses.
+
+## Check a failure path
+
+Suppose the inspection service times out before a tool performs an action
+that your policy requires it to inspect. Stop that action and return an
+explicit error instead of treating the timeout as a passing result. Retry only
+after a new request is authorized and inspection succeeds.
 
 ## Best Practices for Azure Content Safety Integration
 
@@ -69,7 +93,13 @@ resolving symlinks, and keep human approval for sensitive actions.
 - [Prompt Shields Documentation](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
 - [Azure AI Content Safety Quickstart](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text)
 
+## Takeaway
+
+Inspect content as a separate layer and stop protected actions when a required
+inspection fails. Continue to authorize requests and restrict tool access.
+
 ## What's Next
 
-- Return to: [Security Module Overview](./README.md)
-- Continue to: [Module 3: Getting Started](../03-GettingStarted/README.md)
+- Previous: [Azure Content Safety concepts](./azure-content-safety.md)
+- Return to: [Security lesson](./README.md)
+- Continue the core journey: [Simple authentication](../03-GettingStarted/11-simple-auth/README.md)
