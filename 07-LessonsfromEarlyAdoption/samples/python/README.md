@@ -23,12 +23,11 @@ model describes and validates structured data.
 
 ## Requirements
 
-- Python 3.10 or later; validated with CPython `3.13.17`.
+- Python 3.10 or later; the example baseline is CPython `3.13.17`.
 - `mcp==2.3.0`, pinned in `requirements.txt`.
 - `pytest==9.2.0` for tests, pinned in `requirements-test.txt`.
 
-SDK and protocol versions are separate. Read the
-[module evidence record](../../VALIDATION.md) for the tested scope.
+SDK and protocol versions are separate.
 
 ## Install and run
 
@@ -86,17 +85,13 @@ diagnostics to stdout because that stream carries protocol messages.
 - **The server appears to wait:** Stop a directly launched `server.py` with
   Ctrl+C and run `client.py` instead. The server expects protocol messages on
   stdin, not typed commands.
-- **`server/discover` times out:** A fresh Windows run with Python 3.13.14,
-  `mcp==2.3.0`, and `anyio==4.16.0` timed out during discovery; eight client
-  tests failed and the raw stdio test passed. Setting `PYTHONUNBUFFERED=1`
-  allowed a subsequent client run and all nine tests to pass, but another
-  run still showed failures. The cause and reliability of this workaround are
-  unverified. Confirm the variable is set in the terminal, retry, and record
-  the full error and installed versions if the problem persists. Unpinned
-  transitive dependencies may differ between installations.
+- **`server/discover` times out:** Confirm `PYTHONUNBUFFERED=1` is set in the
+  terminal and retry the client. This setting may not resolve every timeout.
+  If the problem persists, record the full error, Python version, and installed
+  package versions for investigation. Unpinned transitive dependencies may
+  differ between installations.
 - **A test fails or output differs:** Check the Python and installed SDK
-  versions and read the reported error. The recorded baseline and its
-  limitations are in the [validation record](../../VALIDATION.md).
+  versions and read the reported error.
 
 ## Read the implementation
 

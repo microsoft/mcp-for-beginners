@@ -61,14 +61,14 @@ standard input and output (stdio), discovers its capabilities, and calls each
 feature. Follow the sample README to run it once, then keep the JSON output
 open while reading the scenarios below. If discovery times out, consult the
 sample's troubleshooting section and use the listed expected values to follow
-the concepts; the local run remains unverified in your environment.
+the concepts while you investigate the error.
 
 One runnable language keeps the domain lessons comparable. For other languages,
 study the working implementations in the versioned
 [C# sample](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/csharp)
 and [Java sample](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/java/containerapp).
-Those are separate Module 04 artifacts, not C#/Java implementations or
-validation results for these Module 07 scenarios.
+Those are separate Module 04 artifacts, not C#/Java implementations of
+these Module 07 scenarios.
 
 ### What changed in the protocol
 
@@ -236,8 +236,9 @@ test against explicit assertions. Treat page content as untrusted input.
 Browser access can expose credentials and perform writes; MCP itself doesn't
 sandbox a browser or make every interaction auditable.
 
-This lesson doesn't test Playwright MCP's supported protocol revisions,
-browser workflow, or productivity effects. Verify them for the version you use.
+Before relying on Playwright MCP, check its supported protocol revisions and
+browser behavior for the version you use; measure productivity effects
+separately.
 
 ### Azure MCP and hosting are different concerns
 
@@ -251,8 +252,8 @@ For an experiment, identify one read-only operation and the least-privilege
 role it requires before connecting an account. Don't enable write operations
 just to explore the catalog.
 
-Azure service access, deployment, identity configuration, cloud permission
-boundaries, and external server protocol revisions aren't tested here.
+Check Azure service access, deployment, identity configuration, cloud
+permission boundaries, and protocol revisions for your own environment.
 
 ### NLWeb and Foundry
 
@@ -265,8 +266,8 @@ The [old experimental Foundry repository](https://github.com/microsoft-foundry/m
 now directs users to a remote Foundry MCP Server preview. Don't follow the
 old experimental launch instructions as if they were the current service.
 
-This lesson doesn't establish protocol support, production readiness, or
-customer outcomes for either project. Check a deployment before relying on it.
+Check protocol support and production readiness for a specific deployment;
+don't assume either project has measured customer outcomes.
 
 ## Hands-on projects
 
@@ -366,7 +367,6 @@ prevent a write.
 - [2026-07-28 lifecycle](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
 - [2026-07-28 authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 - [Microsoft's MCP project directory](https://github.com/microsoft/mcp)
-- [Module validation record](VALIDATION.md)
 
 ## Summary and next steps
 
@@ -377,5 +377,3 @@ or safety.
 
 Optionally explore the [Microsoft server guide](microsoft-mcp-servers.md), or
 continue the guided journey to [Module 10: Build MCP workflows](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
-The [validation record](VALIDATION.md) documents the local sample's tested
-scope and remaining limits.

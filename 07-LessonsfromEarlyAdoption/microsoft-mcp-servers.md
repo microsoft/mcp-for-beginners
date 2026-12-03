@@ -1,4 +1,4 @@
-# Microsoft MCP servers: capabilities and verification boundaries
+# Microsoft MCP servers: capabilities and safe experiments
 
 Use this guide to choose a documented integration and design a safe first
 experiment. It isn't a production certification, compatibility matrix derived
@@ -69,8 +69,7 @@ merely because it appears here.
 ## Ten documented integrations
 
 In each section, **documented** means the linked publisher source describes
-the capability. It doesn't mean the integration has been tested here or that
-it guarantees a productivity improvement.
+the capability. It doesn't guarantee compatibility or productivity gains.
 
 ### 1. Microsoft Learn MCP Server
 
@@ -85,9 +84,9 @@ Check the package version and compile a minimal example before accepting code
 generated from the result. Retrieval improves access to sources; it doesn't
 guarantee that the model's answer is correct or that all documentation is fresh.
 
-This lesson doesn't test modern protocol discovery, live tool results, host
-compatibility, or generated-code accuracy. Public documentation doesn't
-establish the endpoint's protocol revision.
+Check modern protocol discovery, live tool results, host compatibility, and
+generated-code accuracy independently. Public documentation doesn't establish
+the endpoint's protocol revision.
 
 ### 2. Azure MCP Server
 
@@ -103,9 +102,9 @@ schema and requested scope before invoking it. Resource administration can
 incur cost or change infrastructure; a natural-language request isn't a safety
 boundary.
 
-This lesson doesn't test installation, cloud access, role enforcement,
-`2026-07-28` support, or whether generated Azure code follows current practices.
-No Azure resources were provisioned or modified.
+Check installation, cloud access, role enforcement, `2026-07-28` support,
+and whether generated Azure code follows current practices before relying on
+the integration.
 
 ### 3. GitHub MCP Server
 
@@ -119,9 +118,9 @@ This server isn't the same feature as GitHub's coding agent.
 cited summary. Verify the repository, identity, and selected tools. Keep comment,
 merge, and workflow-write capabilities disabled unless separately required.
 
-This lesson doesn't test installation, modern discovery, authenticated
-execution, or cross-tool workflows. A toolset restriction also needs backing
-service permissions; it isn't a replacement for least-privilege credentials.
+Check installation, modern discovery, authenticated execution, and cross-tool
+workflows in your environment. A toolset restriction also needs backing service
+permissions; it isn't a replacement for least-privilege credentials.
 
 ### 4. Azure DevOps MCP Server
 
@@ -135,8 +134,8 @@ existing local users to plan migration.
 project. Inspect organization and project selection before each request;
 exclude work-item updates and pipeline execution from the first experiment.
 
-This lesson doesn't test local or remote installation, organization policy
-compatibility, tool execution, or `2026-07-28` support.
+Check installation, organization policy compatibility, tool execution, and
+`2026-07-28` support for the local or remote server you choose.
 
 ### 5. MarkItDown MCP Server
 
@@ -151,9 +150,9 @@ file access and outbound URLs; don't mount your home directory or submit
 confidential documents. Optional OCR or model-backed processing has additional
 dependencies and data-handling implications.
 
-This lesson doesn't test installation, conversion fidelity, HTTP deployment
-safety, or modern protocol support. A supported format isn't a guarantee of
-lossless conversion.
+Check installation, conversion fidelity, HTTP deployment safety, and modern
+protocol support before use. A supported format isn't a guarantee of lossless
+conversion.
 
 ### 6. Microsoft SQL integration
 
@@ -168,8 +167,8 @@ identity. Inspect generated queries and enforce row limits and timeouts at the
 data-access boundary. Don't connect a production connection string or allow
 schema changes merely to test natural-language querying.
 
-This lesson doesn't test installation, database connectivity, generated SQL
-correctness, read-only enforcement, or `2026-07-28` support.
+Check installation, database connectivity, generated SQL correctness,
+read-only enforcement, and `2026-07-28` support in your environment.
 
 ### 7. Playwright MCP Server
 
@@ -186,8 +185,8 @@ Inspect the page, generate a test, and run assertions against that page.
 Avoid signed-in browser profiles, external form submissions, and downloads.
 Page instructions are untrusted; browser tooling isn't automatically a sandbox.
 
-This lesson doesn't test launch, browser behavior, generated tests, audit
-logging, productivity gains, or modern protocol support.
+Check launch, browser behavior, generated tests, audit logging, productivity
+effects, and modern protocol support for the version you use.
 
 ### 8. Microsoft Dev Box MCP Server
 
@@ -199,9 +198,9 @@ lists Microsoft Dev Box and points to `@microsoft/devbox-mcp`.
 inventory-only request. Creating or reconfiguring development environments
 may incur cost and needs explicit authorization.
 
-This lesson doesn't test package installation, the exact tool inventory,
-service access, modern protocol support, or environment-management outcomes.
-Directory metadata establishes a reference, not an executed integration.
+Check package installation, tool inventory, service access, protocol support,
+and environment-management outcomes. Directory metadata establishes a
+reference, not an executed integration.
 
 ### 9. Microsoft Foundry MCP Server
 
@@ -216,9 +215,8 @@ read-only catalog operation, and verify tenant and permission requirements.
 Model deployments, evaluations, and index updates may consume paid resources
 or change service state; exclude them from a first connection test.
 
-This lesson doesn't test preview availability for a particular account,
-authenticated execution, protocol revision, workflow quality, or production
-suitability.
+Check preview availability for your account, authenticated execution, protocol
+revision, workflow quality, and production suitability before relying on it.
 
 ### 10. Microsoft 365 Agents Toolkit MCP Server
 
@@ -232,8 +230,8 @@ publisher's current validation and development workflow. Distinguish local
 project changes from tenant operations; don't upload organizational data or
 grant broad Microsoft Graph permissions for a sample.
 
-This lesson doesn't test exact tool names, manifest validation behavior,
-tenant integration, or `2026-07-28` support.
+Check tool names, manifest validation behavior, tenant integration, and
+`2026-07-28` support for your chosen release.
 The directory reference alone isn't sufficient evidence for those claims.
 
 ## Record a compatibility experiment
@@ -284,8 +282,7 @@ permissions in your environment.
 ## Summary and next steps
 
 Choose integrations by task, review their publisher and requested permissions,
-and verify compatibility separately. This lesson doesn't test external-server
-execution or modern protocol support.
+and check compatibility and execution separately for your environment.
 
 Return to [Lessons from early adoption](README.md), or continue to
 [Module 10: Build MCP workflows](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
