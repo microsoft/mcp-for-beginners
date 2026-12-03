@@ -25,8 +25,9 @@ These are not 77 independent applications.
 All discovered manifest directories, including documentary dependency files,
 receive Dependabot coverage. Documentary dependency directories are explicitly
 marked `dependency-only` in the uploaded selection report, not reported as
-tested applications. Notebooks and embedded Markdown snippets are mapped but
-not executed by this sample workflow. Source candidates without a manifest
+tested applications. Embedded Markdown snippets are not executed by this
+workflow; notebook coverage must come from an explicit native suite contract,
+not the inventory classification alone. Source candidates without a manifest
 remain visible: ungrouped candidates fail when selected, while suite members
 use their explicitly registered shared dependency contract. The orphan lock at
 `03-GettingStarted/15-mcp-apps/code/typescript/package-lock.json` is likewise
@@ -64,12 +65,14 @@ to their sample directory.
 
 The Module 05 Python suite runs from `05-AdvancedTopics`: it installs
 `requirements-test.txt`, compiles Python syntax, runs `pytest tests -q`, and
-executes `samples/advanced_client.py`. Its web-search candidate maps to this
+executes `samples/advanced_client.py` and `samples/queue_transport.py`.
+Its web-search and Foundry notebook candidates map to this
 suite rather than a second missing-manifest job. The original audit's
 documentary classification of the module root is preserved as historical
 evidence, while the explicit suite registration promotes current validation
-to executable. Provider-backed tests use the sample owner's offline mocks;
-this does not claim live provider or notebook execution. The nested Java
+to executable. The native tests execute the notebook offline with the sample
+owner's provider mocks; this does not establish live provider, deployment or
+broker coverage. The nested Java
 sample remains a separate Maven job.
 
 Module 10's module-root `pyproject.toml` and `uv.lock` provide one canonical

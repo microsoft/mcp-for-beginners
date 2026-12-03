@@ -165,7 +165,8 @@ class SelectionTests(unittest.TestCase):
         commands = ci.commands_for(chosen[0], ci.ROOT, cfg)
         self.assertEqual(commands["test"], [
             ["python", "-m", "pytest", "tests", "-q"],
-            ["python", "samples/advanced_client.py"]])
+            ["python", "samples/advanced_client.py"],
+            ["python", "samples/queue_transport.py"]])
         member = next(e for e in entries if e["path"].endswith("/web-search-mcp"))
         self.assertEqual(member["validation"], "covered-by-suite")
 

@@ -215,7 +215,8 @@
     "05-AdvancedTopics": {
       "ecosystem": "pip",
       "members": [
-        "05-AdvancedTopics/web-search-mcp"
+        "05-AdvancedTopics/web-search-mcp",
+        "05-AdvancedTopics/mcp-foundry-agent-integration"
       ]
     },
     "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit": {
@@ -259,7 +260,8 @@
       ],
       "test": [
         ["python", "-m", "pytest", "tests", "-q"],
-        ["python", "samples/advanced_client.py"]
+        ["python", "samples/advanced_client.py"],
+        ["python", "samples/queue_transport.py"]
       ]
     },
     "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit": {
