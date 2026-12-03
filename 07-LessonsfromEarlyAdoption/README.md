@@ -150,9 +150,9 @@ It accepts no symptoms, history, patient identifier, or arbitrary query.
 Other case IDs and missing required arguments fail.
 
 **Lesson:** Define the data boundary before adding an electronic health record
-(EHR) connector. This
-example retrieves a training reference; it doesn't diagnose, recommend treatment,
-integrate with an EHR, or demonstrate clinical effectiveness.
+(EHR) connector. This example retrieves a training reference; it doesn't
+diagnose, recommend treatment, integrate with an EHR, or demonstrate clinical
+effectiveness.
 
 **Design exercise:** Draw the authorization boundary between the host, MCP
 server, and EHR store. Decide where to verify the requesting professional's

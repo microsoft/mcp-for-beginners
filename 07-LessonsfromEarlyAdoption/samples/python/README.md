@@ -40,10 +40,10 @@ $env:PYTHONUNBUFFERED = "1"
 ```
 
 On macOS or Linux, change to `07-LessonsfromEarlyAdoption/samples/python`,
-use `python3` to create the environment, run `export PYTHONUNBUFFERED=1`, and replace
-`.\.venv\Scripts\python.exe` with `./.venv/bin/python`.
-No environment variables or credentials are required. The client launches and
-closes a stdio subprocess; it doesn't leave a listening network service.
+use `python3` to create the environment, run `export PYTHONUNBUFFERED=1`, and
+replace `.\.venv\Scripts\python.exe` with `./.venv/bin/python`.
+No credentials are required. The client launches and closes a stdio
+subprocess; it doesn't leave a listening network service.
 
 On a successful run, the client emits JSON containing these values, among
 other fields:
