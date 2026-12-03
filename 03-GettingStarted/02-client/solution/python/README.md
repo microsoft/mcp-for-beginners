@@ -22,10 +22,11 @@ the server, lists tools and resources, reads `greeting://World`, and calls
 ## What you learn
 
 `Client(..., mode="2026-07-28")` prevents automatic fallback to a legacy
-handshake. Pinned mode caches a synthetic discovery result, so even
-`session.discover()` can return without a wire request. The client explicitly
-uses `send_discover("2026-07-28")`, validates `DiscoverResult`, and adopts it
-before accessing capabilities.
+handshake. Pinned mode caches a synthetic discovery result: a value generated
+locally rather than received from the server. As a result,
+`session.discover()` can return without contacting the server. The client
+explicitly uses `send_discover("2026-07-28")`, validates `DiscoverResult`, and
+adopts the returned result for subsequent requests.
 Typed result objects expose `.tools`, `.resources`, and `.resource_templates`;
 they aren't bare lists.
 
