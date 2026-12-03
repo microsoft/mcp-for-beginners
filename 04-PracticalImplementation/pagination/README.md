@@ -12,8 +12,7 @@ opaque cursor is one the client treats as an uninterpreted value.
 
 Learn to return bounded pages, carry an opaque cursor, preserve stable ordering,
 and reject invalid cursors. The runnable
-[server](server.py) and [client](client.py) use the actual SDK instead of
-unverified cross-language API fragments.
+[server](server.py) and [client](client.py) use the official SDK.
 
 ## Why paginate?
 
@@ -65,9 +64,8 @@ in the active environment.
 
 **Windows limitation:** With Python `3.13.14` and `mcp` `2.3.0`, the
 client and SDK-driven tests timed out waiting for `server/discover`, even
-with `PYTHONUNBUFFERED=1`. The target Python `3.13.17` hasn't been checked
-for this issue. If discovery times out, record the error and versions instead
-of assuming the catalog was traversed.
+with `PYTHONUNBUFFERED=1`. If discovery times out, record the error and
+versions instead of assuming the catalog was traversed.
 
 The catalog is public, immutable, and deliberately small: twelve resources
 served in pages of four. It doesn't demonstrate database performance or

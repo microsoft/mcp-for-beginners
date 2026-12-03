@@ -49,10 +49,9 @@ same interpreter for the tests below. If an import fails, check that the
 install succeeded for the interpreter running the client.
 
 **Windows limitation:** On Python `3.13.14` with `mcp` `2.3.0`, this client
-timed out waiting for `server/discover` without `PYTHONUNBUFFERED=1`. The
-command above enabled unbuffered output and the practical client passed;
-the separate pagination checks still timed out. The target Python `3.13.17`
-hasn't been checked for this issue.
+can time out waiting for `server/discover` without `PYTHONUNBUFFERED=1`.
+The command above enables unbuffered output; the separate pagination checks
+can still time out.
 
 To let another stdio client launch the server, configure `python server.py`.
 Starting that command directly waits for MCP messages over standard

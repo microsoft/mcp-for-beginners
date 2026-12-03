@@ -110,7 +110,7 @@ node $env:INSPECTOR_CLI "http://127.0.0.1:5058/mcp" --transport http --method to
 The listing contains five tools; the prime call returns `[11,13,17,19,23]`.
 Use the actual dashboard endpoint and append `/mcp` if testing Aspire
 instead. If the connection fails, confirm that the server is running and the
-port matches. Interactive Inspector UI operation remains **UNVERIFIED**.
+port matches.
 
 ## Test MCP Server with GitHub Copilot Chat in VS Code
 
@@ -136,7 +136,9 @@ Do some tests:
 
 ## Consider Azure deployment
 
-Azure deployment and live cloud calls are **UNVERIFIED** by the local test suite. Deployment can incur charges. Configure authorization before making this demo publicly reachable.
+The local tests don't deploy to Azure or exercise live cloud calls. Deployment
+can incur charges. Configure authorization before making this demo publicly
+reachable, and verify cloud behavior separately.
 
 The included `azure.yaml` describes an Azure Container Apps deployment, but
 the local sample doesn't provide remote authentication or authorization.

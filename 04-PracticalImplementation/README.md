@@ -182,9 +182,10 @@ Use this deployment exercise after the local sample passes:
 6. Exercise cleanup, credential rotation, and observability without logging
    tokens or raw private content.
 
-**UNVERIFIED:** The remote deployment, identity-provider integration and
-gateway policy aren't established by the local examples. Provisioning
-resources can incur costs; use a test subscription and clean up resources.
+The local examples don't configure a remote deployment, identity provider,
+or gateway policy. Verify each separately before exposing a service.
+Provisioning resources can incur costs; use a test subscription and clean up
+resources.
 
 See the [authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 and [security lessons](../02-Security/README.md) before deploying.

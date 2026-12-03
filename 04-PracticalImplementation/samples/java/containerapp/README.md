@@ -128,7 +128,7 @@ so they can check input and output screening without Azure. The calculator
 tool list is fixed; the client doesn't subscribe to tool-list changes.
 
 Live Content Safety, Microsoft Foundry model calls, Entra ID and Azure
-deployment require separate credentials and remain unverified by this test.
+deployment require separate credentials and must be checked separately.
 The web application binds to `127.0.0.1` by default; review authentication and
 HTTP protections before exposing it beyond your machine.
 
