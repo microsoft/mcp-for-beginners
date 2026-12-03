@@ -1,4 +1,4 @@
-# Running this sample
+# .NET calculator client
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
 
@@ -12,12 +12,14 @@ Discover the server and call its addition tool over stdio.
 
 Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15).
 Use a full repository clone and run commands from this directory.
+Review the [first client lesson](../../README.md).
 
 The client pins `McpClientOptions.ProtocolVersion` to `2026-07-28`, which prevents fallback to a legacy handshake. The SDK discovers the server and sends version and capability metadata with each request.
 
 ## -1- Build the server
 
-The client starts the compiled server from the sibling [server](../server/) project, so build it first:
+The client starts the compiled server from the sibling
+[server](../server/README.md) project, so build it first:
 
 ```bash
 cd ../server
@@ -37,14 +39,8 @@ dotnet restore
 dotnet run
 ```
 
-You should see output similar to the following (the server's log messages on stderr are printed as well):
-
-```text
-Setting up stdio transport
-Listing tools
-Connected to server with tools: add
-Result: Sum 4
-```
+The client lists the `add` tool and reports `Result: Sum 4`. Server log
+messages may also appear on stderr.
 
 ## Automated test
 

@@ -11,6 +11,7 @@ Start a stdio server and connect it to the companion client.
 ## Prerequisites
 
 Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) and a full repository clone.
+Review the [first client lesson](../../README.md).
 
 ## Build and run
 
