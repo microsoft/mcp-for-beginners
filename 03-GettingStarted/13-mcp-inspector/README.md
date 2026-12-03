@@ -2,6 +2,10 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Beginner. **Planning estimate:** 30–45 minutes, excluding setup.
+**Prerequisite:** [Your first server](../01-first-server/README.md) and
+[Streamable HTTP](../06-http-streaming/README.md).
+
 > [!NOTE]
 > Network examples in this guide use the **Streamable HTTP** transport
 > (`--transport http`) and the server's `/mcp` endpoint. The older HTTP+SSE
@@ -26,6 +30,11 @@ When building MCP servers, you'll often encounter these challenges:
 - An MCP server to test (see [Module 3.1 - First Server](../01-first-server/README.md))
 
 ## Installation
+
+These commands require Inspector 2.17.0 to be available from your npm registry.
+If the registry returns 404, use the
+[official release](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0)
+and its build instructions instead of an older version.
 
 ### Option 1: Run with npx (Recommended for Quick Testing)
 
@@ -459,11 +468,22 @@ Inspector can export message logs for later analysis:
 
 ---
 
+## Check your understanding
+
+1. What does Inspector show when you list tools?
+2. Does a successful local tool call prove a remote deployment is secure?
+
+The tool list describes the server's available tools. A successful call helps
+check behavior, but it doesn't establish the security of a remote deployment.
+
 ## What's Next
 
-You've completed Module 3: Getting Started! Continue your learning:
-
-- [Module 4: Practical Implementation](../../04-PracticalImplementation/README.md)
+Continue to [MCP security](../../02-Security/README.md). Then work through
+[simple authentication](../11-simple-auth/README.md),
+[OAuth](../../05-AdvancedTopics/mcp-oauth2-demo/README.md), and
+[Microsoft Entra security](../../05-AdvancedTopics/mcp-security-entra/README.md).
+After that, return to [testing](../08-testing/README.md) and
+[deployment](../09-deployment/README.md).
 
 ---
 

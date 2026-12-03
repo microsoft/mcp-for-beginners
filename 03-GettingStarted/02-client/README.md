@@ -2,6 +2,9 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Beginner. **Planning estimate:** 45–90 minutes, excluding setup.
+**Prerequisite:** [Your first server](../01-first-server/README.md).
+
 Clients are custom applications or scripts that communicate directly with an MCP Server to request resources, tools, and prompts. Unlike using the inspector tool, which provides a graphical interface for interacting with the server, writing your own client allows for programmatic and automated interactions. This enables developers to integrate MCP capabilities into their own workflows, automate tasks, and build custom solutions tailored to specific needs.
 
 ## Overview
@@ -106,7 +109,11 @@ As said above, let's take our time explaining the code, and by all means code al
 
 ### -1- Import the libraries
 
-Let's import the libraries we need, we will need references to a client and to our chosen transport protocol, stdio. stdio is a protocol for things meant to run on your local machine. SSE is another transport protocol we will show in future chapters but that's your other option. For now though, let's continue with stdio.
+Import the client and transport libraries. With **stdio**, a client launches a
+local server and exchanges messages through its standard input and output.
+For a separately hosted server, see
+[Streamable HTTP](../06-http-streaming/README.md). The older HTTP+SSE
+transport is deprecated; don't use it for new implementations.
 
 #### TypeScript
 
@@ -220,12 +227,10 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-In the preceding code we've:
-
-- Imported the needed libraries
-- Instantiated a server parameters object as we will use this to run the server so we can connect to it with our client.
-- Defined a method `run` that in turn calls `stdio_client` which starts a client session.
-- Created an entry point where we provide the `run` method to `asyncio.run`.
+In this example, `StdioServerParameters` identifies the server process.
+`main` connects the client, sends a discovery request, validates the response,
+and adopts the server's advertised capabilities. The entry point runs `main`
+with `asyncio.run`.
 
 #### .NET
 

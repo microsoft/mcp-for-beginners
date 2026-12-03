@@ -1,10 +1,11 @@
-# Sample
+# TypeScript calculator sample
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 This calculator uses modular SDK 2.4.0 and modern per-request stdio. Startup messages go to stderr; stdout is reserved for MCP JSON-RPC messages. Use Node.js 26.14.0 LTS.
 
-This is a Typescript sample for an MCP Server
+This optional sample accompanies [your first server](../../01-first-server/README.md).
+It exposes arithmetic tools to a local MCP client without an AI service or API key.
 
 Here's what the calculator portion looks like:
 
@@ -82,7 +83,7 @@ console.error("Calculator MCP Server started");
 
 ## Install
 
-Run the following command:
+From `03-GettingStarted/samples/typescript`, run:
 
 ```bash
 npm install
@@ -93,6 +94,9 @@ npm install
 ```bash
 npm start
 ```
+
+The server waits for MCP messages on standard input; it isn't a web server.
+Press Ctrl+C to stop it. A compatible MCP host must launch it as a subprocess.
 
 ## Build and test
 
@@ -108,3 +112,7 @@ calculator tool, and checks division by zero:
 ```bash
 npm test
 ```
+
+The test checks discovery, the four arithmetic operations, and a division-by-zero
+error. If dependencies are missing, run the install step in this directory;
+if the build fails, check that Node.js 26.14.0 is selected.

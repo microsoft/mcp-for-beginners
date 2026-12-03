@@ -1,8 +1,15 @@
-# HTTPS Streaming with Model Context Protocol (MCP)
+# Streamable HTTP with Model Context Protocol (MCP)
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-This chapter provides a comprehensive guide to implementing secure, scalable, and real-time streaming with the Model Context Protocol (MCP) using HTTPS. It covers the motivation for streaming, the available transport mechanisms, how to implement streamable HTTP in MCP, security best practices, migration from SSE, and practical guidance for building your own streaming MCP applications. 
+**Level:** Beginner. **Planning estimate:** 45–90 minutes, excluding setup.
+**Prerequisite:** [The stdio transport](../05-stdio-server/README.md) and
+basic familiarity with HTTP.
+
+This lesson introduces streaming with Streamable HTTP. The local examples use
+HTTP on loopback; a remote deployment needs HTTPS and appropriate authorization
+and network controls. You'll explore transports, progress notifications, and
+migration from the older HTTP+SSE transport.
 
 > [!NOTE]
 > The checked-in solutions target **MCP Specification `2026-07-28`**.
@@ -683,4 +690,5 @@ To continue your journey with MCP streaming and expand your knowledge, this sect
 
 - Try building more advanced MCP tools that use streaming for real-time analytics, chat, or collaborative editing.
 - Explore integrating MCP streaming with frontend frameworks (React, Vue, etc.) for live UI updates.
-- Next: [Using Microsoft Foundry Toolkit for Visual Studio Code](../07-aitk/README.md)
+- Next: [Debugging with MCP Inspector](../13-mcp-inspector/README.md).
+- Optional: [Use Microsoft Foundry Toolkit](../07-aitk/README.md).

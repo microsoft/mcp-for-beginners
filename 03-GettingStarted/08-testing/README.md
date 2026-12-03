@@ -2,6 +2,10 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Intermediate. **Planning estimate:** 45–90 minutes, excluding setup.
+**Prerequisite:** [Inspector](../13-mcp-inspector/README.md) and the security
+stage described in [the learning path](../README.md#your-learning-path).
+
 Before you begin testing your MCP server, it's important to understand the available tools and best practices for debugging. Effective testing ensures your server behaves as expected and helps you quickly identify and resolve issues. The following section outlines recommended approaches for validating your MCP implementation.
 
 ## Overview

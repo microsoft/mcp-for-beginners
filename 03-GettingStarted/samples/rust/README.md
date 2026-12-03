@@ -1,10 +1,9 @@
-# Sample
+# Rust calculator sample
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-This is a Rust sample for an MCP Server
-
-This sample targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) with the official Rust SDK `rmcp` 3.12.1.
+This optional sample accompanies [your first server](../../01-first-server/README.md)
+and uses the official Rust SDK `rmcp` 3.12.1.
 
 Use Rust 1.100.1 (edition 2024).
 
@@ -59,7 +58,7 @@ impl Calculator {
 
 ## Install
 
-Run the following command:
+From `03-GettingStarted/samples/rust`, run:
 
 ```bash
 cargo build --locked

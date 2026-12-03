@@ -2,6 +2,9 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Beginner. **Planning estimate:** 45–90 minutes, excluding setup.
+**Prerequisite:** [Your first server](../01-first-server/README.md).
+
 Use **stdio** when a client launches a local server process. Use
 **Streamable HTTP** for a separately hosted server, with authentication
 and HTTP security controls. Neither transport is universally more secure

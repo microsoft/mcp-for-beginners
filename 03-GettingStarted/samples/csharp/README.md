@@ -22,8 +22,6 @@ This calculator service offers the following capabilities:
    - Multiplication of two numbers
    - Division of one number by another (with zero division check)
 
-## Using `stdio` Type
-  
 ## Configuration
 
 1. **Configure MCP Servers**:
@@ -72,11 +70,9 @@ The service exposes the following API endpoints through the MCP protocol:
    - "Subtract 10 from 4"
    - "Multiply 6 and 7"
    - "Divide 8 by 2"
-   - "Does 37854 prime?"
-   - "What are the 3 prime numbers before after 4242?"
-2. To make sure it's using the tools add #MyCalculator to the prompt. For example:
-   - "Add 5 and 3 #MyCalculator"
-   - "Subtract 10 from 4 #MyCalculator
+   - "Is 37854 prime?"
+2. Select the configured calculator server's tools in Copilot. Review the
+   tool call and its result; a model response alone doesn't prove the tool ran.
 
 
 ## Containerized Version
@@ -85,14 +81,13 @@ The previous solution is great when you have the .NET SDK installed, and all the
 
 1. Start Docker and make sure it's running.
 1. From a terminal, navigate in the folder `03-GettingStarted\samples\csharp\src` 
-1. To build the Docker image for the calculator service, execute the following command (replace `<YOUR-DOCKER-USERNAME>` with your Docker Hub username):
+1. To build a local Docker image for the calculator service, run:
    ```bash
-   docker build -t <YOUR-DOCKER-USERNAME>/mcp-calculator .
+   docker build -t mcp-calculator .
    ``` 
-1. After the image is built, let's upload it to Docker Hub. Run the following command:
-   ```bash
-   docker push <YOUR-DOCKER-USERNAME>/mcp-calculator
-   ```
+
+Publishing an image is optional and requires a registry and appropriate access.
+The local example doesn't require an upload.
 
 ## Use the Dockerized Version
 
@@ -106,7 +101,7 @@ The previous solution is great when you have the .NET SDK installed, and all the
             "run",
             "--rm",
             "-i",
-            "<YOUR-DOCKER-USERNAME>/mcp-calculator"
+            "mcp-calculator"
           ],
           "envFile": "",
           "env": {}
@@ -114,7 +109,8 @@ The previous solution is great when you have the .NET SDK installed, and all the
       }
     }
    ```
-   Looking at the configuration, you can see that the command is `docker` and the args are `run --rm -i <YOUR-DOCKER-USERNAME>/mcp-calculator`. The `--rm` flag ensures that the container is removed after it stops, and the `-i` flag allows you to interact with the container's standard input. The last argument is the name of the image we just built and pushed to Docker Hub.
+   The `--rm` flag removes the container after it stops, and `-i` keeps
+   standard input open for MCP messages. The last argument is the local image.
 
 ## Test the Dockerized Version
 

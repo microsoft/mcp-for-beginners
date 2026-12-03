@@ -2,6 +2,9 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Beginner. **Planning estimate:** 45–90 minutes, excluding setup.
+**Prerequisite:** [Core concepts](../../01-CoreConcepts/README.md) and basic
+programming in your chosen language.
 
 
 Welcome to your first steps with the Model Context Protocol (MCP)! Whether you're new to MCP or looking to deepen your understanding, this guide will walk you through the essential setup and development process. You'll discover how MCP enables seamless integration between AI models and applications, and learn how to quickly get your environment ready for building and testing MCP-powered solutions.
@@ -34,7 +37,8 @@ Before diving into MCP development, ensure you have:
 - **Development Environment**: For your chosen language (C#, Java, Python, TypeScript, or Rust)
 - **IDE/Editor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm, or any modern code editor
 - **Package Managers**: NuGet, Maven/Gradle, pip, npm/yarn, or Cargo
-- **API Keys**: For any AI services you plan to use in your host applications
+- **API keys**: Not needed for the local server. Examples that call an AI
+  service may require a key; never commit it to source control.
 
 ## Basic MCP Server Structure
 
@@ -128,7 +132,11 @@ The [MCP Inspector](https://github.com/modelcontextprotocol/inspector) is a visu
 npx @modelcontextprotocol/inspector@2.17.0 node build/index.js
 ```
 
-When you run the above commands, the MCP Inspector will launch a local web interface in your browser. You can expect to see a dashboard displaying your registered MCP servers, their available tools, resources, and prompts. The interface allows you to interactively test tool execution, inspect server metadata, and view real-time responses, making it easier to validate and debug your MCP server implementations.
+Run this from the built [TypeScript solution](./solution/typescript/README.md).
+Select the modern protocol era in Inspector, then connect to the server and
+list its tools. If version 2.17.0 isn't available from your npm registry, see
+the [Inspector lesson](../13-mcp-inspector/README.md#installation) for the
+official-release alternative.
 
 Here's a screenshot of what it can look like:
 
@@ -148,17 +156,11 @@ Here's a screenshot of what it can look like:
 
 ## Local Development
 
-For local development and testing, you can run MCP servers directly on your machine:
-
-1. **Start the server process**: Run your MCP server application
-2. **Configure networking**: Ensure the server is accessible on the expected port
-3. **Connect clients**: Use local connection URLs like `http://localhost:3000`
-
-```bash
-# Example: Running a TypeScript MCP server locally
-npm run start
-# This sample waits for MCP messages on stdin; it does not open an HTTP port.
-```
+For local development, a client can start a server as a subprocess and
+exchange messages over standard input and output (stdio). The
+[TypeScript solution](./solution/typescript/README.md) explains how to build
+and run it. It waits for MCP messages on stdin and doesn't open an HTTP port;
+don't try to connect to it with a browser URL.
 
 ## Building your first MCP Server
 

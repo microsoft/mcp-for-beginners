@@ -3,6 +3,10 @@
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 Use CPython **3.13.17** and **mcp==2.3.0**.
 
+This optional sample accompanies [your first server](../../01-first-server/README.md).
+It exposes four arithmetic tools over a local stdio connection; it doesn't
+require an AI service or an API key.
+
 ## Set up and run
 
 From this directory:
@@ -17,6 +21,8 @@ python mcp_calculator_server.py
 On macOS or Linux, activate with `source .venv/bin/activate`.
 The server waits for JSON-RPC on stdin. Configure a modern MCP host with
 this environment's Python executable and the absolute script path.
+It's normal for the process to wait for a client rather than show a web page.
+Press Ctrl+C to stop it.
 
 ## What you learn and verify
 
@@ -34,5 +40,12 @@ python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/pyt
 
 See the [shared test matrix](../../tests/python/README.md) for wire coverage
 and limitations. `test_calculator.py` also runs independently with pytest.
+
+## Troubleshooting
+
+If Python can't import `mcp`, activate the virtual environment and install
+`requirements.txt` from this sample directory. If `pytest` is missing, install
+the test requirements shown above. A host should start the server as a stdio
+subprocess rather than connect to an HTTP port.
 
 Source pattern: [official SDK tools](https://py.sdk.modelcontextprotocol.io/servers/tools/).

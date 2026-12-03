@@ -2,6 +2,9 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Beginner; optional. **Planning estimate:** 45–90 minutes, excluding
+setup. **Prerequisite:** [Your first server](../01-first-server/README.md).
+
 When you’re building an AI agent, it’s not just about generating smart responses; it’s also about giving your agent the ability to take action. That’s where the Model Context Protocol (MCP) comes in. MCP makes it easy for agents to access external tools and services in a consistent way. Think of it like plugging your agent into a toolbox it can *actually* use.
 
 Let’s say you connect an agent to your calculator MCP server. Suddenly, your agent can perform math operations just by receiving a prompt like “What’s 47 times 89?”—no need to hardcode logic or build custom APIs.
@@ -245,4 +248,6 @@ The takeaways from this chapter is the following:
 - [Microsoft Foundry Toolkit documentation](https://aka.ms/AIToolkit/doc)
 
 ## What's Next
-- Next: [Testing & Debugging](../08-testing/README.md)
+
+Return to [the learning path](../README.md#your-learning-path) to continue the
+core lessons and security stage.

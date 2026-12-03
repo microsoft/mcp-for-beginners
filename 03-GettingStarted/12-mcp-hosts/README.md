@@ -2,6 +2,9 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Beginner; optional. **Planning estimate:** 45–90 minutes, excluding
+setup. **Prerequisite:** [Your first server](../01-first-server/README.md).
+
 > [!NOTE]
 > Remote examples in this guide use the **Streamable HTTP** transport, served at
 > the server's `/mcp` endpoint (for example `http://localhost:8080/mcp`). The

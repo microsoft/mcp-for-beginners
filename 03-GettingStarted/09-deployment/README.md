@@ -2,6 +2,10 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Intermediate. **Planning estimate:** 60–120 minutes, excluding setup
+and provisioning. **Prerequisite:** [Testing](../08-testing/README.md) and the
+security stage described in [the learning path](../README.md#your-learning-path).
+
 Package a current MCP server before choosing a hosting platform. A package
 upgrade alone isn't enough: deployed clients must use modern discovery and
 send request metadata and HTTP routing headers on every call.
@@ -75,8 +79,16 @@ tool, routing-header rejection, and unsupported-version error `-32022`.
 
 **Validation limits:** local Java protocol tests run without cloud resources.
 Docker image building, platform provisioning, public ingress, and live cloud
-authorization are **UNVERIFIED** unless you execute them in your environment.
+authorization still need to be checked in your environment.
 No cloud deployment or billable resource creation is part of this exercise.
+
+## Check your understanding
+
+1. Why does the container example bind the host port to `127.0.0.1`?
+2. Is an MCP protocol session an authentication mechanism?
+
+The loopback binding limits access from other hosts. Protocol sessions aren't
+an authentication mechanism; apply authorization to every operation instead.
 
 ## Additional resources
 
@@ -86,4 +98,5 @@ No cloud deployment or billable resource creation is part of this exercise.
 
 ## What's next
 
-[Advanced server topics](../10-advanced/README.md)
+Continue to [practical implementation](../../04-PracticalImplementation/README.md).
+For an optional deeper dive, explore [advanced server topics](../10-advanced/README.md).

@@ -2,6 +2,10 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Advanced; optional. **Planning estimate:** 60–120 minutes, excluding
+setup and service provisioning. **Prerequisite:** Build and test a server and
+client in the [core learning path](../README.md#your-learning-path).
+
 Keep model selection, credentials, and approval in the client while a server
 asks for generated text. The original lesson used server-initiated Sampling
 requests over a persistent connection. This replacement teaches the same
@@ -184,7 +188,7 @@ provider boundary mocked, tampering, caller/request binding, expiry,
 missing callbacks, and identical replay behavior. No cloud credentials
 or billable resources are required.
 
-Live provider completions are **UNVERIFIED** without credentials. A mocked
+Live provider completions require credentials and haven't been checked here. A mocked
 provider test doesn't establish cloud authorization or model availability.
 
 ## References

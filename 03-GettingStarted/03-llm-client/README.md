@@ -2,6 +2,10 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Beginner. **Planning estimate:** 45–90 minutes, excluding setup
+and service provisioning. **Prerequisite:** [Create a client](../02-client/README.md).
+Some examples require an external model service and credentials.
+
 > [!NOTE]
 > The Java client examples connect through Streamable HTTP at
 > `http://localhost:8080/mcp`. The Java calculator server negotiates MCP

@@ -2,6 +2,10 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Intermediate. **Planning estimate:** 60–120 minutes, excluding setup.
+**Prerequisite:** [MCP security](../../02-Security/README.md) and a working
+local MCP server.
+
 MCP SDKs support the use of OAuth 2.1 which to be fair is a pretty involved process involving concepts like auth server, resource server, posting credentials, getting a code, exchanging the code for a bearer token until you can finally get your resource data. If you're unused to OAuth which is a great thing to implement, it's a good idea to start with some basic level of auth and build up to better and better security. That's why this chapter exists, to build you up to more advanced auth.
 
 ## Auth, what do we mean?
@@ -961,12 +965,25 @@ Add the RBAC per tool that we describe in section "Add RBAC to MCP".
 
 ## Summary
 
-You've hopefully learned a lot in this chapter, from no security at all, to basic security, to JWT and how it can be added to MCP.
+This lesson introduces authentication, authorization, JSON Web Tokens (JWTs),
+and role-based access control (RBAC). The local examples are teaching tools,
+not a substitute for production identity and authorization controls.
 
 We’ve built a solid foundation with custom JWTs, but as we scale, we’re moving toward a standards-based identity model. Adopting an IdP like Entra or Keycloak lets us offload token issuance, validation, and lifecycle management to a trusted platform — freeing us to focus on app logic and user experience.
 
 For that, we have a more [advanced chapter on Entra](../../05-AdvancedTopics/mcp-security-entra/README.md)
 
+## Check your understanding
+
+1. What is the difference between authentication and authorization?
+2. Does possessing a token mean a caller may invoke every tool?
+
+Authentication establishes who the caller is. Authorization decides what
+that caller may do. Check authorization for each tool; a token alone doesn't
+grant access to every operation.
+
 ## What's Next
 
-- Next: [Setting Up MCP Hosts](../12-mcp-hosts/README.md)
+- Next: [OAuth for MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md),
+  followed by [Microsoft Entra security](../../05-AdvancedTopics/mcp-security-entra/README.md).
+- Optional: [Set up other MCP hosts](../12-mcp-hosts/README.md).
