@@ -107,11 +107,13 @@ Read the implementation in [`scenario2.py`](./solution/python/scenario2.py).
 
 ## Scenario 3: Use documentation tools in VS Code
 
-Add this configuration to `.vscode/mcp.json`:
+For native GitHub Copilot setup, use the workspace-root `.mcp.json` format
+with `mcpServers`, or add the server to **Copilot Global** from the MCP server
+customizations in VS Code:
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "LearnDocsMCP": {
       "type": "http",
       "url": "https://learn.microsoft.com/api/mcp"
@@ -120,10 +122,11 @@ Add this configuration to `.vscode/mcp.json`:
 }
 ```
 
-Follow the [editor walkthrough](./solution/scenario3/README.md) to enable the
-tool in Copilot chat and request documentation links. VS Code manages its own
-protocol compatibility; do not infer MCP 2026-07-28 support from this JSON.
-The editor screenshots illustrate the workflow, not a verified current UI.
+Don't put this native format in `.vscode/mcp.json`; that editor-managed file
+uses the `servers` schema for the deprecated Local harness. See the
+[editor walkthrough](./solution/scenario3/README.md) for setup details.
+VS Code handles its own protocol compatibility; this JSON doesn't confirm that
+the server supports MCP 2026-07-28. The GUI steps haven't been tested here.
 
 ## Check your understanding
 
@@ -144,7 +147,7 @@ from current-protocol discovery.
 - [Official Python SDK, v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
 - [Microsoft Learn MCP server](https://github.com/MicrosoftDocs/mcp)
 - [MCP 2026-07-28 Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
-- [Use MCP servers in VS Code](https://code.visualstudio.com/docs/copilot/customization/mcp-servers)
+- [Configure MCP servers in VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 
 ## What's next
 

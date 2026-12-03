@@ -120,81 +120,62 @@ Let's ensure our MCP Server is working as intended.
 > HTTP `/mcp` endpoint. The older HTTP+SSE `/sse` transport is deprecated and
 > should be used only with legacy clients.
 
-For this, we will use Visual Studio Code and GitHub Copilot and its Agent mode. We will add the MCP server to a *mcp.json* file. By doing so, Visual Studio Code will act as a client with agentic capabilities and end users will be able to type a prompt and interact with said server.
+VS Code with GitHub Copilot is the host application; it creates an MCP client
+for each configured server. For native setup, use **MCP: Add Server** and save
+the server to **Copilot Global** or, when offered, a workspace-root `.mcp.json`.
+These native destinations use the `mcpServers` schema:
 
-Let's see how, to add the MCP server in Visual Studio Code:
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
+    }
+  }
+}
+```
 
-1. Use the MCP: **Add Server command from the Command Palette**.
+Don't use `.vscode/mcp.json` for a new Copilot setup. That editor-managed file
+uses the `servers` schema for the deprecated Local harness. See
+[VS Code's MCP configuration guide](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+for current destinations and compatibility details.
 
-1. When prompted, select the server type: **HTTP (HTTP or Server Sent Events)**.
+If your APIM product requires a subscription key, configure
+**Ocp-Apim-Subscription-Key**. This APIM-specific access mechanism isn't an
+OAuth bearer token. Supply the key without a `Bearer` prefix, and don't store
+it in a shared configuration file. The native configuration can reference an
+environment variable:
 
-1. Enter the Streamable HTTP URL shown for the MCP server in API Management.
-    For example:
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`.
-
-1. Enter a server ID of your choice. This is not an important value but it will help you remember what this server instance is.
-
-1. Select whether to save the configuration to your workspace settings or user settings.
-
-    - **Workspace settings** - The server configuration is saved to a `.vscode/mcp.json` file, which is only available in the current workspace.
-
-      *mcp.json*
-
-      ```json
-      {
-        "servers": {
-            "APIM petstore": {
-              "type": "http",
-              "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
-            }
-          }
-      }
-      ```
-
-    - **User settings** - The server configuration is added to your global *settings.json* file and is available across all workspaces. The configuration looks similar to the following:
-
-      ![User setting](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
-
-1. If your APIM product requires a subscription key, configure
-   **Ocp-Apim-Subscription-Key**. This is an APIM-specific access mechanism,
-   not an OAuth bearer token. Supply the key directly without a `Bearer` prefix.
-   For an OAuth-protected MCP deployment, follow
-   [APIM's MCP security guidance](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
-   and the [current MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-   instead; do not treat a subscription key as a substitute for user authorization.
-
-    - Here's how you can add it to settings:
-
-
-    ![Adding header for authentication](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png), this will cause a prompt to be displayed to ask you for the API key value which you can find in Azure Portal for your Azure API Management instance.
-
-   - To add it to *mcp.json* instead, you can add it like so:
-
-    ```json
-    {
-      "inputs": [
-        {
-          "type": "promptString",
-          "id": "apim_key",
-          "description": "API Key for Azure API Management",
-          "password": true
-        }
-      ],
-      "servers": {
-        "APIM petstore": {
-          "type": "http",
-          "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
-          "headers": {
-            "Ocp-Apim-Subscription-Key": "${input:apim_key}"
-          }
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
     }
-    ```
+  }
+}
+```
+
+Set `APIM_KEY` in the environment available to the Copilot host. For an
+OAuth-protected MCP deployment, follow
+[APIM's MCP security guidance](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+and the [current MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization);
+a subscription key isn't a substitute for user authorization.
+
+The linked APIM screenshots show an earlier editor-managed setup and may not
+match the current Copilot UI. The VS Code UI steps and remote endpoint haven't
+been tested in this lesson.
 
 ### Use Agent mode
 
-Now we're all set up in either settings or in *.vscode/mcp.json*. Let's try it out. 
+After adding the server through a native Copilot destination, open Agent mode
+and check whether its tools are listed. The current UI may differ from the
+linked screenshots, which show an earlier setup flow.
 
 There should be a Tools icon like so, where the exposed tools from your server are listed:
 
@@ -222,7 +203,7 @@ For a read-only order tool, expect a response for an order the caller is
 authorized to read, or an explicit error if it doesn't exist. The exact response
 depends on the backend; the example order ID isn't guaranteed to exist.
 If the server isn't listed in VS Code, check the URL and configuration against
-the [editor documentation](https://code.visualstudio.com/docs/copilot/customization/mcp-servers).
+[VS Code's MCP configuration guide](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
 For a rejected request, check the APIM subscription and authorization policy;
 never paste keys into source-controlled files. If discovery fails, verify the
 deployed gateway's supported protocol version instead of assuming that an HTTP

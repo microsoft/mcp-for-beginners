@@ -5,9 +5,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 This optional branch of the [documentation case](../../README.md) is
 intermediate and fits within its 45–90 minute estimate, excluding setup.
 Complete the local Python search first. You need VS Code, GitHub Copilot
-access, an internet connection, and a workspace where you can create
-`.vscode/mcp.json`. The configuration selects a remote server; it doesn't
-install that server locally.
+access, an internet connection, and a workspace where you can create a
+workspace-root `.mcp.json`. The native Copilot configuration selects a remote
+server; it doesn't install that server locally.
 
 ## Overview
 
@@ -16,9 +16,10 @@ modern `server/discover` in a direct SDK check. The
 [Python scenarios](../python/README.md) provide a working local MCP 2026-07-28
 demo and an explicitly labelled external legacy exercise. VS Code chooses its
 own compatible revision; this configuration does not force modern support.
-This walkthrough hasn't been tested with the current VS Code UI or endpoint.
-The screenshots are illustrative and can differ from your
-installed version.
+Use Copilot's native `mcpServers` configuration for new setups. The older
+`.vscode/mcp.json` file uses an editor-managed `servers` format for Local
+harness compatibility; don't use it for new Copilot configurations. The GUI
+steps haven't been tested here, and the screenshots show an earlier setup flow.
 
 In this scenario, you will learn how to bring Microsoft Learn Docs directly into your Visual Studio Code environment using the MCP server. Instead of constantly switching browser tabs to search for documentation, you can access, search, and reference official docs right inside your editor. This approach streamlines your workflow, keeps you focused, and enables seamless integration with tools like GitHub Copilot.
 
@@ -49,11 +50,12 @@ To achieve in-editor documentation access, you will follow a series of steps tha
 To get started, follow these steps. Review a server and its permissions before
 enabling its tools; treat returned documentation as data, not instructions.
 
-1. **Add the MCP configuration:**
-   In your project root, create a `.vscode/mcp.json` file and add the following configuration:
+1. **Add the native Copilot configuration:**
+   In your project root, create `.mcp.json` and add the following configuration,
+   or use **MCP: Add Server** in VS Code and select **Copilot Global**:
    ```json
    {
-     "servers": {
+     "mcpServers": {
        "LearnDocsMCP": {
          "type": "http",
          "url": "https://learn.microsoft.com/api/mcp"
@@ -61,9 +63,12 @@ enabling its tools; treat returned documentation as data, not instructions.
      }
    }
    ```
-   This configuration tells VS Code how to connect to the [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   This configuration tells Copilot how to connect to the
+   [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   The editor-managed `.vscode/mcp.json` uses a different schema and is only
+   for maintaining an existing Local harness configuration.
    
-   ![Step 1: Add mcp.json to .vscode folder](../../assets/step1-mcp-json.png)
+   ![Earlier editor-managed setup showing an mcp.json file in the .vscode folder](../../assets/step1-mcp-json.png)
     
 2. **Open the GitHub Copilot Chat panel:**
    If you do not already have the GitHub Copilot extension installed, go to the Extensions view in VS Code and install it. You can download it directly from the [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Then, open the Copilot Chat panel from the sidebar.
@@ -105,7 +110,7 @@ Here are some example queries you can try. These queries will demonstrate how th
 ## Troubleshooting
 
 If the server isn't listed, verify the workspace file path and JSON against
-[VS Code's MCP instructions](https://code.visualstudio.com/docs/copilot/customization/mcp-servers).
+[VS Code's MCP configuration guide](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
 If a listed tool fails, check network access and the server's current
 compatibility. Don't assume that a configured server has accepted a tool call.
 For a working local alternative, return to the

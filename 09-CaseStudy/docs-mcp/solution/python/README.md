@@ -180,9 +180,11 @@ third-party cloud deployments support the target revision.
 ## Scenario 3: In-editor documentation
 
 For VS Code and Copilot setup, see the
-[in-editor walkthrough](../scenario3/README.md) and
-[configuration](../scenario3/mcp.json). VS Code chooses its own compatible
-protocol revision; the configuration alone is not proof of modern support.
+[in-editor walkthrough](../scenario3/README.md) and its native Copilot
+[workspace configuration](../scenario3/mcp.json). This uses `mcpServers`;
+`.vscode/mcp.json` uses the editor-managed `servers` format for the deprecated
+Local harness. VS Code handles its own protocol compatibility, so the
+configuration alone doesn't confirm support for the target revision.
 
 ## Sources
 
