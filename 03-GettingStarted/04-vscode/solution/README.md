@@ -1,10 +1,25 @@
-# Running the sample
+# VS Code configuration example
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Here we assume you already have a working server code. Please locate a server from one of the earlier chapters.
+## Current Copilot setup
 
-## Set up mcp.json
+Build the [TypeScript first server](../../01-first-server/solution/typescript/README.md).
+In a Copilot session, run **MCP: Add Server**, choose **Command (stdio)**,
+and enter `node` followed by the absolute path to the built `build/index.js`.
+Name it `hello-mcp` and choose **Global** > **Copilot Global**. Ask Copilot
+to use its `add` tool and check the tool result. See the [lesson](../README.md)
+for the complete steps.
+
+## Legacy configuration example
+
+The configuration below is an older editor-managed example for the deprecated
+Local harness. Eligible entries can be forwarded to Copilot, but the
+Local-specific input prompt in the .NET example cannot. See the
+[configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+before reusing it.
+
+### Legacy editor-managed mcp.json
 
 Here's a file you use for reference, [mcp.json](./mcp.json). Copy it to a `.vscode` folder in the workspace you open in VS Code.
 
@@ -71,13 +86,13 @@ The node.js entry corresponds to running `node <repository-root>/03-GettingStart
 
 - Change this server entry to fit where your server file is located or to what's needed to startup your server depending on your chosen runtime and server location.
 
-## Consume the features in the server
+## Consume the features in the legacy server
 
 - Click the `play` icon, once you've added *mcp.json* to the *.vscode* folder,
 
     Observe the tooling icon change to increase the number of available tools. Tooling icon is located right above the chat field in GitHub Copilot.
 
-## Run a tool
+## Run a tool in the legacy interface
 
 - Type a prompt in your chat window that matches the description of your tool. For example to trigger the tool `add` type something like "add 3 to 20".
 
@@ -89,8 +104,9 @@ The node.js entry corresponds to running `node <repository-root>/03-GettingStart
 
 ## Check your understanding
 
-What does `${workspaceFolder}` refer to? It's the folder you opened in VS Code,
-so the server path must be relative to that folder.
+What does `${workspaceFolder}` refer to in the editor-managed example? It's the
+folder you opened in VS Code, so the server path must be relative to that
+folder. Native Copilot configuration uses a different format.
 
 ## What's next
 

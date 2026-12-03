@@ -24,7 +24,17 @@ This calculator service offers the following capabilities:
 
 ## Configuration
 
-1. **Configure MCP Servers**:
+For a new Copilot session, follow the [VS Code lesson](../../04-vscode/README.md)
+to add a **Command (stdio)** server. Use `dotnet run --project` followed by
+the absolute path to `03-GettingStarted/samples/csharp/src/calculator.csproj`
+in your checkout. Quote the path if it contains spaces.
+
+The following editor-managed configuration is for the deprecated Local
+harness. Its input prompt cannot be forwarded to Copilot. See the
+[configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+before reusing it.
+
+1. **Configure a legacy MCP server**:
    - Open your workspace in VS Code.
    - Create a `.vscode/mcp.json` file in your workspace folder to configure MCP servers. Example configuration:
 
@@ -89,7 +99,11 @@ The previous solution is great when you have the .NET SDK installed, and all the
 Publishing an image is optional and requires a registry and appropriate access.
 The local example doesn't require an upload.
 
-## Use the Dockerized Version
+## Use the Dockerized Version with legacy configuration
+
+The following `servers` and `envFile` example is editor-managed and isn't a
+native Copilot configuration. For a new Copilot session, add the command
+`docker run --rm -i mcp-calculator` using **MCP: Add Server** instead.
 
 1. In the `.vscode/mcp.json` file, replace the server configuration by the following:
    ```json

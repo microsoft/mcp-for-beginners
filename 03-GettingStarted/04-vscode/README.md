@@ -22,21 +22,13 @@ By the end of this lesson, you will be able to:
 
 ## Usage
 
-You can control your MCP server in two different ways:
+Use the VS Code interface to add the server to a Copilot session. Review a
+server's command and permissions before starting it.
 
-- User interface, you will see how this is done later in this chapter.
-- Terminal, it's possible to control things from the terminal using the `code` executable:
+### Earlier interface examples
 
-  As an optional alternative, `code --add-mcp` adds a server to your user
-  profile. This example requires `uvx` from [uv](https://docs.astral.sh/uv/)
-  and downloads a separate server. Review a server and its permissions before
-  running it:
-
-  ```bash
-  code --add-mcp "{\"name\":\"my-server\",\"command\": \"uvx\",\"args\": [\"mcp-server-fetch\"]}"
-  ```
-
-### Screenshots
+These screenshots illustrate an earlier interface. Follow the current steps
+below for Copilot sessions.
 
 ![Guided MCP server configuration in Visual Studio Code](../../images/03-GettingStarted/chat-mode-agent.png)
 ![Tool selection per agent session](../../images/03-GettingStarted/agent-mode-select-tools.png)
@@ -58,26 +50,7 @@ Great, now that we understand the flow, let's try use an MCP Server through Visu
 
 In this exercise, we will configure Visual Studio Code to find your MCP server so that it can be used from GitHub Copilot Chat interface.
 
-### -0- Prestep, enable MCP Server discovery
-
-You may need to enable discovery of MCP Servers.
-
-1. Go to `File -> Preferences -> Settings` in Visual Studio Code.
-
-1. Search for "MCP" and enable `chat.mcp.discovery.enabled` in the settings.json file.
-
-### -1- Create config file
-
-Start by creating a config file in your project root, you will need a file called MCP.json and to place it in a folder called .vscode. It should look like so:
-
-```text
-.vscode
-|-- mcp.json
-```
-
-Next, let's see how we can add a server entry.
-
-### -2- Configure a server
+### -1- Build the server
 
 This example assumes you opened this repository in VS Code and starts the TypeScript server from [01-first-server](../01-first-server/solution/typescript/). Build that server first, in its own project folder:
 
@@ -87,49 +60,39 @@ npm install
 npm run build
 ```
 
-Then add the following content to *mcp.json*:
+### -2- Add the server to Copilot
 
-```json
-{
-    "inputs": [],
-    "servers": {
-       "hello-mcp": {
-           "type": "stdio",
-           "command": "node",
-           "args": [
-               "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
-           ]
-       }
-    }
-}
-```
+1. In a VS Code chat session, select **Copilot** as the session target.
+1. Open the Command Palette, run **MCP: Add Server**, and choose **Command
+   (stdio)**.
+1. Enter `node` followed by the absolute path to the built
+   `01-first-server/solution/typescript/build/index.js` file in your checkout.
+   Put the path in quotes if it contains spaces.
+1. Name the server `hello-mcp`, and choose **Global** > **Copilot Global**.
+   Review the server trust prompt before accepting it.
 
-Here's a simple example above how to start a server written in Node.js, for other runtimes point out the proper command for starting the server using `command` and `args`.
+The guided setup uses Copilot's native configuration. The older
+`.vscode/mcp.json` `servers` format is editor-managed and belongs to the
+deprecated Local harness; eligible existing entries can be forwarded, but
+shouldn't be used as the default for a new Copilot setup. See the
+[configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+for workspace sharing and compatibility.
 
-> [!NOTE]
-> `${workspaceFolder}` is the folder you opened in VS Code, so the path in `args` must lead from there to your server's built file. If your server lives somewhere else, use its absolute path or adjust the part after `${workspaceFolder}`. A bare relative path such as `build/index.js` only works when the folder you opened is the server's own project folder.
+### -3- Run a tool
 
-### -3- Start the server
+1. Ask Copilot to use the `hello-mcp` addition tool to add 22 and 1.
+1. Review and approve the tool call if prompted. Expand the call to confirm
+   that it used the `add` tool and returned 23. A chat response alone doesn't
+   establish that the tool ran.
 
-Now that you've added an entry, let's start the server:
-
-1. Locate your entry in *mcp.json* and make sure you find the "play" icon:
-
-  ![Starting server in Visual Studio Code](./assets/vscode-start-server.png)  
-
-1. Click the "play" icon, you should see the tools icon in the GitHub Copilot Chat increase the number of available tools. If you click said tools icon, you will see a list of registered tools. You can check/uncheck each tool depending if you want GitHub Copilot to use them as context:
-
-  ![Selecting available tools in GitHub Copilot Chat](./assets/vscode-tool.png)
-
-1. To run a tool, type a prompt that you know will match the description of one of your tools, for example a prompt like so "add 22 to 1":
-
-  ![Running a tool from GitHub Copilot](./assets/vscode-agent.png)
-
-  You should see a response saying 23.
+If the server doesn't start, check the absolute path, confirm `node` is on
+your PATH, and inspect the server output through **MCP: List Servers**. For
+more help, see [MCP troubleshooting](https://code.visualstudio.com/docs/agents/run/manage-mcp-servers).
 
 ## Assignment
 
-Try adding a server entry to your *mcp.json* file and make sure you can start/stop the server. Make sure you can also communicate with the tools on your server via GitHub Copilot Chat interface.
+Add the server to Copilot, call its `add` tool, and inspect the result.
+Then disable the server when you no longer need it.
 
 ## Solution
 
@@ -141,7 +104,8 @@ The takeaways from this chapter is the following:
 
 - Visual Studio Code is a great client that lets you consume several MCP Servers and their tools.
 - GitHub Copilot Chat interface is how you interact with the servers.
-- You can prompt the user for inputs like API keys that can be passed to the MCP Server when configuring the server entry in *mcp.json* file.
+- Native Copilot configuration differs from the older editor-managed format.
+  Don't put API keys in shared configuration files.
 
 ## Check your understanding
 

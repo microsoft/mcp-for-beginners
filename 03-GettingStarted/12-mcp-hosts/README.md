@@ -131,9 +131,13 @@ VS Code supports MCP through GitHub Copilot Chat extensions.
 
 ### Configuration
 
-VS Code uses `.vscode/mcp.json` in your workspace or user settings.
+For a new Copilot session, follow the [VS Code lesson](../04-vscode/README.md)
+and use the native Copilot configuration. The examples below use the older
+editor-managed format for the deprecated Local harness; eligible existing
+entries can be forwarded to Copilot. See the [configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+for the different formats and limitations.
 
-**Workspace configuration** (`.vscode/mcp.json`):
+**Legacy workspace configuration** (`.vscode/mcp.json`):
 
 ```json
 {
@@ -153,7 +157,8 @@ VS Code uses `.vscode/mcp.json` in your workspace or user settings.
 
 Use `"type": "http"` for servers that use the Streamable HTTP transport, and `"type": "sse"` only for servers that still use the legacy HTTP+SSE transport.
 
-**User configuration:** to make a server available in every workspace, run **MCP: Add Server** from the Command Palette (Ctrl+Shift+P / Cmd+Shift+P) and add it to your user configuration instead of the workspace. The entry uses the same format, for example:
+**Legacy user configuration:** editor-managed user entries use the same
+`servers` format, for example:
 
 ```json
 {
@@ -171,7 +176,7 @@ See [Use MCP servers in VS Code](https://code.visualstudio.com/docs/copilot/chat
 
 ### Using MCP in VS Code
 
-1. Open the Copilot Chat panel (Ctrl+Shift+I / Cmd+Shift+I) and switch to **Agent** mode
+1. Open a chat session and select **Copilot** as the session target.
 2. Select **Configure Tools** in the chat input to see the MCP tools and enable or disable them
 3. Use natural language to invoke tools: "Calculate 25 * 48 using the calculator"
 
