@@ -21,7 +21,8 @@ sources doesn't require an account or installation.
 An **endpoint** is an address a client uses to reach a service. A tool's
 **schema** describes its expected inputs and outputs, and a **tenant** is an
 organization or other isolated customer. A **transport** carries messages
-between a client and server.
+between a client and server. An authorization **scope** describes the access
+requested for an operation.
 
 The local sample's tests don't establish whether external integrations support
 `2026-07-28`. Check the publisher's documentation and test the particular

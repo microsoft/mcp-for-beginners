@@ -31,6 +31,8 @@ An **SDK** is a software development kit, a **schema** describes the shape of
 data, and a **transport** carries messages between a client and server.
 **JSON-RPC** is the message format MCP uses for requests, responses, and
 notifications; **metadata** is additional information attached to a message.
+A **cache** temporarily stores results for reuse; a **tenant** is an
+organization or other isolated customer.
 
 Follow this route: run the local client, read the three scenarios, check your
 understanding, and then choose whether to explore the
@@ -78,7 +80,9 @@ messages so application code can focus on its tools and data.
   `initialize`/`notifications/initialized` handshake or protocol-level session.
 - `server/discover` advertises supported versions and capabilities.
 - Each request carries protocol version and client capabilities in `_meta`.
-  Results carry `resultType`; cacheable results include `ttlMs` and `cacheScope`.
+  Results carry `resultType` to identify their kind. For cacheable results,
+  `ttlMs` gives freshness time in milliseconds and `cacheScope` indicates
+  whether a response is intended to be public or private.
 - Missing resources use JSON-RPC `-32602`; unsupported revisions use `-32022`.
 - Streamable HTTP requests require `Mcp-Method` and, where applicable, `Mcp-Name`.
   This sample uses stdio and **doesn't test HTTP headers or remote authorization**.
@@ -123,9 +127,7 @@ credential storage, cache isolation, review enforcement, and ticket-system
 permissions remain application responsibilities. Tool annotations are hints,
 not access controls.
 
-**Design exercise:** A cache temporarily stores results for reuse; a tenant is
-an organization or other isolated customer. Propose a cache key containing
-tenant, article revision,
+**Design exercise:** Propose a cache key containing tenant, article revision,
 authorization context, and model configuration. Explain how revoking access
 invalidates cached answers. Don't cache customer text merely because two
 requests look similar.

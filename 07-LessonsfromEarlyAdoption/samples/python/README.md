@@ -16,6 +16,11 @@ The parent lesson explains stdio, JSON-RPC, schemas, and other MCP terms.
 In Python, a decorator registers a function with the server, and a Pydantic
 model describes and validates structured data.
 
+## Learning objectives
+
+- Run the client and identify the results of its three synthetic tools.
+- Explain why the retrieved prompt doesn't itself enforce human review.
+
 ## Requirements
 
 - Python 3.10 or later; validated with CPython `3.13.17`.
@@ -97,10 +102,10 @@ diagnostics to stdout because that stream carries protocol messages.
 
 [server.py](server.py) registers tools, a resource, and a prompt with
 `MCPServer` decorators. Pydantic models produce structured tool output schemas.
-Literal choices bound the support and healthcare fixtures; decimal-string
-schemas bound financial inputs. The server returns explicit tool errors for
-invalid inputs. Tool annotations describe behavior but don't grant or enforce
-permissions.
+Python `Literal` types restrict the support and healthcare inputs to specific
+values; decimal-string schemas bound financial inputs. The server returns
+explicit tool errors for invalid inputs. Tool annotations describe behavior
+but don't grant or enforce permissions.
 
 [client.py](client.py) uses the environment's own `sys.executable` for the
 subprocess. Pinned client mode alone supplies synthetic discovery in this SDK,
@@ -128,8 +133,9 @@ tested. HTTP, authentication, deployment, model routing, compliance, external
 servers, and non-Windows execution weren't tested. The SDK's legacy
 compatibility isn't disabled or covered by these tests.
 
-## Next steps
+## Summary and next steps
 
 Return to the [three scenarios](../../README.md#three-illustrative-scenarios)
-and compare their descriptions with the output. Then try the knowledge check
-in that lesson.
+and compare their descriptions with the output. The sample retrieves synthetic
+data and a review prompt; it doesn't enforce approval or call a model. Then
+try the knowledge check in the parent lesson.
