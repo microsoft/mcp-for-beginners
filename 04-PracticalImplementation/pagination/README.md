@@ -62,10 +62,10 @@ then `.\.venv\Scripts\python.exe client.py` and
 installation. If an import fails, check that the install command succeeded
 in the active environment.
 
-**Windows limitation:** With Python `3.13.14` and `mcp` `2.3.0`, the
-client and SDK-driven tests timed out waiting for `server/discover`, even
-with `PYTHONUNBUFFERED=1`. If discovery times out, record the error and
-versions instead of assuming the catalog was traversed.
+**Windows troubleshooting:** Discovery can time out even with
+`PYTHONUNBUFFERED=1`. If the client or tests time out waiting for
+`server/discover`, check your Python and `mcp` versions, record the error,
+and don't assume the catalog was traversed.
 
 The catalog is public, immutable, and deliberately small: twelve resources
 served in pages of four. It doesn't demonstrate database performance or
