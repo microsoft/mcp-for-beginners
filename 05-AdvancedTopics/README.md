@@ -110,8 +110,9 @@ requires no cloud credentials. For agent integration, use the Python bridge
 and offline protocol exercise.
 
 **UNVERIFIED:** Live Azure/Foundry, external identity providers, SerpAPI,
-broker deployment, and load characteristics haven't been validated against
-configured resources with credentials. Measure load against your deployment.
+and broker deployment haven't been tested here because the required resources
+and credentials weren't available. Load characteristics haven't been measured;
+measure them against your deployment.
 Synthetic local data is labeled explicitly and is
 never a production fallback. Local arithmetic HTTP examples aren't secured deployments;
 use the OAuth sample for a protected transport and review the current
@@ -124,10 +125,12 @@ For the most up-to-date information on advanced MCP topics, refer to:
 - [MCP Documentation](https://modelcontextprotocol.io/)
 - [MCP Specification (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
 - [GitHub Repository](https://github.com/modelcontextprotocol)
-- [Open Worldwide Application Security Project (OWASP) risks](https://microsoft.github.io/mcp-azure-security-guide/mcp/) -
+- [Open Worldwide Application Security Project (OWASP) risks][owasp] -
   Security risks and mitigations
 - [Sherpa security workshop](https://azure-samples.github.io/sherpa/) -
   Hands-on security training
+
+[owasp]: https://microsoft.github.io/mcp-azure-security-guide/mcp/
 
 ## Key takeaways
 

@@ -49,10 +49,17 @@ $env:PYTHONUNBUFFERED = "1"
 python -m pip install -r requirements.txt
 ```
 
-Obtain a SerpAPI key from your own account. Set `SERPAPI_KEY` through your
-local secret mechanism or an untracked `.env` file. Don't commit it, place it
-in a notebook, or pass it as a tool argument.
-Live requests may consume your provider quota or incur charges.
+Obtain a SerpAPI key from your own account. Create an untracked
+`05-AdvancedTopics/web-search-mcp/.env` file with this entry, replacing the
+placeholder with your key:
+
+```text
+SERPAPI_KEY=YOUR_SERPAPI_KEY
+```
+
+The server loads this file when it starts. Don't commit the file, put the key
+in a notebook, or pass it as a tool argument. Live requests may consume your
+provider quota or incur charges.
 
 ```powershell
 python web-search-mcp\client.py
