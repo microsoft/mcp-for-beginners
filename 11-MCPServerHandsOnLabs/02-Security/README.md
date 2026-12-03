@@ -63,7 +63,12 @@ names only; adding PII requires a data classification and retention review.
 ## Design a remote HTTP authorization boundary
 
 The local principal isn't sufficient for Azure Container Apps or a shared HTTP
-server. Complete these controls before exposing an endpoint:
+server. OAuth delegates access using tokens; an **issuer** creates a token and
+its **audience** identifies the intended recipient. Proof Key for Code
+Exchange (PKCE) binds an authorization code to the client that requested it.
+Cross-site request forgery (CSRF) tricks a browser into an unwanted request;
+server-side request forgery (SSRF) tricks a server into fetching an unwanted
+destination. Complete these controls before exposing an endpoint:
 
 | Area | Required design |
 | --- | --- |

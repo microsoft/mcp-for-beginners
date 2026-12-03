@@ -47,18 +47,29 @@ password-protected loopback listener or approved private service. Don't enable
 trust authentication, expose a shared host, or reuse a production database.
 
 As the operator, create a **new empty dedicated database** using your approved
-database tooling. Apply the files once with `psql`; use its password prompt or
-a protected credential file rather than embedding a password in the command.
-These commands run from `solution`:
+database tooling. For example, with PostgreSQL's `createdb` and `psql` tools
+installed, first select the intended host and provisioning user through
+protected libpq configuration. The provisioning identity needs permission to
+create the database, roles and extension. On a shared cluster, check first that
+the role names `mcp_reader` and `mcp_ingest` aren't already in use: roles are
+cluster-wide.
+
+The following commands run from `solution`. Use a password prompt or protected
+credential file rather than embedding a password in a command:
 
 ```powershell
+createdb --maintenance-db=postgres zava_lab
+if ($LASTEXITCODE -ne 0) { throw "Database creation failed" }
 psql -X -v ON_ERROR_STOP=1 -d zava_lab -f schema.sql
+if ($LASTEXITCODE -ne 0) { throw "Schema setup failed" }
 psql -X -v ON_ERROR_STOP=1 -d zava_lab -f seed.sql
+if ($LASTEXITCODE -ne 0) { throw "Seed setup failed" }
 ```
 
-Select the intended host and provisioning user through your protected libpq
-configuration. The files create objects; they don't drop existing databases
-or silently overwrite an earlier lab.
+`createdb` normally prints nothing on success; each `psql` command ends with
+`COMMIT`. Stop if any command fails. The files create objects; they don't drop
+existing databases or silently overwrite an earlier lab. The seed requires a
+provisioning superuser because forced RLS applies to ordinary owners.
 
 In that dedicated cluster, provision a non-owner login that inherits
 `mcp_reader`. Use an interactive password prompt, not a committed SQL password:

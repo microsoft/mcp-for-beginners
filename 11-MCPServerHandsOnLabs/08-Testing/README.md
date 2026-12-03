@@ -93,6 +93,10 @@ the removed persistent log-level method.
 
 ## Design meaningful load tests
 
+Latency is the time a request takes. The p95 latency is the value at or below
+which 95% of observed request latencies fall. A continuous integration (CI)
+job automatically runs checks on changes.
+
 Use synthetic data and separate load identities. Increase concurrency in stages,
 keeping a fixed query/relevance corpus. Measure p50/p95/p99 latency, timeout
 rate, pool wait, database CPU/I/O, provider throttling, and cross-store

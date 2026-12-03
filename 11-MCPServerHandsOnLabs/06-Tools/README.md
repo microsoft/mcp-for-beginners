@@ -38,9 +38,8 @@ and parameterization do.
 
 ## Replace arbitrary SQL with named queries
 
-The original lesson's goal was flexible analytics, not unrestricted database
-authority. The current app preserves schema discovery and revenue analysis
-through explicit operations. The model can't submit SQL, choose a connection
+The app supports schema discovery and revenue analysis through explicit
+operations. The model can't submit SQL, choose a connection
 role, set RLS context directly, or provide arbitrary identifiers.
 
 Review `SALES_SQL` and `SEARCH_SQL` in [retail.py](../solution/retail.py).

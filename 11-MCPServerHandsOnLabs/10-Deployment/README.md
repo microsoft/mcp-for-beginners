@@ -49,15 +49,16 @@ search additionally needs an approved noninteractive Entra credential or a
 managed identity on a suitable host. A developer's host-side Azure CLI login
 doesn't automatically exist in the image. Never bake credentials into layers.
 
-Container build/run and image scanning are **UNVERIFIED** in this revision's
-local validation environment. A syntactically valid Dockerfile isn't proof that
-the base image, binary wheels, or container network work on every platform.
+Until you build, run, and scan the container in your environment, those checks
+remain **UNVERIFIED**. A syntactically valid Dockerfile isn't proof that the
+base image, binary wheels, or container network work on every platform.
 
 ## Design a remote Container Apps deployment
 
 Azure Container Apps expects an ingress/listener workload; a stdio process
 isn't a network server. Don't deploy this image behind public ingress and
-call it a working MCP endpoint.
+call it a working MCP endpoint. **Ingress** is the route by which network
+requests enter a service; a **listener** accepts those requests on a port.
 
 For the remote extension exercise, first implement and test the
 [HTTP authorization boundary](../02-Security/README.md#design-a-remote-http-authorization-boundary).

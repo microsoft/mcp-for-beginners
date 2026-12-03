@@ -51,7 +51,9 @@ and create a restricted login.
 Copy `.env.example` to `.env` for your own configuration reference. Python
 doesn't automatically load this file. Supply values through the shell or your
 host's environment/secret mechanism. `.env` is ignored by Git and excluded from
-the container build context.
+the container build context. An environment variable is a named value supplied
+to a process; a data source name (DSN) is a connection string identifying the
+database and login.
 
 Set `DATABASE_URL` to the restricted runtime login's DSN, and set
 `ALLOWED_STORES=seattle` in trusted process configuration. Don't put passwords

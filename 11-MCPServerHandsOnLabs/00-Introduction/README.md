@@ -35,6 +35,19 @@ Use these questions throughout the labs:
 1. Which authorized products resemble "waterproof clothing for garden work"?
 1. Can a Seattle-only principal read Redmond data, including after a failed query?
 
+## Terms for the labs
+
+A **principal** is the trusted identity or configuration whose permissions are
+checked. A **database role** is a PostgreSQL identity or group with specific
+privileges. A **connection pool** reuses a limited number of database
+connections; each operation still needs its own authorization.
+
+An **embedding** is a list of numbers representing content for similarity
+comparison. **pgvector** adds vector storage and comparison to PostgreSQL.
+Retrieval-augmented generation (RAG) uses retrieved data to ground a model's
+response. Microsoft Entra ID is the identity service used to obtain a separate
+credential for the optional Azure OpenAI provider.
+
 ## Trace one request
 
 **Row-level security (RLS)** is a PostgreSQL feature that filters rows using
