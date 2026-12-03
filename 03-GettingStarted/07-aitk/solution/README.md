@@ -7,6 +7,15 @@ Complete the [Foundry Toolkit exercise](../README.md) first. The Python
 fragment below extends a calculator server; it isn't a complete application
 until you add a startup block.
 
+## What you'll learn
+
+Register a square-root tool and handle negative inputs.
+
+## Prerequisites
+
+Use Python 3.13.17 and the environment described in the
+[Python calculator setup](../../samples/python/README.md).
+
 ## Overview
 In this assignment, you enhanced your calculator MCP server by adding a new tool that calculates the square root of a number. This addition allows your AI agent to handle more advanced mathematical queries, such as "What is the square root of 16?" or "Calculate √49," using natural language prompts.
 
@@ -15,105 +24,55 @@ To add this functionality, you defined a new tool function in your server.py fil
 
 ```python
 """
-
 Sample MCP Calculator Server implementation in Python.
 
-
-
 This module demonstrates how to create a simple MCP server with calculator tools
-
 that can perform basic arithmetic operations (add, subtract, multiply, divide).
-
 """
 
-
-
 from mcp.server import MCPServer
-
 from mcp.server.mcpserver.exceptions import ToolError
-
 import math
-
-
 
 server = MCPServer("calculator")
 
-
-
 @server.tool()
-
 def add(a: float, b: float) -> float:
-
     """Add two numbers together and return the result."""
-
     return a + b
 
-
-
 @server.tool()
-
 def subtract(a: float, b: float) -> float:
-
     """Subtract b from a and return the result."""
-
     return a - b
 
-
-
 @server.tool()
-
 def multiply(a: float, b: float) -> float:
-
     """Multiply two numbers together and return the result."""
-
     return a * b
 
-
-
 @server.tool()
-
 def divide(a: float, b: float) -> float:
-
     """
-
     Divide a by b and return the result.
 
-
-
     Raises:
-
         ToolError: If b is zero
-
     """
-
     if b == 0:
-
         raise ToolError("Cannot divide by zero")
-
     return a / b
 
-
-
 @server.tool()
-
 def sqrt(a: float) -> float:
-
     """
-
     Return the square root of a.
 
-
-
     Raises:
-
         ToolError: If a is negative.
-
     """
-
     if a < 0:
-
         raise ToolError("Cannot compute the square root of a negative number.")
-
     return math.sqrt(a)
 ```
 
@@ -150,6 +109,11 @@ Here are some natural language prompts you can use to test the square root funct
 
 These prompts should trigger the agent to invoke the `sqrt` tool and return the correct results.
 For example, `sqrt(25)` returns `5.0`; a negative input raises `ToolError`.
+
+## Troubleshooting
+
+If the client doesn't see `sqrt`, restart the server after saving your changes
+and check that the client launches the updated `server.py`.
 
 ## Check your understanding
 
