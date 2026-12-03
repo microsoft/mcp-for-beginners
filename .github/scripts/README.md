@@ -101,6 +101,12 @@ The runner executes **install**, **build**, then **test**, stopping with a
 nonzero exit code on any failure. Missing commands are errors, never
 `--if-present` skips.
 
+The standalone Module 02 auth sample follows its owner's exact restore
+command, `npm ci --no-audit --no-fund`, then `npm run build` and `npm test`.
+That restore command is not a dependency-security audit. Its optional
+`test:inspector` script requires a separately verified source-built Inspector
+via `INSPECTOR_CLI` and is not included in this native test contract.
+
 | Ecosystem | Default install / build / test |
 |---|---|
 | npm | `npm ci` / `npm run build` / `npm test` |

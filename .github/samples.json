@@ -228,6 +228,17 @@
     }
   },
   "commands": {
+    "02-Security/samples/cimd-dcr-auth": {
+      "install": [
+        ["npm", "ci", "--no-audit", "--no-fund"]
+      ],
+      "build": [
+        ["npm", "run", "build"]
+      ],
+      "test": [
+        ["npm", "test"]
+      ]
+    },
     "03-GettingStarted/tests/python": {
       "install": [
         ["python", "-m", "pip", "install", "-r", "03-GettingStarted/tests/python/requirements.txt"]
