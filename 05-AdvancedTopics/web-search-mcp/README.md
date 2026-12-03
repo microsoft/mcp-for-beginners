@@ -68,7 +68,9 @@ its factory for tests.
 The automated client prints the selected protocol, tool names, and a
 structured result for each search. In interactive mode, enter a listed tool
 name, then a query; submit a blank tool name to exit. If startup reports a
-missing key, set `SERPAPI_KEY` in the same terminal before launching the client.
+missing key, put `SERPAPI_KEY` in an untracked
+`05-AdvancedTopics/web-search-mcp/.env` file before launching the client;
+the current client doesn't forward that variable from the terminal.
 Provider results vary, and a provider failure is reported rather than
 replaced with example results.
 

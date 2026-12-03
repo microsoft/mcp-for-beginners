@@ -109,9 +109,10 @@ The [offline notebook](./mcp-foundry-agent-integration/mcp_support_local.ipynb)
 requires no cloud credentials. For agent integration, use the Python bridge
 and offline protocol exercise.
 
-Live Azure/Foundry, external identity providers, SerpAPI, and broker deployment
-require configured resources and credentials. Measure load characteristics
-against your deployment. Synthetic local data is labeled explicitly and is
+**UNVERIFIED:** Live Azure/Foundry, external identity providers, SerpAPI,
+broker deployment, and load characteristics haven't been validated against
+configured resources with credentials. Measure load against your deployment.
+Synthetic local data is labeled explicitly and is
 never a production fallback. Local arithmetic HTTP examples aren't secured deployments;
 use the OAuth sample for a protected transport and review the current
 [authorization](./mcp-security/README.md) requirements.
