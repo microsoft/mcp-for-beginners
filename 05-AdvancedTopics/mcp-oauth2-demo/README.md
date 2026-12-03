@@ -1,166 +1,109 @@
-# MCP OAuth2 Demo
+# OAuth-protected MCP greeting
+
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Use Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 and MCP Java SDK 2.2.0.
 
 > [!WARNING]
-> This is a local learning sample, not a production authorization service. It
-> uses an in-memory client and generates a new signing key at startup. Never
-> deploy it with a shared, default, or source-controlled client secret.
+> This is a local machine-to-machine learning sample, not a production identity
+> provider. Clients and tokens are stored in memory, and signing keys change
+> at startup. Never deploy a shared or source-controlled client secret.
 
-## Introduction
+## What you'll learn
 
-OAuth2 is the industry-standard protocol for authorization, enabling secure access to resources without sharing credentials. In MCP (Model Context Protocol) implementations, OAuth2 provides a robust way to authenticate and authorize clients (such as AI agents) to access MCP servers and their tools.
+- Issue an access token with the OAuth client credentials grant.
+- Discover protected-resource metadata using RFC 9728.
+- Request a token for the MCP resource using RFC 8707's `resource` parameter.
+- Validate the JWT issuer, audience and `mcp.access` scope on MCP requests.
+- Call a real MCP tool using the official SDK and bearer authentication.
 
-This lesson demonstrates how to implement OAuth2 authentication for MCP servers using Spring Boot, a common pattern for enterprise and production deployments.
+The former REST-only `/hello` example is now a `hello` MCP tool at `/mcp`.
+There is no session or startup handshake. The SDK supplies per-request
+metadata and HTTP headers.
 
-## Learning Objectives
+## Setup
 
-By the end of this lesson, you will:
-- Understand how OAuth2 integrates with MCP servers
-- Implement a Spring Authorization Server for token issuance
-- Protect MCP endpoints with JWT-based authentication
-- Configure client credentials flow for machine-to-machine communication
-
-## Prerequisites
-
-- Basic understanding of Java and Spring Boot
-- Familiarity with MCP concepts from earlier modules
-- Java 21 or later
-- Maven 3.6.3 or later (the project targets Spring Boot 4.1.2 / Spring Security 7)
-
----
-
-## Project Overview
-
-This project is a **minimal Spring Boot application** that acts as both:
-
-* a **Spring Authorization Server** (issuing JWT access tokens via the `client_credentials` flow), and  
-* a **Resource Server** (protecting its own `/hello` endpoint).
-
-It mirrors the setup shown in the [Spring blog post (2 Apr 2025)](https://spring.io/blog/2025/04/02/mcp-server-oauth2).
-
----
-
-## Quick start (local)
-
-```bash
-# Use a unique local value and keep it out of shell history where possible.
-export OAUTH_CLIENT_SECRET="replace-with-a-random-local-secret"
-mvn spring-boot:run
-
-# obtain a token
-curl -u "mcp-client:${OAUTH_CLIENT_SECRET}" -d grant_type=client_credentials \
-     http://localhost:8081/oauth2/token | jq -r .access_token > token.txt
-
-# call the protected endpoint
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
-```
-
----
-
-## Testing the OAuth2 Configuration
-
-You can test the OAuth2 security configuration with the following steps:
-
-### 1. Verify the server is running and secured
-
-```bash
-# This should return 401 Unauthorized, confirming OAuth2 security is active
-curl -v http://localhost:8081/
-```
-
-### 2. Get an access token using client credentials
-
-```bash
-# Get and extract the full token response
-curl -v -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -u "mcp-client:${OAUTH_CLIENT_SECRET}" \
-  -d "grant_type=client_credentials&scope=mcp.access"
-
-# Or to extract just the token (requires jq)
-curl -s -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -u "mcp-client:${OAUTH_CLIENT_SECRET}" \
-  -d "grant_type=client_credentials&scope=mcp.access" | jq -r .access_token > token.txt
-```
-
-On PowerShell, set the local secret before running Maven:
+Set `OAUTH_CLIENT_SECRET` to a unique local value in your terminal, keeping it
+out of source files and shell history. `.env.example` lists the settings;
+Spring Boot doesn't automatically load `.env` files.
 
 ```powershell
-$env:OAUTH_CLIENT_SECRET = "replace-with-a-random-local-secret"
+mvn clean verify
+```
+
+The tests supply an ephemeral local secret, start a random local port, obtain
+a token, and use the official SDK to discover and call the greeting tool.
+No Azure credentials or external authorization provider are used.
+
+## Run locally
+
+From this directory, with `OAUTH_CLIENT_SECRET` set:
+
+```powershell
 mvn spring-boot:run
 ```
 
-### 3. Access the protected endpoint using the token
+The service binds to `127.0.0.1:8081`. The MCP transport allows only loopback
+Host and Origin headers. A missing bearer token returns 401 with a
+`WWW-Authenticate` challenge linking to protected-resource metadata:
 
-```bash
-# Using the saved token
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
-
-# Or directly with the token value
-curl -H "Authorization: Bearer eyJra...token_value...xyz" http://localhost:8081/hello
+```powershell
+curl.exe -i http://127.0.0.1:8081/mcp
+curl.exe http://127.0.0.1:8081/.well-known/oauth-protected-resource
 ```
 
-A successful response with "Hello from MCP OAuth2 Demo!" confirms that the OAuth2 configuration is working correctly.
+In another PowerShell terminal, set the same local `OAUTH_CLIENT_SECRET`,
+then request a token without writing it to a file:
 
----
+```powershell
+$credentials = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("mcp-client:$env:OAUTH_CLIENT_SECRET"))
+$response = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8081/oauth2/token `
+    -Headers @{ Authorization = "Basic $credentials" } `
+    -Body @{ grant_type = "client_credentials"; scope = "mcp.access"; resource = "http://127.0.0.1:8081/mcp" }
+$token = $response.access_token
+```
 
-## Container build
+The authorization server rejects missing or different resource indicators.
+The resource server accepts only JWTs signed by this demo's key with the
+configured issuer, the MCP resource as audience, and the required scope.
 
-```bash
+`OAuthMcpProtocolTest.java` demonstrates attaching the token to every official
+SDK request:
+
+```java
+var transport = HttpClientMcpTransport.builder(base + "/mcp")
+        .requestCustomizer(McpHttpRequestCustomizer.fromSync(
+                (request, headers, context) -> headers.set("Authorization", "Bearer " + token)))
+        .build();
+```
+
+Call `client.discover()`, `client.tools().list()`, then
+`client.tool("hello").arguments(Map.of()).call()`. The greeting is
+`Hello from MCP OAuth2 Demo!`; the tool result has `resultType: "complete"`.
+Resources and prompts are empty.
+
+## Container
+
+```powershell
 docker build -t mcp-oauth2-demo .
-docker run --rm -p 8081:8081 \
-  -e OAUTH_CLIENT_SECRET="$OAUTH_CLIENT_SECRET" \
-  mcp-oauth2-demo
+docker run --rm -p 127.0.0.1:8081:8081 -e SERVER_ADDRESS=0.0.0.0 -e OAUTH_CLIENT_SECRET mcp-oauth2-demo
 ```
 
-## Production Security
+The container uses Java 25. The published host port stays loopback-only.
+Container execution is separate from the Maven tests.
 
-For a production deployment, use a dedicated identity provider rather than
-this in-process demo authorization server. Store credentials in a managed
-secret store, rotate them, use persistent signing keys, restrict scopes, and
-set an explicit issuer. Never place a client secret in source code, container
-images, deployment manifests, or command output.
+## Production and interactive sign-in
 
-For Azure Container Apps, store the value as a Container Apps secret backed by
-Key Vault where possible, then expose only a secret reference through the
-`OAUTH_CLIENT_SECRET` environment variable.
+Use an external OAuth 2.1 authorization server for interactive clients, with
+authorization code plus PKCE, issuer checks, persistent keys, short-lived
+resource-bound tokens, and managed credentials. This sample's client
+credentials grant doesn't implement browser sign-in, PKCE, CIMD or DCR.
+It doesn't pass model-provider tokens through to the MCP server.
 
----
+If changing the local address, configure `DEMO_OAUTH_ISSUER` and
+`DEMO_OAUTH_RESOURCE` consistently with the token request and metadata, and
+review the HTTP allowlists. Don't expose this in-process authorization server
+as a production service. Live Entra ID, external-provider, Azure deployment
+and container flows remain separate credential-dependent validation.
 
-## Deploy to **Azure Container Apps**
-
-```bash
-az containerapp up -n mcp-oauth2 \
-  -g demo-rg -l westeurope \
-  --image <your-registry>/mcp-oauth2-demo:latest \
-  --ingress external --target-port 8081
-```
-
-The ingress FQDN becomes your **issuer** (`https://<fqdn>`).  
-Azure provides a trusted TLS certificate automatically for `*.azurecontainerapps.io`.
-
----
-
-## Wire into **Azure API Management**
-
-Add this inbound policy to your API:
-
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization">
-    <openid-config url="https://<fqdn>/.well-known/openid-configuration"/>
-    <audiences>
-      <audience>mcp-client</audience>
-    </audiences>
-  </validate-jwt>
-  <base/>
-</inbound>
-```
-
-APIM will fetch the JWKS and validate every request.
-
----
-
-## What's next
-
-- [5.4 Root contexts](../mcp-root-contexts/README.md)
+See the [current authorization requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
