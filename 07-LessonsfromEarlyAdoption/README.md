@@ -17,8 +17,9 @@ optional projects take longer.
 
 ## Before you begin
 
-Complete [Community and contributions](../06-CommunityContributions/README.md)
-and know how a host, client, server, tool, resource, and prompt fit together.
+Continue from [Module 06: Community and contributions](../06-CommunityContributions/README.md).
+Review its concepts, and know how a host, client, server, tool, resource, and
+prompt fit together.
 If these are unfamiliar, revisit [Core concepts](../01-CoreConcepts/README.md).
 The local exercise needs Python and a terminal; its
 [setup instructions](samples/python/README.md) list the versions. No cloud
