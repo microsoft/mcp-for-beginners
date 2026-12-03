@@ -4,15 +4,23 @@ Use this guide to choose a documented integration and design a safe first
 experiment. It isn't a production certification, compatibility matrix derived
 from execution, or ranking based on measured productivity.
 
-**Source review date:** 2026-12-03. **Curriculum protocol target:**
-[`2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28/).
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-**All ten external integrations below have UNVERIFIED `2026-07-28` support.**
-Their documentation was reviewed, but this module's validation didn't execute
-them or capture their wire discovery responses. An MCP endpoint, install badge,
-SDK dependency, or successful legacy initialization isn't proof of modern
-protocol support. The [local learning sample](samples/python/README.md) has
-separate executable evidence; don't transfer that evidence to a vendor server.
+**Level:** Intermediate, with beginner-friendly guidance. **Time:** 20–40 minutes
+to compare integrations and plan an experiment, excluding setup, downloads,
+and cloud provisioning.
+
+## Before you begin
+
+First complete [Lessons from early adoption](README.md) and run its
+[local sample](samples/python/README.md). You should recognize an MCP host,
+client, server, and tool, and understand that permissions are enforced outside
+the protocol. This guide is an optional branch; reading and comparing the
+sources doesn't require an account or installation.
+
+The external integrations' support for `2026-07-28` is **UNVERIFIED**: the
+local sample's tests don't establish another server's compatibility. Check the
+publisher's documentation and test the particular version you plan to use.
 
 ## Learning objectives
 
@@ -48,17 +56,15 @@ For Visual Studio, follow the
 Configuration formats and available capabilities differ between hosts; a
 VS Code configuration isn't a universal MCP configuration.
 
-Use a reviewed, pinned release for reproducible experiments. The old one-click
-badges in this guide embedded unpinned commands, including incorrect package
-names. They have been replaced with source and setup links, not a new set of
-unexecuted install commands. Keep credentials outside chat and committed
-configuration. Don't approve a server or tool merely because it appears here.
+Use a reviewed, pinned release for reproducible experiments. Keep credentials
+outside chat and committed configuration. Don't approve a server or tool
+merely because it appears here.
 
 ## Ten documented integrations
 
 In each section, **documented** means the linked publisher source describes
-the capability. It does not mean this review ran it, verified every listed
-tool, or demonstrated a productivity improvement.
+the capability. It doesn't mean the integration has been tested here or that
+it guarantees a productivity improvement.
 
 ### 1. Microsoft Learn MCP Server
 
@@ -131,8 +137,7 @@ tool execution, and `2026-07-28` support.
 **Documented:** The
 [MarkItDown MCP README](https://github.com/microsoft/markitdown/blob/71e81487f3ee23ac68026153e58ee102cc9d1ab7/packages/markitdown-mcp/README.md)
 describes `convert_to_markdown(uri)` and warns that the server is intended for
-local use with trusted local agents. Its Python package is `markitdown-mcp`,
-not the previously advertised `@microsoft/mcp-markitdown` npm package.
+local use with trusted local agents. Its Python package is `markitdown-mcp`.
 
 **Learning experiment:** Convert a small synthetic document, then compare
 headings, tables, links, and omitted content against the original. Limit local
@@ -158,16 +163,14 @@ data-access boundary. Don't connect a production connection string or allow
 schema changes merely to test natural-language querying.
 
 **UNVERIFIED:** Installation, database connectivity, generated SQL correctness,
-read-only enforcement, and `2026-07-28` support. The former unavailable blog
-attribution and broad "comprehensive database operations" assurance are not
-evidence.
+read-only enforcement, and `2026-07-28` support.
 
 ### 7. Playwright MCP Server
 
 **Documented:** The
 [Playwright MCP README](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
 describes browser automation using accessibility snapshots and identifies the
-package as `@playwright/mcp`, not `@microsoft/mcp-playwright`.
+package as `@playwright/mcp`.
 It also distinguishes MCP workflows from the Playwright CLI and skills.
 
 **Learning experiment:** Use a disposable browser profile and a local test page.
@@ -176,15 +179,13 @@ Avoid signed-in browser profiles, external form submissions, and downloads.
 Page instructions are untrusted; browser tooling isn't automatically a sandbox.
 
 **UNVERIFIED:** Launch, browser behavior, generated tests, audit logging,
-productivity gains, and modern protocol support. No "passed on the first run"
-or blanket security claim is made.
+productivity gains, and modern protocol support.
 
 ### 8. Microsoft Dev Box MCP Server
 
 **Documented:** Microsoft's
 [project directory](https://github.com/microsoft/mcp/blob/8806958dde090bd85d11f4a27c3bb5f2bed37db6/README.md)
 lists Microsoft Dev Box and points to `@microsoft/devbox-mcp`.
-The previous `@microsoft/mcp-devbox` command isn't the package named there.
 
 **Learning experiment:** Review the available operations and identify an
 inventory-only request. Creating or reconfiguring development environments
@@ -222,8 +223,8 @@ publisher's current validation and development workflow. Distinguish local
 project changes from tenant operations; don't upload organizational data or
 grant broad Microsoft Graph permissions for a sample.
 
-**UNVERIFIED:** The earlier advertised npm command, exact current tool names,
-manifest validation behavior, tenant integration, and `2026-07-28` support.
+**UNVERIFIED:** Exact current tool names, manifest validation behavior, tenant
+integration, and `2026-07-28` support.
 The directory reference alone isn't sufficient evidence for those claims.
 
 ## Record a compatibility experiment
@@ -245,7 +246,22 @@ and fails, record the failure and observed response; don't rename it success
 or assume the entire service is broken. Scope conclusions to the tested
 release, host, transport, and operation.
 
-## Exercises
+## Try a source-based comparison
+
+1. Choose Microsoft Learn MCP Server and Playwright MCP Server above. Open each
+   publisher README and identify one task it describes.
+2. For each task, write down the data the server could access and whether it
+   could change anything. For example, browser automation may interact with
+   pages; use a disposable profile rather than a signed-in account.
+3. Choose the better fit for finding an API article, and explain what remains
+   unverified before connecting it to your host.
+
+**Check:** Microsoft Learn's documented search and fetch tools fit article
+retrieval; Playwright is intended for browser automation. Neither a source
+description nor this comparison proves the server's protocol version or
+permissions in your environment.
+
+## Further exercises
 
 1. Compare two integrations for a task. Explain which requires less access and
    what source evidence supports the choice.
@@ -256,4 +272,11 @@ release, host, transport, and operation.
 4. Run the [local scenarios](samples/python/README.md), then explain why their
    passing tests don't prove any external server's compatibility.
 
-Continue to [Best practices](../08-BestPractices/README.md).
+## Summary and next steps
+
+Choose integrations by task, review their publisher and requested permissions,
+and verify compatibility separately. External-server execution and modern
+protocol support remain **UNVERIFIED** here.
+
+Return to [Lessons from early adoption](README.md), or continue to
+[Module 10: Build MCP workflows](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).

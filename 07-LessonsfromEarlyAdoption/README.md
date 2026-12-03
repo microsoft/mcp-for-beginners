@@ -9,11 +9,25 @@ model, enforce industry compliance, or make a tool's actions safe by itself.
 This module separates **illustrative learning scenarios** from **documented
 external projects**, then turns the scenarios into a runnable local application.
 
-**Protocol target, checked 2026-12-03:** MCP `2026-07-28`.
-The [latest specification](https://modelcontextprotocol.io/specification/latest)
-resolved to that revision during this review. Read the
-[validation evidence and limitations](VALIDATION.md) before interpreting this
-as a compatibility claim about an external service.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Intermediate, with beginner-friendly guidance. **Time:** 20–40 minutes
+for the core lesson and local exercise, excluding setup and downloads. The
+optional projects take longer.
+
+## Before you begin
+
+Complete [Community and contributions](../06-CommunityContributions/README.md)
+and know how a host, client, server, tool, resource, and prompt fit together.
+If these are unfamiliar, revisit [Core concepts](../01-CoreConcepts/README.md).
+The local exercise needs Python and a terminal; its
+[setup instructions](samples/python/README.md) list the versions. No cloud
+account or real customer data is needed.
+
+Follow this route: run the local client, read the three scenarios, check your
+understanding, and then choose whether to explore the
+[Microsoft server guide](microsoft-mcp-servers.md). The guide is an optional
+branch before continuing to [Module 10](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ## Learning objectives
 
@@ -32,10 +46,12 @@ Start with the [Python sample](samples/python/README.md). It uses the official
 patient record, database, or paid resource is needed.
 
 The [server](samples/python/server.py) exposes three read-only tools, a resource,
-and a prompt. The [client](samples/python/client.py) launches the server over
-stdio, sends a real `server/discover`, checks for `2026-07-28`, and calls each
-feature. The [tests](samples/python/tests/test_scenarios.py) check behavior and
-raw protocol envelopes, rather than only testing Python functions directly.
+and a prompt. The [client](samples/python/client.py) starts that server over
+standard input and output (stdio), discovers its capabilities, and calls each
+feature. Follow the sample README to run it once, then keep the JSON output
+open while reading the scenarios below. If discovery times out, consult the
+sample's troubleshooting section and use the listed expected values to follow
+the concepts; the local run remains unverified in your environment.
 
 One runnable language keeps the domain lessons comparable. For other languages,
 study the working implementations in the versioned
@@ -47,7 +63,9 @@ validation results for these Module 07 scenarios.
 ### What changed in the protocol
 
 The [2026-07-28 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
-describes the changes that matter for these examples:
+describes the changes that matter for these examples. An SDK is a software
+development kit; it handles protocol messages so application code can focus
+on its tools and data.
 
 - Modern requests are self-contained; they don't require an
   `initialize`/`notifications/initialized` handshake or protocol-level session.
@@ -83,7 +101,8 @@ chooses the model and presents the proposed response to a reviewer. A separate
 ticket-writing tool, if added later, needs its own authorization and confirmation
 policy; a prompt asking for approval is not an enforcement mechanism.
 
-**Try it:** The client calls `lookup_support_article` with `topic="billing"`.
+**Try it:** In the client output, find `support`. The client calls
+`lookup_support_article` with `topic="billing"`.
 The result contains article `KB-DEMO-001`, its revision, fixed guidance, and
 `requires_human_review=true`. The `account_access` topic warns against asking
 for passwords or access tokens. Unknown topics produce explicit tool errors.
@@ -119,18 +138,20 @@ events. A healthcare organization must independently assess applicable legal,
 clinical, and contractual requirements; an SDK setting cannot certify HIPAA
 compliance.
 
-**Try it:** Call `get_training_case` with `case_id="DEMO-001"`. It returns a
+**Try it:** Find `healthcare` in the client output. The client calls
+`get_training_case` with `case_id="DEMO-001"` and returns a
 fictional workflow and three review steps: confirm the fixture, compare against
 an approved source, and seek qualified clinical review for interpretation.
 It accepts no symptoms, history, patient identifier, or arbitrary query.
 Other case IDs and missing required arguments fail.
 
-**Lesson:** Define the data boundary before adding an EHR connector. This
+**Lesson:** Define the data boundary before adding an electronic health record
+(EHR) connector. This
 example retrieves a training reference; it doesn't diagnose, recommend treatment,
 integrate with an EHR, or demonstrate clinical effectiveness.
 
 **Design exercise:** Draw the authorization boundary between the host, MCP
-server, and record store. Decide where to verify the requesting professional's
+server, and EHR store. Decide where to verify the requesting professional's
 access on **every request**. Describe useful audit events without placing
 patient text in diagnostic logs.
 
@@ -148,7 +169,8 @@ inputs and a traceable formula, rather than unreviewed model-generated numbers.
 Expose bounded inputs and structured outputs through MCP. Version the formula
 independently of the protocol and preserve enough provenance for review.
 
-**Try it:** Call `estimate_demo_expected_loss` with these string arguments:
+**Try it:** Find `finance` in the client output. The client calls
+`estimate_demo_expected_loss` with these string arguments:
 
 ```json
 {
@@ -300,7 +322,21 @@ and [extensions](https://modelcontextprotocol.io/extensions/overview).
 Don't describe a proposed compliance extension or certification process as a
 feature that already exists.
 
-## Exercises
+## Check your understanding
+
+1. In the client output, which field shows that the healthcare case is
+   synthetic? Why doesn't that result establish clinical effectiveness?
+2. Verify that `finance.expected_loss_usd` is `"12.00"`. Calculate
+   1,000 × 0.02 × (1 − 0.40) and compare it with the result.
+3. If a prompt asks for human approval, what else must the application do
+   before publishing a response?
+
+**Check:** The healthcare object's `synthetic` field is `true`; a fictional
+fixture isn't a clinical study. The calculation is 12 USD. The application
+must enforce review and authorization itself: prompt text alone doesn't
+prevent a write.
+
+## Further exercises
 
 1. Replace one scenario's application policy while keeping its MCP interface.
    Identify which tests should change and which should remain unchanged.
@@ -320,6 +356,14 @@ feature that already exists.
 - [Microsoft's MCP project directory](https://github.com/microsoft/mcp)
 - [Module validation record](VALIDATION.md)
 
-## What's next
+## Summary and next steps
 
-Continue to [Best practices](../08-BestPractices/README.md).
+The sample uses MCP to expose synthetic references and deterministic
+arithmetic. The application still owns permissions, review, and any model
+calls. Source descriptions of external servers don't establish compatibility
+or safety.
+
+Optionally explore the [Microsoft server guide](microsoft-mcp-servers.md), or
+continue the guided journey to [Module 10: Build MCP workflows](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
+The [validation record](VALIDATION.md) documents the local sample's tested
+scope and remaining limits.
