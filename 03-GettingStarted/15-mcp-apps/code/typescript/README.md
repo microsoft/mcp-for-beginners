@@ -2,6 +2,19 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+Run a local MCP server that provides interactive app interfaces to a compatible
+host.
+
+## What you'll learn
+
+Start the server, connect a host, and inspect a tool result and its interface.
+
+## Prerequisites
+
+Complete the [MCP Apps lesson](../../README.md), use Node.js 26.14.0 LTS, and
+start from a full repository clone. You'll need VS Code with Copilot or the
+included basic host and a browser.
+
 ## Install 
 
 1. Navigate to the *my-app* folder
@@ -50,7 +63,7 @@ Ask Copilot to use the server's `get-faq` tool and inspect the tool result.
 An MCP Apps-capable host can render the associated interface, like this
 earlier VS Code example:
 
-![Visual Studio Code MCP Apps](../../assets/vscode-ui.png)
+![FAQ interface showing a warranty response and a query field.](../../assets/vscode-ui.png)
 
 ## Choice -2- Test the app with a host
 
@@ -74,9 +87,9 @@ Keep the backend from the previous step running, then in a separate terminal:
 
     This serves the host on `http://localhost:8080` (and its sandbox on port
     8081). Open it in your browser; it connects to the backend at
-    `http://127.0.0.1:3001/mcp` and you should see the app running like so:
+    `http://127.0.0.1:3001/mcp`. The host shows a server and tool selector:
 
-    ![App running](../../assets/mcp-app.png)
+    ![Basic host with get-time selected and a Call Tool button.](../../assets/mcp-app.png)
 
 The included host pins `2026-07-28` and doesn't retry with a legacy SSE transport. Use Node.js 26.14.0 LTS and an MCP Apps host that supports this protocol revision.
 
@@ -84,16 +97,27 @@ The included host pins `2026-07-28` and doesn't retry with a legacy SSE transpor
 
 Try the app in the following way:
 
-- Select "Call Tool" button and you should see the results like so:
+- Select the **Call Tool** button with `get-time` selected. The returned
+  timestamp varies:
 
-    ![Tool result](../../assets/tool-result.png)
+    ![Tool result displaying a timestamp and a loading indicator for the interface.](../../assets/tool-result.png)
 
 Check the tool result and the rendered interface before continuing.
+
+## Troubleshooting
+
+If the host can't connect, check that the backend is still running at
+`http://127.0.0.1:3001/mcp`. If the interface doesn't appear, confirm that
+your host supports MCP Apps and inspect the tool result.
 
 ## Check your understanding
 
 Does the local app example provide production authentication? No. It binds to
 loopback and needs additional controls before remote deployment.
+
+## Summary
+
+An MCP Apps host can render the UI resource associated with a tool.
 
 ## What's next
 
