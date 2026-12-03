@@ -1,6 +1,6 @@
 # Running this sample
 
-You need [Node.js](https://nodejs.org/) 18 or later.
+You need [Node.js](https://nodejs.org/) 20 or later. Use a supported LTS release.
 
 ## -1- Install the dependencies
 
