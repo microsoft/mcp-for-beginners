@@ -79,7 +79,7 @@ separate option.
    | Name | `Microsoft Learn` |
    | Transport | HTTP (Streamable HTTP), not the legacy SSE transport |
    | URL | `https://learn.microsoft.com/api/mcp` |
-   | Authentication | None; don't add a token or OAuth client ID |
+   | Authentication | None; don't add credentials |
 
 2. Confirm the endpoint and complete installation. In **Installed**, inspect
    the connection status and any reported error.
