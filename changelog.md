@@ -8,19 +8,23 @@ Entries for this date are listed newest first.
 
 ### Microsoft Foundry Toolbox coverage (phases 1–3)
 
-Stacked PRs [#1335](https://github.com/microsoft/mcp-for-beginners/pull/1335)
-(phase 1), [#1336](https://github.com/microsoft/mcp-for-beginners/pull/1336)
-(phase 2) and phase 3, each building on the one before.
+Merged on December 3, 2026 as three stacked PRs:
+[#1335](https://github.com/microsoft/mcp-for-beginners/pull/1335) (phase 1),
+[#1336](https://github.com/microsoft/mcp-for-beginners/pull/1336) (phase 2) and
+[#1337](https://github.com/microsoft/mcp-for-beginners/pull/1337) (phase 3),
+each building on the one before.
 
-- **Explained Foundry Toolkit vs Toolbox vs the MCP bridge** in lesson 3.7, the
-  glossary and lesson 5.13 (#1335).
+- **Explained Foundry Toolkit vs Toolbox vs the MCP bridge** in lesson 3.7 and
+  lesson 5.13. Added cross-linked glossary entries for Foundry Toolkit, Foundry
+  Toolbox and MCP bridge, bringing the
+  [glossary](./00-Introduction/glossary.md) to 45 terms (#1335).
 - **Added optional lesson 3.16,
   [What is Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md)**,
   marked *Optional – cloud required*. It lists a toolbox's tools with MCP
   Inspector and a Python client, explains that `require_approval=always`
   doesn't block a call at the endpoint, and includes cleanup steps. Offline
   tests are in `03-GettingStarted/tests/python/test_toolbox.py`; live runs
-  against a real toolbox weren't performed.
+  against a real toolbox weren't performed (#1336).
 - **Added optional lesson 5.18,
   [Hosted agent with Foundry Toolbox](./05-AdvancedTopics/mcp-foundry-toolbox/README.md)**,
   marked *Optional – cloud required*, with Python and .NET samples only. A
@@ -28,9 +32,32 @@ Stacked PRs [#1335](https://github.com/microsoft/mcp-for-beginners/pull/1335)
   one can answer. The lesson also covers version pinning, tool search and
   signing in on the user's behalf, labels Preview features, and includes
   cleanup steps. Offline approval tests run in CI (pytest for Python and a
-  .NET smoke runner); live runs against a real toolbox weren't performed.
-- Toolbox compatibility with MCP `2026-07-28` hasn't been tested; it's tracked
-  in [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
+  .NET smoke runner); live runs against a real toolbox weren't performed
+  (#1337).
+- **Listed both lessons as *Optional – cloud required*** in the root README,
+  the study guide and the Module 03 and Module 05 lesson lists. Each listing
+  says the lesson needs Azure (paid resources). The sample validation registry
+  (`.github/samples.json`) now includes the lesson 3.16 Python sample and the
+  lesson 5.18 .NET projects, and Dependabot checks NuGet packages under
+  `05-AdvancedTopics`.
+- **Main branch validation:** At `main` commit `8c13e61`, the
+  [Sample validation run](https://github.com/microsoft/mcp-for-beginners/actions/runs/47199705659)
+  passed all 31 jobs (one selection job and 30 sample-project jobs). These
+  include the Module 03 Python tests, which cover lesson 3.16, and the 5.18
+  Python and .NET jobs. The
+  [CodeQL run](https://github.com/microsoft/mcp-for-beginners/actions/runs/47199704093)
+  passed all six language analyses. Sample validation runs for the two earlier
+  merge commits were cancelled because the workflow cancels an in-progress run
+  when a newer push arrives. The sample tests run offline; none used a live
+  toolbox, Azure resources or a deployed model.
+- Toolbox compatibility with MCP `2026-07-28` hasn't been tested in this
+  course. The tracking issue,
+  [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334), was
+  closed with a note that validation is being followed up with the Toolbox
+  team. No compatibility test result is recorded here.
+- English source changes need automatic retranslation, including the new
+  lesson and sample READMEs. Generated translations and translated images
+  were not edited.
 
 ### Beginner learning journey and current status
 
