@@ -127,6 +127,9 @@ In the preceding code we:
 
 ### .NET
 
+This fragment configures the transport; the complete example below also
+defines the `Tools` class.
+
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -297,6 +300,9 @@ if __name__ == "__main__":
 
 ### Step 2: Add more tools
 
+Add these functions to `server.py` before the `if __name__ == "__main__"`
+block. Otherwise the server starts before they're registered.
+
 ```python
 @server.tool()
 
@@ -351,61 +357,36 @@ The server will start and wait for input from stdin. It communicates using JSON-
 
 You can test your server using the MCP Inspector:
 
-1. Install the Inspector: `npx @modelcontextprotocol/inspector`
-2. Run the Inspector and point it to your server
+1. Start Inspector: `npx @modelcontextprotocol/inspector@2.17.0 python server.py`
+2. Select the **modern** protocol era and connect to your server
 3. Test the tools you've created
 
-### .NET
-
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-builder.Services
-    .AddMcpServer();
- ```
 ## Debugging your stdio server
 
 ### Using the MCP Inspector
 
 The MCP Inspector is a valuable tool for debugging and testing MCP servers. Here's how to use it with your stdio server:
 
-1. **Install the Inspector**:
-   ```bash
-   npx @modelcontextprotocol/inspector
-   ```
-
-2. **Run the Inspector**:
+1. **Run the Inspector**:
    ```bash
    npx @modelcontextprotocol/inspector@2.17.0 python server.py
    ```
 
-3. **Test your server**: The Inspector provides a web interface where you can:
+2. **Select modern protocol mode and connect**, then test your server:
    - View server capabilities
    - Test tools with different parameters
    - Monitor JSON-RPC messages
    - Debug connection issues
 
+If your npm registry doesn't provide Inspector 2.17.0, see the
+[CLI source-build alternative](../13-mcp-inspector/README.md#installation).
+
 ### Using VS Code
 
-You can also debug your MCP server directly in VS Code:
-
-1. Create a launch configuration in `.vscode/launch.json`:
-   ```json
-   {
-     "version": "0.2.0",
-     "configurations": [
-       {
-         "name": "Debug MCP Server",
-         "type": "python",
-         "request": "launch",
-         "program": "server.py",
-         "console": "integratedTerminal"
-       }
-     ]
-   }
-   ```
-
-2. Set breakpoints in your server code
-3. Run the debugger and test with the Inspector
+Inspector launches its own server process. A separate VS Code debug launch
+starts a different process, so its breakpoints won't observe Inspector's
+server. Use stderr logs or attach a debugger to the process launched by the
+client.
 
 ### Common debugging tips
 
@@ -420,7 +401,8 @@ You can also debug your MCP server directly in VS Code:
 ## Connect your stdio server to Claude Desktop
 
 Once you've built your MCP stdio server, you can connect it to Claude Desktop
-as a separate host. For VS Code with Copilot, follow the
+as a separate host if its MCP client supports the server's protocol version.
+For VS Code with Copilot, follow the
 [VS Code lesson](../04-vscode/README.md) instead.
 
 ### Configuration
@@ -504,6 +486,8 @@ using System.ComponentModel;
 
 var builder = Host.CreateApplicationBuilder(args);
 
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
+
 builder.Services
     .AddMcpServer()
     .WithStdioServerTransport()
@@ -544,28 +528,14 @@ replace authorization, safe tool design, or the modern HTTP transport for
 remote deployments.
 
 
-### .NET
-
-1. Let's create some tools first, for this we will create a file *Tools.cs* with the following content:
-
-  ```csharp
-  using System.ComponentModel;
-  using System.Text.Json;
-  using ModelContextProtocol.Server;
-  ```
-
 ## Exercise: Testing your stdio server
 
 Now that you've built your stdio server, let's test it to make sure it works correctly.
 
 ### Prerequisites
 
-1. Ensure you have the MCP Inspector installed:
-   ```bash
-   npm install -g @modelcontextprotocol/inspector
-   ```
-
-2. Your server code should be saved (e.g., as `server.py`)
+1. Have Node.js and npm available for Inspector 2.17.0.
+2. Save your server code as `server.py`.
 
 ### Testing with the Inspector
 
@@ -574,7 +544,7 @@ Now that you've built your stdio server, let's test it to make sure it works cor
    npx @modelcontextprotocol/inspector@2.17.0 python server.py
    ```
 
-2. **Open the web interface**: The Inspector will open a browser window showing your server's capabilities.
+2. **Open the web interface**, select modern protocol mode, and connect.
 
 3. **Test the tools**: 
    - Try the `get_greeting` tool with different names
@@ -610,7 +580,9 @@ When your server starts correctly, you should see:
 
 ## Assignment
 
-Try building out your server with more capabilities. See [this page](https://api.chucknorris.io/) to, for example, add a tool that calls an API. You decide what the server should look like. Have fun :)
+Add a local tool to your server and test it with several inputs. If you
+choose to call an external API, avoid sending sensitive data and treat its
+response as untrusted.
 ## Solution
 
 [Solution](./solution/README.md) Here's a possible solution with working code.
