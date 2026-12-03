@@ -19,50 +19,74 @@ VS Code/Copilot installation.
 - Customize the development workspace.
 - Separate multiple server configurations and credentials.
 
-## Connect a local stdio process
+## Configure a Copilot stdio server
 
 First run the [official SDK client](../solution/client.py) successfully with
 the real database. That separates app/database errors from host compatibility.
 
-In a trusted repository workspace, create a local `.vscode/mcp.json` using the
-following shape. This example assumes Windows and a workspace opened at the
-repository root. Change only the interpreter path for macOS/Linux.
+For a new Copilot configuration, use the native portable format in a
+workspace-root `.mcp.json` or `$COPILOT_HOME/mcp-config.json` (or
+`~/.copilot/mcp-config.json` when `COPILOT_HOME` isn't set). The native format
+uses `mcpServers`, not `servers`, and doesn't support editor input
+prompts such as `${input:...}`. See the [current VS Code MCP configuration
+reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+for configuration locations, setup UI, and current compatibility details.
+
+Set `MCP_BEG_PYTHON` and `MCP_BEG_SERVER` to the absolute paths of the
+environment's Python executable and `solution/server.py`. Set
+`RETAIL_DATABASE_URL` through a trusted local secret mechanism; don't put its
+value in this file. The Copilot process must inherit these variables. From
+PowerShell at the repository root, for example:
+
+```powershell
+$env:MCP_BEG_PYTHON = (Resolve-Path .\11-MCPServerHandsOnLabs\solution\.venv\Scripts\python.exe).Path
+$env:MCP_BEG_SERVER = (Resolve-Path .\11-MCPServerHandsOnLabs\solution\server.py).Path
+# Set RETAIL_DATABASE_URL securely in this process, then launch VS Code from it.
+code .
+```
+
+Use the equivalent absolute paths and environment setup on macOS or Linux.
+Restart VS Code if it was already running so the server process inherits the
+variables. The database-only report needs no Azure settings. To use search,
+add `AZURE_OPENAI_ENDPOINT` and `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` to the
+`env` object as `"${AZURE_OPENAI_ENDPOINT}"` and
+`"${AZURE_OPENAI_EMBEDDING_DEPLOYMENT}"`, then supply those variables in the
+environment that starts VS Code.
 
 ```json
 {
-  "inputs": [
-    {
-      "id": "retailDatabaseUrl",
-      "type": "promptString",
-      "description": "Restricted runtime PostgreSQL DSN",
-      "password": true
-    }
-  ],
-  "servers": {
-    "zava-retail": {
+  "mcpServers": {
+    "zavaRetail": {
       "type": "stdio",
-      "command": "${workspaceFolder}\\11-MCPServerHandsOnLabs\\solution\\.venv\\Scripts\\python.exe",
-      "args": ["${workspaceFolder}/11-MCPServerHandsOnLabs/solution/server.py"],
+      "command": "${MCP_BEG_PYTHON}",
+      "args": ["${MCP_BEG_SERVER}"],
       "env": {
-        "DATABASE_URL": "${input:retailDatabaseUrl}",
-        "ALLOWED_STORES": "seattle",
-        "AZURE_OPENAI_ENDPOINT": "${env:AZURE_OPENAI_ENDPOINT}",
-        "AZURE_OPENAI_EMBEDDING_DEPLOYMENT": "${env:AZURE_OPENAI_EMBEDDING_DEPLOYMENT}"
+        "DATABASE_URL": "${RETAIL_DATABASE_URL}",
+        "ALLOWED_STORES": "seattle"
       }
     }
   }
 }
 ```
 
-The doubled backslashes are JSON escapes for Windows paths. The database DSN
-is prompted rather than committed.
-Don't put the ingestion/provisioning DSN here. Keep this configuration local
-if it contains organization-specific endpoints.
+The `${NAME}` references use variables from the environment that starts the
+Copilot server process.
+Never provide the ingestion/provisioning DSN. A workspace `.mcp.json` can be
+shared, so keep credentials out of it.
 
-In VS Code, use **MCP: List Servers** to start the server and inspect its output.
-Review the workspace/server trust prompt before approving. Follow the
-[current VS Code MCP documentation](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
-for the installed build's UI and supported configuration schema.
+In the intended Copilot chat, use **Chat: Open Customizations** and select
+**MCP Servers** to manage or verify the server. Review any server trust and
+tool approval prompts before proceeding. Workspace-root `.mcp.json` may be
+offered in **MCP: Add Server** only when the corresponding experimental
+workspace setting is enabled; an existing file can still be read. Follow the
+current reference for the installed build's UI.
+
+`.vscode/mcp.json` with top-level `servers` and `inputs` is an
+editor-managed configuration for Local harness compatibility, not the native
+Copilot format. The Local harness is deprecated and scheduled for removal in
+February 2027; use that format only to maintain an existing Local setup, not
+to configure a new Copilot server.
+Editor input prompts aren't supported in native Copilot configuration.
 
 No `initializationOptions` are needed. Don't put a store, token, or feature flag
 in a handshake object. The server requires the current protocol at the tool
