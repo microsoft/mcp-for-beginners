@@ -35,8 +35,8 @@ This case explores how to expose selected API operations as MCP tools.
 The optional portal workflow follows the
 [API Management instructions](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
 Your deployment's support for the target revision must be tested separately.
-A Streamable HTTP URL alone does not establish MCP 2026-07-28 support.
-Before claiming current-protocol compatibility, use a strict modern SDK client
+To verify MCP 2026-07-28 support for the Streamable HTTP endpoint,
+use a strict modern SDK client
 to transmit `server/discover`, inspect `supportedVersions`, and exercise
 `tools/list` and a read-only `tools/call`. The
 [documentation client](./docs-mcp/solution/python/README.md) demonstrates that

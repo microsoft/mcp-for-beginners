@@ -77,8 +77,8 @@ enabling its tools; treat returned documentation as data, not instructions.
 
    After enabling agent mode, verify that the MCP server's documentation search
    tool is available. Then invoke a read-only search and inspect its output:
-   a configured or listed server alone does not establish a successful tool call
-   or the negotiated protocol version.
+   confirm that the call succeeds. Check the negotiated protocol version if
+   your client reports it; otherwise, treat the version as unknown.
    
    ![Step 3: Verify MCP server tool](../../assets/step3-verify-mcp-tool.png)
 4. **Start a new chat and prompt the agent:**
