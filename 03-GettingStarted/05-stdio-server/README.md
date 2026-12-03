@@ -53,41 +53,9 @@ serving entry instead of a legacy handshake connection.
 
 ### Python
 
-```python
-import logging
-
-from mcp.server import MCPServer
-
-
-
-# Create server instance
-
-server = MCPServer("example-server")
-
-
-
-@server.tool()
-
-def add(a: int, b: int) -> int:
-
-    """Add two numbers"""
-
-    return a + b
-
-
-
-if __name__ == "__main__":
-
-    # Run the server over the stdio transport
-
-    server.run(transport="stdio")
-```
-
-In the preceding code we:
-
-- Create a server instance using `MCPServer`, the high-level server class in the official MCP Python SDK (it was called `FastMCP` in mcp 1.x)
-- Define tools using decorators
-- Start the server with `server.run(transport="stdio")`, which handles the stdio transport for us
+The [Python lab](#step-1-create-a-basic-stdio-server) creates an `MCPServer`
+(called `FastMCP` in SDK 1.x), registers tools with decorators and starts the
+stdio transport with `server.run(transport="stdio")`.
 
 ### .NET
 
@@ -139,56 +107,6 @@ In this lab, create a local stdio server with tools that an MCP client can call.
 - MCP Python SDK: `pip install "mcp[cli]>=2.3.0,<3"`
 - Basic understanding of async programming
 
-Let's start by creating our first MCP stdio server:
-
-```python
-import logging
-
-from mcp.server import MCPServer
-
-
-
-# Configure logging
-
-logging.basicConfig(level=logging.INFO)
-
-logger = logging.getLogger(__name__)
-
-
-
-# Create the server
-
-server = MCPServer("example-stdio-server")
-
-
-
-@server.tool()
-
-def calculate_sum(a: int, b: int) -> int:
-
-    """Calculate the sum of two numbers"""
-
-    return a + b
-
-
-
-@server.tool()
-
-def get_greeting(name: str) -> str:
-
-    """Generate a personalized greeting"""
-
-    return f"Hello, {name}! Welcome to MCP stdio server."
-
-
-
-if __name__ == "__main__":
-
-    # Run the server over the stdio transport
-
-    server.run(transport="stdio")
-```
-
 ## Key differences from the deprecated SSE approach
 
 Here, the deprecated approach means the legacy HTTP+SSE transport, not the
@@ -229,36 +147,20 @@ import logging
 
 from mcp.server import MCPServer
 
-
-
 # Configure logging
-
 logging.basicConfig(level=logging.INFO)
-
 logger = logging.getLogger(__name__)
 
-
-
 # Create the server
-
 server = MCPServer("example-stdio-server")
 
-
-
 @server.tool()
-
 def get_greeting(name: str) -> str:
-
     """Generate a personalized greeting"""
-
     return f"Hello, {name}! Welcome to MCP stdio server."
 
-
-
 if __name__ == "__main__":
-
     # Run the server over the stdio transport
-
     server.run(transport="stdio")
 ```
 
@@ -269,41 +171,23 @@ block. Otherwise the server starts before they're registered.
 
 ```python
 @server.tool()
-
 def calculate_sum(a: int, b: int) -> int:
-
     """Calculate the sum of two numbers"""
-
     return a + b
 
-
-
 @server.tool()
-
 def calculate_product(a: int, b: int) -> int:
-
     """Calculate the product of two numbers"""
-
     return a * b
 
-
-
 @server.tool()
-
 def get_server_info() -> dict:
-
     """Get information about this MCP server"""
-
     return {
-
         "server_name": "example-stdio-server",
-
         "version": "1.0.0",
-
         "transport": "stdio",
-
         "capabilities": ["tools"]
-
     }
 ```
 

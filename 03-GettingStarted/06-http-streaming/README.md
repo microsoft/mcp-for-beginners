@@ -249,42 +249,14 @@ The differences between how streaming works in a "classical" manner versus how i
 | Client requirements    | Must process stream           | Per-call SDK progress callback      |
 | Use case               | Large files, AI token streams | Request-scoped progress             |
 
-### Key Differences Observed
-
-Additionally, here are some key differences:
-
-- **Communication Pattern:**
-  - Classic HTTP streaming: Uses simple chunked transfer encoding to send data in chunks
-  - MCP streaming: Uses a structured notification system with JSON-RPC protocol
-
-- **Message Format:**
-  - Classic HTTP: Plain text chunks with newlines
-  - MCP: Structured `notifications/progress` messages with a progress token
-
-- **Client Implementation:**
-  - Classic HTTP: Simple client that processes streaming responses
-  - MCP: SDK client with a progress callback on the initiating request
-
-- **Progress Updates:**
-  - Classic HTTP: The progress is part of the main response stream
-  - MCP: Progress is sent via separate notification messages while the main response comes at the end
-
 ### Recommendations
 
 Choose between a generic HTTP endpoint, such as the Java `/calculate`
-comparison, and MCP based on the client contract.
-
-- **For simple streaming needs:** Classic HTTP streaming is simpler to implement and sufficient for basic streaming needs.
-
-- **For complex, interactive applications:** MCP streaming provides a more structured approach with richer metadata and separation between notifications and final results.
-
-- **For AI applications:** MCP's notification system is particularly useful for long-running AI tasks where you want to keep users informed of progress.
+comparison, and MCP based on the client contract. A generic endpoint may suit
+simple data streams; MCP progress notifications help report the status of
+long-running tool calls while keeping the final result separate.
 
 ## Streaming in MCP
-
-Ok, so you've seen some recommendations and comparisons so far on the difference between classical streaming and streaming in MCP. Let's get into detail exactly how you can leverage streaming in MCP.
-
-Understanding how streaming works within the MCP framework is essential for building responsive applications that provide real-time feedback to users during long-running operations.
 
 In MCP, the final tool response remains a complete JSON-RPC result.
 While a request is running, its response stream can carry

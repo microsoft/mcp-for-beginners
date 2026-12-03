@@ -52,83 +52,15 @@ sequenceDiagram
    Server-->>Client: 1b, I don't know you, 401 
 ```
 
-Now that we understand how it works from a flow standpoint, how do we implement it? Well, most web servers have a concept called middleware, a piece of code that runs as part of the request that can verify credentials, and if credentials are valid can let the request pass through. If the request doesn't have valid credentials then you get an auth error. Let's see how this can be implemented:
+An authentication layer checks credentials before the MCP handler runs.
+The [Python exercise](#-2--implement-a-middleware-for-the-server) configures
+the SDK to validate issuer-provided tokens and require the `mcp:read` scope.
+It also checks that a request without credentials receives a 401 challenge.
+The [TypeScript client exercise](#-3--send-web-request-with-credential-via-header)
+sends a bearer token to the local teaching server.
 
-**Python**
-
-```python
-import os
-from pydantic import AnyHttpUrl
-from mcp.server import MCPServer
-from mcp.server.auth.settings import AuthSettings
-# Use the verifier in solution/python/util.py, not a fixed-token lookup.
-from util import JWTVerifier
-
-issuer = os.environ["OAUTH_ISSUER"]
-resource = os.environ["MCP_RESOURCE"]
-server = MCPServer(
-    "Protected clock",
-    token_verifier=JWTVerifier(issuer, resource, os.environ["OAUTH_JWKS_URL"]),
-    auth=AuthSettings(
-        issuer_url=AnyHttpUrl(issuer), resource_server_url=AnyHttpUrl(resource),
-        required_scopes=["mcp:read"], validate_token_resource=True,
-    ),
-)
-```
-
-Here the SDK uses `JWTVerifier` to validate issuer-provided tokens and
-requires the `mcp:read` scope. Once the server is running, a discovery request
-without a credential receives a 401 challenge:
-
-```python
-import httpx2
-
-response = httpx2.post(
-    "http://127.0.0.1:8000/mcp",
-    headers={
-        "Accept": "application/json, text/event-stream",
-        "MCP-Protocol-Version": "2026-07-28",
-        "Mcp-Method": "server/discover",
-    },
-    json={
-        "jsonrpc": "2.0", "id": 1, "method": "server/discover",
-        "params": {"_meta": {
-            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-            "io.modelcontextprotocol/clientCapabilities": {},
-        }},
-    },
-)
-assert response.status_code == 401
-assert "resource_metadata=" in response.headers["WWW-Authenticate"]
-```
-
-The SDK's authentication layer checks the token before the MCP handler runs.
-
-**TypeScript**
-
-This client sends a bearer token to the local teaching server:
-
-```typescript
-import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-
-const token = process.env.MCP_TOKEN;
-if (!token) throw new Error("Set MCP_TOKEN to the same local teaching token as the server");
-const client = new Client({ name: "example-client", version: "1.0.0" }, {
-  versionNegotiation: { mode: { pin: "2026-07-28" } },
-});
-try {
-  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
-    requestInit: { headers: { Authorization: `Bearer ${token}` } },
-  }));
-  console.log("Available tools:", (await client.listTools()).tools.map(tool => tool.name));
-  console.log("Tool result:", await client.callTool({ name: "get-current-time", arguments: {} }));
-} finally {
-  await client.close();
-}
-```
-
-The server below rejects missing or invalid credentials with 401. A valid
-credential that lacks permission may receive 403.
+The server rejects missing or invalid credentials with 401. A valid credential
+that lacks permission may receive 403.
 
 ## Exercise: Implement authentication
 
@@ -268,11 +200,13 @@ createServer(async (req, res) => {
 
 The handler serves modern per-request HTTP. It does not initialize sessions or open standalone GET streams.
 
-Let's move on to the next step of creating the middleware so we can validate the incoming credential.
+Next, validate the incoming credential before handling MCP requests.
 
 ### -2- Implement a middleware for the server
 
-Let's get to the middleware portion next. Here we will create a middleware that looks for a credential in the `Authorization` header and validates it. If it's acceptable then the request will move on to do what it needs (e.g list tools, read a resource or whatever MCP functionality the client was asking for).
+The authentication layer checks the `Authorization` header before a request
+can list tools, read a resource or call another MCP feature. The Python SDK
+provides this layer; the TypeScript example performs its own local token check.
 
 **Python**
 
