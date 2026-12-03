@@ -33,25 +33,6 @@ The service showcases:
   - Modulus (remainder) and absolute value
   - Help function for operation descriptions
 
-## Features
-
-This calculator service offers the following capabilities:
-
-1. **Basic Arithmetic Operations**:
-   - Addition of two numbers
-   - Subtraction of one number from another
-   - Multiplication of two numbers
-   - Division of one number by another (with zero division check)
-
-2. **Advanced Operations**:
-   - Power calculation (raising a base to an exponent)
-   - Square root calculation (with negative number check)
-   - Modulus (remainder) calculation
-   - Absolute value calculation
-
-3. **Help System**:
-   - Built-in help function explaining all available operations
-
 ## Use the service
 
 The service exposes the following API endpoints through the MCP protocol:
