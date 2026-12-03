@@ -1,19 +1,39 @@
 # Local CSV contribution example
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Intermediate. **Estimated time:** 45–90 minutes, excluding setup and
+dependency downloads.
+
 This curriculum-authored server uses the official Python SDK to demonstrate
 a useful contribution without a database, model, API key, or network service.
-It targets MCP `2026-07-28`, `mcp==2.3.0`, and CPython `3.13.17`
-(checked 2026-12-03). The SDK's minimum Python version is 3.10; other runtimes
-are **UNVERIFIED** for this sample.
+It uses `mcp==2.3.0` and CPython `3.13.17`. The SDK's minimum Python version
+is 3.10; other runtimes are **UNVERIFIED** for this sample.
+
+## What you'll do
+
+Run a client that starts a local server, discovers its tool, and asks it to
+summarize, filter, and convert CSV (comma-separated values) text. Then change
+the client's filter and predict the result. You'll need basic Python, JSON,
+terminal, and MCP tool-call knowledge from the
+[community lesson](../../README.md).
+
+You'll need a local copy of this repository, CPython `3.13.17`, a terminal,
+and network access to install the pinned packages. No account or API key is
+needed. Use synthetic data: don't put personal or confidential CSV data in
+example code, public issues, or logs.
 
 ## Set up and run
 
-From this directory, create an isolated environment. Package installation
-requires network access; running the sample doesn't.
+From the repository root, enter the sample directory and create an isolated
+Python environment. Package installation requires network access; running the
+sample doesn't.
 
 On Windows PowerShell, with the selected CPython on `PATH`:
 
 ```powershell
+Set-Location 06-CommunityContributions\samples\python
+python --version
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
 .\.venv\Scripts\python.exe -m pytest -q
@@ -23,15 +43,17 @@ python -m venv .venv
 On macOS or Linux:
 
 ```bash
+cd 06-CommunityContributions/samples/python
+python3.13 --version
 python3.13 -m venv .venv
 .venv/bin/python -m pip install -r requirements-test.txt
 .venv/bin/python -m pytest -q
 .venv/bin/python client.py
 ```
 
-The PowerShell workflow was exercised on Windows with CPython `3.13.17`.
-The POSIX command sequence is **UNVERIFIED** as an execution on macOS/Linux.
-For runtime-only use, install `requirements.txt` instead.
+Check the version output before continuing. The POSIX command sequence is
+**UNVERIFIED** as an execution on macOS/Linux. For runtime-only use, install
+`requirements.txt` instead; the test command needs `requirements-test.txt`.
 
 The client launches `csv_server.py` with the same interpreter, sends actual
 `server/discover`, checks and adopts its result, lists the tool, and calls all
@@ -45,6 +67,39 @@ The JSON output includes `protocol: "2026-07-28"`, a tool named
 New York, and two converted records. `supported_versions` is the actual
 server's advertised list, not a hardcoded expectation that it supports
 only one revision.
+
+## Try a different filter
+
+1. Open `client.py` in a text editor. Find `filter_value="York"` and change
+   `York` to `London`. Save the file.
+2. From the sample directory, rerun the client using the same interpreter:
+   `.\.venv\Scripts\python.exe client.py` in PowerShell, or
+   `.venv/bin/python client.py` on macOS/Linux.
+3. In `results.filter`, expect `filteredRowCount` to be `1` and `data` to
+   contain Ada in London instead of Grace in New York. The summary and
+   conversion still contain both records.
+4. Change `London` back to `York` and save. Rerun the client and tests to
+   restore and verify the original example.
+
+Why did the filter match London? It checks whether the filter value occurs
+as a case-sensitive literal substring in the `city` field.
+
+## Troubleshooting
+
+- **Python version differs or the command isn't found:** install CPython
+  `3.13.17` and ensure the versioned interpreter is on your terminal's path.
+  Recreate the virtual environment with that interpreter.
+- **Package installation fails:** check network access and rerun the install
+  command from this directory. The test requirements also install the SDK.
+- **`No module named mcp` or `pytest`:** use the virtual environment's Python
+  shown above and install `requirements-test.txt` into that environment.
+- **`server/discover` times out:** confirm the virtual environment uses the
+  documented Python version and dependencies, then retry. The client waits
+  ten seconds for a response; a slow server startup can exceed that limit.
+- **An error about CSV headers or row width:** supply unique, nonblank headers
+  and the same number of fields in each row. See the limits below.
+- **The client or tests fail after the filter experiment:** restore `York` in
+  `client.py`; the documented-client test expects the original example.
 
 ## Tool contract
 
@@ -93,11 +148,10 @@ There is no compilation/build step for these Python source files. Installation,
 imports, tests, and an end-to-end client run are the relevant executable
 checks; this isn't a packaged distribution build.
 
-## Source provenance
+## References
 
-The CSV behavior is original curriculum code, not copied from an SDK bug
-report or a claimed MCP standard library. The API patterns were checked
-against `modelcontextprotocol/python-sdk@v2.3.0`:
+The CSV behavior is curriculum code, not a built-in MCP standard library.
+To explore the SDK APIs used here, see:
 
 - [`README.md`](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/README.md):
   `MCPServer`, `@mcp.tool()`, type-derived schemas, and official package name.
@@ -112,3 +166,13 @@ against `modelcontextprotocol/python-sdk@v2.3.0`:
 
 Protocol reference:
 [MCP versioning and compatibility](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+
+## Key takeaways
+
+The client discovers a local tool and calls it with CSV text. The server
+returns structured results, preserves strings, and rejects invalid input.
+
+## What's next
+
+Return to the [community lesson](../../README.md), or continue to
+[Lessons from early adoption](../../../07-LessonsfromEarlyAdoption/README.md).

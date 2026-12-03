@@ -1,5 +1,17 @@
 # Community and contributions
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Intermediate. **Estimated time:** 20–40 minutes, excluding setup.
+The optional [CSV hands-on exercise](samples/python/README.md) takes an
+estimated 45–90 minutes, excluding setup.
+
+**Before you start:** Complete the [Module 05 advanced topics](../05-AdvancedTopics/README.md),
+or review its lessons as needed. You should know how an MCP client calls a
+server's tool and be comfortable reading Python functions and JSON. For the
+optional exercise, you also need a terminal and Python; the sample README
+provides setup instructions.
+
 [![How to contribute to MCP: tools, docs, code, and more](../images/video-thumbnails/07.png)](https://youtu.be/v1pvCYAWpRE)
 
 Select the image to watch the lesson. Use the versioned source below when
@@ -8,13 +20,13 @@ the video shows older SDK syntax or contribution procedures.
 ## Overview
 
 Contribute to the Model Context Protocol (MCP) through documentation, issue
-reports, SDK fixes, and independently maintained servers. This lesson pairs
-community guidance with a runnable, local CSV tool contribution.
+reports, software development kit (SDK) fixes, and independently maintained
+servers. This lesson pairs community guidance with a runnable tool for
+comma-separated values (CSV), a text format for tabular data.
 
-**Checked 2026-12-03:** the sample targets MCP `2026-07-28`, Python SDK
-`mcp==2.3.0`, and CPython `3.13.17`. SDK package versions and protocol revisions
-are different identifiers. These targets don't imply compatibility with every
-host, SDK, or community server.
+An SDK is a library that helps you implement the protocol. The sample uses
+Python SDK `mcp==2.3.0` and CPython `3.13.17`. Its package version and the
+protocol revision are different identifiers.
 
 ## Learning objectives
 
@@ -22,7 +34,7 @@ By the end of this lesson, you'll be able to:
 
 - Find the appropriate MCP community and contribution channel.
 - Distinguish specification changes from SDK and server contributions.
-- Create, test, and document a custom MCP tool.
+- Run and explore a custom MCP tool.
 - Prepare a focused contribution with reproducible evidence.
 - Explain how to share a server without inventing a protocol-level package API.
 
@@ -31,6 +43,9 @@ By the end of this lesson, you'll be able to:
 Protocol maintainers, SDK maintainers, server authors, integration providers,
 and users contribute in different repositories. Start with the project's
 contribution guide rather than assuming a single process applies everywhere.
+An **issue** describes a problem or proposal; a **pull request (PR)** proposes
+a specific change for others to review. A server exposes operations called
+**tools**, and a client requests those operations on behalf of its host.
 
 ### Official channels and resources
 
@@ -103,11 +118,9 @@ SDK. The following script names were checked against
 | Format source and documentation | `npm run format` |
 | Preview documentation | `npm run serve:docs` |
 
-These are source-verified upstream commands, **UNVERIFIED** as executions in
-this lesson: the specification project's dependency installation, schema
-generation, and preview server aren't run by the local CSV tests. Some
-upstream scripts require a POSIX-compatible shell; consult the upstream guide
-for your environment. Don't manually edit generated schema artifacts.
+These upstream commands are **UNVERIFIED** as executions in this lesson.
+Some require a POSIX-compatible shell; consult the upstream guide for your
+environment. Don't manually edit generated schema artifacts.
 
 ## Contribution exercise: a local CSV server
 
@@ -116,6 +129,9 @@ protocol-defined "standard library." This curriculum-authored sample uses
 the official Python SDK's `MCPServer` and `@mcp.tool()` APIs.
 
 Open the [runnable sample and setup instructions](samples/python/README.md).
+The exercise is optional: you can read the contribution guidance and continue
+to Module 07 without installing anything. It communicates over standard
+input and output (stdio), a local process-to-process channel.
 The complete sources are:
 
 - [Server](samples/python/csv_server.py): summarize CSV, filter rows by a
@@ -140,6 +156,7 @@ period. The sample's
 behavior with a real tool call. This is a curriculum exercise, not a claim
 that an official SDK contains that bug.
 
+A **regression test** catches a previously observed problem if it returns.
 For a contribution to an existing project:
 
 1. Reproduce the reported behavior against an exact release.
@@ -164,14 +181,15 @@ MCP `2026-07-28` carries version, identity, and capabilities on each request;
 it doesn't use an initialization handshake or an MCP session ID. See
 [versioning and compatibility](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
 
-The sample client pins that revision and explicitly sends `server/discover`,
-validates the typed result, checks the offered versions, and adopts the
-result. This matters because the pinned Python client can otherwise seed a
-synthetic discovery cache. Listing the tool and making real stdio calls then
-checks the actual server rather than merely testing a local function.
+The sample client requests `server/discover` to ask the server which protocol
+versions and capabilities it supports. It validates the reply and selects the
+target revision. The pinned Python client can otherwise use a locally created
+discovery result, so the explicit request checks the actual server. It then
+lists the tool and makes real stdio calls.
 
-The SDK generates and validates the tool's input schema from its annotated
-signature. Application validation still enforces UTF-8 byte and row limits.
+The SDK generates and validates the tool's input schema (a description of
+accepted arguments) from its annotated function signature. Application
+validation still enforces UTF-8 byte and row limits.
 Invalid CSV returns an error tool result, not fabricated data or a successful
 empty response. Tests also check rejection of an unsupported protocol revision.
 
@@ -184,11 +202,8 @@ implementations and their support levels. For another language, start with
 its current examples and package manifests rather than translating Python
 class names into guessed APIs.
 
-This lesson implements and tests only the linked Python sample. C#, Java,
-TypeScript, and third-party frameworks aren't additional runnable examples
-in this module. Their compatibility is **UNVERIFIED** by this module's tests.
-Follow the corresponding SDK contribution guide and verify a chosen release
-before publishing a language-specific package.
+This module's runnable example is Python. For another language, follow its
+SDK contribution guide and verify the chosen release before publishing.
 
 ### Share code and installation instructions
 
@@ -247,13 +262,28 @@ reproduction logs in a public issue or PR.
 - Share reproducible evidence, not claims that unexecuted examples work.
 - Separate package distribution, server discovery, and tool invocation.
 
-## Exercise
+## Check your understanding
 
-1. Run the linked CSV sample and its tests.
-2. Select one improvement or documentation correction.
-3. Write a failing test, implement the change, and rerun the documented checks.
-4. Prepare a focused PR with exact commands, results, and remaining limitations.
-5. Submit it only where the project's contribution policy permits.
+1. A server returns the wrong rows for a literal filter. Where would you report
+   the problem, and what evidence would help a maintainer reproduce it?
+2. Why isn't a registry listing proof that a server is safe to run?
+3. Why does the sample explicitly request `server/discover`?
+
+<details>
+<summary>Suggested answers</summary>
+
+1. Use that server's issue tracker and include its version, a small non-sensitive
+   input, the expected result, the actual result, and reproduction steps.
+2. A listing describes a server; it doesn't independently validate its code,
+   permissions, maintenance, or compatibility.
+3. The request checks the actual server's advertised versions and capabilities,
+   instead of relying on the client's locally created discovery result.
+
+</details>
+
+For practice, run the [optional CSV exercise](samples/python/README.md), then
+try the enhancement in [Extend the tool](#extend-the-tool). If you share a
+change, follow the target project's contribution policy.
 
 ## Additional resources
 
@@ -263,4 +293,6 @@ reproduction logs in a public issue or PR.
 
 ## What's next
 
+Previous: [Advanced topics](../05-AdvancedTopics/README.md) |
+Optional practice: [Local CSV example](samples/python/README.md) |
 Next: [Lessons from early adoption](../07-LessonsfromEarlyAdoption/README.md)
