@@ -5,6 +5,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
 This is an architecture lesson for the [shared app](../solution/README.md),
 not a second standalone server.
+Allow 45–90 minutes, excluding setup and downloads. Read the
+[introduction](../00-Introduction/README.md) first; the offline exercise
+also requires the [solution setup](../solution/README.md#run-without-external-services).
 
 ## Learning objectives
 
@@ -93,7 +96,12 @@ connection count, migrations, backup recovery, operator mistakes, and blast
 radius. Explain why forcing index scans or growing a pool without measurements
 can make performance worse.
 
+Check your answer: a transaction-local store setting ends with the transaction,
+while the pool can reuse the connection. A separate database per tenant provides
+a different isolation boundary but adds provisioning and migration work.
+
 ## What you learned
 
-Share infrastructure, not implicit user authority. Continue to
-[security and multi-tenancy](../02-Security/README.md).
+Share infrastructure, not implicit user authority.
+[Previous: introduction](../00-Introduction/README.md) |
+[Next: security and multi-tenancy](../02-Security/README.md).

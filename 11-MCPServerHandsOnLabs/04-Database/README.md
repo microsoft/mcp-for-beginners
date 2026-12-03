@@ -4,6 +4,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 
 Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
 SQL in this lesson is database setup, not an independent MCP server.
+Allow 45–90 minutes, excluding installation and provisioning. Complete
+[setup](../03-Setup/README.md); the live exercise additionally needs a
+disposable PostgreSQL installation, pgvector, `psql`, and a provisioning role.
 
 ## Learning objectives
 
@@ -44,18 +47,29 @@ password-protected loopback listener or approved private service. Don't enable
 trust authentication, expose a shared host, or reuse a production database.
 
 As the operator, create a **new empty dedicated database** using your approved
-database tooling. Apply the files once with `psql`; use its password prompt or
-a protected credential file rather than embedding a password in the command.
-These commands run from `solution`:
+database tooling. For example, with PostgreSQL's `createdb` and `psql` tools
+installed, first select the intended host and provisioning user through
+protected libpq configuration. The provisioning identity needs permission to
+create the database, roles and extension. On a shared cluster, check first that
+the role names `mcp_reader` and `mcp_ingest` aren't already in use: roles are
+cluster-wide.
+
+The following commands run from `solution`. Use a password prompt or protected
+credential file rather than embedding a password in a command:
 
 ```powershell
+createdb --maintenance-db=postgres zava_lab
+if ($LASTEXITCODE -ne 0) { throw "Database creation failed" }
 psql -X -v ON_ERROR_STOP=1 -d zava_lab -f schema.sql
+if ($LASTEXITCODE -ne 0) { throw "Schema setup failed" }
 psql -X -v ON_ERROR_STOP=1 -d zava_lab -f seed.sql
+if ($LASTEXITCODE -ne 0) { throw "Seed setup failed" }
 ```
 
-Select the intended host and provisioning user through your protected libpq
-configuration. The files create objects; they don't drop existing databases
-or silently overwrite an earlier lab.
+`createdb` normally prints nothing on success; each `psql` command ends with
+`COMMIT`. Stop if any command fails. The files create objects; they don't drop
+existing databases or silently overwrite an earlier lab. The seed requires a
+provisioning superuser because forced RLS applies to ordinary owners.
 
 In that dedicated cluster, provision a non-owner login that inherits
 `mcp_reader`. Use an interactive password prompt, not a committed SQL password:
@@ -96,8 +110,8 @@ It checks missing context, both stores on a one-connection pool, concurrent
 requests, rollback cleanup, and denied writes.
 
 Offline transaction mocks don't prove RLS. A PostgreSQL parser doesn't prove
-the pgvector extension exists or that role grants/policies work. Until the
-live test executes, those properties are **UNVERIFIED**.
+the pgvector extension exists or that role grants and policies work. Run the
+live test against your own database to check those properties.
 
 ## Understand vector storage and indexes
 
@@ -105,9 +119,12 @@ The sample uses `vector(1536)`, cosine distance, and an HNSW index. This is an
 explicit schema choice, not a claim about every model's output. Ingestion and
 query embeddings must use the same deployment/model configuration and dimension.
 Review [semantic search](../07-Semantic-Search/README.md) before generating vectors.
+Cosine distance compares vector directions. Hierarchical Navigable Small World
+(HNSW) is an index for finding nearby vectors efficiently.
 
 The bounded sales query has a `(store_id, sold_on)` index. Product descriptions
-have a GIN full-text index. The simple combined hybrid-ranking query may not
+have a Generalized Inverted Index (GIN) for full-text search. The simple
+combined hybrid-ranking query may not
 use either text/vector index optimally; keep exact ranking for small labs,
 then evaluate candidate retrieval/fusion and tenant-selective plans on real data.
 
@@ -128,7 +145,12 @@ context, and authorized-store results against the restored database. A file
 existing on disk isn't a successful recovery test. Protect backup files as
 sensitive data and apply your organization's retention policy.
 
+Check your understanding: the runtime login must not own the tables or bypass
+RLS. The seed includes Seattle revenue of `"160.00"` for two rain jackets;
+the live test verifies this against the real database.
+
 ## What you learned
 
 Schema integrity, least privilege, RLS, and transaction scope reinforce each
-other. Continue to [server implementation](../05-MCP-Server/README.md).
+other. [Previous: setup](../03-Setup/README.md) |
+[Next: server implementation](../05-MCP-Server/README.md).

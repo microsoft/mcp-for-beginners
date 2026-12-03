@@ -5,6 +5,10 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
 This stage packages the [shared local app](../solution/README.md), then
 defines a separate remote-deployment acceptance exercise.
+Allow 45–90 minutes, excluding setup and provisioning. Read
+[testing](../08-Testing/README.md) first. Building the optional image needs
+Docker; real database access needs lab 04. Remote deployment is a design
+exercise requiring additional implementation and approved Azure resources.
 
 ## Learning objectives
 
@@ -45,15 +49,16 @@ search additionally needs an approved noninteractive Entra credential or a
 managed identity on a suitable host. A developer's host-side Azure CLI login
 doesn't automatically exist in the image. Never bake credentials into layers.
 
-Container build/run and image scanning are **UNVERIFIED** in this revision's
-local validation environment. A syntactically valid Dockerfile isn't proof that
-the base image, binary wheels, or container network work on every platform.
+Build, run, and scan the container in your environment. A syntactically valid
+Dockerfile isn't proof that the base image, binary wheels, or container network
+work on every platform.
 
 ## Design a remote Container Apps deployment
 
 Azure Container Apps expects an ingress/listener workload; a stdio process
 isn't a network server. Don't deploy this image behind public ingress and
-call it a working MCP endpoint.
+call it a working MCP endpoint. **Ingress** is the route by which network
+requests enter a service; a **listener** accepts those requests on a port.
 
 For the remote extension exercise, first implement and test the
 [HTTP authorization boundary](../02-Security/README.md#design-a-remote-http-authorization-boundary).
@@ -91,7 +96,8 @@ leaving headroom for administration, migrations, and ingestion. Scale based
 on measured concurrent work, pool wait, latency, and provider quota, not CPU
 count alone. Avoid retry storms after provider throttling or database failover.
 
-Enable the organization's required PostgreSQL HA, point-in-time recovery,
+Enable the organization's required PostgreSQL high availability (HA),
+point-in-time recovery,
 maintenance window, and backup retention. Test restore and failover against
 the actual service tier; HA availability isn't a guarantee of application
 correctness. Read-only application transactions still need safe retry and
@@ -102,7 +108,7 @@ cancellation policies.
 Use CI to install/test the app, parse SQL/configuration, build and scan the
 image, and publish an immutable artifact. Keep deployment in a protected stage
 with explicit environment approval, scoped identity, and rollback criteria.
-Don't pass protected secrets to untrusted PR jobs.
+Don't pass protected secrets to jobs running untrusted code.
 
 After deployment, monitor tool error rate, p95 latency, database pool wait,
 provider throttling, and store-isolation denials. Verify the protocol revision
@@ -113,9 +119,14 @@ again at the actual ingress; a local SDK test doesn't prove gateway behavior.
 Write an acceptance record for a staging deployment: source revision, image
 digest, service settings, auth issuer/audience/scopes, database role, replica
 and connection limits, executed negative tests, restore evidence, and rollback
-owner. Leave each unexecuted item **UNVERIFIED**, not "production-ready."
+owner. Don't describe the deployment as production-ready until the required
+checks have been completed.
+
+Check your understanding: the supplied image speaks stdio and has no HTTP
+listener. A public ingress alone can't turn it into an authenticated MCP server.
 
 ## What you learned
 
 Packaging, network serving, authentication, and cloud operations are different
-tasks. Continue to [monitoring](../11-Monitoring/README.md).
+tasks. [Previous: VS Code integration](../09-VS-Code/README.md) |
+[Next: monitoring](../11-Monitoring/README.md).

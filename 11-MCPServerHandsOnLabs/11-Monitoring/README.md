@@ -5,6 +5,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
 Start with the telemetry already emitted by
 [server.py](../solution/server.py) and [retail.py](../solution/retail.py).
+Allow 45–90 minutes, excluding setup and provisioning. Complete
+[testing](../08-Testing/README.md); the optional cloud exercise also needs
+an approved Azure Monitor resource and a separately configured exporter.
 
 ## Learning objectives
 
@@ -45,6 +48,10 @@ vectors, tokens, DSNs, customer data, or sensitive tool results in telemetry.
 
 ## Add Application Insights as an explicit exercise
 
+An **exporter** sends telemetry from an application to an observability service.
+Application Insights is the Azure service used for this optional exercise.
+A **histogram** groups measurements into ranges, helping show their distribution.
+
 For an approved Azure environment, follow the current
 [Azure Monitor OpenTelemetry Python guidance](https://learn.microsoft.com/azure/azure-monitor/app/opentelemetry-enable?tabs=python).
 Choose and pin a compatible Azure Monitor distribution in a separate reviewed
@@ -63,9 +70,9 @@ doesn't install a cloud exporter or pretend to have transmitted telemetry.
 1. Generate a synthetic success, denied store, timeout, and provider failure.
    Confirm receipt, redaction, sampling, and flush/shutdown behavior.
 
-Exporter installation/configuration and actual Application Insights receipt
-are **UNVERIFIED** here. Follow the installed SDK/exporter's current APIs rather
-than copying unexecuted auto-instrumentation fragments.
+This exercise requires you to install and configure an exporter and confirm
+that Application Insights receives the events. Follow the installed
+SDK/exporter's current APIs rather than copying speculative instrumentation.
 
 ## Choose metrics that answer operational questions
 
@@ -101,10 +108,14 @@ Audit and monitoring credentials must have least privilege and limited retention
 
 Capture a local successful report, a denied store, and a dependency failure
 without recording private arguments. Draft a dashboard and alert rule from
-those event fields. Only mark the cloud path verified after observing the
-same synthetic cases in the intended resource.
+those event fields. For the cloud exercise, observe the same synthetic cases
+in the intended resource.
+
+Check your understanding: `tool_finished` includes both successful and failed
+operations. It cannot by itself serve as a success counter.
 
 ## What you learned
 
 Telemetry is useful when it preserves request boundaries, privacy, and outcome
-meaning. Continue to [best practices](../12-Best-Practices/README.md).
+meaning. [Previous: deployment](../10-Deployment/README.md) |
+[Next: best practices](../12-Best-Practices/README.md).

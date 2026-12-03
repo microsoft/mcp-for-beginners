@@ -4,6 +4,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 
 Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
 Complete the [shared solution](../solution/README.md) before the capstone.
+Allow 45–90 minutes, excluding setup and provisioning. Review the preceding
+labs first. The live retrieval, database, packaging, and cloud tasks require
+their respective optional dependencies.
 
 ## Learning objectives
 
@@ -63,8 +66,7 @@ error isn't permission to return invented embeddings or claim an empty
 successful result.
 
 Cloud deployment, host interoperability, and service-level objectives require
-their own evidence. Keep [the validation record](../solution/VALIDATION.md)
-honest when a platform or credential isn't available.
+checks in the corresponding environment.
 
 ## Capstone assessment
 
@@ -80,14 +82,14 @@ honest when a platform or credential isn't available.
 | Design remote deployment | Tested token/Origin/tenant boundary before ingress exposure |
 | Practice operations | Restore result, rollback criteria, alert owner and redacted telemetry |
 
-Mark unexecuted rows **UNVERIFIED**. Passing the offline suite alone doesn't
-complete the live database/cloud capstone or establish production readiness.
+Complete each applicable check before considering the capstone complete.
+Passing the offline suite alone doesn't establish live database/cloud behavior
+or production readiness.
 
 ## Contribute responsibly
 
 Open changes with a minimal reproduction, current SDK/spec revision, explicit
-test commands, and the source of each sample. Preserve this module's objective
-map and don't copy updates into generated translations. Use the repository's
+test commands, and the source of each sample. Use the repository's
 [contribution guide](../../CONTRIBUTING.md) and
 [security policy](../../SECURITY.md) for the appropriate reporting channel.
 
@@ -98,5 +100,6 @@ the demo more flexible.
 ## What you learned
 
 The full path combines current MCP mechanics, explicit authority, a coherent
-database model, real retrieval adapters, and evidence-limited operational claims.
-Return to the [module map](../README.md) to review the source for each stage.
+database model, real retrieval adapters, and evidence-based operations.
+[Previous: monitoring](../11-Monitoring/README.md) |
+[Next: module 12](../../12-tooling/README.md).

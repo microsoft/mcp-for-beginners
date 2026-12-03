@@ -90,11 +90,15 @@ async def test_json_fences_match_tool_or_host_configuration_shapes():
             elif path.parent.name == "07-Semantic-Search":
                 Draft202012Validator(schemas["search_products"]).validate(value)
             elif path.parent.name == "09-VS-Code":
-                assert set(value) == {"inputs", "servers"}
-                config = value["servers"]["zava-retail"]
+                assert set(value) == {"mcpServers"}
+                config = value["mcpServers"]["zavaRetail"]
                 assert config["type"] == "stdio"
-                assert config["env"]["DATABASE_URL"] == "${input:retailDatabaseUrl}"
-                assert value["inputs"][0]["password"] is True
+                assert config["command"] == "${MCP_BEG_PYTHON}"
+                assert config["args"] == ["${MCP_BEG_SERVER}"]
+                assert config["env"] == {
+                    "DATABASE_URL": "${RETAIL_DATABASE_URL}",
+                    "ALLOWED_STORES": "seattle",
+                }
                 assert "initializationOptions" not in config
             else:
                 pytest.fail(f"Unclassified JSON fence: {path}")

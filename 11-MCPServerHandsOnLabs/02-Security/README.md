@@ -6,6 +6,9 @@ Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
 Read the current [authorization requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 and [security best practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
 alongside the [runnable app](../solution/README.md).
+Allow 45–90 minutes, excluding setup and downloads. Read the
+[architecture lab](../01-Architecture/README.md) first; the live isolation
+check also requires the dedicated database from [lab 04](../04-Database/README.md).
 
 ## Learning objectives
 
@@ -60,7 +63,14 @@ names only; adding PII requires a data classification and retention review.
 ## Design a remote HTTP authorization boundary
 
 The local principal isn't sufficient for Azure Container Apps or a shared HTTP
-server. Complete these controls before exposing an endpoint:
+server. OAuth delegates access using tokens; an **issuer** creates a token and
+its **audience** identifies the intended recipient. Proof Key for Code
+Exchange (PKCE) binds an authorization code to the client that requested it.
+Cross-site request forgery (CSRF) tricks a browser into an unwanted request;
+server-side request forgery (SSRF) tricks a server into fetching an unwanted
+destination. DNS rebinding changes name-resolution results to redirect a
+request to an unintended address. Transport Layer Security (TLS) protects
+network traffic. Complete these controls before exposing an endpoint:
 
 | Area | Required design |
 | --- | --- |
@@ -80,10 +90,9 @@ and `Mcp-Name` for named operations), version metadata, and Authorization on
 every request. Don't reintroduce a handshake, session ID, legacy SSE endpoint,
 or a persistent `logging/setLevel` setting.
 
-This lesson specifies the remote boundary; it doesn't ship a pretend
-token verifier or an unauthenticated cloud endpoint. Authorization-server,
-gateway, and Entra interoperability remain **UNVERIFIED** without an actual
-deployment and negative tests.
+This lesson describes the remote boundary; the app doesn't include a token
+verifier or a cloud endpoint. Test authorization-server, gateway, and Entra
+interoperability in an actual deployment, including negative tests.
 
 ## Audit and validate
 
@@ -110,13 +119,18 @@ token, wrong issuer, present-but-mismatched `iss`, missing advertised `iss`,
 untrusted Origin, revoked store access, and cross-tenant handle reuse. Record
 the expected HTTP/protocol failure and confirm no downstream call occurred.
 
+Check your threat table: a leaked runtime database credential is a residual
+risk because a database setting alone doesn't authenticate a store. A denied
+tool call should not reach the repository or provider.
+
 For an incident, restrict access, preserve sanitized evidence, revoke affected
 credentials/handles through the approved process, verify tenant boundaries,
 and follow the repository's [security policy](../../SECURITY.md). Don't publish
-undisclosed vulnerability details in issues or PRs.
+undisclosed vulnerability details publicly.
 
 ## What you learned
 
 Authentication establishes who is calling; authorization limits operations;
-RLS provides an additional database control. Continue to
-[environment setup](../03-Setup/README.md).
+RLS provides an additional database control.
+[Previous: architecture](../01-Architecture/README.md) |
+[Next: environment setup](../03-Setup/README.md).
