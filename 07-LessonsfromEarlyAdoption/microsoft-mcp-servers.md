@@ -143,7 +143,7 @@ Here's the basic process for VS Code:
 3. **Start Servers**: Click the "Start" button for each server you want to use
 4. **Select Tools**: Choose which MCP servers to enable for your current session
 
-For detailed setup instructions, see the [VS Code MCP documentation](https://code.visualstudio.com/docs/copilot/copilot-mcp).
+For detailed setup instructions, see the [VS Code MCP documentation](https://code.visualstudio.com/docs/agent-customization/mcp-servers).
 
 > **💡 Pro Tip: Manage MCP Servers like a pro!**
 > 
@@ -311,7 +311,6 @@ MarkItDown is really good at preserving document structure, which is important f
 
 **Real-world use**: "Find all orders that haven't been fulfilled in the last 30 days" gets translated to appropriate SQL queries and returns formatted results
 
-**Featured example**: Once you set up your database connection, you can start having conversations with your data immediately. The blog post shows this off with a simple question: "which database are you connected to?" The MCP server responds by invoking the appropriate database tool, connecting to your SQL Server instance, and returning details about your current database connection – all without writing a single line of SQL. The server supports comprehensive database operations from schema management to data manipulation, all through natural language prompts. For complete setup instructions and configuration examples with VS Code and Claude Desktop, see: [Introducing MSSQL MCP Server (Preview)](https://devblogs.microsoft.com/azure-sql/introducing-mssql-mcp-server/).
 
 
 ### 7. 🎭 Playwright MCP Server
@@ -410,7 +409,7 @@ As the MCP ecosystem continues to evolve, staying engaged with the community, ex
 
 - [Official Microsoft MCP Repository](https://github.com/microsoft/mcp)
 - [MCP Community & Documentation](https://modelcontextprotocol.io/introduction)
-- [VS Code MCP Documentation](https://code.visualstudio.com/docs/copilot/copilot-mcp)
+- [VS Code MCP Documentation](https://code.visualstudio.com/docs/agent-customization/mcp-servers)
 - [Visual Studio MCP Documentation](https://learn.microsoft.com/visualstudio/ide/mcp-servers)
 - [Azure MCP Documentation](https://learn.microsoft.com/azure/developer/azure-mcp-server/)
 - [Let's Learn – MCP Events](https://techcommunity.microsoft.com/blog/azuredevcommunityblog/lets-learn---mcp-events-a-beginners-guide-to-the-model-context-protocol/4429023)
