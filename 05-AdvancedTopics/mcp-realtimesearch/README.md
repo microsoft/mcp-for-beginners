@@ -10,6 +10,8 @@ and the [web search lesson](../web-search-mcp/README.md). Live search requires
 a SerpAPI account; its mocked tests don't.
 Semantic ranking compares meaning; hybrid ranking combines semantic and
 keyword-based signals.
+Server-side request forgery (SSRF) causes a server to fetch an unintended
+network destination.
 
 ## Learning objectives
 

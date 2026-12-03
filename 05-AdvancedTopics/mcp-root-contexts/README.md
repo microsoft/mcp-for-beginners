@@ -6,7 +6,8 @@ The example uses Python **3.13.17** and the official `mcp` SDK **2.3.0**.
 **Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
 and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
 and prepare the [local test environment](../README.md#run-and-validate).
-A handle is an opaque identifier used to refer to server-held state.
+A handle is an opaque identifier used to refer to server-held state. OS means
+operating system.
 
 ## Learning objectives
 

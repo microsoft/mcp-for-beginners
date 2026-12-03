@@ -10,6 +10,8 @@ and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
 before returning to this lesson. For the local test environment, follow the
 [module setup](../README.md#run-and-validate).
 Role-based access control (RBAC) grants permissions through assigned roles.
+Microsoft Foundry provides services for building AI applications. Azure
+Machine Learning (Azure ML) provides services for managing ML jobs and models.
 
 ## Learning objectives
 

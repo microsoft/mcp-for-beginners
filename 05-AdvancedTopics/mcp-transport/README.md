@@ -10,6 +10,11 @@ and prepare the [local test environment](../README.md#run-and-validate).
 A transport carries MCP messages between a client and server.
 A poison message repeatedly fails processing and requires a deliberate
 handling policy rather than an endless retry loop.
+An idempotent operation can be repeated without causing an additional effect.
+Server-sent events (SSE) are a way for a server to send events over HTTP.
+JSON-RPC is the message format used for requests and responses.
+A multi-round-trip request (MRTR) lets a server ask for input before the client
+retries the operation with a response.
 
 ## Learning objectives
 

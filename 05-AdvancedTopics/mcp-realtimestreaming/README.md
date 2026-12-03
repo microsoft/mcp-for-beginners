@@ -9,6 +9,7 @@ and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
 and prepare the [local test environment](../README.md#run-and-validate).
 A broker is a service that receives and distributes events between applications.
 A Pulsar subscription defines how consumers share and acknowledge messages.
+Server-sent events (SSE) are a way for a server to send events over HTTP.
 
 ## Learning objectives
 

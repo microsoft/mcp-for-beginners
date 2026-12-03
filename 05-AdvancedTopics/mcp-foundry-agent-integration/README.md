@@ -40,6 +40,9 @@ switch to the newest version created by another process.
 
 ## Run the bridge
 
+Creating an agent and invoking a model can incur charges; use an authorized
+project with a budget.
+
 From `05-AdvancedTopics`, install the pinned requirements, sign in with
 `az login`, and use the endpoint shown by **your** Foundry project:
 
@@ -88,7 +91,9 @@ Errors remain visible, including cleanup failures.
 authorization are UNVERIFIED without credentials.** These tests don't
 establish native hosted MCP adapter compatibility. Don't replace the bridge
 with a hosted MCP tool until you verify its discovery, version negotiation,
-HTTP routing, MRTR, and authorization behavior.
+HTTP routing, [multi-round-trip requests](../mcp-protocol-features/README.md#mrtr)
+(MRTR), and authorization behavior. An MRTR lets a server ask for input
+before the client retries an operation with the response.
 
 ## Deployment security
 

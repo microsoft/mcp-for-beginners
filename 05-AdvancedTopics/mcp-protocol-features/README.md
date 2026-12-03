@@ -9,6 +9,8 @@ All executable Python examples use **3.13.17** and the official `mcp` SDK
 and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md),
 then prepare the [local test environment](../README.md#run-and-validate).
 Time to live (TTL) indicates how long a cached result may be reused.
+JSON-RPC is the message format used for requests, responses, and errors.
+Server-sent events (SSE) carry server events over HTTP.
 
 ## Learning objectives
 

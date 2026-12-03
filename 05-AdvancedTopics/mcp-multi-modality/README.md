@@ -9,6 +9,9 @@ and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md),
 then prepare the [local test environment](../README.md#run-and-validate).
 Multimodal content combines formats such as text, images, and audio.
 A MIME type identifies a content format, such as `image/png`.
+Server-side request forgery (SSRF) causes a server to fetch an unintended
+network destination.
+Pulse-code modulation (PCM) represents sound as a series of digital samples.
 
 ## Learning objectives
 

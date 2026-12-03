@@ -9,6 +9,7 @@ and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
 and prepare the [local test environment](../README.md#run-and-validate).
 Routing chooses the destination that handles a request.
 Backpressure slows or rejects new work when a service reaches its capacity.
+An idempotent operation can be repeated without causing an additional effect.
 
 ## Learning objectives
 
@@ -60,7 +61,9 @@ to bypass policy. A topic or document name selects context, not privileges.
 Use explicit routing rules before introducing a model-based classifier.
 Measure classifier error, latency, and cost against labeled queries. If a
 classifier can't choose confidently, return an explicit unsupported request
-or ask for clarification through [MRTR](../mcp-protocol-features/README.md).
+or ask for clarification through a
+[multi-round-trip request (MRTR)](../mcp-protocol-features/README.md). In an
+MRTR, the server asks for input and the client retries with the response.
 Don't silently send sensitive data to a different provider.
 
 Within an authorized backend, use measured queue depth, latency, and health
@@ -77,8 +80,9 @@ catalogs must not vary with a connection.
 
 Add a third allowlisted topic, then test its route and rejection of an
 arbitrary URL. Design a two-replica backend and specify its deadline,
-concurrency cap, health policy, and retry rules. Load tests and live distributed
-failover remain **UNVERIFIED** until you run them against that deployment.
+concurrency cap, health policy, and retry rules. The local example doesn't
+measure load or exercise distributed failover; test those against your
+deployment before relying on them.
 
 ## Check and recap
 

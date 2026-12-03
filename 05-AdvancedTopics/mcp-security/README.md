@@ -18,6 +18,8 @@ the server's authorization check. Server-side request forgery (SSRF) occurs
 when an attacker causes a server to fetch an unintended network destination.
 Cross-site request forgery (CSRF) tricks a browser into sending an unwanted
 request using a user's existing credentials.
+A multi-round-trip request (MRTR) lets a server ask for input before the client
+retries the operation with a response.
 
 ## Learning objectives
 

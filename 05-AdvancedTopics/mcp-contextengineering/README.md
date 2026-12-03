@@ -220,16 +220,16 @@ fixed evaluation set. This is application retrieval logic, not an MCP
 capability. Share only relevant, authorized context, not every available
 document.
 
-From `05-AdvancedTopics`, run the tested source:
+From `05-AdvancedTopics`, run the example:
 
 ```powershell
 python samples\advanced_client.py
 python -m pytest tests\test_advanced.py -q
 ```
 
-The fixture uses public local documents. Live retrieval indexes and model
-generation quality are **UNVERIFIED** without configured providers and an
-evaluation dataset.
+The fixture uses public local documents; it doesn't query a live retrieval
+index or evaluate model output. To assess those separately, configure the
+providers and compare results against an evaluation dataset.
 
 Check the output for the catalog entries `security` and `weather`, followed
 by the selected weather document and a beginner brief. The context handle
@@ -324,6 +324,8 @@ Some practitioners are finding success with context arranged in conceptual layer
 ### Investigate Retrieval Strategies
 
 The effectiveness of your context often depends on how you retrieve information:
+An embedding is a numeric representation used to compare semantic similarity.
+
 - Semantic search and embeddings for finding conceptually relevant information
 - Keyword-based search for specific factual details
 - Hybrid approaches that combine multiple retrieval methods

@@ -123,7 +123,7 @@ For the most up-to-date information on advanced MCP topics, refer to:
 - [MCP Documentation](https://modelcontextprotocol.io/)
 - [MCP Specification (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
 - [GitHub Repository](https://github.com/modelcontextprotocol)
-- [OWASP risks](https://microsoft.github.io/mcp-azure-security-guide/mcp/) -
+- [Open Worldwide Application Security Project (OWASP) risks](https://microsoft.github.io/mcp-azure-security-guide/mcp/) -
   Security risks and mitigations
 - [Sherpa security workshop](https://azure-samples.github.io/sherpa/) -
   Hands-on security training

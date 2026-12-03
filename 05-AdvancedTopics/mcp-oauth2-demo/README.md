@@ -16,6 +16,11 @@ The access token is a JSON Web Token (JWT): a signed set of claims, including
 its issuer, intended audience, and permissions. A scope names a permission
 requested by the client.
 
+The **issuer** is the authorization server that issues the token. A
+**bearer token** is presented by a client to access its intended resource,
+so keep it secret. Protected-resource metadata tells the client which
+resource is protected and where to find its authorization server.
+
 > [!WARNING]
 > This is a local machine-to-machine learning sample, not a production identity
 > provider. Clients and tokens are stored in memory, and signing keys change
@@ -151,9 +156,13 @@ Use an external OAuth 2.1 authorization server for interactive clients, with
 authorization code plus PKCE, issuer checks, persistent keys, short-lived
 resource-bound tokens, and managed credentials. This sample's client
 credentials grant doesn't implement browser sign-in, PKCE, CIMD or DCR.
-It doesn't pass model-provider tokens through to the MCP server.
-The [Entra lesson](../mcp-security-entra/README.md) defines PKCE and CIMD
-before discussing interactive authorization.
+Dynamic Client Registration (DCR) registers a client with an authorization
+server. This demo doesn't pass model-provider tokens through to the MCP server.
+PKCE binds an authorization code to the client that requested it; its S256
+method derives a challenge using the SHA-256 hash function. CIMD
+(Client ID Metadata Documents) describes a client through published metadata.
+The [Entra lesson](../mcp-security-entra/README.md) explains the interactive
+flow in more detail.
 
 If changing the local address, configure `DEMO_OAUTH_ISSUER` and
 `DEMO_OAUTH_RESOURCE` consistently with the token request and metadata, and

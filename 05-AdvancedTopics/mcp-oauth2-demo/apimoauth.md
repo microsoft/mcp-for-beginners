@@ -11,6 +11,7 @@ APIM is a gateway that can authenticate and route requests before they reach
 your backend; it doesn't replace the backend's authorization checks.
 Cross-origin resource sharing (CORS) controls which browser origins may read
 responses; it isn't a substitute for authorization.
+OpenID Connect (OIDC) is an identity layer built on OAuth.
 
 > [!IMPORTANT]
 > **Azure deployment is UNVERIFIED.** This appendix is a deployment design

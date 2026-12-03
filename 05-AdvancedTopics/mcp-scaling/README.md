@@ -10,6 +10,10 @@ and prepare the [local test environment](../README.md#run-and-validate).
 Scaling increases capacity by adding resources or service copies (replicas).
 For example, p95 latency is the response time at or below which 95% of the
 measured requests completed.
+Time to live (TTL) is the interval for which a cached result can be reused.
+An idempotent operation can be repeated without causing an additional effect.
+Server-sent events (SSE) carry server events over HTTP. JSON-RPC is the
+message format used for requests and responses.
 
 ## Learning objectives
 

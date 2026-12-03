@@ -45,6 +45,9 @@ metrics rather than promising byte-for-byte reproduction.
 
 ## Run with your deployment
 
+Invoking the configured model can incur charges; use an authorized deployment
+and budget.
+
 From `05-AdvancedTopics`, install the pinned requirements, sign in with
 `az login`, and set the endpoint and **your actual deployment name**:
 
@@ -81,8 +84,9 @@ don't establish regional availability, model support, or live authorization.
 
 Generation settings aren't consent. Require a separate approval before tools
 send messages, spend money, or modify data. For non-sensitive preferences, use
-the [MRTR example](../mcp-protocol-features/README.md): the server returns
-`resultType: "input_required"` and the client retries with the user's answer.
+the [multi-round-trip request (MRTR) example](../mcp-protocol-features/README.md):
+the server returns `resultType: "input_required"` with an input request, and
+the client retries with the user's answer.
 Use stderr or OpenTelemetry for operational logs; if maintaining protocol
 logging, honor the caller's per-request
 `io.modelcontextprotocol/logLevel` and emit no protocol log without it.

@@ -52,6 +52,7 @@ python -m pip install -r requirements.txt
 Obtain a SerpAPI key from your own account. Set `SERPAPI_KEY` through your
 local secret mechanism or an untracked `.env` file. Don't commit it, place it
 in a notebook, or pass it as a tool argument.
+Live requests may consume your provider quota or incur charges.
 
 ```powershell
 python web-search-mcp\client.py
