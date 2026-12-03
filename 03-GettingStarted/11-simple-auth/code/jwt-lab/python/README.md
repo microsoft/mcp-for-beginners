@@ -1,6 +1,15 @@
 # Learn signed JWT claims
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Sign and verify a local teaching token without starting an MCP server.
+
+## What you'll learn
+
+Identify common JWT claims and explain what a signature verifies.
+
+## Prerequisites
+
 Use CPython **3.13.17** and **PyJWT[crypto]==2.15.1**.
 The surrounding MCP samples use **mcp==2.3.0**; this prerequisite lab doesn't
 serve an MCP endpoint.
@@ -53,6 +62,11 @@ and rerun `python -m pip install -r requirements.txt` from this directory.
 
 Does signing a JWT implement OAuth login? No. Signing demonstrates integrity;
 login and authorization need additional mechanisms.
+
+## Summary
+
+A JWT signature protects claims from undetected modification; it doesn't
+implement login.
 
 ## What's next
 

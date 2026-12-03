@@ -1,7 +1,17 @@
 # Protect an MCP endpoint
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Connect a local MCP client to a server protected by an issuer-provided token.
+
+## What you'll learn
+
+Configure token verification and distinguish authentication from token issuance.
+
+## Prerequisites
+
 Use CPython **3.13.17**, **mcp==2.3.0**, and **PyJWT==2.15.1**.
+You need a trusted issuer that can issue an access token for this local resource.
 
 ## Set up and run
 

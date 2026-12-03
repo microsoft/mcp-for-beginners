@@ -1,7 +1,17 @@
 # Ask the client's model through MRTR
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Use the client's model to generate an abstract before creating a blog post.
+
+## What you'll learn
+
+Trace the model request through a multi-round-trip flow and identify its limits.
+
+## Prerequisites
+
 Use CPython **3.13.17**, **mcp==2.3.0**, and **openai==3.44.0**.
+You need an OpenAI-compatible provider and a configured model.
 
 ## Set up and run
 

@@ -1,7 +1,17 @@
 # Generate product descriptions with client input
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Use a client-selected model to create a product description.
+
+## What you'll learn
+
+Trace model input through a local stdio client and server.
+
+## Prerequisites
+
 Use CPython **3.13.17**, **mcp==2.3.0**, and **openai==3.44.0**.
+You need an OpenAI-compatible provider and a configured model.
 
 ## Set up and run
 

@@ -1,6 +1,15 @@
 # Register Python tools with schemas
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Run a low-level Python server that describes and validates a tool's arguments.
+
+## What you'll learn
+
+Register a tool with a schema and call it from an MCP client.
+
+## Prerequisites
+
 Use CPython **3.13.17** and **mcp==2.3.0**.
 
 ## Set up and run

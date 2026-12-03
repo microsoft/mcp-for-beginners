@@ -1,7 +1,17 @@
 # Verify scoped OAuth access tokens
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Run a local MCP server that accepts scoped tokens from a trusted issuer.
+
+## What you'll learn
+
+Verify a token's signature and claims and require a specific scope.
+
+## Prerequisites
+
 Use CPython **3.13.17**, **mcp==2.3.0**, and **PyJWT==2.15.1**.
+You need a trusted issuer that can issue an access token for this local resource.
 
 ## Set up and run
 

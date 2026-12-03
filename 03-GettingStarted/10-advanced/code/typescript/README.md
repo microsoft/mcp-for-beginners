@@ -2,6 +2,14 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+Run a local server with a typed tool registry and low-level request handlers.
+
+## What you'll learn
+
+List tools and validate their arguments before invoking a handler.
+
+## Prerequisites
+
 Use Node.js 26.14.0 LTS and modular SDK 2.4.0. This example keeps a typed
 tool registry and installs low-level string-method handlers for `tools/list`
 and `tools/call` through `McpServer.server`. Zod validates arguments before
