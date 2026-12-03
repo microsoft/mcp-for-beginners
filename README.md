@@ -17,7 +17,7 @@
 
 Learn how AI applications connect to tools and data with the Model Context Protocol (MCP), using hands-on examples in C#, Java, JavaScript, Python, Rust, and TypeScript.
 
-An MCP **host** is an application that manages interactions with a model and uses MCP **clients** to connect to MCP **servers**. Servers expose capabilities such as tools, resources, and prompts. The model itself isn't the MCP client.
+An MCP **host** is an application that manages interactions with a model and creates an MCP **client** for each MCP **server** it connects to. Each client communicates with exactly one server. Servers expose capabilities such as tools, resources, and prompts. The model itself isn't the MCP client.
 
 ## What you'll learn
 
