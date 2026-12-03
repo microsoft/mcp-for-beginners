@@ -86,7 +86,11 @@ public static class ProtocolSmoke
             Require(response.StatusCode == HttpStatusCode.Forbidden, "HTTP must reject an untrusted Origin");
             using var get = await http.GetAsync(endpoint);
             Require(get.StatusCode == HttpStatusCode.MethodNotAllowed, "No standalone GET stream");
-            Console.WriteLine($"PASS HTTP {assembly}: request headers, no session, Origin rejection");
+            using var invalidHost = new HttpRequestMessage(HttpMethod.Get, endpoint);
+            invalidHost.Headers.Host = "untrusted.invalid";
+            using var hostResponse = await http.SendAsync(invalidHost);
+            Require(hostResponse.StatusCode == HttpStatusCode.BadRequest, "HTTP Host allowlist");
+            Console.WriteLine($"PASS HTTP {assembly}: request headers, no session, Origin/Host policy");
         }
         finally
         {

@@ -18,7 +18,7 @@ dotnet restore
 dotnet run
 ```
 
-The server binds to `127.0.0.1:3001` by default and serves MCP over Streamable HTTP at `/mcp`. Requests without an `Origin` header are accepted; a supplied `Origin` must match the request's scheme and authority. This local demo has no authentication. Add authorization before exposing it remotely.
+The server binds to `127.0.0.1:3001` by default and serves MCP over Streamable HTTP at `/mcp`. The default Host allowlist permits only loopback names and addresses. Requests without an `Origin` header are accepted; a supplied `Origin` must exactly match the request's scheme and authority. This local demo has no authentication. Add authorization and configure `AllowedHosts` for your deployment hostname before exposing it remotely.
 
 ## -3- Test the sample
 
@@ -106,4 +106,4 @@ You should see the following output:
 
 ### Automated protocol test
 
-From a full repository clone, follow [the .NET test instructions](../../../tests/dotnet/README.md). The suite checks discovery, listing, `add_numbers`, unsupported-version errors, HTTP metadata headers, absence of protocol sessions, and rejection of untrusted origins and standalone GET streams.
+From a full repository clone, follow [the .NET test instructions](../../../tests/dotnet/README.md). The suite checks discovery, listing, `add_numbers`, unsupported-version errors, HTTP metadata headers, absence of protocol sessions, and rejection of untrusted origins, unlisted hosts, and standalone GET streams.

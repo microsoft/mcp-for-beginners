@@ -37,7 +37,7 @@ PASS Module 03: calculator units and five MCP servers, protocol 2026-07-28.
 
 ## Coverage
 
-The official SDK client is pinned to `2026-07-28` without downgrade. The tests check `server/discover`, repeated `tools/list`, and a successful `tools/call` for every exposed tool on all five servers. They verify `resultType`, cache metadata, deterministic tool ordering, and error code `-32022` for an unsupported version. A recording transport checks per-request metadata and absence of an initialization handshake; HTTP checks also validate `Mcp-Method` and `Mcp-Name`, no session headers, rejected cross-origin requests, and no standalone GET stream.
+The official SDK client is pinned to `2026-07-28` without downgrade. The tests check `server/discover`, repeated `tools/list`, and a successful `tools/call` for every exposed tool on all five servers. They verify `resultType`, cache metadata, deterministic tool ordering, and error code `-32022` for an unsupported version. A recording transport checks per-request metadata and absence of an initialization handshake; HTTP checks also validate `Mcp-Method` and `Mcp-Name`, no session headers, rejected cross-origin requests and unlisted hosts, and no standalone GET stream.
 
 Arithmetic unit cases cover the calculator, including prime/composite inputs and division by zero. The real basic client must print `Result: Sum 4`. The real LLM client uses a loopback mock OpenAI endpoint and synthetic credentials: the mock checks the tool definition and returns an `add` tool call, which must produce `Sum 6` from the MCP server.
 
