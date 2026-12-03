@@ -1,0 +1,90 @@
+name: Sample validation
+
+on:
+  pull_request:
+  push:
+    branches: [main, leestott-mcp-validation-audit]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: samples-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      has_samples: ${{ steps.select.outputs.has_samples }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.17"
+      - name: Test matrix selection and fail-closed validation
+        run: python -m unittest discover -s .github/scripts -p "test_*.py" -v
+      - name: Select changed samples (full suite on push or dispatch)
+        id: select
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            python .github/scripts/samples_ci.py --base "$BASE_SHA" --head "$HEAD_SHA" --report sample-selection.json
+          else
+            python .github/scripts/samples_ci.py --full --report sample-selection.json
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: sample-selection
+          path: sample-selection.json
+          if-no-files-found: error
+
+  samples:
+    needs: select
+    if: needs.select.outputs.has_samples == 'true'
+    name: ${{ matrix.ecosystem }} / ${{ matrix.path }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.17"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.runtime == 'node'
+        with:
+          node-version: "26.14.0"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: matrix.runtime == 'dotnet'
+        with:
+          dotnet-version: "10.0.404"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: matrix.runtime == 'java'
+        with:
+          distribution: temurin
+          java-version: "25.0.5.1+2"
+      - name: Select pinned Rust toolchain
+        if: matrix.runtime == 'rust'
+        run: rustup toolchain install 1.100.1 --profile minimal && rustup default 1.100.1
+      - name: Install, build, and test
+        env:
+          SAMPLE_PATH: ${{ matrix.path }}
+          SAMPLE_ECOSYSTEM: ${{ matrix.ecosystem }}
+        run: python .github/scripts/samples_ci.py --run "$SAMPLE_PATH" --ecosystem "$SAMPLE_ECOSYSTEM"

@@ -1,0 +1,142 @@
+{
+  "audit_revision": "6a04e2a000f8c536223d3e869b3f1df9b578c6f6",
+  "audit_candidates": {
+    "source": [
+      "02-Security/samples/cimd-dcr-auth",
+      "03-GettingStarted/01-first-server/solution/dotnet",
+      "03-GettingStarted/01-first-server/solution/java",
+      "03-GettingStarted/01-first-server/solution/python",
+      "03-GettingStarted/01-first-server/solution/rust",
+      "03-GettingStarted/01-first-server/solution/typescript",
+      "03-GettingStarted/02-client/solution/dotnet",
+      "03-GettingStarted/02-client/solution/java",
+      "03-GettingStarted/02-client/solution/python",
+      "03-GettingStarted/02-client/solution/rust",
+      "03-GettingStarted/02-client/solution/server",
+      "03-GettingStarted/02-client/solution/typescript",
+      "03-GettingStarted/03-llm-client/solution/dotnet",
+      "03-GettingStarted/03-llm-client/solution/java",
+      "03-GettingStarted/03-llm-client/solution/python",
+      "03-GettingStarted/03-llm-client/solution/rust",
+      "03-GettingStarted/03-llm-client/solution/typescript",
+      "03-GettingStarted/05-stdio-server/solution/dotnet",
+      "03-GettingStarted/05-stdio-server/solution/python",
+      "03-GettingStarted/05-stdio-server/solution/typescript",
+      "03-GettingStarted/06-http-streaming/solution/dotnet",
+      "03-GettingStarted/06-http-streaming/solution/java/calculator-client",
+      "03-GettingStarted/06-http-streaming/solution/java/calculator-server",
+      "03-GettingStarted/06-http-streaming/solution/python",
+      "03-GettingStarted/06-http-streaming/solution/rust/calculator-httpclient",
+      "03-GettingStarted/06-http-streaming/solution/rust/calculator-httpserver",
+      "03-GettingStarted/10-advanced/code/python",
+      "03-GettingStarted/10-advanced/code/typescript",
+      "03-GettingStarted/11-simple-auth/code/basic/python",
+      "03-GettingStarted/11-simple-auth/code/basic/typescript",
+      "03-GettingStarted/11-simple-auth/code/jwt-lab/python",
+      "03-GettingStarted/11-simple-auth/code/jwt-lab/typescript",
+      "03-GettingStarted/11-simple-auth/solution/python",
+      "03-GettingStarted/11-simple-auth/solution/typescript",
+      "03-GettingStarted/14-sampling/code/python",
+      "03-GettingStarted/14-sampling/solution/python",
+      "03-GettingStarted/15-mcp-apps/assignment/typescript",
+      "03-GettingStarted/15-mcp-apps/code/typescript/my-app",
+      "03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host",
+      "03-GettingStarted/samples/csharp/src",
+      "03-GettingStarted/samples/java/calculator",
+      "03-GettingStarted/samples/javascript",
+      "03-GettingStarted/samples/python",
+      "03-GettingStarted/samples/rust",
+      "03-GettingStarted/samples/typescript",
+      "04-PracticalImplementation/samples/csharp/src/AppHost",
+      "04-PracticalImplementation/samples/csharp/src/Calculator",
+      "04-PracticalImplementation/samples/csharp/src/ServiceDefaults",
+      "04-PracticalImplementation/samples/java/containerapp",
+      "04-PracticalImplementation/samples/javascript",
+      "04-PracticalImplementation/samples/python",
+      "04-PracticalImplementation/samples/typescript",
+      "05-AdvancedTopics/mcp-oauth2-demo",
+      "05-AdvancedTopics/web-search-mcp",
+      "08-BestPractices/reliability-sidecars/python",
+      "09-CaseStudy/docs-mcp/solution/python",
+      "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code",
+      "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp",
+      "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server"
+    ],
+    "aggregate": [
+      "03-GettingStarted/02-client"
+    ],
+    "notebook": [
+      "05-AdvancedTopics/mcp-foundry-agent-integration"
+    ],
+    "documentary": [
+      "05-AdvancedTopics",
+      "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector",
+      "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/inspector",
+      "11-MCPServerHandsOnLabs/00-Introduction",
+      "11-MCPServerHandsOnLabs/01-Architecture",
+      "11-MCPServerHandsOnLabs/02-Security",
+      "11-MCPServerHandsOnLabs/03-Setup",
+      "11-MCPServerHandsOnLabs/04-Database",
+      "11-MCPServerHandsOnLabs/05-MCP-Server",
+      "11-MCPServerHandsOnLabs/06-Tools",
+      "11-MCPServerHandsOnLabs/07-Semantic-Search",
+      "11-MCPServerHandsOnLabs/08-Testing",
+      "11-MCPServerHandsOnLabs/09-VS-Code",
+      "11-MCPServerHandsOnLabs/10-Deployment",
+      "11-MCPServerHandsOnLabs/11-Monitoring",
+      "11-MCPServerHandsOnLabs/12-Best-Practices"
+    ]
+  },
+  "shared_inputs": {
+    "03-GettingStarted/tests/dotnet": [
+      "03-GettingStarted/01-first-server/solution/dotnet",
+      "03-GettingStarted/02-client/solution/dotnet",
+      "03-GettingStarted/02-client/solution/server",
+      "03-GettingStarted/03-llm-client/solution/dotnet",
+      "03-GettingStarted/05-stdio-server/solution/dotnet",
+      "03-GettingStarted/06-http-streaming/solution/dotnet",
+      "03-GettingStarted/samples/csharp",
+      "03-GettingStarted/tests/dotnet",
+      "04-PracticalImplementation/samples/csharp"
+    ]
+  },
+  "suites": {
+    "03-GettingStarted/tests/dotnet": {
+      "ecosystem": "nuget",
+      "members": [
+        "03-GettingStarted/01-first-server/solution/dotnet",
+        "03-GettingStarted/02-client/solution/dotnet",
+        "03-GettingStarted/02-client/solution/server",
+        "03-GettingStarted/03-llm-client/solution/dotnet",
+        "03-GettingStarted/05-stdio-server/solution/dotnet",
+        "03-GettingStarted/06-http-streaming/solution/dotnet",
+        "03-GettingStarted/samples/csharp/src"
+      ],
+      "projects": [
+        "03-GettingStarted/01-first-server/solution/dotnet/dotnet.csproj",
+        "03-GettingStarted/02-client/solution/dotnet/dotnet.csproj",
+        "03-GettingStarted/02-client/solution/server/server.csproj",
+        "03-GettingStarted/03-llm-client/solution/dotnet/dotnet.csproj",
+        "03-GettingStarted/05-stdio-server/solution/dotnet/server.csproj",
+        "03-GettingStarted/06-http-streaming/solution/dotnet/server.csproj",
+        "03-GettingStarted/samples/csharp/src/calculator.csproj",
+        "03-GettingStarted/tests/dotnet/SmokeTests.csproj"
+      ],
+      "runner": "SmokeTests.csproj"
+    },
+    "04-PracticalImplementation/samples/csharp/tests": {
+      "ecosystem": "nuget",
+      "members": [
+        "04-PracticalImplementation/samples/csharp/src/AppHost",
+        "04-PracticalImplementation/samples/csharp/src/Calculator",
+        "04-PracticalImplementation/samples/csharp/src/ServiceDefaults"
+      ],
+      "projects": [
+        "04-PracticalImplementation/samples/csharp/src/Calculator.sln",
+        "04-PracticalImplementation/samples/csharp/tests/SmokeTests.csproj"
+      ],
+      "runner": "SmokeTests.csproj"
+    }
+  },
+  "commands": {}
+}

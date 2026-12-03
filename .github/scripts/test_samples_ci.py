@@ -1,0 +1,299 @@
+"""Regression tests for sample selection and honest validation failures."""
+
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+
+SPEC = importlib.util.spec_from_file_location(
+    "samples_ci", Path(__file__).with_name("samples_ci.py"))
+ci = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(ci)
+
+
+def config(sources=()):
+    return {"audit_candidates": {"source": list(sources), "documentary": []},
+            "shared_inputs": {
+                "03-GettingStarted/tests/dotnet": [
+                    "03-GettingStarted",
+                    "04-PracticalImplementation/samples/csharp"]}}
+
+
+class SelectionTests(unittest.TestCase):
+    def setUp(self):
+        self.config = config()
+        self.entries = ci.discover([
+            "03-GettingStarted/app/package.json",
+            "03-GettingStarted/application/package.json",
+            "04-PracticalImplementation/samples/csharp/src/app.csproj",
+            "04-PracticalImplementation/samples/python/requirements.txt",
+        ], self.config)
+
+    def paths(self, changed, full=False):
+        return [e["path"] for e in ci.select(self.entries, changed,
+                                             self.config, full)]
+
+    def test_only_changed_root_and_no_prefix_collision(self):
+        self.assertEqual(self.paths(["03-GettingStarted/app/main.ts"]),
+                         ["03-GettingStarted/app"])
+
+    def test_shared_dotnet_helper_selects_both_modules_not_python(self):
+        self.assertEqual(self.paths(
+            ["03-GettingStarted/tests/dotnet/ProtocolSmoke.cs"]),
+            ["03-GettingStarted/app", "03-GettingStarted/application",
+             "04-PracticalImplementation/samples/csharp/src"])
+
+    def test_full_and_infrastructure_select_every_executable(self):
+        expected = [e["path"] for e in self.entries]
+        for changed in ([".github/scripts/samples_ci.py"],
+                        [".github/samples.json"], ["AGENTS.md"]):
+            self.assertEqual(self.paths(changed), expected)
+        self.assertEqual(self.paths([], full=True), expected)
+
+    def test_unrelated_or_translation_changes_select_none(self):
+        for path in ("README.md", "images/diagram.png",
+                     "translations/fr/03-GettingStarted/app/README.md"):
+            self.assertEqual(self.paths([path]), [])
+
+    def test_lesson_readme_selects_descendants(self):
+        self.assertEqual(self.paths(["03-GettingStarted/README.md"]),
+                         ["03-GettingStarted/app",
+                          "03-GettingStarted/application"])
+
+    def test_deleted_or_renamed_files_select_old_and_new_roots(self):
+        self.assertEqual(self.paths(["03-GettingStarted/app/old.ts",
+                                     "03-GettingStarted/application/new.ts"]),
+                         ["03-GettingStarted/app",
+                          "03-GettingStarted/application"])
+
+    def test_same_directory_can_have_two_ecosystems(self):
+        entries = ci.discover(["app/package.json", "app/requirements.txt"],
+                              config())
+        self.assertEqual({e["ecosystem"] for e in ci.select(
+            entries, ["app/source.py"], config())}, {"npm", "pip"})
+
+    def test_registered_dotnet_helper_consumers_cross_module_boundaries(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        entries = ci.discover([
+            "03-GettingStarted/01-first-server/solution/dotnet/app.csproj",
+            "03-GettingStarted/samples/python/requirements.txt",
+            "04-PracticalImplementation/samples/csharp/src/Calculator/app.csproj",
+            "04-PracticalImplementation/samples/typescript/package.json",
+        ], cfg)
+        chosen = ci.select(
+            entries, ["03-GettingStarted/tests/dotnet/ProtocolSmoke.cs"], cfg)
+        self.assertEqual({e["ecosystem"] for e in chosen}, {"nuget"})
+        self.assertEqual(len(chosen), 2)
+
+    def test_dotnet_member_changes_select_suite_not_seven_duplicate_runs(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        entries = ci.discover([
+            "03-GettingStarted/02-client/solution/server/server.csproj",
+            "03-GettingStarted/tests/dotnet/SmokeTests.csproj",
+        ], cfg)
+        chosen = ci.select(
+            entries, ["03-GettingStarted/02-client/solution/server/Program.cs"], cfg)
+        self.assertEqual([e["path"] for e in chosen],
+                         ["03-GettingStarted/tests/dotnet"])
+        member = next(e for e in entries if e["path"].endswith("/server"))
+        self.assertEqual(member["validation"], "covered-by-suite")
+
+    def test_dotnet_solution_change_selects_suite(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        entries = ci.discover([], cfg)
+        chosen = ci.select(entries, [
+            "04-PracticalImplementation/samples/csharp/src/Calculator.sln"], cfg)
+        self.assertEqual([e["path"] for e in chosen], [
+            "04-PracticalImplementation/samples/csharp/tests"])
+
+    def test_real_git_diff_tracks_both_sides_of_renamed_source(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+
+            def git(*args):
+                return subprocess.check_output(
+                    ["git", "-c", "user.name=CI test", "-c",
+                     "user.email=ci@example.invalid", *args],
+                    cwd=root, text=True, stderr=subprocess.PIPE).strip()
+
+            git("init", "--quiet")
+            for path in ("old", "new"):
+                (root / path).mkdir()
+                (root / path / "package.json").write_text("{}", encoding="utf-8")
+            (root / "old" / "source.js").write_text("content", encoding="utf-8")
+            git("add", ".")
+            git("commit", "--quiet", "-m", "Fixture base")
+            base = git("rev-parse", "HEAD")
+            git("mv", "old/source.js", "new/source.js")
+            git("commit", "--quiet", "-m", "Fixture rename")
+            changed = ci.changed_files(root, base, git("rev-parse", "HEAD"))
+            self.assertEqual(set(changed), {"old/source.js", "new/source.js"})
+            entries = ci.discover(["old/package.json", "new/package.json"], config())
+            self.assertEqual(len(ci.select(entries, changed, config())), 2)
+
+    def test_git_diff_includes_both_sides_of_rename(self):
+        with patch.object(ci.subprocess, "run", return_value=
+                          subprocess.CompletedProcess([], 0, b"old/a\0new/a\0")) as run:
+            self.assertEqual(ci.changed_files(Path("."), "a" * 40, "b" * 40),
+                             ["old/a", "new/a"])
+            self.assertIn("--no-renames", run.call_args.args[0])
+
+    def test_invalid_revision_is_not_interpolated(self):
+        with self.assertRaisesRegex(ValueError, "SHA"):
+            ci.changed_files(Path("."), "--output=unsafe", "b" * 40)
+
+
+class InventoryTests(unittest.TestCase):
+    def test_orphan_locks_and_missing_candidate_manifests_are_visible(self):
+        entries = ci.discover(["app/package-lock.json", "rust/Cargo.lock"],
+                              config(["lesson/python"]))
+        self.assertEqual({e["path"]: e["status"] for e in entries},
+                         {"app": "orphan-lock", "rust": "orphan-lock",
+                          "lesson/python": "missing-manifest"})
+        self.assertEqual(len(ci.select(entries, [], config(), full=True)), 3)
+
+    def test_documentary_dependency_is_covered_but_not_executed(self):
+        cfg = config()
+        cfg["audit_candidates"]["documentary"] = ["05-AdvancedTopics"]
+        entries = ci.discover(["05-AdvancedTopics/requirements.txt"], cfg)
+        self.assertEqual(entries[0]["validation"], "dependency-only")
+        self.assertEqual(ci.select(entries, [], cfg, full=True), [])
+        ci.dependabot_coverage(entries, """updates:
+  - package-ecosystem: pip
+    directories:
+      - "/05-AdvancedTopics/**"
+""")
+        with self.assertRaisesRegex(ValueError, "pip:05-AdvancedTopics"):
+            ci.dependabot_coverage(entries, "")
+
+    def test_documentary_orphan_lock_still_fails_instead_of_being_excluded(self):
+        cfg = config()
+        cfg["audit_candidates"]["documentary"] = ["inspector"]
+        entries = ci.discover(["inspector/package-lock.json"], cfg)
+        self.assertEqual(len(ci.select(entries, [], cfg, full=True)), 1)
+        with self.assertRaisesRegex(ValueError, "orphan-lock"):
+            ci.commands_for(entries[0], ci.ROOT, cfg)
+
+    def test_every_supported_manifest_and_lock_is_detected(self):
+        paths = ["a/package.json", "b/package-lock.json", "c/requirements-dev.txt",
+                 "d/pyproject.toml", "e/uv.lock", "f/app.csproj",
+                 "g/packages.lock.json", "h/pom.xml", "i/Cargo.toml",
+                 "j/Cargo.lock"]
+        self.assertEqual(len(ci.discover(paths, config())), len(paths))
+
+    def test_new_manifest_outside_dependabot_globs_fails(self):
+        entries = ci.discover(["12-NewTopic/app/package.json"], config())
+        with self.assertRaisesRegex(ValueError, "12-NewTopic"):
+            ci.dependabot_coverage(entries, """updates:
+  - package-ecosystem: npm
+    directories:
+      - "/03-GettingStarted/**"
+""")
+
+    def test_audit_mapping_has_unique_candidates(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        paths = [path for paths in cfg["audit_candidates"].values()
+                 for path in paths]
+        self.assertEqual(len(paths), len(set(paths)))
+
+
+class ExecutionTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.sample = self.root / "sample"
+        self.sample.mkdir()
+
+    def entry(self, manifest):
+        return ci.discover(["sample/" + manifest], config())[0]
+
+    def test_missing_npm_test_fails_before_install(self):
+        (self.sample / "package.json").write_text(
+            '{"scripts":{"build":"tsc"}}', encoding="utf-8")
+        with patch.object(ci, "execute") as execute:
+            with self.assertRaisesRegex(ValueError, "npm run test"):
+                ci.run(self.entry("package.json"), self.root, config())
+            execute.assert_not_called()
+
+    def test_orphan_is_not_treated_as_an_application(self):
+        with self.assertRaisesRegex(ValueError, "orphan-lock"):
+            ci.commands_for(self.entry("package-lock.json"), self.root, config())
+
+    def test_non_test_dotnet_project_does_not_pass_without_tests(self):
+        (self.sample / "app.csproj").write_text(
+            '<Project Sdk="Microsoft.NET.Sdk"/>', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "test-project"):
+            ci.commands_for(self.entry("app.csproj"), self.root, config())
+
+    def test_dotnet_zero_test_success_is_a_failure(self):
+        with patch.object(ci, "execute"):
+            with self.assertRaisesRegex(ValueError, "zero tests"):
+                ci.run_dotnet_tests(["dotnet", "test", "Tests.csproj"],
+                                    self.sample)
+
+    def test_dotnet_requires_fresh_executed_trx_results(self):
+        def write_results(command, directory):
+            results = Path(command[command.index("--results-directory") + 1])
+            (results / "test.trx").write_text(
+                '<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/'
+                'TeamTest/2010"><ResultSummary><Counters executed="2"/>'
+                '</ResultSummary></TestRun>', encoding="utf-8")
+
+        with patch.object(ci, "execute", side_effect=write_results):
+            ci.run_dotnet_tests(["dotnet", "test", "Tests.csproj"], self.sample)
+
+    def test_dotnet_console_suite_builds_members_and_runner_before_execution(self):
+        cfg = config()
+        cfg["suites"] = {"sample": {
+            "ecosystem": "nuget", "members": ["server"],
+            "projects": ["server/server.csproj", "sample/SmokeTests.csproj"],
+            "runner": "SmokeTests.csproj"}}
+        commands = ci.commands_for(self.entry("SmokeTests.csproj"), self.root, cfg)
+        self.assertEqual(len(commands["install"]), 2)
+        self.assertEqual(len(commands["build"]), 2)
+        self.assertIn("--no-build", commands["test"][0])
+        self.assertEqual(commands["test"][0][:2], ["dotnet", "run"])
+
+    def test_cargo_zero_tests_is_a_failure(self):
+        entry = self.entry("Cargo.toml")
+        with patch.object(ci, "execute", return_value=
+                          subprocess.CompletedProcess([], 0, "0 tests\n")):
+            with self.assertRaisesRegex(ValueError, "zero tests"):
+                ci.run(entry, self.root, config())
+
+    def test_native_test_failure_is_not_swallowed(self):
+        (self.sample / "package.json").write_text(
+            '{"scripts":{"build":"tsc","test":"node --test"}}', encoding="utf-8")
+        with patch.object(ci, "execute", side_effect=[
+                None, None, subprocess.CalledProcessError(1, ["npm", "test"])]):
+            with self.assertRaises(subprocess.CalledProcessError):
+                ci.run(self.entry("package.json"), self.root, config())
+
+    def test_custom_commands_require_all_three_real_phases(self):
+        cfg = config()
+        cfg["commands"] = {"sample": {"install": [["tool", "install"]],
+                                       "build": [], "test": [["tool", "test"]]}}
+        with self.assertRaisesRegex(ValueError, "command arrays"):
+            ci.commands_for(self.entry("requirements.txt"), self.root, cfg)
+
+    def test_python_zero_collection_exit_code_is_propagated(self):
+        (self.sample / "requirements.txt").write_text("", encoding="utf-8")
+        with patch.object(ci, "execute", side_effect=[
+                None, None, None,
+                subprocess.CalledProcessError(5, ["python", "-m", "pytest"])]):
+            with self.assertRaises(subprocess.CalledProcessError) as error:
+                ci.run(self.entry("requirements.txt"), self.root, config())
+            self.assertEqual(error.exception.returncode, 5)
+
+
+if __name__ == "__main__":
+    unittest.main()
