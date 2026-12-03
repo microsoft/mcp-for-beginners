@@ -10,6 +10,8 @@ downloads, provider configuration, and cloud provisioning. Complete the
 and [OAuth lesson](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md) first.
 This lab requires a compatible external authorization provider and a public
 HTTPS endpoint; the local tests don't.
+The [advanced terms](../../README.md#terms-for-the-advanced-references)
+define JWT, PKCE, and related authorization concepts.
 
 This TypeScript sample compares two ways an OAuth client can obtain an identity
 before accessing a protected MCP server:
@@ -65,7 +67,8 @@ flowchart LR
 
 The authorization server chooses and validates the registration mechanism.
 The MCP server sees only the resulting verified `client_id` claim. An HTTPS URL
-with a path identifies CIMD. An opaque ID is not enough to prove DCR because a
+with a path has the CIMD identifier shape; it doesn't prove the provider
+validated a metadata document. An opaque ID is not enough to prove DCR because a
 pre-registered client can also use an opaque ID; the optional
 `DCR_CLIENT_ID_PREFIX` setting supplies a provider-specific demo hint.
 

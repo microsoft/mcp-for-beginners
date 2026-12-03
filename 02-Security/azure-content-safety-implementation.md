@@ -12,6 +12,8 @@ No Azure resources are deployed by the accompanying local authorization sample.
 Read [Azure Content Safety concepts](./azure-content-safety.md) first. Use the
 linked Azure quickstart for an actual service setup; the steps here describe
 where inspection belongs rather than supplying a runnable implementation.
+For unfamiliar OAuth and request terms, see the
+[advanced terms](./README.md#terms-for-the-advanced-references).
 
 > **OWASP MCP Risk Addressed**: [MCP06 - Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 
@@ -39,11 +41,17 @@ MRTR, reauthorize and inspect content on every retry; verify protected
 `requestState` before using it. See the
 [request-model checklist](./README.md#secure-the-current-request-model).
 
-This adds a detection layer for:
-- Prompt injection attacks
-- Tool poisoning attempts
-- Data exfiltration via malicious inputs
-- Generation of harmful content
+Content inspection can help identify unsafe or adversarial text, but it can't
+guarantee detection of tool poisoning, data exfiltration, or harmful content.
+Use tool integrity checks, access controls, and output handling as separate
+defenses.
+
+## Check a failure path
+
+Suppose the inspection service times out before a tool performs an action
+that your policy requires it to inspect. Stop that action and return an
+explicit error instead of treating the timeout as a passing result. Retry only
+after a new request is authorized and inspection succeeds.
 
 ## Best Practices for Azure Content Safety Integration
 

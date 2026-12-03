@@ -7,6 +7,20 @@ This lesson targets [MCP specification 2026-07-28][mcp-spec].
 **Optional reference. Estimated time:** 30 minutes, excluding setup.
 Start with the [security lesson](./README.md) and its practice scenario. Use
 this checklist to review a server after learning the basic terms.
+For OAuth and request terminology, see
+[terms for the advanced references](./README.md#terms-for-the-advanced-references).
+
+## How to use this reference
+
+For a first review, focus on the mandatory controls, input validation,
+authentication, and application state. The remaining sections are optional
+ideas for more complex deployments, not a list of products you must install.
+For example, if a tool reads a file, check that the caller may read that file
+and that the resolved path remains inside its allowed directory.
+
+**Check:** Is an unpredictable file handle enough to authorize the read?
+No. Verify the caller and their access to that specific file on each request.
+Use the [controls reference](./mcp-security-controls.md) for a deeper review.
 
 This comprehensive guide outlines essential security best practices for
 implementing Model Context Protocol (MCP) systems based on
@@ -50,7 +64,7 @@ and [authorization sample](./samples/cimd-dcr-auth/README.md).
 ### 1. Input Validation & Sanitization
 - **Input Validation**: Validate tool arguments against schemas and business rules. Treat retrieved content as untrusted; validation alone can't prevent every prompt injection.
 - **Parameter Schema Enforcement**: Implement strict JSON schema validation for all tool parameters and API inputs
-- **Content Filtering**: Use Microsoft Prompt Shields and Azure Content Safety to filter malicious content in prompts and responses
+- **Content Filtering**: Use detection tools such as Microsoft Prompt Shields and Azure Content Safety where appropriate; a passing result doesn't guarantee content is safe
 - **Output Sanitization**: Validate and sanitize all model outputs before presenting to users or downstream systems
 
 ### 2. Authentication & Authorization Excellence  
@@ -68,7 +82,7 @@ and [authorization sample](./samples/cimd-dcr-auth/README.md).
   controls for resolved addresses, redirects, DNS changes, sizes, and timeouts
 - **Fine-grained Permissions**: Implement granular, tool-specific permissions following the principle of least privilege
 - **Token Lifecycle Management**: Use short-lived access tokens with secure rotation and proper audience validation
-- **Multi-Factor Authentication**: Require MFA for all administrative access and sensitive operations
+- **Multi-factor authentication**: Require MFA for human administrative access; use appropriate noninteractive credentials for service workloads
 
 ### 3. Secure Communication Protocols
 - **Transport Layer Security**: Use HTTPS with proper certificate validation

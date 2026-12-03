@@ -7,6 +7,19 @@ This lesson targets [MCP specification 2026-07-28][mcp-spec].
 **Optional reference. Estimated time:** 30 minutes, excluding setup.
 First complete the [security lesson](./README.md). Consult this page when you
 want a broader checklist; it doesn't deploy any security services.
+The [advanced terms](./README.md#terms-for-the-advanced-references) explain
+JWT, MRTR, PKCE, and the registration terms used below.
+
+## Choose a review path
+
+Start with token security, state handles, AI-specific threats, and permissions
+(sections 1–4). Sections 5–12 cover optional operational and enterprise
+practices. For each control, identify the component that enforces it and the
+evidence you would inspect; a checklist alone doesn't secure a server.
+
+**Check:** If a caller presents a valid token for a different server, should
+this server accept it? No. A token must be issued for this server and meet its
+authorization requirements, including any required scope.
 
 > **Important:** This document reflects
 > [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)

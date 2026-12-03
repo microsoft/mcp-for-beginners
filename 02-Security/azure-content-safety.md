@@ -11,6 +11,7 @@ not proof that an operation is authorized or that tool output is safe.
 **Optional concept. Estimated time:** 20 minutes, excluding setup. First
 complete the [security lesson](./README.md). This page describes an additional
 detection layer; it doesn't require an Azure account or deploy resources.
+For JWT and MRTR, see the [advanced terms](./README.md#terms-for-the-advanced-references).
 
 > **OWASP MCP Risk Addressed**: [MCP06 - Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 
@@ -29,7 +30,7 @@ attempts through:
 
 ## Implementing Azure Content Safety with MCP
 
-This approach provides multi-layered protection:
+An application can combine multiple controls:
 - Scanning inputs before processing
 - Validating outputs before returning
 - Using blocklists for known harmful patterns
@@ -48,6 +49,16 @@ classifier accepts them. Restrict tool permissions, jail filesystem access,
 and require approval for sensitive actions. A detector can miss an injection;
 it must never grant new permissions or replace JWT/scope validation.
 MRTR retries need renewed authorization and content checks.
+
+## Check your understanding
+
+An authorized caller requests a summary of a retrieved document. A content
+inspection service doesn't flag the document, but it contains an instruction
+to send other files elsewhere. Should the assistant send them?
+
+**Answer:** No. A detector can miss an attack, and a passing result doesn't
+grant permission to send files. Treat the document as untrusted and separately
+authorize and, where appropriate, ask for approval for the proposed action.
 
 ## Azure Content Safety Resources
 

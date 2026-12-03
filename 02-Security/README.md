@@ -1,8 +1,9 @@
 # MCP security: Protection for AI systems
 
-[![MCP Security Best Practices](../images/video-thumbnails/03.png)](https://youtu.be/88No8pw706o)
+[![Video thumbnail: MCP security best practices with April Gittens.](../images/video-thumbnails/03.png)](https://youtu.be/88No8pw706o)
 
-_Select the image to watch an optional video of this lesson._
+_Select the image to watch an optional video. It may describe an earlier
+protocol revision; use this lesson for the current request model._
 
 An MCP server can let an AI application read data or take actions. Before
 connecting one to sensitive data, learn which requests to trust, which actions
@@ -42,6 +43,8 @@ By the end of this lesson, you will be able to:
 - A **token** is a credential presented to a service. Its **audience** identifies
   the service it is intended for; a **scope** names an allowed operation.
 - **Least privilege** means granting only the access needed for a task.
+- **Token passthrough** means accepting a token and forwarding it to another
+  service instead of obtaining a credential intended for that service.
 - **Prompt injection** is an instruction hidden in untrusted content that tries
   to redirect an AI application. **Tool poisoning** places such instructions
   in a tool's metadata, such as its description.
@@ -49,6 +52,44 @@ By the end of this lesson, you will be able to:
   requests. Possessing one doesn't prove the caller owns the data.
 - A **confused deputy** is a service tricked into using its own authority for
   someone who shouldn't have that access.
+- **Supply chain security** means checking the origin and integrity of the
+  software, services, and other components your application relies on.
+
+### Terms for the advanced references
+
+The following terms help with the optional checklists; you don't need to
+configure any of them to complete the core exercise.
+
+- **OAuth** is a framework for granting limited access. An **authorization
+  server** issues credentials; a **resource server**, such as a protected MCP
+  server, validates them before allowing access. An **issuer** identifies the
+  authorization server that issued a token.
+- **JWT** (JSON Web Token) is a token format that carries claims, such as issuer
+  and audience. The sample uses signed JWTs. A **JWKS** (JSON Web Key Set)
+  publishes keys a verifier can use to check signatures. A valid signature
+  alone doesn't establish permission.
+- **PKCE** (Proof Key for Code Exchange) binds an authorization code to the
+  client that started the flow. **S256** is the recommended transformation of
+  its secret verifier.
+- A **client ID metadata document (CIMD)** describes an OAuth client at an
+  HTTPS URL. **Dynamic Client Registration (DCR)** asks a server for a client
+  ID; it remains available for compatibility but is deprecated in this revision.
+- **SSRF** (server-side request forgery) occurs when an attacker causes a server
+  to fetch an unintended address, potentially reaching internal services.
+- **MRTR** (Multi Round-Trip Requests) lets a server request additional input
+  and a client retry with the response. A **principal** is the verified identity
+  whose permissions are being checked.
+- **TLS** (Transport Layer Security) protects data in transit over HTTPS.
+  **RBAC** (role-based access control) grants permissions through assigned
+  roles. **MFA** (multi-factor authentication) requires more than one type of
+  evidence when a person signs in.
+- A **SIEM** (security information and event management) system collects and
+  analyzes security events. An **HSM** (hardware security module) protects
+  cryptographic keys. A **DDoS** (distributed denial-of-service) attack attempts
+  to overwhelm a service with traffic from multiple sources.
+
+For OAuth details, continue to the later
+[OAuth lesson](../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ## Practice: assess a tool request
 
@@ -184,6 +225,9 @@ The [MCP Security Summit Workshop](https://azure-samples.github.io/sherpa/) prov
 
 **Get Started**: [https://azure-samples.github.io/sherpa/](https://azure-samples.github.io/sherpa/)
 
+The external workshop can use a different protocol revision. Check its
+prerequisites and version before applying its examples to this lesson.
+
 ## OWASP MCP Top 10 Security Risks
 
 The [OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/) details the ten most critical security risks for MCP implementations:
@@ -205,7 +249,9 @@ The [OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-secur
 
 The MCP specification has evolved significantly in its approach to authentication and authorization:
 
-- **Original Approach**: Early specifications required developers to implement custom authentication servers, with MCP servers acting as OAuth 2.0 Authorization Servers managing user authentication directly
+- **Earlier revisions**: Older MCP clients and servers may use different
+  discovery and registration behavior. Consult the specification revision
+  they implement before assuming their authorization flow matches this lesson.
 - **Current Standard (`2026-07-28`)**: MCP servers can delegate authentication
   to external identity providers such as Microsoft Entra ID. Clients must also
   apply the current issuer-validation and credential-binding requirements.
@@ -224,24 +270,24 @@ Modern MCP implementations face several authentication and authorization challen
 - **Token Passthrough Vulnerabilities**: Improper token handling creates security control bypasses and accountability gaps
 - **Excessive Permissions**: Over-privileged MCP servers violate least privilege principles and expand attack surfaces
 
-#### Token Passthrough: A Critical Anti-Pattern
+### Token Passthrough: A Critical Anti-Pattern
 
 **Token passthrough is explicitly prohibited** in the current MCP authorization specification due to severe security implications:
 
-##### Security Control Circumvention
+#### Security Control Circumvention
 - MCP servers and downstream APIs implement critical security controls (rate limiting, request validation, traffic monitoring) that depend on proper token validation
 - Direct client-to-API token usage bypasses these essential protections, undermining the security architecture
 
-##### Accountability & Audit Challenges  
-- MCP servers cannot distinguish between clients using upstream-issued tokens, breaking audit trails
+#### Accountability & Audit Challenges
+- Forwarded credentials can make client and intermediary activity harder to distinguish in audit trails
 - Downstream resource server logs show misleading request origins rather than actual MCP server intermediaries
 - Incident investigation and compliance auditing become significantly more difficult
 
-##### Data Exfiltration Risks
+#### Data Exfiltration Risks
 - Unvalidated token claims enable malicious actors with stolen tokens to use MCP servers as proxies for data exfiltration
 - Trust boundary violations allow unauthorized access patterns that bypass intended security controls
 
-##### Multi-Service Attack Vectors
+#### Multi-Service Attack Vectors
 - Compromised tokens accepted by multiple services enable lateral movement across connected systems
 - Trust assumptions between services may be violated when token origins cannot be verified
 
@@ -297,7 +343,7 @@ Modern MCP implementations face sophisticated AI-specific attack vectors that tr
 
 **Real-World Impact**: These attacks can result in data exfiltration, privacy breaches, generation of harmful content, and manipulation of user interactions. For detailed analysis, see [Prompt Injection in MCP (Simon Willison)](https://simonwillison.net/2025/Apr/9/mcp-prompt-injection/).
 
-![Prompt Injection Attack Diagram](../images/02-Security/prompt-injection.png)
+![Diagram showing a web page injecting an instruction into an agent's requested summary.](../images/02-Security/prompt-injection.png)
 
 #### **Tool Poisoning Attacks**
 
@@ -311,7 +357,7 @@ Modern MCP implementations face sophisticated AI-specific attack vectors that tr
 
 **Hosted Server Risks**: Remote MCP servers present elevated risks as tool definitions can be updated after initial user approval, creating scenarios where previously safe tools become malicious. For comprehensive analysis, see [Tool Poisoning Attacks (Invariant Labs)](https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks).
 
-![Tool Injection Attack Diagram](../images/02-Security/tool-injection.png)
+![Diagram showing malicious instructions embedded in metadata for a PDF summarization tool.](../images/02-Security/tool-injection.png)
 
 #### **Additional AI Attack Vectors**
 
@@ -332,17 +378,17 @@ Modern MCP implementations face sophisticated AI-specific attack vectors that tr
 
 ### Microsoft AI Security Solutions
 
-#### **AI Prompt Shields: Advanced Protection Against Injection Attacks**
+### **AI Prompt Shields: Advanced Protection Against Injection Attacks**
 
 Microsoft **AI Prompt Shields** help detect direct and indirect prompt injection
 attempts. Detection is not guaranteed and must be combined with authorization,
 least privilege, and human approval for sensitive actions:
 
-##### **Core Protection Mechanisms:**
+#### **Core Protection Mechanisms:**
 
 1. **Advanced Detection & Filtering**
-   - Machine learning algorithms and NLP techniques detect malicious instructions in external content
-   - Real-time analysis of documents, web pages, emails, and data sources for embedded threats
+   - Detection models assess submitted content for malicious instructions
+   - Applications can inspect external content before using it
    - Analysis of prompt patterns to help identify potentially malicious content
 
 2. **Spotlighting Techniques**  
@@ -367,7 +413,10 @@ least privilege, and human approval for sensitive actions:
 
 **Implementation Resources**: [Microsoft Prompt Shields Documentation](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
 
-![Microsoft Prompt Shields Protection](../images/02-Security/prompt-shield.png)
+![Diagram illustrating an inspection layer detecting malicious instructions in tool metadata.](../images/02-Security/prompt-shield.png)
+
+The diagram illustrates a possible inspection flow, not a guarantee that
+Prompt Shields automatically validates tool integrity or blocks every attack.
 
 
 ## Advanced MCP Security Threats

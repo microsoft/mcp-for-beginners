@@ -7,6 +7,21 @@ This lesson targets [MCP specification 2026-07-28][mcp-spec].
 **Optional advanced reference. Estimated time:** 40 minutes, excluding setup.
 First complete the [security lesson](./README.md). The YAML blocks below
 illustrate policies; they aren't executable configuration files.
+Review the [advanced terms](./README.md#terms-for-the-advanced-references)
+before using the OAuth and request-model sections.
+
+## Use the controls
+
+For a first review, read sections 1–4: request authorization, tokens, state,
+and untrusted content. Choose a real operation and record the caller, the
+resource, the required permission, and what happens when verification fails.
+Sections 5–9 cover additional proxy, isolation, supply-chain, and operations
+controls for more complex systems.
+
+**Check:** A caller has a valid token and a handle belonging to another user.
+Can the server return that user's data? No. It must check that the authenticated
+caller is authorized to use that handle; an unguessable handle isn't proof of
+ownership. Don't copy the illustrative YAML into a production configuration.
 
 > **Current standard:** This document reflects
 > [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
@@ -69,7 +84,7 @@ from their environment instead.
 **OWASP MCP Risk Addressed**: [MCP07 - Insufficient Authentication & Authorization](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
 
 **Security Benefits:**
-1. **Eliminates Custom Authentication Risks**: Reduces vulnerability surface by avoiding custom authentication implementations
+1. **Reduces Custom Authentication Risks**: Avoids implementing an identity provider yourself; your server must still validate tokens and enforce permissions
 2. **Enterprise-Grade Security**: Leverages established identity providers like Microsoft Entra ID with advanced security features
 3. **Centralized Identity Management**: Simplifies user lifecycle management, access control, and compliance auditing
 4. **Multi-Factor Authentication**: Inherits MFA capabilities from enterprise identity providers
@@ -116,7 +131,7 @@ from their environment instead.
 
 **Security Risks Addressed:**
 - **Control Circumvention**: Bypasses essential security controls like rate limiting, request validation, and traffic monitoring
-- **Accountability Breakdown**: Makes client identification impossible, corrupting audit trails and incident investigation
+- **Accountability Risk**: Can obscure which client and intermediary performed an action, making audit and incident investigation harder
 - **Proxy-Based Exfiltration**: Enables malicious actors to use servers as proxies for unauthorized data access
 - **Trust Boundary Violations**: Breaks downstream service trust assumptions about token origins
 - **Lateral Movement**: Compromised tokens across multiple services enable broader attack expansion
