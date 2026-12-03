@@ -40,6 +40,7 @@ not legacy decorators. It exposes `add`, `multiply`, `get_greeting`, and
 arguments; this example validates each call against its advertised JSON Schema.
 The schema describes the expected argument names and types.
 Invalid arguments and unknown tools produce explicit error results.
+For example, calling `add` with `{"a": 5, "b": 3}` returns text `8`.
 
 Run the [shared Python tests](../../../tests/python/README.md) from the
 repository root. They discover the real subprocess, call every tool, and
