@@ -1,53 +1,20 @@
-
-// TODO add secret to header
-
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport, StreamableHTTPClientTransportOptions } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { config } from "dotenv";
 
 config();
-
-
-let sessionId: string | undefined = undefined;
-
-let options: StreamableHTTPClientTransportOptions = {
-  sessionId: sessionId,
-  requestInit: {
-    headers: {
-      "Authorization": process.env.token || "secret123"
-    }
-  }
-};
-
-const serverUrl = "http://localhost:8000/mcp";
-
-async function main() {
-   const transport = new StreamableHTTPClientTransport(
-      new URL(serverUrl),
-      options
-   );
-
-   const client = new Client({
-      name: "example-client",
-      version: "1.0.0"
-   });
-
-   await client.connect(transport);
-   sessionId = transport.sessionId;
-   console.log("Connected to MCP server with session ID:", sessionId);
-
-   let toolsResult = await client.listTools();
-
-   console.log("Available tools:", toolsResult);
-   console.log("Client disconnected.");
-   transport.close();
+const token = process.env.token;
+if (!token) throw new Error("Run npm run generate first to create a local JWT");
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
+});
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", await client.listTools());
+  console.log("Result:", await client.callTool({
+    name: "process-files", arguments: { files: ["sales1.csv", "sales2.csv", "sales3.csv"] },
+  }));
+} finally {
+  await client.close();
 }
-
-
-main()
-   .then(() => {
-      console.log("Exiting...");
-   })
-   .catch((error) => {
-      console.error("Error initializing client:", error);
-   })

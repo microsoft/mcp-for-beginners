@@ -1,33 +1,54 @@
 # Running this sample
 
-> [!NOTE]
-> This Rust client starts the .NET sample MCP server in the [server](../server/) directory (a sibling of this project) with `dotnet run`, so you need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) as well as a recent Rust toolchain (edition 2024, Rust 1.85 or later).
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+This sample targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) with the official Rust SDK `rmcp` 3.12.1.
+
+Use Rust 1.100.1 (edition 2024). This client starts the
+[first Rust server](../../../01-first-server/solution/rust/README.md) with
+`cargo run --quiet --locked`; no .NET installation is needed.
 
 ## -1- Install the dependencies and build the project
 
 ```bash
-cargo build
+cargo build --locked
 ```
 
 ## -2- Run the sample
 
 ```bash
-cargo run
+cargo run --locked
 ```
 
 You don't need to start the server yourself. You should see output similar to the following (the server's log messages on stderr are printed as well):
 
 ```text
 🔗 Connected to server:
-   Name: server
-   Version: 1.0.0.0
-   Protocol: ProtocolVersion("2025-11-25")
+   Name: rmcp
+   Version: 3.12.1
+   Protocol: ProtocolVersion("2026-07-28")
    Capabilities:
    • Tools support enabled
-   • Logging support enabled
 📋 Available tools: 1
-   • add - Adds two numbers
+   • add - Adds a and b
 
 🧮 Calculating 3 + 2...
-✅ Result: Sum 5
+✅ Result: 5
 ```
+
+The client explicitly selects discovery mode rather than the SDK's legacy
+initialization mode. Each request carries its version and client capabilities;
+the server rejects unsupported versions.
+
+## -3- Test the sample
+
+```bash
+cargo test --locked
+```
+
+The smoke test starts this client, which discovers the real Rust server, lists
+its tools, and calls `add`.
+
+## What you learned
+
+Start a child-process server and use discovery, tool listing, and tool calls over stdio.

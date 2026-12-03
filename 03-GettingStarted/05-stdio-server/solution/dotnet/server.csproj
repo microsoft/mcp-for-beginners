@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <PublishAot>true</PublishAot>
     <AssemblyName>mcp-stdio-server</AssemblyName>
-    <Description>Example MCP server using stdio transport (MCP 2025-06-18)</Description>
+    <Description>Example MCP server using stdio transport (MCP 2026-07-28)</Description>
   </PropertyGroup>
 
   <ItemGroup>

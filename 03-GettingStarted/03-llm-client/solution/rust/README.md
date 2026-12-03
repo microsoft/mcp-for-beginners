@@ -1,6 +1,10 @@
 # Running this sample
 
-This is the Rust solution for the LLM client sample. You need a Rust toolchain installed; see the [official install guide](https://www.rust-lang.org/tools/install).
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+This sample targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) with the official Rust SDK `rmcp` 3.12.1.
+
+Use Rust 1.100.1 (edition 2024); see the [official install guide](https://www.rust-lang.org/tools/install).
 
 The client calls a deployed Microsoft Foundry model through the Azure OpenAI
 v1 endpoint.
@@ -28,13 +32,13 @@ $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
 ## -1- Build the sample
 
 ```bash
-cargo build
+cargo build --locked
 ```
 
 ## -2- Run the sample
 
 ```bash
-cargo run
+cargo run --locked
 ```
 
 The client starts the calculator MCP server from `01-first-server/solution/rust`
@@ -47,3 +51,21 @@ output similar to:
 ⚡ Calling tool: add
 🤖 The sum of 3 and 2 is 5.
 ```
+
+The MCP connection uses `server/discover` without an initialization handshake.
+The SDK attaches version and client capabilities to every request.
+
+## -3- Test without cloud credentials
+
+```bash
+cargo test --locked
+```
+
+The test uses a local mock of the model endpoint and the real Rust MCP server.
+It checks the model's tool call, the calculator result sent back to the model,
+and the final answer. It doesn't call Azure or require a key. A live Foundry
+run remains **UNVERIFIED** without your own deployment and credentials.
+
+## What you learned
+
+Convert MCP tool schemas into model function definitions and return tool results to the model.

@@ -1,11 +1,13 @@
 # Running this sample
 
-You need [Node.js](https://nodejs.org/) 20 or later, which includes `npm` and `npx`. Use a supported LTS release.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+You need [Node.js](https://nodejs.org/) 26.14.0 LTS, which includes `npm` and `npx`. Use a supported LTS release.
 
 ## -1- Install the dependencies
 
 ```bash
-npm install
+npm ci
 ```
 
 ## -2- Build the sample
@@ -45,7 +47,7 @@ Once the server is connected:
 The inspector you ran is a Node.js app. You can also launch it in CLI mode by running the following command:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli node ./build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli node ./build/index.js --protocol-era modern --method tools/list
 ```
 
 This will list all the tools available in the server. You should see the following output:
@@ -69,11 +71,7 @@ This will list all the tools available in the server. You should see the followi
           "a",
           "b"
         ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "execution": {
-        "taskSupport": "forbidden"
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
       }
     }
   ]
@@ -83,7 +81,7 @@ This will list all the tools available in the server. You should see the followi
 To invoke a tool type:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli node ./build/index.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.17.0 --cli node ./build/index.js --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
 You should see the following output:
@@ -102,7 +100,7 @@ You should see the following output:
 To read the greeting resource type:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli node ./build/index.js --method resources/read --uri greeting://Alice
+npx @modelcontextprotocol/inspector@2.17.0 --cli node ./build/index.js --protocol-era modern --method resources/read --uri greeting://Alice
 ```
 
 You should see the following output:

@@ -1,51 +1,28 @@
 package com.example.calculatorserver;
 
-import java.time.Duration;
+import io.modelcontextprotocol.modern.server.McpSyncNotifier;
+import org.springframework.ai.mcp.annotation.McpTool;
+import org.springframework.stereotype.Component;
 
-import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import reactor.core.publisher.Flux;
-import org.springframework.http.codec.ServerSentEvent;
-
-@RestController
+@Component
 public class CalculatorController {
 
-    @GetMapping(value = "/calculate", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<ServerSentEvent<String>> calculate(@RequestParam double a,
-                                                   @RequestParam double b,
-                                                   @RequestParam String op) {
-
-        double result;
-        switch (op) {
-            case "add":
-                result = a + b;
-                break;
-            case "sub":
-                result = a - b;
-                break;
-            case "mul":
-                result = a * b;
-                break;
-            case "div":
-                result = b != 0 ? a / b : Double.NaN;
-                break;
-            default:
-                result = Double.NaN;
-        }
-
-        return Flux.<ServerSentEvent<String>>just(
-                    ServerSentEvent.<String>builder()
-                        .event("info")
-                        .data("Calculating: " + a + " " + op + " " + b)
-                        .build(),
-                    ServerSentEvent.<String>builder()
-                        .event("result")
-                        .data(String.valueOf(result))
-                        .build()
-                )
-                .delayElements(Duration.ofSeconds(1));
+    @McpTool(description = "Calculate using add, sub, mul, or div, streaming progress before the result")
+    public String calculate(double a, double b, String op, McpSyncNotifier notifier) {
+        notifier.progress(0, 1.0, "Calculating: " + a + " " + op + " " + b);
+        double result = switch (op) {
+            case "add" -> a + b;
+            case "sub" -> a - b;
+            case "mul" -> a * b;
+            case "div" -> {
+                if (b == 0) {
+                    throw new IllegalArgumentException("Cannot divide by zero");
+                }
+                yield a / b;
+            }
+            default -> throw new IllegalArgumentException("Unknown operation: " + op);
+        };
+        notifier.progress(1, 1.0, "Calculation complete");
+        return Double.toString(result);
     }
 }

@@ -1,6 +1,10 @@
 # Running this sample
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and [Node.js](https://nodejs.org/) (for the MCP Inspector).
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
+
+Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) and [Node.js 26.14.0 LTS](https://nodejs.org/) (for Inspector 2.17.0).
+
+The SDK serves stateless requests with `server/discover`, per-request version and capability metadata, and `resultType` fields. Current HTTP clients send `Mcp-Method` and, for tool calls, `Mcp-Name`; there's no initialization handshake or protocol session.
 
 ## -1- Install the dependencies
 
@@ -14,7 +18,7 @@ dotnet restore
 dotnet run
 ```
 
-The server listens on `http://localhost:3001` and serves MCP over Streamable HTTP at `/mcp`.
+The server binds to `127.0.0.1:3001` by default and serves MCP over Streamable HTTP at `/mcp`. The default Host allowlist permits only loopback names and addresses. Requests without an `Origin` header are accepted; a supplied `Origin` must exactly match the request's scheme and authority. This local demo has no authentication. Add authorization and configure `AllowedHosts` for your deployment hostname before exposing it remotely.
 
 ## -3- Test the sample
 
@@ -23,12 +27,12 @@ Start a separate terminal before you run the below (ensure the server is still r
 With the server running in one terminal, open another terminal and run the following command:
 
 ```bash
-npx @modelcontextprotocol/inspector http://localhost:3001/mcp
+npx @modelcontextprotocol/inspector@2.17.0 http://127.0.0.1:3001/mcp
 ```
 
 This should start a web server with a visual interface allowing you to test the sample.
 
-> Make sure that the **Streamable HTTP** is selected as the transport type, and URL is `http://localhost:3001/mcp`.
+> Select **Streamable HTTP** as the transport type and set the URL to `http://127.0.0.1:3001/mcp`.
 
 Once the server is connected: 
 
@@ -42,10 +46,12 @@ Once the server is connected:
 You can launch it directly in CLI mode by running the following command:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://localhost:3001/mcp --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/list --protocol-era modern
 ```
 
 This will list all the tools available in the server. You should see the following output:
+
+The excerpts below show the tool data. Full responses also contain `resultType`, and list responses include `ttlMs` and `cacheScope`.
 
 ```text
 {
@@ -78,7 +84,7 @@ This will list all the tools available in the server. You should see the followi
 To invoke a tool type:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://localhost:3001/mcp --method tools/call --tool-name add_numbers --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/call --tool-name add_numbers --tool-arg a=1 b=2 --protocol-era modern
 ```
 
 You should see the following output:
@@ -97,3 +103,9 @@ You should see the following output:
 > [!TIP]
 > It's usually a lot faster to run the inspector in CLI mode than in the browser.
 > Read more about the inspector [here](https://github.com/modelcontextprotocol/inspector).
+
+### Automated protocol test
+
+From a full repository clone, follow [the .NET test instructions](../../../tests/dotnet/README.md). The suite checks discovery, listing, `add_numbers`, unsupported-version errors, HTTP metadata headers, absence of protocol sessions, and rejection of untrusted origins, unlisted hosts, and standalone GET streams.
+
+Inspector CLI checks also passed using the official 2.17.0 source build. The linked test instructions explain that build option if your npm registry doesn't contain the pinned release. Keep `--protocol-era modern` to avoid the CLI's legacy default.

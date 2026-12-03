@@ -8,8 +8,11 @@
     "test": "node ../calculator.test.mjs index.js"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": ">=1.32.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/core": "2.4.0",
+    "@modelcontextprotocol/node": "2.1.2"
   },
   "keywords": [],
   "author": "",
@@ -17,5 +20,8 @@
   "description": "",
   "overrides": {
     "cross-spawn": "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/515dc55a97592a3d96745b8ed47d084baff00f1f"
+  },
+  "engines": {
+    "node": ">=26.14.0"
   }
 }

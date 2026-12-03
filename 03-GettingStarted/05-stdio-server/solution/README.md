@@ -1,6 +1,9 @@
 # MCP stdio Server Solutions
 
-> **⚠️ Important**: These solutions have been updated to use the **stdio transport** as recommended by MCP Specification 2025-06-18. The original SSE (Server-Sent Events) transport has been deprecated.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+These solutions use stdio for client-launched local processes. Use modern
+Streamable HTTP for a separately hosted server; legacy HTTP+SSE is deprecated.
 
 Here are the complete solutions for building MCP servers using the stdio transport in each runtime:
 
@@ -14,4 +17,5 @@ Each solution demonstrates:
 - Proper JSON-RPC message handling
 - Integration with MCP clients like Claude
 
-All solutions follow the current MCP specification and use the recommended stdio transport for optimal performance and security.
+The solutions use explicit modern protocol selection. Stdio avoids a local
+HTTP listener but doesn't replace safe tool implementation or authorization.

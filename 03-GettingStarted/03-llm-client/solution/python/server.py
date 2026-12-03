@@ -1,5 +1,5 @@
 # server.py
-from mcp.server.mcpserver import MCPServer
+from mcp.server import MCPServer
 
 # Create an MCP server
 mcp = MCPServer("Demo")
@@ -17,5 +17,9 @@ def add(a: int, b: int) -> int:
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
+
+
+if __name__ == "__main__":
+    mcp.run()
 
     

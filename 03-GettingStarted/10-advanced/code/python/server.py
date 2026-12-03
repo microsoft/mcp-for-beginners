@@ -8,16 +8,7 @@ from tools import tools
 
 
 def convert_to_json(model_cls: type) -> dict:
-    schema = model_cls.model_json_schema()
-    properties = {}
-    required = schema.get("required", [])
-    for prop, details in schema.get("properties", {}).items():
-        properties[prop] = {"type": details.get("type", "string")}
-    return {
-        "type": "object",
-        "properties": properties,
-        "required": required
-    }
+    return model_cls.model_json_schema()
 
 # In mcp 2.x, the low-level Server takes its handlers as constructor arguments
 # (on_list_tools=..., on_call_tool=...). Each handler receives a request context
@@ -47,14 +38,16 @@ async def handle_call_tool(
 
     # tools is a dictionary with tool names as keys
     if name not in tools:
-        raise ValueError(f"Unknown tool: {name}")
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
 
     tool = tools[name]
 
-    result = "default"
     try:
         result = await tool["handler"](arguments)
-    except Exception as e:
+    except ValueError as e:
         # Report tool failures as a result with is_error set, so the client
         # (and the LLM behind it) sees the message instead of a protocol error
         return types.CallToolResult(

@@ -1,0 +1,27 @@
+{
+  "name": "mcp-app-assignment",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=26.14.0" },
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "start": "tsx main.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "2.0.4",
+    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/core": "2.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^25.3.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.16",
+    "vite-plugin-singlefile": "^2.3.0"
+  },
+  "overrides": {
+    "cross-spawn": "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/515dc55a97592a3d96745b8ed47d084baff00f1f"
+  }
+}

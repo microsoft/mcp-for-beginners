@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRequire } from "node:module";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 const require = createRequire(import.meta.url);
 const add = require("../build/tools/add.js").default;
 const subtract = require("../build/tools/subtract.js").default;
@@ -17,7 +17,9 @@ test("arithmetic callbacks and Zod 4 JSON schemas agree", async () => {
 });
 
 test("official SDK client discovers and calls arithmetic tools over stdio", { timeout: 10000 }, async (t) => {
-  const client = new Client({ name: "arithmetic-test", version: "1.0.0" });
+  const client = new Client({ name: "arithmetic-test", version: "1.0.0" }, {
+    versionNegotiation: { mode: { pin: "2026-07-28" } },
+  });
   t.after(() => client.close());
   await client.connect(new StdioClientTransport({
     command: process.execPath,

@@ -1,8 +1,16 @@
 # Basic Calculator MCP Service
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
+
 This service provides basic calculator operations through the Model Context Protocol (MCP). It's designed as a simple example for beginners learning about MCP implementations.
 
 For more information, see [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
+
+## Prerequisites and automated tests
+
+Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). From a full repository clone, follow [the .NET test instructions](../../tests/dotnet/README.md) to build the sample and run arithmetic unit tests and a strict `2026-07-28` stdio smoke test.
+
+The SDK handles discovery, per-request metadata, and result envelopes. The smoke test calls every tool and verifies that division by zero returns a tool error.
 
 ## Features
 
@@ -51,11 +59,11 @@ This calculator service offers the following capabilities:
 
 The service exposes the following API endpoints through the MCP protocol:
 
-- `add(a, b)`: Add two numbers together
-- `subtract(a, b)`: Subtract the second number from the first
-- `multiply(a, b)`: Multiply two numbers
-- `divide(a, b)`: Divide the first number by the second (with zero check)
-- isPrime(n): Check if a number is prime
+- `add(numberA, numberB)`: Add two numbers together
+- `subtract(numberA, numberB)`: Subtract the second number from the first
+- `multiply(numberA, numberB)`: Multiply two numbers
+- `divide(numberA, numberB)`: Divide the first number by the second (with zero check)
+- `is_prime(number)`: Check if a number is prime
 
 ## Test with Github Copilot Chat in VS Code
 
@@ -90,16 +98,20 @@ The previous solution is great when you have the .NET SDK installed, and all the
 
 1. In the `.vscode/mcp.json` file, replace the server configuration by the following:
    ```json
-    "mcp-calculator": {
-      "command": "docker",
-      "args": [
-        "run",
-        "--rm",
-        "-i",
-        "<YOUR-DOCKER-USERNAME>/mcp-calculator"
-      ],
-      "envFile": "",
-      "env": {}
+    {
+      "servers": {
+        "mcp-calculator": {
+          "command": "docker",
+          "args": [
+            "run",
+            "--rm",
+            "-i",
+            "<YOUR-DOCKER-USERNAME>/mcp-calculator"
+          ],
+          "envFile": "",
+          "env": {}
+        }
+      }
     }
    ```
    Looking at the configuration, you can see that the command is `docker` and the args are `run --rm -i <YOUR-DOCKER-USERNAME>/mcp-calculator`. The `--rm` flag ensures that the container is removed after it stops, and the `-i` flag allows you to interact with the container's standard input. The last argument is the name of the image we just built and pushed to Docker Hub.

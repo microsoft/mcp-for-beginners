@@ -1,6 +1,10 @@
 # Running this sample
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
+
+Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15).
+
+The client pins `McpClientOptions.ProtocolVersion` to `2026-07-28`, which prevents fallback to a legacy handshake. The SDK discovers the server and sends version and capability metadata with each request.
 
 ## -1- Build the server
 
@@ -32,3 +36,7 @@ Listing tools
 Connected to server with tools: add
 Result: Sum 4
 ```
+
+## Automated test
+
+From a full repository clone, follow [the .NET test instructions](../../../tests/dotnet/README.md). The suite runs this client and checks `Result: Sum 4` in addition to the server's protocol responses.

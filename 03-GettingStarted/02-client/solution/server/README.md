@@ -1,0 +1,22 @@
+# Calculator server for the .NET client
+
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
+
+Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) and a full repository clone.
+
+## Build and run
+
+From this directory:
+
+```shell
+dotnet build
+dotnet run --no-build
+```
+
+The server waits for stdio requests and logs to stderr. The SDK handles discovery, per-request protocol metadata, and result envelopes. Its `add` tool takes integer arguments `a` and `b`; `a=2, b=4` returns `Sum 6`.
+
+The [basic client](../dotnet/README.md) starts the built server automatically. Don't leave a separate server process running for it.
+
+## Test
+
+From the repository root, follow [the .NET test instructions](../../../tests/dotnet/README.md). The suite uses a strict `2026-07-28` client to discover the server, list and call `add`, and verify unsupported-version errors without an initialization handshake.

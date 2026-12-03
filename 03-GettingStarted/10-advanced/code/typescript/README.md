@@ -1,151 +1,48 @@
-# Run sample
+# Low-level tool handlers
 
-## Install dependencies
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Use Node.js 26.14.0 LTS and modular SDK 2.4.0. This example keeps a typed
+tool registry and installs low-level string-method handlers for `tools/list`
+and `tools/call` through `McpServer.server`. Zod validates arguments before
+callbacks run; the SDK adds the modern request and response envelope.
+
+## Install, build, and run
 
 ```sh
-npm install
-```
-
-## Build it
-
-```sh
+npm ci
 npm run build
-```
-
-## Run it
-
-```sh
 npm start
 ```
 
-You should see the text (on stderr, because stdout is reserved for the JSON-RPC messages of the stdio transport):
+The server writes startup diagnostics to stderr and waits for JSON-RPC on
+stdin. Silence on stdout isn't a failure. Stop it with **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-Great, that means it's starting up correctly. Press `Ctrl+C` to stop it.
-
-## Test the server
-
-Run `npm test` to build the sample and check the arithmetic callbacks, Zod 4
-JSON schemas, and stdio tool calls with the official SDK client. This sample
-still uses the SDK 1.x handshake; the dependency update does not migrate its
-protocol.
-
-Test out the capabilities with the following command:
+## Test
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-This should start up the web interface of the inspector tool.
+The test builds the sample, checks arithmetic callbacks and JSON schemas,
+and calls both tools through the official SDK client pinned to `2026-07-28`.
 
-### Test in CLI mode
+With Inspector 2.17.0:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-You should see the following output:
+The list contains `add` and `subtract`, each requiring numeric `a` and `b`.
+The call returns a text result containing the callback's answer `3`.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      }
-    }
-  ]
-}
-```
+Use `--tool-name add2` to try an unknown tool, or `--tool-arg a=1 c=2`
+to omit required `b`. Inspector can reject unknown names before dispatch;
+a direct call reaches the server's `isError: true` result. Invalid
+arguments return a tool error with the Zod diagnostic, not a successful
+arithmetic result.
 
-Run a tool:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-You should see a response similar to:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-}
-```
-
-Try testing a tool that doesn't exist like "add2" with this command:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
-
-The Inspector CLI checks the tool name against `tools/list` before it calls the server, so you see:
-
-```text
-{"error":{"code":"tool_not_found","message":"Tool 'add2' not found on server."}}
-```
-
-If a client does send the call, the server's own check in `server.ts` answers with a tool error result: `{"content":[{"type":"text","text":"Tool add2 not found."}],"isError":true}`.
-
-Also try sending in a parameter `c` that should be rejected by the schema like so:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-You should now see an "invalid arguments" tool error, showing that your validation works:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-    }
-  ],
-  "isError": true
-}
-```
+See the [shared protocol suite](../../../tests/javascript/README.md) for
+raw wire checks and the official-source Inspector fallback when a registry
+doesn't contain the pinned release.

@@ -4,9 +4,11 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "2.1.0", features = ["client", "transport-streamable-http-client-reqwest"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-streamable-http-client-reqwest"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 
 [dev-dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["process"] }
 slab = "0.4.11"

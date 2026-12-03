@@ -15,8 +15,8 @@ import cors from "cors";
 import rateLimit from "express-rate-limit";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
-import type { AddressInfo } from "net";
 import type { McpUiResourceCsp } from "@modelcontextprotocol/ext-apps";
+import { localhostHostValidation } from "@modelcontextprotocol/node";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -26,7 +26,7 @@ const SANDBOX_PORT = parseInt(process.env.SANDBOX_PORT || "8081", 10);
 const DIRECTORY = join(__dirname, "dist");
 const SERVERS: string[] = process.env.SERVERS
   ? JSON.parse(process.env.SERVERS)
-  : ["http://localhost:3001/mcp"];
+  : ["http://127.0.0.1:3001/mcp"];
 
 function parseCorsOrigins(raw?: string): string[] | null {
   if (!raw) return null;
@@ -51,18 +51,17 @@ function parseCorsOrigins(raw?: string): string[] | null {
   return csv.length ? csv : null;
 }
 
-const allowedCorsOrigins = parseCorsOrigins(process.env.CORS_ORIGINS);
+const allowedCorsOrigins = parseCorsOrigins(process.env.CORS_ORIGINS)
+  ?? ["http://127.0.0.1:8080", "http://localhost:8080", "http://127.0.0.1:8081", "http://localhost:8081"];
 
 const corsOptions: cors.CorsOptions = {
-  // Reflect request origin by default so credentialed requests work.
-  // Optionally restrict via CORS_ORIGINS='["https://example.com"]' or CSV.
   origin(origin, callback) {
     if (!origin) {
       callback(null, true);
       return;
     }
 
-    if (!allowedCorsOrigins || allowedCorsOrigins.includes(origin)) {
+    if (allowedCorsOrigins.includes(origin)) {
       callback(null, true);
       return;
     }
@@ -73,38 +72,38 @@ const corsOptions: cors.CorsOptions = {
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 };
 
-async function startServerWithFallback(
+async function startServer(
   app: express.Express,
   preferredPort: number,
   name: string,
 ): Promise<{ server: ReturnType<express.Express["listen"]>; port: number }> {
   return new Promise((resolve, reject) => {
-    const server = app.listen(preferredPort, () => {
+    const server = app.listen(preferredPort, "127.0.0.1", () => {
       resolve({ server, port: preferredPort });
     });
 
     server.once("error", (err: NodeJS.ErrnoException) => {
       if (err.code !== "EADDRINUSE") {
         reject(err);
-        return;
+      } else {
+        reject(new Error(`${name} requires port ${preferredPort}; stop the process using that port.`, { cause: err }));
       }
-
-      console.warn(
-        `${name} port ${preferredPort} is in use. Falling back to an available port.`,
-      );
-
-      const fallbackServer = app.listen(0, () => {
-        const address = fallbackServer.address() as AddressInfo | null;
-        resolve({ server: fallbackServer, port: address?.port ?? preferredPort });
-      });
-
-      fallbackServer.once("error", reject);
     });
   });
 }
 
 // ============ Host Server (port 8080) ============
 const hostApp = express();
+const validHost = localhostHostValidation();
+const guardLocal: express.RequestHandler = (req, res, next) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedCorsOrigins.includes(req.headers.origin)) {
+    res.status(403).send("Forbidden origin");
+    return;
+  }
+  next();
+};
+hostApp.use(guardLocal);
 hostApp.use(cors(corsOptions));
 
 // Exclude sandbox.html from host server
@@ -129,6 +128,7 @@ hostApp.get("/", (_req, res) => {
 
 // ============ Sandbox Server (port 8081) ============
 const sandboxApp = express();
+sandboxApp.use(guardLocal);
 sandboxApp.use(cors(corsOptions));
 
 // Validate CSP domain entries to prevent injection attacks.
@@ -210,7 +210,7 @@ sandboxApp.get(["/", "/sandbox.html"], (req, res) => {
   res.setHeader("Pragma", "no-cache");
   res.setHeader("Expires", "0");
 
-  res.sendFile(join(DIRECTORY, "sandbox.html"));
+  res.sendFile("sandbox.html", { root: DIRECTORY });
 });
 
 sandboxApp.use((_req, res) => {
@@ -220,19 +220,19 @@ sandboxApp.use((_req, res) => {
 // ============ Start both servers ============
 async function startServers(): Promise<void> {
   try {
-    const { port: hostPort } = await startServerWithFallback(
+    const { port: hostPort } = await startServer(
       hostApp,
       HOST_PORT,
       "Host server",
     );
-    const { port: sandboxPort } = await startServerWithFallback(
+    const { port: sandboxPort } = await startServer(
       sandboxApp,
       SANDBOX_PORT,
       "Sandbox server",
     );
 
-    console.log(`Host server:    http://localhost:${hostPort}`);
-    console.log(`Sandbox server: http://localhost:${sandboxPort}`);
+    console.log(`Host server:    http://127.0.0.1:${hostPort}`);
+    console.log(`Sandbox server: http://127.0.0.1:${sandboxPort}`);
     console.log("\nPress Ctrl+C to stop\n");
   } catch (err) {
     console.error("Error starting server:", err);

@@ -4,7 +4,7 @@
       "http": {
         "commandName": "Project",
         "dotnetRunMessages": true,
-        "applicationUrl": "http://localhost:3001",
+        "applicationUrl": "http://127.0.0.1:3001",
         "environmentVariables": {
           "ASPNETCORE_ENVIRONMENT": "Development"
         }
@@ -12,7 +12,7 @@
       "https": {
         "commandName": "Project",
         "dotnetRunMessages": true,
-        "applicationUrl": "https://localhost:7133;http://localhost:3001",
+        "applicationUrl": "https://localhost:7133;http://127.0.0.1:3001",
         "environmentVariables": {
           "ASPNETCORE_ENVIRONMENT": "Development"
         }

@@ -1,8 +1,7 @@
 import { RESOURCE_MIME_TYPE, getToolUiResourceUri, type McpUiSandboxProxyReadyNotification, AppBridge, PostMessageTransport, type McpUiResourceCsp, type McpUiResourcePermissions, buildAllowAttribute, type McpUiUpdateModelContextRequest, type McpUiMessageRequest } from "@modelcontextprotocol/ext-apps/app-bridge";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import type { CallToolResult, Resource, Tool } from "@modelcontextprotocol/sdk/types.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import type { CallToolResult, Resource, Tool } from "@modelcontextprotocol/client";
 import { getTheme, onThemeChange } from "./theme";
 import { HOST_STYLE_VARIABLES } from "./host-styles";
 
@@ -74,7 +73,7 @@ export interface ServerInfo {
 
 export async function connectToServer(serverUrl: URL): Promise<ServerInfo> {
   log.info("Connecting to server:", serverUrl.href);
-  const client = await connectWithFallback(serverUrl);
+  const client = await connectModern(serverUrl);
 
   const name = client.getServerVersion()?.name ?? serverUrl.href;
 
@@ -90,25 +89,17 @@ export async function connectToServer(serverUrl: URL): Promise<ServerInfo> {
   return { name, client, tools, resources, appHtmlCache: new Map() };
 }
 
-async function connectWithFallback(serverUrl: URL): Promise<Client> {
-  // Try Streamable HTTP first (modern transport)
+async function connectModern(serverUrl: URL): Promise<Client> {
+  const client = new Client(IMPLEMENTATION, {
+    versionNegotiation: { mode: { pin: "2026-07-28" } },
+  });
   try {
-    const client = new Client(IMPLEMENTATION);
     await client.connect(new StreamableHTTPClientTransport(serverUrl));
     log.info("Connected via Streamable HTTP transport");
     return client;
-  } catch (streamableError) {
-    log.info("Streamable HTTP failed:", streamableError);
-  }
-
-  // Fall back to SSE (deprecated but needed for older servers)
-  try {
-    const client = new Client(IMPLEMENTATION);
-    await client.connect(new SSEClientTransport(serverUrl));
-    log.info("Connected via SSE transport");
-    return client;
-  } catch (sseError) {
-    throw new Error(`Could not connect with any transport. SSE error: ${sseError}`);
+  } catch (error) {
+    await client.close();
+    throw error;
   }
 }
 

@@ -2,20 +2,16 @@ package com.microsoft.mcp.sample.client;
 
 import java.util.Map;
 
-import org.springframework.ai.mcp.client.webflux.transport.WebClientStreamableHttpTransport;
-import org.springframework.web.reactive.function.client.WebClient;
-
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
 
 public class SDKClient {
 	
 	public static void main(String[] args) {
-		// Streamable HTTP transport; connects to the server's default MCP endpoint at http://localhost:8080/mcp
-		var transport = WebClientStreamableHttpTransport.builder(WebClient.builder().baseUrl("http://localhost:8080")).build();
+		var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
 		new SDKClient(transport).run();
 	}
 	
@@ -28,38 +24,38 @@ public class SDKClient {
 	public void run() {
 
 		var client = McpClient.sync(this.transport).build();
-		client.initialize();
-
-		client.ping();
+		System.out.println("Server = " + client.discover());
 
 		// List and demonstrate tools
-		ListToolsResult toolsList = client.listTools();
+		ListToolsResult toolsList = client.tools().list();
 		System.out.println("Available Tools = " + toolsList);
 
-		CallToolResult resultAdd = client.callTool(CallToolRequest.builder("add").arguments(Map.of("a", 5.0, "b", 3.0)).build());
+		CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 		System.out.println("Add Result = " + resultAdd);
 
-		CallToolResult resultSubtract = client.callTool(CallToolRequest.builder("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).build());
+		CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
 		System.out.println("Subtract Result = " + resultSubtract);
 
-		CallToolResult resultMultiply = client.callTool(CallToolRequest.builder("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).build());
+		CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
 		System.out.println("Multiply Result = " + resultMultiply);
 
-		CallToolResult resultDivide = client.callTool(CallToolRequest.builder("divide").arguments(Map.of("a", 20.0, "b", 4.0)).build());
+		CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
 		System.out.println("Divide Result = " + resultDivide);
 
-		CallToolResult resultPower = client.callTool(CallToolRequest.builder("power").arguments(Map.of("base", 2.0, "exponent", 8.0)).build());
+		CallToolResult resultPower = client.tool("power").arguments(Map.of("base", 2.0, "exponent", 8.0)).call();
 		System.out.println("Power Result = " + resultPower);
 
-		CallToolResult resultSqrt = client.callTool(CallToolRequest.builder("squareRoot").arguments(Map.of("number", 16.0)).build());
+		CallToolResult resultSqrt = client.tool("squareRoot").arguments(Map.of("number", 16.0)).call();
 		System.out.println("Square Root Result = " + resultSqrt);
 
-		CallToolResult resultAbsolute = client.callTool(CallToolRequest.builder("absolute").arguments(Map.of("number", -5.5)).build());
+		CallToolResult resultAbsolute = client.tool("absolute").arguments(Map.of("number", -5.5)).call();
 		System.out.println("Absolute Result = " + resultAbsolute);
 
-		CallToolResult resultHelp = client.callTool(CallToolRequest.builder("help").arguments(Map.of()).build());
+		CallToolResult resultModulus = client.tool("modulus").arguments(Map.of("a", 10.0, "b", 3.0)).call();
+		System.out.println("Modulus Result = " + resultModulus);
+
+		CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
 		System.out.println("Help = " + resultHelp);
 
-		client.closeGracefully();
 	}
 }

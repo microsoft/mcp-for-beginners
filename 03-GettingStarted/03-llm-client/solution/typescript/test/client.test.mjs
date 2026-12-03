@@ -53,7 +53,12 @@ test("OpenAI client calls an MCP tool using a local model response", { timeout: 
   assert.equal(requests.length, 1);
   assert.equal(requests[0].path, "/openai/v1/chat/completions");
   assert.equal(requests[0].body.model, "test-deployment");
-  assert.ok(requests[0].body.tools.some((tool) => tool.function.name === "add"));
+  const add = requests[0].body.tools.find(tool => tool.function.name === "add");
+  assert.ok(add);
+  assert.equal(add.function.parameters.type, "object");
+  assert.deepEqual(add.function.parameters.required, ["a", "b"]);
+  assert.equal(add.function.parameters.properties.a.type, "number");
+  assert.equal(add.function.parameters.properties.b.type, "number");
   assert.match(stdout, /Calling tool add/);
   assert.match(stdout, /text: '5'/);
 });
