@@ -24,6 +24,7 @@ send request metadata and HTTP routing headers on every call.
 A stdio host starts the server itself. Build the
 [TypeScript first server](../01-first-server/solution/typescript/README.md)
 with Node.js 26.14.0 LTS:
+Run these commands from `03-GettingStarted/01-first-server/solution/typescript`:
 
 ```sh
 npm ci
@@ -85,6 +86,12 @@ Docker image building, platform provisioning, public ingress, and live cloud
 authorization still need to be checked in your environment.
 No cloud deployment or billable resource creation is part of this exercise.
 
+## Troubleshooting
+
+If the local container can't start, check Docker's output and whether port
+8080 is already in use. If Inspector can't connect, check that the container
+is running and that the host port is bound to loopback.
+
 ## Check your understanding
 
 1. Why does the container example bind the host port to `127.0.0.1`?
@@ -92,6 +99,11 @@ No cloud deployment or billable resource creation is part of this exercise.
 
 The loopback binding limits access from other hosts. Protocol sessions aren't
 an authentication mechanism; apply authorization to every operation instead.
+
+## Summary
+
+Run local servers with limited exposure, and verify transport and authorization
+controls before deploying a server for remote access.
 
 ## Additional resources
 

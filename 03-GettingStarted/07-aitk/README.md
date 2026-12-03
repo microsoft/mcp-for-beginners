@@ -168,14 +168,16 @@ Now that your agent has tools, it's time to use them! In this section, you'll su
 
 ![Screenshot of the Calculator Agent invoking MCP calculator tools in Microsoft Foundry Toolkit.](./assets/aitk-agent-response-with-tools.png)
 
-You will run the calculator MCP server on your local dev machine via the **Agent Builder** as the MCP client.
+You will run the calculator MCP server on your local machine. The **Agent
+Builder** hosts an MCP client that connects to it.
 
 1. Press `F5` to start debugging the MCP server. The **Agent (Prompt) Builder** will open in a new editor tab. The status of the server is visible in the terminal.
 1. In the **User prompt** field of the **Agent (Prompt) Builder**, enter the following prompt: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
 1. Click the **Run** button to generate the agent's response.
-1. Review the agent output. The model should conclude that you paid **$55**.
-1. Here's a breakdown of what should occur:
-    - The agent selects the **multiply** and **subtract** tools to aid in the calculation.
+1. Review the agent output. The correct arithmetic result is **$55**.
+1. Check the tool-call details. The model may choose different tools or answer
+   without using one. A tool-based run could follow these steps:
+    - The agent selects the **multiply** and **subtract** tools.
     - The respective `a` and `b` values are assigned for the **multiply** tool.
     - The respective `a` and `b` values are assigned for the **subtract** tool.
     - The response from each tool is provided in the respective **Tool Response**.

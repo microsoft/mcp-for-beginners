@@ -98,13 +98,16 @@ The tool body mutates the catalog only after valid client input arrives.
 ### Configure the client
 
 From `code/python`, create a virtual environment and install
-`requirements.txt`. Copy `.env.example` to `.env`, then set:
+`requirements.txt`. If `.env` doesn't exist, copy `.env.example` to `.env`,
+then set:
 
 - `OPENAI_BASE_URL`: your OpenAI-compatible provider endpoint.
 - `OPENAI_API_KEY`: a client-owned credential.
 - `OPENAI_MODEL`: your selected model or deployment.
 
 Azure OpenAI can use its `/openai/v1/` endpoint. Keep `.env` out of Git.
+The provider receives the example title and draft; use non-sensitive content
+when adapting the example.
 Run `python server.py` in one terminal and `python client.py` in another.
 The provider callback in [`provider.py`](./code/python/provider.py) uses
 `AsyncOpenAI`; production code doesn't manufacture a mock completion.
@@ -198,6 +201,11 @@ establish cloud authorization or model availability.
 
 Does sealed continuation state prevent duplicate writes on replay? No. A
 production write workflow also needs idempotency and replay handling.
+
+## Summary
+
+The client owns the model request while the server validates continuation
+input. Secure state sealing doesn't replace authorization or replay handling.
 
 ## References
 

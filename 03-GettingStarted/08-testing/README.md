@@ -34,7 +34,8 @@ MCP provides tools to help you test and debug your servers:
 
 ### Using MCP Inspector
 
-We've described the usage of this tool in previous lessons but let's talk about it a bit at high level. It's a tool built in Node.js and you can use it by calling the `npx` executable which will download and install the tool itself temporarily and will clean itself up once it's done running your request.
+Inspector is built with Node.js. The `npx` command can download a package
+when it isn't already available locally; npm may cache the downloaded package.
 
 The [MCP Inspector](https://github.com/modelcontextprotocol/inspector) helps you:
 
@@ -42,21 +43,31 @@ The [MCP Inspector](https://github.com/modelcontextprotocol/inspector) helps you
 - **Test Tool Execution**: Try different parameters and see responses in real-time
 - **View Server Metadata**: Examine server info, schemas, and configurations
 
-A typical run of the tool looks like so:
+Build the [TypeScript first server](../01-first-server/solution/typescript/README.md)
+and run the following command from its directory:
 
 ```bash
 npx @modelcontextprotocol/inspector@2.17.0 node build/index.js
 ```
 
-The above command starts an MCP and its visual interface and launches a local web interface in your browser. You can expect to see a dashboard displaying your registered MCP servers, their available tools, resources, and prompts. The interface allows you to interactively test tool execution, inspect server metadata, and view real-time responses, making it easier to validate and debug your MCP server implementations.
+The command starts Inspector and the selected local server. Follow the
+displayed link to the web interface, select the modern protocol era, and
+connect to inspect the server's tools, resources, and prompts.
 
-Here's what it can look like: ![Inspector](../01-first-server/assets/connect.png)
+The following image shows Inspector 0.10.2 before connecting a local server;
+the current interface may differ.
+
+![Earlier Inspector showing a disconnected Node stdio server.](../01-first-server/assets/connect.png)
 
 You can also run this tool in CLI mode in which case you add `--cli` attribute. Here's an example of running the tool in "CLI" mode which lists all the tools on the server:
 
 ```sh
 npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
+
+If your npm registry can't find Inspector 2.17.0, use the
+[source-build instructions](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+for a CLI-only alternative.
 
 ### Manual Testing
 
@@ -109,6 +120,14 @@ check these contracts reproducibly without cloud credentials.
 ### Unit Testing
 
 Create unit tests for your tools and resources to ensure they work as expected. Here's some example testing code.
+Install the [shared Python test requirements](../tests/python/README.md),
+save this example as `test_example.py`, and run it in the same environment:
+
+```sh
+python -m pytest -q test_example.py
+```
+
+A passing run reports one test.
 
 ```python
 from mcp.types import DiscoverResult
@@ -148,7 +167,7 @@ The preceding code does the following:
 - Creates an MCP server with an `add` tool.
 - Uses `assert` statement to check that certain conditions are fulfilled.
 
-Have a look at the [full file here](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+For more examples, see the [Python SDK list-method tests](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py).
 
 Given the above file, you can test your own server to ensure capabilities are created as they should.
 
@@ -159,13 +178,18 @@ All major SDKs have similar testing sections so you can adjust to your chosen ru
 Why test an invalid tool argument? It checks that invalid input produces an
 error rather than being mistaken for a successful result.
 
+## Summary
+
+Use Inspector for interactive exploration, raw HTTP for wire details, and
+automated tests for repeatable checks.
+
 ## Samples 
 
 - [Java Calculator](../samples/java/calculator/README.md)
-- [.NET Calculator](../samples/csharp/)
+- [.NET Calculator](../samples/csharp/README.md)
 - [JavaScript Calculator](../samples/javascript/README.md)
 - [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../samples/python/) 
+- [Python Calculator](../samples/python/README.md)
 
 ## Additional Resources
 
