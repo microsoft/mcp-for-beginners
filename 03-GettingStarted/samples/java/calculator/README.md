@@ -76,6 +76,14 @@ integrate the calculator service with a Microsoft Foundry model.
    export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
+   In PowerShell, use:
+
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
+
 3. Check the
    [Microsoft Foundry model retirement schedule](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
    before selecting a deployment.
@@ -221,7 +229,7 @@ The MCP Inspector is a helpful tool for interacting with MCP services. To use it
 
 3. **Configure the connection**:
    - Set the transport type to "Streamable HTTP"
-   - Set the URL to your running server's MCP endpoint: `http://localhost:8080/mcp`
+   - Set the URL to your running server's MCP endpoint: `http://127.0.0.1:8080/mcp`
    - Click "Connect"
 
 4. **Use the tools**:
@@ -274,6 +282,17 @@ nonlocal deployment. Container execution is separate from the Maven tests.
    the deployment name in Microsoft Foundry.
 3. **Rate limiting**: Review the deployment quota and retry after the interval
    returned by the service.
+4. **Calculator connection refused**: Confirm the server is running on port
+   8080. The LangChain4j client uses `localhost`, while the server listens on
+   IPv4 loopback (`127.0.0.1`). If `localhost` resolves to IPv6 on your
+   machine, configure Java to prefer IPv4 before starting the Maven client:
+
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
+
+   In a POSIX shell, use
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` instead.
 
 For more help, see the
 [LangChain4j documentation](https://github.com/langchain4j/langchain4j) and
