@@ -71,51 +71,10 @@ That sounds like potentially less work right? So instead of registering a tool, 
 
 Let's have a look at how the code now looks:
 
-**Python**
-
-```python
-import mcp.types as types
-
-from mcp.server import Server, ServerRequestContext
-
-async def handle_list_tools(
-
-    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
-
-) -> types.ListToolsResult:
-
-    """List available tools."""
-
-    return types.ListToolsResult(tools=[
-
-        types.Tool(
-
-            name="add",
-
-            description="Add two numbers",
-
-            input_schema={
-
-                "type": "object",
-
-                "properties": {
-
-                    "a": {"type": "number", "description": "number to add"},
-
-                    "b": {"type": "number", "description": "number to add"}
-
-                },
-
-                "required": ["a", "b"],
-
-            },
-
-        )
-
-    ])
-```
-
-> In the Python SDK 2.x (`mcp>=2.3.0,<3`), low-level handlers are plain async functions that you pass to the `Server` constructor, for example `Server("demo", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)`. Each handler receives a request context and the typed request parameters, and returns the full result object (such as `ListToolsResult`).
+**Python:** In SDK 2.x (`mcp>=2.3.0,<3`), pass async handlers to the
+`Server` constructor. Each receives a request context and typed parameters
+and returns a full result object. The exercise shows
+[the listing handler](#-3--handle-tool-listing).
 
 **TypeScript**
 
@@ -131,9 +90,9 @@ server.server.setRequestHandler("tools/list", async () => ({
   }));
 ```
 
-These functions return tool definitions. Each tool has a name and input
-schema; the Python example also includes a description. Definitions can live
-in a separate folder, for example:
+These handlers return tool definitions. Each tool has a name and input
+schema; the Python exercise also includes a description. Definitions can
+live in a separate folder, for example:
 
 ```text
 app
@@ -151,40 +110,8 @@ That's great, our architecture can be made to look quite clean.
 
 What about calling tools, is it the same idea then, one handler to call a tool, whichever tool? Yes, exactly, here's the code for that:
 
-**Python**
-
-```python
-async def handle_call_tool(
-    ctx: ServerRequestContext, params: types.CallToolRequestParams
-) -> types.CallToolResult:
-    name = params.name
-    arguments = params.arguments or {}
-
-    # tools is a dictionary with tool names as keys
-    if name not in tools:
-        return types.CallToolResult(
-            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
-            is_error=True,
-        )
-
-    tool = tools[name]
-
-    try:
-        result = await tool["handler"](arguments)
-    except ValueError as e:
-        # Report tool failures as a result with is_error set, so the client
-        # (and the LLM behind it) sees the message instead of a protocol error
-        return types.CallToolResult(
-            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
-            is_error=True,
-        )
-
-    return types.CallToolResult(
-        content=[types.TextContent(type="text", text=str(result))]
-    )
-
-server = Server("demo", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
-```
+**Python:** See [the call handler](#-4--handle-calling-a-tool) in the exercise.
+It selects the named tool, validates its arguments and returns a tool result.
 
 **TypeScript**
 
