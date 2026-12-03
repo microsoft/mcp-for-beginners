@@ -680,9 +680,8 @@ for MCP messages and use stderr for diagnostics. If the client can't start the
 server, check the executable and absolute script or DLL path, its working
 directory, and the installed SDK version. If discovery fails, check that the
 client uses `2026-07-28` rather than the older initialization handshake.
-If Python stdio discovery times out on Windows, inspect the server's stderr;
-try another supported environment or language rather than assuming a running
-process is responding. For a guided client, see the
+Inspect the server's stderr rather than assuming a running process is
+responding. For a guided client, see the
 [client lesson](../03-GettingStarted/02-client/README.md).
 
 ## Security and authorization
