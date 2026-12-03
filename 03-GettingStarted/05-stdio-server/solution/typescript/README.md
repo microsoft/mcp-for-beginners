@@ -3,6 +3,8 @@
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 Run a local MCP server that communicates over standard input and output.
+The host starts the server as a subprocess and exchanges structured JSON-RPC
+requests and responses through those streams.
 
 ## What you'll learn
 
@@ -38,9 +40,10 @@ If your package registry can't find Inspector 2.17.0, use the
 for a CLI-only alternative.
 
 Call `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`, and `get_server_info()`.
-`serveStdio(createServer)` handles discovery and modern request envelopes.
-The SDK adds wire `resultType` and cache fields; callers don't initialize an
-MCP session. Startup diagnostics go to stderr, never stdout.
+`serveStdio(createServer)` handles discovery and modern request envelopes
+(the information accompanying each request). The SDK adds wire `resultType`
+and cache fields to describe response completeness and reuse; callers don't
+initialize an MCP session. Startup diagnostics go to stderr, never stdout.
 
 `npm start` waits for JSON-RPC input and doesn't open an HTTP port. A host
 normally starts this process itself. Use a host that supports `2026-07-28`

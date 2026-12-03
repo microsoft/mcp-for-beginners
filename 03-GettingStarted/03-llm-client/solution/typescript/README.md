@@ -45,6 +45,8 @@ $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
 
 Replace the placeholders with your own values. `AZURE_OPENAI_DEPLOYMENT` is
 the deployment name, which may differ from the model name. Don't commit keys.
+The provider receives the prompt and tool descriptions. Use non-sensitive
+examples and review your provider's data-handling policies.
 
 ## -3- Build the sample
 
