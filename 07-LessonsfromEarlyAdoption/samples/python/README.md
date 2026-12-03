@@ -12,6 +12,10 @@ This is the local exercise for [Lessons from early adoption](../../README.md).
 Allow 10–15 minutes to run and inspect it, excluding Python installation and
 dependency downloads.
 
+The parent lesson explains stdio, JSON-RPC, schemas, and other MCP terms.
+In Python, a decorator registers a function with the server, and a Pydantic
+model describes and validates structured data.
+
 ## Requirements
 
 - Python 3.10 or later; validated with CPython `3.13.17`.

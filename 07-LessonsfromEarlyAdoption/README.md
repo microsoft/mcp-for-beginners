@@ -27,6 +27,10 @@ account or real customer data is needed.
 In this lesson, a **fixture** is fixed test data, **model routing** means
 choosing which model provider handles a request, and **authorization** means
 checking whether an identity is allowed to perform an action.
+An **SDK** is a software development kit, a **schema** describes the shape of
+data, and a **transport** carries messages between a client and server.
+**JSON-RPC** is the message format MCP uses for requests, responses, and
+notifications; **metadata** is additional information attached to a message.
 
 Follow this route: run the local client, read the three scenarios, check your
 understanding, and then choose whether to explore the
@@ -67,9 +71,8 @@ validation results for these Module 07 scenarios.
 ### What changed in the protocol
 
 The [2026-07-28 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
-describes the changes that matter for these examples. An SDK is a software
-development kit; it handles protocol messages so application code can focus
-on its tools and data.
+describes the changes that matter for these examples. The SDK handles protocol
+messages so application code can focus on its tools and data.
 
 - Modern requests are self-contained; they don't require an
   `initialize`/`notifications/initialized` handshake or protocol-level session.
@@ -120,7 +123,9 @@ credential storage, cache isolation, review enforcement, and ticket-system
 permissions remain application responsibilities. Tool annotations are hints,
 not access controls.
 
-**Design exercise:** Propose a cache key containing tenant, article revision,
+**Design exercise:** A cache temporarily stores results for reuse; a tenant is
+an organization or other isolated customer. Propose a cache key containing
+tenant, article revision,
 authorization context, and model configuration. Explain how revoking access
 invalidates cached answers. Don't cache customer text merely because two
 requests look similar.
@@ -218,6 +223,8 @@ or an accessible web page doesn't establish `2026-07-28` wire compatibility.
 
 The [Playwright MCP source](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
 describes browser tools that use structured accessibility snapshots.
+An accessibility snapshot represents the page's accessible elements and
+their relationships as structured data.
 Use the publisher's implementation rather than reconstructing it with an
 invented `createServer` API.
 

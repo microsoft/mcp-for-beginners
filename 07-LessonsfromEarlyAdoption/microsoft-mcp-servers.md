@@ -18,6 +18,11 @@ client, server, and tool, and understand that permissions are enforced outside
 the protocol. This guide is an optional branch; reading and comparing the
 sources doesn't require an account or installation.
 
+An **endpoint** is an address a client uses to reach a service. A tool's
+**schema** describes its expected inputs and outputs, and a **tenant** is an
+organization or other isolated customer. A **transport** carries messages
+between a client and server.
+
 The local sample's tests don't establish whether external integrations support
 `2026-07-28`. Check the publisher's documentation and test the particular
 version you plan to use.
@@ -172,6 +177,8 @@ correctness, read-only enforcement, or `2026-07-28` support.
 describes browser automation using accessibility snapshots and identifies the
 package as `@playwright/mcp`.
 It also distinguishes MCP workflows from the Playwright CLI and skills.
+An accessibility snapshot represents a page's accessible elements and their
+relationships as structured data.
 
 **Learning experiment:** Use a disposable browser profile and a local test page.
 Inspect the page, generate a test, and run assertions against that page.
