@@ -79,8 +79,9 @@ npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --tra
 The explicit protocol era avoids the Inspector's older default for ad-hoc
 targets. The final tool content is `35.0`.
 
-If port 8080 is occupied, set `SERVER_PORT` for the server and update the
-client endpoint. Stop applications with Ctrl+C in their owning terminals.
+The client uses `127.0.0.1:8080` as its fixed endpoint. If port 8080 is
+occupied, stop the other service if you own it, then start the server. Stop
+applications with Ctrl+C in their owning terminals.
 
 ## Check your understanding
 
