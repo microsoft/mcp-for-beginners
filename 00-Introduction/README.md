@@ -117,8 +117,8 @@ MCP defines both the messages and how they travel:
 - **Transport**: Standard input and output (stdio) lets a host communicate
   with a local program. Streamable HTTP connects to a server over HTTP; the
   server can run on the same computer or another one. It can use server-sent
-  events (SSE) to stream responses. The older HTTP+SSE transport is deprecated
-  (no longer recommended for new implementations).
+  events (SSE) to send a response in parts as they are ready. The older HTTP+SSE
+  transport is deprecated (no longer recommended for new implementations).
 
 You don't need to memorize message details yet. In MCP `2026-07-28`, each
 request includes protocol and client details in metadata (additional
@@ -206,9 +206,10 @@ MCP lets AI applications use different tools and data:
 
 The USB-C analogy is useful for understanding a shared interface, but it has
 limits. MCP standardizes communication between application clients and servers,
-not model inference or every backend API. A server still needs code to integrate
-with its data source, and a host still needs model integration, permission
-policy, and compatible protocol support.
+not how a language model creates an answer or how every service works. A server
+still needs code to connect to its data source, and a host still needs to
+connect to a language model, check its permissions, and support the same MCP
+version as its servers.
 
 A server can offer multiple tools. Each tool has a name, a description, and an
 input schema (a description of the information it expects). A compatible
