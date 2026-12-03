@@ -1,6 +1,15 @@
 # Stream MCP progress over HTTP
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Run a local HTTP server and client that report progress during a tool call.
+
+## What you'll learn
+
+Receive request-scoped progress notifications over Streamable HTTP.
+
+## Prerequisites
+
 Use CPython **3.13.17** and **mcp==2.3.0**.
 
 ## Set up and run

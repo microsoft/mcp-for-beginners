@@ -1,6 +1,15 @@
 # Python MCP client
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Run a client that starts and communicates with a local MCP server.
+
+## What you'll learn
+
+Discover server capabilities, read a resource, and call a tool.
+
+## Prerequisites
+
 Use CPython **3.13.17** and **mcp==2.3.0**.
 
 ## Set up and run

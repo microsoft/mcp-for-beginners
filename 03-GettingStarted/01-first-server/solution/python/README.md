@@ -1,6 +1,15 @@
 # First MCP server in Python
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Build a local server that offers arithmetic tools and a greeting resource.
+
+## What you'll learn
+
+Start a stdio server and connect a client to its tools and resource.
+
+## Prerequisites
+
 Use CPython **3.13.17** and the official Python SDK **mcp==2.3.0**.
 
 ## Set up and run
