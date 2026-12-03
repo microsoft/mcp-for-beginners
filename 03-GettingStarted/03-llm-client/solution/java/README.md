@@ -113,8 +113,8 @@ The calculator service provides the following functions: add, subtract, multiply
 ### Common issues
 
 1. **"OPENAI_API_KEY environment variable is not set"**
-   - Make sure you've set the `OPENAI_API_KEY` environment variable
-   - Restart your terminal/command prompt after setting the variable
+   - Set `OPENAI_API_KEY` in the same terminal where you run the application.
+   - If you open a new terminal, set it again before running the application.
 
 2. **Connection refused to `127.0.0.1:8080`**
    - Ensure the MCP calculator service is running on port 8080
