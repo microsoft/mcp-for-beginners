@@ -76,19 +76,8 @@ Let's have a look at how the code now looks:
 and returns a full result object. The exercise shows
 [the listing handler](#-3--handle-tool-listing).
 
-**TypeScript**
-
-```typescript
-server.server.setRequestHandler("tools/list", async () => ({
-    tools: tools.map(tool => ({
-      name: tool.name, inputSchema: {
-        ...tool.inputSchema,
-        type: "object" as const,
-        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
-      },
-    })),
-  }));
-```
+The [TypeScript listing handler](#-3--handle-tool-listing) appears in the same
+exercise.
 
 These handlers return tool definitions. Each tool has a name and input
 schema; the Python exercise also includes a description. Definitions can
@@ -113,30 +102,8 @@ What about calling tools, is it the same idea then, one handler to call a tool, 
 **Python:** See [the call handler](#-4--handle-calling-a-tool) in the exercise.
 It selects the named tool, validates its arguments and returns a tool result.
 
-**TypeScript**
-
-```typescript
-server.server.setRequestHandler("tools/call", async request => {
-    const tool = tools.find(tool => tool.name === request.params.name);
-    if (!tool) {
-      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
-    }
-    const parsed = tool.rawSchema.safeParse(request.params.arguments);
-    if (!parsed.success) {
-      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
-    }
-    const input = parsed.data;
-    const result = await tool.callback(input);
-      return {
-        content: [{
-          type: "text",
-          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
-        }],
-      };
-  });
-```
-
-As you can see from above code, we need to parse out the tool to call, and with what arguments, and then we need to proceed to calling the tool.
+The [TypeScript example](#-3--handle-tool-listing) includes both handlers: it
+finds the named tool, validates the arguments and calls its callback.
 
 ## Improving the approach with validation
 
@@ -148,45 +115,10 @@ Pydantic in this example, and TypeScript uses Zod. The idea is to:
 
 ### Create a feature
 
-To create a feature, we will need to create a file for that feature and make sure it has the mandatory fields required of that feature. Which fields differ a bit between tools, resources and prompts.
-
-**Python**
-
-```python
-# tools/schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# tools/add.py
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    """Handler function for the add tool."""
-    input_model = AddInputModel.model_validate(args)
-    return float(input_model.a) + float(input_model.b)
-
-add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler
-}
-```
-
-here you can see how we do the following:
-
-- Create a schema using Pydantic `AddInputModel` with fields `a` and `b` in file *schema.py*.
-- Validate the incoming request as an `AddInputModel`. If the arguments don't
-  match, validation raises an error that the call handler reports to the client:
-
-   ```python
-   input_model = AddInputModel.model_validate(args)
-   ```
-
-You can choose whether to put this parsing logic in the tool call itself or in the handler function.
+Features have different required fields. The [tool exercise](#-2--creating-a-tool)
+defines an `add` tool and its input schema. The Python handler validates its
+arguments with Pydantic; a validation error is reported to the client by the
+call handler.
 
 **TypeScript**
 
@@ -204,39 +136,9 @@ export interface Tool {
 }
 ```
 
-```typescript
-// tools/add.ts
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { z } from "zod";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
-```
-
-- In the handler dealing with all tool calls, we now try to parse the incoming request into the tool's defined schema:
-
-    ```typescript
-    const input = tool.rawSchema.parse(request.params.arguments);
-    ```
-
-    if that works then we proceed to call the actual tool:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-As you can see, this approach creates a great architecture as everything has its place, the *server.ts* is a very small file that only wires up the request handlers and each feature is in their respective folder i.e tools/, resources/ or /prompts.
-
-Great, let's try to build this next. 
+The [TypeScript call handler](#-3--handle-tool-listing) parses incoming
+arguments with the tool's Zod schema before invoking its callback. This
+separates validation and tool logic from the server's request handlers.
 
 ## Exercise: Creating a low-level server
 
