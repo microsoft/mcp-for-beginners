@@ -13,7 +13,8 @@ A Java application that demonstrates how to use LangChain4j to connect to an MCP
 - Java 25 LTS (Temurin 25.0.5.1+2)
 - Maven 3.9.16 (or use the included Maven wrapper)
 - A MiniMax API key
-- An MCP calculator service running on `http://localhost:8080`
+- The [calculator server](../../../01-first-server/solution/java/README.md)
+  running at `http://127.0.0.1:8080/mcp`
 
 ## Get an API key
 
@@ -70,7 +71,8 @@ export MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 3. **Set up the environment variables** (see "Getting the API Key" section above)
 
 4. **Start the MCP Calculator Service**:
-   Make sure you have chapter 1's MCP calculator service running with its Streamable HTTP endpoint at `http://localhost:8080/mcp`. This should be running before you start the client.
+   Start the linked calculator server before the client. Its Streamable HTTP
+   endpoint is `http://127.0.0.1:8080/mcp`.
 
 ## Run the application
 
@@ -114,7 +116,7 @@ The calculator service provides the following functions: add, subtract, multiply
    - Make sure you've set the `OPENAI_API_KEY` environment variable
    - Restart your terminal/command prompt after setting the variable
 
-2. **"Connection refused to localhost:8080"**
+2. **Connection refused to `127.0.0.1:8080`**
    - Ensure the MCP calculator service is running on port 8080
    - Check if another service is using port 8080
 
@@ -142,7 +144,7 @@ The application is configured to:
 - Preserve explicitly configured legacy or custom `MINIMAX_MODEL_ID` values;
   availability depends on your endpoint
 - Connect to `OPENAI_BASE_URL` when it is set; otherwise use `https://api.minimaxi.com/v1` when `MINIMAX_REGION=cn_zh`, or `https://api.minimax.io/v1` by default
-- Connect to MCP service at `http://localhost:8080/mcp` (Streamable HTTP)
+- Connect to the MCP service at `http://127.0.0.1:8080/mcp` (Streamable HTTP)
 - Use a 60-second timeout for requests
 
 ## Dependencies
