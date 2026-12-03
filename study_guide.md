@@ -107,6 +107,9 @@ don't place credentials in source files.
 | Optional | [03.07 Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | 45-90 min |
 | Optional | [03.12 Configure MCP hosts](./03-GettingStarted/12-mcp-hosts/README.md) | 45-90 min |
 
+For 03.02, the [complete client examples](./03-GettingStarted/02-client/complete_examples.md)
+are optional supporting material, not another timed core step.
+
 The optional lessons are alternative host/tooling practice, not prerequisites
 for every later lesson. Use their listed editor and account requirements.
 If you don't have a model-provider account, complete the local server/client
@@ -122,7 +125,8 @@ then continue to Secure before using sensitive data or sharing a server.
 ## Stage 3: Secure
 
 **Entry:** Build checkpoint. **Level:** Intermediate for hands-on work;
-the security overview and reference readings are beginner-accessible.
+the security overview is beginner-accessible. Supporting readings have
+their own levels below.
 Read the overview before adding credentials to your application.
 
 | Order | Lesson | Estimated time |
@@ -143,11 +147,11 @@ checklists are optional references, not prerequisites for a first local server.
 
 | Reading or exercise | Level | Estimated time |
 | --- | --- | --- |
-| [Security best practices](./02-Security/mcp-security-best-practices.md) | Beginner | 20-40 min |
-| [Security controls](./02-Security/mcp-security-controls.md) | Beginner | 20-40 min |
-| [Best-practices quick reference](./02-Security/mcp-best-practices.md) | Beginner | 20-40 min |
-| [Azure Content Safety concepts](./02-Security/azure-content-safety.md) | Beginner | 20-40 min |
-| [Azure Content Safety implementation](./02-Security/azure-content-safety-implementation.md) | Intermediate | 60-120 min |
+| [Security best practices](./02-Security/mcp-security-best-practices.md) | Intermediate to advanced | 30 min |
+| [Security controls](./02-Security/mcp-security-controls.md) | Advanced | 40 min |
+| [Best-practices quick reference](./02-Security/mcp-best-practices.md) | Intermediate | 30 min |
+| [Azure Content Safety concepts](./02-Security/azure-content-safety.md) | Beginner to intermediate | 20 min |
+| [Azure Content Safety implementation](./02-Security/azure-content-safety-implementation.md) (design reference) | Intermediate | 20 min |
 | [CIMD and legacy DCR comparison](./02-Security/samples/cimd-dcr-auth/README.md) | Advanced | 60-120 min |
 
 [CIMD](./00-Introduction/glossary.md#client-id-metadata-document-cimd) describes
@@ -217,6 +221,7 @@ lesson; direct provider generation isn't the deprecated MCP Sampling feature.
 | [03.15 MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | Compatible host with Apps support | 60-120 min |
 | [05 Azure integration](./05-AdvancedTopics/mcp-integration/README.md) | Azure configuration for live work | 60-120 min |
 | [05 Multimodality](./05-AdvancedTopics/mcp-multi-modality/README.md) | Model/provider support for selected media | 60-120 min |
+| [05 OAuth deployment design appendix](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (optional) | [Local OAuth lesson](./05-AdvancedTopics/mcp-oauth2-demo/README.md) and [case studies](./09-CaseStudy/README.md) | 60-120 min |
 | [05 Explicit context](./05-AdvancedTopics/mcp-root-contexts/README.md) | Resource URIs and authorization | 60-120 min |
 | [05 Routing](./05-AdvancedTopics/mcp-routing/README.md) | Request handling and tool schemas | 60-120 min |
 | [05 Direct provider generation](./05-AdvancedTopics/mcp-sampling/README.md) | Explicit model-provider configuration | 60-120 min |
