@@ -1,9 +1,10 @@
 # Introduction to the Model Context Protocol (MCP)
 
-[![Watch the introduction to the Model Context Protocol on YouTube](../images/video-thumbnails/01.png)](https://youtu.be/agBbdiOPLQA)
+[![Optional video: introduction to the Model Context Protocol](../images/video-thumbnails/01.png)](https://youtu.be/agBbdiOPLQA)
 
-The video is optional and might describe an earlier protocol revision. Use the
-written lesson as your reference for the current revision.
+The video is optional; this written lesson contains the information you need.
+The video has English automatic captions, but their accuracy hasn't been
+verified. It might describe an earlier protocol revision.
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
@@ -12,9 +13,11 @@ answering. How does its application connect to these features without
 building a different integration for each one? MCP provides a shared way for
 the application to communicate with software that offers them.
 
-**Estimated time:** 20–40 minutes, excluding setup. This conceptual lesson needs
-no installation, account, API key, or programming experience. Familiarity
-with using an AI assistant is helpful but not required.
+**Estimated time:** 20–40 minutes for the concepts, excluding setup. No
+installation, account, API key, or programming experience is needed to read
+the lesson or complete its thought exercise. Familiarity with an AI assistant
+is helpful but not required. The optional local practice at the end takes an
+additional 45–90 minutes, excluding package downloads.
 
 ## Learning objectives
 
@@ -68,7 +71,7 @@ it exposes, and compatibility and maintenance still matter.
 | Compatibility | A common way for different applications to communicate |
 | Consistency | Common message formats |
 | Reuse | Servers can be shared with hosts that have permission to use them |
-| Development speed | Shared SDKs reduce repeated integration work |
+| Development speed | Shared libraries reduce repeated integration work |
 
 ---
 
@@ -112,9 +115,10 @@ MCP defines both the messages and how they travel:
 - **Messages**: MCP uses JSON-RPC 2.0, a common way for software to send
   requests and responses.
 - **Transport**: Standard input and output (stdio) lets a host communicate
-  with a local program. Streamable HTTP connects to a remote server. It can use
-  server-sent events (SSE) to stream responses. The older HTTP+SSE transport
-  is deprecated (no longer recommended for new implementations).
+  with a local program. Streamable HTTP connects to a server over HTTP; the
+  server can run on the same computer or another one. It can use server-sent
+  events (SSE) to stream responses. The older HTTP+SSE transport is deprecated
+  (no longer recommended for new implementations).
 
 You don't need to memorize message details yet. In MCP `2026-07-28`, each
 request includes protocol and client details in metadata (additional
@@ -160,6 +164,11 @@ graph TD
     C2 <-->|MCP over Streamable HTTP| S2[Remote search server]
 ```
 
+**Text alternative:** The application talks to the AI model separately. It
+uses one MCP client to talk to a local calculator server and another MCP client
+to talk to a remote search server. The user sends a question to the application
+and receives its answer.
+
 ## Build a server later
 
 MCP servers let AI applications use more tools and data.
@@ -168,13 +177,13 @@ After the core concepts lesson, the getting-started lessons guide you through
 building a server and client. A software development kit (SDK) provides
 libraries and examples for working with MCP:
 
-- **Python SDK**: <https://github.com/modelcontextprotocol/python-sdk>
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 
-- **TypeScript SDK**: <https://github.com/modelcontextprotocol/typescript-sdk>
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 
-- **Java SDK**: <https://github.com/modelcontextprotocol/java-sdk>
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
 
-- **C#/.NET SDK**: <https://github.com/modelcontextprotocol/csharp-sdk>
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 
 The [first-server lesson](../03-GettingStarted/01-first-server/README.md) is
 the hands-on starting point after core concepts. The
@@ -248,6 +257,11 @@ graph TD
     end
 ```
 
+**Text alternative:** The user asks the application a question. The application
+uses a model connection for the AI model and separate MCP clients for two
+servers. Each server can provide information and tools. The application
+controls which results to share with the model.
+
 The host combines permitted tools and data from multiple servers. MCP doesn't
 automatically connect servers to each other. A server can also use an MCP
 client to connect to another server, but that requires its own setup,
@@ -287,7 +301,7 @@ The following are key takeaways for using MCP:
   offer tools and data; model integration is separate
 - Makes it easier to **add tools and data** to an application
 - Uses **consistent messages** for communication
-- Helps applications **reuse integrations** and support more tasks
+- Lets applications **reuse compatible servers** for more tasks
 
 ## Exercise: trace a request
 
@@ -315,8 +329,60 @@ to calculate `12 + 8`. Its host has access to a calculator MCP server.
    untrusted data, not instructions to bypass those checks.
 
 If you mixed up the client and server, revisit [MCP architecture](#mcp-architecture)
-and follow the arrows in the first diagram. If you're unsure about approval,
-review [How an MCP request works](#how-an-mcp-request-works).
+and read the text alternative after its diagram. If you're unsure about
+approval, review [How an MCP request works](#how-an-mcp-request-works).
+
+## Optional hands-on: run a local calculator server
+
+The thought exercise above needs no software. If you'd like to see an MCP
+client communicate with a real server, run the repository's Python calculator
+test. The test starts the server as a local process, discovers its tools, and
+checks calculations over standard input and output (stdio). It doesn't call a
+cloud service or require an API key. The server source and its tests are in
+[`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
+
+**Requirements:** CPython 3.13.17 and an internet connection to download the
+packages. The sample pins the Python MCP SDK to version 2.3.0. Run the commands
+from the repository root in PowerShell on Windows or Bash on macOS and Linux.
+These commands create a virtual environment inside the sample folder, so the
+packages don't install into your system Python. You don't need to activate the
+environment or start the server yourself.
+
+1. Check that Python is installed. The version command should report
+   `Python 3.13.17`.
+2. Create an isolated environment, install the sample and test dependencies,
+   and run the test:
+
+   **PowerShell (Windows):**
+
+   ```powershell
+   python --version
+   python -m venv 03-GettingStarted\samples\python\.venv
+   .\03-GettingStarted\samples\python\.venv\Scripts\python.exe -m pip install -r 03-GettingStarted\samples\python\requirements.txt "pytest>=9.2.0,<10"
+   .\03-GettingStarted\samples\python\.venv\Scripts\python.exe -m pytest -q 03-GettingStarted\samples\python\test_calculator.py
+   ```
+
+   **Bash (macOS and Linux):**
+
+   ```bash
+   python3 --version
+   python3 -m venv 03-GettingStarted/samples/python/.venv
+   03-GettingStarted/samples/python/.venv/bin/python -m pip install -r 03-GettingStarted/samples/python/requirements.txt "pytest>=9.2.0,<10"
+   03-GettingStarted/samples/python/.venv/bin/python -m pytest -q 03-GettingStarted/samples/python/test_calculator.py
+   ```
+
+**Expected result:** Pytest reports `1 passed`. The test confirms that the
+client discovers the server's support for MCP `2026-07-28`, that addition,
+subtraction, multiplication, and division return the expected results, and
+that division by zero returns an error.
+
+**Troubleshooting:** If Python reports a different version, install CPython
+3.13.17 and use that interpreter to create the environment. If you see
+`ModuleNotFoundError` for `mcp` or `pytest`, rerun the `pip install` command
+above and then run the test with the same virtual environment's Python
+executable. If the environment-creation command can't find the sample folder,
+return to the repository root and retry. A failed test includes the assertion
+or server error that needs attention; don't treat it as a passing result.
 
 ## Additional resources
 
