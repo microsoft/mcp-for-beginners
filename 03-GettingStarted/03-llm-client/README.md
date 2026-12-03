@@ -11,14 +11,17 @@ Some examples require an external model service and credentials.
 
 > [!NOTE]
 > The Java client examples connect through Streamable HTTP at
-> `http://localhost:8080/mcp`. The Java calculator server negotiates MCP
+> `http://127.0.0.1:8080/mcp`. The Java calculator server negotiates MCP
 > `2026-07-28` through modern discovery with no legacy fallback.
 
 So far, you've created a server and a client that calls it directly. In this
 lesson, you add a large language model (LLM) to the client. The model can
 interpret a natural-language request and suggest an MCP tool; the client
 then sends that tool call to the server. Review tool calls before allowing
-operations that have side effects.
+operations that have side effects. These examples execute model-suggested
+tools automatically; use only trusted, non-destructive tools for the exercise.
+Prompts, tool definitions and, in some examples, tool results are sent to the
+model provider. Don't use sensitive data, and check its terms and costs.
 
 ## Overview
 
@@ -45,10 +48,18 @@ Here's how the client will interact with the server:
 ## Exercise: Creating a client with an LLM
 
 In this exercise, we will learn to add an LLM to our client.
+Choose one language and follow its linked solution guide for dependencies,
+commands, expected behavior, and troubleshooting. The snippets illustrate
+each step; they are not all standalone programs.
 
-### Configure Microsoft Foundry
+### Configure your model provider
 
-GitHub Models was retired on July 30, 2026. Create a Microsoft Foundry resource,
+The TypeScript, .NET and Rust examples use Microsoft Foundry. The
+[Python example](./solution/python/README.md) uses an OpenAI-compatible
+provider, and the Java example below uses MiniMax. Configure only the
+provider required by your chosen language.
+
+For TypeScript, .NET or Rust, create a Microsoft Foundry resource,
 deploy an active model such as `gpt-5.1`, and set these environment variables:
 
 ```bash
@@ -61,6 +72,8 @@ Use the deployment name in API calls. It may differ from the underlying model
 name. Review the
 [Microsoft Foundry model retirement schedule](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
 before choosing a model.
+
+GitHub Models was retired on July 30, 2026.
 
 ### -1- Connect to server
 
@@ -81,6 +94,9 @@ await client.connect(new StdioClientTransport({ command: process.execPath, args:
 ```
 
 #### Python
+
+Use the [Python solution guide](./solution/python/README.md) to install
+dependencies, configure the provider and run the complete client.
 
 ```python
 from mcp.types import DiscoverResult
@@ -108,6 +124,9 @@ In the preceding code we've:
 - Created a client
 
 #### .NET
+
+Use the [.NET solution guide](./solution/dotnet/README.md) to build the
+server and client before running the example.
 
 ```csharp
 using ModelContextProtocol.Client;
@@ -152,6 +171,9 @@ await using var mcpClient = await McpClient.CreateAsync(clientTransport,
 ```
 
 #### Java
+
+Start the calculator server as described in the
+[Java solution guide](./solution/java/README.md).
 
 First, you'll need to add the LangChain4j dependencies to your `pom.xml` file. Add these dependencies to enable MCP integration and the OpenAI-compatible MiniMax API:
 
@@ -250,10 +272,8 @@ public class LangChain4jClient {
 
         // Create MCP transport for connecting to server
         McpTransport transport = StreamableHttpMcpTransport.builder()
-                .url("http://localhost:8080/mcp")
+                .url("http://127.0.0.1:8080/mcp")
                 .timeout(Duration.ofSeconds(60))
-                .logRequests(true)
-                .logResponses(true)
                 .build();
 
         // Create MCP client
@@ -307,23 +327,15 @@ In the preceding code we've:
 - **Added LangChain4j dependencies**: Required for MCP integration and the OpenAI-compatible MiniMax API
 - **Imported the LangChain4j libraries**: For MCP integration and OpenAI chat model functionality
 - **Created a `ChatModel`**: Configured to use MiniMax with your MiniMax API key, endpoint, and supported model ID
-- **Set up HTTP transport**: Using the Streamable HTTP transport to connect to the MCP server at `http://localhost:8080/mcp`
+- **Set up HTTP transport**: Connect to the MCP server at `http://127.0.0.1:8080/mcp` using Streamable HTTP.
 - **Created an MCP client**: That will handle communication with the server
 - **Used LangChain4j's built-in MCP support**: Which simplifies integration between LLMs and MCP servers
 
 #### Rust
 
-This example assumes you have a Rust based MCP server running. If you don't have one, refer back to the [01-first-server](../01-first-server/README.md) lesson to create the server.
-
-Once you have your Rust MCP server, open a terminal and navigate to the same directory as the server. Then run the following command to create a new LLM client project:
-
-```bash
-mkdir calculator-llmclient
-cd calculator-llmclient
-cargo init
-```
-
-Add the following dependencies to your `Cargo.toml` file:
+The checked-in [Rust solution](./solution/rust/README.md) starts the
+[first-server Rust sample](../01-first-server/solution/rust/README.md) as a
+child process. Its project already contains these dependencies:
 
 ```toml
 [dependencies]
@@ -1120,10 +1132,8 @@ public class LangChain4jClient {
                 .build();
 
         McpTransport transport = StreamableHttpMcpTransport.builder()
-                .url("http://localhost:8080/mcp")
+                .url("http://127.0.0.1:8080/mcp")
                 .timeout(Duration.ofSeconds(60))
-                .logRequests(true)
-                .logResponses(true)
                 .build();
 
         McpClient mcpClient = new DefaultMcpClient.Builder()
@@ -1347,7 +1357,8 @@ Take the code from the exercise and build out the server with some more tools. T
 ## Check your understanding
 
 Does the model execute the MCP tool directly? No. The client receives the
-model's tool choice, calls the server, and returns the result to the model.
+model's tool choice and calls the server. Some clients return the result to
+the model; the TypeScript and .NET examples print it instead.
 
 ## Samples
 
