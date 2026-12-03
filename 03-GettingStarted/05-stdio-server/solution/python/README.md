@@ -3,6 +3,8 @@
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 Explore a server that handles MCP tool requests over standard input and output.
+The host starts the server as a subprocess and exchanges JSON-RPC messages
+(structured requests and responses) through those streams.
 
 ## What you'll learn
 
@@ -36,6 +38,7 @@ The low-level `Server` receives `on_list_tools` and `on_call_tool` handlers,
 not legacy decorators. It exposes `add`, `multiply`, `get_greeting`, and
 `get_server_info`. Unlike `MCPServer`, the low-level handler must validate
 arguments; this example validates each call against its advertised JSON Schema.
+The schema describes the expected argument names and types.
 Invalid arguments and unknown tools produce explicit error results.
 
 Run the [shared Python tests](../../../tests/python/README.md) from the
@@ -61,6 +64,7 @@ stop the server in the first terminal when you're finished.
 If imports fail, activate the environment containing the sample and shared
 test requirements. If discovery times out on Windows, try setting
 `PYTHONUNBUFFERED=1` in the test terminal before rerunning the command.
+In PowerShell, set it with `$env:PYTHONUNBUFFERED = "1"`.
 
 ## Check your understanding
 
