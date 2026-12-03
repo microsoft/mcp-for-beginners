@@ -20,7 +20,7 @@ connects that application to a server, which exposes operations called tools.
 This description follows the upstream
 [README at revision c80ca461](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md),
 reviewed on December 3, 2026. The external application's compatibility with
-MCP 2026-07-28 has not been verified here. An architecture description isn't proof of
+MCP 2026-07-28 is **UNVERIFIED**. An architecture description is not proof of
 protocol support or production readiness.
 
 ## Learning objectives

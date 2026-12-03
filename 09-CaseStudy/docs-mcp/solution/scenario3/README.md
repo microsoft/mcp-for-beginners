@@ -16,8 +16,8 @@ modern `server/discover` in a direct SDK check. The
 [Python scenarios](../python/README.md) provide a working local MCP 2026-07-28
 demo and an explicitly labelled external legacy exercise. VS Code chooses its
 own compatible revision; this configuration does not force modern support.
-This walkthrough hasn't been tested with the current VS Code UI or endpoint.
-The screenshots are illustrative and can differ from your
+The precise VS Code UI and its compatibility with the endpoint are
+**UNVERIFIED** here; screenshots are illustrative and can differ from your
 installed version.
 
 In this scenario, you will learn how to bring Microsoft Learn Docs directly into your Visual Studio Code environment using the MCP server. Instead of constantly switching browser tabs to search for documentation, you can access, search, and reference official docs right inside your editor. This approach streamlines your workflow, keeps you focused, and enables seamless integration with tools like GitHub Copilot.

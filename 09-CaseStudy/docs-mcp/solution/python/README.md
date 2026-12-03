@@ -114,7 +114,7 @@ For the command above, check for `# Study plan: Azure Functions` and sections
   environment. Setting `$env:PYTHONUNBUFFERED = "1"` in PowerShell allowed
   some stdio calls to succeed in that environment, but didn't eliminate every
   timeout. Use the [loopback HTTP server](#start-the-offline-server) instead
-  if a call still fails. Results can differ with other configurations.
+  if a call still fails. Behavior on other configurations is **UNVERIFIED**.
 
 ## Modern remote servers
 

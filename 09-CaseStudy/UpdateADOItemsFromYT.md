@@ -28,7 +28,7 @@ An Advocate is responsible for tracking the impact of online sessions and commun
 ## Tools Used
 
 This is a conceptual external-service workflow, not an executable sample.
-Their support for the target protocol revision has not been verified here.
+Current-protocol support for these external servers is **UNVERIFIED**.
 Follow their setup instructions and verify compatibility before connecting.
 
 - [Azure DevOps MCP](https://github.com/microsoft/azure-devops-mcp): Enables programmatic access and updates to ADO work items via MCP.
