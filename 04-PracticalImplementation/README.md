@@ -223,3 +223,5 @@ optional exercise, then apply what you've learned in
 [best practices](../08-BestPractices/README.md) and
 [case studies](../09-CaseStudy/README.md). For a deeper optional branch, see
 [advanced topics](../05-AdvancedTopics/README.md).
+
+**Previous lesson:** [Deploying MCP servers](../03-GettingStarted/09-deployment/README.md).
