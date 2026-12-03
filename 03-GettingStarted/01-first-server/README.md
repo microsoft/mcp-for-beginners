@@ -51,66 +51,9 @@ An MCP server typically includes:
 - **Tools**: Functionality that models can invoke
 - **Prompts**: Templates for generating or structuring text
 
-Here's a simplified example in TypeScript:
-
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
-import { serveStdio } from "@modelcontextprotocol/server/stdio";
-import { z } from "zod";
-
-function createServer(): McpServer {
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
-
-// Add an addition tool
-server.registerTool("add",
-  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// Add a dynamic greeting resource
-server.registerResource(
-  "greeting",
-  new ResourceTemplate("greeting://{name}", { list: undefined }),
-  { mimeType: "text/plain" },
-  async (uri, { name }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `Hello, ${name}!`
-    }]
-  })
-);
-
-server.registerPrompt(
-  "review-code",
-  { argsSchema: z.object({ code: z.string() }) },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-return server;
-}
-
-serveStdio(createServer, { legacy: "reject", onerror: console.error });
-```
-
-In the preceding code we:
-
-- Import the necessary classes from the MCP TypeScript SDK.
-- Create and configure a new MCP server instance.
-- Register a custom tool (`add`) with a handler function.
-- Start the server to listen for incoming MCP requests.
+In the exercise, you'll create a server, register a tool, and start it to
+handle requests. The TypeScript example also registers a greeting resource
+and a code-review prompt.
 
 ## Testing and Debugging
 
@@ -186,7 +129,7 @@ Great, now that we know what we can do for it, let's start coding.
 
 ## Exercise: Creating a server
 
-To create a server, you need to follow these steps:
+Choose one language and follow its section in each step. To create a server:
 
 - Install the MCP SDK.
 - Create a project and set up the project structure.
@@ -657,7 +600,10 @@ public class CalculatorService {
 }
 ```
 
-**Optional diagnostic components:** These additions don't secure the server
+<details>
+<summary>Optional Java diagnostic components</summary>
+
+These additions don't secure the server
 for production; remote deployment requires additional controls.
 
 Create a startup configuration *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
@@ -761,6 +707,8 @@ _____      _            _       _
 Calculator MCP Server v1.0
 Spring Boot MCP Application
 ```
+
+</details>
 
 #### Rust
 
