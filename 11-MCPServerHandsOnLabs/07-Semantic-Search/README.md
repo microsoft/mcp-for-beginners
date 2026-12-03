@@ -5,6 +5,10 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
 The [provider and repository adapters](../solution/retail.py) and
 [ingestion command](../solution/ingest.py) are the runnable source for this stage.
+Allow 45–90 minutes, excluding setup and cloud provisioning. Complete
+[tool development](../06-Tools/README.md). Live ingestion and search require
+the database from lab 04 and the optional provider configuration from lab 03;
+the adapter tests don't require either service.
 
 ## Learning objectives
 
@@ -50,8 +54,17 @@ doesn't receive arbitrary text from an MCP caller and isn't exposed as a tool.
 From `solution`, run:
 
 ```powershell
+$ingestDsn = Read-Host "Restricted ingestion PostgreSQL DSN" -AsSecureString
+$env:INGEST_DATABASE_URL = [System.Net.NetworkCredential]::new('', $ingestDsn).Password
+Remove-Variable ingestDsn
 .\.venv\Scripts\python.exe ingest.py
 ```
+
+Also supply `DATABASE_URL` and `ALLOWED_STORES` as described in the
+[solution setup](../solution/README.md#run-against-real-dependencies), and
+the provider settings from lab 03. The ingestion program has no success banner:
+a normal exit means it finished; an error is printed if it fails. Clear the
+ingestion DSN from the terminal afterward with `Remove-Item Env:INGEST_DATABASE_URL`.
 
 Ingestion scopes every transaction by store, calls the real provider outside
 the transaction, then binds the returned vector as a SQL value. It doesn't
@@ -66,7 +79,8 @@ normalized text, with bounded size, expiry, and invalidation.
 
 ## Compare semantic and hybrid retrieval
 
-Call `search_products` through the official client or a compatible host with:
+Call `search_products` through a compatible host, such as the optional
+[VS Code setup](../09-VS-Code/README.md), with:
 
 ```json
 {
@@ -79,7 +93,9 @@ Call `search_products` through the official client or a compatible host with:
 
 This is the tool's arguments object. The tool checks authorization **before**
 calling the provider, so denied stores consume neither provider work nor
-database reads.
+database reads. The supplied `client.py` demonstrates `sales_summary` only;
+it doesn't execute this search. Without a compatible host, use the offline
+provider and protocol tests instead and leave live search unverified.
 
 Semantic mode ranks by `1 - cosine_distance`. Hybrid mode combines that score
 with PostgreSQL full-text rank using explicit sample weights, 0.7 and 0.3.
@@ -111,12 +127,23 @@ and deliberately irrelevant items. Compare semantic and hybrid recall at a
 fixed limit, latency, and provider cost. Include empty results and a store with
 no vectors. Never claim these measurements from mocked provider responses.
 
-Use the [provider adapter tests](../solution/tests/test_embeddings.py) first.
+Run the provider adapter tests from `solution` first:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q tests\test_embeddings.py
+```
+
+The tests should finish without failures; they use an injected provider.
 After live ingestion, verify vector count/dimensions per store and run search
 using the runtime role. Keep actual model/deployment/version and dates with
 your measurements.
 
+Check your understanding: if provider embeddings fail, search returns an
+error rather than fabricated results. A live relevance comparison requires
+real vectors generated with compatible model and dimension settings.
+
 ## What you learned
 
 Useful retrieval requires compatible vectors, tenant isolation, and measured
-relevance. Continue to [testing and debugging](../08-Testing/README.md).
+relevance. [Previous: tool development](../06-Tools/README.md) |
+[Next: testing and debugging](../08-Testing/README.md).

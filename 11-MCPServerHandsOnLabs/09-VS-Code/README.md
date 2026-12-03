@@ -5,6 +5,10 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
 Choose a VS Code/Copilot build that supports the target protocol and MRTR;
 this revision doesn't claim an untested desktop build is compatible.
+Allow 45–90 minutes, excluding setup. Complete
+[testing](../08-Testing/README.md) and run the real client against the
+database from lab 04. This optional exercise also needs a compatible
+VS Code/Copilot installation.
 
 ## Learning objectives
 
@@ -116,8 +120,13 @@ call, and MRTR accept/cancel behavior. Compare the host result with the official
 client. If the host isn't current, leave integration **UNVERIFIED** and continue
 using the tested SDK client rather than downgrading the lesson.
 
+Check your understanding: a Seattle-only configuration must reject Redmond,
+even when the user asks for it. If the host can't use the target protocol,
+the SDK client provides a separate way to check the application.
+
 ## What you learned
 
 Host configuration launches a process; tool arguments and server-side
-authorization still govern every operation. Continue to
-[deployment](../10-Deployment/README.md).
+authorization still govern every operation.
+[Previous: testing](../08-Testing/README.md) |
+[Next: deployment](../10-Deployment/README.md).

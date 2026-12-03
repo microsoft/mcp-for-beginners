@@ -5,6 +5,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
 All tools live in [the canonical server](../solution/server.py); don't assemble
 a second application from partial snippets.
+Allow 45–90 minutes, excluding setup. Complete
+[server implementation](../05-MCP-Server/README.md) and install the
+[test requirements](../solution/README.md#run-without-external-services).
 
 ## Learning objectives
 
@@ -97,8 +100,14 @@ database connection details to the model.
 
 ## Exercise
 
-Run the [MRTR and validation tests](../solution/tests/test_protocol.py).
-Compare missing-store, cancelled-store, and unauthorized-store calls. Confirm
+From `solution`, run the MRTR and validation tests:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q tests\test_protocol.py
+```
+
+Compare missing-store, cancelled-store, and unauthorized-store calls in
+[the test source](../solution/tests/test_protocol.py). Confirm
 that a Redmond selection under a Seattle-only principal touches neither the
 repository nor the provider.
 
@@ -107,7 +116,12 @@ State the authorization and output contract before adding it. Measure the
 query on real data rather than treating small offline-test timings as load
 test results.
 
+Check your understanding: requesting a store through MRTR supplies input,
+not permission. The server must authorize the selected store before accessing
+the repository or provider.
+
 ## What you learned
 
-Good tools expose business operations, not raw authority. Continue to
-[semantic search](../07-Semantic-Search/README.md).
+Good tools expose business operations, not raw authority.
+[Previous: server implementation](../05-MCP-Server/README.md) |
+[Next: semantic search](../07-Semantic-Search/README.md).

@@ -5,6 +5,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
 Start with the telemetry already emitted by
 [server.py](../solution/server.py) and [retail.py](../solution/retail.py).
+Allow 45–90 minutes, excluding setup and provisioning. Complete
+[testing](../08-Testing/README.md); the optional cloud exercise also needs
+an approved Azure Monitor resource and a separately configured exporter.
 
 ## Learning objectives
 
@@ -104,7 +107,11 @@ without recording private arguments. Draft a dashboard and alert rule from
 those event fields. Only mark the cloud path verified after observing the
 same synthetic cases in the intended resource.
 
+Check your understanding: `tool_finished` includes both successful and failed
+operations. It cannot by itself serve as a success counter.
+
 ## What you learned
 
 Telemetry is useful when it preserves request boundaries, privacy, and outcome
-meaning. Continue to [best practices](../12-Best-Practices/README.md).
+meaning. [Previous: deployment](../10-Deployment/README.md) |
+[Next: best practices](../12-Best-Practices/README.md).

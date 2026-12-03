@@ -1,18 +1,21 @@
-# Retail database and RAG solution
+# Retail database and retrieval solution
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 Use **CPython 3.13.17**, **mcp 2.3.0**, and optional **Inspector 2.17.0**.
-This is the single runnable app for
-[all 13 Module 11 lessons](../README.md), not 13 pretend standalone servers.
+This is the shared runnable app for
+[all 13 module 11 labs](../README.md). Begin with the
+[introduction](../00-Introduction/README.md), then use this guide for setup.
+The labs take 45–90 minutes each, excluding setup, downloads, and provisioning.
 
 ## What you'll build
 
 The app exposes read-only health, schema, sales-summary, semantic/hybrid search,
 and recommendation tools. The server uses the official `MCPServer` router.
 Clients explicitly discover with `mode="2026-07-28"`. A missing store selection
-uses MRTR; completed results and input-required results are inspected on the
-actual stdio wire in tests.
+uses a multi-round-trip request (MRTR): the server asks for input and the client
+retries with the response. Tests inspect completed and input-required results
+on the actual stdio wire.
 
 Production uses PostgreSQL/pgvector and Azure OpenAI in Microsoft Foundry.
 Tests replace only those external boundaries through constructor injection.
@@ -39,8 +42,8 @@ versions are pinned in [requirements.txt](./requirements.txt). Test requirements
 also install a PostgreSQL parser for SQL syntax checks. No cloud login,
 database, Docker daemon, paid service, or desktop host is required.
 
-An absent `TEST_DATABASE_URL` produces one explicit live-database skip.
-See [VALIDATION.md](./VALIDATION.md) for actual executed results and limitations.
+An absent `TEST_DATABASE_URL` produces one explicit live-database skip. A
+successful offline run has no failed tests; the skip doesn't verify RLS.
 The offline fakes are test-only code in `tests/fakes.py` and
 `tests/stdio_server.py`; don't launch those as your production server.
 
@@ -87,8 +90,21 @@ No embeddings are invented in the seed script.
 With `DATABASE_URL` and `ALLOWED_STORES=seattle` supplied, run:
 
 ```powershell
+$dsn = Read-Host "Restricted PostgreSQL DSN" -AsSecureString
+$env:DATABASE_URL = [System.Net.NetworkCredential]::new('', $dsn).Password
+Remove-Variable dsn
+$env:ALLOWED_STORES = 'seattle'
 .\.venv\Scripts\python.exe client.py
 ```
+
+Enter the full runtime DSN at the masked prompt, for example
+`postgresql://zava_app:<password>@<host>:5432/zava_lab` using your actual
+password and host. Percent-encode reserved characters in the password as
+required by PostgreSQL connection URIs. Don't paste credentials into a tracked
+file or issue.
+The resulting environment variable is readable by this process and its
+children; use a trusted terminal and clear it when finished with
+`Remove-Item Env:DATABASE_URL`.
 
 The client uses this environment's Python to launch `server.py`, explicitly
 discovers, and requests the Seattle sales report. The host command for the
@@ -107,36 +123,24 @@ Set `TEST_DATABASE_URL` to the restricted runtime login for the already-seeded
 dedicated database. Then run from `solution`:
 
 ```powershell
+$env:TEST_DATABASE_URL = $env:DATABASE_URL
 .\.venv\Scripts\python.exe -m pytest -q tests\test_live_database.py
+Remove-Item Env:TEST_DATABASE_URL
 ```
+
+First set `DATABASE_URL` using the masked prompt above. The live test needs
+permission to access both seeded stores, so use the restricted database login
+from lab 04, not a provisioning login. Clear both environment variables when
+you've finished the live exercises.
 
 The test doesn't provision/drop databases, create roles, or deploy anything.
 It checks real RLS denial without context, both stores on a reused connection,
 concurrent operations, rollback cleanup, and denied writes. Without the DSN,
 these checks remain **UNVERIFIED**, not passed by the mocks.
 
-## Source provenance
-
-The retail business code is original curriculum code, composed against the
-official installed SDK **2.3.0** signatures and checked against these
-versioned upstream sources:
-
-- `modelcontextprotocol/python-sdk@v2.3.0:src/mcp/server/mcpserver/server.py`
-  ([server](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/server.py))
-- `modelcontextprotocol/python-sdk@v2.3.0:src/mcp/server/mcpserver/context.py`
-  ([request context](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/context.py))
-- `modelcontextprotocol/python-sdk@v2.3.0:src/mcp/client/client.py`
-  ([client](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/client.py))
-- `modelcontextprotocol/python-sdk@v2.3.0:src/mcp/client/session.py`
-  ([explicit discovery and MRTR retry](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/session.py))
-
-Provider REST contract:
-[Azure OpenAI embeddings](https://learn.microsoft.com/azure/foundry/openai/how-to/embeddings).
-Inline lesson code is limited to tested source excerpts or separately validated
-SQL/configuration. Runtime code belongs here, so fixes apply to every stage.
-
 ## What you learned
 
 One coherent app can teach protocol routing, safe database access, retrieval,
 and operational boundaries without duplicating incomplete snippets.
-Continue through the [lesson map](../README.md).
+Return to the [lesson map](../README.md) or start the
+[introduction](../00-Introduction/README.md).

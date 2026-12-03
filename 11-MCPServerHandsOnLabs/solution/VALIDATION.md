@@ -1,88 +1,56 @@
-# Validation evidence
+# Validate the retail solution
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Validation date: **2026-12-03 UTC**. Environment: Windows x64, isolated
-**CPython 3.13.17** virtual environment, official **mcp 2.3.0**.
+Use this reference after [setting up the shared solution](./README.md). It
+explains which checks need external services and what each check establishes.
 
-## Reproduce the checks
+## Run offline checks
 
-From `11-MCPServerHandsOnLabs/solution`, use:
+From `11-MCPServerHandsOnLabs/solution` in PowerShell, with the virtual
+environment and test requirements installed, run:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
-.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pytest -q -rs
 .\.venv\Scripts\python.exe -m compileall -q server.py retail.py client.py ingest.py tests
 ```
 
-The virtual environment was created using the selected CPython 3.13.17
-interpreter. Dependencies installed successfully with ordinary pip and
-certificate verification after uv's package-download TLS handshake failed.
-No global packages or TLS-bypass flags were used.
+The suite should finish without failures. Without `TEST_DATABASE_URL`, the
+live database test is skipped and database isolation remains **UNVERIFIED**.
+Compilation has no output when successful. On macOS/Linux, use
+`.venv/bin/python` instead of the Windows executable path.
 
-## Observed evidence
+| Check | What it establishes | What it doesn't establish |
+| --- | --- | --- |
+| Protocol and stdio tests | Official SDK routing, discovery, result types, version errors, input requests, and logging behavior | Host interoperability or HTTP authorization |
+| Database boundary tests | Parameter binding and transaction cleanup against an injected pool | PostgreSQL actually enforcing RLS |
+| Provider tests | Request shape, vector validation, and error handling with an injected HTTP transport | A live Foundry call or retrieval quality |
+| Document tests | Local links and anchors, SQL syntax, and the included example shapes | External services or UI behavior |
 
-| Check | Result and boundary |
-| --- | --- |
-| Dependency restoration | PASS in a new isolated environment using the pinned requirements |
-| Default pytest suite | PASS: **39 passed, 1 skipped**, with four SDK log-helper deprecation warnings |
-| Dependency consistency | PASS: `python -m pip check` reports no broken requirements |
-| Python compilation | PASS: runtime source and tests compile |
-| Markdown lint | PASS: markdownlint-cli2 0.24.2, 17 Markdown files, zero issues; long table/code lines exempted by the module's scoped configuration |
-| PowerShell examples | PASS: all PowerShell fences parsed with the native PowerShell parser; external commands weren't executed merely because they parse |
-| Official SDK tool routing | PASS for all five tools, both search modes, validation, denied stores, cancellation and dependency-error cases; explicit wire discovery validates/adopts the server response and asserts the selected version |
-| Stdio JSON-RPC | PASS: discovery, required result types, unsupported-version error `-32022`, missing-resource error `-32602`, MRTR and opt-in per-request logging |
-| Database boundary | PASS with injected pool: transaction-local tenant context, bound SQL values, rollback/release on errors and cancellation |
-| Provider boundary | PASS with real HTTP client and injected transport: deployment, scope, request body, vector validation and redacted failures |
-| Document examples | Python source excerpts and SQL/configuration syntax/shape checks run in the default pytest suite; these aren't external service execution |
-| Inspector 2.17.0 | PASS: modern `tools/list` and `tools/call` for all five tools against the real stdio app/router with test-only external dependencies |
+## Verify external boundaries
 
-Inspector was built from the official 2.17.0 release source at
-`2069a1a4d8c777360621f4c90c04017012bd5fae`, using Node.js **26.14.0**.
-This is **source-build interoperability evidence**, not a claim that the
-published npm artifact was installed. The CLI invocation used the app's Python
-interpreter and
-`tests/stdio_server.py`, `--method tools/list`, `--protocol-era modern`, and
-`--connect-timeout 15000`. Each tool was then called with `--method tools/call`,
-its `--tool-name`, and explicit `--tool-args-json`.
+To check actual row-level security (RLS), use the restricted login and
+[live database test](./README.md#verify-real-postgresql-isolation) on a
+dedicated seeded database. A parser or mock cannot replace this test.
 
-The SDK marks its log-notification helper deprecated. The application uses
-that public helper only for request-scoped notifications; tests confirm the
-current `_meta` opt-in behavior and no persistent log-level mutation.
+The [search lab](../07-Semantic-Search/README.md) explains the separate
+provider identity and ingestion prerequisites. Test real embeddings and
+retrieval only with an approved deployment, and record the deployment and
+dataset when evaluating relevance.
 
-## Fixed-mode discovery regression
+For [VS Code](../09-VS-Code/README.md), record the host version and observe
+discovery, tool calls, and input selection. The
+[deployment lab](../10-Deployment/README.md) separates local container
+packaging from the extra authorization needed for a remote endpoint.
+Cloud monitoring, load, and backup/restore likewise require their own
+environment and checks. Mark any unexecuted external check **UNVERIFIED**.
 
-SDK 2.3.0 preloads synthetic discovery for `Client(mode="2026-07-28")`;
-`session.discover()` can return it without sending a request. The sample and
-protocol tests now call `send_discover("2026-07-28")`, validate the raw response
-as `DiscoverResult`, adopt it, and check `session.protocol_version`.
+## Interpret results
 
-The new sample-entry-point regression failed against the original client:
-it observed no discovery request. It passes with the corrected client through
-real SDK routing. Focused protocol, stdio and document checks returned
-**24 passed**, with four SDK log-helper warnings:
+A passed offline test describes only the boundary it exercises. A skipped
+live test isn't a database pass, and a container build isn't proof that an
+authenticated remote deployment works. Troubleshoot by following
+[setup's symptom table](../03-Setup/README.md#troubleshoot-one-layer-at-a-time).
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q tests\test_protocol.py tests\test_stdio.py tests\test_documents.py
-```
-
-The full suite was rerun with the result above. Earlier Inspector evidence
-remains independent; Inspector wasn't rerun for this Python-client correction.
-
-## Explicitly unverified
-
-- **Live PostgreSQL/pgvector/RLS:** no configured seeded test database.
-  `test_live_database.py` skips explicitly without `TEST_DATABASE_URL`.
-  Mocks and the SQL parser aren't credited as RLS proof.
-- **Foundry:** no live endpoint, deployment, or Azure credential; real ingestion,
-  provider authorization, similarity quality, latency and quota behavior unverified.
-- **VS Code:** no desktop interaction or exact host-build interoperability test.
-- **Containers:** no Docker build/run or base-image/platform validation.
-- **Cloud:** no Azure deployment, HTTP authorization-server/gateway test,
-  PostgreSQL HA/failover, Application Insights receipt, or cloud cost measurement.
-- **Load/backup:** no production-scale benchmark or live backup/restore test.
-
-These are external acceptance exercises with clear prerequisites, not reasons
-to leave the runnable MCP app on an older protocol. The
-[lesson/source map](../README.md) distinguishes implementation from guided
-operator work.
+Return to [testing and debugging](../08-Testing/README.md) or the
+[module map](../README.md).

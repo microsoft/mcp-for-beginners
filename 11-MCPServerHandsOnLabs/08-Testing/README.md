@@ -4,6 +4,11 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 
 Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
 The [test directory](../solution/tests) is executable source, not pseudocode.
+Allow 45–90 minutes, excluding setup. Complete
+[tool development](../06-Tools/README.md) and the
+[offline setup](../solution/README.md#run-without-external-services).
+The live database and provider checks require the optional services in labs 04
+and 07; you can still complete the offline path without them.
 
 ## Learning objectives
 
@@ -105,9 +110,8 @@ CI should use CPython 3.13.17, install `solution/requirements-test.txt`, and run
 No live credentials are needed for default checks. Keep integration credentials
 scoped to an opt-in protected job; don't expose them to untrusted PR code.
 
-See [validation evidence](../solution/VALIDATION.md) for what was actually
-executed. Container builds, cloud deployment, and UI interaction are separate
-checks rather than assumptions attached to a green unit test.
+Container builds, cloud deployment, and UI interaction are separate checks
+rather than assumptions attached to a green unit test.
 
 ## Exercise
 
@@ -116,7 +120,12 @@ response into the mock transport. Confirm each fails at the expected boundary.
 Then remove the changes and rerun. Write down what evidence would be needed
 to upgrade each unverified external claim to verified.
 
+Check your understanding: passing `test_database.py` shows the mocked
+transaction contract, not actual RLS enforcement. The configured live database
+test is needed to check the policy itself.
+
 ## What you learned
 
-Tests establish properties only at the boundaries they execute. Continue to
-[VS Code integration](../09-VS-Code/README.md).
+Tests establish properties only at the boundaries they execute.
+[Previous: semantic search](../07-Semantic-Search/README.md) |
+[Next: VS Code integration](../09-VS-Code/README.md).

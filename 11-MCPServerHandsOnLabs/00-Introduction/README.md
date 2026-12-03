@@ -4,6 +4,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 
 Use CPython **3.13.17**, the official Python SDK **mcp 2.3.0**, and optional
 Inspector **2.17.0**. Start with the [shared solution](../solution/README.md).
+This advanced lab takes 45–90 minutes, excluding setup and downloads. Before
+starting, complete [module 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+or gain equivalent MCP client/server experience. Basic Python and SQL help.
 
 ## Learning objectives
 
@@ -33,6 +36,12 @@ Use these questions throughout the labs:
 1. Can a Seattle-only principal read Redmond data, including after a failed query?
 
 ## Trace one request
+
+**Row-level security (RLS)** is a PostgreSQL feature that filters rows using
+database policies. A **tenant** is a separately protected group of data; in
+this sample, each store is a tenant. A **multi-round-trip request (MRTR)** lets
+the server request missing input and the client retry the operation with it.
+These concepts are explored in later labs.
 
 The client sends `server/discover`, then `tools/call` with current per-request
 metadata. `sales_summary` validates dates and checks the requested store against
@@ -79,13 +88,18 @@ customer profiles and payment data aren't needed to teach the lesson.
 
 ## Exercise
 
-Read [the objective/source map](../README.md#what-changed-in-this-revision).
+Read [the lesson map](../README.md#choose-your-next-lab).
 For each business question, identify the tool, authorization check, SQL query,
 and evidence that would establish correctness. Explain why offline mocks
 cannot establish that PostgreSQL enforced RLS.
+
+Check your answer: `sales_summary` checks the store allowlist before running
+the fixed sales query. Only a test against PostgreSQL can establish that its
+actual RLS policies enforce isolation.
 
 ## What you learned
 
 MCP standardizes access to tools, not permission to access every row. Explicit
 arguments, application authorization, and database isolation work together.
-Continue to [architecture](../01-Architecture/README.md).
+[Previous: module 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
+[Next: architecture](../01-Architecture/README.md).

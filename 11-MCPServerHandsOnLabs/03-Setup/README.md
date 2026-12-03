@@ -4,6 +4,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 
 Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
 The [solution setup](../solution/README.md) is the authoritative runbook.
+Allow 45–90 minutes for the lab, excluding downloads and cloud provisioning.
+Read [security](../02-Security/README.md) first and have Python, Git, and an
+editor available. A database and Azure are optional for the offline exercise.
 
 ## Learning objectives
 
@@ -102,7 +105,12 @@ Run the offline path in a fresh virtual environment. Record the interpreter,
 SDK version, command outcome, and explicit skips. Then choose whether to
 provision external services; keep those results separate from offline evidence.
 
+Check your result: pytest should finish without failures. Without
+`TEST_DATABASE_URL`, the live database test is skipped; that skip isn't proof
+that PostgreSQL isolation works.
+
 ## What you learned
 
 A useful setup starts with a reproducible local check, not a cloud deployment.
-Continue to [database design](../04-Database/README.md).
+[Previous: security](../02-Security/README.md) |
+[Next: database design](../04-Database/README.md).

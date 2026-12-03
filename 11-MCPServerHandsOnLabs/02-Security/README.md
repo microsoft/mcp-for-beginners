@@ -6,6 +6,9 @@ Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
 Read the current [authorization requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 and [security best practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
 alongside the [runnable app](../solution/README.md).
+Allow 45–90 minutes, excluding setup and downloads. Read the
+[architecture lab](../01-Architecture/README.md) first; the live isolation
+check also requires the dedicated database from [lab 04](../04-Database/README.md).
 
 ## Learning objectives
 
@@ -110,6 +113,10 @@ token, wrong issuer, present-but-mismatched `iss`, missing advertised `iss`,
 untrusted Origin, revoked store access, and cross-tenant handle reuse. Record
 the expected HTTP/protocol failure and confirm no downstream call occurred.
 
+Check your threat table: a leaked runtime database credential is a residual
+risk because a database setting alone doesn't authenticate a store. A denied
+tool call should not reach the repository or provider.
+
 For an incident, restrict access, preserve sanitized evidence, revoke affected
 credentials/handles through the approved process, verify tenant boundaries,
 and follow the repository's [security policy](../../SECURITY.md). Don't publish
@@ -118,5 +125,6 @@ undisclosed vulnerability details in issues or PRs.
 ## What you learned
 
 Authentication establishes who is calling; authorization limits operations;
-RLS provides an additional database control. Continue to
-[environment setup](../03-Setup/README.md).
+RLS provides an additional database control.
+[Previous: architecture](../01-Architecture/README.md) |
+[Next: environment setup](../03-Setup/README.md).

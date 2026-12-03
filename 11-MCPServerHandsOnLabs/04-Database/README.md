@@ -4,6 +4,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 
 Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
 SQL in this lesson is database setup, not an independent MCP server.
+Allow 45–90 minutes, excluding installation and provisioning. Complete
+[setup](../03-Setup/README.md); the live exercise additionally needs a
+disposable PostgreSQL installation, pgvector, `psql`, and a provisioning role.
 
 ## Learning objectives
 
@@ -128,7 +131,12 @@ context, and authorized-store results against the restored database. A file
 existing on disk isn't a successful recovery test. Protect backup files as
 sensitive data and apply your organization's retention policy.
 
+Check your understanding: the runtime login must not own the tables or bypass
+RLS. The seed includes Seattle revenue of `"160.00"` for two rain jackets;
+the live test verifies this against the real database.
+
 ## What you learned
 
 Schema integrity, least privilege, RLS, and transaction scope reinforce each
-other. Continue to [server implementation](../05-MCP-Server/README.md).
+other. [Previous: setup](../03-Setup/README.md) |
+[Next: server implementation](../05-MCP-Server/README.md).

@@ -5,6 +5,10 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
 This stage packages the [shared local app](../solution/README.md), then
 defines a separate remote-deployment acceptance exercise.
+Allow 45–90 minutes, excluding setup and provisioning. Read
+[testing](../08-Testing/README.md) first. Building the optional image needs
+Docker; real database access needs lab 04. Remote deployment is a design
+exercise requiring additional implementation and approved Azure resources.
 
 ## Learning objectives
 
@@ -115,7 +119,11 @@ digest, service settings, auth issuer/audience/scopes, database role, replica
 and connection limits, executed negative tests, restore evidence, and rollback
 owner. Leave each unexecuted item **UNVERIFIED**, not "production-ready."
 
+Check your understanding: the supplied image speaks stdio and has no HTTP
+listener. A public ingress alone can't turn it into an authenticated MCP server.
+
 ## What you learned
 
 Packaging, network serving, authentication, and cloud operations are different
-tasks. Continue to [monitoring](../11-Monitoring/README.md).
+tasks. [Previous: VS Code integration](../09-VS-Code/README.md) |
+[Next: monitoring](../11-Monitoring/README.md).

@@ -5,6 +5,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
 The [shared source](../solution/server.py) replaces the earlier incomplete
 framework fragments. The official SDK's high-level class is now `MCPServer`.
+Allow 45–90 minutes, excluding setup. Complete [lab 04](../04-Database/README.md)
+and configure the restricted database login to run the real client. The
+offline protocol tests need only the [local setup](../solution/README.md#run-without-external-services).
 
 ## Learning objectives
 
@@ -96,11 +99,21 @@ stdio protocol independently. They don't certify live database readiness.
 ## Exercise
 
 Trace the `sales_summary` decorator, schema, argument validation, principal
-check, repository call, and serialized result. Add a deliberately invalid date
-range through the client and confirm no database call is made in the test.
+check, repository call, and serialized result. From `solution`, run the
+existing invalid-request test:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q tests\test_protocol.py -k invalid_or_unauthorized
+```
+
+Inspect its date-range case and confirm the test asserts no dependency calls.
 Compare a tool error with a protocol error for an unsupported revision.
+
+Check your understanding: an invalid date range is a tool error; an unsupported
+protocol version is rejected at the protocol boundary with `-32022`.
 
 ## What you learned
 
 The SDK supplies protocol mechanics; application code supplies bounded
-operations and authorization. Continue to [tool development](../06-Tools/README.md).
+operations and authorization. [Previous: database design](../04-Database/README.md) |
+[Next: tool development](../06-Tools/README.md).
