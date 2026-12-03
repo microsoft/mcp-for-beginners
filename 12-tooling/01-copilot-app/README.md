@@ -117,17 +117,13 @@ or database.
 
    ```powershell
    python -m pip install pytest==9.2.0
-   $env:PYTHONUNBUFFERED = "1"
    python -m pytest -q test_calculator.py
    ```
 
-   On macOS or Linux, install pytest as above, then run
-   `PYTHONUNBUFFERED=1 python -m pytest -q test_calculator.py`.
-   Expect `1 passed`. This checks the calculator over stdio, not its connection
+   The same commands work on macOS and Linux after activating the environment.
+   Expect `1 passed`. The test starts the calculator with Python's `-u` option
+   for unbuffered output. It checks the calculator over stdio, not its connection
    to the app. Resolve any dependency or test failures before continuing.
-   On Windows with CPython 3.13.14, the test timed out waiting for
-   `server/discover` without `PYTHONUNBUFFERED=1` and passed with it. Behavior
-   with CPython 3.13.17 hasn't been tested.
 2. In **Customize** > **MCP**, add a custom server with the following settings.
    Exact field names depend on the app version; the older screenshot below
    calls the stdio transport **Local**.
@@ -137,16 +133,17 @@ or database.
    | Name | `Calculator` |
    | Transport | stdio (Local), not HTTP or legacy SSE |
    | Command | Absolute path to your virtual environment's Python executable |
-   | Arguments | Absolute path to `mcp_calculator_server.py`, as one argument |
-   | Environment variables | On Windows, add `PYTHONUNBUFFERED` with value `1` |
+   | Arguments | `-u`, then the absolute path to `mcp_calculator_server.py`, as two arguments |
+   | Environment variables | None required by this sample |
 
    For example, on Windows the command might be
    `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\.venv\Scripts\python.exe`
    and the script argument might be
    `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\mcp_calculator_server.py`.
    Replace both with your actual paths. If a path contains spaces, keep the
-   executable separate from its arguments and preserve the script as one
-   argument using the form's argument-entry rules.
+   executable separate from its arguments. Enter `-u` before the script path,
+   and preserve the script path as one argument using the form's argument-entry
+   rules. This configures the app's server process separately from the test.
 
    ![Screenshot of an older custom-server form showing Local transport, command, arguments, and environment variables.](./assets/config-stdio.png)
 
@@ -197,9 +194,8 @@ token refresh, and authenticated connections haven't been tested here.
 
 For stdio, supply required environment variables to the child process rather
 than putting secrets in its command arguments. Don't assume arbitrary variables
-from an interactive shell are inherited. The calculator requires no secrets;
-the Windows buffering setting above isn't a credential. Review a server's
-permissions even when no credentials are required.
+from an interactive shell are inherited. The calculator requires no secrets.
+Review a server's permissions even when no credentials are required.
 
 ## Check protocol compatibility separately
 
@@ -235,7 +231,8 @@ evidence.
 | --- | --- |
 | Microsoft Learn isn't listed | Add it as a custom HTTP server using the URL above; check your organization's policy and network access. |
 | The calculator won't start | Check the absolute Python and script paths, the selected stdio transport, and whether the dependencies are installed in that Python environment. Run the pytest command again. |
-| The calculator test times out on `server/discover` | On Windows, check that `PYTHONUNBUFFERED` is set to `1` in the terminal and retry. If it still fails, record your Python and SDK versions and the error; don't claim the connection works. |
+| The calculator test times out on `server/discover` | Check your Python and SDK versions and repeat the test. The test starts the server with `-u`; if it still fails, record the error rather than assuming the connection works. |
+| The app's calculator connection times out | Check that `-u` precedes the script path in the app's server arguments. If the connection still fails, inspect the server status and error. |
 | The tool isn't available in chat | Check the server status and enabled tools in **Installed**, then review any permission prompt or error. Confirm the chat uses the environment where the server is available. |
 | A response has no tool call | Ask explicitly for the named tool and inspect the invocation. Don't treat an unaided answer as a successful connection. |
 | Division by zero returns an error | This is expected: the sample rejects a zero divisor. Try a nonzero divisor for a successful result. |
