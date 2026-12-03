@@ -98,6 +98,8 @@ def discover(files, config):
             if entry["path"] == path:
                 entry["validation"] = "executable"
                 entry["inputs"] = [*suite["members"], *suite.get("projects", [])]
+                if suite.get("manifest_required") is False:
+                    entry["status"] = "shared-runner"
             elif entry["path"] in suite["members"]:
                 entry["validation"] = "covered-by-suite"
                 entry["suite"] = path
@@ -190,9 +192,14 @@ def run_dotnet_tests(command, directory):
             raise ValueError(f"{directory}: dotnet executed zero tests (TRX)")
 
 
+def working_directory(entry, root, config):
+    suite = config.get("suites", {}).get(entry["path"], {})
+    return root / suite.get("working_directory", entry["path"])
+
+
 def commands_for(entry, root, config):
     path = entry["path"]
-    if entry["status"] != "configured":
+    if entry["status"] not in {"configured", "shared-runner"}:
         raise ValueError(f'{path}: {entry["status"]}; add a dependency manifest '
                          "rather than silently skipping this sample")
     if path in config.get("commands", {}):
@@ -205,9 +212,41 @@ def commands_for(entry, root, config):
                 for phase in custom.values()):
             raise ValueError(f"{path}: install, build and test command arrays required")
         return custom
-    directory = root / path
+    directory = working_directory(entry, root, config)
     suite = config.get("suites", {}).get(path)
     if suite:
+        if suite["ecosystem"] == "npm":
+            projects = suite.get("projects", [])
+            if not projects or not (root / suite["runner"]).is_file():
+                raise ValueError(f"{path}: shared npm projects or runner missing")
+            unmatched = (set(suite.get("test_projects", [])) |
+                         set(suite.get("build_checks", {}))) - set(projects)
+            if unmatched:
+                raise ValueError(f"{path}: npm test/build mappings lack projects: "
+                                 + ", ".join(sorted(unmatched)))
+            commands = {"install": [], "build": [], "test": []}
+            for project in projects:
+                manifest = root / project / "package.json"
+                if not manifest.is_file():
+                    raise ValueError(f"{project}: missing npm suite member manifest")
+                scripts = json.loads(manifest.read_text(
+                    encoding="utf-8")).get("scripts", {})
+                npm = ["npm", "--prefix", os.path.relpath(root / project, directory)]
+                commands["install"].append([*npm, "ci"])
+                check = suite.get("build_checks", {}).get(project)
+                if check:
+                    commands["build"].append(check)
+                elif scripts.get("build"):
+                    commands["build"].append([*npm, "run", "build"])
+                else:
+                    raise ValueError(f"{project}: npm build command is missing")
+                if project in suite.get("test_projects", []):
+                    if not scripts.get("test"):
+                        raise ValueError(f"{project}: npm test command is missing")
+                    commands["test"].append([*npm, "test"])
+            commands["test"].append([
+                "node", "--test", os.path.relpath(root / suite["runner"], directory)])
+            return commands
         if suite["ecosystem"] != "nuget":
             raise ValueError(f"{path}: unsupported suite ecosystem")
         projects = [os.path.relpath(root / project, directory)
@@ -264,7 +303,7 @@ def commands_for(entry, root, config):
 
 def run(entry, root, config):
     commands = commands_for(entry, root, config)
-    directory = root / entry["path"]
+    directory = working_directory(entry, root, config)
     for phase in ("install", "build", "test"):
         print(f"::group::{phase}: {entry['path']}", flush=True)
         if phase == "test" and entry["ecosystem"] == "cargo":

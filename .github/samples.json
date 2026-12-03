@@ -106,6 +106,7 @@
   "suites": {
     "03-GettingStarted/tests/dotnet": {
       "ecosystem": "nuget",
+      "working_directory": ".",
       "members": [
         "03-GettingStarted/01-first-server/solution/dotnet",
         "03-GettingStarted/02-client/solution/dotnet",
@@ -125,10 +126,11 @@
         "03-GettingStarted/samples/csharp/src/calculator.csproj",
         "03-GettingStarted/tests/dotnet/SmokeTests.csproj"
       ],
-      "runner": "SmokeTests.csproj"
+      "runner": "03-GettingStarted/tests/dotnet/SmokeTests.csproj"
     },
     "04-PracticalImplementation/samples/csharp/tests": {
       "ecosystem": "nuget",
+      "working_directory": ".",
       "members": [
         "04-PracticalImplementation/samples/csharp/src/AppHost",
         "04-PracticalImplementation/samples/csharp/src/Calculator",
@@ -138,7 +140,77 @@
         "04-PracticalImplementation/samples/csharp/src/Calculator.sln",
         "04-PracticalImplementation/samples/csharp/tests/SmokeTests.csproj"
       ],
-      "runner": "SmokeTests.csproj"
+      "runner": "04-PracticalImplementation/samples/csharp/tests/SmokeTests.csproj"
+    },
+    "03-GettingStarted/tests/javascript": {
+      "ecosystem": "npm",
+      "working_directory": ".",
+      "manifest_required": false,
+      "members": [
+        "03-GettingStarted/01-first-server/solution/typescript",
+        "03-GettingStarted/02-client/solution/typescript",
+        "03-GettingStarted/03-llm-client/solution/typescript",
+        "03-GettingStarted/05-stdio-server/solution/typescript",
+        "03-GettingStarted/10-advanced/code/typescript",
+        "03-GettingStarted/11-simple-auth/code/basic/typescript",
+        "03-GettingStarted/11-simple-auth/code/jwt-lab/typescript",
+        "03-GettingStarted/11-simple-auth/solution/typescript",
+        "03-GettingStarted/15-mcp-apps/assignment/typescript",
+        "03-GettingStarted/15-mcp-apps/assignment/typescript/my-app",
+        "03-GettingStarted/15-mcp-apps/code/typescript",
+        "03-GettingStarted/15-mcp-apps/code/typescript/my-app",
+        "03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host",
+        "03-GettingStarted/samples/javascript",
+        "03-GettingStarted/samples/typescript"
+      ],
+      "projects": [
+        "03-GettingStarted/01-first-server/solution/typescript",
+        "03-GettingStarted/02-client/solution/typescript",
+        "03-GettingStarted/03-llm-client/solution/typescript",
+        "03-GettingStarted/05-stdio-server/solution/typescript",
+        "03-GettingStarted/10-advanced/code/typescript",
+        "03-GettingStarted/11-simple-auth/code/basic/typescript",
+        "03-GettingStarted/11-simple-auth/code/jwt-lab/typescript",
+        "03-GettingStarted/11-simple-auth/solution/typescript",
+        "03-GettingStarted/15-mcp-apps/assignment/typescript/my-app",
+        "03-GettingStarted/15-mcp-apps/code/typescript",
+        "03-GettingStarted/15-mcp-apps/code/typescript/my-app",
+        "03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host",
+        "03-GettingStarted/samples/javascript",
+        "03-GettingStarted/samples/typescript"
+      ],
+      "build_checks": {
+        "03-GettingStarted/samples/javascript": [
+          "node", "--check", "03-GettingStarted/samples/javascript/index.js"
+        ]
+      },
+      "test_projects": [
+        "03-GettingStarted/03-llm-client/solution/typescript",
+        "03-GettingStarted/10-advanced/code/typescript",
+        "03-GettingStarted/15-mcp-apps/code/typescript/my-app",
+        "03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host",
+        "03-GettingStarted/samples/javascript",
+        "03-GettingStarted/samples/typescript"
+      ],
+      "runner": "03-GettingStarted/tests/javascript/protocol.test.mjs"
+    },
+    "03-GettingStarted/tests/python": {
+      "ecosystem": "pip",
+      "working_directory": ".",
+      "members": [
+        "03-GettingStarted/01-first-server/solution/python",
+        "03-GettingStarted/02-client/solution/python",
+        "03-GettingStarted/03-llm-client/solution/python",
+        "03-GettingStarted/05-stdio-server/solution/python",
+        "03-GettingStarted/06-http-streaming/solution/python",
+        "03-GettingStarted/10-advanced/code/python",
+        "03-GettingStarted/11-simple-auth/code/basic/python",
+        "03-GettingStarted/11-simple-auth/code/jwt-lab/python",
+        "03-GettingStarted/11-simple-auth/solution/python",
+        "03-GettingStarted/14-sampling/code/python",
+        "03-GettingStarted/14-sampling/solution/python",
+        "03-GettingStarted/samples/python"
+      ]
     },
     "05-AdvancedTopics": {
       "ecosystem": "pip",
@@ -148,6 +220,17 @@
     }
   },
   "commands": {
+    "03-GettingStarted/tests/python": {
+      "install": [
+        ["python", "-m", "pip", "install", "-r", "03-GettingStarted/tests/python/requirements.txt"]
+      ],
+      "build": [
+        ["python", "-m", "compileall", "-q", "03-GettingStarted"]
+      ],
+      "test": [
+        ["python", "-m", "pytest", "-q", "03-GettingStarted/tests/python", "03-GettingStarted/samples/python"]
+      ]
+    },
     "05-AdvancedTopics": {
       "install": [
         ["python", "-m", "pip", "install", "-r", "requirements-test.txt"]

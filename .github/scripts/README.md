@@ -27,7 +27,8 @@ receive Dependabot coverage. Documentary dependency directories are explicitly
 marked `dependency-only` in the uploaded selection report, not reported as
 tested applications. Notebooks and embedded Markdown snippets are mapped but
 not executed by this sample workflow. Source candidates without a manifest
-remain visible and fail when selected. The orphan lock at
+remain visible: ungrouped candidates fail when selected, while suite members
+use their explicitly registered shared dependency contract. The orphan lock at
 `03-GettingStarted/15-mcp-apps/code/typescript/package-lock.json` is likewise
 reported as `orphan-lock`, remains covered by Dependabot, and fails validation
 until its owner repairs or removes it. No orphan is silently discarded.
@@ -39,6 +40,27 @@ Each suite restores and builds its production projects and runner before
 executing the assertion-based runner. Production manifest directories remain
 visible as `covered-by-suite`; changes to any member trigger its suite.
 This avoids executing the same seven-sample harness seven times.
+
+Module 03 npm validation uses `03-GettingStarted/tests/javascript` as a
+manifestless coordinator, not as another application. It requires the real
+runner and all 14 project manifests before installing every project. It
+builds each project, runs six existing project test scripts once, and runs
+the central 12-case protocol suite once. Plain JavaScript has an explicit
+`node --check` syntax-build command; missing build commands elsewhere fail
+rather than using `--if-present`. The launcher's setup/test scripts proxy its
+child, whose install and tests already run directly, so those proxies are
+not duplicated. Both the new assignment app and the formerly orphaned
+launcher remain mapped. An unrepaired orphan member still fails preflight.
+
+The 12 Module 03 Python roots map to `03-GettingStarted/tests/python`.
+Its shared requirements install and the two exact pytest selectors run from
+the repository root. Both the basic-auth utility dependency and the sampling
+provider dependency belong to that same suite. Python syntax compilation
+covers Module 03 before its offline native tests run.
+
+The Module 03 JavaScript/Python suites and both .NET suites retain their
+owner-specified repository-root working directory; other commands default
+to their sample directory.
 
 The Module 05 Python suite runs from `05-AdvancedTopics`: it installs
 `requirements-test.txt`, compiles Python syntax, runs `pytest tests -q`, and
@@ -105,7 +127,8 @@ nonempty phases, each containing one or more argument arrays:
 }
 ```
 
-Commands run from that sample's directory. Keep helper dependency edges in
+Commands run from that sample's directory unless its suite explicitly sets
+`working_directory`. Keep helper dependency edges in
 `shared_inputs` synchronized with overrides. In particular,
 `03-GettingStarted/tests/dotnet/ProtocolSmoke.cs` affects both modules 03 and 04.
 Do not substitute a build or a zero-test invocation for a behavioral test.

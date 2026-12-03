@@ -90,6 +90,23 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual({e["ecosystem"] for e in chosen}, {"nuget"})
         self.assertEqual(len(chosen), 2)
 
+    def test_registered_dotnet_suites_preserve_owner_root_working_directory(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        for path, suite in cfg["suites"].items():
+            if suite["ecosystem"] != "nuget":
+                continue
+            entry = next(e for e in ci.discover(
+                [path + "/SmokeTests.csproj"], cfg) if e["path"] == path)
+            commands = ci.commands_for(entry, ci.ROOT, cfg)
+            cwd = ci.working_directory(entry, ci.ROOT, cfg)
+            self.assertEqual(cwd, ci.ROOT)
+            self.assertEqual((cwd / commands["install"][0][-1]).resolve(),
+                             (ci.ROOT / suite["projects"][0]).resolve())
+            command = commands["test"][0]
+            self.assertEqual((cwd / command[command.index("--project") + 1]).resolve(),
+                             (ci.ROOT / path / "SmokeTests.csproj").resolve())
+
     def test_dotnet_member_changes_select_suite_not_seven_duplicate_runs(self):
         cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
             encoding="utf-8"))
@@ -151,6 +168,39 @@ class SelectionTests(unittest.TestCase):
             ["python", "samples/advanced_client.py"]])
         member = next(e for e in entries if e["path"].endswith("/web-search-mcp"))
         self.assertEqual(member["validation"], "covered-by-suite")
+
+    def test_module03_npm_assignment_and_old_orphan_select_shared_runner(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        entries = ci.discover([
+            "03-GettingStarted/15-mcp-apps/code/typescript/package-lock.json",
+            "03-GettingStarted/15-mcp-apps/assignment/typescript/my-app/package.json",
+        ], cfg)
+        for path in (
+                "03-GettingStarted/15-mcp-apps/code/typescript/README.md",
+                "03-GettingStarted/15-mcp-apps/assignment/typescript/my-app/server.ts"):
+            chosen = ci.select(entries, [path], cfg)
+            self.assertEqual([e["path"] for e in chosen],
+                             ["03-GettingStarted/tests/javascript"])
+        orphan = next(e for e in entries if e["status"] == "orphan-lock")
+        self.assertEqual(orphan["suite"], "03-GettingStarted/tests/javascript")
+
+    def test_module03_python_cross_root_helpers_select_single_suite(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        entries = ci.discover([], cfg)
+        for path in (
+                "03-GettingStarted/11-simple-auth/solution/python/util.py",
+                "03-GettingStarted/14-sampling/code/python/provider.py"):
+            chosen = ci.select(entries, [path], cfg)
+            self.assertEqual([e["path"] for e in chosen],
+                             ["03-GettingStarted/tests/python"])
+        entry = chosen[0]
+        self.assertEqual(ci.working_directory(entry, ci.ROOT, cfg), ci.ROOT)
+        cfg_commands = cfg["commands"][entry["path"]]
+        self.assertEqual(cfg_commands["test"], [[
+            "python", "-m", "pytest", "-q",
+            "03-GettingStarted/tests/python", "03-GettingStarted/samples/python"]])
 
     def test_real_git_diff_tracks_both_sides_of_renamed_source(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -301,6 +351,56 @@ class ExecutionTests(unittest.TestCase):
         self.assertEqual(len(commands["build"]), 2)
         self.assertIn("--no-build", commands["test"][0])
         self.assertEqual(commands["test"][0][:2], ["dotnet", "run"])
+
+    def npm_suite(self):
+        cfg = config()
+        cfg["suites"] = {"tests/javascript": {
+            "ecosystem": "npm", "working_directory": ".",
+            "manifest_required": False, "members": ["client", "plain"],
+            "projects": ["client", "plain"], "test_projects": ["client"],
+            "build_checks": {"plain": ["node", "--check", "plain/index.js"]},
+            "runner": "tests/javascript/protocol.test.mjs"}}
+        (self.root / "tests" / "javascript").mkdir(parents=True)
+        (self.root / "tests" / "javascript" / "protocol.test.mjs").write_text(
+            "", encoding="utf-8")
+        (self.root / "client").mkdir()
+        (self.root / "client" / "package.json").write_text(
+            '{"scripts":{"build":"tsc","test":"node --test"}}', encoding="utf-8")
+        (self.root / "plain").mkdir()
+        (self.root / "plain" / "package.json").write_text("{}", encoding="utf-8")
+        entry = next(e for e in ci.discover([], cfg)
+                     if e["path"] == "tests/javascript")
+        return cfg, entry
+
+    def test_shared_npm_runner_restores_every_project_and_runs_unique_tests(self):
+        cfg, entry = self.npm_suite()
+        commands = ci.commands_for(entry, self.root, cfg)
+        self.assertEqual(len(commands["install"]), 2)
+        self.assertEqual(len(commands["build"]), 2)
+        self.assertEqual(len(commands["test"]), 2)
+        self.assertIn(["node", "--check", "plain/index.js"], commands["build"])
+        self.assertEqual(commands["test"][-1], [
+            "node", "--test",
+            str(Path("tests") / "javascript" / "protocol.test.mjs")])
+        self.assertEqual(ci.working_directory(entry, self.root, cfg), self.root)
+
+    def test_shared_npm_runner_cannot_hide_orphan_member_manifest(self):
+        cfg, entry = self.npm_suite()
+        (self.root / "plain" / "package.json").unlink()
+        with self.assertRaisesRegex(ValueError, "missing npm suite member manifest"):
+            ci.commands_for(entry, self.root, cfg)
+
+    def test_shared_npm_runner_never_silently_skips_missing_build(self):
+        cfg, entry = self.npm_suite()
+        cfg["suites"]["tests/javascript"]["build_checks"] = {}
+        with self.assertRaisesRegex(ValueError, "npm build command is missing"):
+            ci.commands_for(entry, self.root, cfg)
+
+    def test_shared_npm_runner_rejects_unmatched_test_project_instead_of_skipping(self):
+        cfg, entry = self.npm_suite()
+        cfg["suites"]["tests/javascript"]["test_projects"].append("typo")
+        with self.assertRaisesRegex(ValueError, "mappings lack projects: typo"):
+            ci.commands_for(entry, self.root, cfg)
 
     def test_cargo_zero_tests_is_a_failure(self):
         entry = self.entry("Cargo.toml")
