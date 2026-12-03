@@ -14,6 +14,7 @@ Use Node.js 26.14.0 LTS and modular SDK 2.4.0. This example keeps a typed
 tool registry and installs low-level string-method handlers for `tools/list`
 and `tools/call` through `McpServer.server`. Zod validates arguments before
 callbacks run; the SDK adds the modern request and response envelope.
+Review the [advanced server lesson](../../README.md) first.
 
 ## Install, build, and run
 
@@ -40,12 +41,16 @@ and calls both tools through the official SDK client pinned to `2026-07-28`.
 With Inspector 2.17.0:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js --protocol-era modern --method tools/list
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
 The list contains `add` and `subtract`, each requiring numeric `a` and `b`.
 The call returns a text result containing the callback's answer `3`.
+The tool result also includes the supplied arguments; use non-sensitive
+values when trying the example.
 
 Use `--tool-name add2` to try an unknown tool, or `--tool-arg a=1 c=2`
 to omit required `b`. Inspector can reject unknown names before dispatch;

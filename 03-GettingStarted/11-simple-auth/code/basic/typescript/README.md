@@ -13,6 +13,7 @@ Send a teaching token with a request and observe a rejected invalid token.
 Use Node.js 26.14.0 LTS. This is a local teaching credential, not an OAuth
 authorization server or a production authentication design. Remote deployments
 require HTTPS and the specification's authorization flow.
+Review the [authentication lesson](../../../README.md) first.
 
 ## Set up and run
 
@@ -36,6 +37,7 @@ In a second PowerShell terminal in this directory, set
 `$env:MCP_TOKEN = "<the-token-from-the-first-terminal>"` and run
 `npm run client`.
 The pinned client discovers the server and calls `get-current-time`.
+The output lists that tool and includes the current UTC time; the time varies.
 The server binds only to `127.0.0.1:8000`, checks Host and Origin, and validates
 the bearer credential on every request. It doesn't create an MCP session.
 

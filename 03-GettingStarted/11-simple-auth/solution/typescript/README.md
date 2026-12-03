@@ -13,6 +13,7 @@ Generate a token, call a protected tool, and explore a rejected scope.
 Use Node.js 26.14.0 LTS. This local HS256 exercise teaches token validation and
 scope checks, not production OAuth. Don't expose it publicly or reuse its
 teaching tokens.
+Review the [authentication lesson](../../README.md) first.
 
 ## Set up and run
 

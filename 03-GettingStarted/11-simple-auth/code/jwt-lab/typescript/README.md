@@ -12,7 +12,9 @@ Sign a JWT and inspect the claims returned by verification.
 
 ## Prerequisites
 
-Use Node.js 26.14.0 LTS. From this directory, install the locked dependencies:
+Use Node.js 26.14.0 LTS and review the
+[authentication lesson](../../../README.md) first. From this directory,
+install the locked dependencies:
 
 ```sh
 npm ci
