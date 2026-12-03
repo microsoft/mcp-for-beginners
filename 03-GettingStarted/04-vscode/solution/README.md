@@ -22,12 +22,16 @@ npm run build
 <summary>node.js</summary>
 
 ```json
-"hello-mcp": {
-    "type": "stdio",
-    "command": "node",
-    "args": [
-        "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
-    ]
+{
+    "servers": {
+        "hello-mcp": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
+            ]
+        }
+    }
 }
 ```
 

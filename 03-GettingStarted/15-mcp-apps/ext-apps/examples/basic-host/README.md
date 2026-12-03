@@ -25,7 +25,7 @@ npm run start
 # Open http://127.0.0.1:8080
 ```
 
-First build and start the [App server](../../../code/typescript/my-app/README.md).
+First build and start the [App server](../../../code/typescript/README.md).
 By default, the host connects to `http://127.0.0.1:3001/mcp` using pinned
 `2026-07-28` discovery, without SSE or legacy fallback. Both host ports
 8080 and 8081 must be free. The servers bind only to `127.0.0.1` and reject

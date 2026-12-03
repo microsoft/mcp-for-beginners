@@ -41,6 +41,10 @@ The official SDK client is pinned to `2026-07-28` without downgrade. The tests c
 
 Arithmetic unit cases cover the calculator, including prime/composite inputs and division by zero. The real basic client must print `Result: Sum 4`. The real LLM client uses a loopback mock OpenAI endpoint and synthetic credentials: the mock checks the tool definition and returns an `add` tool call, which must produce `Sum 6` from the MCP server.
 
+The runner also compiles the actual `02-client/client_example_csharp.cs`
+in a temporary project and executes it against the real stdio server.
+Changes to that aggregate source must select this suite in CI.
+
 These samples advertise no resources, prompts, or multi-round-trip input requests, so those operations aren't applicable. Live cloud calls, Docker, deployment, interactive editors, and native AOT publishing are **UNVERIFIED** by this suite. No credentials or chargeable services are required.
 
 ## Inspector CLI checks

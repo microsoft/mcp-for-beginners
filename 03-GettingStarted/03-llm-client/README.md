@@ -152,7 +152,7 @@ First, you'll need to add the LangChain4j dependencies to your `pom.xml` file. A
 
 ```xml
 <properties>
-    <java.version>21</java.version>
+    <java.version>25</java.version>
     <langchain4j.version>1.23.0</langchain4j.version>
 </properties>
 

@@ -61,6 +61,10 @@ resource templates and prompts where supported, repeated deterministic
 lists, wire `resultType` and cache fields, unsupported-version error
 `-32022`, and missing-resource error `-32602`.
 
+The same suite transpiles and executes the actual standalone
+`02-client/client_example_typescript.ts`, as well as running the built basic
+client. Changes to that aggregate source must select this suite in CI.
+
 HTTP checks cover routing headers, loopback Host and Origin guards,
 authentication failures, JWT scope/user/issuer/audience/expiry rejection,
 absence of protocol session headers, and no standalone GET stream.

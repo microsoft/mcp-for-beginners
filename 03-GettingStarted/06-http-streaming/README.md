@@ -64,20 +64,17 @@ The reasons for using streaming are the following:
 - Enables real-time applications and responsive UIs
 - More efficient use of network and compute resources
 
-### Simple Example: HTTP Streaming Server & Client
+### Example: current MCP and generic HTTP streaming
 
-Here's a simple example of how streaming can be implemented:
-
-The following FastAPI and Spring WebFlux examples compare generic HTTP
-streaming with MCP. They are **not MCP samples**: their GET endpoints don't
-implement discovery, tools, or MCP request metadata. For runnable current MCP
-streaming, use the [Java server](solution/java/calculator-server/README.md)
-and [client](solution/java/calculator-client/README.md), which stream progress
-notifications during a `calculate` tool call.
+The Python example uses current MCP. The short Java WebFlux comparison
+below is generic HTTP, **not an MCP implementation**: its GET endpoint
+doesn't implement discovery, tools, or request metadata. For complete current
+Java MCP implementations, use the [server and client guide](solution/java/README.md),
+which reports progress during a `calculate` tool call.
 
 #### Python
 
-**Server (Python, using FastAPI and StreamingResponse):**
+**Server (Python, using the official MCP HTTP app):**
 
 ```python
 """Stateless MCP Streamable HTTP with request-scoped progress."""
@@ -117,7 +114,7 @@ if __name__ == "__main__":
     uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**Client (Python, using requests):**
+**Client (Python, using the official MCP client):**
 
 ```python
 """Consume MCP progress on the POST response, without a legacy GET stream."""
@@ -148,18 +145,9 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-This example demonstrates a server sending a series of messages to the client as they become available, rather than waiting for all messages to be ready.
-
-**How it works:**
-
-- The server yields each message as it is ready.
-- The client receives and prints each chunk as it arrives.
-
-**Requirements:**
-
-- The server must use a streaming response (e.g., `StreamingResponse` in FastAPI).
-- The client must process the response as a stream (`stream=True` in requests).
-- Content-Type is usually `text/event-stream` or `application/octet-stream`.
+The server reports three progress notifications before returning one complete
+tool result. The SDK manages the POST response stream and associates progress
+with the call's callback. No `requests` or FastAPI dependency is needed.
 
 #### Java
 
@@ -242,8 +230,8 @@ The differences between how streaming works in a "classical" manner versus how i
 |------------------------|-------------------------------|-------------------------------------|
 | Main response          | Chunked                       | Single, at end                      |
 | Progress updates       | Sent as data chunks           | Sent as notifications               |
-| Client requirements    | Must process stream           | Must implement message handler      |
-| Use case               | Large files, AI token streams | Progress, logs, real-time feedback  |
+| Client requirements    | Must process stream           | Per-call SDK progress callback      |
+| Use case               | Large files, AI token streams | Request-scoped progress             |
 
 ### Key Differences Observed
 
@@ -259,7 +247,7 @@ Additionally, here are some key differences:
 
 - **Client Implementation:**
   - Classic HTTP: Simple client that processes streaming responses
-  - MCP: More sophisticated client with a message handler to process different types of messages
+  - MCP: SDK client with a progress callback on the initiating request
 
 - **Progress Updates:**
   - Classic HTTP: The progress is part of the main response stream
@@ -267,7 +255,8 @@ Additionally, here are some key differences:
 
 ### Recommendations
 
-There are some things we recommend when it comes to choosing between implementing classical streaming (as an endpoint we showed you above using `/stream`) versus choosing streaming via MCP.
+Choose between a generic HTTP endpoint, such as the Java `/calculate`
+comparison, and MCP based on the client contract.
 
 - **For simple streaming needs:** Classic HTTP streaming is simpler to implement and sufficient for basic streaming needs.
 
@@ -289,27 +278,19 @@ While a request is running, its response stream can carry
 
 The main result is still sent as a single response. However, notifications can be sent as separate messages during processing and thereby update the client in real time. The client must be able to handle and display these notifications.
 
-### Optional exercise: connect to a hosted MCP server
+### Exercise: consume request-scoped progress
 
-You can also use Streamable HTTP without running a local server. This example
-connects to [Parallel Search MCP](https://docs.parallel.ai/integrations/mcp/search-mcp),
-discovers its tools, and searches for public MCP documentation using the same
-Python SDK as the [local client](./solution/python/client.py).
+Start the [local Python server](./solution/python/README.md). This client
+uses the checked-in `process_files` tool rather than assuming an external
+hosted service supports the current specification. No data leaves loopback.
 
-Parallel's anonymous endpoint requires no account or API key. Free access is
-rate limited. Running this script sends the search queries, objective, and a
-random session identifier to Parallel. The service also offers `web_fetch`,
-which sends requested URLs and any supplied context to Parallel. Use public
-information for this exercise; see its [terms](https://parallel.ai/customer-terms)
-and [privacy policy](https://parallel.ai/privacy-policy).
-
-With Python 3.10 or newer and a virtual environment activated, install the SDK:
+With CPython 3.13.17 and a virtual environment activated, install the SDK:
 
 ```sh
-python -m pip install "mcp>=2.3.0,<3"
+python -m pip install "mcp==2.3.0"
 ```
 
-Save this as `hosted_search.py` and run `python hosted_search.py`:
+Save this as `progress_client.py` and run `python progress_client.py`:
 
 ```python
 """Consume MCP progress on the POST response, without a legacy GET stream."""
@@ -340,18 +321,10 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-Expect discovery to include `web_search` and `web_fetch`, followed by a search
-response containing source URLs and excerpts. Results can vary or be empty.
-The script checks `isError` because a tool can fail even when the HTTP request
-succeeds. If access is rate limited, wait before trying again. Reuse the same
-`session_id` if you extend the script with related search or fetch calls.
-
-Streamable HTTP permits both JSON and SSE responses; this server can return a
-complete JSON result without progress notifications. The SDK handles the
-transport. Continue with the local example below to learn about notifications.
-This optional script makes one explicit search and closes its connection when
-it finishes. If you later expose these tools to an agent, the agent may invoke
-them during its work; treat retrieved web text as untrusted data.
+Expect three increasing progress updates followed by the complete file result.
+The script checks `is_error` because a tool can fail even when HTTP succeeds.
+Progress belongs to this POST response; no persistent protocol session,
+standalone GET stream, or session identifier is needed.
 
 ## What is a Notification?
 
@@ -413,7 +386,8 @@ The `process_files` tool reports progress while processing files.
 `ctx.report_progress(...)` sends `notifications/progress`; it doesn't use
 the deprecated logging callback.
 
-Additionally, to enable notifications, ensure your server uses a streaming transport (like `streamable-http`) and your client implements a message handler to process notifications. Here's how you can set up the server to use the `streamable-http` transport:
+Keep HTTP response streaming enabled for progress, and supply a
+`progress_callback` when calling the tool. The checked-in server runs as follows:
 
 ```python
 # app was built with stateless_http=True and Host/Origin checks.
@@ -519,7 +493,9 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-In the preceding code, the `message_handler` function checks if the incoming message is a notification. If it is, it prints the notification; otherwise, it processes it as a regular server message. Also note how the `ClientSession` is initialized with the `message_handler` to handle incoming notifications.
+The `show_progress` callback handles this call's progress. Explicit wire
+discovery installs the server's real capabilities before `call_tool`;
+the SDK associates updates with the initiating request.
 
 #### .NET
 
@@ -651,26 +627,26 @@ For applications currently using Server-Sent Events (SSE), migrating to Streamab
 
 ### Why Upgrade?
 
-There are two compelling reasons to upgrade from SSE to Streamable HTTP:
-
-- Streamable HTTP offers better scalability, compatibility, and richer notification support than SSE.
-- It is the recommended transport for new MCP applications.
+Use modern Streamable HTTP for remote MCP servers. SSE can still encode
+progress on a POST response; it isn't a reason to retain the deprecated
+standalone HTTP+SSE transport or a protocol session.
 
 ### Migration Steps
 
 Here's how you can migrate from SSE to Streamable HTTP in your MCP applications:
 
-- **Update server code** to use `transport="streamable-http"` in `mcp.run()`.
-- **Update client code** to use `streamable_http_client` (from `mcp.client.streamable_http`) instead of the SSE client.
-- **Implement a message handler** in the client to process notifications.
-- **Test for compatibility** with existing tools and workflows.
+- **Update the server** to the stateless HTTP app shown in the checked-in solution.
+- **Pin the client** to `2026-07-28` and explicitly discover real capabilities.
+- **Attach a progress callback** to each long-running tool call.
+- **Test the wire contract**: request metadata, routing headers, complete results,
+  unsupported-version errors, and Host/Origin checks.
 
 ### Maintaining Compatibility
 
-It's recommended to maintain compatibility with existing SSE clients during the migration process. Here are some strategies:
-
-- You can support both SSE and Streamable HTTP by running both transports on different endpoints.
-- Gradually migrate clients to the new transport.
+These samples reject legacy negotiation instead of silently downgrading.
+Migrate clients and servers together. If a separate production compatibility
+endpoint is required, isolate it and document its retirement; it isn't part
+of these current-specification samples.
 
 ### Challenges
 
@@ -687,7 +663,7 @@ Build an MCP server and client where the server processes a list of items (e.g.,
 **Steps:**
 
 1. Implement a server tool that processes a list and sends notifications for each item.
-2. Implement a client with a message handler to display notifications in real time.
+2. Implement a client with a per-call progress callback to display updates.
 3. Test your implementation by running both server and client, and observe the notifications.
 
 [Solution](./solution/README.md)

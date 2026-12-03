@@ -1,4 +1,6 @@
-Here's a sample demonstrating MCP App
+# Run the MCP App sample
+
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 ## Install 
 
@@ -18,7 +20,11 @@ There should be no output if everything is fine.
 > `npm start` runs two processes with the `concurrently` package: Vite rebuilds the app UI (`mcp-app.html`) on changes, and `tsx` runs the server (`main.ts`). `concurrently` and `cross-env` are cross-platform, so this also works on Windows:
 
 ```json
-"start": "concurrently \"cross-env NODE_ENV=development INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\""
+{
+  "scripts": {
+    "start": "concurrently \"cross-env NODE_ENV=development INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\""
+  }
+}
 ```
 
 This app has two parts, a backend part and a host part.

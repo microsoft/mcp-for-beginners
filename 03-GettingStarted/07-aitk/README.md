@@ -197,8 +197,10 @@ use the Python template for the calculator MCP server.
 1. Open **.aitk/mcp.json**. If the server entry uses `"type": "sse"` with a URL ending in `/sse`, change it so Agent Builder connects to the Streamable HTTP endpoint (keep the server name and port the template generated):
 
     ```json
-    "type": "http",
-    "url": "http://localhost:3001/mcp"
+    {
+      "type": "http",
+      "url": "http://localhost:3001/mcp"
+    }
     ```
 
 ### -4- Run the agent with the calculator MCP server

@@ -2,13 +2,14 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> **⚠️ Important Update**: As of MCP Specification 2025-06-18, the standalone SSE (Server-Sent Events) transport has been **deprecated** and replaced by "Streamable HTTP" transport. The current MCP specification defines two primary transport mechanisms:
-> 1. **stdio** - Standard input/output (recommended for local servers)
-> 2. **Streamable HTTP** - For remote servers that may use SSE internally
->
-> This lesson has been updated to focus on the **stdio transport**, which is the recommended approach for most MCP server implementations.
+Use **stdio** when a client launches a local server process. Use
+**Streamable HTTP** for a separately hosted server, with authentication
+and HTTP security controls. Neither transport is universally more secure
+or faster; choose for your deployment boundary.
 
-The stdio transport allows MCP servers to communicate with clients through standard input and output streams. This is the most commonly used and recommended transport mechanism in the current MCP specification, providing a simple and efficient way to build MCP servers that can be easily integrated with various client applications.
+The stdio transport carries MCP messages over the child process's standard
+input and output. The legacy HTTP+SSE transport is deprecated; that doesn't
+deprecate SSE responses within current Streamable HTTP.
 
 ## Overview
 
@@ -21,7 +22,7 @@ By the end of this lesson, you will be able to:
 - Build an MCP Server using the stdio transport.
 - Debug an MCP Server using the Inspector.
 - Consume an MCP Server using Visual Studio Code.
-- Understand the current MCP transport mechanisms and why stdio is recommended.
+- Choose stdio for a client-managed local process and HTTP for a hosted server.
 
 
 ## stdio Transport - How it Works
@@ -157,7 +158,7 @@ To create our server, we need to keep two things in mind:
 
 ## Lab: Creating a simple MCP stdio server
 
-In this lab, we'll create a simple MCP server using the recommended stdio transport. This server will expose tools that clients can call using the standard Model Context Protocol.
+In this lab, create a local stdio server with tools that an MCP client can call.
 
 ### Prerequisites
 
@@ -508,13 +509,15 @@ public class Tools
 
 In this updated lesson, you learned how to:
 
-- Build MCP servers using the current **stdio transport** (recommended approach)
+- Build local MCP servers using the current **stdio transport**
 - Understand why SSE transport was deprecated in favor of stdio and Streamable HTTP
 - Create tools that can be called by MCP clients
 - Debug your server using the MCP Inspector
 - Integrate your stdio server with VS Code and Claude
 
-The stdio transport provides a simpler, more secure, and more performant way to build MCP servers compared to the deprecated SSE approach. It's the recommended transport for most MCP server implementations as of the 2025-06-18 specification.
+Stdio avoids opening an HTTP listener for a local child process. It doesn't
+replace authorization, safe tool design, or the modern HTTP transport for
+remote deployments.
 
 
 ### .NET

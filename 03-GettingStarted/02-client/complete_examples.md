@@ -91,7 +91,7 @@ node build/client_example_typescript.js
 **To run:** from this directory, in a virtual environment with the MCP Python SDK installed (see `01-first-server/solution/python/README.md`):
 
 ```bash
-pip install "mcp[cli]>=2.3.0,<3"
+python -m pip install "mcp==2.3.0"
 python client_example_python.py
 ```
 
