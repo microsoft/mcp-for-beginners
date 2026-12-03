@@ -50,10 +50,12 @@ then `.\.venv\Scripts\python.exe client.py` without activating. Use that
 same interpreter for the tests below. If an import fails, check that the
 install succeeded for the interpreter running the client.
 
-**Windows limitation:** On Python `3.13.14` with `mcp` `2.3.0`, this client
-can time out waiting for `server/discover` without `PYTHONUNBUFFERED=1`.
-The command above enables unbuffered output; the separate pagination checks
-can still time out.
+**Windows limitation:** Discovery timed out during testing with Python
+`3.13.14` and `mcp` `2.3.0`. The setting above unbuffers the client, but the
+SDK doesn't forward `PYTHONUNBUFFERED` to the server subprocess. To unbuffer
+that process, explicitly configure `env={"PYTHONUNBUFFERED": "1"}` in
+`StdioServerParameters` or add `-u` before the server script in its Python
+arguments. Neither change is a verified fix for the pagination timeouts.
 
 To let another stdio client launch the server, configure `python server.py`.
 Starting that command directly waits for MCP messages over standard

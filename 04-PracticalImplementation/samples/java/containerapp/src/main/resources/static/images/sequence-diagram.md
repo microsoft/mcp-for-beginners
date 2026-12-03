@@ -36,7 +36,7 @@ sequenceDiagram
             WebApp-->>User: Display calculation result and safety info
         else Response is unsafe
             SafetyService-->>WebApp: Return warning and analyses
-            WebApp-->>User: Display warning instead of response
+            WebApp-->>User: Display warning and safety analyses<br/>(analysis includes the flagged response)
         end
     else Content is unsafe
         SafetyService-->>WebApp: Return result map<br/>{isSafe: "false", safetyResult: details}
