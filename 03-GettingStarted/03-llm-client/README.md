@@ -348,7 +348,7 @@ tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
 > [!NOTE]
-> There isn't an official Rust library for OpenAI, however, the `async-openai` crate is a [community maintained library](https://platform.openai.com/docs/libraries/rust#rust) that is commonly used.
+> There isn't an official Rust library for OpenAI, however, the `async-openai` crate is a [community maintained library](https://docs.rs/async-openai/latest/async_openai/) that is commonly used.
 
 Open the `src/main.rs` file and replace its content with the following code:
 
