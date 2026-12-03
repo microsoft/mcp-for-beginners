@@ -12,5 +12,3 @@ To explore token signing separately from the MCP servers, try the JWT labs:
 
 - [Python JWT lab](./jwt-lab/python/README.md)
 - [TypeScript JWT lab](./jwt-lab/typescript/README.md)
-
-These are local teaching exercises, not production authentication systems.
