@@ -43,9 +43,21 @@ Arithmetic unit cases cover the calculator, including prime/composite inputs and
 
 These samples advertise no resources, prompts, or multi-round-trip input requests, so those operations aren't applicable. Live cloud calls, Docker, deployment, interactive editors, and native AOT publishing are **UNVERIFIED** by this suite. No credentials or chargeable services are required.
 
-## Optional Inspector checks
+## Inspector CLI checks
 
-The sample guides pin Inspector 2.17.0 and Node.js 26.14.0 LTS. Use a package registry that contains that Inspector release, or build its [official source release](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0). If your registry returns 404 for the pinned version, don't silently substitute an older Inspector when validating the current protocol. The automated SDK suite above is independent of the Inspector; passing it doesn't count as an Inspector run.
+Inspector 2.17.0 with Node.js 26.14.0 LTS passed `tools/list` and all 12 exposed tool calls across this module's four stdio servers and one HTTP server on 2026-12-03. These checks used the CLI built from the [official source tag](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0), commit `2069a1a4d8c777360621f4c90c04017012bd5fae`, not an npm tarball. The automated SDK suite above is separate evidence.
+
+Always pass `--protocol-era modern`: ad-hoc Inspector CLI commands otherwise default to the legacy protocol. Launch a compiled DLL rather than `dotnet run` so package restoration or build output doesn't interfere with the protocol or exceed the connection timeout. The sample guides use the pinned npm release where available. If your registry returns 404 for that version, don't silently substitute an older Inspector.
+
+To use the source CLI, clone that tag and run `npm ci` in its root, then `npm ci` and `npm run build` in `clients/cli`. Set `MCP_INSPECTOR_CLI` to the absolute path of the resulting `clients/cli/build/index.js`. After building the .NET projects above, run these commands from this repository's root:
+
+```powershell
+$dotnet = if ($env:DOTNET_HOST_PATH) { $env:DOTNET_HOST_PATH } else { "dotnet" }
+node $env:MCP_INSPECTOR_CLI $dotnet "03-GettingStarted\01-first-server\solution\dotnet\bin\Debug\net10.0\dotnet.dll" --method tools/list --protocol-era modern --connect-timeout 15000 --format json
+node $env:MCP_INSPECTOR_CLI $dotnet "03-GettingStarted\01-first-server\solution\dotnet\bin\Debug\net10.0\dotnet.dll" --method tools/call --tool-name add --tool-arg a=2 b=4 --protocol-era modern --connect-timeout 15000 --format json
+```
+
+The listing contains `add`; the call returns text `Sum 6`. For HTTP, start the HTTP sample first and replace the executable and DLL arguments with `http://127.0.0.1:3001/mcp --transport http`. Use tool name `add_numbers`; its result text is `6`. The CLI's JSON output wraps the tool data in `result`. Interactive Inspector UI checks remain **UNVERIFIED**.
 
 ## Native dependency scan
 

@@ -46,7 +46,7 @@ Once the server is connected:
 You can launch it directly in CLI mode by running the following command:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:3001/mcp --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/list --protocol-era modern
 ```
 
 This will list all the tools available in the server. You should see the following output:
@@ -84,7 +84,7 @@ The excerpts below show the tool data. Full responses also contain `resultType`,
 To invoke a tool type:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:3001/mcp --method tools/call --tool-name add_numbers --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/call --tool-name add_numbers --tool-arg a=1 b=2 --protocol-era modern
 ```
 
 You should see the following output:
@@ -107,3 +107,5 @@ You should see the following output:
 ### Automated protocol test
 
 From a full repository clone, follow [the .NET test instructions](../../../tests/dotnet/README.md). The suite checks discovery, listing, `add_numbers`, unsupported-version errors, HTTP metadata headers, absence of protocol sessions, and rejection of untrusted origins, unlisted hosts, and standalone GET streams.
+
+Inspector CLI checks also passed using the official 2.17.0 source build. The linked test instructions explain that build option if your npm registry doesn't contain the pinned release. Keep `--protocol-era modern` to avoid the CLI's legacy default.

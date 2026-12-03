@@ -42,8 +42,8 @@ For automated checks, follow [the .NET test instructions](../../../tests/dotnet/
 
 ### Method 1: Using the MCP Inspector (Recommended)
 
-```bash
-npx @modelcontextprotocol/inspector@2.17.0 dotnet run
+```powershell
+npx @modelcontextprotocol/inspector@2.17.0 dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll
 ```
 
 This will:
@@ -53,11 +53,13 @@ This will:
 
 ### Method 2: Direct command line testing
 
-You can also test by launching the Inspector directly:
+List the tools without opening the interactive UI:
 
-```bash
-npx @modelcontextprotocol/inspector@2.17.0 dotnet run --project .
+```powershell
+npx @modelcontextprotocol/inspector@2.17.0 --cli dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll --method tools/list --protocol-era modern
 ```
+
+Inspector CLI checks passed for all four tools using the official 2.17.0 source build. The [.NET test instructions](../../../tests/dotnet/README.md) explain that build option if your npm registry doesn't contain the pinned release. Keep `--protocol-era modern` to avoid the CLI's legacy default.
 
 ### Available tools
 
