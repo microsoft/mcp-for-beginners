@@ -8,14 +8,23 @@ No Azure resources are deployed by the accompanying local authorization sample.
 
 [mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-**Optional design reference. Estimated time:** 20 minutes, excluding setup.
-Read [Azure Content Safety concepts](./azure-content-safety.md) first. Use the
-linked Azure quickstart for an actual service setup; the steps here describe
-where inspection belongs rather than supplying a runnable implementation.
-For unfamiliar OAuth and request terms, see the
-[advanced terms](./README.md#terms-for-the-advanced-references).
-After reading, you should be able to identify where inspection and
-authorization belong in a request pipeline and how to handle a timeout.
+**Level:** Intermediate design reference. **Estimated time:** 20 minutes,
+excluding setup.
+
+**Prerequisites:** Read [Azure Content Safety concepts](./azure-content-safety.md)
+and complete the [security lesson](./README.md). **Middleware** is code that
+runs as part of request processing; a **classifier** analyzes content for
+potential risks. Neither makes an authorization decision. See the
+[advanced terms](./README.md#terms-for-the-advanced-references) for OAuth
+request terms. This page describes where checks belong; it is not a runnable
+Azure SDK implementation. Use the linked Azure quickstart for service setup.
+
+## Learning objectives
+
+After reading this design reference, you will be able to:
+
+- Place content inspection and authorization in a request flow.
+- Describe what to do when a required inspection check times out.
 
 > **OWASP MCP Risk Addressed**: [MCP06 - Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 

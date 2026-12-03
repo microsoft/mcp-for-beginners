@@ -4,13 +4,21 @@ This lesson targets [MCP specification 2026-07-28][mcp-spec].
 
 [mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-**Optional reference. Estimated time:** 30 minutes, excluding setup.
-First complete the [security lesson](./README.md). Consult this page when you
-want a broader checklist; it doesn't deploy any security services.
-The [advanced terms](./README.md#terms-for-the-advanced-references) explain
-JWT, MRTR, PKCE, and the registration terms used below.
-After reading, you should be able to distinguish token validation, state
-ownership, and tool-content checks when reviewing a server.
+**Level:** Intermediate-to-advanced reference. **Estimated time:** 30 minutes,
+excluding setup.
+
+**Prerequisites:** Complete the [security lesson](./README.md) first. A
+**JWT** is a token format that carries claims; its audience names the intended
+service and its scope names allowed operations. The
+[advanced terms](./README.md#terms-for-the-advanced-references) explain MRTR,
+PKCE, and client registration.
+
+## Learning objectives
+
+After reading this reference, you will be able to:
+
+- Distinguish token validation, state ownership, and tool-content checks.
+- Choose which security checklist sections apply to a server review.
 
 ## Choose a review path
 

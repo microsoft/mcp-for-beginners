@@ -4,13 +4,21 @@ This lesson targets [MCP specification 2026-07-28][mcp-spec].
 
 [mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-**Optional advanced reference. Estimated time:** 40 minutes, excluding setup.
-First complete the [security lesson](./README.md). The YAML blocks below
-illustrate policies; they aren't executable configuration files.
-Review the [advanced terms](./README.md#terms-for-the-advanced-references)
-before using the OAuth and request-model sections.
-After reading, you should be able to map a requested operation to its
-authorization, state, and content-handling controls.
+**Level:** Advanced reference. **Estimated time:** 40 minutes, excluding setup.
+
+**Prerequisites:** Complete the [security lesson](./README.md) and the
+[security best-practices reference](./mcp-security-best-practices.md) first.
+A token's **audience** identifies its intended service; a **scope** names an
+allowed operation. The [advanced terms](./README.md#terms-for-the-advanced-references)
+define the OAuth and request-model terms used below. The YAML blocks are
+illustrative policies, not executable configuration.
+
+## Learning objectives
+
+After reading this reference, you will be able to:
+
+- Map a requested operation to authorization, state, and content-handling controls.
+- Identify what a control does and what still needs independent verification.
 
 ## Use the controls
 

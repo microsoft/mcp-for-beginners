@@ -4,13 +4,20 @@ This lesson targets [MCP specification 2026-07-28][mcp-spec].
 
 [mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-**Optional reference. Estimated time:** 30 minutes, excluding setup.
-Start with the [security lesson](./README.md) and its practice scenario. Use
-this checklist to review a server after learning the basic terms.
-For OAuth and request terminology, see
-[terms for the advanced references](./README.md#terms-for-the-advanced-references).
-After reading, you should be able to identify a server's authentication,
-authorization, and input-handling checks.
+**Level:** Intermediate reference. **Estimated time:** 30 minutes, excluding
+setup.
+
+**Prerequisites:** Complete the [security lesson](./README.md) first. A
+token's **audience** identifies the service it is intended for; its **scope**
+names an allowed operation. See the [advanced terms](./README.md#terms-for-the-advanced-references)
+for OAuth and request terminology.
+
+## Learning objectives
+
+After reading this reference, you will be able to:
+
+- Identify authentication, authorization, and input-handling checks for a tool.
+- Explain why a state handle or content filter doesn't grant permission.
 
 ## How to use this reference
 

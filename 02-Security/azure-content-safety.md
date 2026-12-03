@@ -8,12 +8,22 @@ not proof that an operation is authorized or that tool output is safe.
 
 [mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-**Optional concept. Estimated time:** 20 minutes, excluding setup. First
-complete the [security lesson](./README.md). This page describes an additional
-detection layer; it doesn't require an Azure account or deploy resources.
+**Level:** Beginner-to-intermediate concept. **Estimated time:** 20 minutes,
+excluding setup.
+
+**Prerequisites:** Complete the [security lesson](./README.md) first. A
+**jailbreak attempt** tries to get an AI system to ignore its safeguards.
+Content inspection checks text for risks; it does not decide whether a caller
+has permission. This concept needs no Azure account or deployment.
+
+## Learning objectives
+
+After reading this concept, you will be able to:
+
+- Describe how content inspection can help identify risky text.
+- Explain why a passing inspection result doesn't replace authorization.
+
 For JWT and MRTR, see the [advanced terms](./README.md#terms-for-the-advanced-references).
-After reading, you should be able to explain why content inspection supplements
-rather than replaces authorization.
 
 > **OWASP MCP Risk Addressed**: [MCP06 - Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 
