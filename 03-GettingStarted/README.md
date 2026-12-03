@@ -11,6 +11,8 @@ _(Click the image above to view video of this lesson)_
 First complete [Core concepts](../01-CoreConcepts/README.md). Then follow these
 lessons in order. A **server** exposes tools or data; a **client** connects
 to it. A large language model (LLM) is optional for the first two lessons.
+Stdio means standard input and output: the streams a host uses to exchange
+messages with a local server process.
 
 1. [Build your first server](01-first-server/README.md).
 2. [Create a client](02-client/README.md).
@@ -105,10 +107,10 @@ making a server available to others.
 We have a set of samples that complements the exercises you will see in all chapters in this section. Additionally each chapter also has their own exercises and assignments
 
 - [Java Calculator](./samples/java/calculator/README.md)
-- [.NET Calculator](./samples/csharp/)
+- [.NET Calculator](./samples/csharp/README.md)
 - [JavaScript Calculator](./samples/javascript/README.md)
 - [TypeScript Calculator](./samples/typescript/README.md)
-- [Python Calculator](./samples/python/)
+- [Python Calculator](./samples/python/README.md)
 
 ## Additional Resources
 

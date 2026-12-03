@@ -9,23 +9,34 @@ setup. **Prerequisite:** [Your first server](../01-first-server/README.md).
 then return to [the learning path](../README.md#your-learning-path).
 
 > [!NOTE]
-> Remote examples in this guide use the **Streamable HTTP** transport, served at
+> HTTP examples in this guide use the **Streamable HTTP** transport, served at
 > the server's `/mcp` endpoint (for example `http://localhost:8080/mcp`). The
 > older HTTP+SSE transport (`/sse` endpoint) was deprecated in MCP spec
 > `2025-03-26`; only use it for legacy servers that have not migrated yet.
+> The `localhost` examples are local only. Remote servers need HTTPS and
+> appropriate authentication and authorization.
 
-This guide covers how to configure and use MCP servers with popular AI host applications. Each host has its own configuration approach, but once set up, they all communicate with MCP servers using the standardized protocol.
+This guide covers how to configure and use MCP servers with popular AI host
+applications. Each host has its own configuration approach. Check its
+documentation for support for the server's protocol revision and features.
+
+## What you'll learn
+
+Identify a host and its MCP clients, choose a local or HTTP connection, and
+review the permissions a server needs before connecting.
 
 ## What is an MCP Host?
 
-An **MCP Host** is an AI application that can connect to MCP servers to extend its capabilities. Think of it as the "front end" that users interact with, while MCP servers provide the "back end" tools and data.
+An **MCP host** is an AI application that creates an MCP client for each
+server it connects to. The host is the interface you use; the clients
+exchange messages with servers, which provide tools and data.
 
 ```mermaid
 flowchart LR
     User[👤 User] --> Host[🖥️ MCP Host]
-    Host --> S1[MCP Server A]
-    Host --> S2[MCP Server B]
-    Host --> S3[MCP Server C]
+    Host --> C1[MCP Client A] --> S1[MCP Server A]
+    Host --> C2[MCP Client B] --> S2[MCP Server B]
+    Host --> C3[MCP Client C] --> S3[MCP Server C]
     
     subgraph "Popular Hosts"
         H1[Claude Desktop]
@@ -48,14 +59,16 @@ flowchart LR
 
 **Claude Desktop** is Anthropic's official desktop application that natively supports MCP.
 
-### Installation
+### Install Claude Desktop
 
 1. Download Claude Desktop from [claude.ai/download](https://claude.ai/download)
 2. Install and sign in with your Anthropic account
 
-### Configuration
+### Configure Claude Desktop
 
 Claude Desktop uses a JSON configuration file to define MCP servers.
+The paths and example server names below are placeholders; replace them with
+commands for servers you have installed. Review each command before running it.
 
 **Configuration file location:**
 - **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
@@ -126,13 +139,13 @@ Claude Desktop uses a JSON configuration file to define MCP servers.
 
 VS Code supports MCP through GitHub Copilot Chat extensions.
 
-### Prerequisites
+### VS Code prerequisites
 
 1. VS Code 1.99+ installed
 2. GitHub Copilot extension installed
 3. GitHub Copilot Chat extension installed
 
-### Configuration
+### Configure VS Code
 
 For a new Copilot session, follow the [VS Code lesson](../04-vscode/README.md)
 and use the native Copilot configuration. The examples below use the older
@@ -196,12 +209,12 @@ See [Use MCP servers in VS Code](https://code.visualstudio.com/docs/copilot/chat
 
 **Cursor** is an AI-first code editor with built-in MCP support.
 
-### Installation
+### Install Cursor
 
 1. Download Cursor from [cursor.com](https://cursor.com)
 2. Install and sign in
 
-### Configuration
+### Configure Cursor
 
 Cursor uses a similar configuration format to Claude Desktop.
 
@@ -243,13 +256,13 @@ The `github` entry uses GitHub's official remote MCP server ([github/github-mcp-
 
 **Cline** is an open-source coding agent that runs as a VS Code extension, a JetBrains plugin, and a command-line tool. All of them share the same MCP support. The sections below use the CLI.
 
-### Installation
+### Install Cline
 
 ```bash
 npm install -g cline
 ```
 
-### Configuration
+### Configure Cline
 
 Sign in or configure a model provider first:
 
@@ -290,7 +303,7 @@ See `cline --help` and [cline.bot](https://cline.bot) for all options.
 
 **Windsurf** is another AI-powered code editor with MCP support.
 
-### Configuration
+### Configure Windsurf
 
 Windsurf is now part of Devin Desktop, and its MCP setup has changed. MCP servers are configured in an `mcp_config.json` file, either for a project (checked into the repository) or for your user. The file locations and format are described in the [MCP documentation](https://docs.windsurf.com/windsurf/cascade/mcp). It supports the stdio, Streamable HTTP, and SSE transports.
 
@@ -298,19 +311,12 @@ Windsurf is now part of Devin Desktop, and its MCP setup has changed. MCP server
 
 ## Transport Types Comparison
 
-Different hosts support different transport mechanisms:
+Check the host's current documentation for supported transports and protocol
+versions. MCP defines two standard transports:
 
-| Host | stdio | Streamable HTTP | WebSocket |
-|------|-------|-----------------|-----------|
-| Claude Desktop | ✅ | ✅ (remote, via Connectors) | ❌ |
-| VS Code | ✅ | ✅ | ❌ |
-| Cursor | ✅ | ✅ | ❌ |
-| Cline | ✅ | ✅ | ❌ |
-| Windsurf | ✅ | ✅ | ❌ |
-
-**stdio** (standard input/output): Best for local servers started by the host
-**Streamable HTTP**: Best for remote servers or servers shared between
-multiple clients (endpoint usually `/mcp`)
+- **stdio** (standard input/output) connects a host to a local process it starts.
+- **Streamable HTTP** can connect to a local or remote server (endpoint usually
+  `/mcp`).
 
 Legacy HTTP+SSE (`/sse`) is deprecated. Some hosts still accept it for older
 servers, but new servers should use Streamable HTTP.
@@ -369,6 +375,11 @@ servers, but new servers should use Streamable HTTP.
 
 Why review a server before adding it to a host? A server's tools may access
 files or networks using permissions granted on your machine.
+
+## Summary
+
+An MCP host connects to each server through a client. Choose a transport
+supported by both sides and review the server's permissions before connecting.
 
 ---
 
