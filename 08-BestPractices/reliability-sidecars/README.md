@@ -88,7 +88,9 @@ workflow. Every attempt to create the same intended ticket uses the same key:
 A different intended ticket gets a new key. In production, generate an opaque,
 unguessable value instead of putting customer data into the key.
 
-Here is the complete MCP tool schema used in this lesson:
+Here is a proposed MCP tool definition for an adapter around the helper.
+The exercise below calls ordinary Python methods: it does not register this
+definition, validate these schemas, or expose an MCP wire endpoint.
 
 ```json
 {
