@@ -59,7 +59,7 @@ By the end of this lesson, you will be able to:
 | ------ | ------- | ------------- |
 | [5.1 Integration with Azure](./mcp-integration/README.md) | Integrate with Azure | Learn how to integrate your MCP Server on Azure |
 | [5.2 Multi modal sample](./mcp-multi-modality/README.md) | MCP Multi modal samples | Samples for audio, image and multi modal response |
-| [5.3 MCP OAuth2 sample](./mcp-oauth2-demo/README.md) | OAuth2 demo | Local resource-bound authorization and real MCP tools; Azure deployment design remains unverified. |
+| [5.3 MCP OAuth2 sample](./mcp-oauth2-demo/README.md) | OAuth2 demo | Local resource-bound authorization and real MCP tools; Azure deployment requires separate configuration and validation. |
 | [5.4 Explicit context](./mcp-root-contexts/README.md) | Explicit context | Pass context through arguments, resource URIs, and authorized server-minted handles |
 | [5.5 Routing](./mcp-routing/README.md) | Routing | Learn different types of routing |
 | [5.6 Direct provider generation](./mcp-sampling/README.md) | Direct provider generation | Replace deprecated Sampling with bounded, explicitly configured provider calls |
