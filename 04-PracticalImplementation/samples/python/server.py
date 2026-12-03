@@ -21,15 +21,15 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # Define available models
-AVAILABLE_MODELS = ["gpt-5.1"]
+AVAILABLE_MODELS = ["demo-model"]
 
 # Create an MCP server
-mcp = MCPServer("Python MCP Demo Server")
+mcp = MCPServer("Python MCP Demo Server", version="1.0.0")
 
 # Define a tool for generating completions
 @mcp.tool()
 def completion(model: str, prompt: str, temperature: float = 0.7, max_tokens: int = 100) -> str:
-    """Generate completions using AI models
+    """Return a simulated completion without contacting an AI provider.
     
     Args:
         model: The AI model to use for completion
@@ -82,9 +82,9 @@ def get_models() -> str:
     logger.info("Retrieving available models")
     models_data = [
         {
-            "id": "gpt-5.1",
-            "name": "GPT-5.1",
-            "description": "OpenAI's GPT-5.1 model in Microsoft Foundry"
+            "id": "demo-model",
+            "name": "Demonstration model",
+            "description": "Deterministic local responses; no AI provider is contacted."
         }
     ]
     
@@ -125,9 +125,4 @@ if __name__ == "__main__":
     logger.info(f"MCP Server initialized")
     logger.info(f"Supported models: {', '.join(AVAILABLE_MODELS)}")
     
-    # Run the server with stdio transport
-    # This can be tested with one of these methods:
-    # 1. Direct execution: python server.py
-    # 2. MCP inspector: mcp dev server.py
-    # 3. Install in Claude Desktop: mcp install server.py
     mcp.run()

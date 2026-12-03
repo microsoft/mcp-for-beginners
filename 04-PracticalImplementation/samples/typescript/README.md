@@ -1,80 +1,58 @@
-# Sample
+# TypeScript practical server
 
-This is a Typescript sample for an MCP Server
+**Targets, checked 2026-12-03:** MCP `2026-07-28`, Node.js `26.14.0`,
+`@modelcontextprotocol/server` `2.4.0`, Zod `4.6.7`.
 
-Here's a tool creation example:
+[src/index.ts](src/index.ts) demonstrates typed tool registration, validation,
+monitoring events, and the `test://{query}` resource template. Its `demo-model`
+completion and search results are simulated; no provider credentials are
+required. Completion options don't constitute a real streaming or model
+generation implementation.
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.error(`Processing completion request for model: ${model}`);
+## Install, build, and run
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+From this directory:
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
-
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## Install
-
-Run the following command:
-
-```bash
-npm install
-```
-
-## Run
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
+
+The server waits for a stdio client. It uses `serveStdio` with legacy rejection,
+not the older direct-transport initialization flow. All logs go to stderr.
+
+## Test both Node implementations
+
+The shared suite lives in
+[../javascript/protocol.test.mjs](../javascript/protocol.test.mjs).
+Install its client dependency as well:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+The four real-process checks cover both languages, actual current-protocol
+discovery and tool/resource operations, invalid models, result/cache metadata,
+unsupported versions, and no legacy handshake. The suite depends on both
+sample directories; changing either must rerun it.
+
+## Inspect the compiled server
+
+Follow the [Inspector CLI setup](../../README.md#inspector-cli-setup) first:
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+The sample has no HTTP listener or OAuth implementation. Don't expose a
+subprocess transport as an unauthenticated remote service.

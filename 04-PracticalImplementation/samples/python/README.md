@@ -1,120 +1,76 @@
-# Model Context Protocol (MCP) Python Implementation
+# Python practical server and client
 
-This repository contains a Python implementation of the Model Context Protocol (MCP), demonstrating how to create both a server and client application that communicate using the MCP standard.
+**Targets, checked 2026-12-03:** MCP `2026-07-28`, CPython `3.13.17`,
+official `mcp` SDK `2.3.0`, pytest `9.2.0`.
 
-## Overview
+[server.py](server.py) exposes these features:
 
-The MCP implementation consists of two main components:
+| Kind | Name or URI | Purpose |
+| --- | --- | --- |
+| Tool | `completion` | Return a simulated response from `demo-model` |
+| Tool | `add` | Add two integers |
+| Resource | `models://` | Describe the local demonstration model |
+| Resource template | `greeting://{name}` | Return a personalized greeting |
+| Prompt | `review_code` | Construct a code-review prompt |
 
-1. **MCP Server (`server.py`)** - A server that exposes:
-   - **Tools**: Functions that can be called remotely
-   - **Resources**: Data that can be retrieved
-   - **Prompts**: Templates for generating prompts for language models
+No model provider is contacted. Temperature and token parameters are
+illustrative inputs, not evidence of actual model generation or usage.
 
-2. **MCP Client (`client.py`)** - A client application that connects to the server and uses its features
+## Install and run
 
-## Features
-
-This implementation demonstrates several key MCP features:
-
-### Tools
-- `completion` - Generates text completions from AI models (simulated)
-- `add` - Simple calculator that adds two numbers
-
-### Resources
-- `models://` - Returns information about available AI models
-- `greeting://{name}` - Returns a personalized greeting for a given name
-
-### Prompts
-- `review_code` - Generates a prompt for reviewing code
-
-## Installation
-
-This sample uses the official MCP Python SDK 2.x (Python 3.10 or later):
+From this directory, using the target Python interpreter:
 
 ```powershell
-pip install "mcp[cli]>=2.3.0,<3"
-```
-
-## Running the Server and Client
-
-### Starting the Server
-
-Run the server in one terminal window:
-
-```powershell
-python server.py
-```
-
-The server can also be run in development mode using the MCP CLI:
-
-```powershell
-mcp dev server.py --with typer
-```
-
-`mcp dev` starts the server in a separate environment; `--with typer` supplies the CLI dependency there.
-
-Or installed in Claude Desktop (if available):
-
-```powershell
-mcp install server.py
-```
-
-### Running the Client
-
-Run the client in another terminal window:
-
-```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-test.txt
 python client.py
 ```
 
-This will connect to the server and demonstrate all available features.
+[client.py](client.py) launches and closes its own server subprocess using the
+same Python interpreter. Don't start another server in a separate terminal.
+It prints JSON containing the discovered version, tool names, sum `12`,
+simulated completion, model description, greeting, and review prompt.
 
-### Client Usage
+To let another stdio client launch the server, configure `python server.py`.
+Starting that command directly waits for MCP messages. Server logs go to
+stderr, never stdout. There is no remote listener or OAuth in this sample.
 
-The client (`client.py`) demonstrates all the MCP capabilities:
+## Understand current-protocol discovery
+
+The client pins `mode="2026-07-28"` so it cannot silently downgrade. In SDK
+`2.3.0`, pinning seeds a synthetic discovery cache; calling
+`session.discover()` alone doesn't prove a request reached the server.
+The client therefore explicitly calls `session.send_discover`, validates the
+`DiscoverResult`, checks the offered version, and adopts that real result.
+
+Subsequent requests carry their protocol version and client metadata. There
+is no `initialize` / `notifications/initialized` exchange in this modern flow.
+
+## Run the tests
 
 ```powershell
-python client.py
+python -m pytest -q tests
 ```
 
-This will connect to the server and exercise all features including tools, resources, and prompts. The output will show:
+The five checks launch real SDK servers, exercise every feature, reject
+unsupported models and malformed arguments, execute both documented clients,
+and verify raw stdio result metadata and unsupported-version errors.
+The suite also covers the
+[pagination server and client](../../pagination/README.md), including all
+pages, stale and invalid cursors, and missing resources.
 
-1. Calculator tool result (5 + 7 = 12)
-2. Completion tool response to "What is the meaning of life?"
-3. List of available AI models
-4. Personalized greeting for "MCP Explorer"
-5. Code review prompt template
+## Inspect the server
 
-## Implementation Details
+Follow the [Inspector CLI setup](../../README.md#inspector-cli-setup):
 
-The server is implemented using the `MCPServer` API from the official MCP Python SDK (called `FastMCP` in mcp 1.x), which provides high-level abstractions for defining MCP services. Here's a simplified example of how tools are defined:
-
-```python
-@mcp.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers together
-    
-    Args:
-        a: First number
-        b: Second number
-    
-    Returns:
-        The sum of the two numbers
-    """
-    logger.info(f"Adding {a} and {b}")
-    return a + b
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
 ```
 
-The client uses the MCP client library to connect to and call the server:
-
-```python
-async with stdio_client(server_params) as (reader, writer):
-    async with ClientSession(reader, writer) as session:
-        await session.initialize()
-        result = await session.call_tool("add", arguments={"a": 5, "b": 7})
-```
-
-## Learn More
-
-For more information about MCP, visit: https://modelcontextprotocol.io/
+Keep the virtual environment active so Inspector launches the same interpreter
+and installed SDK.

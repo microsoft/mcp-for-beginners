@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Testing" Version="13.6.5" />
+    <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
+    <ProjectReference Include="..\src\AppHost\AppHost.csproj" />
+    <Compile Include="..\..\..\..\03-GettingStarted\tests\dotnet\ProtocolSmoke.cs" Link="ProtocolSmoke.cs" />
+    <Compile Include="..\src\Calculator\Tools\CalculatorTool.cs" Link="CalculatorTool.cs" />
+  </ItemGroup>
+</Project>

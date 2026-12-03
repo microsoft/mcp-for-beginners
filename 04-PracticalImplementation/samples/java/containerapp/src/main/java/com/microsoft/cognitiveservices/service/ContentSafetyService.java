@@ -4,12 +4,10 @@ import org.springframework.stereotype.Service;
 
 import com.microsoft.cognitiveservices.Bot;
 import com.microsoft.cognitiveservices.ContentSafetyUtil;
+import com.microsoft.cognitiveservices.LangChain4jClient;
 
 import dev.langchain4j.mcp.McpToolProvider;
-import dev.langchain4j.mcp.client.DefaultMcpClient;
 import dev.langchain4j.mcp.client.McpClient;
-import dev.langchain4j.mcp.client.transport.McpTransport;
-import dev.langchain4j.mcp.client.transport.http.StreamableHttpMcpTransport;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.openaiofficial.OpenAiOfficialChatModel;
 import dev.langchain4j.service.AiServices;
@@ -30,8 +28,24 @@ public class ContentSafetyService {
     private final Bot bot;
 
     public ContentSafetyService() {
+        this(createModel(), LangChain4jClient.createMcpClient("http://127.0.0.1:8080/mcp"));
+    }
+
+    ContentSafetyService(ChatModel model, McpClient mcpClient) {
+        this.model = model;
+        this.mcpClient = mcpClient;
+        ToolProvider toolProvider = McpToolProvider.builder()
+                .mcpClients(List.of(mcpClient))
+                .build();
+        this.bot = AiServices.builder(Bot.class)
+                .chatModel(model)
+                .toolProvider(toolProvider)
+                .build();
+    }
+
+    private static ChatModel createModel() {
         String endpoint = System.getenv("AZURE_OPENAI_ENDPOINT");
-        this.model = OpenAiOfficialChatModel.builder()
+        return OpenAiOfficialChatModel.builder()
             .baseUrl(endpoint.replaceAll("/+$", "") + "/openai/v1/")
             .apiKey(System.getenv("AZURE_OPENAI_API_KEY"))
             .isMicrosoftFoundry(true)
@@ -39,26 +53,6 @@ public class ContentSafetyService {
                 .timeout(Duration.ofMinutes(60))
                 .build();
 
-        // Configure the MCP transport and client
-        // Using port 8080 for MCP client connection, as that's where the MCP server is running
-        McpTransport transport = StreamableHttpMcpTransport.builder()
-                .url("http://localhost:8080/mcp")
-                .timeout(Duration.ofMinutes(60))
-                .build();
-
-        this.mcpClient = new DefaultMcpClient.Builder()
-                .transport(transport)
-                .build();
-
-        // Configure the tool provider and build the bot
-        ToolProvider toolProvider = McpToolProvider.builder()
-                .mcpClients(List.of(mcpClient))
-                .build();
-
-        this.bot = AiServices.builder(Bot.class)
-                .chatModel(model)
-                .toolProvider(toolProvider)
-                .build();
     }
 
     @PreDestroy

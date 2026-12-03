@@ -5,11 +5,15 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "start": "tsc && node ./build/index.js"
+    "start": "tsc && node ./build/index.js",
+    "test": "node --test ../javascript/protocol.test.mjs"
+  },
+  "engines": {
+    "node": ">=26.14.0"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.0",
-    "zod": "^4.6.6"
+    "@modelcontextprotocol/server": "2.4.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.13.17",
