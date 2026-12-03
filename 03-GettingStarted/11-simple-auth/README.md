@@ -54,10 +54,13 @@ sequenceDiagram
 
 An authentication layer checks credentials before the MCP handler runs.
 The [Python exercise](#-2--implement-a-middleware-for-the-server) configures
-the SDK to validate issuer-provided tokens and require the `mcp:read` scope.
+the SDK to validate issuer-provided tokens and require the `Admin.Write` scope.
 It also checks that a request without credentials receives a 401 challenge.
 The [TypeScript client exercise](#-3--send-web-request-with-credential-via-header)
 sends a bearer token to the local teaching server.
+
+The Python basic sample requires `mcp:read` instead; request a token with the
+scope required by the server you're running.
 
 The server rejects missing or invalid credentials with 401. A valid credential
 that lacks permission may receive 403.
@@ -255,7 +258,7 @@ server = MCPServer(
     token_verifier=JWTVerifier(issuer, resource, os.environ["OAUTH_JWKS_URL"]),
     auth=AuthSettings(
         issuer_url=AnyHttpUrl(issuer), resource_server_url=AnyHttpUrl(resource),
-        required_scopes=["mcp:read"], validate_token_resource=True,
+        required_scopes=["Admin.Write"], validate_token_resource=True,
     ),
 )
 ```
@@ -653,9 +656,9 @@ authorization must also be enforced for individual operations.
 
 **Python**
 
-In the [earlier verifier configuration](#-2--implement-a-middleware-for-the-server),
-set `required_scopes=["Admin.Write"]` to require that scope for the entire
-endpoint. This isn't a per-tool permission check.
+The [earlier verifier configuration](#-2--implement-a-middleware-for-the-server)
+uses `required_scopes=["Admin.Write"]` for the entire endpoint. Change this
+setting to require a different scope. This isn't a per-tool permission check.
 
 Run the server locally with Host and Origin validation:
 
