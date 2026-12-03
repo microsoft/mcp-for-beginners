@@ -54,7 +54,7 @@ Follow these steps to get started using these resources:
 ## 🧠 Overview of the Model Context Protocol Curriculum
 Welcome to your journey into the Model Context Protocol! If you've ever wondered how AI applications communicate with different tools and services, you're about to discover the elegant solution that's transforming how developers build intelligent systems.
 
-Think of MCP as a universal translator for AI applications - just like how USB ports let you connect any device to your computer, MCP lets AI models connect to any tool or service in a standardized way. Whether you're building your first chatbot or working on complex AI workflows, understanding MCP will give you the power to create more capable and flexible applications.
+Think of MCP as a common interface for AI applications. A host application uses MCP client components to communicate with MCP servers that expose tools, resources, and prompts. The host manages model interaction and decides which operations to request; the model itself is not the MCP client. Whether you're building your first chatbot or working on complex AI workflows, MCP helps you integrate external capabilities through a standardized protocol.
 
 This curriculum is designed with patience and care for your learning journey. We'll start with simple concepts you already understand and gradually build your expertise through hands-on practice in your favorite programming language. Every step includes clear explanations, practical examples, and plenty of encouragement along the way.
 
@@ -68,12 +68,18 @@ compatibility explicit.
 
 > **Version note:** this curriculum teaches the current `2026-07-28`
 > concepts, including stateless requests, the Extensions framework, and the
-> deprecation of Roots, Sampling, and Logging. Some hands-on examples remain
-> explicitly versioned to `2025-11-25` because they use legacy SDKs. Current
-> SDKs are available, but each sample needs a validated migration. See the
-> [validation audit](./AUDIT_REPORT.md) for verified coverage and remaining work, and
+> deprecation of Roots, Sampling, and Logging. Protocol support and migration
+> coverage vary by sample; don't infer conformance from an SDK version alone.
+> See the [remediation report](./REMEDIATION_REPORT.md) for current verification
+> coverage and remaining blockers, the [historical validation audit](./AUDIT_REPORT.md)
+> for the December 2, 2026 baseline, and
 > [What's Changed in MCP: The 2026-07-28 Specification](./01-CoreConcepts/mcp-2026-07-28.md)
 > for the changes and migration guidance.
+
+The remediation report is a planned companion delivered in
+[PR #1281](https://github.com/microsoft/mcp-for-beginners/pull/1281); its relative
+link requires that PR to be integrated. Open remediation PRs do not establish
+that every sample works or that dependency alerts have closed.
 
 These resources become more valuable as your understanding grows, but don't feel pressured to read everything immediately. Start with the areas that interest you most!
 - 📘 [MCP Documentation](https://modelcontextprotocol.io/) – This is your go-to resource for step-by-step tutorials and user guides. The documentation is written with beginners in mind, providing clear examples you can follow along with at your own pace.

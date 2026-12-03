@@ -2,6 +2,23 @@
 
 This document serves as a record of all significant changes made to the Model Context Protocol (MCP) for Beginners curriculum. Changes are documented in reverse chronological order (newest changes first).
 
+## December 3, 2026
+
+### Historical baseline and remediation navigation
+
+- Marked the [audit report](./AUDIT_REPORT.md) as a historical December 2
+  baseline without rewriting its original counts or sample outcomes.
+- Linked the [remediation report](./REMEDIATION_REPORT.md) for subsequent
+  changes, current verification coverage, and remaining blockers. This
+  companion is delivered separately in
+  [PR #1281](https://github.com/microsoft/mcp-for-beginners/pull/1281);
+  its relative link requires that PR to be integrated.
+- Clarified host, client, server, and model responsibilities in the root
+  README and study guide. SDK versions alone do not establish conformance.
+- Recorded that the December 3 paginated follow-up still found 185 open
+  Dependabot alerts. Open patches are not live closures; inaccessible
+  secret-scanning and security settings remain unverified.
+
 ## December 2, 2026
 
 ### Validation audit and protocol clarifications

@@ -1,5 +1,21 @@
 # MCP curriculum validation audit
 
+> **Historical baseline, December 2, 2026:** This partial report preserves the
+> original audit snapshots and sample outcomes; it is not a current migration
+> status report or a security clearance. See the
+> [remediation report](./REMEDIATION_REPORT.md) for subsequent changes, current
+> verification coverage, and remaining blockers. That companion is being
+> delivered separately in [PR #1281](https://github.com/microsoft/mcp-for-beginners/pull/1281);
+> its relative link requires that PR to be integrated.
+>
+> **Follow-up, December 3, 2026, approximately 02:00 UTC:** A full paginated
+> API export still returned 185 open Dependabot alerts (21 critical, 45 high,
+> 97 medium, 22 low), with no change to the alert set. Dismissed Dependabot
+> alerts, open code-scanning alerts, and repository advisories each returned
+> zero; these counts do not establish scanner coverage. Secret scanning
+> returned HTTP 404, and security settings returned HTTP 403/404, so those
+> remain **UNVERIFIED**. Patches in open PRs are not live alert closures.
+
 ## Executive summary
 
 **Status: partial; not a security clearance.** This audit started from
