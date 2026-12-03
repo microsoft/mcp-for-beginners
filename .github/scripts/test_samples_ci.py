@@ -289,6 +289,13 @@ class ExecutionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "zero tests"):
                 ci.run(entry, self.root, config())
 
+    def test_maven_clean_build_and_verify_require_tests(self):
+        commands = ci.commands_for(self.entry("pom.xml"), self.root, config())
+        self.assertEqual(commands["build"], [[
+            "mvn", "-B", "-ntp", "clean", "package", "-DskipTests"]])
+        self.assertEqual(commands["test"], [[
+            "mvn", "-B", "-ntp", "verify", "-DfailIfNoTests=true"]])
+
     def test_native_test_failure_is_not_swallowed(self):
         (self.sample / "package.json").write_text(
             '{"scripts":{"build":"tsc","test":"node --test"}}', encoding="utf-8")

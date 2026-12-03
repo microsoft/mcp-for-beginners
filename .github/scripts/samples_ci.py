@@ -242,7 +242,7 @@ def commands_for(entry, root, config):
                 "test": [[sys.executable, "-m", "pytest", "-q"]]}
     if eco == "maven":
         return {"install": [["mvn", "-B", "-ntp", "dependency:go-offline"]],
-                "build": [["mvn", "-B", "-ntp", "package", "-DskipTests"]],
+                "build": [["mvn", "-B", "-ntp", "clean", "package", "-DskipTests"]],
                 "test": [["mvn", "-B", "-ntp", "verify", "-DfailIfNoTests=true"]]}
     if eco == "nuget":
         projects = sorted(directory.glob("*.csproj"))

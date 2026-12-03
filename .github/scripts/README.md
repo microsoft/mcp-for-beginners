@@ -65,12 +65,19 @@ nonzero exit code on any failure. Missing commands are errors, never
 |---|---|
 | npm | `npm ci` / `npm run build` / `npm test` |
 | pip | Install local project or requirements and pinned pytest / `compileall` syntax compilation / `pytest -q` |
-| Maven | `dependency:go-offline` / `package -DskipTests` / `verify -DfailIfNoTests=true` |
+| Maven | `dependency:go-offline` / `clean package -DskipTests` / `verify -DfailIfNoTests=true` |
 | NuGet | Restore and build project / test an actual test project, never a production project |
 | Cargo | Locked fetch / locked build / locked test, failing if test discovery finds zero tests |
 
 VSTest commands additionally require fresh TRX results with executed tests.
 The .NET console smoke suites instead exit nonzero on assertion failures.
+Java uses Maven 3.9.16 from the official Apache archive, checked against its
+pinned [SHA-512 checksum](https://archive.apache.org/dist/maven/maven-3/3.9.16/binaries/apache-maven-3.9.16-bin.tar.gz.sha512).
+Splitting dependency restoration, clean packaging and verification preserves
+the sample owner's verified `mvn -B -ntp clean verify` lifecycle while making
+each phase visible. Java failures upload `target/surefire-reports` when those
+reports exist. This is not a dependency-vulnerability scan: an unavailable
+NVD feed is not evidence of a clean scan.
 
 Python syntax compilation is not a packaging build. Samples requiring wheel
 builds, shared test projects, or other commands must declare them explicitly.
