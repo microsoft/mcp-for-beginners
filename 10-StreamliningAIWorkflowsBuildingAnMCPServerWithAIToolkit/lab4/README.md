@@ -103,6 +103,7 @@ relative folder using the [sample instructions](code/github_mcp_server/README.md
 
 You have practiced model selection, modern tool discovery, browser automation,
 typed weather capabilities, and authorization-aware workflow tools.
-Return to [Lab 3](../lab3/README.md), continue to
+Previous: [Lab 3: Build and debug a weather server](../lab3/README.md).
+Continue to
 [Module 11](../../11-MCPServerHandsOnLabs/README.md), or revisit the
 [Module 10 overview](../README.md).

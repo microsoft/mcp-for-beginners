@@ -81,5 +81,6 @@ the model's catalog name. Instructions guide the model, but the host must
 enforce permissions independently.
 
 You compared model responses and identified the agent's trust boundaries.
-Return to the [module overview](../README.md), or continue to
-[Lab 2: Connect a browser agent](../lab2/README.md).
+Previous: [Module 09: MCP case studies](../../09-CaseStudy/README.md).
+Continue to [Lab 2: Connect a browser agent](../lab2/README.md), or return to
+the [Module 10 overview](../README.md).

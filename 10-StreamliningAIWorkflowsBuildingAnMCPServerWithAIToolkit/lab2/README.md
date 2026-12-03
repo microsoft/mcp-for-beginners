@@ -93,5 +93,5 @@ environment. For connection or provider errors, see the
 [sample troubleshooting](code/README.md#troubleshooting).
 
 You discovered a server and inspected a bounded page. Return to
-[Lab 1](../lab1/README.md) or continue to
+the [previous lesson: Lab 1](../lab1/README.md), or continue to
 [Lab 3: Build and debug a weather server](../lab3/README.md).

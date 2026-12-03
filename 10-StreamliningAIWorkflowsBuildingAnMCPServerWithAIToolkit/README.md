@@ -1,7 +1,8 @@
 # Build MCP workflows with Microsoft Foundry Toolkit
 
-Apply the MCP concepts from [Module 7](../07-LessonsfromEarlyAdoption/README.md)
-to a browser agent, a weather server, and an authorized Git/editor workflow.
+Previous journey lesson: [Module 07: Lessons from early adoption](../07-LessonsfromEarlyAdoption/README.md).
+Apply its MCP concepts to a browser agent, a weather server, and an
+authorized Git/editor workflow.
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 This is an **intermediate** extension of the beginner path. Complete the

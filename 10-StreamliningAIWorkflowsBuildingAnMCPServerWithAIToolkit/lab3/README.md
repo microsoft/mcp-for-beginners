@@ -96,5 +96,5 @@ and check the URL and transport in the
 [sample troubleshooting](code/weather_mcp/README.md#troubleshooting).
 
 You explored all three capability types and their limits. Return to
-[Lab 2](../lab2/README.md), or continue to
+[the previous lesson: Lab 2](../lab2/README.md), or continue to
 [Lab 4: Automate a development workflow](../lab4/README.md).
