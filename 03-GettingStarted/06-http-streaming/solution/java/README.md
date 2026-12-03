@@ -1,199 +1,80 @@
-# Calculator HTTP Streaming Demo
+# Stream MCP calculation progress over HTTP
 
-This project demonstrates HTTP streaming using Server-Sent Events (SSE) with Spring Boot WebFlux. It consists of two applications:
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Use Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 and MCP Java SDK 2.2.0.
 
-- **Calculator Server**: A reactive web service that performs calculations and streams results using SSE
-- **Calculator Client**: A client application that consumes the streaming endpoint
+## What you'll learn
 
-## Prerequisites
+- Expose arithmetic as a real MCP tool over Streamable HTTP.
+- Send progress notifications before a calculation completes.
+- Consume streamed progress and the final result with the official SDK.
+- Return explicit tool errors for invalid operations.
 
-- Java 21 or higher
-- Maven 3.6.3 or higher, installed and on your `PATH` (this sample has no Maven wrapper), for example `brew install maven` on macOS
+**Legacy note:** The earlier ad-hoc `GET /calculate` SSE demonstration has been replaced by
+`POST /mcp`. SSE still frames a streaming POST response; it isn't a separate
+legacy transport or a resumable GET connection.
 
-## Project Structure
+## Setup
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
+In the `calculator-server` directory:
+
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-## How It Works
+The server binds to `127.0.0.1:8080` and allows only loopback Host and Origin
+headers. It doesn't require a session or initialization handshake.
 
-1. The **Calculator Server** exposes a `/calculate` endpoint that:
-   - Accepts query parameters: `a` (number), `b` (number), `op` (operation)
-   - Supported operations: `add`, `sub`, `mul`, `div`
-   - Returns Server-Sent Events with calculation progress and result
+In another terminal, from `calculator-client`:
 
-2. The **Calculator Client** connects to the server and:
-   - Makes a request to calculate `7 * 5`
-   - Consumes the streaming response
-   - Prints each event to the console
-
-## Running the Applications
-
-### Option 1: Using Maven (Recommended)
-
-#### 1. Start the Calculator Server
-
-Open a terminal and navigate to the server directory:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-The server will start on `http://localhost:8080`
+On macOS and Linux, use `/` in the JAR paths.
 
-You should see output like:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+## How streaming works
 
-#### 2. Run the Calculator Client
+`CalculatorController.calculate` is an `@McpTool` method. Its
+`McpSyncNotifier` parameter tells Spring AI to stream the response.
+`notifier.progress` emits progress notifications before the tool returns a
+final MCP result. The SDK handles HTTP framing and request metadata.
 
-Open a **new terminal** and navigate to the client directory:
+The client discovers the server and calls:
 
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
-```
-
-The client will connect to the server, perform the calculation, and display the streaming results.
-
-### Option 2: Using Java directly
-
-#### 1. Compile and run the server:
-
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Compile and run the client:
+You'll see `Calculating: 7.0 mul 5.0`, `Calculation complete`, and a final
+tool result containing `35.0`. Every result carries `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## Operations and errors
+
+The `calculate` tool requires numeric `a`, numeric `b`, and an `op` string:
+`add`, `sub`, `mul`, or `div`. Division by zero and unknown operations produce
+tool errors instead of a successful `NaN`.
+
+## Tests
+
+`mvn clean verify` in the server starts a random local port and runs an
+official SDK client. It checks discovery, the tool list, all four operations,
+ordered progress events, error cases and empty resource/prompt lists.
+No credentials or external services are needed.
+
+With the server running, inspect the tool from the command line:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --method tools/call --tool-name calculate --tool-arg a=7 --tool-arg b=5 --tool-arg op=mul
 ```
 
-## Testing the Server Manually
-
-You can also test the server using a web browser or curl:
-
-### Using a web browser:
-Visit: `http://localhost:8080/calculate?a=10&b=5&op=add`
-
-### Using curl:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
-
-## Expected Output
-
-When running the client, it prints the data of each event as it arrives, after the Spring Boot startup log:
-
-```text
-Calculating: 7.0 mul 5.0
-35.0
-```
-
-On macOS you may also see an `ERROR` log line saying that Netty cannot load `MacOSDnsServerAddressStreamProvider`; it falls back to the default DNS resolver and the client still works.
-
-The raw stream, as returned by the `curl` command above, looks like this:
-
-```text
-event:info
-data:Calculating: 10.0 add 5.0
-
-event:result
-data:15.0
-```
-
-## Supported Operations
-
-- `add` - Addition (a + b)
-- `sub` - Subtraction (a - b)
-- `mul` - Multiplication (a * b)
-- `div` - Division (a / b, returns NaN if b = 0)
-
-## API Reference
-
-### GET /calculate
-
-**Parameters:**
-- `a` (required): First number (double)
-- `b` (required): Second number (double)
-- `op` (required): Operation (`add`, `sub`, `mul`, `div`)
-
-**Response:**
-- Content-Type: `text/event-stream`
-- Returns Server-Sent Events with calculation progress and result
-
-**Example Request:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Example Response:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
-
-## Troubleshooting
-
-### Common Issues
-
-1. **Port 8080 already in use**
-   - Stop any other applications using port 8080
-   - Or change the server port in `calculator-server/src/main/resources/application.yml`
-
-2. **Connection refused**
-   - Make sure the server is running before starting the client
-   - Check that the server started successfully on port 8080
-
-3. **Parameter name issues**
-   - This project includes Maven compiler configuration with `-parameters` flag
-   - If you encounter parameter binding issues, ensure the project is built with this configuration
-
-### Stopping the Applications
-
-- Press `Ctrl+C` in the terminal where each application is running
-- Or use `mvn spring-boot:stop` if running as a background process
-
-## Technology Stack
-
-- **Spring Boot 4.1.2** - Application framework
-- **Spring WebFlux** - Reactive web framework
-- **Project Reactor** - Reactive streams library
-- **Netty** - Non-blocking I/O server
-- **Maven** - Build tool
-- **Java 21+** - Programming language
-
-## Next Steps
-
-Try modifying the code to:
-- Add more mathematical operations
-- Include error handling for invalid operations
-- Add request/response logging
-- Implement authentication
-- Add unit tests
+If port 8080 is occupied, set `SERVER_PORT` for the server and update the
+client endpoint. Stop applications with Ctrl+C in their owning terminals.

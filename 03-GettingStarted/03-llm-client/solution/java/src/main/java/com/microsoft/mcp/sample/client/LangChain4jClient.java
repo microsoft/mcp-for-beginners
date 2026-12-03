@@ -26,16 +26,7 @@ public class LangChain4jClient {
 
                 ChatModel model = createModel(System.getenv());
 
-                McpTransport transport = StreamableHttpMcpTransport.builder()
-                                .url("http://localhost:8080/mcp")
-                                .timeout(Duration.ofSeconds(60))
-                                .logRequests(true)
-                                .logResponses(true)
-                                .build();
-
-                McpClient mcpClient = new DefaultMcpClient.Builder()
-                                .transport(transport)
-                                .build();
+                McpClient mcpClient = createMcpClient("http://127.0.0.1:8080/mcp");
 
                 ToolProvider toolProvider = McpToolProvider.builder()
                                 .mcpClients(List.of(mcpClient))
@@ -57,6 +48,18 @@ public class LangChain4jClient {
                 } finally {
                         mcpClient.close();
                 }
+        }
+
+        static McpClient createMcpClient(String endpoint) {
+                McpTransport transport = StreamableHttpMcpTransport.builder()
+                                .url(endpoint)
+                                .timeout(Duration.ofSeconds(60))
+                                .build();
+                return new DefaultMcpClient.Builder()
+                                .protocolVersion("2026-07-28")
+                                .subscribeToToolListChanges(false)
+                                .transport(transport)
+                                .build();
         }
 
         static ChatModel createModel(Map<String, String> environment) {

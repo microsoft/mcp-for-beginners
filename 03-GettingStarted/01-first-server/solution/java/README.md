@@ -1,17 +1,16 @@
-# Basic Calculator MCP Service
+# Basic calculator MCP service
 
 > [!NOTE]
-> This Java solution uses Spring Boot 4.1.2 and Spring AI 2.0.2 (MCP Java SDK
-> 2.1.0) and serves MCP over Streamable HTTP at `/mcp`. The Java SDK currently
-> negotiates MCP `2025-11-25`; move to `2026-07-28` once a Java SDK release
-> supports it.
+> This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> It uses Spring Boot 4.1.2, Spring AI 2.1.0, MCP Java SDK 2.2.0 and Java 25 LTS.
+> The `MODERN` transport serves independent POST requests at `/mcp`.
 
 This service provides basic calculator operations through the Model Context Protocol (MCP) using Spring Boot with the WebFlux Streamable HTTP transport. It's designed as a simple example for beginners learning about MCP implementations.
 
 For more information, see the [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) reference documentation.
 
 
-## Using the Service
+## Use the service
 
 The service exposes the following API endpoints through the MCP protocol:
 
@@ -27,7 +26,7 @@ The service exposes the following API endpoints through the MCP protocol:
 
 ## Prerequisites
 
-- Java 21 (JDK), for example [Eclipse Temurin](https://adoptium.net/) or `brew install openjdk@21` on macOS. Maven is not required, the included Maven wrapper (`mvnw`) downloads it.
+- Java 25 LTS (JDK), for example [Eclipse Temurin 25.0.5.1+2](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2). The included Maven wrapper downloads Maven 3.9.16.
 - [Node.js](https://nodejs.org/) for `npx`, to test the server with the MCP Inspector.
 
 ## Dependencies
@@ -40,7 +39,7 @@ The project requires the following key dependencies:
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-bom</artifactId>
-            <version>2.0.2</version>
+            <version>2.1.0</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>
@@ -56,24 +55,28 @@ The project requires the following key dependencies:
 The transport is selected in `src/main/resources/application.properties`:
 
 ```properties
-spring.ai.mcp.server.protocol=STREAMABLE
+spring.ai.mcp.server.protocol=MODERN
 ```
 
-Requires Java 21 or later.
+The server binds to `127.0.0.1`. Its SDK header validator permits only loopback
+Host and Origin values. It doesn't require a session or an initialization
+handshake: each request carries its version and capabilities.
 
-## Building the Project
+## Build the project
 
 Build the project using the Maven wrapper:
 
 ```bash
-./mvnw clean install -DskipTests
+./mvnw clean verify
 ```
 
-On Windows use `mvnw.cmd clean install -DskipTests`.
+On Windows use `.\mvnw.cmd clean verify`. The tests start a random local port,
+use the official SDK client to discover and call all nine tools, and check
+wire-level result types, cache policy, version mismatch and Origin rejection.
 
-## Running the Server
+## Run the server
 
-### Using Java
+### Use Java
 
 ```bash
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
@@ -81,13 +84,13 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 The server listens on port 8080. Keep it running while you test it, because the inspector connects to it over HTTP. You can check that it is up with `curl http://localhost:8080/health`.
 
-### Using MCP Inspector
+### Use MCP Inspector
 
 The MCP Inspector is a helpful tool for interacting with MCP services. To use it with this calculator service:
 
 1. **Install and run MCP Inspector** in a new terminal window:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.17.0
    ```
 
 2. **Access the web UI** by clicking the URL displayed by the app (typically http://localhost:6274)
@@ -103,18 +106,19 @@ The MCP Inspector is a helpful tool for interacting with MCP services. To use it
 
 ![MCP Inspector Screenshot](images/tool.png)
 
-### Using MCP Inspector in CLI mode
+### Use MCP Inspector in CLI mode
 
 With the server running, you can also test it from the command line:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://localhost:8080/mcp --transport http --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
 ```
 
 You should see the following output:
 
 ```text
 {
+  "resultType": "complete",
   "content": [
     {
       "type": "text",

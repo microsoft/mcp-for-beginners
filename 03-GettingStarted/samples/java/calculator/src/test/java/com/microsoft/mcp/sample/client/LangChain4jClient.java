@@ -46,6 +46,8 @@ public class LangChain4jClient {
                                 .build();
 
                 McpClient mcpClient = new DefaultMcpClient.Builder()
+                                .protocolVersion("2026-07-28")
+                                .subscribeToToolListChanges(false)
                                 .transport(transport)
                                 .build();
 
