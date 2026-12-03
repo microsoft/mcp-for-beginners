@@ -1,73 +1,43 @@
-# Running this sample
+# Connect a model to MCP tools
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Use CPython **3.13.17**, **mcp==2.3.0**, and **openai==3.44.0**.
 
-You need Python 3.10 or later (the MCP Python SDK 2.x requires it). You're recommended to install `uv` but it's not a must, see [instructions](https://docs.astral.sh/uv/#highlights)
+## Set up and run
 
-## -0- Create a virtual environment
+From this directory:
 
-```bash
-python -m venv venv
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-> On macOS/Linux use `python3` if `python` is not available.
+On macOS or Linux, use `source .venv/bin/activate` and `cp .env.example .env`.
+Fill in `OPENAI_BASE_URL`, `OPENAI_API_KEY`, and `OPENAI_MODEL` in `.env`.
+Use an OpenAI-compatible endpoint, such as your Azure OpenAI resource's
+`https://<resource>.openai.azure.com/openai/v1/`, and your deployed model name.
+Never commit `.env` or send the provider credential to the MCP server.
 
-## -1- Activate the virtual environment
-
-Windows:
-
-```bash
-venv\Scripts\activate
-```
-
-macOS/Linux:
-
-```bash
-source venv/bin/activate
-```
-
-## -2- Install the dependencies
-
-```bash
-pip install "mcp[cli]>=2.3.0,<3"
-pip install "openai>=3.44.0,<4"
-```
-
-## -3- Configure Microsoft Foundry
-
-Deploy an active model such as `gpt-5.1` in Microsoft Foundry, then set:
-
-```bash
-export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
-export AZURE_OPENAI_API_KEY="<api-key>"
-export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
-```
-
-On Windows PowerShell use `$env:AZURE_OPENAI_ENDPOINT="..."` instead of `export`.
-
-`AZURE_OPENAI_DEPLOYMENT` is the deployment name, which may differ from the
-underlying model name. Check the
-[Microsoft Foundry model retirement schedule](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
-before selecting a model.
-
-## -4- Run the sample
-
-```bash
+```powershell
 python client.py
 ```
 
-The client starts `server.py` itself over stdio, so you don't need to run the server separately.
+The client starts `server.py` over stdio, explicitly discovers the modern
+server, advertises its tool schemas to the model, executes the selected MCP
+tool, and returns the tool result to the provider for a final answer.
+Unknown tool names and malformed JSON arguments fail explicitly.
 
-You should see an output similar to:
+## What you learn and verify
 
-```text
-LISTING RESOURCES
-                    INFO     Processing request of type ListToolsRequest                                                                               server.py:534
-LISTING TOOLS
-Tool:  add
-Tool {'a': {'title': 'A', 'type': 'integer'}, 'b': {'title': 'B', 'type': 'integer'}}
-CALLING LLM
-TOOL:  {'function': {'arguments': '{"a":2,"b":20}', 'name': 'add'}, 'id': 'call_BCbyoCcMgq0jDwR8AuAF9QY3', 'type': 'function'}
-[05/08/25 21:04:55] INFO     Processing request of type CallToolRequest                                                                                server.py:534
-TOOLS result:  [TextContent(type='text', text='22', annotations=None, meta=None)]
-```
+The model selects the tool; the MCP client executes it. Keeping the original
+assistant tool call and its `tool_call_id` in the provider conversation lets
+the model use the result instead of guessing it.
+
+Run the [shared Python tests](../../../tests/python/README.md) from the
+repository root. The offline provider mock requests `add(2, 20)` through a
+real SDK client and verifies that `22` returns to the provider.
+Live cloud execution is **UNVERIFIED** without provider credentials.
+
+Source pattern: [official SDK client](https://py.sdk.modelcontextprotocol.io/client/).

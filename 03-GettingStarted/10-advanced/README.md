@@ -16,14 +16,22 @@ Here's what the creation of an MCP Server looks like with the regular server
 **Python**
 
 ```python
-from mcp.server.mcpserver import MCPServer
+from mcp.server import MCPServer
+
+
 
 mcp = MCPServer("Demo")
 
+
+
 # Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
@@ -53,25 +61,45 @@ Let's have a look at how the code now looks:
 
 ```python
 import mcp.types as types
+
 from mcp.server import Server, ServerRequestContext
 
+
+
 async def handle_list_tools(
+
     ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+
 ) -> types.ListToolsResult:
+
     """List available tools."""
+
     return types.ListToolsResult(tools=[
+
         types.Tool(
+
             name="add",
+
             description="Add two numbers",
+
             input_schema={
+
                 "type": "object",
+
                 "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
+
+                    "a": {"type": "number", "description": "number to add"},
+
                     "b": {"type": "number", "description": "number to add"}
+
                 },
+
                 "required": ["a", "b"],
+
             },
+
         )
+
     ])
 ```
 
@@ -120,14 +148,16 @@ async def handle_call_tool(
 
     # tools is a dictionary with tool names as keys
     if name not in tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
     tool = tools[name]
 
-    result = "default"
     try:
         result = await tool["handler"](arguments)
-    except Exception as e:
+    except ValueError as e:
         # Report tool failures as a result with is_error set, so the client
         # (and the LLM behind it) sees the message instead of a protocol error
         return types.CallToolResult(
@@ -181,34 +211,26 @@ To create a feature, we will need to create a file for that feature and make sur
 **Python**
 
 ```python
-# schema.py
+# tools/schema.py
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
     a: float
     b: float
 
-# add.py
-
+# tools/add.py
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Validate input using Pydantic model
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: add Pydantic, so we can create an AddInputModel and validate args
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
@@ -218,12 +240,7 @@ here you can see how we do the following:
 - Attempt to parse the incoming request to be of type `AddInputModel`, if there's a mismatch in parameters this will crash:
 
    ```python
-   # add.py
-    try:
-        # Validate input using Pydantic model
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
+   input_model = AddInputModel.model_validate(args)
    ```
 
 You can choose whether to put this parsing logic in the tool call itself or in the handler function.
@@ -318,22 +335,15 @@ Let's see what creating a tool looks like next. First, it needs to be created in
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Validate input using Pydantic model
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: add Pydantic, so we can create an AddInputModel and validate args
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
@@ -344,18 +354,22 @@ There's also *schema.py* that's used to define the input schema used by our tool
 ```python
 from pydantic import BaseModel
 
+
+
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
 We also need to populate *__init__.py* to ensure the tools directory is treated as a module. Additionally, we need to expose the modules within it like so:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
@@ -414,23 +428,29 @@ Next, to handle listing our tools, we need to set up a request handler for that.
 **Python**
 
 ```python
-# code omitted for brevity
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
+
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
 async def handle_list_tools(
     ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
 ) -> types.ListToolsResult:
-    tool_list = []
-
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
                 input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return types.ListToolsResult(tools=tool_list)
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
 Here, we implement the function `handle_list_tools` and later pass it to the server as `on_list_tools=handle_list_tools`. In this function, we need to produce a list of tools. Note how each tool needs to have a name, description and input schema (`input_schema` in Python, `inputSchema` on the wire). `convert_to_json` turns the Pydantic model into a JSON schema, see [server.py](./code/python/server.py) for its implementation.   
@@ -502,15 +522,16 @@ async def handle_call_tool(
 
     # tools is a dictionary with tool names as keys
     if name not in tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
     tool = tools[name]
 
-    result = "default"
     try:
-        # invoke the tool
         result = await tool["handler"](arguments)
-    except Exception as e:
+    except ValueError as e:
         # Report tool failures as a result with is_error set, so the client
         # (and the LLM behind it) sees the message instead of a protocol error
         return types.CallToolResult(
@@ -522,11 +543,7 @@ async def handle_call_tool(
         content=[types.TextContent(type="text", text=str(result))]
     )
 
-server = Server(
-    "example-server",
-    on_list_tools=handle_list_tools,
-    on_call_tool=handle_call_tool,
-)
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
 Here's what goes on:

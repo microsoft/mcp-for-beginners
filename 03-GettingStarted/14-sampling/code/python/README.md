@@ -1,84 +1,60 @@
-# Run the sample
+# Ask the client's model through MRTR
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Use CPython **3.13.17**, **mcp==2.3.0**, and **openai==3.44.0**.
 
-> [!WARNING]
-> `server.py` uses Sampling (`sampling/createMessage`), which is deprecated as
-> of MCP `2026-07-28`. The official
-> [Deprecated Features](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-> registry recommends integrating directly with an LLM provider API instead,
-> which is what `server_direct_llm.py` does. `server.py` is kept because
-> existing clients still use Sampling over `2025-11-25` connections. It works
-> only for clients that use the `2025-11-25` `initialize` handshake; on a
-> `2026-07-28` connection the tool call fails with `NoBackChannelError`.
+## Set up and run
 
-## Create virtual environment
+From this directory:
 
-```sh
-python -m venv venv
-source ./venv/bin/activate
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-## Install dependencies
+On macOS or Linux, use `source .venv/bin/activate` and `cp .env.example .env`.
+Configure the client's `OPENAI_BASE_URL`, `OPENAI_API_KEY`, and `OPENAI_MODEL`
+for your chosen OpenAI-compatible provider. Azure OpenAI endpoints use the
+`https://<resource>.openai.azure.com/openai/v1/` form.
 
-```sh
-pip install "mcp[cli]>=2.3.0,<3"
-```
-
-## Run the server
-
-The server uses the Streamable HTTP transport and listens on `http://localhost:8000/mcp`:
-
-```sh
+```powershell
 python server.py
 ```
 
-## Test the server out with GitHub Copilot and VS Code
+Run `python client.py` in a second terminal using the same environment.
+The loopback-only stateless MCP endpoint is `http://127.0.0.1:8000/mcp`.
+The client creates a blog post and lists posts. Host and Origin checks are
+enabled. This local server has no authentication; don't expose it publicly.
 
-Add the entry to mcp.json like so:
+## What you learn
 
-```json
-"servers": {
-    "my-mcp-server-999e9ea3": {
-        "url": "http://localhost:8000/mcp",
-        "type": "http"
-    }
-}
-```
+The server's `Sample` resolver asks for an abstract inside an
+`InputRequiredResult`, not through a legacy server-to-client back-channel.
+The client's callback chooses the provider, generates the text, and lets the
+SDK retry with `inputResponses` and opaque `requestState`. A completed post
+is appended only after a nonempty text answer has been validated.
 
-Make sure you click "start" on the server.
+The SDK encrypts and authenticates state and binds it to the originating
+request and expiry. It binds to authenticated identity when configured with
+an SDK token verifier; this local unauthenticated example has no identity
+binding. Don't put timestamps or other changing values in resolver questions.
+The catalog is per process and resets on restart.
 
-In GitHub Copilot paste the following prompt:
+State isn't a single-use token: replaying a completed, identical call may
+repeat its side effect. Production systems also need authenticated access,
+persistent idempotency, and shared state keys across workers. See the
+[SDK MRTR security guide](https://py.sdk.modelcontextprotocol.io/handlers/multi-round-trip/).
 
-```text
-create a blog post named "Where Python comes from", the content is "Python is actually named after Monty Python Flying Circus"
-```
+## Compare provider ownership
 
-The first time you will be asked whether to accept a Sampling action, then you will be asked to accept the tool to run "create_blog". You should see a response similar to:
+`server_direct_llm.py` is an optional comparison: the server owns provider
+credentials and doesn't ask the client for model input. Stop the MRTR server
+before running it on the same port. This comparison doesn't replace the MRTR
+client-model learning objective.
 
-```json
-{
-  "result": "{\"id\": \"Where Python comes from\", \"abstract\": \"# Python's Origin\\n\\nPython, the popular programming language, derives its name from **Monty Python's Flying Circus**, the British comedy troupe, rather than the snake. This naming choice reflects the creator's desire to make programming more fun and accessible.\"}"
-}
-```
-
-The server terminal also shows an `MCPDeprecationWarning` for the
-`create_message` call. That's expected.
-
-## Run the recommended replacement (no Sampling)
-
-`server_direct_llm.py` exposes the same `create_blog` tool, but calls Azure
-OpenAI itself instead of asking the client's LLM. It works with any client and
-protocol version.
-
-```sh
-pip install "openai>=3.44.0,<4"
-export AZURE_OPENAI_ENDPOINT="https://<your-resource>.openai.azure.com"
-export AZURE_OPENAI_API_KEY="<your-key>"
-export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"  # optional
-python server_direct_llm.py
-```
-
-It also listens on `http://localhost:8000/mcp`, so stop `server.py` first. Use
-the same `mcp.json` entry and prompt as above. This time there is no Sampling
-dialog, only the normal dialog asking you to run the tool.
+Run the [shared Python tests](../../../tests/python/README.md) from the
+repository root. They cover successful MRTR, tampering, cross-request replay,
+expiry, and authenticated caller binding. Cloud execution is **UNVERIFIED**
+without credentials; provider mocks exist only in tests.

@@ -195,13 +195,24 @@ answers each sampling request. Because Sampling needs the `2025-11-25`
 handshake, call `session.initialize()` before using the session:
 
 ```python
-# As in the solution, the client starts server.py over stdio
-server_params = StdioServerParameters(command="python", args=["server.py"])
+from mcp.types import DiscoverResult
+# The client's provider callback is implemented in code/python/provider.py.
+from mcp import Client, StdioServerParameters
+from provider import handle_sampling
+import sys
 
-async with stdio_client(server_params) as (read, write):
-    async with ClientSession(read, write, sampling_callback=handle_sampling_message) as session:
-        await session.initialize()  # 2025-11-25 handshake, required for Sampling
-        result = await session.call_tool("create_product", arguments={"product_name": "paprika", "keywords": "red"})
+server_params = StdioServerParameters(command=sys.executable, args=["server.py"])
+async with Client(
+    server_params, mode="2026-07-28", sampling_callback=handle_sampling,
+) as client:
+    discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+    client.session.adopt(discovery)
+    result = await client.call_tool(
+        "create_product", {"product_name": "paprika", "keywords": "red"},
+    )
+    if result.is_error:
+        raise RuntimeError(str(result.content))
+    print(result.structured_content)
 ```
 
 The [solution client](./solution/python/client.py) shows the full version,
@@ -223,10 +234,17 @@ Let's see the code step by step:
 **python**
 
 ```python
-@mcp.tool()
-async def create_blog(title: str, content: str, ctx: Context) -> str:
-    """Create a blog post and generate a summary"""
+from typing import Annotated
+from mcp.server.mcpserver import Resolve, Sample
+from mcp.types import CreateMessageResult, SamplingMessage, TextContent
 
+def request_abstract(title: str, content: str) -> Sample:
+    return Sample(
+        [SamplingMessage(role="user", content=TextContent(
+            type="text", text=f"Write a short abstract. Title: {title}. Draft: {content}",
+        ))],
+        max_tokens=100,
+    )
 ```
 
 ### -2- Create a sampling request
@@ -236,25 +254,18 @@ Extend your tool with the following code:
 **python**
 
 ```python
-post = BlogPost(
-        id=len(posts) + 1,
-        title=title,
-        content=content,
-        abstract=""
-    )
-
-prompt = f"Create an abstract of the following blog post: title: {title} and draft: {content} "
-
-result = await ctx.session.create_message(
-        messages=[
-            SamplingMessage(
-                role="user",
-                content=TextContent(type="text", text=prompt),
-            )
-        ],
-        max_tokens=100,
-)
-
+# Inside create_server(), after defining the per-instance posts catalog:
+@server.tool()
+def create_blog(
+    title: str,
+    content: str,
+    abstract: Annotated[CreateMessageResult, Resolve(request_abstract)],
+) -> BlogPost:
+    if not isinstance(abstract.content, TextContent) or not abstract.content.text.strip():
+        raise ToolError("A nonempty text abstract is required")
+    post = BlogPost(id=len(posts) + 1, title=title, content=content, abstract=abstract.content.text)
+    posts.append(post)
+    return post
 ```
 
 > **Python SDK 2.x note:** This lesson uses `mcp>=2.3.0,<3`, where `FastMCP` is now called `MCPServer`. `ctx.session.create_message(...)` still works, but only on connections that negotiated protocol `2025-11-25` or earlier (for example a `ClientSession` that calls `session.initialize()`, which is what the solution client does). On a `2026-07-28` connection it raises `NoBackChannelError`, because that protocol version has no server-initiated requests. The SDK also emits an `MCPDeprecationWarning` because Sampling is deprecated. If an existing server must keep Sampling working across protocol versions, see the `Sample` resolver in the [Python SDK migration guide](https://py.sdk.modelcontextprotocol.io/v2/migration/). It is still Sampling, so it is deprecated too; new servers should call an LLM provider directly instead.
@@ -264,15 +275,8 @@ result = await ctx.session.create_message(
 **python**
 
 ```python
-post.abstract = result.content.text
-
-posts.append(post)
-
-# return the complete product
-return json.dumps({
-    "id": post.title,
-    "abstract": post.abstract
-})
+# The client receives a typed completed result after its MRTR callback returns.
+print(result.structured_content)
 ```
 
 ### -4- Full code
@@ -280,15 +284,18 @@ return json.dumps({
 **python**
 
 ```python
-import json
-from typing import List
+"""Blog abstracts through modern multi-round-trip client input."""
 
+from typing import Annotated
+
+from mcp.server import MCPServer
+from mcp.server.auth.provider import TokenVerifier
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.mcpserver import RequestStateSecurity, Resolve, Sample
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.transport_security import TransportSecuritySettings
+from mcp.types import CreateMessageResult, SamplingMessage, TextContent
 from pydantic import BaseModel
-
-from mcp.server.mcpserver import Context, MCPServer
-from mcp.types import SamplingMessage, TextContent
-
-mcp = MCPServer("Blog post generator")
 
 
 class BlogPost(BaseModel):
@@ -298,47 +305,63 @@ class BlogPost(BaseModel):
     abstract: str
 
 
-posts: List[BlogPost] = []
-
-
-@mcp.tool()
-async def create_blog(title: str, content: str, ctx: Context) -> str:
-    """Create a blog post and generate a summary"""
-
-    post = BlogPost(
-        id=len(posts) + 1,
-        title=title,
-        content=content,
-        abstract=""
-    )
-
-    prompt = f"Create an abstract of the following blog post: title: {title} and draft: {content} "
-
-    # Deprecated: ask the client's LLM to write the abstract (Sampling).
-    result = await ctx.session.create_message(
-        messages=[
-            SamplingMessage(
-                role="user",
-                content=TextContent(type="text", text=prompt),
-            )
-        ],
+def request_abstract(title: str, content: str) -> Sample:
+    return Sample(
+        [SamplingMessage(role="user", content=TextContent(
+            type="text", text=f"Write a short abstract. Title: {title}. Draft: {content}",
+        ))],
         max_tokens=100,
     )
 
-    post.abstract = result.content.text
 
-    posts.append(post)
+def create_server(
+    *,
+    state_security: RequestStateSecurity | None = None,
+    token_verifier: TokenVerifier | None = None,
+    auth: AuthSettings | None = None,
+) -> MCPServer:
+    server = MCPServer(
+        "Blog abstracts", request_state_security=state_security,
+        token_verifier=token_verifier, auth=auth,
+    )
+    posts: list[BlogPost] = []
 
-    # return the complete blog post
-    return json.dumps({
-        "id": post.title,
-        "abstract": post.abstract
-    })
+    @server.tool()
+    def create_blog(
+        title: str,
+        content: str,
+        abstract: Annotated[CreateMessageResult, Resolve(request_abstract)],
+    ) -> BlogPost:
+        """Ask the client for an abstract before creating the blog post."""
+        if not isinstance(abstract.content, TextContent) or not abstract.content.text.strip():
+            raise ToolError("A nonempty text abstract is required")
+        post = BlogPost(id=len(posts) + 1, title=title, content=content, abstract=abstract.content.text)
+        posts.append(post)
+        return post
+
+    @server.tool()
+    def get_blogs() -> list[BlogPost]:
+        """List the posts created in this process."""
+        return list(posts)
+
+    return server
+
+
+mcp = create_server()
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+app = mcp.streamable_http_app(
+    stateless_http=True, host="127.0.0.1", transport_security=security,
+)
 
 
 if __name__ == "__main__":
-    print("Starting server on http://localhost:8000/mcp ...")
-    mcp.run(transport="streamable-http")
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 You can find this file at [code/python/server.py](./code/python/server.py).
@@ -394,37 +417,45 @@ the tool calls the model itself. Here is the same blog post tool without
 Sampling:
 
 ```python
-import os
+"""Optional comparison: the server owns the provider instead of the client."""
 
-from openai import AsyncOpenAI
+from mcp.server import MCPServer
 
-from mcp.server.mcpserver import MCPServer
+from provider import generate_text
+from server import BlogPost, security
 
-mcp = MCPServer("Blog post generator (direct LLM)")
+def create_server() -> MCPServer:
+    server = MCPServer("Server-owned blog provider")
+    posts: list[BlogPost] = []
+
+    @server.tool()
+    async def create_blog(title: str, content: str) -> BlogPost:
+        """Generate an abstract without asking the client for model input."""
+        abstract = await generate_text(f"Summarize {title!r}: {content}", 100)
+        post = BlogPost(id=len(posts) + 1, title=title, content=content, abstract=abstract)
+        posts.append(post)
+        return post
+
+    @server.tool()
+    def get_blogs() -> list[BlogPost]:
+        """List the posts generated by this server."""
+        return list(posts)
+
+    return server
 
 
-async def generate_abstract(title: str, content: str) -> str:
-    """Ask the LLM provider for a short abstract of a blog post."""
-    llm = AsyncOpenAI(
-        base_url=f"{os.environ['AZURE_OPENAI_ENDPOINT'].rstrip('/')}/openai/v1/",
-        api_key=os.environ["AZURE_OPENAI_API_KEY"],
+mcp = create_server()
+
+
+if __name__ == "__main__":
+    from dotenv import load_dotenv
+    from pathlib import Path
+
+    load_dotenv(Path(__file__).with_name(".env"))
+    mcp.run(
+        transport="streamable-http", host="127.0.0.1", port=8000,
+        stateless_http=True, transport_security=security,
     )
-    response = await llm.chat.completions.create(
-        model=os.getenv("AZURE_OPENAI_DEPLOYMENT", "gpt-5.1"),
-        messages=[
-            {"role": "system", "content": "You write short, accurate blog post abstracts."},
-            {"role": "user", "content": f"Create an abstract of this blog post. Title: {title}. Draft: {content}"},
-        ],
-        max_completion_tokens=100,
-    )
-    return response.choices[0].message.content
-
-
-@mcp.tool()
-async def create_blog(title: str, content: str) -> str:
-    """Create a blog post and generate a summary"""
-    abstract = await generate_abstract(title, content)
-    ...
 ```
 
 The full, runnable file is

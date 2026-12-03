@@ -118,8 +118,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp import Client, StdioServerParameters
 ```
 
 #### .NET
@@ -202,30 +201,23 @@ await client.connect(transport);
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# Create server parameters for stdio connection
-server_params = StdioServerParameters(
-    command="mcp",  # Executable
-    args=["run", "server.py"],  # Optional command line arguments
-    env=None,  # Optional environment variables
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # Initialize the connection
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
 In the preceding code we've:
@@ -357,17 +349,13 @@ const prompts = await client.listPrompts();
 #### Python
 
 ```python
-# List available resources
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources.resources:
-    print("Resource: ", resource.uri)
-
-# List available tools
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
 Here we list the available resources, `list_resources()` and tools, `list_tools` and print them out.
@@ -433,15 +421,16 @@ await client.close();
 #### Python
 
 ```python
-# Read a resource
-print("READING RESOURCE")
-resource = await session.read_resource("greeting://hello")
-print(resource.contents[0].text)
+from mcp.types import TextResourceContents
 
-# Call a tool
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
 In the preceding code, we've:
@@ -639,7 +628,7 @@ serveStdio(createServer, { legacy: "reject", onerror: console.error });
 
 ```python
 # server.py
-from mcp.server.mcpserver import MCPServer
+from mcp.server import MCPServer
 
 # Create an MCP server
 mcp = MCPServer("Demo")
@@ -658,6 +647,9 @@ def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
 ### .NET

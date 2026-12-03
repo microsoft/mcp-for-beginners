@@ -1,34 +1,27 @@
+"""Call a tool registered through the low-level server API."""
+
 import asyncio
-import os
+from pathlib import Path
+import sys
 
-from pydantic import AnyUrl
+from mcp import Client, StdioServerParameters
+from mcp.types import DiscoverResult
 
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
 
-# Create server parameters for stdio connection
-server_params = StdioServerParameters(
-    command="python",  # Using uv to run the server
-    args=["server.py"] # We're already in snippets dir
-    
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(read, write) as session:
-            # Initialize the connection
-            await session.initialize()
-
-            tools = await session.list_tools()
-            print(f"Available tools: {[t.name for t in tools.tools]}")
-
-            result = await session.call_tool("add", { "a": 5, "b": 3 })
-            print(f"Result of add tool: {result}")
-
-def main():
-    """Entry point for the client script."""
-    asyncio.run(run())
+async def run() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
+        print([tool.name for tool in (await client.list_tools()).tools])
+        result = await client.call_tool("add", {"a": 5, "b": 3})
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.content)
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(run())

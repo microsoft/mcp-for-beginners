@@ -1,35 +1,36 @@
-# Run sample
+# Learn signed JWT claims
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Use CPython **3.13.17** and **PyJWT[crypto]==2.15.1**.
+The surrounding MCP samples use **mcp==2.3.0**; this prerequisite lab doesn't
+serve an MCP endpoint.
 
-## Set up environment
+## Set up and run
 
-```sh
-python -m venv venv
-source ./venv/bin/activate
-```
+From this directory:
 
-## Install dependencies
-
-```sh
-pip install "PyJWT>=2.15.1,<3"
-```
-
-## Run code
-
-```sh
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python lab.py
 ```
 
-You should see output similar to:
+On macOS or Linux, activate with `source .venv/bin/activate`.
+The program generates an ephemeral RSA key, signs a five-minute RS256 JWT,
+and verifies the signature, issuer, audience, and expiry before printing claims.
+The key and token aren't written to disk.
 
-```text
-Encoded JWT: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IlVzZXIgVXNlcnNvbiIsImFkbWluIjp0cnVlLCJpYXQiOjE3NTkxNjgzMDEsImV4cCI6MTc1OTE3MTkwMX0.tz0UYNNtGVC61DWjVDF8xlhpNkp5XBtxmQH3m_RNwe8
-✅ Token is valid.
-Decoded claims:
-  sub: 1234567890
-  name: User Userson
-  admin: True
-  iat: 1759168301
-  exp: 1759171901
-```
+## What you learn
+
+JWT signing demonstrates integrity, not an OAuth login or authorization
+server. The sample's generated key is only for learning; don't use this lab
+to mint tokens for the protected server.
+The [basic MCP server](../../basic/python/README.md) instead trusts an
+external issuer's JWKS and requires a resource-bound access token.
+
+Run the [shared Python tests](../../../../tests/python/README.md) from the
+repository root for the lab and real HTTP verifier failure cases.
+Interactive login and PKCE are **UNVERIFIED** and aren't implemented here.
+
+Reference: [PyJWT usage](https://pyjwt.readthedocs.io/en/stable/usage.html).

@@ -109,51 +109,89 @@ use the Python template for the calculator MCP server.
 1. Replace the code in the **server.py** file with the following and save:
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+                """
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.mcpserver import MCPServer
-    from mcp.server.mcpserver.exceptions import ToolError
-    
-    server = MCPServer("calculator")
-    
-    @server.tool()
-    def add(a: float, b: float) -> float:
-        """Add two numbers together and return the result."""
-        return a + b
-    
-    @server.tool()
-    def subtract(a: float, b: float) -> float:
-        """Subtract b from a and return the result."""
-        return a - b
-    
-    @server.tool()
-    def multiply(a: float, b: float) -> float:
-        """Multiply two numbers together and return the result."""
-        return a * b
-    
-    @server.tool()
-    def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ToolError: If b is zero
-        """
-        if b == 0:
-            raise ToolError("Cannot divide by zero")
-        return a / b
+                Sample MCP Calculator Server implementation in Python.
+
+
+
+
+
+                This module demonstrates how to create a simple MCP server with calculator tools
+
+                that can perform basic arithmetic operations (add, subtract, multiply, divide).
+
+                """
+
+
+
+                from mcp.server import MCPServer
+
+                from mcp.server.mcpserver.exceptions import ToolError
+
+
+
+                server = MCPServer("calculator")
+
+
+
+                @server.tool()
+
+                def add(a: float, b: float) -> float:
+
+                    """Add two numbers together and return the result."""
+
+                    return a + b
+
+
+
+                @server.tool()
+
+                def subtract(a: float, b: float) -> float:
+
+                    """Subtract b from a and return the result."""
+
+                    return a - b
+
+
+
+                @server.tool()
+
+                def multiply(a: float, b: float) -> float:
+
+                    """Multiply two numbers together and return the result."""
+
+                    return a * b
+
+
+
+                @server.tool()
+
+                def divide(a: float, b: float) -> float:
+
+                    """
+
+                    Divide a by b and return the result.
+
+
+
+                    Raises:
+
+                        ToolError: If b is zero
+
+                    """
+
+                    if b == 0:
+
+                        raise ToolError("Cannot divide by zero")
+
+                    return a / b
     ```
 
 1. Open **src/\_\_init\_\_.py**. In mcp 2.x, `host` and `port` are passed to `server.run()` instead of being set on `server.settings`. If the template contains `server.settings.port = port` and `server.settings.host = "127.0.0.1"`, remove those two lines and change the `server.run(...)` call in the same branch so the server uses the Streamable HTTP transport (endpoint `/mcp`) instead of the deprecated SSE transport:
 
     ```python
-    server.run(transport="streamable-http", host="127.0.0.1", port=port)
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
     ```
 
 1. Open **.aitk/mcp.json**. If the server entry uses `"type": "sse"` with a URL ending in `/sse`, change it so Agent Builder connects to the Streamable HTTP endpoint (keep the server name and port the template generated):

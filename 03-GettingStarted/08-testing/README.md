@@ -103,52 +103,35 @@ check these contracts reproducibly without cloud credentials.
 Create unit tests for your tools and resources to ensure they work as expected. Here's some example testing code.
 
 ```python
+from mcp.types import DiscoverResult
 import pytest
+from mcp import Client
+from mcp.server import MCPServer
 
-from mcp.client import Client
-from mcp.server.mcpserver import MCPServer
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
 
-# Mark the whole module for async tests
-pytestmark = pytest.mark.anyio
-
-
-async def test_list_tools_cursor_parameter():
-    """Test that the cursor parameter is accepted for list_tools.
-
-    Note: MCPServer doesn't currently implement pagination, so this test
-    only verifies that the cursor parameter is accepted by the client.
-    """
-
+@pytest.mark.anyio
+async def test_modern_tools():
     server = MCPServer("test")
 
-    # Create a couple of test tools
-    @server.tool(name="test_tool_1")
-    async def test_tool_1() -> str:
-        """First test tool"""
-        return "Result 1"
+    @server.tool()
+    def add(a: int, b: int) -> int:
+        return a + b
 
-    @server.tool(name="test_tool_2")
-    async def test_tool_2() -> str:
-        """Second test tool"""
-        return "Result 2"
-
-    # Client(server) connects to the server in memory, no network or subprocess needed
-    async with Client(server) as client:
-        # Test without cursor parameter (omitted)
-        result1 = await client.list_tools()
-        assert len(result1.tools) == 2
-
-        # Test with cursor=None
-        result2 = await client.list_tools(cursor=None)
-        assert len(result2.tools) == 2
-
-        # Test with cursor as string
-        result3 = await client.list_tools(cursor="some_cursor_value")
-        assert len(result3.tools) == 2
-
-        # Test with empty string cursor
-        result4 = await client.list_tools(cursor="")
-        assert len(result4.tools) == 2
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        assert "2026-07-28" in discovery.supported_versions
+        first = await client.list_tools()
+        second = await client.list_tools()
+        assert [tool.name for tool in first.tools] == ["add"]
+        assert first.model_dump() == second.model_dump()
+        result = await client.call_tool("add", {"a": 2, "b": 3})
+        assert not result.is_error
+        assert result.structured_content == {"result": 5}
+        assert (await client.call_tool("add", {"a": "invalid", "b": 3})).is_error
 ```
 
 The preceding code does the following:

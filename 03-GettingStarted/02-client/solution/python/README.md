@@ -1,55 +1,36 @@
-# Running this sample
+# Python MCP client
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Use CPython **3.13.17** and **mcp==2.3.0**.
 
-You need Python 3.10 or later (the MCP Python SDK 2.x requires it). You're recommended to install `uv` but it's not a must, see [instructions](https://docs.astral.sh/uv/#highlights)
+## Set up and run
 
-## -0- Create a virtual environment
+From this directory:
 
-```bash
-python -m venv venv
-```
-
-> On macOS/Linux use `python3` if `python` is not available.
-
-## -1- Activate the virtual environment
-
-Windows:
-
-```bash
-venv\Scripts\activate
-```
-
-macOS/Linux:
-
-```bash
-source venv/bin/activate
-```
-
-## -2- Install the dependencies
-
-```bash
-pip install "mcp[cli]>=2.3.0,<3"
-```
-
-## -3- Run the sample
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-The client starts `server.py` itself over stdio, so you don't need to run the server separately.
+On macOS or Linux, activate with `source .venv/bin/activate`.
+The client launches `server.py` over stdio with `sys.executable`, discovers
+the server, lists tools and resources, reads `greeting://World`, and calls
+`add(1, 7)`. The tool result is `{"result": 8}`.
 
-You should see an output similar to:
+## What you learn
 
-```text
-LISTING RESOURCES
-LISTING RESOURCE TEMPLATES
-Resource template:  greeting://{name}
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-Hello, hello!
-CALL TOOL
-[TextContent(type='text', text='8', annotations=None, meta=None)]
-```
+`Client(..., mode="2026-07-28")` prevents automatic fallback to a legacy
+handshake. Pinned mode caches a synthetic discovery result, so even
+`session.discover()` can return without a wire request. The client explicitly
+uses `send_discover("2026-07-28")`, validates `DiscoverResult`, and adopts it
+before accessing capabilities.
+Typed result objects expose `.tools`, `.resources`, and `.resource_templates`;
+they aren't bare lists.
+
+From the repository root, run the
+[shared Python tests](../../../tests/python/README.md).
+They also execute the client from a different working directory.
+
+Source pattern: [official SDK client transports](https://py.sdk.modelcontextprotocol.io/client/transports/).

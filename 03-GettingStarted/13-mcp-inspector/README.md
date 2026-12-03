@@ -397,17 +397,10 @@ pip show mcp
 from mcp.server.mcpserver.exceptions import ToolError
 
 @mcp.tool()
-async def my_tool(param1: str, param2: int) -> str:
-    try:
-        # Tool logic here
-        result = process(param1, param2)
-        return str(result)
-    except ValueError as e:
-        # ToolError is returned to the client as a tool result with is_error=True,
-        # so the LLM can see the message and react to it
-        raise ToolError(f"Invalid parameter: {e}")
-    except Exception as e:
-        raise ToolError(f"Tool failed: {type(e).__name__}: {e}")
+def divide(a: float, b: float) -> float:
+    if b == 0:
+        raise ToolError("Cannot divide by zero")
+    return a / b
 ```
 
 ### Scenario 4: Resource Content Empty
