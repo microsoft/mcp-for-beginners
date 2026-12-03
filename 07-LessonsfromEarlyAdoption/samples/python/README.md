@@ -85,10 +85,12 @@ diagnostics to stdout because that stream carries protocol messages.
 - **The server appears to wait:** Stop a directly launched `server.py` with
   Ctrl+C and run `client.py` instead. The server expects protocol messages on
   stdin, not typed commands.
-- **`server/discover` times out:** Record the full error, Python version, and
-  installed package versions for investigation. The cause and a reliable
-  workaround remain **UNVERIFIED** because discovery failures were intermittent.
-  Unpinned transitive dependencies may differ between installations.
+- **`server/discover` times out:** Confirm `PYTHONUNBUFFERED=1` is set in the
+  terminal and retry the client. Whether this helps is unknown: the SDK doesn't
+  pass that variable to the server subprocess, and timeouts have occurred even
+  with it set. If the problem persists, record the full error, Python version,
+  and installed package versions. Unpinned transitive dependencies may differ
+  between installations.
 - **A test fails or output differs:** Check the Python and installed SDK
   versions and read the reported error.
 

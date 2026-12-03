@@ -38,7 +38,7 @@ organization or other isolated customer.
 Follow this route: run the local client, read the three scenarios, check your
 understanding, and then choose whether to explore the
 [Microsoft server guide](microsoft-mcp-servers.md). The guide is an optional
-branch before continuing to [Module 08: Best practices](../08-BestPractices/README.md).
+branch before continuing to [Module 10: Build MCP workflows](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ## Learning objectives
 
