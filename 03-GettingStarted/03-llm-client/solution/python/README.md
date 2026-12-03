@@ -24,10 +24,20 @@ Never commit `.env` or send the provider credential to the MCP server.
 python client.py
 ```
 
+The client prints the model's final answer to `Add 2 to 20`. The wording can
+vary; an answer of `22` is expected.
+
 The client starts `server.py` over stdio, explicitly discovers the modern
 server, advertises its tool schemas to the model, executes the selected MCP
 tool, and returns the tool result to the provider for a final answer.
 Unknown tool names and malformed JSON arguments fail explicitly.
+
+## Troubleshooting
+
+If a required `OPENAI_` variable is missing, check that `.env` is in this
+directory and contains the endpoint, API key, and deployed model name. If
+the provider rejects a request, check those values and the deployment's
+availability without sharing your key.
 
 ## What you learn and verify
 
