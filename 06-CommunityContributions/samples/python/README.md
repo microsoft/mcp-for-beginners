@@ -8,7 +8,7 @@ dependency downloads.
 This curriculum-authored server uses the official Python SDK to demonstrate
 a useful contribution without a database, model, API key, or network service.
 It uses `mcp==2.3.0` and CPython `3.13.17`. The SDK's minimum Python version
-is 3.10; other runtimes are **UNVERIFIED** for this sample.
+is 3.10; other runtimes haven't been fully validated for this sample.
 
 ## What you'll do
 
@@ -51,8 +51,8 @@ python3.13 -m venv .venv
 .venv/bin/python client.py
 ```
 
-Check the version output before continuing. The POSIX command sequence is
-**UNVERIFIED** as an execution on macOS/Linux. For runtime-only use, install
+Check the version output before continuing. The macOS/Linux command sequence
+hasn't been run as part of this exercise. For runtime-only use, install
 `requirements.txt` instead; the test command needs `requirements-test.txt`.
 
 The client launches `csv_server.py` with the same interpreter, sends actual

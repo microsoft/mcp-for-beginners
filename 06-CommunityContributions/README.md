@@ -118,9 +118,9 @@ SDK. The following script names were checked against
 | Format source and documentation | `npm run format` |
 | Preview documentation | `npm run serve:docs` |
 
-These upstream commands are **UNVERIFIED** as executions in this lesson.
-Some require a POSIX-compatible shell; consult the upstream guide for your
-environment. Don't manually edit generated schema artifacts.
+The local CSV exercise doesn't run these upstream commands. Some require a
+POSIX-compatible shell; consult the upstream guide for your environment.
+Don't manually edit generated schema artifacts.
 
 ## Contribution exercise: a local CSV server
 
