@@ -43,6 +43,10 @@ Arithmetic unit cases cover the calculator, including prime/composite inputs and
 
 These samples advertise no resources, prompts, or multi-round-trip input requests, so those operations aren't applicable. Live cloud calls, Docker, deployment, interactive editors, and native AOT publishing are **UNVERIFIED** by this suite. No credentials or chargeable services are required.
 
+## Optional Inspector checks
+
+The sample guides pin Inspector 2.17.0 and Node.js 26.14.0 LTS. Use a package registry that contains that Inspector release, or build its [official source release](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0). If your registry returns 404 for the pinned version, don't silently substitute an older Inspector when validating the current protocol. The automated SDK suite above is independent of the Inspector; passing it doesn't count as an Inspector run.
+
 ## Native dependency scan
 
 ```powershell

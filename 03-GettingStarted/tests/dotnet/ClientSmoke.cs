@@ -24,8 +24,12 @@ public static class ClientSmoke
             using var body = await JsonDocument.ParseAsync(context.Request.Body);
             ProtocolSmoke.Require(body.RootElement.GetProperty("model").GetString() == "mock-deployment",
                 "Mock deployment must be used");
-            ProtocolSmoke.Require(body.RootElement.GetProperty("tools")[0].GetProperty("function")
-                .GetProperty("name").GetString() == "add", "MCP tool must reach the model");
+            var function = body.RootElement.GetProperty("tools")[0].GetProperty("function");
+            ProtocolSmoke.Require(function.GetProperty("name").GetString() == "add", "MCP tool must reach the model");
+            var parameters = function.GetProperty("parameters");
+            ProtocolSmoke.Require(parameters.GetProperty("type").GetString() == "object" &&
+                parameters.GetProperty("required").EnumerateArray().Select(p => p.GetString()).SequenceEqual(["a", "b"]),
+                "The complete MCP input schema, including required arguments, must reach the model");
             Interlocked.Increment(ref requests);
             await context.Response.WriteAsJsonAsync(new
             {
