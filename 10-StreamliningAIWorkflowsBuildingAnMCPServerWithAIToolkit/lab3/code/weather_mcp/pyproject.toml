@@ -3,10 +3,13 @@ name = "weather_mcp"
 version = "0.1.0"
 description = "A simple MCP weather server"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.13"
 dependencies = [
-    "mcp[cli]>=2.3.0,<3"
+    "mcp==2.3.0"
 ]
 
 [project.optional-dependencies]
-dev = ["debugpy==1.8.8"]
+dev = ["debugpy==1.8.22"]
+
+[tool.uv]
+package = false
