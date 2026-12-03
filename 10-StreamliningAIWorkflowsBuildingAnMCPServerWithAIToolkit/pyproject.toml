@@ -10,7 +10,7 @@ requires-python = ">=3.13"
 dependencies = [
     "mcp==2.3.0",
     "httpx2==2.16.2",
-    "openai==3.59.0",
+    "openai==3.61.0",
     "playwright==1.65.2",
 ]
 
