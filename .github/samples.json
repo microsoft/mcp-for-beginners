@@ -231,6 +231,11 @@
         "05-AdvancedTopics/mcp-foundry-agent-integration"
       ]
     },
+    "09-CaseStudy/docs-mcp/solution/python": {
+      "ecosystem": "pip",
+      "working_directory": ".",
+      "members": []
+    },
     "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit": {
       "ecosystem": "pip",
       "members": [
@@ -299,6 +304,18 @@
         ["python", "-m", "pytest", "tests", "-q"],
         ["python", "samples/advanced_client.py"],
         ["python", "samples/queue_transport.py"]
+      ]
+    },
+    "09-CaseStudy/docs-mcp/solution/python": {
+      "install": [
+        ["python", "-m", "pip", "install", "-r", "09-CaseStudy/docs-mcp/solution/python/requirements.txt"],
+        ["python", "-m", "pip", "check"]
+      ],
+      "build": [
+        ["python", "-m", "compileall", "-q", "09-CaseStudy/docs-mcp/solution/python"]
+      ],
+      "test": [
+        ["python", "-m", "unittest", "discover", "-s", "09-CaseStudy/docs-mcp/solution/python", "-p", "test_*.py", "-v"]
       ]
     },
     "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit": {

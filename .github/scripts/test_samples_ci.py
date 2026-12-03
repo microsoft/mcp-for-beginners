@@ -272,6 +272,24 @@ class SelectionTests(unittest.TestCase):
         ci.dependabot_coverage(entries, (
             ci.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
 
+    def test_module09_uses_native_unittest_from_repository_root(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        sample = "09-CaseStudy/docs-mcp/solution/python"
+        entries = ci.discover([sample + "/requirements.txt"], cfg)
+        chosen = ci.select(entries, [sample + "/test_client.py"], cfg)
+        self.assertEqual([e["path"] for e in chosen], [sample])
+        self.assertEqual(ci.working_directory(chosen[0], ci.ROOT, cfg), ci.ROOT)
+        commands = ci.commands_for(chosen[0], ci.ROOT, cfg)
+        self.assertEqual(commands["install"], [
+            ["python", "-m", "pip", "install", "-r", sample + "/requirements.txt"],
+            ["python", "-m", "pip", "check"]])
+        self.assertEqual(commands["build"], [[
+            "python", "-m", "compileall", "-q", sample]])
+        self.assertEqual(commands["test"], [[
+            "python", "-m", "unittest", "discover", "-s", sample,
+            "-p", "test_*.py", "-v"]])
+
     def test_real_git_diff_tracks_both_sides_of_renamed_source(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -493,6 +511,18 @@ class ExecutionTests(unittest.TestCase):
                 None, None, subprocess.CalledProcessError(1, ["npm", "test"])]):
             with self.assertRaises(subprocess.CalledProcessError):
                 ci.run(self.entry("package.json"), self.root, config())
+
+    def test_unittest_empty_discovery_native_failure_is_propagated(self):
+        command = [ci.sys.executable, "-m", "unittest", "discover",
+                   "-s", str(self.sample), "-p", "test_*.py", "-v"]
+        cfg = config()
+        cfg["commands"] = {"sample": {
+            "install": [[ci.sys.executable, "-c", "pass"]],
+            "build": [[ci.sys.executable, "-c", "pass"]],
+            "test": [command]}}
+        with self.assertRaises(subprocess.CalledProcessError) as error:
+            ci.run(self.entry("requirements.txt"), self.root, cfg)
+        self.assertEqual(error.exception.returncode, 5)
 
     def test_custom_commands_require_all_three_real_phases(self):
         cfg = config()

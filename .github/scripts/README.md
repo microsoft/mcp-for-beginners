@@ -46,7 +46,7 @@ Module 03 npm validation uses `03-GettingStarted/tests/javascript` as a
 manifestless coordinator, not as another application. It requires the real
 runner and all 14 project manifests before installing every project. It
 builds each project, runs six existing project test scripts once, and runs
-the central 12-case protocol suite once. Plain JavaScript has an explicit
+the central protocol suite once. Plain JavaScript has an explicit
 `node --check` syntax-build command; missing build commands elsewhere fail
 rather than using `--if-present`. The launcher's setup/test scripts proxy its
 child, whose install and tests already run directly, so those proxies are
@@ -89,6 +89,13 @@ to executable. The native tests execute the notebook offline with the sample
 owner's provider mocks; this does not establish live provider, deployment or
 broker coverage. The nested Java
 sample remains a separate Maven job.
+
+Module 09's Python sample uses its native standard-library `unittest` suite,
+not an added pytest dependency. From the repository root, it installs the
+sample's `requirements.txt`, runs `pip check`, compiles sample syntax and
+discovers `test_*.py` under `09-CaseStudy/docs-mcp/solution/python`.
+Python 3.13's native zero-test exit code is propagated rather than ignored.
+These tests use local SDK servers; live Microsoft Learn access is excluded.
 
 Module 10's module-root `pyproject.toml` and `uv.lock` provide one canonical
 Python suite for labs 2, 3 and 4. It installs `.[dev]` and Playwright Chromium,
@@ -134,6 +141,7 @@ via `INSPECTOR_CLI` and is not included in this native test contract.
 | Cargo | Locked fetch / locked build / locked test, failing if test discovery finds zero tests |
 
 VSTest commands additionally require fresh TRX results with executed tests.
+The configured Python runtime rejects empty `unittest` discovery natively.
 The .NET console smoke suites instead exit nonzero on assertion failures.
 Java uses Maven 3.9.16 from the official Apache archive, checked against its
 pinned [SHA-512 checksum](https://archive.apache.org/dist/maven/maven-3/3.9.16/binaries/apache-maven-3.9.16-bin.tar.gz.sha512).
