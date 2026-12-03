@@ -4,16 +4,30 @@
 
 ## Overview
 
-**Evidence boundary (December 3, 2026):** Product capabilities below are
-attributed to the vendor's
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Intermediate. **Time:** 20–40 minutes, excluding account setup.
+Complete the [documentation case](./docs-mcp/README.md) and review
+[security](../02-Security/README.md). This is a paper-based exercise; it
+doesn't require a Publora account or access to a social network.
+
+A *write-capable* tool changes data or performs an external action. A draft is
+not the same as an enforced approval gate. *Idempotency* means that repeating
+the same request has the intended effect only once under a documented contract.
+OAuth is a way for a user to grant an application limited access without
+sharing a password. PKCE (Proof Key for Code Exchange) helps protect an OAuth
+authorization code from interception.
+
+## Learning objectives
+
+- Distinguish a draft from a server-enforced approval boundary.
+- Identify safe behavior when the outcome of a publishing request is uncertain.
+
+Product capabilities below are attributed to the vendor's
 [README at revision baa17aa7](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
-It distinguishes its older April 2026 source snapshot from the hosted service.
-**UNVERIFIED:** Hosted protocol compatibility, OAuth flows, publication,
-idempotency, and no-op behavior were not successfully exercised. Unauthenticated
-modern discovery and an explicit legacy listing attempt returned errors.
-No credentials were supplied and no publishing tools were invoked. Do not
-treat the hosted service or the source snapshot as verified MCP 2026-07-28
-implementations.
+The source snapshot and hosted service differ. Hosted protocol compatibility,
+publication, retry behavior, and no-op behavior are **UNVERIFIED**; don't treat
+either version as a verified MCP 2026-07-28 implementation.
 
 Agents are good at drafting content and poor at delivering it. A model can write a release announcement in seconds, and then the work stops: publishing it means an API per network, an OAuth app per network, and a different set of media rules for each. Most teams solve this by copying the text into a browser by hand.
 
@@ -39,7 +53,11 @@ Crucially, they want the agent to be *unable* to publish accidentally while they
   is available through its REST API, **not** hosted MCP. Registry listings and
   tool names are not evidence of protocol conformance or authorization safety.
 
-## Step-by-Step Workflow
+## Conceptual workflow
+
+The sequence below describes an intended workflow, not a verified hosted
+execution. Check the current tool schemas and permissions before relying on
+any operation. For this lesson, don't connect an account or publish a post.
 
 1. **Connect the server.** The vendor documents browser sign-in for supported
    OAuth clients and API keys for other environments. Headless execution does
@@ -67,14 +85,14 @@ Once I approve, schedule it to LinkedIn and Bluesky for tomorrow at 09:00 UTC.
 
 ```mermaid
 flowchart TD
-    A[User prompt in an MCP client] --> B[Client performs OAuth with the server]
+    A[User prompt in an MCP client] --> B[Client authenticates with the server]
     B --> C[list_connections]
     C --> D{Target networks connected?}
     D -- No --> E[Agent reports which ones are missing]
     D -- Yes --> F[create_post without scheduledTime -> draft]
     F --> G[Human reviews the draft]
     G -- Approved --> H[update_post: status=scheduled]
-    G -- Rejected --> I[delete_post]
+    G -- Rejected --> I[Stop without scheduling]
     H --> J[Server publishes at the scheduled time]
     J --> K[Use supported statistics tool or documented REST API]
 ```
@@ -88,8 +106,7 @@ integration, not claims that unexecuted vendor behavior has been verified.
 
 An implementation may make tool schemas public while requiring authorization
 for execution, or it may protect both. Do not assume that Publora permits
-anonymous `tools/list`: this audit did not obtain a successful unauthenticated
-listing, and the published source snapshot checks an API key before handling
+anonymous `tools/list`: the published source snapshot checks an API key before handling
 MCP requests
 ([source](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
@@ -159,16 +176,28 @@ provider before relying on that guarantee.
 ### Provide a way to test that publishes nothing
 
 Use a provider-documented sandbox or an injected publisher when testing write
-paths. A magic target string is not a safety boundary: the previously described
-`publora-playground` behavior is **UNVERIFIED**, so this lesson does not instruct
-you to invoke it against the hosted service.
+paths. A made-up target string is not a safety boundary; don't assume that it
+prevents publication.
 
 For a server you control, isolate test credentials and destinations from
 production, test approval and duplicate-request handling, and assert that the
 publisher received no real-account request. Do not run mutation probes merely
 to discover whether an undocumented no-op exists.
 
-## Results and Impact
+## Practice and check
+
+Using the scenario above, write a three-step proposal: show the draft and
+destination to a human, record approval, then schedule the approved content.
+Now suppose the scheduling call times out. Don't send a second write blindly:
+first inspect the existing post and the provider's retry contract. A prompt
+alone doesn't enforce approval; a policy layer or separate credentials must
+enforce it.
+
+If a read-only discovery request fails, check the provider's authentication and
+protocol documentation. Don't probe permissions by publishing to a real
+account. Without a documented sandbox, keep this exercise on paper.
+
+## Summary
 
 - The publishing step moved from a browser to the same conversation where the content is written, and a draft-first habit keeps a human in the loop. Be precise about what that is: a draft is a convention, not a boundary. The same credential can schedule or publish, so anyone who needs a real approval gate has to enforce it outside the tool surface — separate credentials, or a policy layer in front of the server.
 - Per-network differences — media requirements, threading, reply controls — are handled once in the server instead of in every agent that talks to it.
@@ -186,8 +215,6 @@ to discover whether an undocumented no-op exists.
 
 ## What's Next
 
-- Take an MCP server you are building and check the three cheapest wins here: annotations on every tool, an idempotency key on every write, and a documented no-op target.
-- Compare discovery and listing access without invoking write tools. Inspect a
-  documented authentication challenge using a safe read-only operation; do not
-  test permission boundaries by attempting a real publication.
-- Consider what "undo" means for your domain. Publishing has drafts and deletion; if your actions have no equivalent, confirmation belongs in the tool design, not in the prompt.
+- Previous optional case: [API Management](./apimsample.md)
+- Back to: [Case studies overview](./README.md)
+- After the cases: [Advanced topics](../05-AdvancedTopics/README.md)

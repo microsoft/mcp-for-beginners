@@ -7,12 +7,21 @@ is a multi-agent reference application. Its orchestrator interprets a travel
 request and calls specialized tools through MCP clients. MCP standardizes those
 tool interactions; it does not itself orchestrate agents or store conversations.
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Intermediate. **Time:** 20–40 minutes, excluding setup, downloads,
+and cloud provisioning. Complete the [documentation case](./docs-mcp/README.md)
+first. This investigation requires a browser and the linked source; running
+the application is optional.
+
+An *orchestrator* is application code that coordinates steps. An MCP client
+connects that application to a server, which exposes operations called tools.
+
 This description follows the upstream
 [README at revision c80ca461](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md),
-reviewed on December 3, 2026. **UNVERIFIED:** The external application's builds,
-model execution, Azure deployment, authorization, and MCP 2026-07-28 support
-were not executed in this module's validation. An architecture description is
-not production-readiness or protocol-conformance evidence.
+reviewed on December 3, 2026. The external application's compatibility with
+MCP 2026-07-28 is **UNVERIFIED**. An architecture description is not proof of
+protocol support or production readiness.
 
 ## Learning objectives
 
@@ -75,22 +84,35 @@ Use the upstream
 [setup and architecture instructions](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md)
 for the chosen revision rather than copying an old deployment script.
 
-1. Select an orchestrator and identify the MCP client creation point.
-2. Trace the itinerary tool from its schema to its implementation. Record its
-   inputs, outputs, data sources, and failure behavior.
-3. If running it in your own environment, inspect the actual protocol revision.
+1. In the linked README, find the architecture diagram and select one
+   orchestrator. Identify the UI, orchestrator, and tool servers on the diagram.
+2. Record the path of the Paris request from the user to the itinerary service
+   and back. Compare it to [the conceptual trace above](#follow-a-travel-request).
+3. Optional: inspect the chosen implementation to trace a tool's schema and
+   implementation. Record its inputs, outputs, data sources, and failures.
+4. If running it in your own environment, inspect the actual protocol revision.
    For MCP 2026-07-28, transmit `server/discover`, verify `supportedVersions`,
    then list and call a read-only tool. A working `initialize` handshake proves
    only legacy interoperability, not current-protocol support.
-4. Compare the same tool boundary in another orchestration variant. Separate
+5. Compare the same tool boundary in another orchestration variant. Separate
    framework-specific state from protocol messages and business logic.
-5. Record reproducible commands, revisions, and results; label anything you
-   did not execute **UNVERIFIED**.
 
 The upstream local preview uses Docker Model Runner and a large model; it is
 not part of this module's offline Python test suite. Azure deployment can create
 billable resources. Review prerequisites, cost estimates, identity settings,
 and cleanup instructions before running it.
+
+If a source path has changed, use the pinned README above rather than assuming
+the latest branch is identical. If a local model or container fails to start,
+check the upstream prerequisites and logs; the diagram exercise doesn't
+require a deployment.
+
+## Check your understanding
+
+Which component coordinates agents? The orchestrator does; MCP carries
+client-server tool requests. A recommendation isn't a confirmed booking.
+For a booking tool, require explicit approval and enforce authorization at the
+server, not just in the prompt.
 
 ## Transferable patterns
 
@@ -113,5 +135,6 @@ every upstream variant already implements them.
 
 ## What's next
 
+- Previous: [Documentation retrieval](./docs-mcp/README.md)
+- Optional next case: [Updating Azure DevOps items from YouTube](./UpdateADOItemsFromYT.md)
 - Back to: [Case studies overview](./README.md)
-- Next: [Updating ADO items from YouTube](./UpdateADOItemsFromYT.md)

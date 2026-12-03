@@ -1,5 +1,23 @@
 # Case Study: Expose REST API in API Management as an MCP server
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Intermediate. **Time:** 20–40 minutes, excluding account setup and
+cloud provisioning. Complete the [documentation case](./docs-mcp/README.md)
+and review [security](../02-Security/README.md) first. The no-cost exercise
+below requires only the example scenario; the optional portal walkthrough
+requires an Azure subscription, an API Management instance, an imported REST
+API, VS Code, and Copilot access. Azure resources can incur charges.
+
+An API endpoint is an address for an operation. A gateway sits in front of an
+API and applies configured rules to requests. A JSON Web Token (JWT) can carry
+claims used for authorization; a rate limit caps requests within a time window.
+
+## Learning objectives
+
+- Explain how an API operation becomes an MCP tool through a gateway.
+- Select a read-only operation and identify its access and rate-limit needs.
+
 Azure API Management, is a service that provides a Gateway on top of your API Endpoints. How it works is that Azure API Management acts like a proxy in front of your APIs and can decide what to do with incoming requests.
 
 By using it, you add a whole host of features like:
@@ -17,10 +35,10 @@ Model Context Protocol is quickly becoming a standard for agentic AI apps and ho
 
 In this specific use case we'll learn to expose API endpoints as an MCP Server. By doing this, we can easily make this endpoints part of an agentic app while also leveraging the features from Azure API Management.
 
-**Validation boundary (December 3, 2026):** The portal workflow below is based
-on the [APIM product instructions](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
-**UNVERIFIED:** No APIM resources were provisioned and no deployed endpoint was
-tested. A Streamable HTTP URL alone does not establish MCP 2026-07-28 support.
+The optional portal workflow follows the
+[API Management instructions](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+Current-protocol support for your deployment is **UNVERIFIED** until tested.
+A Streamable HTTP URL alone does not establish MCP 2026-07-28 support.
 Before claiming current-protocol compatibility, use a strict modern SDK client
 to transmit `server/discover`, inspect `supportedVersions`, and exercise
 `tools/list` and a read-only `tools/call`. The
@@ -32,11 +50,19 @@ discovery boundary; an APIM deployment also needs its own authentication setup.
 - You select the endpoint methods you want exposed as tools.
 - The additional features you get is dependent on what you configure in the policy section for your API. But here we will show you how you can add rate limiting.
 
-## Pre-step: import an API
+## Practice without deploying
+
+Imagine an API with `GET /orders/{id}` and `DELETE /orders/{id}`. Choose the
+read-only `GET` operation for a first tool. Write down its required order ID,
+the caller's required permission, and what should happen when the order is
+missing. A rate limit protects capacity but doesn't authorize access; don't
+expose the delete operation without an explicit business need and approval.
+
+## Optional: Import an API
 
 If you have an API in Azure API Management already great, then you can skip this step. If not, check out this link, [importing an API to Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
 
-## Expose API as MCP Server
+## Optional: Expose an API as an MCP server
 
 To expose the API endpoints, let's follow these steps:
 
@@ -191,6 +217,25 @@ There should be a Tools icon like so, where the exposed tools from your server a
 
     **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
 
+## Check and troubleshoot
+
+For a read-only order tool, expect a response for an order the caller is
+authorized to read, or an explicit error if it doesn't exist. The exact response
+depends on the backend; the example order ID isn't guaranteed to exist.
+If the server isn't listed in VS Code, check the URL and configuration against
+the [editor documentation](https://code.visualstudio.com/docs/copilot/customization/mcp-servers).
+For a rejected request, check the APIM subscription and authorization policy;
+never paste keys into source-controlled files. If discovery fails, verify the
+deployed gateway's supported protocol version instead of assuming that an HTTP
+endpoint is current.
+
+## Summary
+
+The gateway exposes selected API operations as tools and applies configured
+policies. Selection, authorization, and rate limiting are separate decisions.
+Remove any resources created for this exercise when no longer needed, following
+your organization's cleanup and retention policies.
+
 
 ## References
 
@@ -209,5 +254,6 @@ Here's how you can learn more:
 
 ## What's Next
 
-- Back to: [Case Studies Overview](./README.md)
-- Next: [Azure AI Travel Agents](./travelagentsample.md)
+- Previous optional case: [Azure DevOps and YouTube](./UpdateADOItemsFromYT.md)
+- Next optional case: [Social publishing](./publora-social-publishing.md)
+- Back to: [Case studies overview](./README.md)

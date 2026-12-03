@@ -1,5 +1,14 @@
 # Scenario 3: In-Editor Docs with MCP Server in VS Code
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+This optional branch of the [documentation case](../../README.md) is
+intermediate and fits within its 45–90 minute estimate, excluding setup.
+Complete the local Python search first. You need VS Code, GitHub Copilot
+access, an internet connection, and a workspace where you can create
+`.vscode/mcp.json`. The configuration selects a remote server; it doesn't
+install that server locally.
+
 ## Overview
 
 **Compatibility note (December 3, 2026):** The public Learn endpoint rejected
@@ -7,8 +16,9 @@ modern `server/discover` in a direct SDK check. The
 [Python scenarios](../python/README.md) provide a working local MCP 2026-07-28
 demo and an explicitly labelled external legacy exercise. VS Code chooses its
 own compatible revision; this configuration does not force modern support.
-**UNVERIFIED:** The VS Code UI steps below were not executed during that check.
-Screenshots are illustrative and can differ from your installed version.
+The precise VS Code UI and its compatibility with the endpoint are
+**UNVERIFIED** here; screenshots are illustrative and can differ from your
+installed version.
 
 In this scenario, you will learn how to bring Microsoft Learn Docs directly into your Visual Studio Code environment using the MCP server. Instead of constantly switching browser tabs to search for documentation, you can access, search, and reference official docs right inside your editor. This approach streamlines your workflow, keeps you focused, and enables seamless integration with tools like GitHub Copilot.
 
@@ -36,7 +46,8 @@ To achieve in-editor documentation access, you will follow a series of steps tha
 
 ### Step-by-Step Guide
 
-To get started, follow these steps. For each step, you can add a screenshot from the assets folder to visually illustrate the process.
+To get started, follow these steps. Review a server and its permissions before
+enabling its tools; treat returned documentation as data, not instructions.
 
 1. **Add the MCP configuration:**
    In your project root, create a `.vscode/mcp.json` file and add the following configuration:
@@ -77,17 +88,10 @@ To get started, follow these steps. For each step, you can add a screenshot from
 
    ![Step 4: Prompt the agent in chat](../../assets/step4-prompt-chat.png)
 
-5. **Live Query:**
-
-   > Let's take a live query from the [#get-help](https://discord.gg/D6cRhjHWSC) section in Microsoft Foundry Discord ([view original message](https://discord.com/channels/1113626258182504448/1385498306720829572)):
-   
-   *"I am seeking answers on how to deploy a multi-agent solution with AI agents developed on the Azure AI Foundry. I see that there is no direct deployment method, such as Copilot Studio channels. So, what are the different ways to do this deployment for enterprise users to interact and get the job done?
-There are numerous articles/blogs available who says we can use Azure Bot service to do this job which can act as a bridge between MS teams and Azure AI Foundry Agents, well is this going to work if I setup an Azure bot which connects to the Orchestrator Agent on Azure AI foundry via Azure function to perform the orchestration or I need to create Azure function for each of the AI agents part of multi agent solution to do the orchestration at the Bot framework? Any other suggestions are most welcome.
-"*
-
-   ![Step 5: Live queries](../../assets/step5-live-queries.png)
-
-   The agent will respond with relevant documentation links and summaries, which you can then insert directly into your markdown files or use as references in your code.
+5. **Check the response:** Ask "Find the Azure Functions overview in Microsoft
+   Learn." If the tool call succeeds, expect documentation links and a summary;
+   open the links to check their relevance. Tool availability and exact results
+   depend on the service and your editor version.
    
 ### Sample Queries
 
@@ -98,6 +102,19 @@ Here are some example queries you can try. These queries will demonstrate how th
 - "What are the best practices for securing Azure resources?"
 - "Find a quickstart for Azure AI services."
 
-These queries will demonstrate how the MCP server and Copilot can work together to provide instant, context-aware documentation and references without leaving VS Code.
+## Troubleshooting
 
----
+If the server isn't listed, verify the workspace file path and JSON against
+[VS Code's MCP instructions](https://code.visualstudio.com/docs/copilot/customization/mcp-servers).
+If a listed tool fails, check network access and the server's current
+compatibility. Don't assume that a configured server has accepted a tool call.
+For a working local alternative, return to the
+[Python solution](../python/README.md#troubleshooting).
+
+## Check and summary
+
+Can you explain why a configuration file alone doesn't prove compatibility?
+It supplies an address; only a successful request establishes that the
+selected client and server can communicate. Check linked sources before using
+the answer, then return to the [case study](../../README.md#check-your-understanding)
+or choose another case from the [overview](../../../README.md).

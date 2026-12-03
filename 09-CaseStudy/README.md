@@ -10,15 +10,34 @@ The Model Context Protocol (MCP) is transforming how AI applications interact wi
 
 This section showcases concrete examples of MCP implementations, highlighting how organizations are leveraging this protocol to solve complex business challenges. By examining these case studies, you'll gain insights into the versatility, scalability, and practical benefits of MCP in real-world scenarios.
 
-**Protocol baseline: MCP 2026-07-28.** The local
-[documentation clients](./docs-mcp/solution/python/README.md) use Python SDK
-2.3.0 with actual modern discovery and reproducible offline SDK tests.
-The public Learn endpoint rejected modern discovery on December 3, 2026;
-its read-only live exercise uses explicit legacy interoperability and reports
-the negotiated revision. **UNVERIFIED:** External travel-agent builds, APIM
-deployments, authenticated ADO/social workflows, and VS Code UI interactions
-were not executed in this module's validation. Links to external projects are
-not claims that every upstream sample uses the current specification.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+External servers may support a different revision; check their compatibility
+before connecting. The local documentation example supports the target revision.
+
+## Your route through the cases
+
+After [module 8](../08-BestPractices/README.md), start with the
+[documentation case](./docs-mcp/README.md): its offline exercise needs Python
+but no cloud account. Then choose a case that interests you. The other cases
+are primarily design investigations; their optional live workflows require
+external services and may incur costs.
+
+| Case | What you will practice | Level and time |
+|---|---|---|
+| [Documentation retrieval](./docs-mcp/README.md) | Run a local client and compare offline results with live documentation. | Intermediate, 45–90 minutes |
+| [Travel agents](./travelagentsample.md) | Trace a request across an application and MCP tools. | Intermediate, 20–40 minutes |
+| [Azure DevOps and YouTube](./UpdateADOItemsFromYT.md) | Design an approved, revision-checked update. | Intermediate, 20–40 minutes |
+| [API Management](./apimsample.md) | Expose a REST operation as a tool and consider access controls. | Intermediate, 20–40 minutes |
+| [Social publishing](./publora-social-publishing.md) | Design safeguards for a tool that changes external data. | Intermediate, 20–40 minutes |
+| [GitHub MCP directory](#7-github-mcp-registry--accelerating-agentic-integration) | Evaluate an integration before trusting it. | Intermediate, 20–40 minutes |
+
+Estimates exclude installation, downloads, account setup, and cloud
+provisioning. The index is for navigation, not an additional timed lesson.
+Before starting, complete the core server and client exercises in
+[module 3](../03-GettingStarted/README.md) and review
+[security](../02-Security/README.md). An MCP *host* is the application that
+uses an MCP client to communicate with a server; a *tool* is an operation that
+server exposes. See [core concepts](../01-CoreConcepts/README.md) for a refresher.
 
 ## Key Learning Objectives
 
@@ -34,7 +53,8 @@ By exploring these case studies, you will:
 
 ### 1. [Azure AI Travel Agents – Reference Implementation](./travelagentsample.md)
 
-This case study examines Microsoft's comprehensive reference solution that demonstrates how to build a multi-agent, AI-powered travel planning application using MCP, Azure OpenAI, and Azure AI Search. The project showcases:
+This case study examines a reference solution for a multi-agent travel planning
+application. It showcases:
 
 - Application orchestration with LangChain.js, LlamaIndex.TS, or Microsoft Agent Framework
 - Independently hosted MCP tools in multiple languages
@@ -148,9 +168,20 @@ For practitioners specializing in agent lifecycle management and reproducible wo
 
 This case study demonstrates that the MCP Registry is more than just a directory—it's a foundational platform for scalable, real-world model integration and agentic system deployment.
 
+#### Try it: Evaluate a listing
+
+Open the [GitHub MCP directory](https://github.com/mcp), choose one listing,
+and record its publisher, source repository, requested permissions, and
+documented protocol version. Don't install it for this exercise. If any of
+those details are missing, mark them unknown and inspect the publisher's
+documentation before connecting. A directory listing is a discovery aid, not
+proof that a server is safe or supports a particular protocol revision.
+
 ### 8. [Publishing to Social Networks from an Agent](./publora-social-publishing.md)
 
-This case study walks through a **write-capable remote MCP server** — one whose tools take irreversible actions on a user's behalf — using social publishing as the worked example. An agent drafts a post, a human approves it, and the server schedules it across networks.
+This case study explores a **write-capable remote MCP server** — one whose tools
+can take external actions — using social publishing as a worked example. It
+considers a draft, human approval, and scheduling without requiring a real post.
 
 The interesting part is the design constraints that publishing imposes, which apply to any server that writes rather than reads:
 
@@ -198,7 +229,16 @@ in the environment where you intend to run each integration.
 - [GitHub MCP Registry — Accelerating Agentic Integration](https://github.com/mcp)
 - [MCP Community Examples](https://github.com/microsoft/mcp)
 
-## What's Next
+## Check your understanding
 
-- Previous: [Module 8: Best Practices](../08-BestPractices/README.md)
-- Next: [Module 10: Streamlining AI Workflows: Building an MCP Server with Microsoft Foundry Toolkit](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+Choose one case and explain which application coordinates the work, which
+operation is an MCP tool, and what permission the tool needs. For example, in
+the documentation case the Python client calls a read-only search tool; the
+server doesn't coordinate a study plan.
+
+## What's next
+
+- Previous: [Module 8: Best practices](../08-BestPractices/README.md)
+- Start: [Documentation retrieval](./docs-mcp/README.md)
+- After the cases: [Module 5: Advanced topics](../05-AdvancedTopics/README.md)
+- Optional later lab: [Module 10: AI workflows](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)

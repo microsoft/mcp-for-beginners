@@ -5,6 +5,14 @@ week-by-week study plan. Both command-line scenarios run against a real local
 MCP server by default, without credentials or network access after installation.
 The same clients support remote Streamable HTTP endpoints.
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+This solution supports the [documentation case](../../README.md), an
+intermediate exercise estimated at 45–90 minutes excluding setup. Complete
+the [client introduction](../../../../03-GettingStarted/02-client/README.md)
+first. The client requests a search; the local server supplies a small
+curated set of references over standard input and output (stdio).
+
 ## Prerequisites and installation
 
 Use Python 3.10 or later. This sample was exercised with Python 3.13.17 and
@@ -31,36 +39,47 @@ python -m pip install -r requirements.txt
 python -m pip check
 ```
 
-The former Chainlit and Semantic Kernel adapters required `mcp<2`. These
-scenarios instead use `mcp.Client` directly, so an adapter cannot hold back the
-protocol version. Scenario 2 is now a CLI rather than a web chat: topic, duration,
-weekly retrieval, and source material remain, but no Azure OpenAI model, Azure
-credentials, or paid deployment is required.
+No Azure OpenAI model, Azure credentials, or paid deployment is required.
+
+## Start the offline server
+
+From this directory, start the demo on loopback in an activated terminal:
+
+```shell
+python -c "from demo_server import server; server.run(transport='streamable-http', host='127.0.0.1', port=8000)"
+```
+
+Leave it running for the exercises, and run the client commands below in a
+second activated terminal in the same directory. Stop the server with Ctrl+C
+when finished. Loopback accepts connections only from your machine; this demo
+has no authentication and isn't a production deployment.
 
 ## Scenario 1: Search documentation
 
 Run an interactive search:
 
 ```shell
-python scenario1.py
+python scenario1.py --server http://127.0.0.1:8000/mcp
 ```
 
 Enter `Azure Functions`, `Key Vault`, or `MCP`; enter `exit` or `quit` to stop.
 For a reproducible single query:
 
 ```shell
-python scenario1.py --query "Azure Functions"
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
 ```
 
-The default `demo_server.py` exposes the `microsoft_docs_search` tool over
-**stdio** using `MCPServer`. It searches a small curated reference set and labels
+The `demo_server.py` server exposes the `microsoft_docs_search` tool using
+`MCPServer`. It searches a small curated reference set and labels
 every response `OFFLINE DEMO`; it does not pretend to retrieve live Learn content.
 An unmatched topic produces an explicit "No local references match" message.
+For the single-query command, expect `MCP 2026-07-28: server discovery verified.`
+and an `OFFLINE DEMO` result containing the Azure Functions overview URL.
 
 ## Scenario 2: Generate a study plan
 
 ```shell
-python scenario2.py --topic "Azure Functions" --weeks 4
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
 ```
 
 Omit the arguments to enter topic and duration interactively. The duration is
@@ -73,6 +92,27 @@ including any source URLs. This is a deterministic search-based plan, **not**
 an LLM-generated answer or a verified certification syllabus. Results can overlap
 between weeks; the offline demo deliberately has only a few references. Review
 sources and adapt the exercises to your learning goals.
+For the command above, check for `# Study plan: Azure Functions` and sections
+`## Week 1` through `## Week 4`. A zero-week value is rejected before connecting.
+
+## Troubleshooting
+
+- **`No module named mcp`:** Activate the virtual environment and rerun the
+  installation commands above using the same `python` executable.
+- **Activation is blocked in PowerShell:** Run the virtual environment's
+  interpreter directly, for example `.\.venv\Scripts\python.exe scenario1.py --query "MCP"`.
+  Use the same interpreter with `-m pip` for installation.
+- **No local references match:** Try `Azure Functions`, `Key Vault`, or `MCP`.
+  The offline demo doesn't search arbitrary topics.
+- **Remote discovery fails:** Check the URL and provider's supported revision.
+  Only use `--legacy-server` deliberately for an older endpoint; it does not
+  prove current-protocol support.
+- **The search tool is missing:** Confirm that the selected server exposes
+  `microsoft_docs_search`; not every MCP server provides that tool.
+- **Local stdio discovery times out:** On Windows with Python 3.13.14 and
+  `mcp==2.3.0`, the default demo timed out during `server/discover` in one
+  environment. Try the loopback HTTP server in [Modern remote servers](#modern-remote-servers)
+  instead. The cause and behavior on other configurations are **UNVERIFIED**.
 
 ## Modern remote servers
 
@@ -82,14 +122,8 @@ Select your own modern endpoint with `--server`:
 python scenario1.py --server http://127.0.0.1:8000/mcp --query "MCP"
 ```
 
-For example, start the included server over HTTP in another activated terminal:
-
-```shell
-python -c "from demo_server import server; server.run(transport='streamable-http', host='127.0.0.1', port=8000)"
-```
-
-Keep the demo bound to loopback; it has no authentication and is not a production
-deployment. Stop it with Ctrl+C.
+The [offline server](#start-the-offline-server) above is one example. Keep it
+bound to loopback; it has no authentication.
 
 The client uses **MCP 2026-07-28** explicitly. It transmits `server/discover`,
 validates the server's `supportedVersions`, adopts that result, lists tools, and
@@ -138,10 +172,8 @@ sent through loopback: discovery, tool listing/calling, version metadata,
 header. They also exercise the CLI subprocesses, the stdio default, weekly
 content, input limits, and error propagation. They do not contact cloud services.
 
-**UNVERIFIED:** VS Code UI interactions, production deployment, authenticated
-providers, and third-party cloud workflows were not executed by these tests.
-The public Learn checks above are separate, time-specific integration evidence,
-not part of the offline test contract.
+The offline tests do not establish that VS Code, authenticated providers, or
+third-party cloud deployments support the target revision.
 
 ## Scenario 3: In-editor documentation
 
@@ -157,3 +189,8 @@ protocol revision; the configuration alone is not proof of modern support.
 - [Session discovery implementation](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/session.py)
 - [MCP 2026-07-28 versioning](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
 - [Microsoft Learn MCP server](https://github.com/MicrosoftDocs/mcp)
+
+## What's next
+
+Return to the [case study](../../README.md#check-your-understanding) to compare
+local and remote searches, or try the optional [VS Code branch](../scenario3/README.md).
