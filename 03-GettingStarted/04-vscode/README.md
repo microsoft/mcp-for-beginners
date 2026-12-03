@@ -5,6 +5,7 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 **Level:** Beginner. **Planning estimate:** 45–90 minutes, excluding setup.
 **Prerequisite:** [Create a client](../02-client/README.md), a local MCP
 server, Visual Studio Code, and the GitHub Copilot extension.
+The exercise uses Node.js 26.14.0 LTS and a full repository clone.
 
 **Journey:** [Previous: Client with an LLM](../03-llm-client/README.md) |
 [Next: stdio transport](../05-stdio-server/README.md).
@@ -37,9 +38,9 @@ server's command and permissions before starting it.
 These screenshots illustrate an earlier interface. Follow the current steps
 below for Copilot sessions.
 
-![Guided MCP server configuration in Visual Studio Code](../../images/03-GettingStarted/chat-mode-agent.png)
-![Tool selection per agent session](../../images/03-GettingStarted/agent-mode-select-tools.png)
-![Easily debug errors during MCP development](../../images/03-GettingStarted/mcp-list-servers.png)
+![Earlier chat mode menu with Agent selected.](../../images/03-GettingStarted/chat-mode-agent.png)
+![Earlier tool selector listing fetch and memory server tools.](../../images/03-GettingStarted/agent-mode-select-tools.png)
+![Earlier server list showing stopped fetch and memory servers.](../../images/03-GettingStarted/mcp-list-servers.png)
 
 Let's talk more about how we use the visual interface in the next sections.
 
@@ -59,7 +60,9 @@ In this exercise, we will configure Visual Studio Code to find your MCP server s
 
 ### -1- Build the server
 
-This example assumes you opened this repository in VS Code and starts the TypeScript server from [01-first-server](../01-first-server/solution/typescript/). Build that server first, in its own project folder:
+This example assumes you opened this repository in VS Code and starts the
+[TypeScript first server](../01-first-server/solution/typescript/README.md).
+Build that server first, in its own project folder:
 
 ```bash
 cd 03-GettingStarted/01-first-server/solution/typescript
@@ -122,10 +125,10 @@ show which MCP tool was invoked and what it returned.
 ## Samples
 
 - [Java Calculator](../samples/java/calculator/README.md)
-- [.NET Calculator](../samples/csharp/)
+- [.NET Calculator](../samples/csharp/README.md)
 - [JavaScript Calculator](../samples/javascript/README.md)
 - [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../samples/python/)
+- [Python Calculator](../samples/python/README.md)
 
 ## Additional Resources
 

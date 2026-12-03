@@ -110,7 +110,7 @@ The node.js entry corresponds to running `node <repository-root>/03-GettingStart
 
     You should see a tool being presented above the chat text box indicating for you to select to run the tool like in this visual:
 
-    ![VS Code indicating it wanting to run a tool](../assets/vscode-agent.png)
+    ![Earlier chat interface requesting approval to run the add tool.](../assets/vscode-agent.png)
 
     Selecting the tool should produce a numeric result saying "23" if your prompt was like we mentioned previously.
 
