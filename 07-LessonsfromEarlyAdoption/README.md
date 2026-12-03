@@ -9,11 +9,36 @@ model, enforce industry compliance, or make a tool's actions safe by itself.
 This module separates **illustrative learning scenarios** from **documented
 external projects**, then turns the scenarios into a runnable local application.
 
-**Protocol target, checked 2026-12-03:** MCP `2026-07-28`.
-The [latest specification](https://modelcontextprotocol.io/specification/latest)
-resolved to that revision during this review. Read the
-[validation evidence and limitations](VALIDATION.md) before interpreting this
-as a compatibility claim about an external service.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Intermediate, with beginner-friendly guidance. **Time:** 20–40 minutes
+for the core lesson and local exercise, excluding setup and downloads. The
+optional projects take longer.
+
+## Before you begin
+
+Continue from [Module 06: Community and contributions](../06-CommunityContributions/README.md).
+Review its concepts, and know how a host, client, server, tool, resource, and
+prompt fit together.
+If these are unfamiliar, revisit [Core concepts](../01-CoreConcepts/README.md).
+The local exercise needs Python and a terminal; its
+[setup instructions](samples/python/README.md) list the versions. No cloud
+account or real customer data is needed.
+
+In this lesson, a **fixture** is fixed test data, **model routing** means
+choosing which model provider handles a request, and **authorization** means
+checking whether an identity is allowed to perform an action.
+An **SDK** is a software development kit, a **schema** describes the shape of
+data, and a **transport** carries messages between a client and server.
+**JSON-RPC** is the message format MCP uses for requests, responses, and
+notifications; **metadata** is additional information attached to a message.
+A **cache** temporarily stores results for reuse; a **tenant** is an
+organization or other isolated customer.
+
+Follow this route: run the local client, read the three scenarios, check your
+understanding, and then choose whether to explore the
+[Microsoft server guide](microsoft-mcp-servers.md). The guide is an optional
+branch before continuing to [Module 10: Build MCP workflows](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ## Learning objectives
 
@@ -32,28 +57,33 @@ Start with the [Python sample](samples/python/README.md). It uses the official
 patient record, database, or paid resource is needed.
 
 The [server](samples/python/server.py) exposes three read-only tools, a resource,
-and a prompt. The [client](samples/python/client.py) launches the server over
-stdio, sends a real `server/discover`, checks for `2026-07-28`, and calls each
-feature. The [tests](samples/python/tests/test_scenarios.py) check behavior and
-raw protocol envelopes, rather than only testing Python functions directly.
+and a prompt. The [client](samples/python/client.py) starts that server over
+standard input and output (stdio), discovers its capabilities, and calls each
+feature. Follow the sample README to run it once, then keep the JSON output
+open while reading the scenarios below. If discovery times out, consult the
+sample's troubleshooting section and use the listed expected values to follow
+the concepts while you investigate the error.
 
 One runnable language keeps the domain lessons comparable. For other languages,
 study the working implementations in the versioned
 [C# sample](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/csharp)
 and [Java sample](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/java/containerapp).
-Those are separate Module 04 artifacts, not C#/Java implementations or
-validation results for these Module 07 scenarios.
+Those are separate Module 04 artifacts, not C#/Java implementations of
+these Module 07 scenarios.
 
 ### What changed in the protocol
 
 The [2026-07-28 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
-describes the changes that matter for these examples:
+describes the changes that matter for these examples. The SDK handles protocol
+messages so application code can focus on its tools and data.
 
 - Modern requests are self-contained; they don't require an
   `initialize`/`notifications/initialized` handshake or protocol-level session.
 - `server/discover` advertises supported versions and capabilities.
 - Each request carries protocol version and client capabilities in `_meta`.
-  Results carry `resultType`; cacheable results include `ttlMs` and `cacheScope`.
+  Results carry `resultType` to identify their kind. For cacheable results,
+  `ttlMs` gives freshness time in milliseconds and `cacheScope` indicates
+  whether a response is intended to be public or private.
 - Missing resources use JSON-RPC `-32602`; unsupported revisions use `-32022`.
 - Streamable HTTP requests require `Mcp-Method` and, where applicable, `Mcp-Name`.
   This sample uses stdio and **doesn't test HTTP headers or remote authorization**.
@@ -83,7 +113,8 @@ chooses the model and presents the proposed response to a reviewer. A separate
 ticket-writing tool, if added later, needs its own authorization and confirmation
 policy; a prompt asking for approval is not an enforcement mechanism.
 
-**Try it:** The client calls `lookup_support_article` with `topic="billing"`.
+**Try it:** In the client output, find `support`. The client calls
+`lookup_support_article` with `topic="billing"`.
 The result contains article `KB-DEMO-001`, its revision, fixed guidance, and
 `requires_human_review=true`. The `account_access` topic warns against asking
 for passwords or access tokens. Unknown topics produce explicit tool errors.
@@ -119,25 +150,27 @@ events. A healthcare organization must independently assess applicable legal,
 clinical, and contractual requirements; an SDK setting cannot certify HIPAA
 compliance.
 
-**Try it:** Call `get_training_case` with `case_id="DEMO-001"`. It returns a
+**Try it:** Find `healthcare` in the client output. The client calls
+`get_training_case` with `case_id="DEMO-001"` and returns a
 fictional workflow and three review steps: confirm the fixture, compare against
 an approved source, and seek qualified clinical review for interpretation.
 It accepts no symptoms, history, patient identifier, or arbitrary query.
 Other case IDs and missing required arguments fail.
 
-**Lesson:** Define the data boundary before adding an EHR connector. This
-example retrieves a training reference; it doesn't diagnose, recommend treatment,
-integrate with an EHR, or demonstrate clinical effectiveness.
+**Lesson:** Define the data boundary before adding an electronic health record
+(EHR) connector. This example retrieves a training reference; it doesn't
+diagnose, recommend treatment, integrate with an EHR, or demonstrate clinical
+effectiveness.
 
 **Design exercise:** Draw the authorization boundary between the host, MCP
-server, and record store. Decide where to verify the requesting professional's
+server, and EHR store. Decide where to verify the requesting professional's
 access on **every request**. Describe useful audit events without placing
 patient text in diagnostic logs.
 
 **Measure before claiming improvement:** With clinician-approved synthetic
-fixtures, evaluate source fidelity and omitted information. Clinical safety,
-real-world efficacy, and legal compliance remain **UNVERIFIED**: no clinical
-study, real deployment, or compliance assessment was performed.
+fixtures, evaluate source fidelity and omitted information. The example doesn't
+establish clinical safety, real-world efficacy, or legal compliance: no
+clinical study, real deployment, or compliance assessment was performed.
 
 ### Scenario 3: Financial risk arithmetic
 
@@ -148,7 +181,8 @@ inputs and a traceable formula, rather than unreviewed model-generated numbers.
 Expose bounded inputs and structured outputs through MCP. Version the formula
 independently of the protocol and preserve enough provenance for review.
 
-**Try it:** Call `estimate_demo_expected_loss` with these string arguments:
+**Try it:** Find `finance` in the client output. The client calls
+`estimate_demo_expected_loss` with these string arguments:
 
 ```json
 {
@@ -192,6 +226,8 @@ or an accessible web page doesn't establish `2026-07-28` wire compatibility.
 
 The [Playwright MCP source](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
 describes browser tools that use structured accessibility snapshots.
+An accessibility snapshot represents the page's accessible elements and
+their relationships as structured data.
 Use the publisher's implementation rather than reconstructing it with an
 invented `createServer` API.
 
@@ -201,8 +237,9 @@ test against explicit assertions. Treat page content as untrusted input.
 Browser access can expose credentials and perform writes; MCP itself doesn't
 sandbox a browser or make every interaction auditable.
 
-**UNVERIFIED:** This review didn't launch Playwright MCP, execute a browser
-workflow, measure productivity, or verify its supported protocol revisions.
+Before relying on Playwright MCP, check its supported protocol revisions and
+browser behavior for the version you use; measure productivity effects
+separately.
 
 ### Azure MCP and hosting are different concerns
 
@@ -216,8 +253,8 @@ For an experiment, identify one read-only operation and the least-privilege
 role it requires before connecting an account. Don't enable write operations
 just to explore the catalog.
 
-**UNVERIFIED:** No Azure service, deployment, identity configuration, cloud
-permission boundary, or external server protocol revision was tested here.
+Check Azure service access, deployment, identity configuration, cloud
+permission boundaries, and protocol revisions for your own environment.
 
 ### NLWeb and Foundry
 
@@ -230,9 +267,8 @@ The [old experimental Foundry repository](https://github.com/microsoft-foundry/m
 now directs users to a remote Foundry MCP Server preview. Don't follow the
 old experimental launch instructions as if they were the current service.
 
-**UNVERIFIED:** Neither project was installed or exercised in this review.
-Their existence doesn't prove current protocol support, production readiness,
-or measured customer outcomes.
+Check protocol support and production readiness for a specific deployment;
+don't assume either project has measured customer outcomes.
 
 ## Hands-on projects
 
@@ -300,7 +336,21 @@ and [extensions](https://modelcontextprotocol.io/extensions/overview).
 Don't describe a proposed compliance extension or certification process as a
 feature that already exists.
 
-## Exercises
+## Check your understanding
+
+1. In the client output, which field shows that the healthcare case is
+   synthetic? Why doesn't that result establish clinical effectiveness?
+2. Verify that `finance.expected_loss_usd` is `"12.00"`. Calculate
+   1,000 × 0.02 × (1 − 0.40) and compare it with the result.
+3. If a prompt asks for human approval, what else must the application do
+   before publishing a response?
+
+**Check:** The healthcare object's `synthetic` field is `true`; a fictional
+fixture isn't a clinical study. The calculation is 12 USD. The application
+must enforce review and authorization itself: prompt text alone doesn't
+prevent a write.
+
+## Further exercises
 
 1. Replace one scenario's application policy while keeping its MCP interface.
    Identify which tests should change and which should remain unchanged.
@@ -308,7 +358,7 @@ feature that already exists.
    boundaries, failure behavior, and executable acceptance criteria.
 3. Choose an external server from the companion guide. Record its exact release,
    host version, transport, discovery response, and one read-only tool result.
-   Label any step you can't run **UNVERIFIED** and explain why.
+   Record any step you can't run and explain why.
 4. Propose an experiment in another industry. Separate illustrative goals from
    measured results, and state what would disprove your hypothesis.
 
@@ -318,8 +368,13 @@ feature that already exists.
 - [2026-07-28 lifecycle](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
 - [2026-07-28 authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 - [Microsoft's MCP project directory](https://github.com/microsoft/mcp)
-- [Module validation record](VALIDATION.md)
 
-## What's next
+## Summary and next steps
 
-Continue to [Best practices](../08-BestPractices/README.md).
+The sample uses MCP to expose synthetic references and deterministic
+arithmetic. The application still owns permissions, review, and any model
+calls. Source descriptions of external servers don't establish compatibility
+or safety.
+
+Optionally explore the [Microsoft server guide](microsoft-mcp-servers.md), or
+continue the guided journey to [Module 10: Build MCP workflows](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
