@@ -83,11 +83,15 @@ Tests cover arithmetic, division by zero, and an official SDK client that
 discovers the server, lists tools in deterministic order, and calls every tool.
 Division by zero is a tool error (`isError: true`), not a successful text result.
 
-To inspect a tool call, run:
+Prepare the source-built Inspector 2.17.0 CLI using the
+[first server instructions](../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2170).
+To inspect a tool call, run in modern protocol mode:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli cargo run --quiet --locked --method tools/call --tool-name add --tool-arg a=3 --tool-arg b=2
+node "$INSPECTOR_CLI" --method tools/call --tool-name add --tool-arg a=3 b=2 --protocol-era modern -- cargo run --quiet --locked
 ```
+
+In PowerShell, use `$env:INSPECTOR_CLI` in place of `"$INSPECTOR_CLI"`.
 
 ## What you learned
 

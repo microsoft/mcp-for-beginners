@@ -16,11 +16,18 @@ cargo build --locked
 cargo run --locked
 ```
 
-The server listens on `http://127.0.0.1:8000` and serves MCP over Streamable HTTP at `/mcp`. You can test it with the MCP Inspector:
+The server listens on `http://127.0.0.1:8000` and serves MCP over Streamable HTTP
+at `/mcp`. Prepare the source-built Inspector 2.17.0 CLI as described in the
+[first server instructions](../../../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2170),
+then test it in modern protocol mode:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --method tools/call --tool-name add --tool-arg a=2 --tool-arg b=4
+node "$INSPECTOR_CLI" http://127.0.0.1:8000/mcp --transport http --method tools/list --protocol-era modern
+node "$INSPECTOR_CLI" http://127.0.0.1:8000/mcp --transport http --method tools/call --tool-name add --tool-arg a=2 b=4 --protocol-era modern
 ```
+
+The tool call returns text `6` with `isError: false`. In PowerShell, use
+`$env:INSPECTOR_CLI` in place of `"$INSPECTOR_CLI"`.
 
 This is a local, unauthenticated learning sample, not a production deployment.
 It binds only to loopback and checks the `Host` header. Browser requests with an
