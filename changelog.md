@@ -2,6 +2,24 @@
 
 This document serves as a record of all significant changes made to the Model Context Protocol (MCP) for Beginners curriculum. Changes are documented in reverse chronological order (newest changes first).
 
+## December 2, 2026
+
+### Validation audit and protocol clarifications
+
+- Added a dated [audit report](./AUDIT_REPORT.md) with an official-source
+  baseline, sample inventory, observed command results, coverage gaps, and
+  prioritized follow-up work. This is a partial audit, not a security clearance
+  or a claim that every sample works.
+- Corrected the `2026-07-28` MRTR example, required result and cache fields,
+  transport removals, discovery requirements, and authorization-response issuer
+  checks. Clarified integrity protection and caller binding for echoed state.
+- Distinguished intentionally retained legacy SDK examples from current SDK
+  availability and corrected the study guide's Tasks and SSE labels.
+- Prepared separate module-scoped dependency and calculator fixes; their
+  verification and merge status are recorded in the audit report.
+- English source changes need automatic retranslation. Generated translations
+  and translated images were not edited.
+
 ## September 9th, 2026
 
 ### MCP 2026-07-28 Final Specification Alignment

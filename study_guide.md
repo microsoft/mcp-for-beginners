@@ -2,6 +2,9 @@
 
 This study guide provides an overview of the repository structure and content for the "Model Context Protocol (MCP) for Beginners" curriculum. Use this guide to navigate the repository efficiently and make the most of the available resources.
 
+See the [validation audit](./AUDIT_REPORT.md) for the dated baseline, verified
+sample coverage, and remaining migration work.
+
 ## Repository Overview
 
 The Model Context Protocol (MCP) is a standardized framework for interactions between AI models and client applications. Initially created by Anthropic, MCP is now maintained by the broader MCP community through the official GitHub organization. This repository provides a comprehensive curriculum with hands-on code examples in C#, Java, JavaScript, Python, and TypeScript, designed for AI developers, system architects, and software engineers.
@@ -23,12 +26,12 @@ mindmap
       (Protocol Components)
       (Messaging Patterns)
       (Transport Mechanisms)
-      (Tasks - Experimental)
+      (Tasks Extension)
       (Tool Annotations)
     02. Security
       ::icon(fa fa-shield)
       (AI-Specific Threats)
-      (Best Practices 2025)
+      (Current Security Best Practices)
       (Azure Content Safety)
       (Auth & Authorization)
       (Microsoft Prompt Shields)
@@ -40,7 +43,7 @@ mindmap
       (Client Development)
       (LLM Client Integration)
       (VS Code Extensions)
-      (SSE Server Setup)
+      (Legacy SSE Server Setup)
       (HTTP Streaming)
       (Microsoft Foundry Toolkit Integration)
       (Testing Frameworks)

@@ -69,7 +69,9 @@ compatibility explicit.
 > **Version note:** this curriculum teaches the current `2026-07-28`
 > concepts, including stateless requests, the Extensions framework, and the
 > deprecation of Roots, Sampling, and Logging. Some hands-on examples remain
-> explicitly versioned to `2025-11-25` while SDK support catches up. See
+> explicitly versioned to `2025-11-25` because they use legacy SDKs. Current
+> SDKs are available, but each sample needs a validated migration. See the
+> [validation audit](./AUDIT_REPORT.md) for verified coverage and remaining work, and
 > [What's Changed in MCP: The 2026-07-28 Specification](./01-CoreConcepts/mcp-2026-07-28.md)
 > for the changes and migration guidance.
 
