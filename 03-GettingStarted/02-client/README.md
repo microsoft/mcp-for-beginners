@@ -113,6 +113,9 @@ resources; templates are listed separately.
 ## Exercise: Writing a client
 
 As said above, let's take our time explaining the code, and by all means code along if you want.
+Choose one language. The following snippets build on each other; for Python,
+place the listing and invocation snippets inside the connected `async with`
+block, before it exits. The linked solutions provide complete files.
 
 ### -1- Import the libraries
 
@@ -533,13 +536,17 @@ The client starts its sibling `build/index.js` server; no separate server termin
 
 #### Python
 
-Call the client with the following command:
+From `solution/python`, follow its
+[setup instructions](./solution/python/README.md), then run:
 
 ```sh
 python client.py
 ```
 
 #### .NET
+
+Build the sibling [server project](./solution/server/README.md), then run
+the client from `solution/dotnet`:
 
 ```sh
 dotnet run
@@ -569,6 +576,9 @@ java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
 #### Rust
+
+From `solution/rust`, follow the
+[Rust setup guide](./solution/rust/README.md), then run:
 
 ```bash
 cargo fmt
