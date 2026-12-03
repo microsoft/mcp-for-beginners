@@ -36,6 +36,10 @@ Authorization: Bearer secret123
 
 This shows a bearer credential in a toy example, not HTTP Basic authentication. Basic uses a different header form, `Authorization: Basic <base64(username:password)>`. Never hardcode either kind of secret in a real application. How the overall flow then works is in the following way:
 
+The user asks the client for data. The client sends the request and its
+credential to the server. The server either returns data or responds with
+401 when the credential isn't valid.
+
 ```mermaid
 sequenceDiagram
    participant User
