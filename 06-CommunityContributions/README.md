@@ -109,8 +109,8 @@ server repositories; read their own guides.
 
 For specification work, follow the current
 [setup instructions](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md#getting-started).
-Use its `.nvmrc` and lockfile, not the runtime requirements of an unrelated
-SDK. The following script names were checked against
+Use its `.nvmrc` (Node version) and lockfile (dependency versions), not the
+runtime requirements of an unrelated SDK. The script names below were checked against
 [`package.json` at `a9a4523`](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/a9a45238191648195b4ebff61afe88d9dfdc0a8b/package.json):
 
 | Task | Upstream script |
