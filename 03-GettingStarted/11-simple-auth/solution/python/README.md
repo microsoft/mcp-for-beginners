@@ -54,3 +54,12 @@ These offline tests don't establish external issuer integration or interactive
 login/PKCE; those require a separate configured authorization server.
 
 Source pattern: [official SDK authorization](https://py.sdk.modelcontextprotocol.io/run/authorization/).
+
+## Check your understanding
+
+Does this server issue tokens? No. It validates access tokens from a configured
+authorization server.
+
+## What's next
+
+Continue to [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).

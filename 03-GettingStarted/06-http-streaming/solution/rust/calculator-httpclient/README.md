@@ -66,3 +66,12 @@ request metadata and headers, discovery, listing, and addition.
 ## What you learned
 
 Discover and call tools over stateless Streamable HTTP.
+
+## Check your understanding
+
+Does the HTTP client start the server? No. Start the server in a separate
+terminal before running the client.
+
+## What's next
+
+Continue with [MCP Inspector](../../../../13-mcp-inspector/README.md).

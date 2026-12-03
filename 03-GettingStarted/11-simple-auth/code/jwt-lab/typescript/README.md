@@ -28,3 +28,8 @@ share real credentials or tokens when asking for help.
 
 Next, explore the [local JWT authorization solution](../../../solution/typescript/README.md),
 which uses a generated secret and checks authorization scope.
+
+## Check your understanding
+
+Should you use this lab's fixed secret for real authentication? No. It's
+only a teaching value.

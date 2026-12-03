@@ -53,3 +53,12 @@ and the absence of a session ID and GET endpoint.
 ## What you learned
 
 Serve a calculator tool over stateless Streamable HTTP with per-request context.
+
+## Check your understanding
+
+Is the loopback server a production deployment? No. It doesn't authenticate
+callers and is intended for local learning.
+
+## What's next
+
+Continue with [MCP Inspector](../../../../13-mcp-inspector/README.md).

@@ -52,3 +52,12 @@ signatures, not a bypass verifier. External issuer integration requires
 credentials and a trusted issuer.
 
 Source pattern: [official SDK authorization](https://py.sdk.modelcontextprotocol.io/run/authorization/).
+
+## Check your understanding
+
+Does this sample issue access tokens? No. It validates tokens from a trusted
+issuer.
+
+## What's next
+
+Continue with the [authentication solution](../../../solution/README.md).

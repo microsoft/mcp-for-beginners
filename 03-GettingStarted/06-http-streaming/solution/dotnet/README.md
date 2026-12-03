@@ -108,4 +108,15 @@ You should see the following output:
 
 From a full repository clone, follow [the .NET test instructions](../../../tests/dotnet/README.md). The suite checks discovery, listing, `add_numbers`, unsupported-version errors, HTTP metadata headers, absence of protocol sessions, and rejection of untrusted origins, unlisted hosts, and standalone GET streams.
 
-Inspector CLI checks also passed using the official 2.17.0 source build. The linked test instructions explain that build option if your npm registry doesn't contain the pinned release. Keep `--protocol-era modern` to avoid the CLI's legacy default.
+If your npm registry doesn't contain the pinned Inspector release, the linked
+test instructions explain how to build it from source. Keep
+`--protocol-era modern` to avoid the CLI's legacy default.
+
+## Check your understanding
+
+Does this loopback demo authenticate callers? No. Add appropriate authorization
+and deployment controls before making it available remotely.
+
+## What's next
+
+Continue with [MCP Inspector](../../../13-mcp-inspector/README.md).

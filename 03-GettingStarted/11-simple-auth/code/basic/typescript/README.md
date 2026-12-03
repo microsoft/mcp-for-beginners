@@ -25,3 +25,12 @@ the bearer credential on every request. It doesn't create an MCP session.
 
 Change the client's environment value to verify `401 Unauthorized`. Missing
 credentials and credentials without the `Bearer` prefix are rejected too.
+
+## Check your understanding
+
+Is the teaching token a production OAuth implementation? No. This example
+uses a local bearer credential and doesn't implement an authorization server.
+
+## What's next
+
+Continue with the [authentication solution](../../../solution/README.md).

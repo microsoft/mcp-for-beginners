@@ -28,3 +28,12 @@ The server binds to `127.0.0.1:8000/mcp`, rejects untrusted Host/Origin values,
 and does not maintain session transports. `process-files` receives its file
 list explicitly rather than persisting hidden per-session state. Change the
 required scope to `User.Write`, rebuild, and restart to observe a `403`.
+
+## Check your understanding
+
+Does a valid signature alone grant access? No. This server also checks
+the token's claims and required scope.
+
+## What's next
+
+Continue to [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).

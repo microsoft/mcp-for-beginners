@@ -81,3 +81,12 @@ targets. The final tool content is `35.0`.
 
 If port 8080 is occupied, set `SERVER_PORT` for the server and update the
 client endpoint. Stop applications with Ctrl+C in their owning terminals.
+
+## Check your understanding
+
+When does the client receive progress notifications? During the request,
+before the final tool result.
+
+## What's next
+
+Continue with [MCP Inspector](../../../13-mcp-inspector/README.md).

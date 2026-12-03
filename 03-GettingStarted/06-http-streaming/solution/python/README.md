@@ -40,3 +40,12 @@ errors, and rejected Host/Origin values.
 
 Source patterns: [SDK progress](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
 and [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
+
+## Check your understanding
+
+Does `process_files` read files from disk? No. It simulates work and reports
+progress for the supplied names.
+
+## What's next
+
+Continue with [MCP Inspector](../../../13-mcp-inspector/README.md).

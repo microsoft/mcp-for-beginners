@@ -34,3 +34,12 @@ repository root for the lab and real HTTP verifier failure cases.
 Interactive login and PKCE aren't implemented in this lab.
 
 Reference: [PyJWT usage](https://pyjwt.readthedocs.io/en/stable/usage.html).
+
+## Check your understanding
+
+Does signing a JWT implement OAuth login? No. Signing demonstrates integrity;
+login and authorization need additional mechanisms.
+
+## What's next
+
+Continue with the [basic MCP server](../../basic/python/README.md).
