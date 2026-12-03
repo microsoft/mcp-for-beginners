@@ -8,6 +8,12 @@ This lesson provides practical guidance on MCP Apps, how to get started with it 
 
 ## Learning Objectives
 
+For the complete TypeScript sample in `code/typescript/my-app`, run
+`npm ci` followed by `npm test` from that directory. The test builds the UI
+and uses an official SDK client over stdio to call every tool and read every
+resource. It does not exercise browser rendering or migrate the SDK 1.x
+protocol.
+
 By the end of this lesson, you will be able to:
 
 - Explain what MCP Apps are.

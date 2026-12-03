@@ -1,6 +1,6 @@
 # Running this sample
 
-This sample has an LLM on the client: it lists the MCP server's tools, passes them to the model, and calls the tool the model picks. You need [Node.js](https://nodejs.org/) 18 or later and a model deployment in Microsoft Foundry (Azure OpenAI).
+This sample has an LLM on the client: it lists the MCP server's tools, passes them to the model, and calls the tool the model picks. You need [Node.js](https://nodejs.org/) 20 or later and a model deployment in Microsoft Foundry (Azure OpenAI). Use a supported Node.js LTS release.
 
 ## -1- Install the dependencies
 
@@ -9,6 +9,10 @@ npm install
 ```
 
 ## -2- Configure Microsoft Foundry
+
+For an offline check, run `npm test`. It builds the sample, mocks the model
+endpoint on localhost, and verifies that the OpenAI client calls an MCP tool.
+This does not verify a live Microsoft Foundry deployment.
 
 Deploy an active model such as `gpt-5.1` in Microsoft Foundry, then set:
 

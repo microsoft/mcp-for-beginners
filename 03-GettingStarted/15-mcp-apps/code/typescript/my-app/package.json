@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "npm run build && node --test server.test.mjs",
     "build": "tsc --noEmit && tsc -p tsconfig.server.json && cross-env INPUT=mcp-app.html vite build",
     "start": "concurrently \"cross-env NODE_ENV=development INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\""
   },
@@ -31,5 +31,8 @@
     "typescript": "^5.9.3",
     "vite": "^8.0.16",
     "vite-plugin-singlefile": "^2.3.0"
+  },
+  "overrides": {
+    "cross-spawn": "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/515dc55a97592a3d96745b8ed47d084baff00f1f"
   }
 }

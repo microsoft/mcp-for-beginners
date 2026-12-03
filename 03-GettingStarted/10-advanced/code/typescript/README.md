@@ -29,6 +29,11 @@ Great, that means it's starting up correctly. Press `Ctrl+C` to stop it.
 
 ## Test the server
 
+Run `npm test` to build the sample and check the arithmetic callbacks, Zod 4
+JSON schemas, and stdio tool calls with the official SDK client. This sample
+still uses the SDK 1.x handshake; the dependency update does not migrate its
+protocol.
+
 Test out the capabilities with the following command:
 
 ```sh

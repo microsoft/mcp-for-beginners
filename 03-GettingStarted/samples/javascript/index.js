@@ -66,4 +66,4 @@ server.tool(
 const transport = new StdioServerTransport();
 server.connect(transport).catch(console.error);
 
-console.log("Calculator MCP Server started");
+console.error("Calculator MCP Server started");

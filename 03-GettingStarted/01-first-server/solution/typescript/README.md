@@ -1,6 +1,6 @@
 # Running this sample
 
-You need [Node.js](https://nodejs.org/) 18 or later, which includes `npm` and `npx`.
+You need [Node.js](https://nodejs.org/) 20 or later, which includes `npm` and `npx`. Use a supported LTS release.
 
 ## -1- Install the dependencies
 
