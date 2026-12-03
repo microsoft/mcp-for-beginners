@@ -4,9 +4,18 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 
 This sample uses the official Rust SDK `rmcp` 3.12.1.
 
+Run a client that starts a local Rust calculator server.
+
+## What you'll learn
+
+Discover the server and call its addition tool over stdio.
+
+## Prerequisites
+
 Use Rust 1.100.1 (edition 2024). This client starts the
 [first Rust server](../../../01-first-server/solution/rust/README.md) with
 `cargo run --quiet --locked`; no .NET installation is needed.
+Use a full repository clone and run commands from this directory.
 
 ## -1- Install the dependencies and build the project
 
@@ -62,6 +71,10 @@ and that the linked first-server solution exists in your repository clone.
 
 Do you start the server separately? No. The client launches it as a child
 process.
+
+## Summary
+
+The client starts a Rust server and calls its addition tool.
 
 ## What's next
 

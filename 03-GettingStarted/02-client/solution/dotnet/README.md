@@ -2,7 +2,16 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
 
+Run a client that starts a local .NET calculator server.
+
+## What you'll learn
+
+Discover the server and call its addition tool over stdio.
+
+## Prerequisites
+
 Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15).
+Use a full repository clone and run commands from this directory.
 
 The client pins `McpClientOptions.ProtocolVersion` to `2026-07-28`, which prevents fallback to a legacy handshake. The SDK discovers the server and sends version and capability metadata with each request.
 
@@ -49,6 +58,10 @@ shown above and check the SDK version. Then run the client from this directory.
 ## Check your understanding
 
 Why build the server first? This client starts the compiled server assembly.
+
+## Summary
+
+The client launches the server, discovers its tool, and calls it.
 
 ## What's next
 

@@ -2,6 +2,18 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+Configure a local server for Copilot in VS Code, then compare the legacy
+editor-managed configuration format.
+
+## What you'll learn
+
+Add a stdio server and check the result of a tool call.
+
+## Prerequisites
+
+Use VS Code with Copilot and the [TypeScript first server](../../01-first-server/solution/typescript/README.md)
+built in a full repository clone.
+
 ## Current Copilot setup
 
 Build the [TypeScript first server](../../01-first-server/solution/typescript/README.md).
@@ -102,11 +114,21 @@ The node.js entry corresponds to running `node <repository-root>/03-GettingStart
 
     Selecting the tool should produce a numeric result saying "23" if your prompt was like we mentioned previously.
 
+## Troubleshooting
+
+If Copilot can't start the server, check that the server was built and that the
+configured absolute path points to `build/index.js`.
+
 ## Check your understanding
 
 What does `${workspaceFolder}` refer to in the editor-managed example? It's the
 folder you opened in VS Code, so the server path must be relative to that
 folder. Native Copilot configuration uses a different format.
+
+## Summary
+
+The current Copilot setup and legacy editor-managed configuration use different
+formats for registering a server.
 
 ## What's next
 
