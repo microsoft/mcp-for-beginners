@@ -1,5 +1,7 @@
 # Run this sample
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
+
 > [!NOTE]
 > Deploy an active model such as `gpt-5.1` in Microsoft Foundry and configure
 > its endpoint, API key, and deployment name.
@@ -18,7 +20,9 @@
 > $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
 > ```
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15).
+
+The MCP client pins protocol version `2026-07-28` so discovery and per-request metadata don't silently fall back to a legacy handshake. The OpenAI client calls the model directly; this sample doesn't use server-initiated MCP sampling.
 
 ## Build the server
 
@@ -59,3 +63,9 @@ Sum 6
 ```
 
 A lot of the output is just debugging but what's important is that you are listing tools from the MCP Server, turn those into LLM tools and you end up with an MCP client response "Sum 6".
+
+## Test without cloud credentials
+
+From a full repository clone, follow [the .NET test instructions](../../../tests/dotnet/README.md). The suite starts a local mock model endpoint, runs this client, checks the generated tool definition, and verifies the MCP response `Sum 6`. It makes no cloud calls and needs no credentials.
+
+Live Microsoft Foundry execution remains **UNVERIFIED** without credentials and an active deployment. The mock doesn't validate cloud authorization or model availability.

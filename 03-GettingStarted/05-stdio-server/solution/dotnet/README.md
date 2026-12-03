@@ -1,17 +1,17 @@
-# MCP stdio Server - .NET Solution
+# MCP stdio server - .NET solution
 
-> **⚠️ Important**: This solution has been updated to use the **stdio transport** as recommended by MCP Specification 2025-06-18. The original SSE transport has been deprecated.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
 
 ## Overview
 
-This .NET solution demonstrates how to build an MCP server using the current stdio transport. The stdio transport is simpler, more secure, and provides better performance than the deprecated SSE approach.
+This solution communicates through standard input and output rather than opening an HTTP listener. The SDK implements discovery, per-request version and capability metadata, and `resultType` fields.
 
 ## Prerequisites
 
-- .NET 10.0 SDK or later
+- [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15)
 - Basic understanding of .NET dependency injection
 
-## Setup Instructions
+## Setup instructions
 
 ### Step 1: Restore dependencies
 
@@ -25,7 +25,7 @@ dotnet restore
 dotnet build
 ```
 
-## Running the Server
+## Running the server
 
 The stdio server runs differently than the old HTTP-based server. Instead of starting a web server, it communicates through stdin/stdout:
 
@@ -35,7 +35,9 @@ dotnet run
 
 **Important**: The server will appear to hang - this is normal! It's waiting for JSON-RPC messages from stdin.
 
-## Testing the Server
+## Testing the server
+
+For automated checks, follow [the .NET test instructions](../../../tests/dotnet/README.md) from a full repository clone. They pin protocol version `2026-07-28` and exercise discovery and all four tools.
 
 ### Method 1: Using the MCP Inspector (Recommended)
 
@@ -56,7 +58,7 @@ You can also test by launching the Inspector directly:
 npx @modelcontextprotocol/inspector dotnet run --project .
 ```
 
-### Available Tools
+### Available tools
 
 The server provides these tools:
 
@@ -84,7 +86,7 @@ To use this server with Claude Desktop, add this configuration to your `claude_d
 
 Use an absolute path, because Claude Desktop doesn't start the server from this folder.
 
-## Project Structure
+## Project structure
 
 ```
 dotnet/
@@ -96,24 +98,13 @@ dotnet/
 └── README.md          # This file
 ```
 
-## Key Differences from HTTP/SSE
+## Transport choice
 
-**stdio transport (Current):**
-- ✅ Simpler setup - no web server needed
-- ✅ Better security - no HTTP endpoints
-- ✅ Uses `Host.CreateApplicationBuilder()` instead of `WebApplication.CreateBuilder()`
-- ✅ `WithStdioTransport()` instead of `WithHttpTransport()`
-- ✅ Console application instead of web application
-- ✅ Better performance
+This console application uses `Host.CreateApplicationBuilder()` and `WithStdioServerTransport()`. For a network service, use the separate [Streamable HTTP sample](../../../06-http-streaming/solution/dotnet/README.md), which uses ASP.NET Core and `app.MapMcp()`.
 
-**HTTP/SSE transport (Deprecated):**
-- ❌ Required ASP.NET Core web server
-- ❌ Needed `app.MapMcp()` routing setup
-- ❌ More complex configuration and dependencies
-- ❌ Additional security considerations
-- ❌ Now deprecated in MCP 2025-06-18
+**Legacy note:** HTTP+SSE is deprecated. Streamable HTTP remains supported; it isn't the same transport as the deprecated HTTP+SSE approach.
 
-## Development Features
+## Development features
 
 - **Dependency Injection**: Full DI support for services and logging
 - **Structured Logging**: Proper logging to stderr using `ILogger<T>`
@@ -121,7 +112,7 @@ dotnet/
 - **Async Support**: All tools support async operations
 - **Error Handling**: Graceful error handling and logging
 
-## Development Tips
+## Development tips
 
 - Use `ILogger` for logging (never write to stdout directly)
 - Build with `dotnet build` before testing

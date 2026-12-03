@@ -1,5 +1,5 @@
 /**
- * MCP stdio server example - Updated for MCP Specification 2025-06-18
+ * MCP stdio server example - MCP Specification 2026-07-28
  * 
  * This server demonstrates the recommended stdio transport instead of the 
  * deprecated SSE transport. The stdio transport is simpler, more secure,
@@ -35,7 +35,7 @@ var app = builder.Build();
 // Log startup information to stderr
 var logger = app.Services.GetRequiredService<ILogger<Program>>();
 logger.LogInformation("Starting MCP stdio server...");
-logger.LogInformation("Server configured for stdio transport (MCP 2025-06-18)");
+logger.LogInformation("Server configured for stdio transport (MCP 2026-07-28)");
 
 try
 {

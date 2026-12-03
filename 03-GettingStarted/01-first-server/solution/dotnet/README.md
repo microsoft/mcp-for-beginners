@@ -1,6 +1,10 @@
 # Running this sample
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). To test the server you also need [Node.js](https://nodejs.org/) for `npx`.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
+
+Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). To test with the Inspector, install [Node.js](https://nodejs.org/).
+
+The SDK handles `server/discover`, per-request version and capability metadata, and `resultType` fields. The automated test pins the protocol version so it can't silently fall back to an older handshake.
 
 ## -1- Install the dependencies
 
@@ -37,6 +41,8 @@ npx @modelcontextprotocol/inspector --cli dotnet run --method tools/list
 ```
 
 This will list all the tools available in the server. You should see the following output (the server's log messages on stderr are printed as well):
+
+The excerpts below show the tool data. Full responses also contain protocol fields such as `resultType`, and list responses include `ttlMs` and `cacheScope`.
 
 ```text
 {
@@ -89,3 +95,7 @@ You should see the following output:
 > [!TIP]
 > It's usually a lot faster to run the inspector in CLI mode than in the browser.
 > Read more about the inspector [here](https://github.com/modelcontextprotocol/inspector).
+
+### Automated protocol test
+
+From a full repository clone, follow [the .NET test instructions](../../../tests/dotnet/README.md). They build this server and check discovery, tool listing, `add`, and rejection of an unsupported protocol version.
