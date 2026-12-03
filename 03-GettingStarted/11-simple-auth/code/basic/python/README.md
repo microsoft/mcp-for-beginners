@@ -12,6 +12,7 @@ Configure token verification and distinguish authentication from token issuance.
 
 Use CPython **3.13.17**, **mcp==2.3.0**, and **PyJWT==2.15.1**.
 You need a trusted issuer that can issue an access token for this local resource.
+For JWT, RS256 and JWKS terminology, see the [JWT lab](../../jwt-lab/python/README.md).
 
 ## Set up and run
 
@@ -27,7 +28,8 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 On macOS or Linux, use `source .venv/bin/activate` and
 `[ -e .env ] || cp .env.example .env`. The copy step preserves an existing
 `.env` file.
-Configure your trusted issuer, its JWKS URL, and
+Set `OAUTH_ISSUER` and `OAUTH_JWKS_URL` to your trusted issuer and its public
+key set URL, and set
 `MCP_RESOURCE=http://127.0.0.1:8000/mcp`.
 Obtain an RS256 access token from that issuer with audience/resource equal
 to `MCP_RESOURCE` and the exact scope `mcp:read`. Put it in `MCP_ACCESS_TOKEN`.

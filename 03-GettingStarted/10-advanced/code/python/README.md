@@ -3,6 +3,7 @@
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 Run a low-level Python server that describes and validates a tool's arguments.
+A schema describes the expected argument names and types.
 
 ## What you'll learn
 
@@ -29,7 +30,8 @@ The output lists the `add` tool and the result content contains `8.0`.
 
 ## What you learn
 
-`tools/schema.py` defines the validated Pydantic input model;
+`tools/schema.py` defines the input model using Pydantic, a Python data
+validation library;
 `tools/add.py` pairs the schema with its handler. The server advertises the
 complete `model_json_schema()` instead of rebuilding a lossy schema by hand.
 It registers SDK `on_*` handlers and returns tool errors for invalid inputs.

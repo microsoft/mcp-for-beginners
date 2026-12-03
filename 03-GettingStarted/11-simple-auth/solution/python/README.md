@@ -12,6 +12,8 @@ Verify a token's signature and claims and require a specific scope.
 
 Use CPython **3.13.17**, **mcp==2.3.0**, and **PyJWT==2.15.1**.
 You need a trusted issuer that can issue an access token for this local resource.
+For JWT, RS256 and JWKS terminology, see the
+[JWT lab](../../code/jwt-lab/python/README.md).
 
 ## Set up and run
 
@@ -34,6 +36,7 @@ Obtain an access token with that resource/audience and the exact scope
 `Admin.Write`; set `MCP_ACCESS_TOKEN`. The verifier requires `iss`, `aud`,
 `exp`, `iat`, `sub`, `client_id`, and a space-delimited `scope` string.
 Keep issuer configuration consistent with the token's exact issuer URL.
+Use HTTPS for the issuer and JWKS outside local development.
 
 ```powershell
 python server.py
