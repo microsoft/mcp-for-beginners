@@ -43,8 +43,9 @@ current directory. Stop the first server separately when you're done.
 
 `MCPServer` derives tool schemas from type hints and registers a dynamic
 resource template. A schema describes a tool's expected inputs; a resource
-template includes a variable, such as `{name}` in `greeting://{name}`.
-The SDK handles discovery, request metadata, and errors.
+template includes a variable, such as `{name}` in `greeting://{name}`. A type
+hint, such as `a: int`, declares the expected Python value type. The SDK handles
+discovery, request metadata (information accompanying a request), and errors.
 No custom protocol stream adapter or initialization handshake is needed.
 
 From the repository root, follow the
