@@ -18,6 +18,8 @@ On macOS or Linux, activate with `source .venv/bin/activate`.
 The server waits on stdin. Connect a modern MCP host using this environment's
 Python executable and the absolute path to `server.py`.
 Keep diagnostic output on stderr: stdout carries only JSON-RPC.
+The server logs supplied names and numbers to stderr. Use non-sensitive
+example values and review logs before sharing them.
 
 ## What you learn
 
