@@ -6,6 +6,21 @@ uses Java **25.0.5.1+2**, Spring AI **2.1.0**, and MCP Java SDK **2.2.0**.
 See the [Python pins](../requirements.txt) and
 [OAuth sample](../mcp-oauth2-demo/README.md) for complete setup.
 
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. First complete [Module 02 security](../../02-Security/README.md),
+[simple authentication](../../03-GettingStarted/11-simple-auth/README.md),
+and the [OAuth](../mcp-oauth2-demo/README.md) and
+[Entra ID](../mcp-security-entra/README.md) lessons in Stage 3.
+
+An authorization decision asks whether an authenticated caller may perform
+an operation. Consent records permission from a person; it doesn't replace
+the server's authorization check. Server-side request forgery (SSRF) occurs
+when an attacker causes a server to fetch an unintended network destination.
+Cross-site request forgery (CSRF) tricks a browser into sending an unwanted
+request using a user's existing credentials.
+A multi-round-trip request (MRTR) lets a server ask for input before the client
+retries the operation with a response.
+
 ## Learning objectives
 
 - Separate authentication, authorization, consent, and model safety.
@@ -138,9 +153,8 @@ telemetry access and set retention deliberately.
 
 Pin dependencies, review upstream releases, run native dependency scanning,
 and keep tested lockfiles when the ecosystem uses them. A passing unit test
-isn't a clean vulnerability scan, and an empty alert response doesn't prove
-scanner coverage. Review reported findings through the repository's private
-security process.
+doesn't establish the coverage of a dependency scan. Review reported
+security findings through the repository's private security process.
 
 ## Exercise and evidence
 
@@ -154,9 +168,16 @@ Inspect the focused tests for wrong-owner/expired handles, invalid Host and
 Origin, protocol-version errors, provider failures, and explicit Foundry
 approval. Run the separate Java sample tests from its directory as documented.
 These are behavior checks, not a penetration test or security clearance.
-**Live Entra, external OAuth, Azure deployment, and security-service calls are
-UNVERIFIED without configured resources and credentials.**
+These checks don't exercise live Entra, external OAuth, Azure deployment, or
+security-service calls; those require configured resources and credentials.
+
+## Check and recap
+
+Is an OAuth token for another API enough to call this MCP resource? No.
+Validate the token's intended audience and the permission for each operation.
+Discovery metadata and a client-supplied handle aren't proof of identity.
 
 ## What's next
 
-Continue to [web search](../web-search-mcp/README.md).
+**Previous:** [scaling](../mcp-scaling/README.md) ·
+**Next:** [web search](../web-search-mcp/README.md).

@@ -4,6 +4,13 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Use Python **3.13.17** and `mcp` **2.3.0** from the module's
 [requirements](../requirements.txt).
 
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
+and prepare the [local test environment](../README.md#run-and-validate).
+Routing chooses the destination that handles a request.
+Backpressure slows or rejects new work when a service reaches its capacity.
+An idempotent operation can be repeated without causing an additional effect.
+
 ## Learning objectives
 
 - Implement content-based routing to known services.
@@ -11,11 +18,10 @@ Use Python **3.13.17** and `mcp` **2.3.0** from the module's
 - Plan load balancing with deadlines, health checks, and backpressure.
 - Apply authorization before selecting a backend.
 
-## Run the replacement
+## Run the example
 
-The former multi-language snippets used unimplemented routing frameworks.
-The [advanced server](../samples/advanced_server.py) instead exposes the
-tested `route_query` tool through the official MCP SDK. Its topic enum selects
+The [advanced server](../samples/advanced_server.py) exposes the
+`route_query` tool through the official MCP SDK. Its topic enum selects
 one of two known backends, `weather` or `security`, and returns both text and
 a source identifier. Unsupported destinations fail schema validation.
 
@@ -25,6 +31,12 @@ From `05-AdvancedTopics`:
 python samples\advanced_client.py
 python -m pytest tests\test_advanced.py -q
 ```
+
+The client prints protocol discovery and the fixture documents; it doesn't
+call `route_query`. The test calls that tool with `security` and checks that
+the result's `source` is `security`; it also checks that an arbitrary URL is
+rejected. Expect pytest's pass/fail summary. If `mcp` can't be imported,
+activate the environment in the [module setup](../README.md#run-and-validate).
 
 The [Foundry bridge](../mcp-foundry-agent-integration/foundry_bridge.py)
 shows a model selecting this tool, with an explicit allowlist and approval
@@ -49,7 +61,9 @@ to bypass policy. A topic or document name selects context, not privileges.
 Use explicit routing rules before introducing a model-based classifier.
 Measure classifier error, latency, and cost against labeled queries. If a
 classifier can't choose confidently, return an explicit unsupported request
-or ask for clarification through [MRTR](../mcp-protocol-features/README.md).
+or ask for clarification through a
+[multi-round-trip request (MRTR)](../mcp-protocol-features/README.md). In an
+MRTR, the server asks for input and the client retries with the response.
 Don't silently send sensitive data to a different provider.
 
 Within an authorized backend, use measured queue depth, latency, and health
@@ -66,9 +80,17 @@ catalogs must not vary with a connection.
 
 Add a third allowlisted topic, then test its route and rejection of an
 arbitrary URL. Design a two-replica backend and specify its deadline,
-concurrency cap, health policy, and retry rules. Load tests and live distributed
-failover remain **UNVERIFIED** until you run them against that deployment.
+concurrency cap, health policy, and retry rules. The local example doesn't
+measure load or exercise distributed failover; test those against your
+deployment before relying on them.
+
+## Check and recap
+
+Can a model select an arbitrary backend URL in this example? No. The tool
+accepts only the `weather` and `security` topics. Routing chooses a
+destination after policy checks; the routing choice itself isn't authorization.
 
 ## What's next
 
-Continue to [direct provider generation](../mcp-sampling/README.md).
+**Previous:** [explicit context](../mcp-root-contexts/README.md) ·
+**Next:** [direct provider generation](../mcp-sampling/README.md).

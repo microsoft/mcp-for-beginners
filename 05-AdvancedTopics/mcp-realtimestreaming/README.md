@@ -4,6 +4,13 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 Runnable examples use Python **3.13.17** and `mcp` **2.3.0** from
 [requirements.txt](../requirements.txt).
 
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
+and prepare the [local test environment](../README.md#run-and-validate).
+A broker is a service that receives and distributes events between applications.
+A Pulsar subscription defines how consumers share and acknowledge messages.
+Server-sent events (SSE) are a way for a server to send events over HTTP.
+
 ## Learning objectives
 
 - Distinguish broker data streaming from MCP response streaming.
@@ -11,10 +18,9 @@ Runnable examples use Python **3.13.17** and `mcp` **2.3.0** from
 - Apply backpressure, cancellation, ordering, and replay policies.
 - Design a Kafka/Pulsar integration behind an interoperable MCP endpoint.
 
-## Runnable replacement
+## Run the example
 
-The earlier Kafka/Pulsar snippets mixed unverified broker APIs and legacy
-transport behavior. Start with `stream_observations` in
+Start with `stream_observations` in
 [advanced_server.py](../samples/advanced_server.py). It processes 1-10
 synthetic observations, reports progress after each one, and returns a final
 structured result. The synthetic values are explicit fixtures, not a
@@ -29,6 +35,9 @@ python -m pytest tests\test_advanced.py -q
 
 The test calls through the official SDK, verifies observation order and the
 three progress updates, and checks the final `resultType: "complete"`.
+In the client output, look for a result containing three observations with
+sequence values `0`, `1`, and `2`. If the Python import fails, activate the
+environment from the [module setup](../README.md#run-and-validate).
 The [queue adapter](../samples/queue_transport.py) demonstrates bounded
 one-message queues and deterministic transport cleanup.
 
@@ -77,11 +86,18 @@ the bounded tool interface. Test duplicate and out-of-order events, consumer
 failure, an expired cursor, cancellation, and a full internal queue. Measure
 end-to-end event age as well as request latency.
 
-**Live Kafka/Pulsar connectivity, durable replay, cloud deployment, and
-throughput are UNVERIFIED** without provisioned brokers and executed tests.
-The replacement proves the MCP boundary; it doesn't claim unexecuted broker
-integration or a complete event-processing platform.
+The local example exercises the MCP boundary; it doesn't establish live
+Kafka/Pulsar connectivity, durable replay, cloud deployment, throughput, or a
+complete event-processing platform. Test those with provisioned brokers.
+
+## Check and recap
+
+Is the progress stream from one tool call a durable broker subscription?
+No. It belongs to that request; durable replay and checkpoints are separate
+application and broker concerns. The local example processes a bounded
+synthetic batch, not live events.
 
 ## What's next
 
-Continue to [real-time web search](../mcp-realtimesearch/README.md).
+**Previous:** [web search](../web-search-mcp/README.md) ·
+**Next:** [real-time web search](../mcp-realtimesearch/README.md).

@@ -6,6 +6,29 @@ The local Python exercises use Python **3.13.17**, `mcp` **2.3.0**, and
 [Java example](../mcp-oauth2-demo/README.md) uses Java **25.0.5.1+2**,
 Spring AI **2.1.0**, and MCP Java SDK **2.2.0**.
 
+**Stage 3 · Intermediate · Estimated 60–120 minutes**, excluding setup,
+downloads, and cloud provisioning. First complete [Module 02 security](../../02-Security/README.md),
+[simple authentication](../../03-GettingStarted/11-simple-auth/README.md),
+and the [local OAuth lesson](../mcp-oauth2-demo/README.md).
+
+Microsoft Entra ID is an identity provider. It issues tokens that a separately
+configured MCP server can validate; registering an application alone doesn't
+protect an endpoint.
+
+The flow below uses these terms:
+
+| Term | Meaning |
+| --- | --- |
+| Issuer | The authorization server that issued a token |
+| Audience | The resource the token is intended for |
+| Scope or role | A permission requested or granted for an operation |
+| JWT | A JSON Web Token containing signed claims such as issuer and audience |
+| OIDC | OpenID Connect, an identity layer built on OAuth |
+| SSRF | Server-side request forgery, where a server is induced to fetch an unintended destination |
+| PKCE | Proof Key for Code Exchange, which binds an authorization code to the client that requested it |
+| CIMD | Client ID Metadata Documents, a way to publish client registration information |
+| DCR | Dynamic Client Registration, a deprecated registration mechanism in the current MCP specification |
+
 ## Learning objectives
 
 - Distinguish public and confidential OAuth clients from MCP servers.
@@ -78,16 +101,14 @@ unchanged to a downstream resource. Obtain a separate authorized downstream
 credential. If acting as an OAuth proxy, enforce per-client user consent
 before the upstream flow; an existing upstream consent cookie isn't enough.
 
-MCP is stateless: client metadata isn't identity, and a handle isn't a session
-credential. Bind server-minted handles and integrity-protected MRTR state to
-the validated principal, operation, and expiry, rechecking authorization on
-every use. See the [security checklist](../mcp-security/README.md).
+MCP is stateless: client metadata isn't identity. When an application stores
+state between requests, bind access to the validated caller and recheck
+authorization on every use. The Stage 5 [security checklist](../mcp-security/README.md)
+explores handles and multi-round-trip requests in more detail.
 
-## Runnable replacement and validation
+## Practice the authorization boundary
 
-The former snippets mixed incomplete bearer middleware and invented MCP
-adapters. Instead, use the actual
-[OAuth-protected MCP greeting](../mcp-oauth2-demo/README.md) to learn metadata,
+Use the [OAuth-protected MCP greeting](../mcp-oauth2-demo/README.md) to learn metadata,
 resource-bound tokens, issuer/audience enforcement, and modern tool calls.
 Its in-process authorization server is a local machine-to-machine fixture,
 **not Entra ID**, and doesn't implement browser PKCE or CIMD.
@@ -97,10 +118,10 @@ uses `DefaultAzureCredential` for the separate cloud connection and an
 official modern MCP client for a local subprocess. Its tests mock Foundry
 and exercise the approval and cleanup boundaries without credentials.
 
-**Live Entra sign-in, tenant consent, external authorization-server discovery,
-and Azure deployment are UNVERIFIED without a configured tenant and
-resources.** Complete those tests before describing a deployment as secured
-by Entra ID.
+The local exercise doesn't cover live Entra sign-in, tenant consent, external
+authorization-server discovery, or Azure deployment. These require a
+configured tenant and resources. Complete those tests before describing a
+deployment as secured by Entra ID.
 
 ## Exercise
 
@@ -108,6 +129,18 @@ Document your intended issuer, MCP resource URI/audience, delegated scopes or
 application roles, redirect URI, and client type. Test wrong issuer, wrong
 audience, expired token, missing scope, changed metadata, and denied consent.
 Never paste real tokens into source, notebooks, test fixtures, or issue text.
+
+For a local check, revisit the OAuth sample's `mvn clean verify` command.
+Its tests should end with `BUILD SUCCESS` and demonstrate resource-bound
+authorization without an Entra tenant. If a local check fails, use the Maven
+error and the OAuth lesson's troubleshooting steps before moving on.
+
+## Check your understanding
+
+Does a valid token from your tenant automatically authorize every MCP tool?
+No. The server must also validate the intended audience and check the scopes
+or roles required for each operation. The local exercise doesn't verify a
+live Entra deployment.
 
 ## References
 
@@ -118,4 +151,8 @@ Never paste real tokens into source, notebooks, test fixtures, or issue text.
 
 ## What's next
 
-Continue to [Foundry agent integration](../mcp-foundry-agent-integration/README.md).
+**Previous:** [OAuth](../mcp-oauth2-demo/README.md) ·
+**Next:** [testing MCP implementations](../../03-GettingStarted/08-testing/README.md),
+then deployment.
+Revisit [Foundry agent integration](../mcp-foundry-agent-integration/README.md)
+in Stage 5.

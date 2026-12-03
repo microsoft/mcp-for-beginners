@@ -1,9 +1,14 @@
 # Build a web search MCP server
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
-Use Python **3.13.17**, `mcp` **2.3.0**, `httpx` **0.28.1**,
-`pydantic` **2.14.2**, and `python-dotenv` **1.2.4** from the module's
-[pinned requirements](../requirements.txt).
+Use Python **3.13.17** and `mcp` **2.3.0**. Find the `httpx`, `pydantic`,
+and `python-dotenv` versions in the module's [pinned requirements](../requirements.txt).
+
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md).
+The live exercise also requires a SerpAPI account and key; use the mocked
+tests below if you don't have one.
+A MIME type identifies a content format when a future tool fetches a page.
 
 ## Learning objectives
 
@@ -39,12 +44,21 @@ From `05-AdvancedTopics`, create a virtual environment and install dependencies:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
+$env:PYTHONUNBUFFERED = "1"
 python -m pip install -r requirements.txt
 ```
 
-Obtain a SerpAPI key from your own account. Set `SERPAPI_KEY` through your
-local secret mechanism or an untracked `.env` file. Don't commit it, place it
-in a notebook, or pass it as a tool argument.
+Obtain a SerpAPI key from your own account. Create an untracked
+`05-AdvancedTopics/web-search-mcp/.env` file with this entry, replacing the
+placeholder with your key:
+
+```text
+SERPAPI_KEY=YOUR_SERPAPI_KEY
+```
+
+The server loads this file when it starts. Don't commit the file, put the key
+in a notebook, or pass it as a tool argument. Live requests may consume your
+provider quota or incur charges.
 
 ```powershell
 python web-search-mcp\client.py
@@ -56,6 +70,15 @@ To configure another MCP host, use your environment's Python executable and
 the absolute path to `server.py` as the stdio command. Missing credentials
 fail startup explicitly. The server doesn't require a key merely to import
 its factory for tests.
+
+The automated client prints the selected protocol, tool names, and a
+structured result for each search. In interactive mode, enter a listed tool
+name, then a query; submit a blank tool name to exit. If startup reports a
+missing key, put `SERPAPI_KEY` in an untracked
+`05-AdvancedTopics/web-search-mcp/.env` file before launching the client;
+the current client doesn't forward that variable from the terminal.
+Provider results vary, and a provider failure is reported rather than
+replaced with example results.
 
 ## Current protocol features
 
@@ -97,7 +120,8 @@ python -m pytest tests\test_search.py -q
 Tests use the official SDK against a real server instance and a mocked
 provider HTTP transport. They exercise all four tools, a resource, a prompt,
 validation, provider failures, and redaction. There is no production
-mock fallback. **Live SerpAPI requests are UNVERIFIED without credentials.**
+mock fallback. The mocked tests don't exercise live SerpAPI requests, which
+require credentials.
 
 ## Exercise
 
@@ -106,6 +130,13 @@ parameters with the mock transport. Compare two sources, preserve their
 URLs and dates, and explain the difference between search time and publication
 time. Don't infer freshness from the position of a result.
 
+## Check and recap
+
+Does a search result's position prove that its information is current? No.
+Check the source and publication date independently. Keep the provider key
+outside tool arguments, and treat returned snippets as untrusted data.
+
 ## What's next
 
-Continue to [real-time streaming](../mcp-realtimestreaming/README.md).
+**Previous:** [security](../mcp-security/README.md) ·
+**Next:** [real-time streaming](../mcp-realtimestreaming/README.md).

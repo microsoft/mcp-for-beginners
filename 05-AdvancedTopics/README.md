@@ -13,6 +13,24 @@ Select the image to watch the lesson video.
 Explore multimodal integration, scalability, security, and enterprise
 integration in Model Context Protocol (MCP) applications.
 
+## Where this module fits
+
+Module numbers don't indicate the order to read every lesson. Return to this
+index at two points in the guided journey:
+
+1. **Stage 3: authorization.** Complete [Module 02 security](../02-Security/README.md)
+   and [simple authentication](../03-GettingStarted/11-simple-auth/README.md).
+   Then work through [OAuth](./mcp-oauth2-demo/README.md) and
+   [Microsoft Entra ID](./mcp-security-entra/README.md), in that order. Return
+   to [testing](../03-GettingStarted/08-testing/README.md) and deployment.
+2. **Stage 5: advanced topics.** After [Module 09](../09-CaseStudy/README.md),
+   return here and choose the other lessons for your goals. Start with
+   [integration](./mcp-integration/README.md), or choose a topic from the table.
+
+The OAuth and Entra lessons are intermediate; the other lessons are advanced.
+Plan an estimated **60–120 minutes per lesson**, excluding setup, downloads,
+and cloud provisioning. The index is for navigation, not a timed lesson.
+
 ## Overview
 
 Use the local examples to learn protocol behavior, then evaluate identity,
@@ -21,9 +39,9 @@ service availability, and capacity separately before deploying.
 The runnable lessons use modern discovery and per-request metadata without an
 initialization handshake or protocol session. Deprecated Roots and Sampling
 examples have been replaced with explicit context and direct provider calls.
-Tasks are an optional extension, not an experimental core feature. Unsupported
-framework snippets now link to tested repository-local implementations rather
-than being presented as working SDK APIs.
+Tasks are an optional extension, not an experimental core feature.
+A multi-round-trip request (MRTR) lets a server ask for additional input and
+the client retry the operation with the response.
 
 ## Learning objectives
 
@@ -41,7 +59,7 @@ By the end of this lesson, you will be able to:
 | ------ | ------- | ------------- |
 | [5.1 Integration with Azure](./mcp-integration/README.md) | Integrate with Azure | Learn how to integrate your MCP Server on Azure |
 | [5.2 Multi modal sample](./mcp-multi-modality/README.md) | MCP Multi modal samples | Samples for audio, image and multi modal response |
-| [5.3 MCP OAuth2 sample](./mcp-oauth2-demo/README.md) | OAuth2 demo | Local resource-bound authorization and real MCP tools; Azure deployment design remains unverified. |
+| [5.3 MCP OAuth2 sample](./mcp-oauth2-demo/README.md) | OAuth2 demo | Local resource-bound authorization and real MCP tools; Azure deployment requires separate configuration and validation. |
 | [5.4 Explicit context](./mcp-root-contexts/README.md) | Explicit context | Pass context through arguments, resource URIs, and authorized server-minted handles |
 | [5.5 Routing](./mcp-routing/README.md) | Routing | Learn different types of routing |
 | [5.6 Direct provider generation](./mcp-sampling/README.md) | Direct provider generation | Replace deprecated Sampling with bounded, explicitly configured provider calls |
@@ -59,25 +77,44 @@ By the end of this lesson, you will be able to:
 
 ## Run and validate
 
-From `05-AdvancedTopics`, create and activate a Python virtual environment:
+For the local Python examples, open PowerShell in `05-AdvancedTopics` and
+create and activate a virtual environment:
 
 ```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONUNBUFFERED = "1"
 python -m pip install -r requirements-test.txt
 python -m pytest tests -q
 python samples\advanced_client.py
 python samples\queue_transport.py
 ```
 
+The client prints the selected protocol, tools, a resource and a bounded
+observation result. The test command reports a pass/fail summary. If a
+PowerShell policy prevents activation, use `.\.venv\Scripts\python.exe`
+in place of `python` in each command. If a dependency can't be installed,
+check your Python version and the package error before rerunning.
+
+On Windows with Python 3.13.14, the stdio client and offline notebook timed
+out during discovery without `PYTHONUNBUFFERED=1`; setting it as shown allowed
+both to run. The underlying cause is unknown, and the workaround may behave
+differently with Python 3.13.17. If discovery still times out, use the
+in-process queue exercise and report the failure rather than treating it as a
+successful run.
+
 The [sample index](./samples/README.md) maps each lesson to executable source.
 Tests use actual official MCP clients with mocked cloud/provider boundaries.
 The [offline notebook](./mcp-foundry-agent-integration/mcp_support_local.ipynb)
-requires no cloud credentials. The preview .NET agent notebook has been
-replaced with the current Python bridge and offline protocol exercise.
+requires no cloud credentials. For agent integration, use the Python bridge
+and offline protocol exercise.
 
-**Live Azure/Foundry, external identity providers, SerpAPI, broker deployment,
-and load characteristics are UNVERIFIED without configured resources and
-credentials.** Synthetic local data is labeled explicitly and is never a
-production fallback. Local arithmetic HTTP examples aren't secured deployments;
+**UNVERIFIED:** Live Azure/Foundry, external identity providers, SerpAPI,
+and broker deployment haven't been tested here because the required resources
+and credentials weren't available. Load characteristics haven't been measured;
+measure them against your deployment.
+Synthetic local data is labeled explicitly and is
+never a production fallback. Local arithmetic HTTP examples aren't secured deployments;
 use the OAuth sample for a protected transport and review the current
 [authorization](./mcp-security/README.md) requirements.
 
@@ -88,10 +125,12 @@ For the most up-to-date information on advanced MCP topics, refer to:
 - [MCP Documentation](https://modelcontextprotocol.io/)
 - [MCP Specification (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
 - [GitHub Repository](https://github.com/modelcontextprotocol)
-- [OWASP risks](https://microsoft.github.io/mcp-azure-security-guide/mcp/) -
+- [Open Worldwide Application Security Project (OWASP) risks][owasp] -
   Security risks and mitigations
 - [Sherpa security workshop](https://azure-samples.github.io/sherpa/) -
   Hands-on security training
+
+[owasp]: https://microsoft.github.io/mcp-azure-security-guide/mcp/
 
 ## Key takeaways
 
@@ -120,6 +159,7 @@ Design an enterprise-grade MCP implementation for a specific use case:
 
 ## What's next
 
-Explore the lessons in this module starting with: [5.1 MCP Integration](./mcp-integration/README.md)
-
-Once you've completed this module, continue to: [Module 6: Community Contributions](../06-CommunityContributions/README.md)
+In Stage 3, start with [OAuth](./mcp-oauth2-demo/README.md). In Stage 5,
+start with [integration](./mcp-integration/README.md) or use the lesson table
+to select an advanced topic. After finishing your chosen topics, continue to
+[community contributions](../06-CommunityContributions/README.md).

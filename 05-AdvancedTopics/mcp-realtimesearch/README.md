@@ -1,8 +1,17 @@
 # Design context-aware real-time search
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
-Use Python **3.13.17**, `mcp` **2.3.0**, and `httpx` **0.28.1** from
+Use Python **3.13.17** and `mcp` **2.3.0**. Find the `httpx` version in
 [requirements.txt](../requirements.txt).
+
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
+and the [web search lesson](../web-search-mcp/README.md). Live search requires
+a SerpAPI account; its mocked tests don't.
+Semantic ranking compares meaning; hybrid ranking combines semantic and
+keyword-based signals.
+Server-side request forgery (SSRF) causes a server to fetch an unintended
+network destination.
 
 ## Learning objectives
 
@@ -11,10 +20,9 @@ Use Python **3.13.17**, `mcp` **2.3.0**, and `httpx` **0.28.1** from
 - Build staged, context-aware searches with explicit inputs.
 - Evaluate latency, coverage, provenance, cost, and injection resistance.
 
-## Runnable replacement
+## Run the example
 
-The earlier framework snippets used unsupported or incomplete adapters.
-Use the actual [web-search server](../web-search-mcp/server.py) and
+Use the [web-search server](../web-search-mcp/server.py) and
 [client](../web-search-mcp/client.py) instead. They preserve general, news,
 product, and answer-evidence retrieval through SerpAPI while using modern
 discovery and the official MCP SDK.
@@ -84,13 +92,21 @@ python -m pytest tests\test_search.py -q
 
 The mocked-provider tests exercise every search tool through an actual MCP
 client, including bounds, malformed responses, timeouts, rate limits, and
-redaction. **Live SerpAPI results and real-world ranking/freshness are
-UNVERIFIED without credentials and an evaluation set.**
+redaction. The tests don't establish live SerpAPI results or real-world
+ranking and freshness. Evaluate those with credentials and an evaluation set.
 
 Add a tested date filter, perform a two-stage investigation, and cite two
 independent sources. Explain which claims remain uncertain even after a
 successful tool call.
 
+## Check and recap
+
+Can a retrieval timestamp stand in for a missing publication date? No. Record
+the publication date as unknown and preserve the source URL. The mocked tests
+exercise the MCP search boundary, not the freshness of live results.
+
 ## What's next
 
-Continue to [Entra ID authorization](../mcp-security-entra/README.md).
+**Previous:** [real-time streaming](../mcp-realtimestreaming/README.md) ·
+**Next:** [Foundry agent integration](../mcp-foundry-agent-integration/README.md).
+For an authorization refresher, revisit [Stage 3 Entra ID](../mcp-security-entra/README.md).

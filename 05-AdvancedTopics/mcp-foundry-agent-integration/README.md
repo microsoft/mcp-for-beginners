@@ -5,6 +5,12 @@ Use Python **3.13.17**, `mcp` **2.3.0**, `azure-ai-projects` **2.10.0**,
 `azure-identity` **1.27.0**, and `openai` **3.44.0**, pinned in
 [requirements.txt](../requirements.txt).
 
+**Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
+and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
+and the [Stage 3 Entra lesson](../mcp-security-entra/README.md). The offline
+tests don't require a Foundry project; the live bridge does.
+Role-based access control (RBAC) grants permissions through assigned roles.
+
 ## Learning objectives
 
 - Discover a real MCP server and make its tools available to a Foundry agent.
@@ -15,12 +21,9 @@ Use Python **3.13.17**, `mcp` **2.3.0**, `azure-ai-projects` **2.10.0**,
 
 ## Why use a host-side bridge
 
-The former Python native-MCP example and preview .NET Persistent Agents
-notebook delegated MCP transport to a service adapter without verifying its
-negotiated revision. This replacement preserves agent/tool orchestration,
-approval, and response handling using **Foundry function tools plus the
-official MCP client**. It doesn't assume that a hosted native-MCP connector
-supports the target revision.
+This example uses **Foundry function tools plus the official MCP client**
+to orchestrate tools, request approval, and handle responses. It doesn't
+assume that a hosted native-MCP connector supports the target revision.
 
 The [bridge](./foundry_bridge.py) creates a `PromptAgentDefinition` with
 `FunctionTool` schemas discovered from the MCP server. The local host executes
@@ -35,7 +38,10 @@ Each Responses request includes an `AgentReference` pinned to the created
 version. The bridge doesn't use the preview-only agent endpoint or silently
 switch to the newest version created by another process.
 
-## Run the replacement
+## Run the bridge
+
+Creating an agent and invoking a model can incur charges; use an authorized
+project with a budget.
 
 From `05-AdvancedTopics`, install the pinned requirements, sign in with
 `az login`, and use the endpoint shown by **your** Foundry project:
@@ -65,10 +71,8 @@ Use the [Python notebook](./mcp_support_python.ipynb) to run the same bridge.
 The [offline notebook](./mcp_support_local.ipynb) exercises discovery, tools,
 resources, prompts, and MRTR without Azure credentials.
 
-The old preview .NET notebook is replaced, not relabeled as current. This
-lesson now has one executable SDK integration rather than maintaining an
-untested second adapter. The local notebook teaches the same connection and
-tool-orchestration boundary before you invoke Foundry.
+The local notebook teaches the connection and tool-orchestration boundary
+before you invoke Foundry.
 
 ## Test boundaries
 
@@ -83,11 +87,14 @@ approval and denial, result submission, unknown-tool rejection, and cleanup.
 The program deletes only the conversation and agent version it created.
 Errors remain visible, including cleanup failures.
 
-**Live Foundry agent creation, model invocation, billing, and Entra
-authorization are UNVERIFIED without credentials.** These tests don't
-establish native hosted MCP adapter compatibility. Don't replace the bridge
+The offline tests don't exercise live Foundry agent creation, model invocation,
+billing, or Entra authorization; those require configured resources and
+credentials. The tests also don't establish native hosted MCP adapter
+compatibility. Don't replace the bridge
 with a hosted MCP tool until you verify its discovery, version negotiation,
-HTTP routing, MRTR, and authorization behavior.
+HTTP routing, [multi-round-trip requests](../mcp-protocol-features/README.md#mrtr)
+(MRTR), and authorization behavior. An MRTR lets a server ask for input
+before the client retries an operation with the response.
 
 ## Deployment security
 
@@ -105,6 +112,12 @@ Replace the allowlisted fixture tool with one of the tested
 URLs, require approval, and add tests for denied calls and rate-limit
 failures. Run the cloud exercise only with an authorized project and budget.
 
+## Check and recap
+
+Does a model's tool request automatically run a tool? No. The bridge checks
+its allowlist and asks the user to approve the exact arguments. It sends a
+separate result back to Foundry and cleans up the resources it created.
+
 ## References
 
 - [Foundry function calling](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
@@ -113,4 +126,5 @@ failures. Run the cloud exercise only with an authorized project and budget.
 
 ## What's next
 
-Continue to [context engineering](../mcp-contextengineering/README.md).
+**Previous:** [real-time web search](../mcp-realtimesearch/README.md) ·
+**Next:** [context engineering](../mcp-contextengineering/README.md).
