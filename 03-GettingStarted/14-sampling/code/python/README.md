@@ -12,6 +12,7 @@ Trace the model request through a multi-round-trip flow and identify its limits.
 
 Use CPython **3.13.17**, **mcp==2.3.0**, and **openai==3.44.0**.
 You need an OpenAI-compatible provider and a configured model.
+Review the [model request lesson](../../README.md) first.
 
 ## Set up and run
 
@@ -31,6 +32,8 @@ Configure the client's `OPENAI_BASE_URL`, `OPENAI_API_KEY`, and `OPENAI_MODEL`
 for your chosen OpenAI-compatible provider. Azure OpenAI endpoints use the
 `https://<resource>.openai.azure.com/openai/v1/` form.
 Keep `.env` private and don't commit it. Provider requests may incur charges.
+The provider receives the post title and draft in the model prompt. Use
+non-sensitive content and review your provider's data-handling policies.
 
 ```powershell
 python server.py

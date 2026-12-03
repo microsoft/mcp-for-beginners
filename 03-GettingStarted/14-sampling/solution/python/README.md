@@ -12,6 +12,7 @@ Trace model input through a local stdio client and server.
 
 Use CPython **3.13.17**, **mcp==2.3.0**, and **openai==3.44.0**.
 You need an OpenAI-compatible provider and a configured model.
+Review the [model request lesson](../../README.md) first.
 
 ## Set up and run
 
@@ -30,6 +31,8 @@ On macOS or Linux, use `source .venv/bin/activate` and
 Set `OPENAI_BASE_URL`, `OPENAI_API_KEY`, and `OPENAI_MODEL` for your chosen
 OpenAI-compatible provider, including Azure OpenAI's `/openai/v1/` endpoint.
 Keep `.env` private and don't commit it. Provider requests may incur charges.
+The provider receives the product name and keywords in the model prompt. Use
+non-sensitive content and review your provider's data-handling policies.
 
 ```powershell
 python client.py
