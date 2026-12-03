@@ -1,23 +1,31 @@
-# Advanced Topics in MCP
+# Advanced topics in MCP
+
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Python examples use **3.13.17** and the official `mcp` SDK **2.3.0**.
+The OAuth sample uses Java **25.0.5.1+2**, Spring AI **2.1.0**, and MCP Java
+SDK **2.2.0**. See [runnable samples](./samples/README.md) for all provider pins
+and [OAuth setup](./mcp-oauth2-demo/README.md) for Maven and Spring Boot versions.
 
 [![Advanced MCP: Secure, Scalable, and Multi-modal AI Agents](../images/video-thumbnails/06.png)](https://youtu.be/4yjmGvJzYdY)
 
-_(Click the image above to view video of this lesson)_
+Select the image to watch the lesson video.
 
-This chapter covers a series of advanced topics in Model Context Protocol (MCP) implementation, including multi-modal integration, scalability, security best practices, and enterprise integration. These topics are crucial for building robust and production-ready MCP applications that can meet the demands of modern AI systems.
+Explore multimodal integration, scalability, security, and enterprise
+integration in Model Context Protocol (MCP) applications.
 
 ## Overview
 
-This lesson explores advanced concepts in Model Context Protocol implementation, focusing on multi-modal integration, scalability, security best practices, and enterprise integration. These topics are essential for building production-grade MCP applications that can handle complex requirements in enterprise environments.
+Use the local examples to learn protocol behavior, then evaluate identity,
+service availability, and capacity separately before deploying.
 
-> **Current specification note:** MCP `2026-07-28` deprecates the Roots and
-> Sampling primitives covered in lessons 5.4 and 5.6. It also moves the
-> experimental Tasks feature referenced in Protocol Features (5.16) to a
-> dedicated Tasks extension. Those lessons are retained for legacy
-> `2025-11-25` implementations and include migration guidance. See
-> [What's Changed in MCP: The 2026-07-28 Specification](../01-CoreConcepts/mcp-2026-07-28.md).
+The runnable lessons use modern discovery and per-request metadata without an
+initialization handshake or protocol session. Deprecated Roots and Sampling
+examples have been replaced with explicit context and direct provider calls.
+Tasks are an optional extension, not an experimental core feature. Unsupported
+framework snippets now link to tested repository-local implementations rather
+than being presented as working SDK APIs.
 
-## Learning Objectives
+## Learning objectives
 
 By the end of this lesson, you will be able to:
 
@@ -27,50 +35,71 @@ By the end of this lesson, you will be able to:
 - Integrate MCP with enterprise AI systems and frameworks
 - Optimize performance and reliability in production environments
 
-## Lessons and sample Projects
+## Lessons and sample projects
 
 | Link | Title | Description |
-|------|-------|-------------|
+| ------ | ------- | ------------- |
 | [5.1 Integration with Azure](./mcp-integration/README.md) | Integrate with Azure | Learn how to integrate your MCP Server on Azure |
-| [5.2 Multi modal sample](./mcp-multi-modality/README.md) | MCP Multi modal samples  | Samples for audio, image and multi modal response |
-| [5.3 MCP OAuth2 sample](./mcp-oauth2-demo/) | MCP OAuth2 Demo | Minimal Spring Boot app showing OAuth2 with MCP, both as Authorization and Resource Server. Demonstrates secure token issuance, protected endpoints, Azure Container Apps deployment, and API Management integration. |
-| [5.4 Root Contexts](./mcp-root-contexts/README.md) | Root contexts  | Learn the legacy `2025-11-25` Roots primitive and current migration options (deprecated in `2026-07-28`) |
+| [5.2 Multi modal sample](./mcp-multi-modality/README.md) | MCP Multi modal samples | Samples for audio, image and multi modal response |
+| [5.3 MCP OAuth2 sample](./mcp-oauth2-demo/README.md) | OAuth2 demo | Local resource-bound authorization and real MCP tools; Azure deployment design remains unverified. |
+| [5.4 Explicit context](./mcp-root-contexts/README.md) | Explicit context | Pass context through arguments, resource URIs, and authorized server-minted handles |
 | [5.5 Routing](./mcp-routing/README.md) | Routing | Learn different types of routing |
-| [5.6 Sampling](./mcp-sampling/README.md) | Sampling | Learn the legacy `2025-11-25` Sampling primitive and current migration options (deprecated in `2026-07-28`) |
-| [5.7 Scaling](./mcp-scaling/README.md) | Scaling  | Learn about scaling |
-| [5.8 Security](./mcp-security/README.md) | Security  | Secure your MCP Server |
+| [5.6 Direct provider generation](./mcp-sampling/README.md) | Direct provider generation | Replace deprecated Sampling with bounded, explicitly configured provider calls |
+| [5.7 Scaling](./mcp-scaling/README.md) | Scaling | Learn about scaling |
+| [5.8 Security](./mcp-security/README.md) | Security | Secure your MCP Server |
 | [5.9 Web Search sample](./web-search-mcp/README.md) | Web Search MCP | Python MCP server and client integrating with SerpAPI for real-time web, news, product search, and Q&A. Demonstrates multi-tool orchestration, external API integration, and robust error handling. |
-| [5.10 Realtime Streaming](./mcp-realtimestreaming/README.md) | Streaming  | Real-time data streaming has become essential in today's data-driven world, where businesses and applications require immediate access to information to make timely decisions.|
-| [5.11 Realtime Web Search](./mcp-realtimesearch/README.md) | Web Search | Real-time web search how MCP transforms real-time web search by providing a standardized approach to context management across AI models, search engines, and applications.| 
-| [5.12  Entra ID Authentication for Model Context Protocol Servers](./mcp-security-entra/README.md) | Entra ID Authentication | Microsoft Entra ID provides a robust cloud-based identity and access management solution, helping ensure that only authorized users and applications can interact with your MCP server.|
-| [5.13 Microsoft Foundry Agent Integration](./mcp-foundry-agent-integration/README.md) | Microsoft Foundry Integration | Learn how to integrate Model Context Protocol servers with Microsoft Foundry agents, enabling powerful tool orchestration and enterprise AI capabilities with standardized external data source connections.|
-| [5.14 Context Engineering](./mcp-contextengineering/README.md) | Context Engineering | The future opportunity of context engineering techniques for MCP servers, including context optimization, dynamic context management, and strategies for effective prompt engineering within MCP frameworks.|
-| [5.15 MCP Custom Transport](./mcp-transport/README.md) | Custom Transport | Learn how to implement custom transport mechanisms for specialized MCP communication scenarios.|
-| [5.16 Protocol Features Deep Dive](./mcp-protocol-features/README.md) | Protocol Features | Master advanced protocol features including progress notifications, request cancellation, resource templates, and error handling patterns.|
-| [5.17 Adversarial Multi-Agent Reasoning](./mcp-adversarial-agents/README.md) | Adversarial Agents | Use two agents with opposing positions, sharing a single MCP tool set, to catch hallucinations, surface edge cases, and produce better-calibrated outputs through structured debate.|
+| [5.10 Realtime Streaming](./mcp-realtimestreaming/README.md) | Streaming | Real-time data streaming has become essential in today's data-driven world, where businesses and applications require immediate access to information to make timely decisions. |
+| [5.11 Realtime Web Search](./mcp-realtimesearch/README.md) | Web Search | Real-time web search how MCP transforms real-time web search by providing a standardized approach to context management across AI models, search engines, and applications. |
+| [5.12  Entra ID Authentication for Model Context Protocol Servers](./mcp-security-entra/README.md) | Entra ID Authentication | Microsoft Entra ID provides a robust cloud-based identity and access management solution, helping ensure that only authorized users and applications can interact with your MCP server. |
+| [5.13 Microsoft Foundry Agent Integration](./mcp-foundry-agent-integration/README.md) | Microsoft Foundry Integration | Learn how to integrate Model Context Protocol servers with Microsoft Foundry agents, enabling powerful tool orchestration and enterprise AI capabilities with standardized external data source connections. |
+| [5.14 Context Engineering](./mcp-contextengineering/README.md) | Context Engineering | The future opportunity of context engineering techniques for MCP servers, including context optimization, dynamic context management, and strategies for effective prompt engineering within MCP frameworks. |
+| [5.15 MCP Custom Transport](./mcp-transport/README.md) | Custom Transport | Learn how to implement custom transport mechanisms for specialized MCP communication scenarios. |
+| [5.16 Protocol Features Deep Dive](./mcp-protocol-features/README.md) | Protocol Features | Master advanced protocol features including progress notifications, request cancellation, resource templates, and error handling patterns. |
+| [5.17 Adversarial Multi-Agent Reasoning](./mcp-adversarial-agents/README.md) | Adversarial Agents | Use two agents with opposing positions, sharing a single MCP tool set, to catch hallucinations, surface edge cases, and produce better-calibrated outputs through structured debate. |
 
-> **Historical `2025-11-25` note:** that revision introduced experimental
-> Tasks and expanded several protocol features. In `2026-07-28`, Tasks moved to
-> an official extension and Roots became deprecated. Do not use the
-> `2025-11-25` feature status as current guidance; see the
-> [2026-07-28 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog).
+## Run and validate
 
-## Additional References
+From `05-AdvancedTopics`, create and activate a Python virtual environment:
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m pytest tests -q
+python samples\advanced_client.py
+python samples\queue_transport.py
+```
+
+The [sample index](./samples/README.md) maps each lesson to executable source.
+Tests use actual official MCP clients with mocked cloud/provider boundaries.
+The [offline notebook](./mcp-foundry-agent-integration/mcp_support_local.ipynb)
+requires no cloud credentials. The preview .NET agent notebook has been
+replaced with the current Python bridge and offline protocol exercise.
+
+**Live Azure/Foundry, external identity providers, SerpAPI, broker deployment,
+and load characteristics are UNVERIFIED without configured resources and
+credentials.** Synthetic local data is labeled explicitly and is never a
+production fallback. Local arithmetic HTTP examples aren't secured deployments;
+use the OAuth sample for a protected transport and review the current
+[authorization](./mcp-security/README.md) requirements.
+
+## Additional references
 
 For the most up-to-date information on advanced MCP topics, refer to:
+
 - [MCP Documentation](https://modelcontextprotocol.io/)
 - [MCP Specification (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
 - [GitHub Repository](https://github.com/modelcontextprotocol)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Security risks and mitigations
-- [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) - Hands-on security training
+- [OWASP risks](https://microsoft.github.io/mcp-azure-security-guide/mcp/) -
+  Security risks and mitigations
+- [Sherpa security workshop](https://azure-samples.github.io/sherpa/) -
+  Hands-on security training
 
-## Key Takeaways
+## Key takeaways
 
 - Multi-modal MCP implementations extend AI capabilities beyond text processing
-- Scalability is essential for enterprise deployments and can be addressed through horizontal and vertical scaling
+- Scale enterprise deployments with measured horizontal and vertical scaling
 - Comprehensive security measures protect data and ensure proper access control
-- Enterprise integration with platforms like Azure OpenAI and Microsoft AI Foundry enhances MCP capabilities
-- Advanced MCP implementations benefit from optimized architectures and careful resource management
+- Integrate Azure OpenAI and Microsoft Foundry through explicit boundaries
+- Optimize architecture and manage resources deliberately
 
 ## Exercise
 
@@ -82,10 +111,10 @@ Design an enterprise-grade MCP implementation for a specific use case:
 4. Plan integration points with enterprise AI systems
 5. Document potential performance bottlenecks and mitigation strategies
 
-## Additional Resources
+## Additional resources
 
 - [Azure OpenAI Documentation](https://learn.microsoft.com/en-us/azure/ai-services/openai/)
-- [Microsoft AI Foundry Documentation](https://learn.microsoft.com/azure/foundry/)
+- [Microsoft Foundry documentation](https://learn.microsoft.com/azure/foundry/)
 
 ---
 
