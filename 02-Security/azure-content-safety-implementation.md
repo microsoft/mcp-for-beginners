@@ -14,7 +14,7 @@ excluding setup.
 **Prerequisites:** Read [Azure Content Safety concepts](./azure-content-safety.md)
 and complete the [security lesson](./README.md). **Middleware** is code that
 runs as part of request processing; a **classifier** analyzes content for
-potential risks. Neither makes an authorization decision. See the
+potential risks. A classifier's result does not grant authorization. See the
 [advanced terms](./README.md#terms-for-the-advanced-references) for OAuth
 request terms. This page describes where checks belong; it is not a runnable
 Azure SDK implementation. Use the linked Azure quickstart for service setup.
