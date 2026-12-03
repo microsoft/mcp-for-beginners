@@ -140,6 +140,11 @@ The takeaways from this chapter is the following:
 - GitHub Copilot Chat interface is how you interact with the servers.
 - You can prompt the user for inputs like API keys that can be passed to the MCP Server when configuring the server entry in *mcp.json* file.
 
+## Check your understanding
+
+Why check the tool call as well as the chat response? A response alone doesn't
+show that the intended MCP tool was invoked.
+
 ## Samples
 
 - [Java Calculator](../samples/java/calculator/README.md)

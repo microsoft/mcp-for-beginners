@@ -38,6 +38,6 @@ the model use the result instead of guessing it.
 Run the [shared Python tests](../../../tests/python/README.md) from the
 repository root. The offline provider mock requests `add(2, 20)` through a
 real SDK client and verifies that `22` returns to the provider.
-Live cloud execution is **UNVERIFIED** without provider credentials.
+Live cloud execution requires provider credentials and a deployed model.
 
 Source pattern: [official SDK client](https://py.sdk.modelcontextprotocol.io/client/).

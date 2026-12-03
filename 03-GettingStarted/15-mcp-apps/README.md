@@ -338,6 +338,10 @@ Here's what you learned:
 - Hosts can isolate app interfaces in an iframe. Isolation alone doesn't
   replace reviewing the app, its permissions, and the host's security controls.
 
+## Check your understanding
+
+Does placing an app in an iframe by itself make it safe to trust? No. Review
+the app, permissions, message handling, and host security controls as well.
 
 ## What's Next
 

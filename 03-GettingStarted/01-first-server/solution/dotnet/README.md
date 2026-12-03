@@ -103,4 +103,6 @@ You should see the following output:
 
 From a full repository clone, follow [the .NET test instructions](../../../tests/dotnet/README.md). They build this server and check discovery, tool listing, `add`, and rejection of an unsupported protocol version.
 
-Inspector CLI checks also passed using the official 2.17.0 source build. The linked test instructions explain that build option if your npm registry doesn't contain the pinned release. Keep `--protocol-era modern` to avoid the CLI's legacy default.
+If your npm registry doesn't contain the pinned Inspector release, the linked
+test instructions explain how to build it from source. Keep
+`--protocol-era modern` to avoid the CLI's legacy default.

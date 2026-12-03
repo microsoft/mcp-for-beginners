@@ -71,9 +71,7 @@ Add to `package.json`:
 
 Select protocol era **modern** in the UI. CLI commands must include
 `--protocol-era modern`; the default for an ad-hoc target can be legacy.
-The checks for this migration used Inspector 2.17.0 built from its official
-tag, commit `2069a1a4d8c777360621f4c90c04017012bd5fae`, not an
-unavailable registry artifact. If your registry returns 404, build the
+If your registry returns 404 for Inspector 2.17.0, build the
 [official release](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0)
 instead of substituting an older version.
 

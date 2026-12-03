@@ -1,6 +1,12 @@
 
 # 📘 Assignment Solution: Extending Your Calculator MCP Server with a Square Root Tool
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Complete the [Foundry Toolkit exercise](../README.md) first. The Python
+fragment below extends a calculator server; it isn't a complete application
+until you add a startup block.
+
 ## Overview
 In this assignment, you enhanced your calculator MCP server by adding a new tool that calculates the square root of a number. This addition allows your AI agent to handle more advanced mathematical queries, such as "What is the square root of 16?" or "Calculate √49," using natural language prompts.
 
@@ -110,6 +116,18 @@ def sqrt(a: float) -> float:
 
     return math.sqrt(a)
 ```
+
+To run this example as a stdio server, save the code as `server.py` and add:
+
+```python
+if __name__ == "__main__":
+    server.run()
+```
+
+Use the [Python calculator setup](../../samples/python/README.md) to create a
+virtual environment and install the pinned SDK. Start `python server.py` from
+the directory containing your file. It waits for an MCP client on standard
+input; it doesn't open a web page.
 
 ## 🔍 How It Works
 

@@ -16,7 +16,7 @@ The server waits for JSON-RPC on stdin. Connect a modern MCP Apps-capable host
 using `node --import tsx main.ts` from this directory, or inspect its tool:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node --import tsx main.ts --protocol-era modern --protocol-era modern --method tools/call --tool-name play-rps --tool-arg choice=rock
+npx @modelcontextprotocol/inspector@2.17.0 --cli node --import tsx main.ts --protocol-era modern --method tools/call --tool-name play-rps --tool-arg choice=rock
 ```
 
 The `play-rps` tool links to the bundled `ui://get-time/mcp-app.html` resource.

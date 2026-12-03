@@ -571,6 +571,11 @@ Extend the code you've been given with a number of tools, resources and prompt a
 
 In this chapter, we saw how low-level server approach worked and how that can help us create a nice architecture we can keep building on. We also discussed validation and you were shown how to work with validation libraries to create schemas for input validation.
 
+## Check your understanding
+
+Why validate arguments in a low-level handler? A caller can send invalid input;
+the handler must reject it instead of assuming it matches the advertised schema.
+
 ## What's Next
 
 Return to [the learning path](../README.md#your-learning-path) or explore

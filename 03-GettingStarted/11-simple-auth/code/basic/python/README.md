@@ -48,7 +48,7 @@ login, consent, or PKCE.
 
 Run the [shared Python tests](../../../../tests/python/README.md) from the
 repository root. They use a local test-only JWKS issuer with real RSA
-signatures, not a bypass verifier. External issuer integration is
-**UNVERIFIED** without credentials.
+signatures, not a bypass verifier. External issuer integration requires
+credentials and a trusted issuer.
 
 Source pattern: [official SDK authorization](https://py.sdk.modelcontextprotocol.io/run/authorization/).

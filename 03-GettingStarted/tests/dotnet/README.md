@@ -45,7 +45,10 @@ The runner also compiles the actual `02-client/client_example_csharp.cs`
 in a temporary project and executes it against the real stdio server.
 Changes to that aggregate source must select this suite in CI.
 
-These samples advertise no resources, prompts, or multi-round-trip input requests, so those operations aren't applicable. Live cloud calls, Docker, deployment, interactive editors, and native AOT publishing are **UNVERIFIED** by this suite. No credentials or chargeable services are required.
+These samples advertise no resources, prompts, or multi-round-trip input
+requests, so those operations aren't applicable. This suite doesn't check live
+cloud calls, Docker, deployment, interactive editors, or native AOT publishing.
+No credentials or chargeable services are required.
 
 ## Inspector CLI checks
 
@@ -61,7 +64,11 @@ node $env:MCP_INSPECTOR_CLI $dotnet "03-GettingStarted\01-first-server\solution\
 node $env:MCP_INSPECTOR_CLI $dotnet "03-GettingStarted\01-first-server\solution\dotnet\bin\Debug\net10.0\dotnet.dll" --method tools/call --tool-name add --tool-arg a=2 b=4 --protocol-era modern --connect-timeout 15000 --format json
 ```
 
-The listing contains `add`; the call returns text `Sum 6`. For HTTP, start the HTTP sample first and replace the executable and DLL arguments with `http://127.0.0.1:3001/mcp --transport http`. Use tool name `add_numbers`; its result text is `6`. The CLI's JSON output wraps the tool data in `result`. Interactive Inspector UI checks remain **UNVERIFIED**.
+The listing contains `add`; the call returns text `Sum 6`. For HTTP, start the
+HTTP sample first and replace the executable and DLL arguments with
+`http://127.0.0.1:3001/mcp --transport http`. Use tool name `add_numbers`;
+its result text is `6`. The CLI's JSON output wraps the tool data in `result`.
+These commands don't check the interactive Inspector UI.
 
 ## Native dependency scan
 

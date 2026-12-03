@@ -16,9 +16,16 @@ python server.py
 
 On macOS or Linux, activate with `source .venv/bin/activate` instead.
 The server waits for JSON-RPC on stdin; an idle terminal is expected.
-Run `02-client/client_example_python.py` with the same Python environment
-to discover this server, call `add` and `subtract`, and read `greeting://World`.
-The client resolves the server path independently of your current directory.
+Press Ctrl+C to stop it. To try the example client, open a second terminal,
+activate the same virtual environment, and run from this directory:
+
+```sh
+python ../../../02-client/client_example_python.py
+```
+
+The client starts its own server, discovers it, calls `add` and `subtract`,
+and reads `greeting://World`. It resolves the server path independently of
+your current directory. Stop the first server separately when you're done.
 
 ## What you learn
 
@@ -32,3 +39,18 @@ They exercise the actual stdio server, both tools, the resource template,
 invalid arguments, deterministic lists, cache hints, and unsupported versions.
 
 Source pattern: [official SDK first steps](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
+
+## Troubleshooting
+
+If the client can't import `mcp`, activate the environment where you installed
+the requirements. If the server appears idle, that's expected until a client
+sends a request over stdio.
+
+## Check your understanding
+
+Does the example client need the server you started in the first terminal?
+No. It starts its own server process.
+
+## What's next
+
+Continue with [your first client](../../../02-client/README.md).

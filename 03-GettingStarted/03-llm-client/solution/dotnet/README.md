@@ -68,4 +68,5 @@ A lot of the output is just debugging but what's important is that you are listi
 
 From a full repository clone, follow [the .NET test instructions](../../../tests/dotnet/README.md). The suite starts a local mock model endpoint, runs this client, checks the generated tool definition, and verifies the MCP response `Sum 6`. It makes no cloud calls and needs no credentials.
 
-Live Microsoft Foundry execution remains **UNVERIFIED** without credentials and an active deployment. The mock doesn't validate cloud authorization or model availability.
+Live Microsoft Foundry execution requires credentials and an active deployment.
+The mock doesn't validate cloud authorization or model availability.

@@ -24,7 +24,16 @@ export AZURE_OPENAI_API_KEY="<api-key>"
 export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
 ```
 
-On Windows PowerShell use `$env:AZURE_OPENAI_ENDPOINT="..."` instead of `export`. `AZURE_OPENAI_DEPLOYMENT` is the deployment name, which may differ from the model name.
+In PowerShell, set the same values with:
+
+```powershell
+$env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+$env:AZURE_OPENAI_API_KEY = "<api-key>"
+$env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+```
+
+Replace the placeholders with your own values. `AZURE_OPENAI_DEPLOYMENT` is
+the deployment name, which may differ from the model name. Don't commit keys.
 
 ## -3- Build the sample
 

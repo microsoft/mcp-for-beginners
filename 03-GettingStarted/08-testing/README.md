@@ -141,7 +141,7 @@ async def test_modern_tools():
 The preceding code does the following:
 
 - Leverages pytest framework which lets you create tests as functions and use assert statements.
-- Creates an MCP Server with two different tools.
+- Creates an MCP server with an `add` tool.
 - Uses `assert` statement to check that certain conditions are fulfilled.
 
 Have a look at the [full file here](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
@@ -149,6 +149,11 @@ Have a look at the [full file here](https://github.com/modelcontextprotocol/pyth
 Given the above file, you can test your own server to ensure capabilities are created as they should.
 
 All major SDKs have similar testing sections so you can adjust to your chosen runtime.
+
+## Check your understanding
+
+Why test an invalid tool argument? It checks that invalid input produces an
+error rather than being mistaken for a successful result.
 
 ## Samples 
 

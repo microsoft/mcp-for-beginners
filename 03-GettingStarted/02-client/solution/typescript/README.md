@@ -37,3 +37,16 @@ Resource template:  greeting
 Resource:  Hello, hello!
 Tool result:  { content: [ { type: 'text', text: '9' } ] }
 ```
+
+## Troubleshooting
+
+If the client can't find the server, run `npm ci` and `npm run build` in this
+directory first. The client launches `build/index.js` itself.
+
+## Check your understanding
+
+Do you need a separate server terminal? No. The client starts the stdio server.
+
+## What's next
+
+Continue with the [LLM client lesson](../../../03-llm-client/README.md).

@@ -675,6 +675,11 @@ Build an MCP server and client where the server processes a list of items (e.g.,
 
 [Solution](./solution/README.md)
 
+## Check your understanding
+
+Where do request-scoped progress notifications arrive? On the response stream
+for the request that produced them, before its final response.
+
 ## Further Reading & What Next?
 
 To continue your journey with MCP streaming and expand your knowledge, this section provides additional resources and suggested next steps for building more advanced applications.

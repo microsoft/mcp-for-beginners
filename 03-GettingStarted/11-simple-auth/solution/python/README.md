@@ -50,7 +50,7 @@ Run the [shared Python tests](../../../tests/python/README.md) from the
 repository root. They exercise a real HTTP listener and test-only JWKS
 issuer, malformed bearer headers, invalid signatures, issuer/audience/expiry
 failures, exact-scope checks, metadata, UTC timestamps, and Host/Origin checks.
-External issuer integration and interactive login/PKCE are **UNVERIFIED**
-without credentials and aren't established by these offline tests.
+These offline tests don't establish external issuer integration or interactive
+login/PKCE; those require a separate configured authorization server.
 
 Source pattern: [official SDK authorization](https://py.sdk.modelcontextprotocol.io/run/authorization/).

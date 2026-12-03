@@ -13,7 +13,7 @@ npm run inspector
 Select the modern protocol era in Inspector. For a CLI-only check:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
 Call `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`, and `get_server_info()`.

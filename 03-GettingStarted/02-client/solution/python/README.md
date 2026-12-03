@@ -34,3 +34,18 @@ From the repository root, run the
 They also execute the client from a different working directory.
 
 Source pattern: [official SDK client transports](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Troubleshooting
+
+If the client can't import `mcp`, activate the environment where you installed
+the requirements. If discovery fails, check the error output and verify the
+client and server files are present in this solution directory.
+
+## Check your understanding
+
+Why does this client send an explicit discovery request? Pinned mode alone can
+return a cached synthetic result instead of contacting the server.
+
+## What's next
+
+Continue with the [LLM client lesson](../../../03-llm-client/README.md).

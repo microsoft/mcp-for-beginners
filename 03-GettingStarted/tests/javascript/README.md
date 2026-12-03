@@ -74,15 +74,11 @@ The standalone JWT lab is a token-signing exercise, not an MCP server.
 Focused LLM tests mock the provider endpoint while running the real MCP
 server. No cloud credentials, deployment, or billable services are required.
 Browser rendering, live provider calls, external editor integrations, and
-container/cloud deployment require separate verification. The migration
-also manually rendered the time-tool App in the real browser host; that
-isn't a claim that every browser interaction is automated here.
+container/cloud deployment require separate verification.
 
 ## Inspector
 
-Use Inspector 2.17.0 with `--protocol-era modern`. Validation used the
-official source tag at commit
-`2069a1a4d8c777360621f4c90c04017012bd5fae`. If a registry returns 404
+Use Inspector 2.17.0 with `--protocol-era modern`. If a registry returns 404
 for this version, build the
 [official release](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0)
 instead of substituting an older package. SDK tests aren't Inspector runs.

@@ -1343,6 +1343,11 @@ Take the code from the exercise and build out the server with some more tools. T
 - Adding an LLM to your client provides a better way for users to interact with MCP Servers.
 - You need to convert the MCP Server response to something the LLM can understand.
 
+## Check your understanding
+
+Does the model execute the MCP tool directly? No. The client receives the
+model's tool choice, calls the server, and returns the result to the model.
+
 ## Samples
 
 - [Java Calculator](../samples/java/calculator/README.md)

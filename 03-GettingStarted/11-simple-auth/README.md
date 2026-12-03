@@ -520,22 +520,30 @@ Here you see above how we had to create an `options` object and place our header
 
 IMPORTANT: How do we improve it from here though? Well, the current implementation has some issues. First off, passing a credential like this is pretty risky unless you at minimum have HTTPS. Even then, the credential can be stolen so you need a system where you can easily revoke the token and add additional checks like where in the world is it coming from, does the request happen way too often (bot-like behavior), in short, there's a whole host of concerns. 
 
-It should be said though, for very simple APIs where you don't want anyone calling your API without being authenticated and what we have here is a good start. 
-
-With that said, let's try to harden the security a little bit by using a standardized format like JSON Web Token, also known as JWT or "JOT" tokens.
+This local example is a starting point for learning, not a production
+authentication design. Next, explore the JSON Web Token (JWT) format and the
+additional checks a token-based design needs.
 
 ## JSON Web Tokens, JWT
 
-So, we're trying to improve things from sending very simple credentials. What's the immediate improvements we get adopting JWT?
+A JWT contains claims and is often signed so a recipient can check its
+integrity. A JWT alone doesn't authenticate a caller or guarantee secure
+authorization:
 
-- **Security improvements**. In basic auth, you send the username and password as a base64 encoded token (or you send an API key) over and over which increases the risk. With JWT, you send your username and password and get a token in return and it's also time bound meaning it will expire. JWT lets you easily use fine-grained access control using roles, scopes and permissions.
-- **Statelessness and scalability**. JWTs are self-contained, they carry all user info and eliminate the need to store server-side session storage. Token can also be validated locally.
-- **Interoperability and federation**. JWTs is central of Open ID Connect and is used with known identity providers like Entra ID, Google Identity and Auth0. They also make it possible to use single sign on and much more making it enterprise-grade.
-- **Modularity and flexibility**. JWTs can also be used with API Gateways like Azure API Management, NGINX and more. It also supports use authentication scenarios and server-to-service communication including impersonation and delegation scenarios.
-- **Performance and caching**. JWTs can be cached after decoding which reduces the need for parsing. This helps specifically with high-traffic apps as it improves throughput and reduces load on your chosen infrastructure.
-- **Advanced features**. It also supports introspection (checking validity on server) and revocation (making a token invalid).
+- **Validate before use.** Check the signature, allowed algorithm, issuer,
+  audience, expiry, and any other claims your policy requires. Decoding a token
+  isn't validation.
+- **Limit access.** Check scopes or roles for each operation. Claims don't
+  automatically enforce permissions, and a signed payload isn't necessarily
+  encrypted.
+- **Protect credentials.** Use HTTPS outside local loopback, avoid sharing
+  tokens, and use short lifetimes appropriate to the application.
+- **Plan revocation.** A self-contained token doesn't automatically provide
+  revocation or introspection. These require support from the identity system
+  and resource server.
 
-With all of these benefits, let's see how we can take our implementation to the next level.
+Identity providers can issue tokens as part of OAuth and OpenID Connect
+flows. This local exercise shows token mechanics, not a complete OAuth flow.
 
 ## Turning basic auth into JWT
 
@@ -545,7 +553,8 @@ So, the changes we need to make at mile-high level are to:
 - **Validate a JWT token**, and if so, let the client have our resources.
 - **Secure token storage**. How we store this token.
 - **Protect the routes**. We need to protect the routes, in our case, we need to protect routes and specific MCP features.
-- **Add refresh tokens**. Ensure we create tokens that are short-lived but refresh tokens that are long-lived that can be used to acquire new tokens if they expire. Also ensure there's a refresh endpoint and a rotation strategy.
+- **Consider token renewal**. A production identity system may issue and rotate
+  refresh tokens; this local exercise doesn't implement that flow.
 
 ### -1- Construct a JWT token
 

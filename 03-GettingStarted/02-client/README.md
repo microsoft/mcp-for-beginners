@@ -819,6 +819,11 @@ The key takeaways for this chapter is the following about clients:
 - Can start a server while it starts itself (like in this chapter) but clients can connect to running servers as well.
 - Is a great way to test out server capabilities next to alternatives like the Inspector as was described in the previous chapter.
 
+## Check your understanding
+
+Why list tools before calling one? The list tells the client which tools are
+available and what input each tool expects.
+
 ## Additional Resources
 
 - [Building clients in MCP](https://modelcontextprotocol.io/quickstart/client)

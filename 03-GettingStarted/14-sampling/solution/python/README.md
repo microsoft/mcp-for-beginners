@@ -47,6 +47,6 @@ Run the [shared Python tests](../../../tests/python/README.md) from the
 repository root. They verify MRTR success, raw intermediate results,
 tamper/cross-request replay rejection, expiry, missing callbacks, and the real
 provider callback with only its cloud boundary mocked.
-Live provider execution is **UNVERIFIED** without credentials.
+Live provider execution requires credentials and a configured provider.
 
 Source pattern: [official SDK dependencies](https://py.sdk.modelcontextprotocol.io/handlers/dependencies/).

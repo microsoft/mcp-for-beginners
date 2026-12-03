@@ -357,6 +357,11 @@ servers, but new servers should use Streamable HTTP.
 4. **Review server code** before granting access to your system
 5. **Use allowlists** for file system and network access
 
+## Check your understanding
+
+Why review a server before adding it to a host? A server's tools may access
+files or networks using permissions granted on your machine.
+
 ---
 
 ## What's Next

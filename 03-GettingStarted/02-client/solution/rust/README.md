@@ -2,7 +2,7 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-This sample targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) with the official Rust SDK `rmcp` 3.12.1.
+This sample uses the official Rust SDK `rmcp` 3.12.1.
 
 Use Rust 1.100.1 (edition 2024). This client starts the
 [first Rust server](../../../01-first-server/solution/rust/README.md) with
@@ -52,3 +52,17 @@ its tools, and calls `add`.
 ## What you learned
 
 Start a child-process server and use discovery, tool listing, and tool calls over stdio.
+
+## Troubleshooting
+
+If the client can't start the server, check that Rust and Cargo are available
+and that the linked first-server solution exists in your repository clone.
+
+## Check your understanding
+
+Do you start the server separately? No. The client launches it as a child
+process.
+
+## What's next
+
+Continue with the [LLM client lesson](../../../03-llm-client/README.md).

@@ -40,3 +40,16 @@ Result: Sum 4
 ## Automated test
 
 From a full repository clone, follow [the .NET test instructions](../../../tests/dotnet/README.md). The suite runs this client and checks `Result: Sum 4` in addition to the server's protocol responses.
+
+## Troubleshooting
+
+If the client can't start the server, build the sibling `server` project as
+shown above and check the SDK version. Then run the client from this directory.
+
+## Check your understanding
+
+Why build the server first? This client starts the compiled server assembly.
+
+## What's next
+
+Continue with the [LLM client lesson](../../../03-llm-client/README.md).

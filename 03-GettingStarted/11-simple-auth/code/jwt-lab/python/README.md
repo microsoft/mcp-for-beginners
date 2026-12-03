@@ -31,6 +31,6 @@ external issuer's JWKS and requires a resource-bound access token.
 
 Run the [shared Python tests](../../../../tests/python/README.md) from the
 repository root for the lab and real HTTP verifier failure cases.
-Interactive login and PKCE are **UNVERIFIED** and aren't implemented here.
+Interactive login and PKCE aren't implemented in this lab.
 
 Reference: [PyJWT usage](https://pyjwt.readthedocs.io/en/stable/usage.html).

@@ -56,5 +56,5 @@ client-model learning objective.
 
 Run the [shared Python tests](../../../tests/python/README.md) from the
 repository root. They cover successful MRTR, tampering, cross-request replay,
-expiry, and authenticated caller binding. Cloud execution is **UNVERIFIED**
-without credentials; provider mocks exist only in tests.
+expiry, and authenticated caller binding. Cloud execution requires credentials;
+provider mocks exist only in tests.

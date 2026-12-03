@@ -188,8 +188,13 @@ provider boundary mocked, tampering, caller/request binding, expiry,
 missing callbacks, and identical replay behavior. No cloud credentials
 or billable resources are required.
 
-Live provider completions require credentials and haven't been checked here. A mocked
-provider test doesn't establish cloud authorization or model availability.
+Live provider completions require credentials. A mocked provider test doesn't
+establish cloud authorization or model availability.
+
+## Check your understanding
+
+Does sealed continuation state prevent duplicate writes on replay? No. A
+production write workflow also needs idempotency and replay handling.
 
 ## References
 

@@ -2,7 +2,7 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-This sample targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) with the official Rust SDK `rmcp` 3.12.1.
+This sample uses the official Rust SDK `rmcp` 3.12.1.
 
 Use Rust 1.100.1 (edition 2024); see [rustup](https://rustup.rs/). Inspector commands also require [Node.js](https://nodejs.org/).
 
@@ -36,8 +36,8 @@ request's `_meta`. No initialization handshake is needed. The tests also check
 
 The commands below use the CLI built from the
 [official Inspector 2.17.0 source](https://github.com/modelcontextprotocol/inspector/tree/2.17.0).
-This source build was verified; availability of the matching npm artifact is
-**UNVERIFIED**. In a separate tools directory, run:
+If the matching npm package isn't available in your registry, build from source.
+In a separate tools directory, run:
 
 ```bash
 git clone --branch 2.17.0 --depth 1 https://github.com/modelcontextprotocol/inspector.git

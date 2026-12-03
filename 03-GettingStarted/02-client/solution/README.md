@@ -1,7 +1,11 @@
-Here's the solutions for each runtime:
+# Client solutions
+
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Complete the [client lesson](../README.md), then choose a language:
 
 - [TypeScript](./typescript/README.md)
 - [Python](./python/README.md)
-- [.NET](./dotnet/)
+- [.NET](./dotnet/README.md)
 - [Java](./java/README.md)
-- [Rust](./rust)
+- [Rust](./rust/README.md)

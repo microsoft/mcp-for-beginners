@@ -1,11 +1,15 @@
-# Run sample
+# Learn signed JWT claims in TypeScript
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Install dependencies
+This local exercise signs and verifies a JSON Web Token (JWT) using a fixed
+teaching secret. It doesn't start an MCP server or implement OAuth. Don't use
+the secret or generated tokens for real authentication.
+
+Use Node.js 26.14.0 LTS. From this directory, install the locked dependencies:
 
 ```sh
-npm install
+npm ci
 ```
 
 ## Run code
@@ -18,14 +22,9 @@ npm run build
 npm start
 ```
 
-you should see an output similar to:
+The output contains a generated token and decoded claims. The issued and expiry
+times vary. If verification fails, check the error printed by the program; don't
+share real credentials or tokens when asking for help.
 
-```text
-JWT: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IlVzZXIgdXNlcnNzb24iLCJhZG1pbiI6dHJ1ZSwiaWF0IjoxNzU5MTY4NzIyLCJleHAiOjE3NTkxNzIzMjJ9.JAMGCX_sHdqHzsKqqg6jHFUGk6zYZB7N77mWDqcRMcY
-Decoded Payload: {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: 1759168722,
-  exp: 1759172322
-```
+Next, explore the [local JWT authorization solution](../../../solution/typescript/README.md),
+which uses a generated secret and checks authorization scope.

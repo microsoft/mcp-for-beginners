@@ -243,6 +243,11 @@ The takeaways from this chapter is the following:
 - You can add new tools to MCP servers, expanding the agent's capabilities to meet evolving requirements.
 - Microsoft Foundry Toolkit includes MCP server templates for creating custom tools.
 
+## Check your understanding
+
+After adding a tool to a running server, what should you do? Restart the
+server, then check that the host discovers and invokes the new tool.
+
 ## Additional Resources
 
 - [Microsoft Foundry Toolkit documentation](https://aka.ms/AIToolkit/doc)

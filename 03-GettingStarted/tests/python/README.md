@@ -65,8 +65,8 @@ tampering, cross-request replay, expiration, and authenticated caller binding.
 
 ## Limits
 
-Live cloud completions and external identity-provider integration are
-**UNVERIFIED** without credentials. Offline access-token tests don't prove
+The suite doesn't check live cloud completions or external identity-provider
+integration. Offline access-token tests don't prove
 interactive login, consent, PKCE, deployment, or multi-worker operation.
 SDK state is protected but isn't a single-use capability: identical request
 replays can repeat a side effect. These in-memory catalogs aren't persistent

@@ -602,6 +602,11 @@ The key takeaways from this chapter are the following:
 - Stdio transport allows seamless communication between MCP servers and clients using standard input and output streams.
 - You can use both Inspector and Visual Studio Code to consume stdio servers directly, making debugging and integration straightforward.
 
+## Check your understanding
+
+Where should a stdio server write diagnostic logs? Use stderr; stdout carries
+MCP messages to the client.
+
 ## Samples 
 
 - [Java Calculator](../samples/java/calculator/README.md)
@@ -610,13 +615,7 @@ The key takeaways from this chapter are the following:
 - [TypeScript Calculator](../samples/typescript/README.md)
 - [Python Calculator](../samples/python/) 
 
-## Additional Resources
-
-- [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
-
-## What's Next
-
-## Next Steps
+## What's next
 
 Now that you've learned how to build MCP servers with the stdio transport, you can explore more advanced topics:
 
@@ -626,6 +625,7 @@ Now that you've learned how to build MCP servers with the stdio transport, you c
 
 ## Additional Resources
 
+- [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
 - [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - Current specification
 - [MCP SDK Documentation](https://github.com/modelcontextprotocol) - SDK references for all languages
 - [Community Examples](../../06-CommunityContributions/README.md) - More server examples from the community

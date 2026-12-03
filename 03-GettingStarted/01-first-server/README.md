@@ -1219,7 +1219,7 @@ The inspector is a great tool that can start up your server and lets you interac
 Run Inspector 2.17.0 with modern discovery enabled:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
 Select protocol era **modern** in the Inspector UI too. A client must pin `2026-07-28`; the SDK client default is legacy.
@@ -1267,10 +1267,9 @@ In the inspector web interface:
 
 ![Connect](./assets/tool.png)
 
-**You're now connected to the server**
-**The Java server testing section is completed now**
+**You're now connected to the server.**
 
-The next section it's about interacting with the server.
+Next, interact with the server.
 
 You should see the following user interface:
 
@@ -1314,6 +1313,12 @@ MCP provides official SDKs for multiple languages:
 - Setting up an MCP development environment is straightforward with language-specific SDKs
 - Building MCP servers involves creating and registering tools with clear schemas
 - Testing and debugging are essential for reliable MCP implementations
+
+## Check your understanding
+
+What happens when a client calls a server tool? The server runs the tool
+handler and returns its result to the client. A safe handler must validate
+its inputs.
 
 ## Samples
 
