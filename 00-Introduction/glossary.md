@@ -3,6 +3,7 @@
 Use this glossary when a term is unfamiliar, then return to the
 [study guide](../study_guide.md) or [introduction](./README.md).
 Definitions describe MCP rather than any one host application's interface.
+The last three entries name Microsoft Foundry products and a course pattern.
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 The protocol references below were checked on December 3, 2026.
@@ -26,7 +27,9 @@ The protocol references below were checked on December 3, 2026.
 [DCR](#dynamic-client-registration-dcr),
 [Prompt injection](#prompt-injection), [Tool annotation](#tool-annotation),
 [Pagination](#pagination), [RAG](#retrieval-augmented-generation-rag),
-[Embedding](#embedding), [Roots](#roots), [Sampling](#sampling)
+[Embedding](#embedding), [Roots](#roots), [Sampling](#sampling),
+[Foundry Toolkit](#foundry-toolkit), [Foundry Toolbox](#foundry-toolbox),
+[MCP bridge](#mcp-bridge)
 
 ## Model Context Protocol (MCP)
 
@@ -306,6 +309,36 @@ For new server-side integrations, use an explicitly authorized model-provider
 API; see [direct provider generation](../05-AdvancedTopics/mcp-sampling/README.md).
 The official [deprecation registry](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
 distinguishes deprecated features from removed ones.
+
+## Foundry Toolkit
+
+Microsoft Foundry Toolkit for Visual Studio Code: an extension for building
+and testing agents, models, and MCP servers in your editor. It's a
+development tool, not an MCP endpoint, though it can scaffold starter code
+for a [Foundry Toolbox](#foundry-toolbox). It isn't an [MCP bridge](#mcp-bridge).
+Try the [Foundry Toolkit lesson](../03-GettingStarted/07-aitk/README.md#toolkit-vs-toolbox-vs-bridge)
+or read the [Learn overview](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code).
+
+## Foundry Toolbox
+
+A managed MCP endpoint in a Microsoft Foundry project. It gives agents one
+endpoint for many tools, such as MCP servers, OpenAPI, A2A, and web search,
+and needs Azure (paid resources). A tool marked `require_approval=always`
+doesn't block `tools/call`; the agent's code must ask the user first.
+Compatibility with MCP 2026-07-28 hasn't been tested
+([#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334)).
+Compare [Foundry Toolkit](#foundry-toolkit) and [MCP bridge](#mcp-bridge), or
+read the [Toolbox overview](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview).
+
+## MCP bridge
+
+In this course, host code that offers an MCP server's tools to a Foundry agent
+as function tools. The host checks an allowlist, asks you to approve each
+call, runs it with an MCP client, and returns the result. It's a course
+pattern, not a Microsoft product, and differs from
+[Foundry Toolbox](#foundry-toolbox) and [Foundry Toolkit](#foundry-toolkit).
+See [lesson 5.13](../05-AdvancedTopics/mcp-foundry-agent-integration/README.md)
+and [Foundry function calling](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling).
 
 ## Continue learning
 
