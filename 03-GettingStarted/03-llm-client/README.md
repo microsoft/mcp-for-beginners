@@ -14,11 +14,16 @@ Some examples require an external model service and credentials.
 > `http://localhost:8080/mcp`. The Java calculator server negotiates MCP
 > `2026-07-28` through modern discovery with no legacy fallback.
 
-So far, you've seen how to create a server and a client. The client has been able to call the server explicitly to list its tools, resources, and prompts. However, this is not a very practical approach. Your users live in the agentic era and expect to use prompts and communicate with an LLM instead. They do not care whether you use MCP to store your capabilities; they simply expect to interact using natural language. So how do we solve this? The solution is to add an LLM to the client.
+So far, you've created a server and a client that calls it directly. In this
+lesson, you add a large language model (LLM) to the client. The model can
+interpret a natural-language request and suggest an MCP tool; the client
+then sends that tool call to the server. Review tool calls before allowing
+operations that have side effects.
 
 ## Overview
 
-In this lesson we focus on adding an LLM to do your client and show how this provides a much better experience for your user.
+Learn how a client offers server tools to a model and handles a suggested
+tool call.
 
 ## Learning Objectives
 
@@ -30,19 +35,12 @@ By the end of this lesson, you will be able to:
 
 ## Approach
 
-Let's try to understand the approach we need to take. Adding an LLM sounds simple, but will we actually do this?
-
 Here's how the client will interact with the server:
 
-1. Establish connection with server.
-
-1. List capabilities, prompts, resources and tools, and save down their schema.
-
-1. Add an LLM and pass the saved capabilities and their schema in a format the LLM understands.
-
-1. Handle a user prompt by passing it to the LLM together with the tools listed by the client.
-
-Great, now we understand how we can do this at high level, let's try this out in below exercise.
+1. Connect to the server and list its tools and their input schemas.
+1. Send a user request and the tool definitions to the model.
+1. If the model suggests a tool call, send that call to the server.
+1. Inspect the result returned by the server.
 
 ## Exercise: Creating a client with an LLM
 
