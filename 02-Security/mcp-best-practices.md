@@ -152,7 +152,7 @@ unique to MCP deployments.
 - [Azure API Management as MCP Auth Gateway](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Enterprise authentication patterns
 - [Microsoft Entra ID with MCP Servers](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Identity provider integration
 - [Secure Token Storage Implementation](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Token management best practices
-- [End-to-End Encryption for AI](https://learn.microsoft.com/azure/architecture/example-scenario/confidential/end-to-end-encryption) - Advanced encryption patterns
+- [Confidential AI](https://learn.microsoft.com/azure/confidential-computing/confidential-ai) - Protect data and models during use with confidential computing
 
 ### Advanced Security Resources
 - [Microsoft Security Development Lifecycle](https://www.microsoft.com/sdl) - Secure development practices
@@ -162,14 +162,14 @@ unique to MCP deployments.
 
 ### Compliance & Governance
 - [GDPR Compliance for AI](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Privacy compliance in AI systems
-- [AI Governance Framework](https://learn.microsoft.com/azure/architecture/guide/responsible-ai/responsible-ai-overview) - Responsible AI implementation
+- [AI Governance Framework](https://learn.microsoft.com/azure/foundry/responsible-use-of-ai-overview) - Responsible AI implementation
 - [SOC 2 for AI Services](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Security controls for AI service providers
 - [HIPAA Compliance for AI](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Healthcare AI compliance requirements
 
 ### DevSecOps & Automation
 - [DevSecOps Pipeline for AI](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Secure AI development pipelines
-- [Automated Security Testing](https://learn.microsoft.com/security/engineering/devsecops) - Continuous security validation
-- [Infrastructure as Code Security](https://learn.microsoft.com/security/engineering/infrastructure-security) - Secure infrastructure deployment
+- [Automated Security Testing](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Continuous security validation
+- [Infrastructure as Code Security](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Secure infrastructure deployment
 - [Container Security for AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - AI workload containerization security
 
 ### Monitoring & Incident Response  

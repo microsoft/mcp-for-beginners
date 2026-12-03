@@ -27,12 +27,12 @@ This approach provides multi-layered protection:
 To learn more about implementing Azure Content Safety with your MCP servers, consult these official resources:
 
 1. [Azure AI Content Safety Documentation](https://learn.microsoft.com/azure/ai-services/content-safety/) - Official documentation for Azure Content Safety.
-2. [Prompt Shield Documentation](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/prompt-shield) - Learn how to prevent prompt injection attacks.
-3. [Content Safety API Reference](https://learn.microsoft.com/rest/api/contentsafety/) - Detailed API reference for implementing Content Safety.
-4. [Quickstart: Azure Content Safety with C#](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-csharp) - Quick implementation guide using C#.
-5. [Content Safety Client Libraries](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-client-libraries-rest-api) - Client libraries for various programming languages.
+2. [Prompt Shield Documentation](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Learn how to prevent prompt injection attacks.
+3. [Content Safety API Reference](https://learn.microsoft.com/rest/api/contentsafety/operation-groups) - Detailed API reference for implementing Content Safety.
+4. [Quickstart: Azure Content Safety with C#](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text?pivots=programming-language-csharp) - Quick implementation guide using C#.
+5. [Content Safety Client Libraries](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text) - Client libraries for various programming languages.
 6. [Detecting Jailbreak Attempts](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Specific guidance on detecting and preventing jailbreak attempts.
-7. [Best Practices for Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/best-practices) - Best practices for implementing content safety effectively.
+7. [Azure AI security best practices](https://learn.microsoft.com/azure/security/fundamentals/ai-security-best-practices) - Defense-in-depth guidance, including content filtering and Prompt Shields.
 
 For a more in-depth implementation, see our [Azure Content Safety Implementation guide](./azure-content-safety-implementation.md).
 
