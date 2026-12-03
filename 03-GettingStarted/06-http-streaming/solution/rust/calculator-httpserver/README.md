@@ -1,4 +1,4 @@
-# Running this sample
+# Rust Streamable HTTP server
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
@@ -13,6 +13,7 @@ Serve and test an addition tool over HTTP.
 Use the official Rust SDK `rmcp` 3.12.1 and Node.js for Inspector.
 Use Rust 1.100.1 (edition 2024).
 Run the commands below from this directory.
+Review the [Streamable HTTP lesson](../../../README.md).
 
 ## -1- Install the dependencies and build the project
 
@@ -32,12 +33,16 @@ at `/mcp`. Prepare the source-built Inspector 2.17.0 CLI as described in the
 then test it in modern protocol mode:
 
 ```bash
-node "$INSPECTOR_CLI" http://127.0.0.1:8000/mcp --transport http --method tools/list --protocol-era modern
-node "$INSPECTOR_CLI" http://127.0.0.1:8000/mcp --transport http --method tools/call --tool-name add --tool-arg a=2 b=4 --protocol-era modern
+node "$INSPECTOR_CLI" http://127.0.0.1:8000/mcp \
+  --transport http --method tools/list --protocol-era modern
+node "$INSPECTOR_CLI" http://127.0.0.1:8000/mcp \
+  --transport http --method tools/call --tool-name add \
+  --tool-arg a=2 b=4 --protocol-era modern
 ```
 
 The tool call returns text `6` with `isError: false`. In PowerShell, use
-`$env:INSPECTOR_CLI` in place of `"$INSPECTOR_CLI"`.
+`$env:INSPECTOR_CLI` in place of `"$INSPECTOR_CLI"` and replace each trailing
+`\` with a backtick.
 
 This is a local, unauthenticated learning sample, not a production deployment.
 It binds only to loopback and checks the `Host` header. Browser requests with an
