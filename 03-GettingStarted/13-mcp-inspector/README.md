@@ -81,6 +81,12 @@ Select protocol era **modern** in the UI. CLI commands must include
 `--protocol-era modern`; the default for an ad-hoc target can be legacy.
 The source-build alternative above covers the CLI, not the web UI.
 
+For a complete local example, follow the
+[TypeScript first-server guide](../01-first-server/solution/typescript/README.md):
+install and build it, then use its Inspector CLI command to list the `add`
+tool. The commands below use placeholder server paths; replace them with paths
+for your own server.
+
 ### stdio Servers (Local Process)
 
 For servers that communicate via standard input/output:
@@ -157,6 +163,8 @@ an exact screenshot of the current UI:
 
 ### Listing Available Tools
 
+An input schema describes the parameters a tool accepts.
+
 1. Click the **Tools** tab
 2. Inspector automatically calls `tools/list`
 3. You'll see all registered tools with:
@@ -223,6 +231,9 @@ Common error codes:
 ## Testing Resources
 
 ### Listing Resources
+
+A URI identifies a resource; its MIME type describes the kind of content it
+returns, such as `application/json`.
 
 1. Click the **Resources** tab
 2. Inspector calls `resources/list`
@@ -301,7 +312,9 @@ You can run Inspector directly from VS Code:
 
 ### Using launch.json
 
-Add to `.vscode/launch.json`:
+Open the built [TypeScript first-server sample](../01-first-server/solution/typescript/README.md)
+as the VS Code workspace. The following configurations use its
+`build/index.js`; build the sample first.
 
 First, generate a fresh random `MCP_INSPECTOR_API_TOKEN` in the environment
 used to start VS Code. For example, in a shell with Node.js available:
@@ -312,6 +325,8 @@ export MCP_INSPECTOR_API_TOKEN="$(node -e 'console.log(require("crypto").randomB
 
 Start VS Code from that environment so its tasks and launch configuration
 inherit the same value. Don't share the token.
+
+Add to `.vscode/launch.json`:
 
 ```json
 {
@@ -324,8 +339,8 @@ inherit the same value. Don't share the token.
       "runtimeExecutable": "npx",
       "runtimeArgs": [
         "@modelcontextprotocol/inspector@2.17.0",
-        "python",
-        "${workspaceFolder}/server.py"
+        "node",
+        "${workspaceFolder}/build/index.js"
       ],
       "console": "integratedTerminal"
     },
@@ -397,8 +412,8 @@ service's ready message. Keep the token and local URL private.
 # Test server manually first
 python -c "import your_server_module; print('OK')"
 
-# Check for import errors
-python -m your_server_module 2>&1 | head -20
+# Start the server and check for import errors; stop it with Ctrl+C
+python -m your_server_module
 
 # Verify MCP SDK is installed
 pip show mcp
