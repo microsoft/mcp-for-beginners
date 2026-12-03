@@ -1,10 +1,16 @@
 # Using MCP servers in the GitHub Copilot app
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Intermediate. **Time:** 45–90 minutes, excluding installation,
+dependency downloads, and cloud provisioning.
+
 Connect a documentation server and a local calculator to the
 [GitHub Copilot app](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
 The app is the **host**: its MCP client connects to each server and makes selected
-tools available to the agent. A prompt alone doesn't prove a tool ran; inspect
-the tool call and its result.
+tools available to the agent. A **tool** is an operation a server offers, such
+as adding two numbers. A prompt alone doesn't prove a tool ran; inspect the
+tool call and its result.
 
 ## Learning objectives
 
@@ -15,20 +21,22 @@ the tool call and its result.
 
 ## Before you start
 
-Use an installed Copilot app with access permitted by your organization's
-policies. For the local exercise, clone this curriculum and install the
-[Python calculator sample's dependencies](../../03-GettingStarted/samples/python/README.md)
-in a virtual environment. Record the absolute paths to that environment's Python
-executable and to `mcp_calculator_server.py`; the app might not inherit your
-terminal's activated environment or working directory.
+You need the [GitHub Copilot app](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app),
+a signed-in account permitted to use it, and permission to add MCP servers.
+The Microsoft Learn exercise needs internet access. The calculator exercise
+needs a local session, a clone of this repository, and CPython 3.13.17.
+Cloud resources and API keys aren't needed.
 
-The steps below follow the
-[official app customization instructions](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app),
-checked on **December 3, 2026**. The retained screenshots show an older layout,
-not a new execution of these steps. **UNVERIFIED:** installing servers through
-the current app UI, account sign-in, permission dialogs, and cloud-session
-connectivity weren't exercised in this validation. Follow your installed
-version's prompts and record its version when reporting a problem.
+For the local exercise, create a virtual environment and install the
+[calculator sample's dependencies](../../03-GettingStarted/samples/python/README.md).
+The app might not inherit your terminal's activated environment or working
+directory, so record the absolute paths to its Python executable and to
+`mcp_calculator_server.py`.
+
+The steps follow the [app customization instructions](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+Screenshots show an older layout. **UNVERIFIED:** the current app UI and its
+connection to these servers haven't been exercised here; labels and prompts
+may differ. If you're blocked by organization policy, ask your administrator.
 
 ## Step 1: Find the MCP controls
 
@@ -53,7 +61,9 @@ instructions.
 
 The [Microsoft Learn MCP Server](https://learn.microsoft.com/en-us/training/support/mcp)
 searches official documentation and retrieves articles and code samples. Its
-published endpoint uses Streamable HTTP and requires no authentication.
+published endpoint (the URL a client contacts) uses Streamable HTTP and
+requires no authentication. HTTP is a network transport; Streamable HTTP can
+return a response as a stream of events.
 
 1. In **Customize** > **MCP**, search for Microsoft Learn. If it's listed, select
    it and review the installation prompts. If it isn't listed, add a custom
@@ -81,13 +91,9 @@ published endpoint uses Streamable HTTP and requires no authentication.
    this connection worked. If the tool isn't available, inspect server status,
    policy restrictions, and errors rather than treating the answer as success.
 
-**Observed endpoint behavior (December 3, 2026):** a direct HTTP probe returned
-HTTP 200 with JSON-RPC error `-32601` for `server/discover` carrying
-`2026-07-28` request metadata and headers. A separate legacy `initialize` request
-returned `protocolVersion: "2025-03-26"`; `tools/list` and a read-only
-`microsoft_docs_search` call then returned results at that revision. This verifies
-those public endpoint operations, not the app workflow or support for the latest
-protocol. Don't describe the endpoint as 2026-07-28-compatible from this evidence.
+The endpoint has returned results using the legacy `2025-03-26` revision.
+Its support for `2026-07-28` is **UNVERIFIED**; a successful search doesn't
+establish which revision your app used.
 
 Opening the endpoint in a browser isn't an MCP test. The Learn documentation
 notes that browser access may return HTTP 405. A failed connection also isn't a
@@ -97,11 +103,22 @@ reason to disable TLS verification or add credentials to this public endpoint.
 
 Use the [Python calculator](../../03-GettingStarted/samples/python/README.md).
 It exposes `add`, `subtract`, `multiply`, and `divide`, and needs no API key
-or database.
+or database. **stdio** means the app starts the server as a child process and
+exchanges messages through its standard input and output.
 
-1. In the sample directory, use your virtual environment's Python to run
-   `test_calculator.py`. Resolve dependency or test failures before adding it
-   to the app. A successful function test alone isn't an app connection test.
+1. In a terminal, change to `03-GettingStarted/samples/python` in your clone,
+   activate the virtual environment described in the sample README, and run:
+
+   ```text
+   python -m pip install pytest==9.2.0
+   python -m pytest -q test_calculator.py
+   ```
+
+   Expect `1 passed`. This checks the calculator over stdio, not its connection
+   to the app. Resolve any dependency or test failures before continuing.
+   On Windows with CPython 3.13.14, this test timed out waiting for
+   `server/discover`; the cause and behavior with CPython 3.13.17 are
+   **UNVERIFIED**. If it times out, don't assume the server is ready.
 2. In **Customize** > **MCP**, add a custom server with the following settings.
    Exact field names depend on the app version; the older screenshot below
    calls the stdio transport **Local**.
@@ -141,8 +158,8 @@ or database.
    returned `8`. Optionally repeat with `divide`, using `a=10` and `b=0`, to
    inspect the tool error rather than interpreting it as a valid result.
 
-For stdio, stdout carries MCP messages. Send server diagnostics to stderr, not
-stdout. A process waiting for MCP input in a terminal doesn't prove failure or
+For stdio, stdout carries MCP messages. Server diagnostics belong on stderr
+instead. A process waiting for MCP input in a terminal doesn't prove failure or
 success; use an MCP client to check discovery, listing, and invocation.
 
 **UNVERIFIED:** the app-to-calculator connection and its error presentation
@@ -196,16 +213,24 @@ Streamable HTTP request. Use it only when intentionally connecting a legacy
 service with a compatible client. Record any legacy connection as legacy,
 not as evidence of modern compatibility.
 
-Validation on December 3, 2026 used CPython 3.13.17 and Python `mcp` 2.3.0
-in an isolated environment. The referenced calculator's function and protocol
-tests passed, including modern discovery and legacy initialization. These are
-supplemented by raw stdio requests carrying `2026-07-28` metadata: discovery,
-tool listing, `add(5, 3)` returning `8`, and `divide(10, 0)` returning a tool
-error all passed. These are sample-level checks, not a complete protocol
-conformance audit or app UI test.
-When reporting your own result, record the host build, server version, transport,
-observed protocol revision, tool arguments, result or error, and any untested
-behavior. SDK versions and a green connection indicator aren't wire evidence.
+The calculator's standalone test checks modern discovery and calls; it doesn't
+prove which revision the app selected. For your own connection, record the host
+build, server version, transport, observed protocol revision, tool arguments,
+and result or error. SDK versions and a green connection indicator aren't wire
+evidence.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Microsoft Learn isn't listed | Add it as a custom HTTP server using the URL above; check your organization's policy and network access. |
+| The calculator won't start | Check the absolute Python and script paths, the selected stdio transport, and whether the dependencies are installed in that Python environment. Run the pytest command again. |
+| The calculator test times out on `server/discover` | The Windows failure described above is unresolved. Record your Python and SDK versions and the error; don't claim the connection works. |
+| The tool isn't available in chat | Check the server status and enabled tools in **Installed**, then review any permission prompt or error. Confirm the chat uses the environment where the server is available. |
+| A response has no tool call | Ask explicitly for the named tool and inspect the invocation. Don't treat an unaided answer as a successful connection. |
+| Division by zero returns an error | This is expected: the sample rejects a zero divisor. Try a nonzero divisor for a successful result. |
+
+Don't disable TLS verification or share credentials to work around an error.
 
 ## Summary
 
@@ -213,6 +238,14 @@ You've learned how to configure a hosted HTTP server and a local stdio server,
 then distinguish a real tool invocation from an unverified answer. Keep
 authentication, tool permissions, and protocol compatibility as separate checks
 when connecting your own services.
+
+As a final check, explain why a successful `add` result doesn't prove the app
+used `2026-07-28`: a compatible legacy connection could produce the same result.
+When finished, disable or remove the calculator server in **Customize** >
+**Installed** if you no longer need it.
+
+Return to the [module overview](../README.md#finish-the-journey) to choose a
+next project or share what you learned.
 
 ## Additional resources
 
@@ -222,5 +255,3 @@ when connecting your own services.
   an MCP server configuration schema.
 - [Microsoft Learn MCP Server](https://learn.microsoft.com/en-us/training/support/mcp)
 - [MCP community communication channels](https://modelcontextprotocol.io/community/communication)
-- [Sample issue tracker](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/issues)
-  Report problems with the retail reference implementation.
