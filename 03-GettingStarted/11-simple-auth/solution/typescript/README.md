@@ -57,6 +57,9 @@ This local exercise isn't an OAuth authorization server.
 
 ## Troubleshooting
 
+If the client or token-check script reports `Run npm run generate first`,
+run `npm run generate` from this directory to create `.env.token`, then retry.
+
 If the client receives `401`, generate a new token with the same `JWT_SECRET`
 used by the running server. Check that the server is running if the connection
 is refused.

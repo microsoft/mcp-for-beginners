@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import jwt from "jsonwebtoken";
 
 test("token generation preserves .env and does not print the token", (t) => {
-  const dir = mkdtempSync(path.join(tmpdir(), "mcp-token-test-"));
+  const dir = mkdtempSync(fileURLToPath(new URL("../.token-test-", import.meta.url)));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const script = fileURLToPath(new URL("../build/util.js", import.meta.url));
   const secret = "local-test-secret-with-at-least-32-bytes";
@@ -37,3 +36,33 @@ test("token generation preserves .env and does not print the token", (t) => {
   });
   assert.equal(readOutput, "");
 });
+
+for (const { name, prepare, expected } of [
+  {
+    name: "missing token file reports the generation command",
+    prepare: () => {},
+    expected: { message: "Run npm run generate first to create a local JWT" },
+  },
+  {
+    name: "token file without a token reports the generation command",
+    prepare: (dir) => writeFileSync(path.join(dir, ".env.token"), "OTHER_SETTING=keep\n"),
+    expected: { message: "Run npm run generate first to create a local JWT" },
+  },
+  {
+    name: "token reader preserves other filesystem errors",
+    prepare: (dir) => mkdirSync(path.join(dir, ".env.token")),
+    expected: { code: "EISDIR" },
+  },
+]) {
+  test(name, (t) => {
+    const dir = mkdtempSync(fileURLToPath(new URL("../.token-test-", import.meta.url)));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    prepare(dir);
+    const reader = new URL("../build/token-file.js", import.meta.url).href;
+    execFileSync(process.execPath, ["--input-type=module", "-e", `
+      import assert from "node:assert/strict";
+      import { readGeneratedToken } from ${JSON.stringify(reader)};
+      assert.throws(readGeneratedToken, ${JSON.stringify(expected)});
+    `], { cwd: dir, encoding: "utf8" });
+  });
+}
