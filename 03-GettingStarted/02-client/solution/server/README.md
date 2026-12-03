@@ -2,7 +2,16 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
 
+Build the calculator server used by the .NET client.
+
+## What you'll learn
+
+Start a stdio server and connect it to the companion client.
+
+## Prerequisites
+
 Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) and a full repository clone.
+Review the [first client lesson](../../README.md).
 
 ## Build and run
 
@@ -20,3 +29,21 @@ The [basic client](../dotnet/README.md) starts the built server automatically. D
 ## Test
 
 From the repository root, follow [the .NET test instructions](../../../tests/dotnet/README.md). The suite uses a strict `2026-07-28` client to discover the server, list and call `add`, and verify unsupported-version errors without an initialization handshake.
+
+## Troubleshooting
+
+If the client can't start the server, run `dotnet build` in this directory
+and check that the .NET 10 SDK is selected.
+
+## Check your understanding
+
+Do you need a separate server process for the .NET client? No. The client
+starts the compiled server automatically.
+
+## Summary
+
+The companion client launches this compiled server as a subprocess.
+
+## What's next
+
+Run the [basic .NET client](../dotnet/README.md).

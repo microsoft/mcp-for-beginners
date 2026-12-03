@@ -52,6 +52,7 @@ ChatTool ConvertFrom(string name, string description, JsonElement jsonElement)
         functionParameters: BinaryData.FromString(jsonElement.GetRawText()));
 }
 
+var toolNames = new List<string>();
 async Task<List<ChatTool>> GetMcpTools()
 {
     Console.WriteLine("Listing tools");
@@ -66,6 +67,7 @@ async Task<List<ChatTool>> GetMcpTools()
         Console.WriteLine($"Tool parameters: {tool.JsonSchema}");
 
         var def = ConvertFrom(tool.Name, tool.Description, tool.JsonSchema);
+        toolNames.Add(tool.Name);
         Console.WriteLine($"Tool definition: {def}");
         toolDefinitions.Add(def);
     }
@@ -102,13 +104,20 @@ var content = response.Content.FirstOrDefault()?.Text;
 for (int i = 0; i < response.ToolCalls.Count; i++)
 {
     var call = response.ToolCalls[i];
-    Console.WriteLine($"Tool call {i}: {call.FunctionName} with arguments {call.FunctionArguments}");
-    //Tool call 0: add with arguments {"a":2,"b":4}
+    if (!string.Equals(call.FunctionName, toolNames[0], StringComparison.Ordinal))
+        throw new InvalidOperationException("Model requested an unadvertised tool.");
+    if (Console.IsInputRedirected || Console.IsOutputRedirected)
+        throw new InvalidOperationException("Tool call was not approved: interactive input is required.");
 
-    var dict = JsonSerializer.Deserialize<Dictionary<string, object>>(call.FunctionArguments);
+    var dict = JsonSerializer.Deserialize<Dictionary<string, object?>>(call.FunctionArguments);
+    if (dict is null)
+        throw new InvalidOperationException("Tool arguments must be a JSON object.");
+    Console.Write($"Approve tool call {JsonSerializer.Serialize(new { tool = call.FunctionName, arguments = dict })}? [y/N] ");
+    if (!string.Equals(Console.ReadLine()?.Trim(), "y", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Tool call was not approved.");
     var result = await mcpClient.CallToolAsync(
         call.FunctionName,
-        dict!,
+        dict,
         cancellationToken: CancellationToken.None
     );
 

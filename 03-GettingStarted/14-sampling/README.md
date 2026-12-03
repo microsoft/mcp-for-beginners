@@ -2,6 +2,13 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Advanced; optional. **Planning estimate:** 60–120 minutes, excluding
+setup and service provisioning. **Prerequisite:** Build and test a server and
+client in the [core learning path](../README.md#your-learning-path).
+
+**Optional path:** From [the learning path](../README.md#your-learning-path);
+then explore [MCP Apps](../15-mcp-apps/README.md) or return to the path.
+
 Keep model selection, credentials, and approval in the client while a server
 asks for generated text. The original lesson used server-initiated Sampling
 requests over a persistent connection. This replacement teaches the same
@@ -91,13 +98,16 @@ The tool body mutates the catalog only after valid client input arrives.
 ### Configure the client
 
 From `code/python`, create a virtual environment and install
-`requirements.txt`. Copy `.env.example` to `.env`, then set:
+`requirements.txt`. If `.env` doesn't exist, copy `.env.example` to `.env`,
+then set:
 
 - `OPENAI_BASE_URL`: your OpenAI-compatible provider endpoint.
 - `OPENAI_API_KEY`: a client-owned credential.
 - `OPENAI_MODEL`: your selected model or deployment.
 
 Azure OpenAI can use its `/openai/v1/` endpoint. Keep `.env` out of Git.
+The provider receives the example title and draft; use non-sensitive content
+when adapting the example.
 Run `python server.py` in one terminal and `python client.py` in another.
 The provider callback in [`provider.py`](./code/python/provider.py) uses
 `AsyncOpenAI`; production code doesn't manufacture a mock completion.
@@ -142,7 +152,7 @@ Implement `create_product(product_name, keywords)` using the same dependency
 pattern, then add `get_products`. Keep the model callback in the client.
 Validate nonempty text before inserting a product.
 
-The [complete product solution](./solution/python/README.md) uses stdio.
+The [complete product solution](./solution/README.md) uses stdio.
 `python client.py` starts the server with the active Python executable,
 discovers its capabilities, creates a paprika product, and lists products.
 The client reuses the blog example's provider callback.
@@ -184,8 +194,18 @@ provider boundary mocked, tampering, caller/request binding, expiry,
 missing callbacks, and identical replay behavior. No cloud credentials
 or billable resources are required.
 
-Live provider completions are **UNVERIFIED** without credentials. A mocked
-provider test doesn't establish cloud authorization or model availability.
+Live provider completions require credentials. A mocked provider test doesn't
+establish cloud authorization or model availability.
+
+## Check your understanding
+
+Does sealed continuation state prevent duplicate writes on replay? No. A
+production write workflow also needs idempotency and replay handling.
+
+## Summary
+
+The client owns the model request while the server validates continuation
+input. Secure state sealing doesn't replace authorization or replay handling.
 
 ## References
 

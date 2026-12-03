@@ -35,10 +35,14 @@ export function createToken() {
         audience: "http://127.0.0.1:8000/mcp"
     });
 
-    console.log('JWT:', token);
-    fs.writeFileSync(path.join(process.cwd(), '.env'), `token=${token}\n`);
-    // store to file .env as token=generated token
-    console.log('Token stored to .env file');
+    const fd = fs.openSync(path.join(process.cwd(), '.env.token'), 'w', 0o600);
+    try {
+        if (process.platform !== "win32") fs.fchmodSync(fd, 0o600);
+        fs.writeFileSync(fd, `token=${token}\n`);
+    } finally {
+        fs.closeSync(fd);
+    }
+    console.log('Token stored in .env.token; keep this file private.');
 }
 
 export function verifyToken(token: string): { name: string; scopes: string[] } | null {

@@ -6,13 +6,20 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 
 This solution communicates through standard input and output rather than opening an HTTP listener. The SDK implements discovery, per-request version and capability metadata, and `resultType` fields.
 
+## What you'll learn
+
+Start a stdio server and inspect its four tools.
+
 ## Prerequisites
 
 - [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15)
 - [Node.js 26.14.0 LTS](https://nodejs.org/) for Inspector 2.17.0
 - Basic understanding of .NET dependency injection
+- Review the [stdio lesson](../../README.md).
 
 ## Setup instructions
+
+Run these commands from this directory.
 
 ### Step 1: Restore dependencies
 
@@ -35,6 +42,8 @@ dotnet run
 ```
 
 **Important**: The server will appear to hang - this is normal! It's waiting for JSON-RPC messages from stdin.
+The server logs supplied names and numbers to stderr. Use non-sensitive
+examples and review logs before sharing them.
 
 ## Testing the server
 
@@ -59,7 +68,10 @@ List the tools without opening the interactive UI:
 npx @modelcontextprotocol/inspector@2.17.0 --cli dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll --method tools/list --protocol-era modern
 ```
 
-Inspector CLI checks passed for all four tools using the official 2.17.0 source build. The [.NET test instructions](../../../tests/dotnet/README.md) explain that build option if your npm registry doesn't contain the pinned release. Keep `--protocol-era modern` to avoid the CLI's legacy default.
+If your npm registry doesn't contain the pinned Inspector release, the
+[.NET test instructions](../../../tests/dotnet/README.md) explain how to
+build it from source. Keep `--protocol-era modern` to avoid the CLI's legacy
+default.
 
 ### Available tools
 
@@ -81,23 +93,24 @@ To use this server with Claude Desktop, add this configuration to your `claude_d
   "mcpServers": {
     "example-stdio-server": {
       "command": "dotnet",
-      "args": ["run", "--project", "/absolute/path/to/server.csproj"]
+      "args": ["/absolute/path/to/mcp-stdio-server.dll"]
     }
   }
 }
 ```
 
-Use an absolute path, because Claude Desktop doesn't start the server from this folder.
+Build first and use the absolute path to the compiled DLL, because Claude
+Desktop doesn't start the server from this folder. This also keeps build output
+out of the stdio protocol stream.
 
 ## Project structure
 
-```
+```text
 dotnet/
 ├── Program.cs           # Main server setup and configuration
 ├── Tools.cs            # Tool implementations
 ├── server.csproj       # Project file with dependencies
 ├── server.sln         # Solution file
-├── Properties/         # Project properties
 └── README.md          # This file
 ```
 
@@ -123,4 +136,22 @@ This console application uses `Host.CreateApplicationBuilder()` and `WithStdioSe
 - All logging goes to stderr: `Program.cs` sets `LogToStandardErrorThreshold = LogLevel.Trace` on the console logger, whose default target is stdout
 - The server handles graceful shutdown signals
 
-This solution follows the current MCP specification and demonstrates best practices for stdio transport implementation using .NET.
+This solution demonstrates stdio transport using .NET and the current MCP
+specification.
+
+## Troubleshooting
+
+If Inspector can't start the server, check that `dotnet build` completed and
+the compiled DLL exists at the path shown above.
+
+## Check your understanding
+
+Why should server logs go to stderr? Stdout carries MCP messages to the client.
+
+## Summary
+
+The server handles tool calls over stdio without opening an HTTP port.
+
+## What's next
+
+Continue with [Streamable HTTP](../../../06-http-streaming/README.md).

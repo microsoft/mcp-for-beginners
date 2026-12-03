@@ -1,6 +1,7 @@
 """A provider-selected tool call, executed through a modern MCP client."""
 
 import asyncio
+from collections.abc import Awaitable, Callable
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,19 @@ from mcp.types import DiscoverResult
 from openai import AsyncOpenAI
 
 
-async def answer(client: Client, provider: AsyncOpenAI, model: str, prompt: str) -> str:
+async def confirm_tool(name: str, arguments: dict) -> bool:
+    """Ask for approval on an interactive terminal; otherwise deny the call."""
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        return False
+    details = json.dumps({"tool": name, "arguments": arguments}, ensure_ascii=True)
+    reply = await asyncio.to_thread(input, f"Approve tool call {details}? [y/N] ")
+    return reply.strip().lower() == "y"
+
+
+async def answer(
+    client: Client, provider: AsyncOpenAI, model: str, prompt: str,
+    approve: Callable[[str, dict], Awaitable[bool]] = confirm_tool,
+) -> str:
     """Return tool results to the model before requesting its final answer."""
     tools = (await client.list_tools()).tools
     definitions = [
@@ -34,6 +47,8 @@ async def answer(client: Client, provider: AsyncOpenAI, model: str, prompt: str)
         arguments = json.loads(call.function.arguments)
         if not isinstance(arguments, dict):
             raise ValueError("Tool arguments must be a JSON object")
+        if not await approve(call.function.name, arguments):
+            raise PermissionError("Tool call was not approved")
         result = await client.call_tool(call.function.name, arguments)
         messages.append({
             "role": "tool",

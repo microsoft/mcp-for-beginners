@@ -2,7 +2,17 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+Run a client that starts and communicates with a local MCP server.
+
+## What you'll learn
+
+Get a prompt, read a resource, and call a tool.
+
+## Prerequisites
+
 You need [Node.js](https://nodejs.org/) 26.14.0 LTS. Use a supported LTS release.
+This sample accompanies the [client lesson](../../README.md).
+Run the commands below from this directory.
 
 ## -1- Install the dependencies
 
@@ -16,7 +26,8 @@ npm ci
 npm run build
 ```
 
-This compiles the server (`src/index.ts`) and the client (`src/client.ts`) into `build/`.
+This compiles the server (`src/index.ts`) and the client (`src/client.ts`)
+into `build/`.
 
 ## -3- Run the client
 
@@ -24,7 +35,10 @@ This compiles the server (`src/index.ts`) and the client (`src/client.ts`) into 
 npm run client
 ```
 
-The client starts the server itself over stdio, so you don't need to run the server in another terminal. It gets a prompt, lists the resource templates, reads the `greeting://hello` resource, calls the `add` tool, and then exits.
+The client starts the server over standard input and output (stdio), so you
+don't need a separate server terminal. It gets a prompt (a reusable message),
+lists resource templates (patterns for resource addresses), reads the
+`greeting://hello` resource, calls the `add` tool, and then exits.
 
 You should see a result similar to:
 
@@ -37,3 +51,22 @@ Resource template:  greeting
 Resource:  Hello, hello!
 Tool result:  { content: [ { type: 'text', text: '9' } ] }
 ```
+
+The tool result can include additional metadata.
+
+## Troubleshooting
+
+If the client can't find the server, run `npm ci` and `npm run build` in this
+directory first. The client launches `build/index.js` itself.
+
+## Check your understanding
+
+Do you need a separate server terminal? No. The client starts the stdio server.
+
+## Summary
+
+The client starts a server, uses its prompt, resource, and tool, then closes it.
+
+## What's next
+
+Continue with the [LLM client lesson](../../../03-llm-client/README.md).

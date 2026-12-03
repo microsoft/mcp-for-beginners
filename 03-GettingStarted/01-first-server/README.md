@@ -2,7 +2,12 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Beginner. **Planning estimate:** 45–90 minutes, excluding setup.
+**Prerequisite:** [Core concepts](../../01-CoreConcepts/README.md) and basic
+programming in your chosen language.
 
+**Journey:** [Previous: Core concepts](../../01-CoreConcepts/README.md) |
+[Next: Create a client](../02-client/README.md).
 
 Welcome to your first steps with the Model Context Protocol (MCP)! Whether you're new to MCP or looking to deepen your understanding, this guide will walk you through the essential setup and development process. You'll discover how MCP enables seamless integration between AI models and applications, and learn how to quickly get your environment ready for building and testing MCP-powered solutions.
 
@@ -10,7 +15,8 @@ Welcome to your first steps with the Model Context Protocol (MCP)! Whether you'r
 
 ## Overview
 
-This lesson provides practical guidance on setting up MCP environments and building your first MCP applications. You'll learn how to set up the necessary tools and frameworks, build basic MCP servers, create host applications, and test your implementations.
+This lesson guides you through building and testing a basic MCP server. The
+next lesson introduces a client that connects to it.
 
 The Model Context Protocol (MCP) is an open protocol that standardizes how applications provide context to LLMs. Think of MCP like a USB-C port for AI applications - it provides a standardized way to connect AI models to different data sources and tools.
 
@@ -19,9 +25,8 @@ The Model Context Protocol (MCP) is an open protocol that standardizes how appli
 By the end of this lesson, you will be able to:
 
 - Set up development environments for MCP in C#, Java, Python, TypeScript, and Rust
-- Build and deploy basic MCP servers with custom features (resources, prompts, and tools)
-- Create host applications that connect to MCP servers
-- Test and debug MCP implementations
+- Build a local MCP server with language-specific tools and resources
+- Test the server and troubleshoot common setup issues
 
 ## Setting Up Your MCP Environment
 
@@ -34,7 +39,8 @@ Before diving into MCP development, ensure you have:
 - **Development Environment**: For your chosen language (C#, Java, Python, TypeScript, or Rust)
 - **IDE/Editor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm, or any modern code editor
 - **Package Managers**: NuGet, Maven/Gradle, pip, npm/yarn, or Cargo
-- **API Keys**: For any AI services you plan to use in your host applications
+- **API keys**: Not needed for the local server. Examples that call an AI
+  service may require a key; never commit it to source control.
 
 ## Basic MCP Server Structure
 
@@ -45,66 +51,9 @@ An MCP server typically includes:
 - **Tools**: Functionality that models can invoke
 - **Prompts**: Templates for generating or structuring text
 
-Here's a simplified example in TypeScript:
-
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
-import { serveStdio } from "@modelcontextprotocol/server/stdio";
-import { z } from "zod";
-
-function createServer(): McpServer {
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
-
-// Add an addition tool
-server.registerTool("add",
-  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// Add a dynamic greeting resource
-server.registerResource(
-  "greeting",
-  new ResourceTemplate("greeting://{name}", { list: undefined }),
-  { mimeType: "text/plain" },
-  async (uri, { name }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `Hello, ${name}!`
-    }]
-  })
-);
-
-server.registerPrompt(
-  "review-code",
-  { argsSchema: z.object({ code: z.string() }) },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-return server;
-}
-
-serveStdio(createServer, { legacy: "reject", onerror: console.error });
-```
-
-In the preceding code we:
-
-- Import the necessary classes from the MCP TypeScript SDK.
-- Create and configure a new MCP server instance.
-- Register a custom tool (`add`) with a handler function.
-- Start the server to listen for incoming MCP requests.
+In the exercise, you'll create a server, register a tool, and start it to
+handle requests. The TypeScript example also registers a greeting resource
+and a code-review prompt.
 
 ## Testing and Debugging
 
@@ -128,11 +77,17 @@ The [MCP Inspector](https://github.com/modelcontextprotocol/inspector) is a visu
 npx @modelcontextprotocol/inspector@2.17.0 node build/index.js
 ```
 
-When you run the above commands, the MCP Inspector will launch a local web interface in your browser. You can expect to see a dashboard displaying your registered MCP servers, their available tools, resources, and prompts. The interface allows you to interactively test tool execution, inspect server metadata, and view real-time responses, making it easier to validate and debug your MCP server implementations.
+Run this from the built [TypeScript solution](./solution/typescript/README.md).
+Select the modern protocol era in Inspector, then connect to the server and
+list its tools. If version 2.17.0 isn't available from your npm registry, see
+the [Inspector lesson](../13-mcp-inspector/README.md#installation) for the
+official-release alternative.
 
-Here's a screenshot of what it can look like:
+This older Inspector 0.8.0 screenshot illustrates a connected stdio server:
+the green **Connected** indicator is visible. Its layout and tabs aren't a
+reference for Inspector 2.17.0.
 
-![MCP Inspector server connection](./assets/connected.png)
+![Inspector 0.8.0 showing a connected stdio server and a green Connected indicator.](./assets/connected.png)
 
 ## Common Setup Issues and Solutions
 
@@ -148,17 +103,11 @@ Here's a screenshot of what it can look like:
 
 ## Local Development
 
-For local development and testing, you can run MCP servers directly on your machine:
-
-1. **Start the server process**: Run your MCP server application
-2. **Configure networking**: Ensure the server is accessible on the expected port
-3. **Connect clients**: Use local connection URLs like `http://localhost:3000`
-
-```bash
-# Example: Running a TypeScript MCP server locally
-npm run start
-# This sample waits for MCP messages on stdin; it does not open an HTTP port.
-```
+For local development, a client can start a server as a subprocess and
+exchange messages over standard input and output (stdio). The
+[TypeScript solution](./solution/typescript/README.md) explains how to build
+and run it. It waits for MCP messages on stdin and doesn't open an HTTP port;
+don't try to connect to it with a browser URL.
 
 ## Building your first MCP Server
 
@@ -180,10 +129,10 @@ Great, now that we know what we can do for it, let's start coding.
 
 ## Exercise: Creating a server
 
-To create a server, you need to follow these steps:
+Choose one language and follow its section in each step. To create a server:
 
 - Install the MCP SDK.
-- Create a a project and set up the project structure.
+- Create a project and set up the project structure.
 - Write the server code.
 - Test the server.
 
@@ -198,12 +147,7 @@ mkdir mcp-server
 cd mcp-server
 npm init -y
 npm pkg set type=module
-```
-
-# Create project directory and initialize npm project
-mkdir calculator-server
-cd calculator-server
-npm init -y
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
@@ -230,7 +174,7 @@ For Java, create a Spring Boot project:
 ```bash
 curl https://start.spring.io/starter.zip \
   -d dependencies=web \
-  -d javaVersion=21 \
+  -d javaVersion=25 \
   -d type=maven-project \
   -d groupId=com.example \
   -d artifactId=calculator-server \
@@ -244,8 +188,6 @@ Extract the zip file:
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# optional remove the unused test
-rm -rf src/test/java
 ```
 
 Add the following complete configuration to your *pom.xml* file:
@@ -320,7 +262,7 @@ Add the following complete configuration to your *pom.xml* file:
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
@@ -337,12 +279,19 @@ default or substitute the legacy session-based Streamable HTTP mode:
 
 ```properties
 spring.application.name=calculator-server
+server.address=127.0.0.1
 
 # Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
 spring.ai.mcp.server.name=calculator-server
 spring.ai.mcp.server.version=1.0.0
 spring.ai.mcp.server.protocol=MODERN
 ```
+
+For the local HTTP server, copy the checked-in
+[`TransportSecurityConfig.java`](solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+to the same package path in your project. It validates Host and Origin headers
+for loopback access. The server is a local example, not a secured remote
+deployment.
 
 #### Rust
 
@@ -365,14 +314,6 @@ npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
 npm install --save-dev typescript @types/node
 ```
 
-# If not already installed, install TypeScript globally
-npm install typescript -g
-
-# Install the MCP SDK and Zod for schema validation
-npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
-npm install -D @types/node typescript
-```
-
 #### Python
 
 ```sh
@@ -382,10 +323,12 @@ venv\Scripts\activate
 pip install "mcp[cli]>=2.3.0,<3"
 ```
 
+On macOS or Linux, activate the environment with `source venv/bin/activate`
+instead.
+
 #### Java
 
 ```bash
-cd calculator-server
 ./mvnw clean install -DskipTests
 ```
 
@@ -405,11 +348,7 @@ The [solution package](solution/typescript/package.json) includes a reproducible
 
 #### Python
 
-Create a file *server.py*
-
-```sh
-touch server.py
-```
+Create a file named *server.py* in your editor.
 
 #### .NET
 
@@ -453,10 +392,7 @@ function createServer(): McpServer {
 
 from mcp.server import MCPServer
 
-
-
 # Create an MCP server
-
 mcp = MCPServer("Demo")
 ```
 
@@ -661,7 +597,11 @@ public class CalculatorService {
 }
 ```
 
-**Optional components for a production-ready service:**
+<details>
+<summary>Optional Java diagnostic components</summary>
+
+These additions don't secure the server
+for production; remote deployment requires additional controls.
 
 Create a startup configuration *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
@@ -876,27 +816,15 @@ Tool results contain `content`; resource results contain `contents`. The SDK add
 
 ```python
 # Add an addition tool
-
 @mcp.tool()
-
 def add(a: int, b: int) -> int:
-
     """Add two numbers"""
-
     return a + b
 
-
-
-
-
 # Add a dynamic greeting resource
-
 @mcp.resource("greeting://{name}")
-
 def get_greeting(name: str) -> str:
-
     """Get a personalized greeting"""
-
     return f"Hello, {name}!"
 ```
 
@@ -1011,6 +939,7 @@ mcp = MCPServer("Demo")
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
+
 @mcp.tool()
 def subtract(a: int, b: int) -> int:
     """Subtract two numbers"""
@@ -1178,14 +1107,14 @@ npm run build
 mcp run server.py
 ```
 
-> To use MCP Inspector, use `mcp dev server.py --with typer` which automatically launches the Inspector and provides the required proxy session token. If using `mcp run server.py`, you’ll need to manually start the Inspector and configure the connection.
+The server waits for a client over stdio. Stop it with Ctrl+C before starting
+Inspector, which launches its own server process.
 
 #### .NET
 
-Make sure you're in your project directory:
+From the project directory:
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1217,20 +1146,14 @@ The inspector is a great tool that can start up your server and lets you interac
 Run Inspector 2.17.0 with modern discovery enabled:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
 Select protocol era **modern** in the Inspector UI too. A client must pin `2026-07-28`; the SDK client default is legacy.
 
 #### Python
 
-Python wraps a Node.js tool called inspector. It's possible to call said tool like so:
-
-```sh
-mcp dev server.py --with typer
-```
-
-However, it doesn't implement all the methods available on the tool so you're recommended to run the Node.js tool directly like below:
+From the directory containing `server.py`, start the pinned Inspector:
 
 ```sh
 npx @modelcontextprotocol/inspector@2.17.0 mcp run server.py
@@ -1241,49 +1164,49 @@ make sure to set `python` in the `Command` field and `server.py` as `Arguments`.
 
 #### .NET
 
-Make sure you're in your project directory:
+From the project directory:
 
 ```sh
-cd McpCalculatorServer
 npx @modelcontextprotocol/inspector@2.17.0 dotnet run
 ```
 
 #### Java
 
-Ensure you calculator server is running
-The run the inspector:
+Ensure your calculator server is running, then start Inspector:
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.17.0
 ```
 
 In the inspector web interface:
 
 1. Select "Streamable HTTP" as the transport type
-2. Set the URL to: `http://localhost:8080/mcp`
+2. Set the URL to: `http://127.0.0.1:8080/mcp`
 3. Click "Connect"
 
-![Connect](./assets/tool.png)
+The following older Inspector 0.10.2 screenshot illustrates a tool result. It
+shows the deprecated HTTP+SSE transport, not the current Java setup above.
 
-**You're now connected to the server**
-**The Java server testing section is completed now**
+![Inspector 0.10.2 showing a divide result over legacy HTTP+SSE.](./assets/tool.png)
 
-The next section it's about interacting with the server.
+Next, interact with the server.
 
-You should see the following user interface:
+The next two screenshots show Inspector 0.8.0 with a different stdio server.
+They illustrate connection status only, not the Java configuration or the
+current Inspector layout.
 
-![Connect](./assets/connect.png)
+![Inspector 0.8.0 showing a disconnected stdio server and a Connect button.](./assets/connect.png)
 
-1. Connect to the server by selecting the Connect button
-  Once you connect to the server, you should now see the following:
+1. Connect to the server. The older screenshot below shows the green
+   **Connected** indicator.
 
-  ![Connected](./assets/connected.png)
+   ![Inspector 0.8.0 showing a connected stdio server and a green Connected indicator.](./assets/connected.png)
 
-1. Select "Tools" and "listTools", you should see "Add" show up, select "Add" and fill in the parameter values.
+1. Select **Tools**, list the tools, select `add`, and fill in the parameter values.
 
-  You should see the following response, i.e a result from "add" tool:
+   The older stdio screenshot below illustrates an `add` result:
 
-  ![Result of running add](./assets/ran-tool.png)
+   ![Inspector 0.8.0 showing add inputs 7 and 9 and the result 16.](./assets/ran-tool.png)
 
 Congrats, you've managed to create and run your first server!
 
@@ -1312,6 +1235,12 @@ MCP provides official SDKs for multiple languages:
 - Setting up an MCP development environment is straightforward with language-specific SDKs
 - Building MCP servers involves creating and registering tools with clear schemas
 - Testing and debugging are essential for reliable MCP implementations
+
+## Check your understanding
+
+What happens when a client calls a server tool? The server runs the tool
+handler and returns its result to the client. A safe handler must validate
+its inputs.
 
 ## Samples
 

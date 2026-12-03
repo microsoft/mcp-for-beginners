@@ -2,6 +2,13 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Intermediate. **Planning estimate:** 60–120 minutes, excluding setup
+and provisioning. **Prerequisite:** [Testing](../08-testing/README.md) and the
+security stage described in [the learning path](../README.md#your-learning-path).
+
+**Journey:** [Previous: Testing](../08-testing/README.md) |
+[Next: Practical implementation](../../04-PracticalImplementation/README.md).
+
 Package a current MCP server before choosing a hosting platform. A package
 upgrade alone isn't enough: deployed clients must use modern discovery and
 send request metadata and HTTP routing headers on every call.
@@ -17,6 +24,7 @@ send request metadata and HTTP routing headers on every call.
 A stdio host starts the server itself. Build the
 [TypeScript first server](../01-first-server/solution/typescript/README.md)
 with Node.js 26.14.0 LTS:
+Run these commands from `03-GettingStarted/01-first-server/solution/typescript`:
 
 ```sh
 npm ci
@@ -75,8 +83,27 @@ tool, routing-header rejection, and unsupported-version error `-32022`.
 
 **Validation limits:** local Java protocol tests run without cloud resources.
 Docker image building, platform provisioning, public ingress, and live cloud
-authorization are **UNVERIFIED** unless you execute them in your environment.
+authorization still need to be checked in your environment.
 No cloud deployment or billable resource creation is part of this exercise.
+
+## Troubleshooting
+
+If the local container can't start, check Docker's output and whether port
+8080 is already in use. If Inspector can't connect, check that the container
+is running and that the host port is bound to loopback.
+
+## Check your understanding
+
+1. Why does the container example bind the host port to `127.0.0.1`?
+2. Is an MCP protocol session an authentication mechanism?
+
+The loopback binding limits access from other hosts. Protocol sessions aren't
+an authentication mechanism; apply authorization to every operation instead.
+
+## Summary
+
+Run local servers with limited exposure, and verify transport and authorization
+controls before deploying a server for remote access.
 
 ## Additional resources
 
@@ -86,4 +113,5 @@ No cloud deployment or billable resource creation is part of this exercise.
 
 ## What's next
 
-[Advanced server topics](../10-advanced/README.md)
+Continue to [practical implementation](../../04-PracticalImplementation/README.md).
+For an optional deeper dive, explore [advanced server topics](../10-advanced/README.md).

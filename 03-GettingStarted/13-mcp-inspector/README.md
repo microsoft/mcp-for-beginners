@@ -2,6 +2,13 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Beginner. **Planning estimate:** 30–45 minutes, excluding setup.
+**Prerequisite:** [Your first server](../01-first-server/README.md) and
+[Streamable HTTP](../06-http-streaming/README.md).
+
+**Journey:** [Previous: Streamable HTTP](../06-http-streaming/README.md) |
+[Next: MCP security](../../02-Security/README.md).
+
 > [!NOTE]
 > Network examples in this guide use the **Streamable HTTP** transport
 > (`--transport http`) and the server's `/mcp` endpoint. The older HTTP+SSE
@@ -9,6 +16,11 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 > `--transport sse` only to test legacy servers that have not migrated yet.
 
 The **MCP Inspector** is an essential debugging tool that lets you interactively test and troubleshoot your MCP servers without needing a full AI host application. Think of it as "Postman for MCP" - it provides a visual interface to send requests, view responses, and understand how your server behaves.
+
+## What you'll learn
+
+Connect Inspector to a server, inspect its tools and responses, and use error
+details to troubleshoot a request.
 
 ## Why Use MCP Inspector?
 
@@ -21,11 +33,16 @@ When building MCP servers, you'll often encounter these challenges:
 
 ## Prerequisites
 
-- Node.js 26.14.0 LTS (used to validate this lesson)
+- Node.js 26.14.0 LTS (used for command-line checks)
 - npm (comes with Node.js)
 - An MCP server to test (see [Module 3.1 - First Server](../01-first-server/README.md))
 
 ## Installation
+
+These commands require Inspector 2.17.0 to be available from your npm registry.
+If the registry can't find that version, use the
+[source-build instructions](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+for a CLI-only alternative instead of substituting an older version.
 
 ### Option 1: Run with npx (Recommended for Quick Testing)
 
@@ -62,17 +79,22 @@ Add to `package.json`:
 
 Select protocol era **modern** in the UI. CLI commands must include
 `--protocol-era modern`; the default for an ad-hoc target can be legacy.
-The checks for this migration used Inspector 2.17.0 built from its official
-tag, commit `2069a1a4d8c777360621f4c90c04017012bd5fae`, not an
-unavailable registry artifact. If your registry returns 404, build the
-[official release](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0)
-instead of substituting an older version.
+The source-build alternative above covers the CLI, not the web UI.
+
+For a complete local example, follow the
+[TypeScript first-server guide](../01-first-server/solution/typescript/README.md):
+install and build it, then use its Inspector CLI command to list the `add`
+tool. The commands below use placeholder server paths; replace them with paths
+for your own server.
 
 ### stdio Servers (Local Process)
 
 For servers that communicate via standard input/output:
 
-The Inspector starts your server with only a minimal environment (such as `HOME` and `PATH`), so variables you set in your shell, for example `OPENAI_API_KEY=xxx npx ...`, don't reach the server. Pass them with `-e` instead:
+Inspector starts the server with a minimal environment, so shell variables
+aren't automatically forwarded. Use `-e` only for non-sensitive values.
+For servers that require credentials, use a secure credential mechanism
+appropriate to your environment rather than putting secrets in arguments.
 
 ```bash
 # Python server
@@ -81,9 +103,12 @@ npx @modelcontextprotocol/inspector@2.17.0 python -m your_server_module
 # Node.js server
 npx @modelcontextprotocol/inspector@2.17.0 node ./build/index.js
 
-# With environment variables for the server (-e KEY=VALUE, repeatable)
-npx @modelcontextprotocol/inspector@2.17.0 -e OPENAI_API_KEY=xxx python server.py
+# With a non-sensitive environment variable for the server (-e is repeatable)
+npx @modelcontextprotocol/inspector@2.17.0 -e LOG_LEVEL=info python server.py
 ```
+
+Command arguments can appear in process listings and shell history. Don't
+put real credentials on the command line.
 
 ### Streamable HTTP Servers (Network)
 
@@ -107,7 +132,8 @@ For servers running as HTTP services:
 
 ## Inspector Interface Overview
 
-When Inspector launches, you'll see a web interface (by default at `http://localhost:6274`):
+The following conceptual diagram illustrates an Inspector session; it isn't
+an exact screenshot of the current UI:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -137,6 +163,8 @@ When Inspector launches, you'll see a web interface (by default at `http://local
 
 ### Listing Available Tools
 
+An input schema describes the parameters a tool accepts.
+
 1. Click the **Tools** tab
 2. Inspector automatically calls `tools/list`
 3. You'll see all registered tools with:
@@ -152,6 +180,8 @@ When Inspector launches, you'll see a web interface (by default at `http://local
 4. View the response in the results panel
 
 **Example: Testing a calculator tool**
+
+This is an illustrative result; the exact text depends on the server.
 
 ```
 Tool: add
@@ -173,6 +203,9 @@ Response:
 ### Debugging Tool Errors
 
 When a tool fails, Inspector shows:
+
+The following is an illustrative protocol error. Some tool failures instead
+return a tool result with `isError: true`.
 
 ```
 Error Response:
@@ -199,6 +232,9 @@ Common error codes:
 
 ### Listing Resources
 
+A URI identifies a resource; its MIME type describes the kind of content it
+returns, such as `application/json`.
+
 1. Click the **Resources** tab
 2. Inspector calls `resources/list`
 3. You'll see:
@@ -212,7 +248,7 @@ Common error codes:
 2. Click **Read Resource**
 3. View the content returned
 
-**Example output:**
+**Illustrative output:** Your server's resource and content will differ.
 
 ```
 Resource: file:///config/settings.json
@@ -276,6 +312,20 @@ You can run Inspector directly from VS Code:
 
 ### Using launch.json
 
+Open the built [TypeScript first-server sample](../01-first-server/solution/typescript/README.md)
+as the VS Code workspace. The following configurations use its
+`build/index.js`; build the sample first.
+
+First, generate a fresh random `MCP_INSPECTOR_API_TOKEN` in the environment
+used to start VS Code. For example, in a shell with Node.js available:
+
+```sh
+export MCP_INSPECTOR_API_TOKEN="$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
+```
+
+Start VS Code from that environment so its tasks and launch configuration
+inherit the same value. Don't share the token.
+
 Add to `.vscode/launch.json`:
 
 ```json
@@ -288,9 +338,9 @@ Add to `.vscode/launch.json`:
       "request": "launch",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
-        "@modelcontextprotocol/inspector",
-        "python",
-        "${workspaceFolder}/server.py"
+        "@modelcontextprotocol/inspector@2.17.0",
+        "node",
+        "${workspaceFolder}/build/index.js"
       ],
       "console": "integratedTerminal"
     },
@@ -298,7 +348,7 @@ Add to `.vscode/launch.json`:
       "name": "Open MCP Inspector",
       "type": "chrome",
       "request": "launch",
-      "url": "http://localhost:6274/?MCP_INSPECTOR_API_TOKEN=local-dev-token",
+      "url": "http://localhost:6274/?MCP_INSPECTOR_API_TOKEN=${env:MCP_INSPECTOR_API_TOKEN}",
       "preLaunchTask": "Start MCP Inspector"
     }
   ]
@@ -319,7 +369,7 @@ Add to `.vscode/tasks.json`:
       "command": "npx @modelcontextprotocol/inspector@2.17.0 node ${workspaceFolder}/build/index.js",
       "options": {
         "env": {
-          "MCP_INSPECTOR_API_TOKEN": "local-dev-token",
+          "MCP_INSPECTOR_API_TOKEN": "${env:MCP_INSPECTOR_API_TOKEN}",
           "MCP_AUTO_OPEN_ENABLED": "false"
         }
       },
@@ -339,7 +389,9 @@ Add to `.vscode/tasks.json`:
 }
 ```
 
-The task sets a fixed `MCP_INSPECTOR_API_TOKEN` so the browser launch configuration can open the Inspector UI (port 6274 by default) with the matching token, and turns off the Inspector's own browser window. `endsPattern` matches the "MCP Inspector Web is up and running" line the Inspector prints when it's ready. Use a fixed token only on your local machine.
+The task and browser use the same environment-provided token. The task turns
+off Inspector's own browser window; its `endsPattern` waits for the web
+service's ready message. Keep the token and local URL private.
 
 ---
 
@@ -360,8 +412,8 @@ The task sets a fixed `MCP_INSPECTOR_API_TOKEN` so the browser launch configurat
 # Test server manually first
 python -c "import your_server_module; print('OK')"
 
-# Check for import errors
-python -m your_server_module 2>&1 | head -20
+# Start the server and check for import errors; stop it with Ctrl+C
+python -m your_server_module
 
 # Verify MCP SDK is installed
 pip show mcp
@@ -418,6 +470,9 @@ def divide(a: float, b: float) -> float:
 
 ### Custom Headers (HTTP and SSE)
 
+These commands use a placeholder token. Avoid passing real credentials on the
+command line, where other processes or shell history may expose them.
+
 ```bash
 # Web UI, preconfigured for an SSE server
 npx @modelcontextprotocol/inspector@2.17.0 \
@@ -429,6 +484,7 @@ npx @modelcontextprotocol/inspector@2.17.0 \
 npx @modelcontextprotocol/inspector@2.17.0 --cli http://localhost:8080/mcp \
   --transport http \
   --header "Authorization: Bearer your-token" \
+  --protocol-era modern \
   --method tools/list
 ```
 
@@ -445,7 +501,8 @@ MCP_DEBUG=1 npx @modelcontextprotocol/inspector@2.17.0 python server.py
 Inspector can export message logs for later analysis:
 1. Click **Export Log** in the message panel
 2. Save the JSON file
-3. Share with team members for debugging
+3. Before sharing, remove credentials, tokens, personal data, and other
+   sensitive information from the log.
 
 ---
 
@@ -459,11 +516,27 @@ Inspector can export message logs for later analysis:
 
 ---
 
+## Summary
+
+Inspector helps you discover and call server features and investigate
+responses. Use modern protocol mode for the examples in this lesson.
+
+## Check your understanding
+
+1. What does Inspector show when you list tools?
+2. Does a successful local tool call prove a remote deployment is secure?
+
+The tool list describes the server's available tools. A successful call helps
+check behavior, but it doesn't establish the security of a remote deployment.
+
 ## What's Next
 
-You've completed Module 3: Getting Started! Continue your learning:
-
-- [Module 4: Practical Implementation](../../04-PracticalImplementation/README.md)
+Continue to [MCP security](../../02-Security/README.md). Then work through
+[simple authentication](../11-simple-auth/README.md),
+[OAuth](../../05-AdvancedTopics/mcp-oauth2-demo/README.md), and
+[Microsoft Entra security](../../05-AdvancedTopics/mcp-security-entra/README.md).
+After that, return to [testing](../08-testing/README.md) and
+[deployment](../09-deployment/README.md).
 
 ---
 

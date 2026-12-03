@@ -2,16 +2,33 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Beginner. **Planning estimate:** 45–90 minutes, excluding setup
+and service provisioning. **Prerequisite:** [Create a client](../02-client/README.md).
+Some examples require an external model service and credentials.
+
+**Journey:** [Previous: Create a client](../02-client/README.md) |
+[Next: VS Code](../04-vscode/README.md).
+
 > [!NOTE]
 > The Java client examples connect through Streamable HTTP at
-> `http://localhost:8080/mcp`. The Java calculator server negotiates MCP
+> `http://127.0.0.1:8080/mcp`. The Java calculator server negotiates MCP
 > `2026-07-28` through modern discovery with no legacy fallback.
 
-So far, you've seen how to create a server and a client. The client has been able to call the server explicitly to list its tools, resources, and prompts. However, this is not a very practical approach. Your users live in the agentic era and expect to use prompts and communicate with an LLM instead. They do not care whether you use MCP to store your capabilities; they simply expect to interact using natural language. So how do we solve this? The solution is to add an LLM to the client.
+So far, you've created a server and a client that calls it directly. In this
+lesson, you add a large language model (LLM) to the client. The model can
+interpret a natural-language request and suggest an MCP tool; the client
+then sends that tool call to the server. Review tool calls before allowing
+operations that have side effects. The Python, TypeScript, .NET, Java and Rust
+solutions ask for approval. Use only trusted, non-destructive tools for the exercise.
+The teaching fragments below don't all include these approval checks; use the
+linked complete solutions rather than copying an unguarded fragment.
+Prompts, tool definitions and, in some examples, tool results are sent to the
+model provider. Don't use sensitive data, and check its terms and costs.
 
 ## Overview
 
-In this lesson we focus on adding an LLM to do your client and show how this provides a much better experience for your user.
+Learn how a client offers server tools to a model and handles a suggested
+tool call.
 
 ## Learning Objectives
 
@@ -23,27 +40,28 @@ By the end of this lesson, you will be able to:
 
 ## Approach
 
-Let's try to understand the approach we need to take. Adding an LLM sounds simple, but will we actually do this?
-
 Here's how the client will interact with the server:
 
-1. Establish connection with server.
-
-1. List capabilities, prompts, resources and tools, and save down their schema.
-
-1. Add an LLM and pass the saved capabilities and their schema in a format the LLM understands.
-
-1. Handle a user prompt by passing it to the LLM together with the tools listed by the client.
-
-Great, now we understand how we can do this at high level, let's try this out in below exercise.
+1. Connect to the server and list its tools and their input schemas.
+1. Send a user request and the tool definitions to the model.
+1. If the model suggests a tool call, send that call to the server.
+1. Inspect the result returned by the server.
 
 ## Exercise: Creating a client with an LLM
 
 In this exercise, we will learn to add an LLM to our client.
+Choose one language and follow its linked solution guide for dependencies,
+commands, expected behavior, and troubleshooting. The snippets illustrate
+each step; they are not all standalone programs.
 
-### Configure Microsoft Foundry
+### Configure your model provider
 
-GitHub Models was retired on July 30, 2026. Create a Microsoft Foundry resource,
+The TypeScript, .NET and Rust examples use Microsoft Foundry. The
+[Python example](./solution/python/README.md) uses an OpenAI-compatible
+provider, and the Java example below uses MiniMax. Configure only the
+provider required by your chosen language.
+
+For TypeScript, .NET or Rust, create a Microsoft Foundry resource,
 deploy an active model such as `gpt-5.1`, and set these environment variables:
 
 ```bash
@@ -56,6 +74,8 @@ Use the deployment name in API calls. It may differ from the underlying model
 name. Review the
 [Microsoft Foundry model retirement schedule](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
 before choosing a model.
+
+GitHub Models was retired on July 30, 2026.
 
 ### -1- Connect to server
 
@@ -76,6 +96,9 @@ await client.connect(new StdioClientTransport({ command: process.execPath, args:
 ```
 
 #### Python
+
+Use the [Python solution guide](./solution/python/README.md) to install
+dependencies, configure the provider and run the complete client.
 
 ```python
 from mcp.types import DiscoverResult
@@ -103,6 +126,9 @@ In the preceding code we've:
 - Created a client
 
 #### .NET
+
+Use the [.NET solution guide](./solution/dotnet/README.md) to build the
+server and client before running the example.
 
 ```csharp
 using ModelContextProtocol.Client;
@@ -148,12 +174,15 @@ await using var mcpClient = await McpClient.CreateAsync(clientTransport,
 
 #### Java
 
+Start the calculator server as described in the
+[Java solution guide](./solution/java/README.md).
+
 First, you'll need to add the LangChain4j dependencies to your `pom.xml` file. Add these dependencies to enable MCP integration and the OpenAI-compatible MiniMax API:
 
 ```xml
 <properties>
     <java.version>25</java.version>
-    <langchain4j.version>1.23.0</langchain4j.version>
+    <langchain4j.version>1.24.1</langchain4j.version>
 </properties>
 
 <!-- The LangChain4j BOM pins every LangChain4j module to the matching release -->
@@ -170,13 +199,13 @@ First, you'll need to add the LangChain4j dependencies to your `pom.xml` file. A
 </dependencyManagement>
 
 <dependencies>
-    <!-- LangChain4j MCP Integration (the BOM resolves it to 1.23.0-beta33) -->
+    <!-- LangChain4j MCP Integration (the BOM selects the matching version) -->
     <dependency>
         <groupId>dev.langchain4j</groupId>
         <artifactId>langchain4j-mcp</artifactId>
     </dependency>
 
-    <!-- OpenAI Official API Client (the BOM resolves it to 1.23.0-beta33) -->
+    <!-- OpenAI Official API Client (the BOM selects the matching version) -->
     <dependency>
         <groupId>dev.langchain4j</groupId>
         <artifactId>langchain4j-open-ai-official</artifactId>
@@ -245,10 +274,8 @@ public class LangChain4jClient {
 
         // Create MCP transport for connecting to server
         McpTransport transport = StreamableHttpMcpTransport.builder()
-                .url("http://localhost:8080/mcp")
+                .url("http://127.0.0.1:8080/mcp")
                 .timeout(Duration.ofSeconds(60))
-                .logRequests(true)
-                .logResponses(true)
                 .build();
 
         // Create MCP client
@@ -302,23 +329,15 @@ In the preceding code we've:
 - **Added LangChain4j dependencies**: Required for MCP integration and the OpenAI-compatible MiniMax API
 - **Imported the LangChain4j libraries**: For MCP integration and OpenAI chat model functionality
 - **Created a `ChatModel`**: Configured to use MiniMax with your MiniMax API key, endpoint, and supported model ID
-- **Set up HTTP transport**: Using the Streamable HTTP transport to connect to the MCP server at `http://localhost:8080/mcp`
+- **Set up HTTP transport**: Connect to the MCP server at `http://127.0.0.1:8080/mcp` using Streamable HTTP.
 - **Created an MCP client**: That will handle communication with the server
 - **Used LangChain4j's built-in MCP support**: Which simplifies integration between LLMs and MCP servers
 
 #### Rust
 
-This example assumes you have a Rust based MCP server running. If you don't have one, refer back to the [01-first-server](../01-first-server/README.md) lesson to create the server.
-
-Once you have your Rust MCP server, open a terminal and navigate to the same directory as the server. Then run the following command to create a new LLM client project:
-
-```bash
-mkdir calculator-llmclient
-cd calculator-llmclient
-cargo init
-```
-
-Add the following dependencies to your `Cargo.toml` file:
+The checked-in [Rust solution](./solution/rust/README.md) starts the
+[first-server Rust sample](../01-first-server/solution/rust/README.md) as a
+child process. Its project already contains these dependencies:
 
 ```toml
 [dependencies]
@@ -457,6 +476,10 @@ In the preceding code we've:
 - For each tool, listed name, description and its schema. The latter is something we will use to call the tools shortly.
 
 #### Java
+
+This teaching fragment doesn't ask for approval. The
+[Java solution](./solution/java/README.md) wraps the provider to require
+approval before executing a model-suggested tool.
 
 ```java
 // Create a tool provider that automatically discovers MCP tools
@@ -645,7 +668,11 @@ In this part of the code, we will handle user requests.
 
 #### TypeScript
 
-The complete client below validates model-supplied arguments, calls the real MCP server, and closes it in `finally`. Run `npm test` for a local model fixture; live Azure OpenAI calls require credentials and are not covered by that test.
+The [TypeScript solution](./solution/typescript/README.md) validates and asks
+for approval of model-supplied arguments. The following teaching fragment
+calls tools automatically; don't use it with side-effecting tools. Run
+`npm test` for a local model fixture; live Azure OpenAI calls require
+credentials and are not covered by that test.
 
 ```typescript
 import { Client, type Tool } from "@modelcontextprotocol/client";
@@ -789,7 +816,10 @@ await client.connectToServer(transport);
     from openai import AsyncOpenAI
     ```
 
-2. Next, let's add the function that will call the LLM. This example uses the
+2. Next, let's add the function that will call the LLM. This teaching fragment
+    executes calls automatically; the
+    [Python solution](./solution/python/README.md) requires approval instead.
+    This example uses the
     active `gpt-5.1` model. Check the
     [Microsoft Foundry model retirement schedule](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
     when selecting a model for your application.
@@ -854,6 +884,10 @@ await client.connectToServer(transport);
     - Printing the result of the tool call to the MCP Server.
 
 #### .NET
+
+The following teaching fragments execute suggested tools without approval.
+Use the [.NET solution](./solution/dotnet/README.md) to review and approve
+the tool name and arguments before execution.
 
 1. Let's show some code for doing an LLM prompt request:
 
@@ -1080,117 +1114,16 @@ In the preceding code we've:
 - The `bot.chat()` method returns natural language responses that may include results from MCP tool executions
 - This approach provides a seamless user experience where users don't need to know about the underlying MCP implementation
 
-Complete code example:
-
-```java
-import dev.langchain4j.mcp.McpToolProvider;
-import dev.langchain4j.mcp.client.DefaultMcpClient;
-import dev.langchain4j.mcp.client.McpClient;
-import dev.langchain4j.mcp.client.transport.McpTransport;
-import dev.langchain4j.mcp.client.transport.http.StreamableHttpMcpTransport;
-import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.openaiofficial.OpenAiOfficialChatModel;
-import dev.langchain4j.service.AiServices;
-import dev.langchain4j.service.tool.ToolProvider;
-
-import java.time.Duration;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeSet;
-
-public class LangChain4jClient {
-
-    private static final String DEFAULT_BASE_URL = "https://api.minimax.io/v1";
-    private static final String DEFAULT_MODEL_ID = "MiniMax-M3.1-Flash";
-    private static final Map<String, String> REGIONAL_BASE_URLS = Map.of(
-            "global_en", "https://api.minimax.io/v1",
-            "cn_zh", "https://api.minimaxi.com/v1");
-
-    public static void main(String[] args) throws Exception {
-        ChatModel model = OpenAiOfficialChatModel.builder()
-                .baseUrl(resolveBaseUrl())
-                .apiKey(requireEnv("OPENAI_API_KEY"))
-                .timeout(Duration.ofSeconds(60))
-                .modelName(resolveModelName())
-                .build();
-
-        McpTransport transport = StreamableHttpMcpTransport.builder()
-                .url("http://localhost:8080/mcp")
-                .timeout(Duration.ofSeconds(60))
-                .logRequests(true)
-                .logResponses(true)
-                .build();
-
-        McpClient mcpClient = new DefaultMcpClient.Builder()
-                .protocolVersion("2026-07-28")
-                .subscribeToToolListChanges(false)
-                .transport(transport)
-                .build();
-
-        ToolProvider toolProvider = McpToolProvider.builder()
-                .mcpClients(List.of(mcpClient))
-                .build();
-
-        Bot bot = AiServices.builder(Bot.class)
-                .chatModel(model)
-                .toolProvider(toolProvider)
-                .build();
-
-        try {
-            String response = bot.chat("Calculate the sum of 24.5 and 17.3 using the calculator service");
-            System.out.println(response);
-
-            response = bot.chat("What's the square root of 144?");
-            System.out.println(response);
-
-            response = bot.chat("Show me the help for the calculator service");
-            System.out.println(response);
-        } finally {
-            mcpClient.close();
-        }
-    }
-
-    private static String resolveBaseUrl() {
-        String baseUrl = System.getenv("OPENAI_BASE_URL");
-        if (baseUrl != null && !baseUrl.isBlank()) {
-            return baseUrl;
-        }
-
-        String region = System.getenv("MINIMAX_REGION");
-        if (region == null || region.isBlank()) {
-            return DEFAULT_BASE_URL;
-        }
-
-        String regionalBaseUrl = REGIONAL_BASE_URLS.get(region);
-        if (regionalBaseUrl == null) {
-            throw new IllegalArgumentException("Unsupported MINIMAX_REGION value: " + region
-                    + ". Supported values: " + new TreeSet<>(REGIONAL_BASE_URLS.keySet()));
-        }
-        return regionalBaseUrl;
-    }
-
-    private static String resolveModelName() {
-        String modelId = System.getenv("MINIMAX_MODEL_ID");
-        if (modelId == null || modelId.isBlank()) {
-            return DEFAULT_MODEL_ID;
-        }
-        // Preserve explicit legacy and custom model IDs.
-        return modelId;
-    }
-
-    private static String requireEnv(String name) {
-        String value = System.getenv(name);
-        if (value == null || value.isBlank()) {
-            throw new IllegalStateException(name + " environment variable is not set");
-        }
-        return value;
-    }
-}
-```
+For the complete client, including the `Bot` interface, see the
+[Java solution guide](./solution/java/README.md).
 
 #### Rust
 
 Here is where the majority of the work happens. We will call the LLM with the initial user prompt, then process the response to see if any tools need to be called. If so, we will call those tools and continue the conversation with the LLM until no more tool calls are needed and we have a final response.
+
+The following teaching fragment executes suggested tools without approval.
+Use the [Rust solution](./solution/rust/README.md) to review and approve
+the tool name and arguments before execution.
 
 We will be making multiple calls to the LLM, so let's define a function that will handle the LLM call. Add the following function to your `main.rs` file:
 
@@ -1338,6 +1271,12 @@ Take the code from the exercise and build out the server with some more tools. T
 
 - Adding an LLM to your client provides a better way for users to interact with MCP Servers.
 - You need to convert the MCP Server response to something the LLM can understand.
+
+## Check your understanding
+
+Does the model execute the MCP tool directly? No. The client receives the
+model's tool choice and calls the server. Some clients return the result to
+the model; the TypeScript and .NET examples print it instead.
 
 ## Samples
 

@@ -7,6 +7,7 @@ use rmcp::{
 };
 use serde_json::{Value, json};
 use std::error::Error;
+use std::io::{self, BufRead, IsTerminal, Write};
 use tokio::process::Command;
 
 #[tokio::main]
@@ -91,14 +92,31 @@ async fn process_llm_response(
         // Execute each tool call
         for tool_call in tool_calls {
             let (tool_id, name, args) = extract_tool_call_info(tool_call)?;
+            if !mcp_tools
+                .tools
+                .iter()
+                .any(|tool| tool.name.as_ref() == name)
+            {
+                return Err(format!("Model requested an unknown tool: {name}").into());
+            }
+            let args = serde_json::from_str::<serde_json::Map<String, Value>>(&args)?;
+            let stdin = io::stdin();
+            let stdout = io::stdout();
+            let interactive = stdin.is_terminal() && stdout.is_terminal();
+            if !confirm_tool(
+                &name,
+                &args,
+                &mut stdin.lock(),
+                &mut stdout.lock(),
+                interactive,
+            )? {
+                return Err("Tool call was not approved".into());
+            }
             println!("⚡ Calling tool: {}", name);
 
-            let result =
-                mcp_client
-                    .call_tool(CallToolRequestParams::new(name).with_arguments(
-                        serde_json::from_str::<serde_json::Map<String, Value>>(&args)?,
-                    ))
-                    .await?;
+            let result = mcp_client
+                .call_tool(CallToolRequestParams::new(name).with_arguments(args))
+                .await?;
 
             // Add tool result to messages
             messages.push(json!({
@@ -120,6 +138,27 @@ async fn process_llm_response(
         .await?;
     }
     Ok(())
+}
+
+fn confirm_tool<R: BufRead, W: Write>(
+    name: &str,
+    args: &serde_json::Map<String, Value>,
+    input: &mut R,
+    output: &mut W,
+    interactive: bool,
+) -> io::Result<bool> {
+    if !interactive {
+        return Ok(false);
+    }
+    write!(
+        output,
+        "Approve tool call {}? [y/N] ",
+        json!({"tool": name, "arguments": args})
+    )?;
+    output.flush()?;
+    let mut answer = String::new();
+    input.read_line(&mut answer)?;
+    Ok(answer.trim().eq_ignore_ascii_case("y"))
 }
 
 fn extract_tool_call_info(tool_call: &Value) -> Result<(String, String, String), Box<dyn Error>> {
@@ -182,4 +221,22 @@ fn format_tools(tools: &ListToolsResult) -> Result<Vec<Value>, Box<dyn Error>> {
         .collect();
 
     Ok(formatted_tools)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn approval_shows_tool_and_arguments_and_defaults_to_denial() {
+        let args = json!({"a": 3, "b": 2}).as_object().unwrap().clone();
+        let mut output = Vec::new();
+        assert!(confirm_tool("add", &args, &mut &b"y\n"[..], &mut output, true).unwrap());
+        let prompt = String::from_utf8(output).unwrap();
+        assert!(prompt.contains("\"tool\":\"add\""));
+        assert!(prompt.contains("\"a\":3"));
+        assert!(!confirm_tool("add", &args, &mut &b"n\n"[..], &mut Vec::new(), true).unwrap());
+        assert!(!confirm_tool("add", &args, &mut &b""[..], &mut Vec::new(), true).unwrap());
+        assert!(!confirm_tool("add", &args, &mut &b"y\n"[..], &mut Vec::new(), false).unwrap());
+    }
 }

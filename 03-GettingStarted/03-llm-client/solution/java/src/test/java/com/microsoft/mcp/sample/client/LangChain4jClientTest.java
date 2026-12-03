@@ -4,6 +4,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import dev.langchain4j.agent.tool.ToolSpecification;
+import dev.langchain4j.agent.tool.ToolExecutionRequest;
+import dev.langchain4j.service.tool.ToolExecutor;
+import dev.langchain4j.service.tool.ToolExecutionResult;
+import dev.langchain4j.service.tool.ToolProvider;
+import dev.langchain4j.service.tool.ToolProviderResult;
+import dev.langchain4j.invocation.InvocationContext;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
@@ -20,9 +26,53 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.Mockito.*;
 
 class LangChain4jClientTest {
+
+    @Test
+    void toolExecutionRequiresApproval() {
+        var executor = mock(ToolExecutor.class);
+        var spec = ToolSpecification.builder().name("add").build();
+        ToolProvider provider = request -> new ToolProviderResult(Map.of(spec, executor));
+        var call = ToolExecutionRequest.builder().name("add").arguments("{\"a\":2,\"b\":3}").build();
+        var denied = LangChain4jClient.requireApproval(provider, request -> false)
+                .provideTools(null).toolExecutorByName("add");
+        assertThrows(IllegalStateException.class, () -> denied.execute(call, null));
+        verifyNoInteractions(executor);
+        when(executor.execute(call, null)).thenReturn("5");
+        var approved = LangChain4jClient.requireApproval(provider, request -> true)
+                .provideTools(null).toolExecutorByName("add");
+        assertEquals("5", approved.execute(call, null));
+        verify(executor).execute(call, null);
+    }
+
+    @Test
+    void contextualToolExecutionRequiresApproval() {
+        var executor = mock(ToolExecutor.class);
+        var context = mock(InvocationContext.class);
+        var result = mock(ToolExecutionResult.class);
+        var spec = ToolSpecification.builder().name("add").build();
+        ToolProvider provider = request -> new ToolProviderResult(Map.of(spec, executor));
+        var call = ToolExecutionRequest.builder().name("add").arguments("{\"a\":2,\"b\":3}").build();
+        var denied = LangChain4jClient.requireApproval(provider, request -> false)
+                .provideTools(null).toolExecutorByName("add");
+        assertThrows(IllegalStateException.class, () -> denied.executeWithContext(call, context));
+        verifyNoInteractions(executor);
+        when(executor.executeWithContext(call, context)).thenReturn(result);
+        var approved = LangChain4jClient.requireApproval(provider, request -> true)
+                .provideTools(null).toolExecutorByName("add");
+        assertSame(result, approved.executeWithContext(call, context));
+        verify(executor).executeWithContext(call, context);
+    }
+
+    @Test
+    void nonInteractiveInputDoesNotApprove() {
+        assumeTrue(System.console() == null, "Requires non-interactive input");
+        var call = ToolExecutionRequest.builder().name("add").arguments("{}").build();
+        assertFalse(LangChain4jClient.confirmTool(call));
+    }
 
     @Test
     void usesModernMcpMetadataAndHeadersWithoutLegacyFallback() throws Exception {

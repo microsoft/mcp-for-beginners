@@ -2,7 +2,22 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+## What you'll learn
+
+Start a server and inspect its tool, resource, and prompt.
+
+## Prerequisites
+
 You need [Node.js](https://nodejs.org/) 26.14.0 LTS, which includes `npm` and `npx`. Use a supported LTS release.
+This sample accompanies [your first server](../../README.md). It provides an
+addition tool, a greeting resource, and a code-review prompt. Run the commands
+below from this directory.
+
+## Concepts
+
+A tool performs an action, a resource provides data, and a prompt supplies a
+reusable message. Stdio transports MCP messages over a process's standard
+input and output.
 
 ## -1- Install the dependencies
 
@@ -50,7 +65,8 @@ The inspector you ran is a Node.js app. You can also launch it in CLI mode by ru
 npx @modelcontextprotocol/inspector@2.17.0 --cli node ./build/index.js --protocol-era modern --method tools/list
 ```
 
-This will list all the tools available in the server. You should see the following output:
+This lists the server's tools. The output includes an `add` tool with numeric
+`a` and `b` inputs, similar to the following; additional metadata may appear:
 
 ```text
 {
@@ -84,7 +100,8 @@ To invoke a tool type:
 npx @modelcontextprotocol/inspector@2.17.0 --cli node ./build/index.js --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-You should see the following output:
+The returned text includes `3`, similar to the following; additional metadata
+may appear:
 
 ```text
 {
@@ -103,7 +120,8 @@ To read the greeting resource type:
 npx @modelcontextprotocol/inspector@2.17.0 --cli node ./build/index.js --protocol-era modern --method resources/read --uri greeting://Alice
 ```
 
-You should see the following output:
+The returned content includes a greeting, similar to the following; additional
+metadata may appear:
 
 ```text
 {
@@ -117,5 +135,23 @@ You should see the following output:
 ```
 
 > [!TIP]
-> It's usually a lot faster to run the inspector in CLI mode than in the browser.
-> Read more about the inspector [here](https://github.com/modelcontextprotocol/inspector).
+> Read more about the [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+## Troubleshooting
+
+If your npm registry can't find Inspector 2.17.0, use the
+[source-build instructions](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+to build its CLI instead. The source-built CLI is separate from the web UI.
+
+## Check your understanding
+
+Does Inspector need the server from step 3 to keep running? No. Inspector
+starts its own server.
+
+## Summary
+
+The server exposes a tool, a resource template, and a prompt over stdio.
+
+## What's next
+
+Continue with [your first client](../../../02-client/README.md).

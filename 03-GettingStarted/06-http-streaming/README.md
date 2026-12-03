@@ -1,8 +1,24 @@
-# HTTPS Streaming with Model Context Protocol (MCP)
+# Streamable HTTP with Model Context Protocol (MCP)
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-This chapter provides a comprehensive guide to implementing secure, scalable, and real-time streaming with the Model Context Protocol (MCP) using HTTPS. It covers the motivation for streaming, the available transport mechanisms, how to implement streamable HTTP in MCP, security best practices, migration from SSE, and practical guidance for building your own streaming MCP applications. 
+**Level:** Beginner. **Planning estimate:** 45–90 minutes, excluding setup.
+**Prerequisite:** [The stdio transport](../05-stdio-server/README.md) and
+basic familiarity with HTTP.
+
+**Journey:** [Previous: stdio transport](../05-stdio-server/README.md) |
+[Next: MCP Inspector](../13-mcp-inspector/README.md).
+
+This lesson introduces streaming with Streamable HTTP. The local examples use
+HTTP on loopback; a remote deployment needs HTTPS and appropriate authorization
+and network controls. You'll explore transports, progress notifications, and
+migration from the older HTTP+SSE transport.
+
+## What you'll learn
+
+- Choose between stdio and Streamable HTTP for a deployment.
+- Explain request-scoped progress notifications.
+- Run a local HTTP example and identify controls needed for remote deployment.
 
 > [!NOTE]
 > The checked-in solutions target **MCP Specification `2026-07-28`**.
@@ -233,42 +249,14 @@ The differences between how streaming works in a "classical" manner versus how i
 | Client requirements    | Must process stream           | Per-call SDK progress callback      |
 | Use case               | Large files, AI token streams | Request-scoped progress             |
 
-### Key Differences Observed
-
-Additionally, here are some key differences:
-
-- **Communication Pattern:**
-  - Classic HTTP streaming: Uses simple chunked transfer encoding to send data in chunks
-  - MCP streaming: Uses a structured notification system with JSON-RPC protocol
-
-- **Message Format:**
-  - Classic HTTP: Plain text chunks with newlines
-  - MCP: Structured `notifications/progress` messages with a progress token
-
-- **Client Implementation:**
-  - Classic HTTP: Simple client that processes streaming responses
-  - MCP: SDK client with a progress callback on the initiating request
-
-- **Progress Updates:**
-  - Classic HTTP: The progress is part of the main response stream
-  - MCP: Progress is sent via separate notification messages while the main response comes at the end
-
 ### Recommendations
 
 Choose between a generic HTTP endpoint, such as the Java `/calculate`
-comparison, and MCP based on the client contract.
-
-- **For simple streaming needs:** Classic HTTP streaming is simpler to implement and sufficient for basic streaming needs.
-
-- **For complex, interactive applications:** MCP streaming provides a more structured approach with richer metadata and separation between notifications and final results.
-
-- **For AI applications:** MCP's notification system is particularly useful for long-running AI tasks where you want to keep users informed of progress.
+comparison, and MCP based on the client contract. A generic endpoint may suit
+simple data streams; MCP progress notifications help report the status of
+long-running tool calls while keeping the final result separate.
 
 ## Streaming in MCP
-
-Ok, so you've seen some recommendations and comparisons so far on the difference between classical streaming and streaming in MCP. Let's get into detail exactly how you can leverage streaming in MCP.
-
-Understanding how streaming works within the MCP framework is essential for building responsive applications that provide real-time feedback to users during long-running operations.
 
 In MCP, the final tool response remains a complete JSON-RPC result.
 While a request is running, its response stream can carry
@@ -464,38 +452,10 @@ The client must implement a message handler to process and display notifications
 
 #### Python
 
-```python
-"""Consume MCP progress on the POST response, without a legacy GET stream."""
-
-import asyncio
-
-from mcp import Client
-from mcp.types import DiscoverResult
-
-
-async def show_progress(progress: float, total: float | None, message: str | None) -> None:
-    print(f"{progress}/{total}: {message}")
-
-
-async def main() -> None:
-    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
-        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
-        client.session.adopt(discovery)
-        result = await client.call_tool(
-            "process_files", {"message": "hello"}, progress_callback=show_progress,
-        )
-        if result.is_error:
-            raise RuntimeError(str(result.content))
-        print(result.structured_content)
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-The `show_progress` callback handles this call's progress. Explicit wire
-discovery installs the server's real capabilities before `call_tool`;
-the SDK associates updates with the initiating request.
+In the [exercise client](#exercise-consume-request-scoped-progress),
+`show_progress` handles the call's progress. Explicit wire discovery installs
+the server's capabilities before `call_tool`; the SDK associates updates with
+the initiating request.
 
 #### .NET
 
@@ -524,9 +484,14 @@ var result = await client.CallToolAsync(
 Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
-In this .NET example, the client passes an `IProgress<ProgressNotificationValue>` handler to `CallToolAsync`. The SDK attaches a progress token to the request and routes every matching `notifications/progress` message from the server to that handler, so each notification is printed while the tool is still running. For other notification types, you can register a handler with `client.RegisterNotificationHandler(...)`.
+In this .NET example, the client passes an `IProgress<ProgressNotificationValue>`
+handler to `CallToolAsync`. The SDK attaches a progress token to the request
+and routes matching `notifications/progress` messages to that handler.
+Callback scheduling can affect when output appears. For other notification
+types, you can register a handler with `client.RegisterNotificationHandler(...)`.
 
-To enable notifications, ensure your server uses a streaming transport (like `streamable-http`) and your client implements a message handler to process notifications.
+For Streamable HTTP, keep response streaming enabled and provide a progress
+callback on the request. Stdio also supports notifications.
 
 ## Progress Notifications & Scenarios
 
@@ -545,14 +510,6 @@ Progress notifications are real-time messages sent from the server to the client
 
 ```
 
-### Why Use Progress Notifications?
-
-Progress notifications are essential for several reasons:
-
-- **Better user experience:** Users see updates as work progresses, not just at the end.
-- **Real-time feedback:** Clients can display progress bars or logs, making the app feel responsive.
-- **Easier debugging and monitoring:** Developers and users can see where a process might be slow or stuck.
-
 ### How to Implement Progress Notifications
 
 Here's how you can implement progress notifications in MCP:
@@ -561,31 +518,8 @@ Here's how you can implement progress notifications in MCP:
   each item is processed, before returning the final result.
 - **On the client:** Implement a message handler that listens for and displays notifications as they arrive. This handler distinguishes between notifications and the final result.
 
-**Server Example:**
-
-#### Python
-
-```python
-from mcp.server.mcpserver import Context
-
-@mcp.tool()
-async def process_files(message: str, ctx: Context) -> dict[str, object]:
-    """Simulate processing three files and stream increasing progress."""
-    files = [f"file_{index}.txt" for index in range(1, 4)]
-    for completed, name in enumerate(files, 1):
-        await asyncio.sleep(0.05)
-        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
-    return {"files": files, "message": message}
-```
-
-**Client Example:**
-
-#### Python
-
-```python
-async def show_progress(progress: float, total: float | None, message: str | None) -> None:
-    print(f"{progress}/{total}: {message}")
-```
+The [exercise](#exercise-consume-request-scoped-progress) includes a complete
+Python client and links to its server.
 
 ## Security Considerations
 
@@ -599,8 +533,11 @@ Security is critical when exposing MCP servers over HTTP. Streamable HTTP introd
 
 Here are some key security considerations:
 
-- **Origin Header Validation**: Always validate the `Origin` header to prevent DNS rebinding attacks.
-- **Localhost Binding**: For local development, bind servers to `localhost` to avoid exposing them to the public internet.
+- **Host and Origin validation**: Validate the HTTP host and any `Origin`
+  header as required by the transport to help defend against DNS rebinding.
+  Origin checks aren't authentication; non-browser clients can omit the header.
+- **Loopback binding**: For local development, bind to a loopback address
+  such as `127.0.0.1` rather than a public interface.
 - **Authentication**: Implement authentication (e.g., API keys, OAuth) for production deployments.
 - **CORS**: Configure Cross-Origin Resource Sharing (CORS) policies to restrict access.
 - **HTTPS**: Use HTTPS in production to encrypt traffic.
@@ -610,7 +547,7 @@ Here are some key security considerations:
 Additionally, here are some best practices to follow when implementing security in your MCP streaming server:
 
 - Never trust incoming requests without validation.
-- Log and monitor all access and errors.
+- Monitor access and errors without logging credentials or sensitive inputs.
 - Regularly update dependencies to patch security vulnerabilities.
 
 ### Challenges
@@ -620,10 +557,10 @@ You will face some challenges when implementing security in MCP streaming server
 - Balancing security with ease of development
 - Ensuring compatibility with various client environments
 
-
 ## Upgrading from SSE to Streamable HTTP
 
-For applications currently using Server-Sent Events (SSE), migrating to Streamable HTTP provides enhanced capabilities and better long-term sustainability for your MCP implementations.
+For applications using the legacy HTTP+SSE transport, migrate to Streamable
+HTTP. Server-Sent Events (SSE) remain a response format within Streamable HTTP.
 
 ### Why Upgrade?
 
@@ -633,7 +570,7 @@ standalone HTTP+SSE transport or a protocol session.
 
 ### Migration Steps
 
-Here's how you can migrate from SSE to Streamable HTTP in your MCP applications:
+Here's how to migrate from HTTP+SSE to Streamable HTTP:
 
 - **Update the server** to the stateless HTTP app shown in the checked-in solution.
 - **Pin the client** to `2026-07-28` and explicitly discover real capabilities.
@@ -668,6 +605,17 @@ Build an MCP server and client where the server processes a list of items (e.g.,
 
 [Solution](./solution/README.md)
 
+## Summary
+
+Streamable HTTP sends self-contained requests and can return progress
+notifications while a request is running. Local loopback examples need
+additional security controls before remote deployment.
+
+## Check your understanding
+
+Where do request-scoped progress notifications arrive? On the response stream
+for the request that produced them, before its final response.
+
 ## Further Reading & What Next?
 
 To continue your journey with MCP streaming and expand your knowledge, this section provides additional resources and suggested next steps for building more advanced applications.
@@ -683,4 +631,5 @@ To continue your journey with MCP streaming and expand your knowledge, this sect
 
 - Try building more advanced MCP tools that use streaming for real-time analytics, chat, or collaborative editing.
 - Explore integrating MCP streaming with frontend frameworks (React, Vue, etc.) for live UI updates.
-- Next: [Using Microsoft Foundry Toolkit for Visual Studio Code](../07-aitk/README.md)
+- Next: [Debugging with MCP Inspector](../13-mcp-inspector/README.md).
+- Optional: [Use Microsoft Foundry Toolkit](../07-aitk/README.md).

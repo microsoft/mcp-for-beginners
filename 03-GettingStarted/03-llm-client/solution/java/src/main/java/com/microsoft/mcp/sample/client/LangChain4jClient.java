@@ -9,10 +9,20 @@ import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.openaiofficial.OpenAiOfficialChatModel;
 import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.tool.ToolProvider;
+import dev.langchain4j.service.tool.ToolProviderRequest;
+import dev.langchain4j.service.tool.ToolProviderResult;
+import dev.langchain4j.service.tool.ToolExecutor;
+import dev.langchain4j.service.tool.ToolExecutionResult;
+import dev.langchain4j.invocation.InvocationContext;
+import dev.langchain4j.agent.tool.ToolExecutionRequest;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.io.Console;
 import java.time.Duration;
 import java.util.Map;
 import java.util.List;
+import java.util.function.Predicate;
 
 public class LangChain4jClient {
 
@@ -28,9 +38,9 @@ public class LangChain4jClient {
 
                 McpClient mcpClient = createMcpClient("http://127.0.0.1:8080/mcp");
 
-                ToolProvider toolProvider = McpToolProvider.builder()
+                ToolProvider toolProvider = requireApproval(McpToolProvider.builder()
                                 .mcpClients(List.of(mcpClient))
-                                .build();
+                                .build(), LangChain4jClient::confirmTool);
 
                 Bot bot = AiServices.builder(Bot.class)
                                 .chatModel(model)
@@ -47,6 +57,55 @@ public class LangChain4jClient {
                         System.out.println(response);
                 } finally {
                         mcpClient.close();
+                }
+        }
+
+        static ToolProvider requireApproval(ToolProvider delegate, Predicate<ToolExecutionRequest> approve) {
+                return new ToolProvider() {
+                        @Override
+                        public ToolProviderResult provideTools(ToolProviderRequest request) {
+                                var tools = delegate.provideTools(request).aiServiceTools().stream().map(tool -> {
+                                        ToolExecutor executor = tool.toolExecutor();
+                                        ToolExecutor guarded = new ToolExecutor() {
+                                                private void check(ToolExecutionRequest call) {
+                                                        if (!approve.test(call))
+                                                                throw new IllegalStateException("Tool call was not approved");
+                                                }
+
+                                                @Override
+                                                public String execute(ToolExecutionRequest call, Object memoryId) {
+                                                        check(call);
+                                                        return executor.execute(call, memoryId);
+                                                }
+
+                                                @Override
+                                                public ToolExecutionResult executeWithContext(ToolExecutionRequest call, InvocationContext context) {
+                                                        check(call);
+                                                        return executor.executeWithContext(call, context);
+                                                }
+                                        };
+                                        return tool.toBuilder().toolExecutor(guarded).build();
+                                }).toList();
+                                return new ToolProviderResult(tools);
+                        }
+
+                        @Override
+                        public boolean isDynamic() {
+                                return delegate.isDynamic();
+                        }
+                };
+        }
+
+        static boolean confirmTool(ToolExecutionRequest call) {
+                Console console = System.console();
+                if (console == null) return false;
+                try {
+                        var details = new ObjectMapper().writeValueAsString(
+                                        Map.of("tool", call.name(), "arguments", call.arguments()));
+                        String answer = console.readLine("Approve tool call %s? [y/N] ", details);
+                        return answer != null && answer.trim().equalsIgnoreCase("y");
+                } catch (JsonProcessingException e) {
+                        throw new IllegalStateException("Cannot display tool call for approval", e);
                 }
         }
 

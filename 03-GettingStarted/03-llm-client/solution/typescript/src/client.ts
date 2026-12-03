@@ -3,6 +3,41 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import type { Transport } from "@modelcontextprotocol/client";
 import OpenAI from "openai";
 import { z } from "zod"; // Import zod for schema validation
+import { createInterface } from "node:readline/promises";
+import { pathToFileURL } from "node:url";
+import path from "node:path";
+
+type Approval = (name: string, args: Record<string, unknown>) => Promise<boolean>;
+
+async function confirmTool(name: string, args: Record<string, unknown>): Promise<boolean> {
+    if (!process.stdin.isTTY || !process.stdout.isTTY) return false;
+    const prompt = createInterface({ input: process.stdin, output: process.stdout });
+    try {
+        const answer = await prompt.question(`Approve tool call ${JSON.stringify({ tool: name, arguments: args })}? [y/N] `);
+        return answer.trim().toLowerCase() === "y";
+    } finally {
+        prompt.close();
+    }
+}
+
+export async function executeToolCalls(
+    client: Client,
+    toolCalls: OpenAI.Chat.Completions.ChatCompletionMessageToolCall[],
+    allowed: Set<string>,
+    approve: Approval = confirmTool,
+): Promise<void> {
+    for (const call of toolCalls) {
+        if (call.type !== "function" || !allowed.has(call.function.name)) {
+            throw new Error("Model requested an unadvertised tool");
+        }
+        const args = z.record(z.string(), z.unknown()).parse(JSON.parse(call.function.arguments));
+        if (!await approve(call.function.name, args)) {
+            throw new Error("Tool call was not approved");
+        }
+        const result = await client.callTool({ name: call.function.name, arguments: args });
+        console.log("Tool result: ", result);
+    }
+}
 
 class MyClient {
     private openai: OpenAI;
@@ -55,33 +90,6 @@ class MyClient {
           };
     }
     
-    async callTools(
-        tool_calls: OpenAI.Chat.Completions.ChatCompletionMessageToolCall[]
-      ) {
-        for (const tool_call of tool_calls) {
-          if (tool_call.type !== "function") {
-            throw new Error(`Unsupported tool call type: ${tool_call.type}`);
-          }
-          const toolName = tool_call.function.name;
-          const args = tool_call.function.arguments;
-    
-          console.log(`Calling tool ${toolName} with args ${JSON.stringify(args)}`);
-    
-    
-          // 2. Call the server's tool 
-          const toolResult = await this.client.callTool({
-            name: toolName,
-            arguments: z.record(z.string(), z.unknown()).parse(JSON.parse(args)),
-          });
-    
-          console.log("Tool result: ", toolResult);
-    
-          // 3. Do something with the result
-          // TODO  
-    
-         }
-    }
-
     async run() {
         console.log("Asking server for available tools");
         const toolsResult = await this.client.listTools();
@@ -113,17 +121,19 @@ class MyClient {
           const message = choice.message;
           if (message.tool_calls) {
               console.log("Making tool call")
-              await this.callTools(message.tool_calls);
+              await executeToolCalls(this.client, message.tool_calls, new Set(toolsResult.tools.map(tool => tool.name)));
           }
         }
     }
     
 }
 
-let client = new MyClient();
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+ const client = new MyClient();
  const transport = new StdioClientTransport({
             command: "node",
             args: ["./build/index.js"]
         });
 
-await client.connectToServer(transport);
+ await client.connectToServer(transport);
+}

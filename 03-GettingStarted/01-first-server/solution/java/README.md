@@ -7,12 +7,16 @@
 
 This service provides basic calculator operations through the Model Context Protocol (MCP) using Spring Boot with the WebFlux Streamable HTTP transport. It's designed as a simple example for beginners learning about MCP implementations.
 
+## What you'll learn
+
+Build a local HTTP server and discover or call its calculator tools.
+
 For more information, see the [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) reference documentation.
 
 
 ## Use the service
 
-The service exposes the following API endpoints through the MCP protocol:
+The service exposes the following tools through the MCP protocol:
 
 - `add(a, b)`: Add two numbers together
 - `subtract(a, b)`: Subtract the second number from the first
@@ -27,7 +31,10 @@ The service exposes the following API endpoints through the MCP protocol:
 ## Prerequisites
 
 - Java 25 LTS (JDK), for example [Eclipse Temurin 25.0.5.1+2](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2). The included Maven wrapper downloads Maven 3.9.16.
-- [Node.js](https://nodejs.org/) for `npx`, to test the server with the MCP Inspector.
+- [Node.js 26.14.0 LTS](https://nodejs.org/) for `npx`, to test the server
+  with the MCP Inspector.
+
+Run the commands below from this directory.
 
 ## Dependencies
 
@@ -61,6 +68,7 @@ spring.ai.mcp.server.protocol=MODERN
 The server binds to `127.0.0.1`. Its SDK header validator permits only loopback
 Host and Origin values. It doesn't require a session or an initialization
 handshake: each request carries its version and capabilities.
+This local example doesn't authenticate callers; don't expose it publicly.
 
 ## Build the project
 
@@ -82,7 +90,9 @@ wire-level result types, cache policy, version mismatch and Origin rejection.
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-The server listens on port 8080. Keep it running while you test it, because the inspector connects to it over HTTP. You can check that it is up with `curl http://localhost:8080/health`.
+The server listens on `127.0.0.1:8080`. Keep it running while you test it,
+because Inspector connects to it over HTTP. Check it with
+`curl http://127.0.0.1:8080/health`; the response includes `"status":"UP"`.
 
 ### Use MCP Inspector
 
@@ -97,14 +107,18 @@ The MCP Inspector is a helpful tool for interacting with MCP services. To use it
 
 3. **Configure the connection**:
    - Set the transport type to "Streamable HTTP"
-   - Set the URL to your running server's MCP endpoint: `http://localhost:8080/mcp`
+   - Set the URL to your running server's MCP endpoint:
+     `http://127.0.0.1:8080/mcp`
    - Click "Connect"
 
 4. **Use the tools**:
    - Click "List Tools" to see available calculator operations
    - Select a tool and click "Run Tool" to execute an operation
 
-![MCP Inspector Screenshot](images/tool.png)
+This historical Inspector 0.10.2 image illustrates a tool call. It shows the
+deprecated HTTP+SSE transport, not the current connection settings above.
+
+![Earlier Inspector showing divide inputs and a successful result of 0.50.](images/tool.png)
 
 ### Use MCP Inspector in CLI mode
 
@@ -114,29 +128,30 @@ With the server running, you can also test it from the command line:
 npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --format json --method tools/call --tool-name add --tool-arg a=5 b=3
 ```
 
-You should see the following output:
-
-```json
-{
-  "result": {
-    "_meta": {
-      "io.modelcontextprotocol/serverInfo": {
-        "name": "calculator-server",
-        "version": "1.0.0"
-      }
-    },
-    "content": [
-      {
-        "type": "text",
-        "text": "5.00 + 3.00 = 8.00"
-      }
-    ],
-    "isError": false
-  }
-}
-```
+The `add` result text is `5.00 + 3.00 = 8.00`. Other fields in the
+Inspector output may vary.
 
 Pass `--protocol-era modern` explicitly: ad-hoc Inspector targets otherwise
 default to the older protocol era. Inspector normalizes its CLI output; the
 raw server response also carries `resultType: "complete"`, covered by the
 automated wire tests.
+
+## Troubleshooting
+
+If the client can't connect, check that the server is running on port 8080.
+If the pinned Inspector package isn't in your npm registry, use the
+[source-build instructions](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+for a CLI-only alternative.
+
+## Check your understanding
+
+Why keep the Java server running when using Inspector? Inspector connects to
+the server's existing HTTP endpoint rather than starting the server.
+
+## Summary
+
+The local server exposes calculator tools over Streamable HTTP.
+
+## What's next
+
+Continue with [your first client](../../../02-client/README.md).

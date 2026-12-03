@@ -2,6 +2,12 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Beginner; optional. **Planning estimate:** 45–90 minutes, excluding
+setup. **Prerequisite:** [Your first server](../01-first-server/README.md).
+
+**Optional path:** From [your first server](../01-first-server/README.md);
+then return to [the learning path](../README.md#your-learning-path).
+
 When you’re building an AI agent, it’s not just about generating smart responses; it’s also about giving your agent the ability to take action. That’s where the Model Context Protocol (MCP) comes in. MCP makes it easy for agents to access external tools and services in a consistent way. Think of it like plugging your agent into a toolbox it can *actually* use.
 
 Let’s say you connect an agent to your calculator MCP server. Suddenly, your agent can perform math operations just by receiving a prompt like “What’s 47 times 89?”—no need to hardcode logic or build custom APIs.
@@ -40,11 +46,10 @@ Great, now that we understand the flow, let's configure an AI agent to leverage 
 
 - [Visual Studio Code](https://code.visualstudio.com/)
 - [Microsoft Foundry Toolkit for Visual Studio Code](https://aka.ms/AIToolkit)
+- Python 3.13.17 and a Microsoft Foundry project with a model deployment.
+  Model requests can incur charges.
 
 ## Exercise: Consuming a server
-
-> [!WARNING]
-> Note for macOS Users. We're currently investigating an issue affecting dependency installation on macOS. As a result, macOS users won’t be able to complete this tutorial at this time. We’ll update the instructions as soon as a fix is available. Thank you for your patience and understanding!
 
 In this exercise, you will build, run, and enhance an AI agent with tools from
 an MCP server inside Visual Studio Code using Microsoft Foundry Toolkit.
@@ -90,6 +95,9 @@ Now that you've defined your agent's system prompt—guiding its behavior and re
 Microsoft Foundry Toolkit includes templates for creating MCP servers. We'll
 use the Python template for the calculator MCP server.
 
+Keep the server bound to loopback for this local exercise. Don't send sensitive
+data in prompts or share credentials; the model provider receives the prompts.
+
 *Note*: The Toolkit currently supports Python and TypeScript MCP templates.
 
 1. In the **Tools** section of the **Agent (Prompt) Builder**, click the **+ MCP Server** button. The extension will launch a setup wizard via the **Command Palette**.
@@ -101,7 +109,7 @@ use the Python template for the calculator MCP server.
 1. A new Visual Studio Code window will open. Select **Yes, I trust the authors**.
 1. Using the terminal (**Terminal** > **New Terminal**), create a virtual environment: `python -m venv .venv`
 1. Using the terminal, activate the virtual environment:
-    1. Windows - `.venv\Scripts\activate`
+    1. Windows PowerShell - `.\.venv\Scripts\Activate.ps1`
     1. macOS/Linux - `source .venv/bin/activate`
 1. Open **pyproject.toml** and make sure the `mcp` dependency is pinned to the 2.x Python SDK used in this lesson: `"mcp[cli]>=2.3.0,<3"`.
 1. Using the terminal, install the dependencies: `pip install -e .[dev]`
@@ -109,83 +117,34 @@ use the Python template for the calculator MCP server.
 1. Replace the code in the **server.py** file with the following and save:
 
     ```python
-                """
+    """Calculator tools for an MCP server."""
 
-                Sample MCP Calculator Server implementation in Python.
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
 
+    server = MCPServer("calculator")
 
+    @server.tool()
+    def add(a: float, b: float) -> float:
+        """Add two numbers together and return the result."""
+        return a + b
 
+    @server.tool()
+    def subtract(a: float, b: float) -> float:
+        """Subtract b from a and return the result."""
+        return a - b
 
+    @server.tool()
+    def multiply(a: float, b: float) -> float:
+        """Multiply two numbers together and return the result."""
+        return a * b
 
-                This module demonstrates how to create a simple MCP server with calculator tools
-
-                that can perform basic arithmetic operations (add, subtract, multiply, divide).
-
-                """
-
-
-
-                from mcp.server import MCPServer
-
-                from mcp.server.mcpserver.exceptions import ToolError
-
-
-
-                server = MCPServer("calculator")
-
-
-
-                @server.tool()
-
-                def add(a: float, b: float) -> float:
-
-                    """Add two numbers together and return the result."""
-
-                    return a + b
-
-
-
-                @server.tool()
-
-                def subtract(a: float, b: float) -> float:
-
-                    """Subtract b from a and return the result."""
-
-                    return a - b
-
-
-
-                @server.tool()
-
-                def multiply(a: float, b: float) -> float:
-
-                    """Multiply two numbers together and return the result."""
-
-                    return a * b
-
-
-
-                @server.tool()
-
-                def divide(a: float, b: float) -> float:
-
-                    """
-
-                    Divide a by b and return the result.
-
-
-
-                    Raises:
-
-                        ToolError: If b is zero
-
-                    """
-
-                    if b == 0:
-
-                        raise ToolError("Cannot divide by zero")
-
-                    return a / b
+    @server.tool()
+    def divide(a: float, b: float) -> float:
+        """Divide a by b, or raise ToolError if b is zero."""
+        if b == 0:
+            raise ToolError("Cannot divide by zero")
+        return a / b
     ```
 
 1. Open **src/\_\_init\_\_.py**. In mcp 2.x, `host` and `port` are passed to `server.run()` instead of being set on `server.settings`. If the template contains `server.settings.port = port` and `server.settings.host = "127.0.0.1"`, remove those two lines and change the `server.run(...)` call in the same branch so the server uses the Streamable HTTP transport (endpoint `/mcp`) instead of the deprecated SSE transport:
@@ -199,7 +158,7 @@ use the Python template for the calculator MCP server.
     ```json
     {
       "type": "http",
-      "url": "http://localhost:3001/mcp"
+      "url": "http://127.0.0.1:3001/mcp"
     }
     ```
 
@@ -209,20 +168,28 @@ Now that your agent has tools, it's time to use them! In this section, you'll su
 
 ![Screenshot of the Calculator Agent invoking MCP calculator tools in Microsoft Foundry Toolkit.](./assets/aitk-agent-response-with-tools.png)
 
-You will run the calculator MCP server on your local dev machine via the **Agent Builder** as the MCP client.
+You will run the calculator MCP server on your local machine. The **Agent
+Builder** hosts an MCP client that connects to it.
 
 1. Press `F5` to start debugging the MCP server. The **Agent (Prompt) Builder** will open in a new editor tab. The status of the server is visible in the terminal.
 1. In the **User prompt** field of the **Agent (Prompt) Builder**, enter the following prompt: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
 1. Click the **Run** button to generate the agent's response.
-1. Review the agent output. The model should conclude that you paid **$55**.
-1. Here's a breakdown of what should occur:
-    - The agent selects the **multiply** and **subtract** tools to aid in the calculation.
+1. Review the agent output. The correct arithmetic result is **$55**.
+1. Check the tool-call details. The model may choose different tools or answer
+   without using one. A tool-based run could follow these steps:
+    - The agent selects the **multiply** and **subtract** tools.
     - The respective `a` and `b` values are assigned for the **multiply** tool.
     - The respective `a` and `b` values are assigned for the **subtract** tool.
     - The response from each tool is provided in the respective **Tool Response**.
     - The final output from the model is provided in the final **Model Response**.
 1. Submit additional prompts to further test the agent. You can modify the existing prompt in the **User prompt** field by clicking into the field and replacing the existing prompt.
 1. Once you're done testing the agent, you can stop the server via the **terminal** by entering **CTRL/CMD+C** to quit.
+
+## Troubleshooting
+
+If dependency installation fails, check the Python version and the terminal
+output, then retry after activating the virtual environment. If the agent
+can't connect, check the generated port and the server's terminal output.
 
 ## Assignment
 
@@ -240,9 +207,16 @@ The takeaways from this chapter is the following:
 - You can add new tools to MCP servers, expanding the agent's capabilities to meet evolving requirements.
 - Microsoft Foundry Toolkit includes MCP server templates for creating custom tools.
 
+## Check your understanding
+
+After adding a tool to a running server, what should you do? Restart the
+server, then check that the host discovers and invokes the new tool.
+
 ## Additional Resources
 
 - [Microsoft Foundry Toolkit documentation](https://aka.ms/AIToolkit/doc)
 
 ## What's Next
-- Next: [Testing & Debugging](../08-testing/README.md)
+
+Return to [the learning path](../README.md#your-learning-path) to continue the
+core lessons and security stage.

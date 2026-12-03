@@ -1,8 +1,18 @@
-# Running this sample
+# .NET first server
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
 
+Run a local .NET server that exposes an addition tool.
+
+## What you'll learn
+
+Start the server over stdio and inspect its tool.
+
+## Prerequisites
+
 Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). For Inspector 2.17.0, install [Node.js 26.14.0 LTS](https://nodejs.org/).
+Run the commands below from this directory.
+Review the [first-server lesson](../../README.md).
 
 The SDK handles `server/discover`, per-request version and capability metadata, and `resultType` fields. The automated test pins the protocol version so it can't silently fall back to an older handshake.
 
@@ -43,35 +53,9 @@ You can launch it directly in CLI mode by running the following command:
 npx @modelcontextprotocol/inspector@2.17.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
 ```
 
-This will list all the tools available in the server. You should see the following output (the server's log messages on stderr are printed as well):
-
-The excerpts below show the tool data. Full responses also contain protocol fields such as `resultType`, and list responses include `ttlMs` and `cacheScope`.
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Adds two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "integer"
-          },
-          "b": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
-```
+The list should include `add` and its integer arguments `a` and `b`. Full
+responses include protocol fields such as `resultType`, `ttlMs`, and
+`cacheScope`. Server logs may also appear on stderr.
 
 > [!NOTE]
 > The C# method is called `Add`, but the MCP C# SDK publishes tool names in snake_case, so the tool is called `add`.
@@ -82,25 +66,33 @@ To invoke a tool type:
 npx @modelcontextprotocol/inspector@2.17.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
 ```
 
-You should see the following output:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Sum 3"
-    }
-  ]
-}
-```
+The tool result should contain `Sum 3`.
 
 > [!TIP]
-> It's usually a lot faster to run the inspector in CLI mode than in the browser.
-> Read more about the inspector [here](https://github.com/modelcontextprotocol/inspector).
+> Read more about the [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
 
 ### Automated protocol test
 
 From a full repository clone, follow [the .NET test instructions](../../../tests/dotnet/README.md). They build this server and check discovery, tool listing, `add`, and rejection of an unsupported protocol version.
 
-Inspector CLI checks also passed using the official 2.17.0 source build. The linked test instructions explain that build option if your npm registry doesn't contain the pinned release. Keep `--protocol-era modern` to avoid the CLI's legacy default.
+If your npm registry doesn't contain the pinned Inspector release, the linked
+test instructions explain how to build it from source. Keep
+`--protocol-era modern` to avoid the CLI's legacy default.
+
+## Troubleshooting
+
+If Inspector can't start the server, check that `dotnet build` completed and
+the compiled DLL exists at the path shown above.
+
+## Check your understanding
+
+Why build before starting Inspector? Launching the compiled server avoids
+putting build output into the stdio protocol stream.
+
+## Summary
+
+Inspector starts the server and calls its addition tool over stdio.
+
+## What's next
+
+Continue with [your first client](../../../02-client/README.md).

@@ -2,6 +2,12 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Beginner. **Planning estimate:** 45–90 minutes, excluding setup.
+**Prerequisite:** [Your first server](../01-first-server/README.md).
+
+**Journey:** [Previous: First server](../01-first-server/README.md) |
+[Next: Client with an LLM](../03-llm-client/README.md).
+
 Clients are custom applications or scripts that communicate directly with an MCP Server to request resources, tools, and prompts. Unlike using the inspector tool, which provides a graphical interface for interacting with the server, writing your own client allows for programmatic and automated interactions. This enables developers to integrate MCP capabilities into their own workflows, automate tasks, and build custom solutions tailored to specific needs.
 
 ## Overview
@@ -100,13 +106,24 @@ console.log("Tool result: ", result);
 await client.close();
 ```
 
+The checked-in client's `for...in` loop prints resource indexes, not resource
+names. It prints no resource indexes when the server lists no concrete
+resources; templates are listed separately.
+
 ## Exercise: Writing a client
 
 As said above, let's take our time explaining the code, and by all means code along if you want.
+Choose one language. The following snippets build on each other; for Python,
+place the listing and invocation snippets inside the connected `async with`
+block, before it exits. The linked solutions provide complete files.
 
 ### -1- Import the libraries
 
-Let's import the libraries we need, we will need references to a client and to our chosen transport protocol, stdio. stdio is a protocol for things meant to run on your local machine. SSE is another transport protocol we will show in future chapters but that's your other option. For now though, let's continue with stdio.
+Import the client and transport libraries. With **stdio**, a client launches a
+local server and exchanges messages through its standard input and output.
+For a separately hosted server, see
+[Streamable HTTP](../06-http-streaming/README.md). The older HTTP+SSE
+transport is deprecated; don't use it for new implementations.
 
 #### TypeScript
 
@@ -220,12 +237,10 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-In the preceding code we've:
-
-- Imported the needed libraries
-- Instantiated a server parameters object as we will use this to run the server so we can connect to it with our client.
-- Defined a method `run` that in turn calls `stdio_client` which starts a client session.
-- Created an entry point where we provide the `run` method to `asyncio.run`.
+In this example, `StdioServerParameters` identifies the server process.
+`main` connects the client, sends a discovery request, validates the response,
+and adopts the server's advertised capabilities. The entry point runs `main`
+with `asyncio.run`.
 
 #### .NET
 
@@ -263,7 +278,8 @@ In the preceding code we've:
 - Imported the needed libraries.
 - Create an stdio transport and created a client `mcpClient`. The latter is something we will use to list and invoke features on the MCP Server.
 
-Note, in "Arguments", you can either point to the *.csproj* or to the executable.
+The argument points to a compiled server DLL. Build the sibling
+[server project](./solution/server/README.md) before running this client.
 
 #### Java
 
@@ -383,7 +399,7 @@ System.out.println("Available Tools = " + toolsList);
 
 In the preceding code we've:
 
-- Called `listTools()` to get all available tools from the MCP server.
+- Called `client.tools().list()` to get the server's tools.
 - Use discovery to verify version support and retrieve capabilities; the protocol no longer defines `ping`.
 - The `ListToolsResult` contains information about all tools including their names, descriptions, and input schemas.
 
@@ -478,7 +494,7 @@ System.out.println("Help = " + resultHelp);
 
 In the preceding code we've:
 
-- Called multiple calculator tools using `callTool()` method with `CallToolRequest` objects created via `CallToolRequest.builder(...)`.
+- Called calculator tools using the modern SDK's `client.tool(...).arguments(...).call()` builder.
 - Each tool call specifies the tool name and a `Map` of arguments required by that tool.
 - The server tools expect specific parameter names (like "a", "b" for mathematical operations).
 - Results are returned as `CallToolResult` objects containing the response from the server.
@@ -520,13 +536,17 @@ The client starts its sibling `build/index.js` server; no separate server termin
 
 #### Python
 
-Call the client with the following command:
+From `solution/python`, follow its
+[setup instructions](./solution/python/README.md), then run:
 
 ```sh
 python client.py
 ```
 
 #### .NET
+
+Build the sibling [server project](./solution/server/README.md), then run
+the client from `solution/dotnet`:
 
 ```sh
 dotnet run
@@ -556,6 +576,9 @@ java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
 #### Rust
+
+From `solution/rust`, follow the
+[Rust setup guide](./solution/rust/README.md), then run:
 
 ```bash
 cargo fmt
@@ -692,105 +715,60 @@ In the [previous section](../01-first-server), you learned how to create a simpl
 
 ## Solution
 
-The **solution folder** contains complete, ready-to-run client implementations that demonstrate all the concepts covered in this tutorial. Each solution includes both client and server code organized in separate, self-contained projects.
+The **solution folder** contains language-specific clients. Some launch a
+local server, while the Java client connects to a separately running server.
+The capabilities and setup differ; follow the README for your language.
 
 ### 📁 Solution Structure
 
-The solution directory is organized by programming language:
-
-```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
-```
+Choose a language in the [solution index](./solution/README.md). Each solution
+has its own project files and setup guide. The `solution/server` directory
+contains an additional .NET server.
 
 ### 🚀 What Each Solution Includes
 
-Each language-specific solution provides:
-
-- **Complete client implementation** with all features from the tutorial
-- **Working project structure** with proper dependencies and configuration
-- **Build and run scripts** for easy setup and execution
-- **Detailed README** with language-specific instructions
-- **Error handling** and result processing examples
+Each language-specific solution includes a project or script and a README
+with its setup and run instructions.
 
 ### 📖 Using the Solutions
 
-1. **Navigate to your preferred language folder**:
+Follow the selected language's README to install dependencies, build and run
+the client. **TypeScript example output** includes a prompt object, a greeting
+template, the resource text and a tool result. For example:
 
-   ```bash
-   cd solution/typescript/    # For TypeScript
-   cd solution/java/          # For Java
-   cd solution/python/        # For Python
-   cd solution/dotnet/        # For .NET
-   ```
-
-2. **Follow the README instructions** in each folder for:
-   - Installing dependencies
-   - Building the project
-   - Running the client
-
-3. **Example output** you should see:
-
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: greeting
-   Resource: Hello, hello!
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
+```text
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
+```
 
 For complete documentation and step-by-step instructions, see: **[📖 Solution Documentation](./solution/README.md)**
 
 ## 🎯 Complete Examples
 
-We've provided complete, working client implementations for all programming languages covered in this tutorial. These examples demonstrate the full functionality described above and can be used as reference implementations or starting points for your own projects.
+These standalone examples illustrate different client operations. They don't
+all implement the same features or use the same transport.
 
 ### Available Complete Examples
 
 | Language | File | Description |
 |----------|------|-------------|
-| **Java** | [`client_example_java.java`](./client_example_java.java) | Complete Java client using Streamable HTTP transport with comprehensive error handling |
+| **Java** | [`client_example_java.java`](./client_example_java.java) | Java client using Streamable HTTP |
 | **C#** | [`client_example_csharp.cs`](./client_example_csharp.cs) | Complete C# client using stdio transport with automatic server startup |
-| **TypeScript** | [`client_example_typescript.ts`](./client_example_typescript.ts) | Complete TypeScript client with full MCP protocol support |
+| **TypeScript** | [`client_example_typescript.ts`](./client_example_typescript.ts) | TypeScript client demonstrating tools, a resource and a prompt |
 | **Python** | [`client_example_python.py`](./client_example_python.py) | Async Python client that follows pagination cursors to list every available tool |
-| **Rust** | [`client_example_rust.rs`](./client_example_rust.rs) | Complete Rust client using Tokio for async operations |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | Current Rust client using Tokio for async operations |
 
-Each complete example includes:
-
-- ✅ **Connection establishment** and error handling
-- ✅ **Server discovery** (tools, resources, prompts where applicable)
-- ✅ **Calculator operations** (add, subtract, multiply, divide, help)
-- ✅ **Result processing** and formatted output
-- ✅ **Comprehensive error handling**
-- ✅ **Clean, documented code** with step-by-step comments
+The older `client_example_rust.rs` uses legacy lifecycle APIs; use the
+current Rust solution for MCP 2026-07-28.
 
 ### Getting Started with Complete Examples
 
 1. **Choose your preferred language** from the table above
 2. **Review the complete example file** to understand the full implementation
-3. **Run the example** following the instructions in [`complete_examples.md`](./complete_examples.md)
+3. **Run the example** using [`complete_examples.md`](./complete_examples.md)
+   or the Rust solution guide
 4. **Modify and extend** the example for your specific use case
 
 For detailed documentation about running and customizing these examples, see: **[📖 Complete Examples Documentation](./complete_examples.md)**
@@ -801,7 +779,7 @@ For detailed documentation about running and customizing these examples, see: **
 |--------------------|--------------------- |
 | Full project structure with build files | Single-file implementations |
 | Ready-to-run with dependencies | Focused code examples |
-| Production-like setup | Educational reference |
+| Language-specific project | Educational reference |
 | Language-specific tooling | Cross-language comparison |
 
 Both approaches are valuable - use the **solution folder** for complete projects and the **complete examples** for learning and reference.
@@ -813,6 +791,11 @@ The key takeaways for this chapter is the following about clients:
 - Can be used to both discover and invoke features on the server.
 - Can start a server while it starts itself (like in this chapter) but clients can connect to running servers as well.
 - Is a great way to test out server capabilities next to alternatives like the Inspector as was described in the previous chapter.
+
+## Check your understanding
+
+Why list tools before calling one? The list tells the client which tools are
+available and what input each tool expects.
 
 ## Additional Resources
 

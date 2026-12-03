@@ -2,6 +2,22 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Level:** Advanced; optional. **Planning estimate:** 60–120 minutes, excluding
+setup. **Prerequisite:** Build and test a server in the
+[core learning path](../README.md#your-learning-path).
+
+**Optional path:** From [the learning path](../README.md#your-learning-path);
+then return to it or explore [model requests](../14-sampling/README.md).
+
+## What you'll learn
+
+Compare high-level registration with low-level handlers and validate tool
+arguments using Pydantic or Zod.
+
+The code fragments below illustrate individual parts of the implementation.
+For complete setup and runnable examples, choose the
+[Python or TypeScript guide](./code/README.md).
+
 There are two different types of servers exposed in the MCP SDK, your normal server and the low-level server. Normally, you would use the regular server to add features to it. For some cases though, you want to rely on the low-level server such as:
 
 - Better architecture. It's possible to create a clean architecture with both the regular server and a low-level server but it can be argued that it's slightly easier with a low-level server.
@@ -19,11 +35,7 @@ Here's what the creation of an MCP Server looks like with the regular server
 ```python
 from mcp.server import MCPServer
 
-
-
 mcp = MCPServer("Demo")
-
-
 
 # Add an addition tool
 
@@ -49,7 +61,8 @@ The point being is that you explicitly add each tool, resource or prompt that yo
 
 ### Low-level server approach
 
-However, when you use the low-level server approach you need to think about it differently. Instead of registering each tool, you instead create two handlers per feature type (tools, resources or prompts). So for example tools then only have two functions like so:
+With the low-level approach, you handle protocol methods directly. For the
+tools in this example, define two handlers:
 
 - Listing all tools. One function would be responsible for all attempts to list tools.
 - handle calling all tools. Here also, there's only one function handling calls to a tool
@@ -58,69 +71,17 @@ That sounds like potentially less work right? So instead of registering a tool, 
 
 Let's have a look at how the code now looks:
 
-**Python**
+**Python:** In SDK 2.x (`mcp>=2.3.0,<3`), pass async handlers to the
+`Server` constructor. Each receives a request context and typed parameters
+and returns a full result object. The exercise shows
+[the listing handler](#-3--handle-tool-listing).
 
-```python
-import mcp.types as types
+The [TypeScript listing handler](#-3--handle-tool-listing) appears in the same
+exercise.
 
-from mcp.server import Server, ServerRequestContext
-
-
-
-async def handle_list_tools(
-
-    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
-
-) -> types.ListToolsResult:
-
-    """List available tools."""
-
-    return types.ListToolsResult(tools=[
-
-        types.Tool(
-
-            name="add",
-
-            description="Add two numbers",
-
-            input_schema={
-
-                "type": "object",
-
-                "properties": {
-
-                    "a": {"type": "number", "description": "number to add"},
-
-                    "b": {"type": "number", "description": "number to add"}
-
-                },
-
-                "required": ["a", "b"],
-
-            },
-
-        )
-
-    ])
-```
-
-> In the Python SDK 2.x (`mcp>=2.3.0,<3`), low-level handlers are plain async functions that you pass to the `Server` constructor, for example `Server("demo", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)`. Each handler receives a request context and the typed request parameters, and returns the full result object (such as `ListToolsResult`).
-
-**TypeScript**
-
-```typescript
-server.server.setRequestHandler("tools/list", async () => ({
-    tools: tools.map(tool => ({
-      name: tool.name, inputSchema: {
-        ...tool.inputSchema,
-        type: "object" as const,
-        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
-      },
-    })),
-  }));
-```
-
-Here we now have a function that returns a list of features. Each entry in the tools list now has fields like `name`, `description` and `inputSchema` to adhere to the return type. This enables us to put our tools and feature definition elsewhere. We can now create all our tools in a tools folder and the same goes for all your features so your project can suddenly be organized like so:
+These handlers return tool definitions. Each tool has a name and input
+schema; the Python exercise also includes a description. Definitions can
+live in a separate folder, for example:
 
 ```text
 app
@@ -138,117 +99,31 @@ That's great, our architecture can be made to look quite clean.
 
 What about calling tools, is it the same idea then, one handler to call a tool, whichever tool? Yes, exactly, here's the code for that:
 
-**Python**
+**Python:** See [the call handler](#-4--handle-calling-a-tool) in the exercise.
+It selects the named tool, validates its arguments and returns a tool result.
 
-```python
-async def handle_call_tool(
-    ctx: ServerRequestContext, params: types.CallToolRequestParams
-) -> types.CallToolResult:
-    name = params.name
-    arguments = params.arguments or {}
-
-    # tools is a dictionary with tool names as keys
-    if name not in tools:
-        return types.CallToolResult(
-            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
-            is_error=True,
-        )
-
-    tool = tools[name]
-
-    try:
-        result = await tool["handler"](arguments)
-    except ValueError as e:
-        # Report tool failures as a result with is_error set, so the client
-        # (and the LLM behind it) sees the message instead of a protocol error
-        return types.CallToolResult(
-            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
-            is_error=True,
-        )
-
-    return types.CallToolResult(
-        content=[types.TextContent(type="text", text=str(result))]
-    )
-
-server = Server("demo", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
-```
-
-**TypeScript**
-
-```typescript
-server.server.setRequestHandler("tools/call", async request => {
-    const tool = tools.find(tool => tool.name === request.params.name);
-    if (!tool) {
-      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
-    }
-    const parsed = tool.rawSchema.safeParse(request.params.arguments);
-    if (!parsed.success) {
-      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
-    }
-    const input = parsed.data;
-    const result = await tool.callback(input);
-      return {
-        content: [{
-          type: "text",
-          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
-        }],
-      };
-  });
-```
-
-As you can see from above code, we need to parse out the tool to call, and with what arguments, and then we need to proceed to calling the tool.
+The [TypeScript example](#-3--handle-tool-listing) includes both handlers: it
+finds the named tool, validates the arguments and calls its callback.
 
 ## Improving the approach with validation
 
-So far, you've seen how all your registrations to add tools, resources and prompts can be replaced with these two handlers per feature type. What else do we need to do? Well, we should add some form of validation to ensure that the tool is called with right arguments. Each runtime has their own solution for this, for example Python uses Pydantic and TypeScript uses Zod. The idea is that we do the following:
+The tool handlers must also validate the arguments they receive. Python uses
+Pydantic in this example, and TypeScript uses Zod. The idea is to:
 
 - Move the logic for creating a feature (tool, resource or prompt) to its dedicated folder.
 - Add a way to validate an incoming request asking to for example call a tool.
 
 ### Create a feature
 
-To create a feature, we will need to create a file for that feature and make sure it has the mandatory fields required of that feature. Which fields differ a bit between tools, resources and prompts.
-
-**Python**
-
-```python
-# tools/schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# tools/add.py
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    """Handler function for the add tool."""
-    input_model = AddInputModel.model_validate(args)
-    return float(input_model.a) + float(input_model.b)
-
-add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler
-}
-```
-
-here you can see how we do the following:
-
-- Create a schema using Pydantic `AddInputModel` with fields `a` and `b` in file *schema.py*.
-- Attempt to parse the incoming request to be of type `AddInputModel`, if there's a mismatch in parameters this will crash:
-
-   ```python
-   input_model = AddInputModel.model_validate(args)
-   ```
-
-You can choose whether to put this parsing logic in the tool call itself or in the handler function.
+Features have different required fields. The [tool exercise](#-2--creating-a-tool)
+defines an `add` tool and its input schema. The Python handler validates its
+arguments with Pydantic; a validation error is reported to the client by the
+call handler.
 
 **TypeScript**
 
 ```typescript
+// tools/tool.ts
 import { z } from 'zod';
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { MathInputSchema } from "./schema.js";
@@ -259,37 +134,11 @@ export interface Tool {
     rawSchema: typeof MathInputSchema;
     callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { z } from "zod";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
 ```
 
-- In the handler dealing with all tool calls, we now try to parse the incoming request into the tool's defined schema:
-
-    ```typescript
-const input = tool.rawSchema.parse(request.params.arguments);
-```
-
-    if that works then we proceed to call the actual tool:
-
-    ```typescript
-const result = await tool.callback(input);
-```
-
-As you can see, this approach creates a great architecture as everything has its place, the *server.ts* is a very small file that only wires up the request handlers and each feature is in their respective folder i.e tools/, resources/ or /prompts.
-
-Great, let's try to build this next. 
+The [TypeScript call handler](#-3--handle-tool-listing) parses incoming
+arguments with the tool's Zod schema before invoking its callback. This
+separates validation and tool logic from the server's request handlers.
 
 ## Exercise: Creating a low-level server
 
@@ -348,14 +197,12 @@ add = {
 }
 ```
 
-What we see here is how we define name, description, and input schema using Pydantic and a handler that will be invoked once this tool is being called. Lastly, we expose `tool_add` which is a dictionary holding all these properties.
+The `add` dictionary contains the name, description, input schema, and handler.
 
 There's also *schema.py* that's used to define the input schema used by our tool:
 
 ```python
 from pydantic import BaseModel
-
-
 
 class AddInputModel(BaseModel):
 
@@ -399,10 +246,10 @@ Here we create a dictionary consisting of properties:
 
 - name, this is the name of the tool.
 - rawSchema, this is the Zod schema, it will be used to validate incoming requests to call this tool.
-- inputSchema, this schema will be used by the handler.
+- inputSchema, the JSON schema advertised to clients when they list tools.
 - callback, this is used to invoke the tool.
 
-There's also `Tool` that's used to convert this dictionary into a type the mcp server handler can accept and it looks like so:
+The `schema.ts` file defines the input schema:
 
 ```typescript
 import { z } from 'zod';
@@ -410,7 +257,7 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-And there's *schema.ts* where we store the input schemas for each tool that looks like so with only one schema at present but as we add tools we can add more entries:
+The `index.ts` file collects the tools for the server:
 
 ```typescript
 import addTool from "./add.js";
@@ -429,6 +276,7 @@ Next, to handle listing our tools, we need to set up a request handler for that.
 **Python**
 
 ```python
+import sys
 import mcp.types as types
 from mcp.server import ServerRequestContext
 from tools import tools
@@ -559,14 +407,21 @@ See the [full example](./code/README.md) here
 
 ## Assignment
 
-Extend the code you've been given with a number of tools, resources and prompt and reflect over how you notice that you only need to add files in tools directory and nowhere else. 
+Add a tool to the tools directory and its index. For resources or prompts,
+add the corresponding handlers and registrations as well.
 
-*No solution given*
+Use the [complete examples](./code/README.md) as a starting point.
 
 ## Summary
 
 In this chapter, we saw how low-level server approach worked and how that can help us create a nice architecture we can keep building on. We also discussed validation and you were shown how to work with validation libraries to create schemas for input validation.
 
+## Check your understanding
+
+Why validate arguments in a low-level handler? A caller can send invalid input;
+the handler must reject it instead of assuming it matches the advertised schema.
+
 ## What's Next
 
-- Next: [Simple Authentication](../11-simple-auth/README.md)
+Return to [the learning path](../README.md#your-learning-path) or explore
+[client-owned model requests](../14-sampling/README.md).

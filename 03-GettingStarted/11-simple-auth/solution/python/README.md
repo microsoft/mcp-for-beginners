@@ -1,7 +1,19 @@
 # Verify scoped OAuth access tokens
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Run a local MCP server that accepts scoped tokens from a trusted issuer.
+
+## What you'll learn
+
+Verify a token's signature and claims and require a specific scope.
+
+## Prerequisites
+
 Use CPython **3.13.17**, **mcp==2.3.0**, and **PyJWT==2.15.1**.
+You need a trusted issuer that can issue an access token for this local resource.
+For JWT, RS256 and JWKS terminology, see the
+[JWT lab](../../code/jwt-lab/python/README.md).
 
 ## Set up and run
 
@@ -11,10 +23,12 @@ From this directory:
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-On macOS or Linux, use `source .venv/bin/activate` and `cp .env.example .env`.
+On macOS or Linux, use `source .venv/bin/activate` and
+`[ -e .env ] || cp .env.example .env`. The copy step preserves an existing
+`.env` file.
 Set `OAUTH_ISSUER`, `OAUTH_JWKS_URL`, and `MCP_RESOURCE` for your trusted
 authorization server and local endpoint. The resource must be
 `http://127.0.0.1:8000/mcp` for this launch command.
@@ -22,6 +36,7 @@ Obtain an access token with that resource/audience and the exact scope
 `Admin.Write`; set `MCP_ACCESS_TOKEN`. The verifier requires `iss`, `aud`,
 `exp`, `iat`, `sub`, `client_id`, and a space-delimited `scope` string.
 Keep issuer configuration consistent with the token's exact issuer URL.
+Use HTTPS for the issuer and JWKS outside local development.
 
 ```powershell
 python server.py
@@ -50,7 +65,27 @@ Run the [shared Python tests](../../../tests/python/README.md) from the
 repository root. They exercise a real HTTP listener and test-only JWKS
 issuer, malformed bearer headers, invalid signatures, issuer/audience/expiry
 failures, exact-scope checks, metadata, UTC timestamps, and Host/Origin checks.
-External issuer integration and interactive login/PKCE are **UNVERIFIED**
-without credentials and aren't established by these offline tests.
+These offline tests don't establish external issuer integration or interactive
+login/PKCE; those require a separate configured authorization server.
 
 Source pattern: [official SDK authorization](https://py.sdk.modelcontextprotocol.io/run/authorization/).
+
+## Check your understanding
+
+Does this server issue tokens? No. It validates access tokens from a configured
+authorization server.
+
+## Troubleshooting
+
+If the client can't connect, check that the server is running on port 8000.
+For a 401 or 403, confirm the token's issuer, audience, expiry, and
+`Admin.Write` scope match the settings. Don't share the token or logs containing
+it.
+
+## Summary
+
+The server validates issuer-provided tokens and enforces the required scope.
+
+## What's next
+
+Continue to [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).

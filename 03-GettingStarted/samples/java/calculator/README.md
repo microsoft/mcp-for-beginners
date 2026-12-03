@@ -10,6 +10,18 @@ This service provides basic calculator operations through the Model Context Prot
 
 For more information, see the [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) reference documentation.
 
+## What you'll learn
+
+Build a local calculator server, discover its tools, and distinguish an
+offline protocol test from a model-backed client.
+
+## Prerequisites
+
+Review the [first-server lesson](../../../01-first-server/README.md) and
+install Java 25. The included Maven wrapper downloads Maven when needed.
+Inspector requires Node.js 26.14.0; the optional model client also needs a
+Microsoft Foundry deployment and credentials.
+
 ## Overview
 
 The service showcases:
@@ -20,25 +32,6 @@ The service showcases:
   - Power calculation and square root
   - Modulus (remainder) and absolute value
   - Help function for operation descriptions
-
-## Features
-
-This calculator service offers the following capabilities:
-
-1. **Basic Arithmetic Operations**:
-   - Addition of two numbers
-   - Subtraction of one number from another
-   - Multiplication of two numbers
-   - Division of one number by another (with zero division check)
-
-2. **Advanced Operations**:
-   - Power calculation (raising a base to an exponent)
-   - Square root calculation (with negative number check)
-   - Modulus (remainder) calculation
-   - Absolute value calculation
-
-3. **Help System**:
-   - Built-in help function explaining all available operations
 
 ## Use the service
 
@@ -76,6 +69,14 @@ integrate the calculator service with a Microsoft Foundry model.
    export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
+   In PowerShell, use:
+
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
+
 3. Check the
    [Microsoft Foundry model retirement schedule](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
    before selecting a deployment.
@@ -93,7 +94,27 @@ The client sends the following sample queries to demonstrate functionality:
 2. Finding the square root of a number
 3. Getting help information about available calculator operations
 
-Run the example and check the console output to see how the AI model uses the calculator tools to respond to queries.
+With the server running, open a second terminal in this project directory and
+run the client. The client is in the test sources, so it needs the test
+classpath:
+
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
+
+In PowerShell, use:
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+Check the console output to see how the model uses the calculator tools.
+Responses depend on the deployed model. The client logs requests and
+responses, so don't share logs that contain sensitive information.
 
 ### Microsoft Foundry model configuration
 
@@ -201,14 +222,17 @@ The MCP Inspector is a helpful tool for interacting with MCP services. To use it
 
 3. **Configure the connection**:
    - Set the transport type to "Streamable HTTP"
-   - Set the URL to your running server's MCP endpoint: `http://localhost:8080/mcp`
+   - Set the URL to your running server's MCP endpoint: `http://127.0.0.1:8080/mcp`
    - Click "Connect"
 
 4. **Use the tools**:
    - Click "List Tools" to see available calculator operations
    - Select a tool and click "Run Tool" to execute an operation
 
-![MCP Inspector Screenshot](images/tool.png)
+The following historical Inspector v0.10.2 screenshot illustrates a `divide`
+result only. Its SSE transport and `/sse` URL are not the current setup above.
+
+![Older Inspector showing divide 1 by 2 with a successful result of 0.50.](images/tool.png)
 
 For a deterministic current-protocol CLI check, pass the protocol era explicitly:
 
@@ -254,7 +278,32 @@ nonlocal deployment. Container execution is separate from the Maven tests.
    the deployment name in Microsoft Foundry.
 3. **Rate limiting**: Review the deployment quota and retry after the interval
    returned by the service.
+4. **Calculator connection refused**: Confirm the server is running on port
+   8080. The LangChain4j client uses `localhost`, while the server listens on
+   IPv4 loopback (`127.0.0.1`). If `localhost` resolves to IPv6 on your
+   machine, configure Java to prefer IPv4 before starting the Maven client:
+
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
+
+   In a POSIX shell, use
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` instead.
 
 For more help, see the
 [LangChain4j documentation](https://github.com/langchain4j/langchain4j) and
 [Microsoft Foundry documentation](https://learn.microsoft.com/azure/ai-foundry/).
+
+## Check your understanding
+
+Does a passing local test require a live model deployment? No. The Maven tests
+use local fixtures; live model calls need separate credentials and a deployment.
+
+## Summary
+
+The calculator exposes arithmetic tools over local Streamable HTTP. Offline
+tests exercise the MCP service separately from the optional model client.
+
+## What's next
+
+Continue with [your first client](../../../02-client/README.md).

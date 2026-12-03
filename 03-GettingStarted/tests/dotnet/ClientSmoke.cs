@@ -83,20 +83,21 @@ public static class ClientSmoke
         {
             var address = mock.Services.GetRequiredService<IServer>().Features
                 .Get<IServerAddressesFeature>()!.Addresses.Single();
-            await RunClient("03-llm-client", "Sum 6", address);
+            await RunClient("03-llm-client", "Tool call was not approved", address, expectFailure: true);
             ProtocolSmoke.Require(requests == 1, "Exactly one mocked model request is expected");
         }
         finally
         {
             await mock.StopAsync();
         }
-        Console.WriteLine("PASS clients: stdio Sum 4; mocked model tool call Sum 6 (no cloud request).");
+        Console.WriteLine("PASS clients: stdio Sum 4; unapproved model tool call rejected (no cloud request).");
 
-        async Task RunClient(string lesson, string expected, string? endpoint, string[]? arguments = null)
+        async Task RunClient(string lesson, string expected, string? endpoint, string[]? arguments = null, bool expectFailure = false)
         {
             var start = new ProcessStartInfo(dotnet)
             {
-                RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false
+                RedirectStandardOutput = true, RedirectStandardError = true,
+                RedirectStandardInput = expectFailure, UseShellExecute = false
             };
             foreach (var argument in arguments ??
                 [Path.Combine(root, lesson, "solution/dotnet/bin/Debug/net10.0/dotnet.dll")])
@@ -113,8 +114,10 @@ public static class ClientSmoke
             {
                 await process.WaitForExitAsync(timeout.Token);
                 var output = await stdout;
-                ProtocolSmoke.Require(process.ExitCode == 0 && output.Contains(expected, StringComparison.Ordinal),
-                    $"{lesson}: {output}\n{await stderr}");
+                var errors = await stderr;
+                ProtocolSmoke.Require((expectFailure ? process.ExitCode != 0 : process.ExitCode == 0)
+                    && (output + errors).Contains(expected, StringComparison.Ordinal),
+                    $"{lesson}: {output}\n{errors}");
             }
             finally
             {

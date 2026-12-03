@@ -1,15 +1,28 @@
-# Sample
+# JavaScript calculator sample
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-This calculator uses modular SDK 2.4.0 and modern per-request stdio. Startup messages go to stderr; stdout is reserved for MCP JSON-RPC messages. Use Node.js 26.14.0 LTS.
+This calculator uses modular SDK 2.4.0 and modern per-request stdio. Startup
+messages go to stderr; stdout is reserved for MCP JSON-RPC messages. Use
+Node.js 26.14.0 LTS.
 
-This is a JavaScript sample for an MCP Server
+This optional sample accompanies [your first server](../../01-first-server/README.md).
+It exposes arithmetic tools to a local MCP client without an AI service or API key.
 
-Here's what the calculator portion of it looks like:
+## What you'll learn
+
+Run and test a local calculator that exposes arithmetic tools over stdio.
+
+## Prerequisites
+
+Review the first-server lesson above and use Node.js 26.14.0 LTS.
+Stdio means standard input and output; the server receives requests from a
+local client through those streams.
+
+Here's the calculator implementation in [`index.js`](index.js):
 
 ```javascript
-// mcp_calculator_server.js - Sample MCP Calculator Server implementation in JavaScript
+// index.js - Sample MCP Calculator Server implementation in JavaScript
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
@@ -82,7 +95,7 @@ console.error("Calculator MCP Server started");
 
 ## Install
 
-Run the following command:
+From `03-GettingStarted/samples/javascript`, run:
 
 ```bash
 npm install
@@ -94,6 +107,9 @@ npm install
 npm start
 ```
 
+The server waits for MCP messages on standard input; it isn't a web server.
+Press Ctrl+C to stop it. A compatible MCP host must launch it as a subprocess.
+
 ## Test
 
 Run the local stdio smoke test, which starts the server, lists and calls every
@@ -102,3 +118,20 @@ calculator tool, and checks division by zero:
 ```bash
 npm test
 ```
+
+The test checks discovery, the four arithmetic operations, and a division-by-zero
+error. If dependencies are missing, run the install step in this directory;
+if the server won't start, check that Node.js 26.14.0 is selected.
+
+## Check your understanding
+
+Why doesn't `npm start` open a web page? This server waits for MCP messages
+over stdio from a client.
+
+## Summary
+
+The calculator exposes arithmetic tools to a local stdio client.
+
+## What's next
+
+Continue with [your first client](../../02-client/README.md).

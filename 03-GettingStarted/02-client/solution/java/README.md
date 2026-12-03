@@ -16,6 +16,7 @@ on Spring Boot 4.1.2.
 - Maven 3.9.16, or the included Maven wrapper.
 - The [chapter 1 calculator server](../../../01-first-server/solution/java/README.md)
   running at `http://127.0.0.1:8080/mcp` with `spring.ai.mcp.server.protocol=MODERN`.
+- Review the [first client lesson](../../README.md).
 
 ## Build and test
 
@@ -71,3 +72,16 @@ for discovery and lists.
 If the connection is refused, start the chapter 1 server first. If discovery
 fails, ensure it uses Spring AI 2.1.0 and `MODERN`, not the legacy session-based
 transport. This client doesn't start an embedded server.
+
+## Check your understanding
+
+Why start the calculator server separately? This client connects to its
+Streamable HTTP endpoint instead of launching a server process.
+
+## Summary
+
+The client discovers a running HTTP server and calls its calculator tools.
+
+## What's next
+
+Continue with the [LLM client lesson](../../../03-llm-client/README.md).
