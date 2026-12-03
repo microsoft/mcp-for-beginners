@@ -38,9 +38,9 @@ directory, so record the absolute paths to its Python executable and to
 `mcp_calculator_server.py`.
 
 The steps follow the [app customization instructions](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
-Screenshots show an older layout. **UNVERIFIED:** the current app UI and its
-connection to these servers haven't been exercised here; labels and prompts
-may differ. If you're blocked by organization policy, ask your administrator.
+Screenshots show an older layout. The current app interface and its connection
+to these servers haven't been tested here, so labels and prompts may differ.
+If you're blocked by organization policy, ask your administrator.
 
 ## Step 1: Find the MCP controls
 
@@ -97,8 +97,8 @@ separate option.
    policy restrictions, and errors rather than treating the answer as success.
 
 The endpoint has returned results using the legacy `2025-03-26` revision.
-Its support for `2026-07-28` is **UNVERIFIED**; a successful search doesn't
-establish which revision your app used.
+Its support for `2026-07-28` hasn't been established; a successful search
+doesn't establish which revision your app used.
 
 Opening the endpoint in a browser isn't an MCP test. The Learn documentation
 notes that browser access may return HTTP 405. A failed connection also isn't a
@@ -125,7 +125,7 @@ or database.
    to the app. Resolve any dependency or test failures before continuing.
    On Windows with CPython 3.13.14, the test timed out waiting for
    `server/discover` without `PYTHONUNBUFFERED=1` and passed with it. Behavior
-   with CPython 3.13.17 is **UNVERIFIED**.
+   with CPython 3.13.17 hasn't been tested.
 2. In **Customize** > **MCP**, add a custom server with the following settings.
    Exact field names depend on the app version; the older screenshot below
    calls the stdio transport **Local**.
@@ -169,9 +169,9 @@ For stdio, stdout carries MCP messages. Server diagnostics belong on stderr
 instead. A process waiting for MCP input in a terminal doesn't prove failure or
 success; use an MCP client to check discovery, listing, and invocation.
 
-**UNVERIFIED:** the app-to-calculator connection and its error presentation
-weren't exercised here. The standalone sample and protocol checks described
-below don't establish what revision your installed app will use.
+The app-to-calculator connection and its error presentation haven't been
+tested here. The standalone test doesn't establish what revision your
+installed app will use.
 
 ## Step 4: Configure authentication and environment variables
 
@@ -190,9 +190,8 @@ loopback on the machine running the client.
 ![Screenshot of an older HTTP-server form showing URL, headers, and an optional OAuth client ID field.](./assets/config-http.png)
 
 This older form illustrates transport-specific fields, not verified support
-for every provider's OAuth flow. **UNVERIFIED:** credential storage, OAuth
-registration, token refresh, and authenticated server connections weren't
-tested in this lesson.
+for every provider's OAuth flow. Credential storage, OAuth registration,
+token refresh, and authenticated connections haven't been tested here.
 
 For stdio, supply required environment variables to the child process rather
 than putting secrets in its command arguments. Don't assume arbitrary variables
