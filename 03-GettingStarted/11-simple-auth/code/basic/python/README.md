@@ -11,10 +11,12 @@ From this directory:
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-On macOS or Linux, use `source .venv/bin/activate` and `cp .env.example .env`.
+On macOS or Linux, use `source .venv/bin/activate` and
+`[ -e .env ] || cp .env.example .env`. The copy step preserves an existing
+`.env` file.
 Configure your trusted issuer, its JWKS URL, and
 `MCP_RESOURCE=http://127.0.0.1:8000/mcp`.
 Obtain an RS256 access token from that issuer with audience/resource equal
@@ -57,6 +59,16 @@ Source pattern: [official SDK authorization](https://py.sdk.modelcontextprotocol
 
 Does this sample issue access tokens? No. It validates tokens from a trusted
 issuer.
+
+## Troubleshooting
+
+If the client can't connect, check that the server is running on port 8000.
+For a 401 or 403, confirm the token's issuer, audience, expiry, and `mcp:read`
+scope match the settings. Don't share the token or logs containing it.
+
+## Summary
+
+The server validates an issuer-provided token before serving the request.
 
 ## What's next
 
