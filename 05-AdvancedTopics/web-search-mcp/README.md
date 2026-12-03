@@ -1,9 +1,8 @@
 # Build a web search MCP server
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
-Use Python **3.13.17**, `mcp` **2.3.0**, `httpx` **0.28.1**,
-`pydantic` **2.14.2**, and `python-dotenv` **1.2.4** from the module's
-[pinned requirements](../requirements.txt).
+Use Python **3.13.17** and `mcp` **2.3.0**. Find the `httpx`, `pydantic`,
+and `python-dotenv` versions in the module's [pinned requirements](../requirements.txt).
 
 **Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
 and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md).

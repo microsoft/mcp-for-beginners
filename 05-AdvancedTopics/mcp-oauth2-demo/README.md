@@ -1,8 +1,8 @@
 # OAuth-protected MCP greeting
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
-Use Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
-Spring AI 2.1.0 and MCP Java SDK 2.2.0.
+Use Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring AI 2.1.0,
+and MCP Java SDK 2.2.0. Find the Spring Boot version in [pom.xml](./pom.xml).
 
 **Stage 3 · Intermediate · Estimated 60–120 minutes**, excluding setup,
 downloads, and cloud provisioning. First complete [Module 02 security](../../02-Security/README.md)

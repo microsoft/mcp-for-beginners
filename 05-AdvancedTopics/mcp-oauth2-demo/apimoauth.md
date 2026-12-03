@@ -32,7 +32,7 @@ OpenID Connect (OIDC) is an identity layer built on OAuth.
 | MCP specification | 2026-07-28 |
 | Java LTS | Temurin 25.0.5.1+2 |
 | Maven | 3.9.16 |
-| Spring Boot | 4.1.2 |
+| Spring Boot | See [pom.xml](./pom.xml) |
 | Spring AI | 2.1.0 |
 | MCP Java SDK | 2.2.0 |
 | MCP Inspector | 2.17.0 |

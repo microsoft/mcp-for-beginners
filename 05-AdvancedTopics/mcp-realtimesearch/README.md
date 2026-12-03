@@ -1,7 +1,7 @@
 # Design context-aware real-time search
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
-Use Python **3.13.17**, `mcp` **2.3.0**, and `httpx` **0.28.1** from
+Use Python **3.13.17** and `mcp` **2.3.0**. Find the `httpx` version in
 [requirements.txt](../requirements.txt).
 
 **Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
