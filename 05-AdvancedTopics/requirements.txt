@@ -1,4 +1,4 @@
-httpx==0.28.1
+httpx==0.29.0
 python-dotenv==1.2.4
 pydantic==2.14.2
 mcp==2.3.0
