@@ -10,6 +10,18 @@ This service provides basic calculator operations through the Model Context Prot
 
 For more information, see the [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) reference documentation.
 
+## What you'll learn
+
+Build a local calculator server, discover its tools, and distinguish an
+offline protocol test from a model-backed client.
+
+## Prerequisites
+
+Review the [first-server lesson](../../../01-first-server/README.md) and
+install Java 25. The included Maven wrapper downloads Maven when needed.
+Inspector requires Node.js 26.14.0; the optional model client also needs a
+Microsoft Foundry deployment and credentials.
+
 ## Overview
 
 The service showcases:
@@ -236,7 +248,10 @@ The MCP Inspector is a helpful tool for interacting with MCP services. To use it
    - Click "List Tools" to see available calculator operations
    - Select a tool and click "Run Tool" to execute an operation
 
-![MCP Inspector Screenshot](images/tool.png)
+The following historical Inspector v0.10.2 screenshot illustrates a `divide`
+result only. Its SSE transport and `/sse` URL are not the current setup above.
+
+![Older Inspector showing divide 1 by 2 with a successful result of 0.50.](images/tool.png)
 
 For a deterministic current-protocol CLI check, pass the protocol era explicitly:
 
@@ -302,6 +317,11 @@ For more help, see the
 
 Does a passing local test require a live model deployment? No. The Maven tests
 use local fixtures; live model calls need separate credentials and a deployment.
+
+## Summary
+
+The calculator exposes arithmetic tools over local Streamable HTTP. Offline
+tests exercise the MCP service separately from the optional model client.
 
 ## What's next
 
