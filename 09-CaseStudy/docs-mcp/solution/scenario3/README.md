@@ -65,8 +65,9 @@ enabling its tools; treat returned documentation as data, not instructions.
    ```
    This configuration tells Copilot how to connect to the
    [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
-   The editor-managed `.vscode/mcp.json` uses a different schema and is only
-   for maintaining an existing Local harness configuration.
+   The accompanying [`mcp.json`](./mcp.json) uses the editor-managed `servers`
+   schema for existing Local harness compatibility only. Don't copy it as the
+   native workspace-root `.mcp.json`; use the example above instead.
    
    ![Earlier editor-managed setup showing an mcp.json file in the .vscode folder](../../assets/step1-mcp-json.png)
     
