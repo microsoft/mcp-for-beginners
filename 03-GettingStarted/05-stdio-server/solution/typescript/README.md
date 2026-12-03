@@ -3,6 +3,8 @@
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 Use Node.js 26.14.0 LTS and the modular SDK 2.4.0.
+This sample accompanies the [stdio lesson](../../README.md). Run these commands
+from this directory:
 
 ```sh
 npm ci
@@ -33,9 +35,18 @@ MCP session. Startup diagnostics go to stderr, never stdout.
 normally starts this process itself. Use a host that supports `2026-07-28`
 discovery and pin that version rather than assuming an SDK's default.
 
+## Troubleshooting
+
+If Inspector can't start the server, check that `npm ci` and `npm run build`
+completed in this directory before retrying.
+
 ## Check your understanding
 
 Does `npm start` open an HTTP port? No. The server waits for stdio messages.
+
+## Summary
+
+An MCP host starts the server as a subprocess and exchanges messages over stdio.
 
 ## What's next
 

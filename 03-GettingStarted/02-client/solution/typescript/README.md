@@ -4,6 +4,7 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 
 You need [Node.js](https://nodejs.org/) 26.14.0 LTS. Use a supported LTS release.
 This sample accompanies the [client lesson](../../README.md).
+Run the commands below from this directory.
 
 ## -1- Install the dependencies
 
@@ -43,6 +44,8 @@ Resource:  Hello, hello!
 Tool result:  { content: [ { type: 'text', text: '9' } ] }
 ```
 
+The tool result can include additional metadata.
+
 ## Troubleshooting
 
 If the client can't find the server, run `npm ci` and `npm run build` in this
@@ -51,6 +54,10 @@ directory first. The client launches `build/index.js` itself.
 ## Check your understanding
 
 Do you need a separate server terminal? No. The client starts the stdio server.
+
+## Summary
+
+The client starts a server, uses its prompt, resource, and tool, then closes it.
 
 ## What's next
 

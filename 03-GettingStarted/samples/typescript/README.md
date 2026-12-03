@@ -122,6 +122,10 @@ if the build fails, check that Node.js 26.14.0 is selected.
 Why doesn't `npm start` open a web page? This server waits for MCP messages
 over stdio from a client.
 
+## Summary
+
+This optional calculator exposes arithmetic tools to a local stdio client.
+
 ## What's next
 
 Continue with [your first client](../../02-client/README.md).
