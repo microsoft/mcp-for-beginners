@@ -100,9 +100,9 @@ The following optional protocol details aren't needed for the exercise:
   the user, check its rules, and send a new request with the approved answer.
 - **Sampling** – An older feature that let a server ask the host to use its
   model. Sampling is deprecated (no longer recommended for new
-  implementations) in MCP `2026-07-28`. A server that needs a model must use a
-  separate, approved connection to a service that provides a model. MCP doesn't
-  run models.
+  implementations) in MCP `2026-07-28`. New servers shouldn't adopt Sampling.
+  A server that needs a model can use a separate, approved connection to a
+  service that provides a model. MCP doesn't run models.
 - **Roots** – An older feature for sharing filesystem locations with a server.
   Roots is deprecated (no longer recommended for new implementations) in MCP
   `2026-07-28`. Use tool inputs, resource identifiers, or trusted server
@@ -308,39 +308,49 @@ support, and calls its calculator tools over standard input and output
 source and its tests are in
 [`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
 
-**Requirements:** CPython 3.13.17 and an internet connection to download the
-packages. The sample pins the Python MCP SDK to version 2.3.0. Run the commands
-from the repository root in PowerShell on Windows or Bash on macOS and Linux.
-These commands create a virtual environment inside the sample folder, so the
-packages don't install into your system Python. You don't need to activate the
-environment or start the server yourself.
+**Requirements:** A local copy of this repository, CPython 3.13.17, and an
+internet connection to download packages. Download and extract the repository,
+or use an existing checkout. In these commands, the repository root is the
+folder containing `03-GettingStarted`; start there. The sample pins the Python
+MCP SDK to version 2.3.0. These commands create a virtual environment inside
+the sample folder, so packages don't install into your system Python. You
+don't need to activate the environment or start the server yourself.
 
 1. Change to the sample folder and check that Python is installed. The version
    command should report `Python 3.13.17`.
 2. Create an isolated environment, install the sample and test dependencies,
-   and run the test:
+   and run the test.
 
-   **PowerShell (Windows):**
+**PowerShell (Windows):**
 
-   ```powershell
-   cd 03-GettingStarted\samples\python
-   python --version
-   python -m venv .venv
-   $py = ".\.venv\Scripts\python.exe"
-   & $py -m pip install -r requirements.txt "pytest>=9.2.0,<10"
-   & $py -m pytest -q test_calculator.py
-   ```
+```powershell
+cd 03-GettingStarted
+cd samples\python
+python --version
+python -m venv .venv
+$d = '.\.venv\Scripts'
+$p = "$d\python.exe"
+& $p -m pip install `
+  -r requirements.txt `
+  'pytest>=9.2.0,<10'
+& $p -m pytest -q `
+  test_calculator.py
+```
 
-   **Bash (macOS and Linux):**
+**Bash (macOS and Linux):**
 
-   ```bash
-   cd 03-GettingStarted/samples/python
-   python3 --version
-   python3 -m venv .venv
-   py=.venv/bin/python
-   "$py" -m pip install -r requirements.txt "pytest>=9.2.0,<10"
-   "$py" -m pytest -q test_calculator.py
-   ```
+```bash
+cd 03-GettingStarted
+cd samples/python
+python3 --version
+python3 -m venv .venv
+p=.venv/bin/python
+"$p" -m pip install \
+  -r requirements.txt \
+  'pytest>=9.2.0,<10'
+"$p" -m pytest -q \
+  test_calculator.py
+```
 
 **Expected result:** Pytest reports `1 passed`. The test confirms that the
 client discovers the server's support for MCP `2026-07-28`, then calls the
