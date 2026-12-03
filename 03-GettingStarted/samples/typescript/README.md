@@ -2,6 +2,12 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+## What you'll learn
+
+Run and test a local calculator that exposes arithmetic tools over stdio.
+
+## Prerequisites
+
 This calculator uses modular SDK 2.4.0 and modern per-request stdio. Startup messages go to stderr; stdout is reserved for MCP JSON-RPC messages. Use Node.js 26.14.0 LTS.
 
 This optional sample accompanies [your first server](../../01-first-server/README.md).

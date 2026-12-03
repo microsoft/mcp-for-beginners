@@ -2,9 +2,20 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+Run a local MCP server that communicates over standard input and output.
+
+## What you'll learn
+
+Discover and call tools using the stdio transport.
+
+## Prerequisites
+
 Use Node.js 26.14.0 LTS and the modular SDK 2.4.0.
-This sample accompanies the [stdio lesson](../../README.md). Run these commands
-from this directory:
+This sample accompanies the [stdio lesson](../../README.md).
+
+## Set up and run
+
+From this directory:
 
 ```sh
 npm ci

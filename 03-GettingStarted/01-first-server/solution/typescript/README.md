@@ -2,10 +2,22 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+## What you'll learn
+
+Start a server and inspect its tool, resource, and prompt.
+
+## Prerequisites
+
 You need [Node.js](https://nodejs.org/) 26.14.0 LTS, which includes `npm` and `npx`. Use a supported LTS release.
 This sample accompanies [your first server](../../README.md). It provides an
 addition tool, a greeting resource, and a code-review prompt. Run the commands
 below from this directory.
+
+## Concepts
+
+A tool performs an action, a resource provides data, and a prompt supplies a
+reusable message. Stdio transports MCP messages over a process's standard
+input and output.
 
 ## -1- Install the dependencies
 

@@ -2,9 +2,19 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+Run a local server that checks a signed teaching token and its scope.
+
+## What you'll learn
+
+Generate a token, call a protected tool, and explore a rejected scope.
+
+## Prerequisites
+
 Use Node.js 26.14.0 LTS. This local HS256 exercise teaches token validation and
 scope checks, not production OAuth. Don't expose it publicly or reuse its
 teaching tokens.
+
+## Set up and run
 
 From this directory, install dependencies and build:
 
@@ -37,6 +47,14 @@ read those files. In `src/server.ts`, change the required scope from `User.Read`
 to `User.Write`, rebuild, and restart to observe a `403`. Restore the original
 scope and rebuild when finished.
 
+## Concepts
+
+A JSON Web Token (JWT) contains claims such as its issuer and audience.
+HS256 signs the token using a shared secret; a scope identifies a permission.
+This local exercise isn't an OAuth authorization server.
+
+## Troubleshooting
+
 If the client receives `401`, generate a new token with the same `JWT_SECRET`
 used by the running server. Check that the server is running if the connection
 is refused.
@@ -45,6 +63,10 @@ is refused.
 
 Does a valid signature alone grant access? No. This server also checks
 the token's claims and required scope.
+
+## Summary
+
+The server checks a token's signature, claims, and required scope.
 
 ## What's next
 

@@ -2,6 +2,14 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+Run a client that starts and communicates with a local MCP server.
+
+## What you'll learn
+
+Get a prompt, read a resource, and call a tool.
+
+## Prerequisites
+
 You need [Node.js](https://nodejs.org/) 26.14.0 LTS. Use a supported LTS release.
 This sample accompanies the [client lesson](../../README.md).
 Run the commands below from this directory.
