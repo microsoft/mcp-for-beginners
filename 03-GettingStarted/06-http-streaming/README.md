@@ -480,38 +480,10 @@ The client must implement a message handler to process and display notifications
 
 #### Python
 
-```python
-"""Consume MCP progress on the POST response, without a legacy GET stream."""
-
-import asyncio
-
-from mcp import Client
-from mcp.types import DiscoverResult
-
-
-async def show_progress(progress: float, total: float | None, message: str | None) -> None:
-    print(f"{progress}/{total}: {message}")
-
-
-async def main() -> None:
-    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
-        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
-        client.session.adopt(discovery)
-        result = await client.call_tool(
-            "process_files", {"message": "hello"}, progress_callback=show_progress,
-        )
-        if result.is_error:
-            raise RuntimeError(str(result.content))
-        print(result.structured_content)
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-The `show_progress` callback handles this call's progress. Explicit wire
-discovery installs the server's real capabilities before `call_tool`;
-the SDK associates updates with the initiating request.
+In the [exercise client](#exercise-consume-request-scoped-progress),
+`show_progress` handles the call's progress. Explicit wire discovery installs
+the server's capabilities before `call_tool`; the SDK associates updates with
+the initiating request.
 
 #### .NET
 
@@ -582,31 +554,8 @@ Here's how you can implement progress notifications in MCP:
   each item is processed, before returning the final result.
 - **On the client:** Implement a message handler that listens for and displays notifications as they arrive. This handler distinguishes between notifications and the final result.
 
-**Server Example:**
-
-#### Python
-
-```python
-from mcp.server.mcpserver import Context
-
-@mcp.tool()
-async def process_files(message: str, ctx: Context) -> dict[str, object]:
-    """Simulate processing three files and stream increasing progress."""
-    files = [f"file_{index}.txt" for index in range(1, 4)]
-    for completed, name in enumerate(files, 1):
-        await asyncio.sleep(0.05)
-        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
-    return {"files": files, "message": message}
-```
-
-**Client Example:**
-
-#### Python
-
-```python
-async def show_progress(progress: float, total: float | None, message: str | None) -> None:
-    print(f"{progress}/{total}: {message}")
-```
+The [exercise](#exercise-consume-request-scoped-progress) includes a complete
+Python client and links to its server.
 
 ## Security Considerations
 
