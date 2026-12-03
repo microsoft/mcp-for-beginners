@@ -113,6 +113,25 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual([e["path"] for e in chosen], [
             "04-PracticalImplementation/samples/csharp/tests"])
 
+    def test_module11_documentary_and_sql_changes_select_canonical_app(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        entries = ci.discover([
+            "11-MCPServerHandsOnLabs/solution/requirements.txt",
+            "11-MCPServerHandsOnLabs/solution/requirements-test.txt",
+        ], cfg)
+        ci.dependabot_coverage(entries, (
+            ci.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
+        for path in ("11-MCPServerHandsOnLabs/05-MCP-Server/README.md",
+                     "11-MCPServerHandsOnLabs/04-Database/schema.sql"):
+            chosen = ci.select(entries, [path], cfg)
+            self.assertEqual([e["path"] for e in chosen],
+                             ["11-MCPServerHandsOnLabs/solution"])
+        commands = ci.commands_for(chosen[0], ci.ROOT, cfg)
+        self.assertEqual(commands["install"], [[
+            "python", "-m", "pip", "install", "-r", "requirements-test.txt"]])
+        self.assertEqual(commands["test"], [["python", "-m", "pytest", "-q"]])
+
     def test_real_git_diff_tracks_both_sides_of_renamed_source(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

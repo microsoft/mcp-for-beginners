@@ -40,6 +40,14 @@ executing the assertion-based runner. Production manifest directories remain
 visible as `covered-by-suite`; changes to any member trigger its suite.
 This avoids executing the same seven-sample harness seven times.
 
+Module 11 adds one canonical Python app at
+`11-MCPServerHandsOnLabs/solution`, discovered when its manifests are present.
+The 13 documentary lesson roots retain their audit classifications. Changes
+anywhere in Module 11 select the canonical app because its offline tests also
+check lesson documentation and SQL. Its explicit command contract installs
+`requirements-test.txt`, compiles Python syntax, and runs pytest; live
+PostgreSQL validation remains optional and is not claimed by this workflow.
+
 The uploaded `sample-selection.json` records the audit mapping, every
 discovered manifest and its classification, and the selected execution roots.
 New manifest directories are discovered automatically; a coverage check fails

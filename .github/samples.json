@@ -98,6 +98,9 @@
       "03-GettingStarted/samples/csharp",
       "03-GettingStarted/tests/dotnet",
       "04-PracticalImplementation/samples/csharp"
+    ],
+    "11-MCPServerHandsOnLabs": [
+      "11-MCPServerHandsOnLabs/solution"
     ]
   },
   "suites": {
@@ -138,5 +141,17 @@
       "runner": "SmokeTests.csproj"
     }
   },
-  "commands": {}
+  "commands": {
+    "11-MCPServerHandsOnLabs/solution": {
+      "install": [
+        ["python", "-m", "pip", "install", "-r", "requirements-test.txt"]
+      ],
+      "build": [
+        ["python", "-m", "compileall", "-q", "."]
+      ],
+      "test": [
+        ["python", "-m", "pytest", "-q"]
+      ]
+    }
+  }
 }
