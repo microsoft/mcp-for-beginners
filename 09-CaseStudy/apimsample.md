@@ -17,6 +17,16 @@ Model Context Protocol is quickly becoming a standard for agentic AI apps and ho
 
 In this specific use case we'll learn to expose API endpoints as an MCP Server. By doing this, we can easily make this endpoints part of an agentic app while also leveraging the features from Azure API Management.
 
+**Validation boundary (December 3, 2026):** The portal workflow below is based
+on the [APIM product instructions](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+**UNVERIFIED:** No APIM resources were provisioned and no deployed endpoint was
+tested. A Streamable HTTP URL alone does not establish MCP 2026-07-28 support.
+Before claiming current-protocol compatibility, use a strict modern SDK client
+to transmit `server/discover`, inspect `supportedVersions`, and exercise
+`tools/list` and a read-only `tools/call`. The
+[documentation client](./docs-mcp/solution/python/README.md) demonstrates that
+discovery boundary; an APIM deployment also needs its own authentication setup.
+
 ## Key Features
 
 - You select the endpoint methods you want exposed as tools.
@@ -106,10 +116,12 @@ Let's see how, to add the MCP server in Visual Studio Code:
       *mcp.json*
 
       ```json
-      "servers": {
-          "APIM petstore" : {
+      {
+        "servers": {
+            "APIM petstore": {
               "type": "http",
-              "url": "url-to-mcp-server/mcp"
+              "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
+            }
           }
       }
       ```
@@ -118,7 +130,13 @@ Let's see how, to add the MCP server in Visual Studio Code:
 
       ![User setting](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
 
-1. You also need to add a configuration header to make sure it authenticates properly towards Azure API Management. It uses a header called **Ocp-Apim-Subscription-Key**.
+1. If your APIM product requires a subscription key, configure
+   **Ocp-Apim-Subscription-Key**. This is an APIM-specific access mechanism,
+   not an OAuth bearer token. Supply the key directly without a `Bearer` prefix.
+   For an OAuth-protected MCP deployment, follow
+   [APIM's MCP security guidance](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+   and the [current MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+   instead; do not treat a subscription key as a substitute for user authorization.
 
     - Here's how you can add it to settings:
 
@@ -128,22 +146,24 @@ Let's see how, to add the MCP server in Visual Studio Code:
    - To add it to *mcp.json* instead, you can add it like so:
 
     ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
-      }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
+    {
+      "inputs": [
+        {
+          "type": "promptString",
+          "id": "apim_key",
+          "description": "API Key for Azure API Management",
+          "password": true
         }
+      ],
+      "servers": {
+        "APIM petstore": {
+          "type": "http",
+          "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+          "headers": {
+            "Ocp-Apim-Subscription-Key": "${input:apim_key}"
+          }
+        }
+      }
     }
     ```
 

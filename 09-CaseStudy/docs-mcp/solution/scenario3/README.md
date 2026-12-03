@@ -2,6 +2,14 @@
 
 ## Overview
 
+**Compatibility note (December 3, 2026):** The public Learn endpoint rejected
+modern `server/discover` in a direct SDK check. The
+[Python scenarios](../python/README.md) provide a working local MCP 2026-07-28
+demo and an explicitly labelled external legacy exercise. VS Code chooses its
+own compatible revision; this configuration does not force modern support.
+**UNVERIFIED:** The VS Code UI steps below were not executed during that check.
+Screenshots are illustrative and can differ from your installed version.
+
 In this scenario, you will learn how to bring Microsoft Learn Docs directly into your Visual Studio Code environment using the MCP server. Instead of constantly switching browser tabs to search for documentation, you can access, search, and reference official docs right inside your editor. This approach streamlines your workflow, keeps you focused, and enables seamless integration with tools like GitHub Copilot.
 
 - Search and read docs inside VS Code without leaving your coding environment.
@@ -36,6 +44,7 @@ To get started, follow these steps. For each step, you can add a screenshot from
    {
      "servers": {
        "LearnDocsMCP": {
+         "type": "http",
          "url": "https://learn.microsoft.com/api/mcp"
        }
      }
@@ -55,7 +64,10 @@ To get started, follow these steps. For each step, you can add a screenshot from
 
    ![Step 3: Enable agent mode and verify tools](../../assets/step3-agent-mode.png)
 
-   After enabling agent mode, verify that the MCP server is listed as one of the available tools. This ensures that the Copilot agent can access the documentation server to fetch relevant information.
+   After enabling agent mode, verify that the MCP server's documentation search
+   tool is available. Then invoke a read-only search and inspect its output:
+   a configured or listed server alone does not establish a successful tool call
+   or the negotiated protocol version.
    
    ![Step 3: Verify MCP server tool](../../assets/step3-verify-mcp-tool.png)
 4. **Start a new chat and prompt the agent:**
