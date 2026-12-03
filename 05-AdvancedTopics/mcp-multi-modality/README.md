@@ -55,9 +55,9 @@ Responses model supports audio or image generation.
 The [direct-provider lesson](../mcp-sampling/README.md) demonstrates credential
 isolation and provider injection with a tested text-generation tool. Apply
 those boundaries when adding a media provider: test the exact request shape,
-model/deployment capability, response conversion, and error path. **Live
-image/audio analysis and generation are UNVERIFIED without a configured
-provider.**
+model/deployment capability, response conversion, and error path. The local
+example doesn't exercise live image or audio analysis and generation; those
+require a configured provider.
 
 ## Security and usability
 

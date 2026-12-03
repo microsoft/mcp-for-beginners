@@ -87,9 +87,10 @@ approval and denial, result submission, unknown-tool rejection, and cleanup.
 The program deletes only the conversation and agent version it created.
 Errors remain visible, including cleanup failures.
 
-**Live Foundry agent creation, model invocation, billing, and Entra
-authorization are UNVERIFIED without credentials.** These tests don't
-establish native hosted MCP adapter compatibility. Don't replace the bridge
+The offline tests don't exercise live Foundry agent creation, model invocation,
+billing, or Entra authorization; those require configured resources and
+credentials. The tests also don't establish native hosted MCP adapter
+compatibility. Don't replace the bridge
 with a hosted MCP tool until you verify its discovery, version negotiation,
 HTTP routing, [multi-round-trip requests](../mcp-protocol-features/README.md#mrtr)
 (MRTR), and authorization behavior. An MRTR lets a server ask for input

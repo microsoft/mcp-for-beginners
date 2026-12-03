@@ -118,10 +118,10 @@ uses `DefaultAzureCredential` for the separate cloud connection and an
 official modern MCP client for a local subprocess. Its tests mock Foundry
 and exercise the approval and cleanup boundaries without credentials.
 
-**Live Entra sign-in, tenant consent, external authorization-server discovery,
-and Azure deployment are UNVERIFIED without a configured tenant and
-resources.** Complete those tests before describing a deployment as secured
-by Entra ID.
+The local exercise doesn't cover live Entra sign-in, tenant consent, external
+authorization-server discovery, or Azure deployment. These require a
+configured tenant and resources. Complete those tests before describing a
+deployment as secured by Entra ID.
 
 ## Exercise
 

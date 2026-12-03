@@ -92,8 +92,8 @@ python -m pytest tests\test_search.py -q
 
 The mocked-provider tests exercise every search tool through an actual MCP
 client, including bounds, malformed responses, timeouts, rate limits, and
-redaction. **Live SerpAPI results and real-world ranking/freshness are
-UNVERIFIED without credentials and an evaluation set.**
+redaction. The tests don't establish live SerpAPI results or real-world
+ranking and freshness. Evaluate those with credentials and an evaluation set.
 
 Add a tested date filter, perform a two-stage investigation, and cite two
 independent sources. Explain which claims remain uncertain even after a

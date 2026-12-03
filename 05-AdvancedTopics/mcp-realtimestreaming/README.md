@@ -86,10 +86,9 @@ the bounded tool interface. Test duplicate and out-of-order events, consumer
 failure, an expired cursor, cancellation, and a full internal queue. Measure
 end-to-end event age as well as request latency.
 
-**Live Kafka/Pulsar connectivity, durable replay, cloud deployment, and
-throughput are UNVERIFIED** without provisioned brokers and executed tests.
-The local example exercises the MCP boundary; it doesn't establish broker
-integration or a complete event-processing platform.
+The local example exercises the MCP boundary; it doesn't establish live
+Kafka/Pulsar connectivity, durable replay, cloud deployment, throughput, or a
+complete event-processing platform. Test those with provisioned brokers.
 
 ## Check and recap
 

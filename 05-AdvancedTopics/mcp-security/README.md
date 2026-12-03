@@ -168,8 +168,8 @@ Inspect the focused tests for wrong-owner/expired handles, invalid Host and
 Origin, protocol-version errors, provider failures, and explicit Foundry
 approval. Run the separate Java sample tests from its directory as documented.
 These are behavior checks, not a penetration test or security clearance.
-**Live Entra, external OAuth, Azure deployment, and security-service calls are
-UNVERIFIED without configured resources and credentials.**
+These checks don't exercise live Entra, external OAuth, Azure deployment, or
+security-service calls; those require configured resources and credentials.
 
 ## Check and recap
 

@@ -59,8 +59,9 @@ deployment and credential pattern for a live host application.
 To invoke debate from that host, supply its configured provider client,
 `Client(..., mode="2026-07-28")`, deployment name, and a bounded claim.
 Keep provider credentials outside prompts and tool arguments.
-**Live model debate, quality improvements, and cloud billing behavior are
-UNVERIFIED without credentials and evaluations.**
+The local tests don't exercise live model debates or establish quality
+improvements and cloud billing behavior. Evaluating those requires credentials
+and an evaluation dataset.
 
 ## Limits and safety
 

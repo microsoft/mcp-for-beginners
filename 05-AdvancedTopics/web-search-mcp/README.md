@@ -112,7 +112,8 @@ python -m pytest tests\test_search.py -q
 Tests use the official SDK against a real server instance and a mocked
 provider HTTP transport. They exercise all four tools, a resource, a prompt,
 validation, provider failures, and redaction. There is no production
-mock fallback. **Live SerpAPI requests are UNVERIFIED without credentials.**
+mock fallback. The mocked tests don't exercise live SerpAPI requests, which
+require credentials.
 
 ## Exercise
 

@@ -76,9 +76,10 @@ python -m pytest tests\test_providers.py -q
 ```
 
 The tests inject a mock provider and assert the actual SDK request parameters,
-incomplete-response handling, and error propagation. **Live Foundry generation
-is UNVERIFIED without a configured deployment and credentials.** Mocked tests
-don't establish regional availability, model support, or live authorization.
+incomplete-response handling, and error propagation. They don't exercise live
+Foundry generation, which requires a configured deployment and credentials.
+Mocked tests don't establish regional availability, model support, or live
+authorization.
 
 ## Human control
 

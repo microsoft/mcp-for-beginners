@@ -103,9 +103,9 @@ privilege, encryption, safe telemetry, and per-operation authorization.
 
 Test out-of-order delivery, duplicate delivery, oversized messages,
 cancellation, expired requests, and lost replies. Measure latency and queue
-depth under a bounded workload. **Live Azure broker delivery, deployment,
-and performance are UNVERIFIED without provisioned resources.** The queue
-sample's passing tests don't establish those properties.
+depth under a bounded workload. The queue sample's tests don't establish live
+Azure broker delivery, deployment, or performance; those require provisioned
+resources and separate tests.
 
 ## Check and recap
 

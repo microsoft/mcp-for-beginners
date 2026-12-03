@@ -30,9 +30,9 @@ python samples\queue_transport.py
 | [Foundry bridge](../mcp-foundry-agent-integration/foundry_bridge.py) | Approved agent function calls through modern MCP | Configured Foundry project |
 
 Tests mock paid/cloud providers at their boundary, never as a production
-fallback. **Live Azure/Foundry, SerpAPI, and distributed brokers are UNVERIFIED
-without provisioned resources and credentials.** No passing local test is a
-cloud authorization or capacity claim.
+fallback. The local tests don't exercise live Azure/Foundry, SerpAPI, or
+distributed brokers; those require provisioned resources and credentials. No
+passing local test is a cloud authorization or capacity claim.
 
 The context server's identity binding is the launching OS user, suitable
 only for local stdio. Don't expose it as a shared HTTP service. Use the

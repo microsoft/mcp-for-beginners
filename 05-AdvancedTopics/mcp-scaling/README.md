@@ -95,9 +95,9 @@ python -m pytest tests\test_advanced.py tests\test_search.py -q
 
 These are functional checks, not a capacity benchmark. Design a load test
 with a fixed workload, concurrency limit, target latency, and failure budget.
-Run it against two protected replicas and a shared context store. **Distributed
-load, autoscaling, and cloud failover are UNVERIFIED** until that deployment
-is provisioned and measured.
+Run it against two protected replicas and a shared context store. The local
+checks don't establish distributed load, autoscaling, or cloud failover; those
+require a provisioned deployment and measurements.
 
 ## Check and recap
 

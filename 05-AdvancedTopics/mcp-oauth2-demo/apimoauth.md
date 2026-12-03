@@ -14,8 +14,8 @@ responses; it isn't a substitute for authorization.
 OpenID Connect (OIDC) is an identity layer built on OAuth.
 
 > [!IMPORTANT]
-> **Azure deployment is UNVERIFIED.** This appendix is a deployment design
-> checklist, not a tested deployment recipe. The unchanged local demo isn't
+> This appendix is a deployment design checklist, not a tested Azure
+> deployment recipe. The unchanged local demo isn't
 > ready for public ingress. No Container App, APIM policy, external identity
 > provider or cloud credentials were exercised by the local tests.
 
@@ -96,7 +96,7 @@ doesn't automatically add or upgrade MCP authorization.
 
 1. Build and verify the project locally using the [README](README.md), then
    build the [Dockerfile](Dockerfile) in an environment with Docker. Container
-   execution remains UNVERIFIED by the local Maven tests.
+   execution isn't covered by the local Maven tests.
 2. Plan an ingress target port of **8081**, matching this sample. Its default
    `SERVER_ADDRESS=127.0.0.1` isn't reachable through container port forwarding.
    Binding inside the container with `SERVER_ADDRESS=0.0.0.0` is necessary for
@@ -189,9 +189,9 @@ and outputs before describing the deployment as working:
 - Restart, signing-key rotation and replica tests preserve the intended
   authorization behavior without exposing tokens in logs.
 
-**Azure deployment is UNVERIFIED.** Local Java and Inspector results apply
-only to the local sample. Verify Azure resources, routing, policies, provider
-trust, and deployment costs against your own configured deployment.
+Local Java and Inspector results apply only to the local sample; they don't
+establish Azure deployment behavior. Verify Azure resources, routing, policies,
+provider trust, and deployment costs against your own configured deployment.
 
 ## Check and next step
 

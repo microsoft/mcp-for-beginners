@@ -88,9 +88,10 @@ python -m pytest tests\test_providers.py -q
 ```
 
 Tests use current SDK model types and mocks for paid/cloud operations.
-**Live Foundry generation, agent creation, Azure ML submission, model access,
-and deployment are UNVERIFIED without credentials and provisioned resources.**
-Mock behavior isn't proof of live permissions or model availability.
+They don't exercise live Foundry generation, agent creation, Azure ML
+submission, model access, or deployment. Test those with credentials and
+provisioned resources; mock behavior isn't proof of live permissions or model
+availability.
 
 Choose one integration and draw its identity, consent, data-retention, and
 cost boundaries. Test a provider failure and denied operation before running
