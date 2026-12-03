@@ -93,7 +93,27 @@ The client sends the following sample queries to demonstrate functionality:
 2. Finding the square root of a number
 3. Getting help information about available calculator operations
 
-Run the example and check the console output to see how the AI model uses the calculator tools to respond to queries.
+With the server running, open a second terminal in this project directory and
+run the client. The client is in the test sources, so it needs the test
+classpath:
+
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
+
+In PowerShell, use:
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+Check the console output to see how the model uses the calculator tools.
+Responses depend on the deployed model. The client logs requests and
+responses, so don't share logs that contain sensitive information.
 
 ### Microsoft Foundry model configuration
 

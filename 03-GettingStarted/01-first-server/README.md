@@ -202,12 +202,6 @@ npm init -y
 npm pkg set type=module
 ```
 
-# Create project directory and initialize npm project
-mkdir calculator-server
-cd calculator-server
-npm init -y
-```
-
 #### Python
 
 ```sh
@@ -365,14 +359,6 @@ Use Node.js 26.14.0 LTS. Install the split SDK, not the legacy monolithic packag
 ```sh
 npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
 npm install --save-dev typescript @types/node
-```
-
-# If not already installed, install TypeScript globally
-npm install typescript -g
-
-# Install the MCP SDK and Zod for schema validation
-npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
-npm install -D @types/node typescript
 ```
 
 #### Python
