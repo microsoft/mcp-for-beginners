@@ -4,6 +4,10 @@ This lesson targets [MCP specification 2026-07-28][mcp-spec].
 
 [mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
+**Optional reference. Estimated time:** 30 minutes, excluding setup.
+First complete the [security lesson](./README.md). Consult this page when you
+want a broader checklist; it doesn't deploy any security services.
+
 > **Important:** This document reflects
 > [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
 > and the official
@@ -97,7 +101,7 @@ passthrough vulnerabilities.
 
 **Prompt Injection Defense:**
    - **Microsoft Prompt Shields**: Deploy AI Prompt Shields for advanced detection and filtering of malicious instructions
-   - **Input Sanitization**: Validate and sanitize all inputs to prevent injection attacks and confused deputy problems
+   - **Input validation**: Validate arguments and enforce authorization; input validation alone doesn't prevent every prompt injection or confused deputy attack
    - **Content boundaries**: Treat tool output, resource text, and metadata as
      untrusted data. Delimiters and classifiers aren't authorization controls
 
@@ -274,6 +278,7 @@ each request's `_meta`; don't use a persistent logging-level setting.
 
 ## What's Next
 
-- Read: [MCP Security Controls](./mcp-security-controls.md)
+- Previous: [Security quick reference](./mcp-best-practices.md)
+- Optional next: [MCP Security Controls](./mcp-security-controls.md)
 - Return to: [Security Module Overview](./README.md)
-- Continue to: [Module 3: Getting Started](../03-GettingStarted/README.md)
+- Continue the core journey: [Simple authentication](../03-GettingStarted/11-simple-auth/README.md)

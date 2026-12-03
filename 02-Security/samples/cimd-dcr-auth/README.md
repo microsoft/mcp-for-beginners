@@ -4,6 +4,13 @@ This lesson targets [MCP specification 2026-07-28][mcp-spec].
 
 [mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
+**Optional advanced lab. Estimated time:** 60–120 minutes, excluding setup,
+downloads, provider configuration, and cloud provisioning. Complete the
+[security lesson](../../README.md), [simple authentication](../../../03-GettingStarted/11-simple-auth/README.md),
+and [OAuth lesson](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md) first.
+This lab requires a compatible external authorization provider and a public
+HTTPS endpoint; the local tests don't.
+
 This TypeScript sample compares two ways an OAuth client can obtain an identity
 before accessing a protected MCP server:
 
@@ -110,6 +117,14 @@ test/
 
 ## Install and Test
 
+From the repository root, enter the sample directory:
+
+```bash
+cd 02-Security/samples/cimd-dcr-auth
+```
+
+In PowerShell, use `cd 02-Security\samples\cimd-dcr-auth` instead. Then run:
+
 ```bash
 npm ci
 npm run build
@@ -118,7 +133,8 @@ npm test
 
 The tests use ephemeral local signing keys, a loopback test issuer, and the
 same HTTP application and JWT verifier used by `npm start`. They don't need an
-authorization server account. They preserve the original twelve tests and add:
+authorization server account. A successful run exits with no failed tests.
+The tests cover:
 
 - CIMD document shape and URL constraints.
 - Honest classification of URL and opaque client IDs.
@@ -153,8 +169,7 @@ npm run test:inspector
 This starts isolated loopback services, runs the actual Inspector with
 `--transport http --protocol-era modern --connect-timeout 15000`, lists the
 tools, calls both tools with a verified test JWT, and shuts everything down.
-It doesn't use your saved OAuth state. See the [validation report](../../VALIDATION.md)
-for the exact source tag and publication limitations.
+It doesn't use your saved OAuth state.
 
 ## Configure the Authorization Server
 
@@ -244,6 +259,10 @@ curl http://127.0.0.1:3001/client-metadata.json
 curl http://127.0.0.1:3001/.well-known/oauth-protected-resource/mcp
 ```
 
+The health endpoint returns `{"status":"ok"}`; the metadata endpoints return
+JSON. Check the `client_id` in the client metadata and the resource identifier
+in the protected resource metadata against your configured URLs.
+
 The `client_id` returned by the public HTTPS metadata URL must be byte-for-byte
 identical to that URL. The authorization server must validate the document and
 its redirect URI before issuing a token.
@@ -265,8 +284,7 @@ Use Streamable HTTP and connect to `http://127.0.0.1:3001/mcp`.
 Use Inspector 2.17.0 in **modern** protocol mode; don't select automatic
 legacy fallback. If the registry hasn't published 2.17.0, use the
 [official release source](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0)
-instead of substituting an older Inspector. The automated test above uses
-the release's built CLI directly, not the unversioned `npx` resolution.
+instead of substituting an older Inspector.
 
 ### CIMD (Preferred)
 
@@ -274,7 +292,8 @@ the release's built CLI directly, not the unversioned `npx` resolution.
 2. Request `tool:greet` plus any identity scopes required by your provider.
 3. Complete sign-in and consent.
 4. Call `registration-info`. It reports `mechanism: "cimd"`.
-5. Call `greet` to verify scope enforcement.
+5. Call `greet` with `{"name":"Ada"}`. With `tool:greet`, its text result is
+   `Hello, Ada.` Without that scope, the server challenges the request instead.
 
 ### DCR (Compatibility Fallback)
 
@@ -296,6 +315,23 @@ npm run register:dcr
 
 The helper prints the returned client ID but never prints a client secret.
 Treat any returned secret as sensitive and store it in a proper secret store.
+
+## Troubleshooting
+
+- **Missing environment variable:** Check `.env` against `.env.example` and
+  restart the server. Don't share tokens or secrets when asking for help.
+- **Issuer or audience mismatch:** Compare the configured issuer exactly,
+  including the trailing slash, with provider metadata. The token audience
+  must match `MCP_SERVER_URL`, including `/mcp`.
+- **Insufficient scope:** Request `tool:greet` from the provider and obtain a
+  new token before calling `greet`.
+- **CIMD isn't fetched:** Verify that the public HTTPS metadata URL is
+  reachable by the provider and exactly matches its returned `client_id`.
+  Provider support and consent settings vary.
+- **Inspector package unavailable:** Use the official source release linked
+  above; the local test suite doesn't require Inspector.
+
+Stop the server with Ctrl+C and stop the development tunnel when finished.
 
 ## Tools
 
@@ -364,3 +400,9 @@ The side-by-side teaching approach was inspired by
 [Sambego/auth0-xmcp-cimd](https://github.com/Sambego/auth0-xmcp-cimd). This
 sample is an original, provider-neutral implementation built with the official
 MCP TypeScript SDK v2 for this curriculum.
+
+## Continue your journey
+
+**Previous:** [Security lesson](../../README.md) and
+[OAuth lesson](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
+**Next:** [Microsoft Entra security](../../../05-AdvancedTopics/mcp-security-entra/README.md).

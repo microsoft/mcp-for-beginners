@@ -4,6 +4,10 @@ This lesson targets [MCP specification 2026-07-28][mcp-spec].
 
 [mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
+**Optional reference. Estimated time:** 30 minutes, excluding setup.
+Start with the [security lesson](./README.md) and its practice scenario. Use
+this checklist to review a server after learning the basic terms.
+
 This comprehensive guide outlines essential security best practices for
 implementing Model Context Protocol (MCP) systems based on
 **MCP Specification 2026-07-28** and current industry standards. These
@@ -44,7 +48,7 @@ and [authorization sample](./samples/cimd-dcr-auth/README.md).
 ## Core Security Practices
 
 ### 1. Input Validation & Sanitization
-- **Comprehensive Input Validation**: Validate and sanitize all inputs to prevent injection attacks, confused deputy problems, and prompt injection vulnerabilities
+- **Input Validation**: Validate tool arguments against schemas and business rules. Treat retrieved content as untrusted; validation alone can't prevent every prompt injection.
 - **Parameter Schema Enforcement**: Implement strict JSON schema validation for all tool parameters and API inputs
 - **Content Filtering**: Use Microsoft Prompt Shields and Azure Content Safety to filter malicious content in prompts and responses
 - **Output Sanitization**: Validate and sanitize all model outputs before presenting to users or downstream systems
@@ -243,6 +247,7 @@ reviewed as the protocol and threat landscape evolve.*
 
 ## What's Next
 
-- Read: [MCP Security Best Practices](./mcp-security-best-practices.md)
+- Previous: [Security lesson](./README.md)
+- Optional next: [MCP Security Best Practices](./mcp-security-best-practices.md)
 - Return to: [Security Module Overview](./README.md)
-- Continue to: [Module 3: Getting Started](../03-GettingStarted/README.md)
+- Continue the core journey: [Simple authentication](../03-GettingStarted/11-simple-auth/README.md)

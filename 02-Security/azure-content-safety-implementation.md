@@ -8,6 +8,11 @@ No Azure resources are deployed by the accompanying local authorization sample.
 
 [mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
+**Optional design reference. Estimated time:** 20 minutes, excluding setup.
+Read [Azure Content Safety concepts](./azure-content-safety.md) first. Use the
+linked Azure quickstart for an actual service setup; the steps here describe
+where inspection belongs rather than supplying a runnable implementation.
+
 > **OWASP MCP Risk Addressed**: [MCP06 - Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 
 To strengthen MCP security against prompt injection, tool poisoning, and other AI-specific vulnerabilities, integrating Azure Content Safety is highly recommended. This implementation guide aligns with the [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) Camp 3: I/O Security.
@@ -71,5 +76,6 @@ resolving symlinks, and keep human approval for sensitive actions.
 
 ## What's Next
 
-- Return to: [Security Module Overview](./README.md)
-- Continue to: [Module 3: Getting Started](../03-GettingStarted/README.md)
+- Previous: [Azure Content Safety concepts](./azure-content-safety.md)
+- Return to: [Security lesson](./README.md)
+- Continue the core journey: [Simple authentication](../03-GettingStarted/11-simple-auth/README.md)

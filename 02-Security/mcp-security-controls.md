@@ -4,6 +4,10 @@ This lesson targets [MCP specification 2026-07-28][mcp-spec].
 
 [mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
+**Optional advanced reference. Estimated time:** 40 minutes, excluding setup.
+First complete the [security lesson](./README.md). The YAML blocks below
+illustrate policies; they aren't executable configuration files.
+
 > **Current standard:** This document reflects
 > [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
 > and the official
@@ -398,9 +402,9 @@ Authentication Events:
   - "Authorization decisions and policy evaluations"
 
 Tool Execution:
-  - "Tool invocation details and parameters"
+  - "Tool name and authorization outcome, with sensitive parameters redacted"
   - "Execution duration and resource usage"
-  - "Output generation and content analysis"
+  - "Content analysis outcome without raw sensitive output"
   - "Error conditions and exception handling"
 
 Security Events:
@@ -506,5 +510,6 @@ Recovery Procedures:
 
 ## What's Next
 
-- Return to: [Security Module Overview](./README.md)
-- Continue to: [Module 3: Getting Started](../03-GettingStarted/README.md)
+- Previous: [MCP security best practices](./mcp-security-best-practices.md)
+- Return to: [Security lesson](./README.md)
+- Continue the core journey: [Simple authentication](../03-GettingStarted/11-simple-auth/README.md)

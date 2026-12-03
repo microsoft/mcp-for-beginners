@@ -8,13 +8,18 @@ not proof that an operation is authorized or that tool output is safe.
 
 [mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
+**Optional concept. Estimated time:** 20 minutes, excluding setup. First
+complete the [security lesson](./README.md). This page describes an additional
+detection layer; it doesn't require an Azure account or deploy resources.
+
 > **OWASP MCP Risk Addressed**: [MCP06 - Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 
 Azure Content Safety provides several powerful tools that can enhance the security of your MCP implementations. For hands-on implementation experience, see [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) Camp 3: I/O Security.
 
 ## Prompt Shields
 
-Microsoft's AI Prompt Shields provide robust protection against both direct and indirect prompt injection attacks through:
+Microsoft's AI Prompt Shields help detect direct and indirect prompt injection
+attempts through:
 
 1. **Advanced Detection**: Uses machine learning to identify malicious instructions embedded in content.
 2. **Spotlighting**: Transforms input text to help AI systems distinguish between valid instructions and external inputs.
@@ -60,6 +65,7 @@ For a more in-depth implementation, see our [Azure Content Safety Implementation
 
 ## What's Next
 
-- Read: [Azure Content Safety Implementation](./azure-content-safety-implementation.md)
+- Previous: [Security lesson](./README.md)
+- Optional next: [Azure Content Safety implementation pattern](./azure-content-safety-implementation.md)
 - Return to: [Security Module Overview](./README.md)
-- Continue to: [Module 3: Getting Started](../03-GettingStarted/README.md)
+- Continue the core journey: [Simple authentication](../03-GettingStarted/11-simple-auth/README.md)
