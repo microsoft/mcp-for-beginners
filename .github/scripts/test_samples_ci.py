@@ -126,9 +126,33 @@ class SelectionTests(unittest.TestCase):
             encoding="utf-8"))
         entries = ci.discover([], cfg)
         chosen = ci.select(entries, [
-            "04-PracticalImplementation/samples/csharp/src/Calculator.sln"], cfg)
+            "04-PracticalImplementation/samples/csharp/Calculator.sln"], cfg)
         self.assertEqual([e["path"] for e in chosen], [
             "04-PracticalImplementation/samples/csharp/tests"])
+
+    def test_registered_dotnet_solution_commands_target_git_tracked_paths(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        tracked = set(ci.tracked_files(ci.ROOT))
+        solutions = []
+        for path, suite in cfg["suites"].items():
+            if suite["ecosystem"] != "nuget":
+                continue
+            entry = next(e for e in ci.discover(
+                [path + "/SmokeTests.csproj"], cfg) if e["path"] == path)
+            commands = ci.commands_for(entry, ci.ROOT, cfg)
+            cwd = ci.working_directory(entry, ci.ROOT, cfg)
+            for project in suite["projects"]:
+                if not project.endswith(".sln"):
+                    continue
+                solutions.append(project)
+                self.assertIn(project, tracked, f"Untracked solution: {project}")
+                for phase in ("install", "build"):
+                    targets = {
+                        (cwd / command[2]).relative_to(ci.ROOT).as_posix()
+                        for command in commands[phase]}
+                    self.assertIn(project, targets)
+        self.assertTrue(solutions, "No solution commands were checked")
 
     def test_module11_documentary_and_sql_changes_select_canonical_app(self):
         cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(

@@ -149,7 +149,7 @@
         "04-PracticalImplementation/samples/csharp/src/ServiceDefaults"
       ],
       "projects": [
-        "04-PracticalImplementation/samples/csharp/src/Calculator.sln",
+        "04-PracticalImplementation/samples/csharp/Calculator.sln",
         "04-PracticalImplementation/samples/csharp/tests/SmokeTests.csproj"
       ],
       "runner": "04-PracticalImplementation/samples/csharp/tests/SmokeTests.csproj"
