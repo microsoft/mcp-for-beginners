@@ -182,7 +182,7 @@ def test_raw_modern_requests_need_no_initialize() -> None:
             process.stdin.close()
             try:
                 await asyncio.wait_for(process.communicate(), timeout=5)
-            except TimeoutError:
+            except asyncio.TimeoutError:
                 process.kill()
                 await process.wait()
                 raise
