@@ -16,7 +16,7 @@ python client.py
 
 On macOS or Linux, activate with `source .venv/bin/activate`.
 The client launches the low-level stdio server and calls `add(5, 3)`.
-The result content contains `8.0`.
+The output lists the `add` tool and the result content contains `8.0`.
 
 ## What you learn
 
@@ -31,10 +31,19 @@ stability, and client execution outside this directory.
 
 Source pattern: [official low-level server guide](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
 
+## Troubleshooting
+
+If Python can't import `mcp` or `pydantic`, activate the virtual environment and
+rerun `python -m pip install -r requirements.txt` from this directory.
+
 ## Check your understanding
 
 Why provide a complete input schema? It tells clients what arguments the tool
 accepts and supports validation.
+
+## Summary
+
+The server validates tool arguments against a schema and handles each call.
 
 ## What's next
 

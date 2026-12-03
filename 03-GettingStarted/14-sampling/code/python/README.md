@@ -11,13 +11,16 @@ From this directory:
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-On macOS or Linux, use `source .venv/bin/activate` and `cp .env.example .env`.
+On macOS or Linux, use `source .venv/bin/activate` and
+`[ -e .env ] || cp .env.example .env`. The copy step preserves an existing
+`.env` file.
 Configure the client's `OPENAI_BASE_URL`, `OPENAI_API_KEY`, and `OPENAI_MODEL`
 for your chosen OpenAI-compatible provider. Azure OpenAI endpoints use the
 `https://<resource>.openai.azure.com/openai/v1/` form.
+Keep `.env` private and don't commit it. Provider requests may incur charges.
 
 ```powershell
 python server.py
@@ -27,11 +30,15 @@ Run `python client.py` in a second terminal using the same environment.
 The loopback-only stateless MCP endpoint is `http://127.0.0.1:8000/mcp`.
 The client creates a blog post and lists posts. Host and Origin checks are
 enabled. This local server has no authentication; don't expose it publicly.
+The output contains the post's title, content, and generated abstract followed
+by the list of posts. The abstract depends on the provider's response.
 
 ## What you learn
 
 The server's `Sample` resolver asks for an abstract inside an
 `InputRequiredResult`, not through a legacy server-to-client back-channel.
+This multi-round-trip (MRTR) flow lets the client supply input and retry the
+request.
 The client's callback chooses the provider, generates the text, and lets the
 SDK retry with `inputResponses` and opaque `requestState`. A completed post
 is appended only after a nonempty text answer has been validated.
@@ -59,10 +66,20 @@ repository root. They cover successful MRTR, tampering, cross-request replay,
 expiry, and authenticated caller binding. Cloud execution requires credentials;
 provider mocks exist only in tests.
 
+## Troubleshooting
+
+If the client can't connect, check that the server is running on port 8000.
+For provider errors, check the endpoint, model name, and key in `.env`; don't
+share the key or logs containing it.
+
 ## Check your understanding
 
 Does protected continuation state prevent identical replay? No. A production
 write workflow also needs idempotency and replay handling.
+
+## Summary
+
+The client supplies model-generated input before the server creates the post.
 
 ## What's next
 

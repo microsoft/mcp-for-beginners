@@ -9,6 +9,8 @@ callbacks run; the SDK adds the modern request and response envelope.
 
 ## Install, build, and run
 
+From this directory:
+
 ```sh
 npm ci
 npm run build
@@ -47,10 +49,19 @@ See the [shared protocol suite](../../../tests/javascript/README.md) for
 raw wire checks and the official-source Inspector fallback when a registry
 doesn't contain the pinned release.
 
+## Troubleshooting
+
+If a command can't find a built file or package, run `npm ci` and
+`npm run build` in this directory before retrying.
+
 ## Check your understanding
 
 What happens when a caller omits a required argument? The validator reports
 a tool error instead of returning an arithmetic result.
+
+## Summary
+
+The registry describes tools and validates their arguments before dispatch.
 
 ## What's next
 

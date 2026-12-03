@@ -11,13 +11,15 @@ From this directory:
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-On macOS or Linux, use `source .venv/bin/activate` and `cp .env.example .env`.
+On macOS or Linux, use `source .venv/bin/activate` and
+`[ -e .env ] || cp .env.example .env`. The copy step preserves an existing
+`.env` file.
 Set `OPENAI_BASE_URL`, `OPENAI_API_KEY`, and `OPENAI_MODEL` for your chosen
 OpenAI-compatible provider, including Azure OpenAI's `/openai/v1/` endpoint.
-Never commit `.env`.
+Keep `.env` private and don't commit it. Provider requests may incur charges.
 
 ```powershell
 python client.py
@@ -26,8 +28,11 @@ python client.py
 The client starts `server.py` over stdio with the active Python executable,
 explicitly discovers MCP 2026-07-28, creates a paprika product, and lists
 products. Its callback reuses
-[`provider.py`](../../code/python/provider.py); only the client holds provider
-credentials. No mock completion or legacy fallback exists in production code.
+[`provider.py`](../../code/python/provider.py); the client uses the provider
+credentials. Keep the local `.env` file protected from other processes.
+No mock completion or legacy fallback exists in production code.
+The output contains the new product's name and generated description followed
+by the product list. The description depends on the provider's response.
 
 ## What you learn and verify
 
@@ -51,9 +56,19 @@ Live provider execution requires credentials and a configured provider.
 
 Source pattern: [official SDK dependencies](https://py.sdk.modelcontextprotocol.io/handlers/dependencies/).
 
+## Troubleshooting
+
+For provider errors, check the endpoint, model name, and key in `.env`; don't
+share the key or logs containing it. If the server can't start, check that the
+virtual environment has the requirements installed.
+
 ## Check your understanding
 
-Which side holds the model provider credentials? The client, not the MCP server.
+Which side calls the model provider? The client, not the MCP server.
+
+## Summary
+
+The client supplies a model-generated description before product creation.
 
 ## What's next
 
