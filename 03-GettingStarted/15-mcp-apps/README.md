@@ -285,7 +285,7 @@ To run this code, head over to [Code section](./code/README.md)
 
 With the sample server running, select **Copilot** as the VS Code session
 target. Run **MCP: Add Server**, choose **HTTP**, and enter
-`http://localhost:3001/mcp`. Name the server, then choose **Global** >
+`http://127.0.0.1:3001/mcp`. Name the server, then choose **Global** >
 **Copilot Global**. Review any trust prompts before accepting them. See the
 [configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 for other configuration destinations.

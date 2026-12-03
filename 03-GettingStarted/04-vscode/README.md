@@ -6,11 +6,15 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 **Prerequisite:** [Create a client](../02-client/README.md), a local MCP
 server, Visual Studio Code, and the GitHub Copilot extension.
 
-Visual Studio Code and GitHub Copilot can act as a client and consume an MCP Server. Why would we want to do that you might ask? Well, that means whatever features the MCP Server has can now be used from within your IDE. Imagine you adding for example GitHub's MCP server, this would allow for controlling GitHub via prompts over typing specific commands in the terminal. Or imagine anything in general that could improve your developer experience all controlled by natural language. Now you start to see the win right?
+Visual Studio Code with GitHub Copilot is an MCP host. The host creates an
+MCP client for each server, making that server's tools available in your
+editor. For example, a GitHub MCP server can let you work with GitHub through
+prompts rather than typing every command in a terminal.
 
 ## Overview
 
-This lesson covers how to use Visual Studio Code and GitHub Copilot's Agent mode as a client for your MCP Server.
+This lesson covers how to connect an MCP server to a Copilot session in
+Visual Studio Code.
 
 ## Learning Objectives
 
@@ -81,9 +85,8 @@ for workspace sharing and compatibility.
 ### -3- Run a tool
 
 1. Ask Copilot to use the `hello-mcp` addition tool to add 22 and 1.
-1. Review and approve the tool call if prompted. Expand the call to confirm
-   that it used the `add` tool and returned 23. A chat response alone doesn't
-   establish that the tool ran.
+1. Review and approve the tool call if prompted. Check the tool-call details
+   to confirm that it used the `add` tool and returned 23.
 
 If the server doesn't start, check the absolute path, confirm `node` is on
 your PATH, and inspect the server output through **MCP: List Servers**. For
@@ -102,15 +105,16 @@ Then disable the server when you no longer need it.
 
 The takeaways from this chapter is the following:
 
-- Visual Studio Code is a great client that lets you consume several MCP Servers and their tools.
+- Visual Studio Code with GitHub Copilot is a host that creates a client for
+  each MCP server it connects to.
 - GitHub Copilot Chat interface is how you interact with the servers.
 - Native Copilot configuration differs from the older editor-managed format.
   Don't put API keys in shared configuration files.
 
 ## Check your understanding
 
-Why check the tool call as well as the chat response? A response alone doesn't
-show that the intended MCP tool was invoked.
+Why check the tool call as well as the chat response? The tool-call details
+show which MCP tool was invoked and what it returned.
 
 ## Samples
 

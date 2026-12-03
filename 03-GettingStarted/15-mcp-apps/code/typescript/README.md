@@ -43,14 +43,14 @@ The sample is loopback-only and allows browser origins `http://127.0.0.1:8080` a
 
 With the backend running, select **Copilot** as the VS Code session target.
 Run **MCP: Add Server**, choose **HTTP**, and enter
-`http://localhost:3001/mcp`. Name the server, choose **Global** >
+`http://127.0.0.1:3001/mcp`. Name the server, choose **Global** >
 **Copilot Global**, and review any trust prompts.
 
 Ask Copilot to use the server's `get-faq` tool and inspect the tool result.
 An MCP Apps-capable host can render the associated interface, like this
 earlier VS Code example:
 
-    ![Visual Studio Code MCP Apps](../../assets/vscode-ui.png)
+![Visual Studio Code MCP Apps](../../assets/vscode-ui.png)
 
 ## Choice -2- Test the app with a host
 

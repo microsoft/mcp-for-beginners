@@ -41,6 +41,12 @@ errors, and rejected Host/Origin values.
 Source patterns: [SDK progress](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
 and [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
+## Troubleshooting
+
+If the client can't connect, check that the server is still running in the
+first terminal and that port 8000 isn't already in use. If imports fail,
+activate the environment where you installed the requirements.
+
 ## Check your understanding
 
 Does `process_files` read files from disk? No. It simulates work and reports

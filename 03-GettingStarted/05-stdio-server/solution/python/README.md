@@ -33,6 +33,24 @@ check modern result metadata and unsupported-version errors.
 
 Source pattern: [official low-level server guide](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
 
+## Try the server
+
+After installing the shared test requirements, run this from the repository
+root in the same Python environment:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
+```
+
+The selected tests should pass. They start their own server subprocess, so
+stop the server in the first terminal when you're finished.
+
+## Troubleshooting
+
+If imports fail, activate the environment containing the sample and shared
+test requirements. If discovery times out on Windows, try setting
+`PYTHONUNBUFFERED=1` in the test terminal before rerunning the command.
+
 ## Check your understanding
 
 What must this low-level handler do with tool arguments? Validate them against
