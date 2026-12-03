@@ -72,6 +72,9 @@ instead of relying on an unverified invitation or tag.
 
 ### Choose the right contribution
 
+A **schema** describes the structure of data. A **regression test** catches a
+previously observed problem if it returns.
+
 | Contribution | Evidence to include |
 | --- | --- |
 | Specification or schema | Problem, revision, group discussion, prototype |
@@ -119,8 +122,8 @@ SDK. The following script names were checked against
 | Preview documentation | `npm run serve:docs` |
 
 The local CSV exercise doesn't run these upstream commands. Some require a
-POSIX-compatible shell; consult the upstream guide for your environment.
-Don't manually edit generated schema artifacts.
+POSIX-compatible shell, such as Bash; consult the upstream guide for your
+environment. Don't manually edit generated schema artifacts.
 
 ## Contribution exercise: a local CSV server
 
@@ -142,9 +145,10 @@ The complete sources are:
   inputs, visible failures, and actual protocol requests.
 
 The exercise accepts CSV text only. It doesn't fetch URLs, read local files,
-load models, or require pandas. Input is limited to 16,384 UTF-8 bytes,
-100 data rows, and 32 columns. It rejects duplicate or blank headers and
-inconsistent row widths. CSV values remain strings: conversion doesn't infer
+load models, or require pandas. Input is limited to 16,384 bytes of UTF-8
+(a character encoding), 100 data rows, and 32 columns. It rejects
+duplicate or blank headers and inconsistent row widths. CSV values remain
+strings: conversion doesn't infer
 numeric types, execute formulas, or modify files.
 
 ### Contribute a bug fix
@@ -156,7 +160,6 @@ period. The sample's
 behavior with a real tool call. This is a curriculum exercise, not a claim
 that an official SDK contains that bug.
 
-A **regression test** catches a previously observed problem if it returns.
 For a contribution to an existing project:
 
 1. Reproduce the reported behavior against an exact release.
