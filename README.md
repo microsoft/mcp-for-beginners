@@ -66,7 +66,7 @@ Follow these stages in order, or use the curriculum table to choose a topic.
 2. **Build:** Create a [first server](./03-GettingStarted/01-first-server/README.md), [client](./03-GettingStarted/02-client/README.md), and [LLM client](./03-GettingStarted/03-llm-client/README.md). Then explore [VS Code](./03-GettingStarted/04-vscode/README.md), [stdio](./03-GettingStarted/05-stdio-server/README.md), [Streamable HTTP](./03-GettingStarted/06-http-streaming/README.md), and the [Inspector](./03-GettingStarted/13-mcp-inspector/README.md). Optionally, try the [Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) and other [MCP hosts](./03-GettingStarted/12-mcp-hosts/README.md).
 3. **Secure:** Study [security](./02-Security/README.md), [simple auth](./03-GettingStarted/11-simple-auth/README.md), [OAuth](./05-AdvancedTopics/mcp-oauth2-demo/README.md), and [Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md).
 4. **Apply:** Explore [testing](./03-GettingStarted/08-testing/README.md), [deployment](./03-GettingStarted/09-deployment/README.md), [practical implementation](./04-PracticalImplementation/README.md), [best practices](./08-BestPractices/README.md), and [case studies](./09-CaseStudy/README.md).
-5. **Go further:** Choose from the remaining [advanced topics](./05-AdvancedTopics/README.md), [community contributions](./06-CommunityContributions/README.md), [early adoption lessons](./07-LessonsfromEarlyAdoption/README.md), [workshop](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md), [database labs](./11-MCPServerHandsOnLabs/README.md), and [tooling](./12-tooling/README.md). Optionally, explore [advanced server usage](./03-GettingStarted/10-advanced/README.md), [sampling](./03-GettingStarted/14-sampling/README.md), and [MCP Apps](./03-GettingStarted/15-mcp-apps/README.md).
+5. **Go further:** Choose from the remaining [advanced topics](./05-AdvancedTopics/README.md), [community contributions](./06-CommunityContributions/README.md), [early adoption lessons](./07-LessonsfromEarlyAdoption/README.md), [workshop](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md), [database labs](./11-MCPServerHandsOnLabs/README.md), and [tooling](./12-tooling/README.md). Optionally, explore [advanced server usage](./03-GettingStarted/10-advanced/README.md), [client-owned model requests](./03-GettingStarted/14-sampling/README.md), and [MCP Apps](./03-GettingStarted/15-mcp-apps/README.md).
 
 ## Complete curriculum
 
@@ -93,7 +93,7 @@ Times are approximate planning estimates, not measured durations, and exclude se
 | 3.11 | Simple auth | A chapter showing you auth from the beginning and RBAC | [Guide](./03-GettingStarted/11-simple-auth/README.md) | Intermediate | 60–120 min |
 | 3.12 | MCP Hosts | Configure Claude Desktop, Cursor, Cline, and other MCP hosts | [Guide](./03-GettingStarted/12-mcp-hosts/README.md) | Beginner | 45–90 min |
 | 3.13 | MCP Inspector | Debug and test MCP servers with the Inspector tool | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) | Beginner | 30–45 min |
-| 3.14 | Sampling | Use sampling to collaborate with the client (legacy; deprecated in MCP `2026-07-28`) | [Guide](./03-GettingStarted/14-sampling/README.md) | Advanced | 60–120 min |
+| 3.14 | Client-owned model requests | Use multi-round-trip requests (MRTR) for client-owned model input; legacy Sampling is deprecated in MCP `2026-07-28` | [Guide](./03-GettingStarted/14-sampling/README.md) | Advanced | 60–120 min |
 | 3.15 | MCP Apps | Build MCP Apps | [Guide](./03-GettingStarted/15-mcp-apps/README.md) | Advanced | 60–120 min |
 | 04 | Practical Implementation | SDKs, debugging, testing, reusable prompt templates | [Read more](./04-PracticalImplementation/README.md) | Intermediate | 60–120 min |
 | 4.1 | Pagination | Handle large result sets with cursor-based pagination | [Guide](./04-PracticalImplementation/pagination/README.md) | Intermediate | 45–90 min |
@@ -101,9 +101,9 @@ Times are approximate planning estimates, not measured durations, and exclude se
 | 5.1 | Azure Integration | MCP Integration with Azure | [Guide](./05-AdvancedTopics/mcp-integration/README.md) | Advanced | 60–120 min |
 | 5.2 | Multi-modality | Working with multiple modalities | [Guide](./05-AdvancedTopics/mcp-multi-modality/README.md) | Advanced | 60–120 min |
 | 5.3 | OAuth2 Demo | Implement OAuth2 authentication | [Guide](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | Intermediate | 60–120 min |
-| 5.4 | Root Contexts | Understand and implement root contexts (legacy; deprecated in MCP `2026-07-28`) | [Guide](./05-AdvancedTopics/mcp-root-contexts/README.md) | Advanced | 60–120 min |
+| 5.4 | Explicit context | Use arguments, resource URIs, and server-minted handles; legacy Roots are deprecated in MCP `2026-07-28` | [Guide](./05-AdvancedTopics/mcp-root-contexts/README.md) | Advanced | 60–120 min |
 | 5.5 | Routing | MCP routing strategies | [Guide](./05-AdvancedTopics/mcp-routing/README.md) | Advanced | 60–120 min |
-| 5.6 | Sampling | Sampling techniques in MCP (legacy; deprecated in MCP `2026-07-28`) | [Guide](./05-AdvancedTopics/mcp-sampling/README.md) | Advanced | 60–120 min |
+| 5.6 | Direct provider generation | Generate with a model provider directly; legacy Sampling is deprecated in MCP `2026-07-28` | [Guide](./05-AdvancedTopics/mcp-sampling/README.md) | Advanced | 60–120 min |
 | 5.7 | Scaling | Scale MCP implementations | [Guide](./05-AdvancedTopics/mcp-scaling/README.md) | Advanced | 60–120 min |
 | 5.8 | Security | Advanced security considerations | [Guide](./05-AdvancedTopics/mcp-security/README.md) | Advanced | 60–120 min |
 | 5.9 | Web Search | Implement web search capabilities | [Guide](./05-AdvancedTopics/web-search-mcp/README.md) | Advanced | 60–120 min |
