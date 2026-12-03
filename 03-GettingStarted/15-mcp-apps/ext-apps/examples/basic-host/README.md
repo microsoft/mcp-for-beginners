@@ -55,3 +55,12 @@ Host (port 8080)
 Origin separation and sandbox restrictions reduce access to the host DOM.
 Review message validation, CSP, allowed resource domains, authorization,
 and deployment configuration before trusting external app content.
+
+## Check your understanding
+
+Do iframe restrictions replace review of an app's security controls? No.
+Review message validation, permissions, and deployment settings too.
+
+## What's next
+
+Return to the [MCP Apps lesson](../../../README.md).

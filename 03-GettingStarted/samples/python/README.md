@@ -49,3 +49,11 @@ the test requirements shown above. A host should start the server as a stdio
 subprocess rather than connect to an HTTP port.
 
 Source pattern: [official SDK tools](https://py.sdk.modelcontextprotocol.io/servers/tools/).
+
+## Check your understanding
+
+What happens when the divisor is zero? The tool returns an error result.
+
+## What's next
+
+Continue with [your first client](../../02-client/README.md).

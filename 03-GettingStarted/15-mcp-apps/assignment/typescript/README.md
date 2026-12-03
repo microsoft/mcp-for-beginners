@@ -23,3 +23,12 @@ The `play-rps` tool links to the bundled `ui://get-time/mcp-app.html` resource.
 Extend the result presentation in `src/mcp-app.ts`, then rebuild. Use the
 [complete HTTP example](../../code/typescript/README.md) to connect the
 included browser host instead of configuring a desktop stdio host.
+
+## Check your understanding
+
+Does this stdio starter include the browser host? No. Use the linked HTTP
+example and its host for browser testing.
+
+## What's next
+
+Compare your changes with the [complete HTTP example](../../code/typescript/README.md).

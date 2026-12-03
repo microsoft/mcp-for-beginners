@@ -116,3 +116,12 @@ npm test
 The test checks discovery, the four arithmetic operations, and a division-by-zero
 error. If dependencies are missing, run the install step in this directory;
 if the build fails, check that Node.js 26.14.0 is selected.
+
+## Check your understanding
+
+Why doesn't `npm start` open a web page? This server waits for MCP messages
+over stdio from a client.
+
+## What's next
+
+Continue with [your first client](../../02-client/README.md).

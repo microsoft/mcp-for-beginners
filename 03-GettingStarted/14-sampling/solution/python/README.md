@@ -50,3 +50,11 @@ provider callback with only its cloud boundary mocked.
 Live provider execution requires credentials and a configured provider.
 
 Source pattern: [official SDK dependencies](https://py.sdk.modelcontextprotocol.io/handlers/dependencies/).
+
+## Check your understanding
+
+Which side holds the model provider credentials? The client, not the MCP server.
+
+## What's next
+
+Continue with [MCP Apps](../../../15-mcp-apps/README.md).

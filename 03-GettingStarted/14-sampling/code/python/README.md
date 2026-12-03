@@ -58,3 +58,12 @@ Run the [shared Python tests](../../../tests/python/README.md) from the
 repository root. They cover successful MRTR, tampering, cross-request replay,
 expiry, and authenticated caller binding. Cloud execution requires credentials;
 provider mocks exist only in tests.
+
+## Check your understanding
+
+Does protected continuation state prevent identical replay? No. A production
+write workflow also needs idempotency and replay handling.
+
+## What's next
+
+Try the [product assignment solution](../../solution/README.md).

@@ -97,3 +97,13 @@ Try the app in the following way:
     ![Tool result](../../assets/tool-result.png)
 
 Great, it's all working.
+
+## Check your understanding
+
+Does the local app example provide production authentication? No. It binds to
+loopback and needs additional controls before remote deployment.
+
+## What's next
+
+Review the [basic host](../../ext-apps/examples/basic-host/README.md) to learn
+how it renders app interfaces.
