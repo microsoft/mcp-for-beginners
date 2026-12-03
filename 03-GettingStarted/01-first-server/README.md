@@ -140,9 +140,11 @@ list its tools. If version 2.17.0 isn't available from your npm registry, see
 the [Inspector lesson](../13-mcp-inspector/README.md#installation) for the
 official-release alternative.
 
-Here's a screenshot of what it can look like:
+This older Inspector 0.8.0 screenshot illustrates a connected stdio server:
+the green **Connected** indicator is visible. Its layout and tabs aren't a
+reference for Inspector 2.17.0.
 
-![MCP Inspector server connection](./assets/connected.png)
+![Inspector 0.8.0 showing a connected stdio server and a green Connected indicator.](./assets/connected.png)
 
 ## Common Setup Issues and Solutions
 
@@ -1240,39 +1242,41 @@ npx @modelcontextprotocol/inspector@2.17.0 dotnet run
 
 #### Java
 
-Ensure you calculator server is running
-The run the inspector:
+Ensure your calculator server is running, then start Inspector:
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.17.0
 ```
 
 In the inspector web interface:
 
 1. Select "Streamable HTTP" as the transport type
-2. Set the URL to: `http://localhost:8080/mcp`
+2. Set the URL to: `http://127.0.0.1:8080/mcp`
 3. Click "Connect"
 
-![Inspector configured with the Java server's Streamable HTTP endpoint](./assets/tool.png)
+The following older Inspector 0.10.2 screenshot illustrates a tool result. It
+shows the deprecated HTTP+SSE transport, not the current Java setup above.
 
-**You're now connected to the server.**
+![Inspector 0.10.2 showing a divide result over legacy HTTP+SSE.](./assets/tool.png)
 
 Next, interact with the server.
 
-You should see the following user interface:
+The next two screenshots show Inspector 0.8.0 with a different stdio server.
+They illustrate connection status only, not the Java configuration or the
+current Inspector layout.
 
-![Inspector connected to the Java calculator server](./assets/connect.png)
+![Inspector 0.8.0 showing a disconnected stdio server and a Connect button.](./assets/connect.png)
 
-1. Connect to the server by selecting the Connect button
-  Once you connect to the server, you should now see the following:
+1. Connect to the server. The older screenshot below shows the green
+   **Connected** indicator.
 
-  ![Connected](./assets/connected.png)
+   ![Inspector 0.8.0 showing a connected stdio server and a green Connected indicator.](./assets/connected.png)
 
-1. Select "Tools" and "listTools", you should see "Add" show up, select "Add" and fill in the parameter values.
+1. Select **Tools**, list the tools, select `add`, and fill in the parameter values.
 
-  You should see the following response, i.e a result from "add" tool:
+   The older stdio screenshot below illustrates an `add` result:
 
-  ![Result of running add](./assets/ran-tool.png)
+   ![Inspector 0.8.0 showing add inputs 7 and 9 and the result 16.](./assets/ran-tool.png)
 
 Congrats, you've managed to create and run your first server!
 
