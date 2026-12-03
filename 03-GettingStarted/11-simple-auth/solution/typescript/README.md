@@ -6,6 +6,8 @@ Use Node.js 26.14.0 LTS. This local HS256 exercise teaches token validation and
 scope checks, not production OAuth. Don't expose it publicly or reuse its
 teaching tokens.
 
+From this directory, install dependencies and build:
+
 ```sh
 npm ci
 npm run build
@@ -19,15 +21,25 @@ npm run generate
 npm start
 ```
 
-The generator writes `token` to the ignored `.env` file. In a second terminal,
-run `npm run client`. The client reads this token and pins `2026-07-28`;
+The generator prints the token and **overwrites** the ignored `.env` file with
+it. Save any existing `.env` content elsewhere before running the generator.
+Don't share the token or commit the file. The token expires after one hour.
+In a second terminal in this directory, run `npm run client`. The client reads
+this token and pins `2026-07-28`;
 the server verifies HS256, expiry, issuer, audience, user, and `User.Read` scope
 on every request. Set the same `JWT_SECRET` when restarting the server.
 
 The server binds to `127.0.0.1:8000/mcp`, rejects untrusted Host/Origin values,
 and does not maintain session transports. `process-files` receives its file
-list explicitly rather than persisting hidden per-session state. Change the
-required scope to `User.Write`, rebuild, and restart to observe a `403`.
+list explicitly rather than persisting hidden per-session state. The client
+reports `Files processed: 3`: the example counts the supplied names; it doesn't
+read those files. In `src/server.ts`, change the required scope from `User.Read`
+to `User.Write`, rebuild, and restart to observe a `403`. Restore the original
+scope and rebuild when finished.
+
+If the client receives `401`, generate a new token with the same `JWT_SECRET`
+used by the running server. Check that the server is running if the connection
+is refused.
 
 ## Check your understanding
 
