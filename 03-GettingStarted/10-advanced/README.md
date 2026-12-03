@@ -282,14 +282,14 @@ export default {
 - In the handler dealing with all tool calls, we now try to parse the incoming request into the tool's defined schema:
 
     ```typescript
-const input = tool.rawSchema.parse(request.params.arguments);
-```
+    const input = tool.rawSchema.parse(request.params.arguments);
+    ```
 
     if that works then we proceed to call the actual tool:
 
     ```typescript
-const result = await tool.callback(input);
-```
+    const result = await tool.callback(input);
+    ```
 
 As you can see, this approach creates a great architecture as everything has its place, the *server.ts* is a very small file that only wires up the request handlers and each feature is in their respective folder i.e tools/, resources/ or /prompts.
 

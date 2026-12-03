@@ -273,11 +273,11 @@ What actually happens when you call `callServerTool` is that it sends a message 
 
 Trying this out we should now see the following:
 
-![](assets/faq.png)
+![FAQ query field with a loading response and Get FAQ Response button](assets/faq.png)
 
 and here's where we try it with input like "warranty"
 
-![](assets/faq-input.png)
+![Warranty query showing a one-year warranty response and server time](assets/faq-input.png)
 
 To run this code, head over to [Code section](./code/README.md)
 
