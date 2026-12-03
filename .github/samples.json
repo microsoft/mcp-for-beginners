@@ -88,6 +88,18 @@
     ]
   },
   "shared_inputs": {
+    "03-GettingStarted/02-client/client_example_typescript.ts": [
+      "03-GettingStarted/tests/javascript"
+    ],
+    "03-GettingStarted/02-client/client_example_csharp.cs": [
+      "03-GettingStarted/tests/dotnet"
+    ],
+    "03-GettingStarted/02-client/client_example_java.java": [
+      "03-GettingStarted/02-client/solution/java"
+    ],
+    "03-GettingStarted/02-client/client_example_python.py": [
+      "03-GettingStarted/tests/python"
+    ],
     "03-GettingStarted/tests/dotnet": [
       "03-GettingStarted/01-first-server/solution/dotnet",
       "03-GettingStarted/02-client/solution/dotnet",

@@ -59,6 +59,13 @@ the repository root. Both the basic-auth utility dependency and the sampling
 provider dependency belong to that same suite. Python syntax compilation
 covers Module 03 before its offline native tests run.
 
+The standalone `02-client/client_example_*` source files are explicit shared
+inputs: TypeScript selects the central npm suite, C# selects the Module 03
+.NET suite, Java selects `02-client/solution/java`, and Python selects the
+central Python suite. Each existing runner compiles or executes its real
+client example. These files live outside manifest directories, so editing
+one must select its proof suite without creating another installation/job.
+
 The Module 03 JavaScript/Python suites and both .NET suites retain their
 owner-specified repository-root working directory; other commands default
 to their sample directory.

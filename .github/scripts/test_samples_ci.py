@@ -203,6 +203,23 @@ class SelectionTests(unittest.TestCase):
             "python", "-m", "pytest", "-q",
             "03-GettingStarted/tests/python", "03-GettingStarted/samples/python"]])
 
+    def test_module03_standalone_clients_select_their_native_proof_suites(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        entries = ci.discover([
+            "03-GettingStarted/02-client/solution/java/pom.xml"], cfg)
+        expected = {
+            "typescript.ts": "03-GettingStarted/tests/javascript",
+            "csharp.cs": "03-GettingStarted/tests/dotnet",
+            "java.java": "03-GettingStarted/02-client/solution/java",
+            "python.py": "03-GettingStarted/tests/python",
+        }
+        for suffix, suite in expected.items():
+            path = "03-GettingStarted/02-client/client_example_" + suffix
+            with self.subTest(path=path):
+                chosen = ci.select(entries, [path], cfg)
+                self.assertEqual([e["path"] for e in chosen], [suite])
+
     def test_module10_labs_select_root_suite_and_removed_inspectors_do_not_linger(self):
         cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
             encoding="utf-8"))
