@@ -9,6 +9,7 @@
     "@modelcontextprotocol/inspector": "2.0.0"
   },
   "overrides": {
+    "cross-spawn": "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/515dc55a97592a3d96745b8ed47d084baff00f1f",
     "shell-quote": "1.8.4"
   }
 }
