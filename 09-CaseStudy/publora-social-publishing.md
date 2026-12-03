@@ -25,9 +25,9 @@ authorization code from interception.
 
 Product capabilities below are attributed to the vendor's
 [README at revision baa17aa7](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
-The source snapshot and hosted service differ. Hosted protocol compatibility,
-publication, retry behavior, and no-op behavior are **UNVERIFIED**; don't treat
-either version as a verified MCP 2026-07-28 implementation.
+The source snapshot and hosted service differ. Hosted protocol, publishing,
+retry, and testing behavior have not been verified here; neither
+version is confirmed here as an MCP 2026-07-28 implementation.
 
 An agent might draft a post for several networks, each with its own API and
 media rules. A publishing tool can perform the next step, but a mistaken call
@@ -118,8 +118,8 @@ choice, not permission to invoke a tool.
 
 ### Registration: dynamic client registration, and what replaces it
 
-The vendor documents browser OAuth sign-in, but the hosted metadata, PKCE,
-refresh-token behavior, and registration mechanisms remain **UNVERIFIED** here.
+The vendor documents browser OAuth sign-in, but hosted metadata, PKCE,
+refresh-token behavior, and registration mechanisms haven't been verified here.
 Inspect actual protected-resource metadata and the associated authorization
 server before selecting a registration flow.
 
@@ -145,7 +145,7 @@ rather than assuming a universal policy.
 
 Copy platform identifiers from `list_connections` rather than guessing them.
 In your server, validate those identifiers and their ownership before changing
-or publishing a post. Vendor-side rejection behavior remains **UNVERIFIED** here.
+or publishing a post. Vendor-side rejection behavior hasn't been verified here.
 
 Reject unknown or unauthorized identifiers rather than acting on a guessed value.
 
