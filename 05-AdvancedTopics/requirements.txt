@@ -1,6 +1,6 @@
 httpx==0.28.1
 python-dotenv==1.2.4
-pydantic==2.14.2
+pydantic==2.14.4
 mcp==2.3.0
 openai==3.44.0
 azure-identity==1.27.0
