@@ -21,7 +21,16 @@ The program generates an ephemeral RSA key, signs a five-minute RS256 JWT,
 and verifies the signature, issuer, audience, and expiry before printing claims.
 The key and token aren't written to disk.
 
+The output is a Python dictionary containing `iss` (issuer), `aud` (intended
+audience), `sub` (subject), `client_id`, `scope`, `iat` (issued-at time), and
+`exp` (expiry). The times change on each run.
+
 ## What you learn
+
+JSON Web Tokens (JWTs) carry claims: statements such as who issued a token and
+who it's intended for. RS256 is a signature algorithm that uses a private key
+to sign and a public key to verify. JWKS is a published set of public keys that
+a verifier can use to check signatures.
 
 JWT signing demonstrates integrity, not an OAuth login or authorization
 server. The sample's generated key is only for learning; don't use this lab
@@ -34,6 +43,11 @@ repository root for the lab and real HTTP verifier failure cases.
 Interactive login and PKCE aren't implemented in this lab.
 
 Reference: [PyJWT usage](https://pyjwt.readthedocs.io/en/stable/usage.html).
+
+## Troubleshooting
+
+If Python can't import `jwt` or `cryptography`, activate the virtual environment
+and rerun `python -m pip install -r requirements.txt` from this directory.
 
 ## Check your understanding
 
