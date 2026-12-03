@@ -39,6 +39,8 @@ async def main() -> None:
             if operation == "filter":
                 arguments.update(filter_column="city", filter_value="York")
             result = await client.call_tool("csv_processor", arguments)
+            if result.is_error:
+                raise RuntimeError(f"{operation} failed: {result.content}")
             results[operation] = result.structured_content
         print(json.dumps({
             "protocol": SPEC,
