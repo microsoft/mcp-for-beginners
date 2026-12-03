@@ -1,4 +1,4 @@
-# Safe Retries for MCP Tools: A Reliability Sidecar Pattern
+# Safe retries for MCP tools: A reliability sidecar pattern
 
 A missing response does not mean the action is missing. A support-ticket tool
 may create ticket `T-0001` and then lose its connection before the client sees
@@ -9,10 +9,28 @@ identity for the intended action, and check the ticket system before trying
 again. The accompanying Python exercise runs locally with the standard library
 and SQLite.
 
-## Why a Timeout Means "Outcome Unknown"
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Intermediate. **Time:** 60–120 minutes, excluding setup and downloads.
+This optional branch follows [MCP development best practices](../README.md);
+complete its document lookup first. You should be comfortable reading Python,
+running commands, and recognizing MCP tools and JSON objects. No cloud account
+or model API key is needed.
+
+## Learning objectives
+
+After this lesson, you'll be able to:
+
+- Explain why a lost response doesn't prove that a write failed.
+- Distinguish an operation key from a request, task, or ticket ID.
+- Use the supplied tests to compare a blind retry with a guarded retry.
+- Decide when to reconcile a result and when to stop instead of retrying.
+
+## Why a timeout means "outcome unknown"
 
 Suppose the client calls `create_support_ticket` with operation key
-`op-login-ticket-0001`:
+`op-login-ticket-0001`. An operation key is a stable identifier for one
+intended action, reused if that action must be retried:
 
 ```mermaid
 sequenceDiagram
@@ -40,7 +58,7 @@ The client knows only that the reply is missing. It does not know whether the
 ticket is missing. Reusing the operation key lets the tool find and return
 `T-0001` instead of creating `T-0002`.
 
-## What a Reliability Sidecar Does
+## What a reliability sidecar does
 
 A reliability sidecar is application code that keeps recovery state around a
 tool. It might be a library, middleware, a database-backed service, or simply
@@ -54,12 +72,12 @@ The sidecar has four jobs:
 3. remember enough state to recover after a crash; and
 4. check the external system when the outcome is uncertain.
 
-This lesson targets the final MCP specification `2026-07-28`. MCP has no
+In MCP `2026-07-28`, MCP has no
 protocol-level session, so the operation key is an ordinary tool argument
 backed by durable application state. The same pattern also works with earlier
 MCP versions.
 
-## Four IDs That Solve Different Problems
+## Four IDs that solve different problems
 
 These identifiers are related, but they are not interchangeable:
 
@@ -73,7 +91,7 @@ These identifiers are related, but they are not interchangeable:
 Progress notifications and trace context help you observe a request.
 Cancellation asks work to stop. None of them prevents a duplicate ticket.
 
-## Build the Guard
+## Build the guard
 
 Create the operation key before the first tool call and save it with the
 workflow. Every attempt to create the same intended ticket uses the same key:
@@ -163,7 +181,7 @@ A crash can leave the stored state at `claimed` even after the ticket was
 created. Treat every nonterminal claim as uncertain until external evidence
 settles it. Do not assume that `claimed` means "nothing happened."
 
-## Recover Before You Retry
+## Recover before you retry
 
 When a tool call fails, decide what is known before sending another external
 write:
@@ -171,7 +189,7 @@ write:
 ```mermaid
 flowchart TD
     A[Tool call failed] --> B{Before the external call?}
-    B -- Yes --> C[Retry the unchanged action with the same key]
+    B -- Yes --> C[Fix the cause; retry only when appropriate]
     B -- No or unsure --> D[Check the ticket system]
     D --> E{What was found?}
     E -- One match --> F[Verify and return it]
@@ -182,8 +200,8 @@ flowchart TD
 ```
 
 Validation that fails before the ticket API is called is a known failure.
-Retry an unchanged action with the same operation key. If correcting the input
-changes the intended ticket, create a new key for that new action.
+Don't retry the same invalid input: correct it first. If the correction changes
+the intended ticket, create a new key for that new action.
 
 If the request may have reached the ticket system, reconcile it first.
 Reconciliation means comparing the saved claim with the authoritative ticket
@@ -197,7 +215,7 @@ searched, gives conflicting results, or cannot safely deduplicate another
 attempt, stop and report `outcome unknown`. Stopping here is sometimes called
 "failing closed": the workflow refuses to guess.
 
-## Evidence, Tasks, and Cancellation
+## Evidence, Tasks, and cancellation
 
 A tool response says what the tool reported. A stored checkpoint says what the
 workflow recorded. The strongest evidence comes from the system that owns the
@@ -221,7 +239,7 @@ Cancellation is cooperative, not a rollback. The ticket may still be created
 after cancellation is acknowledged, so an uncertain result still needs
 reconciliation.
 
-## Run the Failure-Injection Exercise
+## Run the failure-injection exercise
 
 The sample uses two SQLite files: one represents the operation store and the
 other represents the external ticket system. There is no transaction spanning
@@ -239,12 +257,22 @@ Predict the result before running the tests:
 | Blind retry | Creates `T-0002` after losing the response for `T-0001` | 2 |
 | Guarded retry | Finds and returns `T-0001` | 1 |
 
-Run:
+Install Python 3.13 with its standard `sqlite3` module. From the repository
+root, run:
 
 ```bash
 cd 08-BestPractices/reliability-sidecars/python
 python -m unittest discover -p "test_*.py" -v
 ```
+
+On Windows, the same commands work in PowerShell; if necessary, replace
+`python` with `py -3.13`. The command ends with `Ran 6 tests` and `OK`.
+It creates temporary SQLite files and removes them after the tests.
+
+If Python isn't found, install Python 3.13 and reopen the terminal. If the
+command reports `No module named 'sqlite3'`, use a Python installation that
+includes SQLite. If no tests are found, check that your current directory is
+`08-BestPractices/reliability-sidecars/python` and rerun the command.
 
 The six tests show that:
 
@@ -260,11 +288,35 @@ Open the sample:
 - [Python implementation](./python/reliability_sidecar.py)
 - [Deterministic tests](./python/test_reliability_sidecar.py)
 
+Trace `test_guarded_retry_reconciles_after_response_loss` in the test file:
+identify where the first call loses its response, where the restarted sidecar
+reuses the key, and the assertions for ticket count and final state. Compare
+it with `test_naive_retry_repeats_a_committed_effect`. Then explain why a new
+key for the same action would defeat the guard.
+
+Check your explanation: the first call leaves a durable `claimed` record
+after the ticket is created. The restarted sidecar finds the ticket by the
+same key, returns `T-0001`, and records `verified`; the ticket count stays
+one. A new key identifies a different operation and can't recover that claim.
+
+Now trace `test_existing_claim_without_evidence_does_not_repeat_effect` and
+`test_same_key_with_different_input_is_rejected`. For each, write down the
+stored state or changed input, the exception raised, and whether a second
+ticket is created. Compare your notes with the assertions: an uncertain claim
+raises `OperationInProgress`, changed input raises `OperationKeyConflict`,
+and neither case justifies another ticket creation. The conflict test also
+checks that mismatched external evidence raises `ReconciliationConflict`.
+
+Finally, sketch how your own write operation could look up the destination's
+record by an operation key. If the destination can't establish whether it
+committed the action, describe how you'll surface the uncertain outcome to an
+operator instead of guessing.
+
 The sample intentionally omits stale-claim leases. A production takeover
 policy needs a bounded lease, atomic ownership transfer, and another external
 check before executing.
 
-## Optional Community Implementation
+## Optional community implementation
 
 Agent Enhancer Utilities is one community implementation of this
 application-level pattern. Its planner selects a recovery approach, while its
@@ -293,7 +345,7 @@ These links illustrate the application pattern. They do not claim that the
 hosted service conforms to MCP `2026-07-28`, and checkpoint state never counts
 as external proof of the ticket.
 
-## Production Checklist
+## Production checklist
 
 - [ ] Create and save the operation key before the first external attempt.
 - [ ] Bind the key to caller, tool version, and normalized input hash.
@@ -303,6 +355,16 @@ as external proof of the ticket.
 - [ ] Reconcile uncertain outcomes before another write.
 - [ ] Keep verified results and evidence for the full retry window.
 - [ ] Stop for review when the external outcome cannot be established safely.
+
+## Summary and next steps
+
+A timeout leaves a write's outcome unknown. Keep the operation key stable,
+verify the destination's record, and stop if evidence is missing or
+conflicting. The local sample demonstrates application recovery, not an MCP
+endpoint or a complete production implementation.
+
+Previous: [MCP development best practices](../README.md).
+Next: [Case studies](../../09-CaseStudy/README.md).
 
 ## References
 

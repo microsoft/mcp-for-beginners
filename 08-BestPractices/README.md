@@ -7,15 +7,28 @@ below for the current protocol.
 
 ## Overview
 
-Build reliable Model Context Protocol (MCP) tools by separating three contracts:
-the MCP messages, your application's behavior, and the external services it
-calls. A passing unit test proves neither wire compatibility nor production
-readiness.
+Build reliable Model Context Protocol (MCP) tools by checking three things:
+the messages between client and server, your application's behavior, and the
+external services it calls. A passing unit test alone doesn't prove that a
+client and server can communicate or that a deployment is production-ready.
 
-This lesson targets the final **MCP `2026-07-28`** specification, checked on
-**December 3, 2026**. It includes a complete local Python MCP server and client,
-plus a separate SQLite reliability exercise. The examples use fictional data
-and need no cloud account or model API key.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+It includes a local Python MCP server and client, plus an optional SQLite
+reliability exercise. The examples use fictional data and need no cloud
+account or model API key.
+
+**Level:** Intermediate. **Time:** 20–40 minutes, excluding setup and downloads.
+
+## Before you begin
+
+Complete [Practical implementation](../04-PracticalImplementation/README.md)
+or an equivalent first MCP server and client exercise. You should be familiar
+with Python functions, JSON objects, command-line tools, and the MCP terms
+*client*, *server*, and *tool*. You don't need production deployment experience.
+
+Start with the document lookup below, then use its tests to connect each
+practice to an observable result. After the knowledge check, choose the
+optional reliability lesson or continue to the case studies.
 
 ## Learning objectives
 
@@ -24,49 +37,62 @@ By the end of this lesson, you'll be able to:
 - Design focused tools with bounded inputs and structured outputs.
 - Distinguish protocol errors from tool execution failures.
 - Compose tools without hiding failures or repeating uncertain writes.
-- Test application behavior, SDK interoperability, and raw messages separately.
-- Plan authorization, observability, caching, and performance tests without
+- Test application behavior, client-server communication, and raw messages
+  separately.
+- Plan access controls, monitoring, caching, and performance tests without
   confusing an exercise with a production deployment.
 
 ## MCP core principles
 
-MCP uses JSON-RPC 2.0, not a standardized collection of REST routes such as
+MCP uses JSON-RPC 2.0 (requests identify a method and have an ID for matching
+the response), not a standardized collection of REST routes such as
 `GET /tools` or `POST /mcp/execute`. For Streamable HTTP, send JSON-RPC methods
 to the server's MCP POST endpoint. For stdio, exchange newline-delimited
-messages with the server process.
+messages with the server process over its standard input and output streams.
 
-The [versioning rules][versioning], [transport binding][http], and
-[changelog][changelog] define these current behaviors:
+An SDK (software development kit) provides code for implementing a client or
+server. A schema describes the shape and limits of input or output.
+Authorization determines whether an identified caller may perform an action.
+An operation is *idempotent* when repeating it doesn't repeat its effect.
 
-| Area | Design and test for `2026-07-28` |
+### Start with discovery and a tool call
+
+The local example later in this lesson follows these steps:
+
+1. The client asks the server what protocol versions and capabilities it
+   offers. This step is called *discovery* and uses `server/discover`.
+2. The client checks that the server offers `2026-07-28` and calls
+   `search_documents`. The tests also check the available tools.
+3. The server returns a result; the client checks for a tool error and
+   validates the result before using it.
+
+Each request carries the protocol version, client identity, and client
+capabilities in a metadata object named `_meta`. This metadata isn't proof of
+identity: protected operations still need authentication and authorization.
+In this revision, requests don't rely on an MCP handshake or protocol session.
+
+For Streamable HTTP, send the `MCP-Protocol-Version` and `Mcp-Method` headers.
+Also send `Mcp-Name` for `tools/call`, `resources/read`, and `prompts/get`.
+Each header value must match the corresponding field in the request body.
+The local exercise uses stdio, so it doesn't test these HTTP headers.
+
+### Features to check when you need them
+
+The sample uses a small subset of MCP. When your application adds other
+features, test them separately:
+
+| If your application needs... | Check this behavior |
 | --- | --- |
-| Request context | Per-request `_meta`; no handshake or protocol session. |
-| Discovery | Implement `server/discover`; inspect versions and capabilities. |
-| HTTP metadata | Mirror version, method, and relevant name into headers. |
-| Results | `resultType` is `"complete"` or `"input_required"`. |
-| Cacheable results | Include and test `ttlMs` and `cacheScope` on the wire. |
-| Notifications | Opt in to changes with `subscriptions/listen`. |
-| Continuations | Verify MRTR state before trusting a resumed request. |
-| Long-running work | Tasks is an optional extension, not an idempotency key. |
+| Results or reusable responses | `resultType` is `"complete"` or `"input_required"`. Discovery, lists, and resource reads include cache hints: `ttlMs` describes how long a response can be reused, and `cacheScope` describes where it can be reused. |
+| Change notifications | Opt in with `subscriptions/listen`. A change notification is separate from progress updates for an individual request. |
+| More than one exchange to finish a request | A multi round-trip request (MRTR) continues with the same `requestState` and a new JSON-RPC ID. Before trusting that state, the server verifies its integrity, caller, originating request, and expiry. |
+| Long-running work | Use the optional Tasks extension instead of the experimental Tasks API from `2025-11-25`. A Task ID doesn't prevent duplicate writes. |
 
-Carry protocol version and client capabilities in each request's `_meta`;
-identify the client there as well. Discovery, lists, and resource reads
-include cache hints. Request-scoped progress is separate from the change
-notification subscription stream.
-
-For HTTP, send `MCP-Protocol-Version` and `Mcp-Method`; include `Mcp-Name` for
-`tools/call`, `resources/read`, and `prompts/get`. Header values must match the
-corresponding body fields.
-
-For multi round-trip requests (MRTR), echo `requestState` unchanged and use a
-new JSON-RPC ID. The server verifies integrity, caller, originating request,
-and expiry before trusting continuation state. Use the current Tasks
-extension rather than the experimental Tasks API from `2025-11-25`.
-
-Use an SDK that implements the selected revision, and test the actual transport.
-A package name, constructor mode, or successful import doesn't establish wire
-compliance. Supporting older clients is a separate, explicitly tested
-compatibility choice.
+Use an SDK that implements the selected revision, then test the messages sent
+over the actual transport. A successful import or a version setting alone
+doesn't establish compatibility. Supporting older clients is a separate
+choice that needs its own tests. The [versioning rules][versioning],
+[transport binding][http], and [changelog][changelog] provide the details.
 
 ## Official MCP best practices
 
@@ -109,17 +135,32 @@ the migration paths and compatibility window.
 
 ### Run the document lookup
 
-Requirements: **Python 3.13 or later**, including `sqlite3`, and
-**`mcp==2.3.0`**. Validation for this revision used CPython 3.13.17.
-Use a virtual environment of your choice. From the repository root, run:
+Requirements: **Python 3.13**, including `sqlite3`, and internet access to
+install the pinned dependencies. From the repository root, create a virtual
+environment and activate it:
 
 ```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+On macOS or Linux, use `python3 -m venv .venv` and
+`source .venv/bin/activate` instead. Then run the following from the repository
+root. The environment variable makes Python's standard streams unbuffered for
+the client and its server subprocess:
+
+```powershell
+$env:PYTHONUNBUFFERED = "1"
 python -m pip install -r 08-BestPractices\samples\python\requirements.txt
 python 08-BestPractices\samples\python\client.py
 python -m unittest discover -s 08-BestPractices\samples\python -p "test_*.py" -v
 ```
 
-The client starts and stops its own stdio server. Expected client output:
+On macOS or Linux, set `export PYTHONUNBUFFERED=1` instead and use forward
+slashes in the paths.
+
+The client starts and stops its own stdio server. The JSON on standard output contains two guides and one
+reference:
 
 ```json
 {
@@ -138,6 +179,21 @@ The client starts and stops its own stdio server. Expected client output:
   }
 }
 ```
+
+The test command ends with `Ran 7 tests` and `OK`. To inspect one boundary,
+open `test_practices.py` and find
+`test_workflow_does_not_report_partial_success`: a failed required lookup must
+fail the workflow instead of returning an incomplete reading list.
+
+If `python` isn't found, install Python 3.13 and reopen the terminal. If
+`No module named 'mcp'` appears, activate the same virtual environment used
+for installation and rerun the `pip install` command. If `server/discover`
+times out, confirm that `PYTHONUNBUFFERED` is set in the terminal running the
+client. On Windows, timeouts can still occur with this setting. If a timeout
+persists, rerun the command and inspect its error. You can continue with the
+[reliability companion](./reliability-sidecars/README.md)
+while investigating. If a test fails, verify that it runs from the repository
+root with the pinned dependencies; don't treat a partial result as success.
 
 Open the complete sources rather than reconstructing an SDK from fragments:
 
@@ -189,7 +245,9 @@ failure is not an empty result: the handler records an exception on `stderr`
 and raises the SDK's `ToolError` with a controlled, actionable message. It
 doesn't return database paths or exception text to the client.
 
-The [tools error contract][tools] distinguishes:
+The [tools error contract][tools] distinguishes protocol errors (a request
+cannot be processed as an MCP message) from tool errors (the requested
+operation failed):
 
 | Failure | Expected handling |
 | --- | --- |
@@ -214,31 +272,31 @@ limits, a valid empty page, invalid input, quoted values, and missing-database
 behavior. Temporary fixtures isolate tests and are removed after each run.
 They don't need a cloud account or an LLM.
 
-Mock external services only at the boundary being isolated. A mocked MCP
-client can test workflow error handling, but cannot prove serialization,
-discovery, schema validation, or transport compatibility.
+Replace an external service with a test double only where you need to isolate
+it. For example, a pretend MCP client can test workflow error handling, but
+it can't prove that real messages, discovery, schemas, or the transport work.
 
 ### SDK and wire tests
 
-`ProtocolTests` launch the real server subprocess and use the installed MCP
-client. The tests send actual `server/discover`, verify the offered revision,
-and adopt that response before listing and calling tools. This matters because
-pinning `Client(..., mode="2026-07-28")` alone seeds a synthetic discovery cache
-in the tested SDK.
+`ProtocolTests` start the real server process and use the installed MCP
+client. They send `server/discover`, check the offered revision, and use the
+response before listing and calling tools. This matters because the tested SDK
+can populate its discovery cache from `Client(..., mode="2026-07-28")` without
+asking the server. A version setting alone isn't evidence of server support.
 
-The SDK test checks the exposed schema, typed output, JSON text agreement,
-and invalid calls. A separate raw stdio test sends per-request metadata and
-asserts the server's actual `resultType`, `ttlMs`, `cacheScope`, identity, and
-unsupported-version error. This catches differences an SDK could normalize.
+The SDK test checks the tool schema, structured and JSON text results, and
+invalid calls. A separate raw stdio test inspects the messages themselves,
+including request metadata, `resultType`, cache hints, server identity, and
+the unsupported-version error. This can reveal differences hidden by the SDK.
 
 The subprocess test runs the documented client command and parses its output.
 The workflow failure test checks that a failed required lookup doesn't become
 a successful partial reading list.
 
 These are focused regression tests, **not a complete MCP conformance suite**.
-HTTP headers, Origin checks, OAuth, subscriptions, MRTR, Tasks, and production
-load behavior are **UNVERIFIED by this sample** because it exposes none of
-those features. Add feature-specific tests before claiming support.
+They don't exercise HTTP headers, Origin checks, OAuth, subscriptions, MRTR,
+Tasks, or production load. Add tests for the features and deployment you use
+before claiming support.
 
 ### Test automation
 
@@ -253,8 +311,9 @@ Keep three kinds of evidence separate:
 3. Deployment tests establish behavior with your proxy, identity provider,
    database, resource limits, and observability configuration.
 
-A model-driven end-to-end test adds evidence about tool selection, approval
-UX, and result presentation. It doesn't replace deterministic protocol tests.
+A model-driven end-to-end test adds evidence about tool selection, the
+approval experience, and result presentation. It doesn't replace repeatable
+protocol tests.
 Use fictional fixtures and least-privilege test identities rather than a
 hard-coded bearer token.
 
@@ -266,6 +325,10 @@ Use the [client's `reading_list`](./samples/python/client.py) as a small
 composition example. It performs two independent lookups, validates both
 results, then builds one output keyed by category. The workflow has a
 10-second deadline and creates exactly two child tasks.
+
+For example, retrying an idempotent ticket creation should not create a second
+ticket. A read-only lookup is simpler, but still needs a deadline and error
+handling.
 
 For a document-processing chain, make each transition explicit:
 
@@ -387,9 +450,8 @@ when comparing SDK registration and transport setup across languages:
 - [Java application](../04-PracticalImplementation/samples/java/containerapp/README.md).
 
 Those projects have their own dependencies and validation requirements.
-Their coordinated protocol migration is separate from this module's changes;
-the Module 08 tests don't build or certify those projects. Check the target
-revision's project README and evidence before using a cross-module example.
+The Module 08 tests don't build or certify those projects. Check each project
+README for its target revision and setup before running it.
 
 The local Python example uses the same real `MCPServer`, `@server.tool()`,
 `Client`, and `StdioServerParameters` APIs as the Python project. It doesn't
@@ -398,7 +460,18 @@ custom REST endpoints as if they were MCP SDK APIs.
 
 ## Exercise
 
-Extend the document workflow to accept TXT, PDF, and DOCX through explicit,
+First, use the existing tests to answer these questions:
+
+1. What happens when either required lookup fails?
+2. Why doesn't a successful local test prove that a remote user is authorized?
+3. If a ticket-creation response is lost, is it safe to create the ticket again?
+
+Check your answers: the workflow fails; the sample uses a fixed demonstration
+identity rather than remote authentication; and the write's outcome is unknown,
+so reconcile it before retrying.
+
+For an optional extension, extend the document workflow to accept TXT, PDF,
+and DOCX through explicit,
 authorized document references. Implement one format first, then add:
 
 1. A schema with bounded inputs, documented outputs, and unsupported-format errors.
@@ -408,9 +481,15 @@ authorized document references. Implement one format first, then add:
 5. A bounded parallel batch, with an explicit policy for partial failure.
 6. A separate idempotency and reconciliation design before adding any write.
 
-Record exact commands and observed results. Mark anything you didn't execute
-**UNVERIFIED**, with the reason. Don't claim that a local fixture proves
-production authentication, performance, or cloud deployment.
+Record exact commands and observed results. Distinguish what you tested from
+what you haven't tested. A local fixture doesn't prove production
+authentication, performance, or cloud deployment.
+
+## Summary
+
+Focused, bounded tools and explicit errors make workflows easier to test.
+Test application behavior, actual MCP messages, and deployment controls
+separately. For an uncertain write, check the destination before retrying.
 
 ## Additional references
 
@@ -426,6 +505,9 @@ production authentication, performance, or cloud deployment.
 
 ## What's next
 
+Previous: [Practical implementation](../04-PracticalImplementation/README.md).
+Optional: [Safe retries and reliability sidecars][sidecar] explores the
+uncertain-write case in more depth and returns to this lesson.
 Next: [Case studies](../09-CaseStudy/README.md).
 
 [spec]: https://modelcontextprotocol.io/specification/2026-07-28
