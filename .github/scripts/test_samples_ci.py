@@ -202,6 +202,23 @@ class SelectionTests(unittest.TestCase):
             "python", "-m", "pytest", "-q",
             "03-GettingStarted/tests/python", "03-GettingStarted/samples/python"]])
 
+    def test_module10_labs_select_root_suite_and_removed_inspectors_do_not_linger(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        module = "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit"
+        entries = ci.discover([module + "/pyproject.toml", module + "/uv.lock"], cfg)
+        for lab in cfg["suites"][module]["members"]:
+            chosen = ci.select(entries, [lab + "/server.py"], cfg)
+            self.assertEqual([e["path"] for e in chosen], [module])
+        self.assertFalse(any(e["path"].endswith("/inspector") for e in entries))
+        commands = ci.commands_for(chosen[0], ci.ROOT, cfg)
+        self.assertEqual(commands["install"], [
+            ["python", "-m", "pip", "install", ".[dev]"],
+            ["python", "-m", "playwright", "install", "chromium"]])
+        self.assertEqual(commands["test"], [["python", "-m", "pytest", "-q", "tests"]])
+        ci.dependabot_coverage(entries, (
+            ci.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
+
     def test_real_git_diff_tracks_both_sides_of_renamed_source(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

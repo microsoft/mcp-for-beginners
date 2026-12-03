@@ -72,6 +72,14 @@ to executable. Provider-backed tests use the sample owner's offline mocks;
 this does not claim live provider or notebook execution. The nested Java
 sample remains a separate Maven job.
 
+Module 10's module-root `pyproject.toml` and `uv.lock` provide one canonical
+Python suite for labs 2, 3 and 4. It installs `.[dev]` and Playwright Chromium,
+compiles Python syntax, and runs `pytest -q tests` from the module root.
+The obsolete Inspector bundle paths stay in the historical audit mapping,
+but disappear from live manifest discovery when their files are removed.
+An actual remaining lock is still inventoried rather than assumed removed.
+The optional Inspector source build is not part of this native test contract.
+
 Module 11 adds one canonical Python app at
 `11-MCPServerHandsOnLabs/solution`, discovered when its manifests are present.
 The 13 documentary lesson roots retain their audit classifications. Changes

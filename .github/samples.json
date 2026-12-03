@@ -217,6 +217,14 @@
       "members": [
         "05-AdvancedTopics/web-search-mcp"
       ]
+    },
+    "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit": {
+      "ecosystem": "pip",
+      "members": [
+        "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code",
+        "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp",
+        "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server"
+      ]
     }
   },
   "commands": {
@@ -241,6 +249,18 @@
       "test": [
         ["python", "-m", "pytest", "tests", "-q"],
         ["python", "samples/advanced_client.py"]
+      ]
+    },
+    "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit": {
+      "install": [
+        ["python", "-m", "pip", "install", ".[dev]"],
+        ["python", "-m", "playwright", "install", "chromium"]
+      ],
+      "build": [
+        ["python", "-m", "compileall", "-q", "."]
+      ],
+      "test": [
+        ["python", "-m", "pytest", "-q", "tests"]
       ]
     },
     "11-MCPServerHandsOnLabs/solution": {
