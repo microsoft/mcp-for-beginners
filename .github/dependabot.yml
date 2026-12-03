@@ -20,6 +20,7 @@ updates:
       - "/04-PracticalImplementation/**"
       - "/05-AdvancedTopics/**"
       - "/06-CommunityContributions/**"
+      - "/07-LessonsfromEarlyAdoption/**"
       - "/08-BestPractices/**"
       - "/09-CaseStudy/**"
       - "/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/**"

@@ -312,6 +312,27 @@ class SelectionTests(unittest.TestCase):
         ci.dependabot_coverage(entries, (
             ci.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
 
+    def test_module07_restores_and_runs_native_scenarios_and_client(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        sample = "07-LessonsfromEarlyAdoption/samples/python"
+        entries = ci.discover([sample + "/requirements.txt",
+                               sample + "/requirements-test.txt"], cfg)
+        chosen = ci.select(entries, [sample + "/tests/test_scenarios.py"], cfg)
+        self.assertEqual([e["path"] for e in chosen], [sample])
+        self.assertEqual(ci.working_directory(chosen[0], ci.ROOT, cfg), ci.ROOT)
+        commands = ci.commands_for(chosen[0], ci.ROOT, cfg)
+        self.assertEqual(commands["install"], [[
+            "python", "-m", "pip", "install", "-r",
+            sample + "/requirements-test.txt"]])
+        self.assertEqual(commands["build"], [[
+            "python", "-m", "compileall", "-q", sample]])
+        self.assertEqual(commands["test"], [
+            ["python", "-m", "pytest", sample + "/tests", "-q"],
+            ["python", sample + "/client.py"]])
+        ci.dependabot_coverage(entries, (
+            ci.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
+
     def test_module08_runs_both_native_unittest_subtrees_in_one_job(self):
         cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
             encoding="utf-8"))

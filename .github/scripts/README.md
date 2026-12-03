@@ -103,6 +103,12 @@ against that sample, then execute its real `client.py`. Its build phase is
 only Python syntax compilation, not a packaging build. The new manifests
 are covered by the `/06-CommunityContributions/**` pip Dependabot pattern.
 
+Module 07's scenario sample also runs from the repository root. It installs
+`07-LessonsfromEarlyAdoption/samples/python/requirements-test.txt`, compiles
+sample syntax, runs pytest against the sample's `tests` directory, then
+executes its real `client.py`. Its manifests have explicit
+`/07-LessonsfromEarlyAdoption/**` pip Dependabot coverage.
+
 Module 08's canonical Python suite runs from the repository root. It installs
 `08-BestPractices/samples/python/requirements.txt`, compiles syntax in that
 sample and `08-BestPractices/reliability-sidecars/python`, and runs native

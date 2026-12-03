@@ -248,6 +248,11 @@
       "working_directory": ".",
       "members": []
     },
+    "07-LessonsfromEarlyAdoption/samples/python": {
+      "ecosystem": "pip",
+      "working_directory": ".",
+      "members": []
+    },
     "08-BestPractices/samples/python": {
       "ecosystem": "pip",
       "working_directory": ".",
@@ -340,6 +345,18 @@
       "test": [
         ["python", "-m", "pytest", "-q", "06-CommunityContributions/samples/python"],
         ["python", "06-CommunityContributions/samples/python/client.py"]
+      ]
+    },
+    "07-LessonsfromEarlyAdoption/samples/python": {
+      "install": [
+        ["python", "-m", "pip", "install", "-r", "07-LessonsfromEarlyAdoption/samples/python/requirements-test.txt"]
+      ],
+      "build": [
+        ["python", "-m", "compileall", "-q", "07-LessonsfromEarlyAdoption/samples/python"]
+      ],
+      "test": [
+        ["python", "-m", "pytest", "07-LessonsfromEarlyAdoption/samples/python/tests", "-q"],
+        ["python", "07-LessonsfromEarlyAdoption/samples/python/client.py"]
       ]
     },
     "08-BestPractices/samples/python": {
