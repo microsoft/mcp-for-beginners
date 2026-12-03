@@ -540,9 +540,14 @@ var result = await client.CallToolAsync(
 Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
-In this .NET example, the client passes an `IProgress<ProgressNotificationValue>` handler to `CallToolAsync`. The SDK attaches a progress token to the request and routes every matching `notifications/progress` message from the server to that handler, so each notification is printed while the tool is still running. For other notification types, you can register a handler with `client.RegisterNotificationHandler(...)`.
+In this .NET example, the client passes an `IProgress<ProgressNotificationValue>`
+handler to `CallToolAsync`. The SDK attaches a progress token to the request
+and routes matching `notifications/progress` messages to that handler.
+Callback scheduling can affect when output appears. For other notification
+types, you can register a handler with `client.RegisterNotificationHandler(...)`.
 
-To enable notifications, ensure your server uses a streaming transport (like `streamable-http`) and your client implements a message handler to process notifications.
+For Streamable HTTP, keep response streaming enabled and provide a progress
+callback on the request. Stdio also supports notifications.
 
 ## Progress Notifications & Scenarios
 
@@ -615,8 +620,11 @@ Security is critical when exposing MCP servers over HTTP. Streamable HTTP introd
 
 Here are some key security considerations:
 
-- **Origin Header Validation**: Always validate the `Origin` header to prevent DNS rebinding attacks.
-- **Localhost Binding**: For local development, bind servers to `localhost` to avoid exposing them to the public internet.
+- **Host and Origin validation**: Validate the HTTP host and any `Origin`
+  header as required by the transport to help defend against DNS rebinding.
+  Origin checks aren't authentication; non-browser clients can omit the header.
+- **Loopback binding**: For local development, bind to a loopback address
+  such as `127.0.0.1` rather than a public interface.
 - **Authentication**: Implement authentication (e.g., API keys, OAuth) for production deployments.
 - **CORS**: Configure Cross-Origin Resource Sharing (CORS) policies to restrict access.
 - **HTTPS**: Use HTTPS in production to encrypt traffic.
@@ -626,7 +634,7 @@ Here are some key security considerations:
 Additionally, here are some best practices to follow when implementing security in your MCP streaming server:
 
 - Never trust incoming requests without validation.
-- Log and monitor all access and errors.
+- Monitor access and errors without logging credentials or sensitive inputs.
 - Regularly update dependencies to patch security vulnerabilities.
 
 ### Challenges
