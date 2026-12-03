@@ -6,6 +6,23 @@ This document serves as a record of all significant changes made to the Model Co
 
 Entries for this date are listed newest first.
 
+### Microsoft Foundry Toolbox coverage (phases 1 and 2)
+
+Stacked PRs [#1335](https://github.com/microsoft/mcp-for-beginners/pull/1335)
+(phase 1) and phase 2, which builds on it.
+
+- **Explained Foundry Toolkit vs Toolbox vs the MCP bridge** in lesson 3.7, the
+  glossary and lesson 5.13 (#1335).
+- **Added optional lesson 3.16,
+  [What is Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md)**,
+  marked *Optional – cloud required*. It lists a toolbox's tools with MCP
+  Inspector and a Python client, explains that `require_approval=always`
+  doesn't block a call at the endpoint, and includes cleanup steps. Offline
+  tests are in `03-GettingStarted/tests/python/test_toolbox.py`; live runs
+  against a real toolbox weren't performed.
+- Toolbox compatibility with MCP `2026-07-28` hasn't been tested; it's tracked
+  in [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
+
 ### Beginner learning journey and current status
 
 Merged in PRs [#1318](https://github.com/microsoft/mcp-for-beginners/pull/1318)

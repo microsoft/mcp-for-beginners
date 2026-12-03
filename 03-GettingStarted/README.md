@@ -38,6 +38,10 @@ After the core journey, try [advanced server usage](10-advanced/README.md),
 [client-owned model requests](14-sampling/README.md), or
 [MCP Apps](15-mcp-apps/README.md). These go beyond the beginner path.
 
+**Optional – cloud required:** [What is Foundry Toolbox?](16-foundry-toolbox/README.md)
+lists the tools in a Microsoft Foundry toolbox. It needs Azure (paid resources)
+and is outside the free beginner track.
+
 The Model Context Protocol (MCP) is an open protocol that standardizes how applications provide context to LLMs. Think of MCP like a USB-C port for AI applications - it provides a standardized way to connect AI models to different data sources and tools.
 
 ## Learning Objectives
