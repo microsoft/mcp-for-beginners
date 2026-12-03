@@ -41,8 +41,13 @@ the role is also a non-owner with only the intended grants.
 ## Discover before calling tools
 
 Run [client.py](../solution/client.py), not a legacy initialization sequence.
-It uses `Client(..., mode="2026-07-28")` and explicitly calls
-`client.session.discover()` before `client.call_tool`.
+It uses `Client(..., mode="2026-07-28")` and explicitly sends
+`client.session.send_discover("2026-07-28")` before `client.call_tool`.
+It validates the response with `types.DiscoverResult.model_validate`, adopts
+that result, and checks `client.session.protocol_version` is `2026-07-28`.
+In SDK 2.3.0, fixed mode preloads synthetic discovery: calling
+`client.session.discover()` alone can return that cache without contacting the
+server. Sending the request explicitly establishes actual server support.
 
 The SDK constructs per-request reserved metadata and serializes Python
 snake_case fields to protocol names. Successful wire responses contain

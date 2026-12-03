@@ -5,7 +5,7 @@ import os
 import sys
 from pathlib import Path
 
-from mcp import Client, StdioServerParameters
+from mcp import Client, StdioServerParameters, types
 
 
 async def main() -> None:
@@ -24,7 +24,11 @@ async def main() -> None:
         },
     )
     async with Client(parameters, mode="2026-07-28") as client:
-        discovery = await client.session.discover()
+        raw = await client.session.send_discover("2026-07-28")
+        discovery = types.DiscoverResult.model_validate(raw)
+        client.session.adopt(discovery)
+        if client.session.protocol_version != "2026-07-28":
+            raise RuntimeError("Server did not select MCP 2026-07-28")
         print(discovery.model_dump_json(by_alias=True))
         result = await client.call_tool(
             "sales_summary",

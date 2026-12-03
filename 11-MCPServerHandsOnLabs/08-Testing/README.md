@@ -42,8 +42,12 @@ the method/schema shape, and retries with `ElicitResult`. It also tries an
 unauthorized store response and decline/cancel outcomes. The JSON-RPC test
 observes the same flow on a real stdio pipe.
 
-The test client uses current mode and explicit discovery. It doesn't initialize
-a legacy session or infer protocol support from a package version alone.
+The test client uses current mode and explicitly sends `server/discover`,
+validates and adopts the response, and checks the selected protocol version.
+A regression test runs the sample client's entry point through real SDK routing
+and requires a discovery request despite fixed mode's synthetic discovery cache.
+It doesn't initialize a legacy session or infer protocol support from a package
+version alone.
 `input_required` is an intermediate result, not a successful completed report.
 
 ## Verify real PostgreSQL separately

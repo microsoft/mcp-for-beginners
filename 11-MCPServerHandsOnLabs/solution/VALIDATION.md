@@ -25,12 +25,12 @@ No global packages or TLS-bypass flags were used.
 | Check | Result and boundary |
 | --- | --- |
 | Dependency restoration | PASS in a new isolated environment using the pinned requirements |
-| Default pytest suite | PASS: **38 passed, 1 skipped**, with three SDK log-helper deprecation warnings |
+| Default pytest suite | PASS: **39 passed, 1 skipped**, with four SDK log-helper deprecation warnings |
 | Dependency consistency | PASS: `python -m pip check` reports no broken requirements |
 | Python compilation | PASS: runtime source and tests compile |
 | Markdown lint | PASS: markdownlint-cli2 0.24.2, 17 Markdown files, zero issues; long table/code lines exempted by the module's scoped configuration |
 | PowerShell examples | PASS: all PowerShell fences parsed with the native PowerShell parser; external commands weren't executed merely because they parse |
-| Official SDK tool routing | PASS for all five tools, both search modes, validation, denied stores, cancellation and dependency-error cases |
+| Official SDK tool routing | PASS for all five tools, both search modes, validation, denied stores, cancellation and dependency-error cases; explicit wire discovery validates/adopts the server response and asserts the selected version |
 | Stdio JSON-RPC | PASS: discovery, required result types, unsupported-version error `-32022`, missing-resource error `-32602`, MRTR and opt-in per-request logging |
 | Database boundary | PASS with injected pool: transaction-local tenant context, bound SQL values, rollback/release on errors and cancellation |
 | Provider boundary | PASS with real HTTP client and injected transport: deployment, scope, request body, vector validation and redacted failures |
@@ -49,6 +49,25 @@ its `--tool-name`, and explicit `--tool-args-json`.
 The SDK marks its log-notification helper deprecated. The application uses
 that public helper only for request-scoped notifications; tests confirm the
 current `_meta` opt-in behavior and no persistent log-level mutation.
+
+## Fixed-mode discovery regression
+
+SDK 2.3.0 preloads synthetic discovery for `Client(mode="2026-07-28")`;
+`session.discover()` can return it without sending a request. The sample and
+protocol tests now call `send_discover("2026-07-28")`, validate the raw response
+as `DiscoverResult`, adopt it, and check `session.protocol_version`.
+
+The new sample-entry-point regression failed against the original client:
+it observed no discovery request. It passes with the corrected client through
+real SDK routing. Focused protocol, stdio and document checks returned
+**24 passed**, with four SDK log-helper warnings:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q tests\test_protocol.py tests\test_stdio.py tests\test_documents.py
+```
+
+The full suite was rerun with the result above. Earlier Inspector evidence
+remains independent; Inspector wasn't rerun for this Python-client correction.
 
 ## Explicitly unverified
 
