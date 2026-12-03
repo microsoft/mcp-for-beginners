@@ -63,6 +63,14 @@ The Module 03 JavaScript/Python suites and both .NET suites retain their
 owner-specified repository-root working directory; other commands default
 to their sample directory.
 
+The Module 04 Node suite runs from `samples/javascript` in that module.
+It restores both JavaScript and TypeScript leaves with
+`npm ci --no-audit --no-fund`, checks `index.js` and `protocol.test.mjs`
+with `node --check`, builds the TypeScript sibling, then runs `npm test`
+once in JavaScript. The test launches both real servers; changes under
+either leaf select this suite, and TypeScript is explicitly
+`covered-by-suite`.
+
 The Module 05 Python suite runs from `05-AdvancedTopics`: it installs
 `requirements-test.txt`, compiles Python syntax, runs `pytest tests -q`, and
 executes `samples/advanced_client.py` and `samples/queue_transport.py`.

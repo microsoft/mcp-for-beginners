@@ -220,6 +220,31 @@ class SelectionTests(unittest.TestCase):
         ci.dependabot_coverage(entries, (
             ci.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
 
+    def test_module04_node_siblings_install_and_run_one_shared_suite(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        base = "04-PracticalImplementation/samples"
+        entries = ci.discover([base + "/javascript/package.json",
+                               base + "/typescript/package.json"], cfg)
+        sibling = next(e for e in entries if e["path"] == base + "/typescript")
+        self.assertEqual(sibling["validation"], "covered-by-suite")
+        self.assertEqual(sibling["suite"], base + "/javascript")
+        for path in (base + "/javascript/protocol.test.mjs",
+                     base + "/typescript/src/index.ts"):
+            chosen = ci.select(entries, [path], cfg)
+            self.assertEqual([e["path"] for e in chosen], [base + "/javascript"])
+        commands = ci.commands_for(chosen[0], ci.ROOT, cfg)
+        self.assertEqual(commands["install"], [
+            ["npm", "ci", "--no-audit", "--no-fund"],
+            ["npm", "--prefix", "../typescript", "ci", "--no-audit", "--no-fund"]])
+        self.assertEqual(commands["build"], [
+            ["node", "--check", "index.js"],
+            ["node", "--check", "protocol.test.mjs"],
+            ["npm", "--prefix", "../typescript", "run", "build"]])
+        self.assertEqual(commands["test"], [["npm", "test"]])
+        self.assertEqual(ci.working_directory(chosen[0], ci.ROOT, cfg),
+                         ci.ROOT / base / "javascript")
+
     def test_real_git_diff_tracks_both_sides_of_renamed_source(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

@@ -212,6 +212,12 @@
         "03-GettingStarted/samples/python"
       ]
     },
+    "04-PracticalImplementation/samples/javascript": {
+      "ecosystem": "npm",
+      "members": [
+        "04-PracticalImplementation/samples/typescript"
+      ]
+    },
     "05-AdvancedTopics": {
       "ecosystem": "pip",
       "members": [
@@ -249,6 +255,20 @@
       ],
       "test": [
         ["python", "-m", "pytest", "-q", "03-GettingStarted/tests/python", "03-GettingStarted/samples/python"]
+      ]
+    },
+    "04-PracticalImplementation/samples/javascript": {
+      "install": [
+        ["npm", "ci", "--no-audit", "--no-fund"],
+        ["npm", "--prefix", "../typescript", "ci", "--no-audit", "--no-fund"]
+      ],
+      "build": [
+        ["node", "--check", "index.js"],
+        ["node", "--check", "protocol.test.mjs"],
+        ["npm", "--prefix", "../typescript", "run", "build"]
+      ],
+      "test": [
+        ["npm", "test"]
       ]
     },
     "05-AdvancedTopics": {
