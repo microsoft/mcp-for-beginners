@@ -523,8 +523,8 @@ In the above code we've:
 
 Here we will need some dependencies that will help us construct the JWT token.
 Follow the [TypeScript solution guide](./solution/typescript/README.md) for
-setup. Its generator prints the token and overwrites `.env`; save any
-existing contents first, and don't share the token or commit the file.
+setup. Its generator replaces `.env.token` without printing the token or
+modifying `.env`. Don't share the token or commit the file.
 
 Dependencies
 
@@ -574,10 +574,8 @@ export function createToken() {
         audience: "http://127.0.0.1:8000/mcp"
     });
 
-    console.log('JWT:', token);
-    fs.writeFileSync(path.join(process.cwd(), '.env'), `token=${token}\n`);
-    // store to file .env as token=generated token
-    console.log('Token stored to .env file');
+    fs.writeFileSync(path.join(process.cwd(), '.env.token'), `token=${token}\n`, { mode: 0o600 });
+    console.log('Token stored in .env.token; keep this file private.');
 }
 
 export function verifyToken(token: string): { name: string; scopes: string[] } | null {
@@ -729,11 +727,9 @@ The client sends its generated JWT to the local handler:
 
 ```typescript
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { config } from "dotenv";
+import { readGeneratedToken } from "./token-file.js";
 
-config();
-const token = process.env.token;
-if (!token) throw new Error("Run npm run generate first to create a local JWT");
+const token = readGeneratedToken();
 const client = new Client({ name: "example-client", version: "1.0.0" }, {
   versionNegotiation: { mode: { pin: "2026-07-28" } },
 });

@@ -24,8 +24,8 @@ npm ci
 ## -2- Configure Microsoft Foundry
 
 For an offline check, run `npm test`. It builds the sample, mocks the model
-endpoint on localhost, and verifies that the OpenAI client calls an MCP tool.
-This does not verify a live Microsoft Foundry deployment.
+endpoint on localhost, and tests approval and non-interactive denial. This
+does not verify a live Microsoft Foundry deployment.
 
 Deploy an active model such as `gpt-5.1` in Microsoft Foundry, then set:
 
@@ -62,14 +62,16 @@ npm run client
 
 The client starts the server (`build/index.js`) over standard input and
 output (stdio) and exits when it's done. You should see a result similar to:
-The model may respond without selecting a tool.
+If the model selects a tool, review its name and arguments and enter `y` to
+approve it. A denial or non-interactive input fails closed. The model may
+respond without selecting a tool.
 
 ```text
 MCPClient started on stdin/stdout
 Asking server for available tools
 Querying LLM:  What is the sum of 2 and 3?
 Making tool call
-Calling tool add with args "{\"a\":2,\"b\":3}"
+Approve tool call {"tool":"add","arguments":{"a":2,"b":3}}? [y/N] y
 Tool result:  { content: [ { type: 'text', text: '5' } ] }
 ```
 

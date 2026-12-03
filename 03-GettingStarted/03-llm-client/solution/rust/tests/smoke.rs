@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 use tokio::{net::TcpListener, process::Command};
 
 #[tokio::test]
-async fn mocked_model_calls_real_mcp_tool_and_receives_result() {
+async fn mocked_model_tool_call_is_denied_without_interactive_input() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let router = Router::new().route(
@@ -40,12 +40,9 @@ async fn mocked_model_calls_real_mcp_tool_and_receives_result() {
     .unwrap()
     .unwrap();
     server.abort();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
+    assert!(!output.status.success());
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(stderr.contains("Tool call was not approved"), "{stderr}");
     let stdout = String::from_utf8(output.stdout).unwrap();
-    assert!(stdout.contains("Calling tool: add"), "{stdout}");
-    assert!(stdout.contains("The sum is 5."), "{stdout}");
+    assert!(!stdout.contains("Calling tool: add"), "{stdout}");
 }

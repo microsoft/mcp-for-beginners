@@ -39,4 +39,6 @@ test("app tools and bundled resources work through an official SDK client", { ti
   const faq = await client.readResource({ uri: "ui://get-faq/mcp-faq.html" });
   assert.match(faq.contents[0].text, /<label\s+for=(?:"faq-query"|'faq-query'|faq-query)>FAQ query<\/label>/);
   assert.match(faq.contents[0].text, /<input\b[^>]*\bid=(?:"faq-query"|'faq-query'|faq-query)(?:\s|\/?>)/);
+  assert.match(faq.contents[0].text, /<label\s+for=(?:"rps-options"|'rps-options'|rps-options)>Your choice<\/label>/);
+  assert.match(faq.contents[0].text, /<select\b[^>]*\bid=(?:"rps-options"|'rps-options'|rps-options)(?:\s|\/?>)/);
 });

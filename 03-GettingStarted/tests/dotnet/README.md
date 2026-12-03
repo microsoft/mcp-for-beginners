@@ -65,7 +65,7 @@ if ($LASTEXITCODE -ne 0) { throw "Smoke tests failed" }
 The last two lines of a successful run are:
 
 ```text
-PASS clients: stdio Sum 4; mocked model tool call Sum 6 (no cloud request).
+PASS clients: stdio Sum 4; unapproved model tool call rejected (no cloud request).
 PASS Module 03: calculator units and five MCP servers, protocol 2026-07-28.
 ```
 
@@ -84,8 +84,8 @@ they don't need a legacy initialization handshake or a session header.
 
 Arithmetic unit tests check the calculator directly, including prime numbers
 and division by zero. The basic client must print `Result: Sum 4`. For the
-model client, the stand-in asks to call `add`; the real MCP server must
-return `Sum 6`.
+model client, the stand-in asks to call `add`; without interactive approval
+the client rejects the call before sending it to the MCP server.
 
 The runner also compiles the actual `02-client/client_example_csharp.cs`
 in a temporary project and executes it against the real stdio server.
@@ -145,8 +145,8 @@ clean scan.
 
 ## Check your understanding
 
-Which component computes `Sum 6`: the stand-in or the calculator? The
-stand-in requests the tool; the calculator computes the result.
+Why doesn't the mocked model call run the tool? The test runs without
+interactive approval, so the client rejects the proposed call.
 
 ## Summary and next step
 

@@ -57,11 +57,15 @@ cargo run --locked
 
 The client starts the calculator MCP server from `01-first-server/solution/rust`
 itself (with `cargo run`), fetches its tool list, and asks the deployed model to
-add two numbers. If the model selects `add`, the client calls the tool, sends
-the result back to the model, and prints the final answer. Wording and model
+add two numbers. If the model selects `add`, the client displays the proposed
+name and arguments for approval. Enter `y` to run
+it; any other answer, or running without an interactive terminal, denies the
+call. Approval doesn't establish that a tool is safe. If approved, the client
+sends the result back to the model and prints the final answer. Wording and model
 behavior can vary. Output can resemble:
 
 ```text
+Approve tool call {"arguments":{"a":3,"b":2},"tool":"add"}? [y/N] y
 ⚡ Calling tool: add
 🤖 The sum of 3 and 2 is 5.
 ```
@@ -76,8 +80,9 @@ cargo test --locked
 ```
 
 The test uses a local mock of the model endpoint and the real Rust MCP server.
-It checks the model's tool call, the calculator result sent back to the model,
-and the final answer. It doesn't call Azure or require a key. A live Foundry
+It checks that a model-selected tool is denied when input isn't interactive.
+The approval helper is also tested with approved, rejected and empty answers.
+It doesn't call Azure or require a key. A live Foundry
 run requires your own deployment and credentials.
 
 ## What you learned

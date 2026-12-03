@@ -32,9 +32,10 @@ npm run generate
 npm start
 ```
 
-The generator prints the token and **overwrites** the ignored `.env` file with
-it. Save any existing `.env` content elsewhere before running the generator.
-Don't share the token or commit the file. The token expires after one hour.
+The generator stores the token in the ignored `.env.token` file without
+printing it or changing `.env`. Generating another token replaces `.env.token`.
+Don't share the token or commit the file. Restrict access to the file using
+your operating system's permissions. The token expires after one hour.
 In a second terminal in this directory, run `npm run client`. The client reads
 this token and pins `2026-07-28`;
 the server verifies HS256, expiry, issuer, audience, user, and `User.Read` scope

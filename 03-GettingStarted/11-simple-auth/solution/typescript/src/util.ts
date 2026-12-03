@@ -35,10 +35,8 @@ export function createToken() {
         audience: "http://127.0.0.1:8000/mcp"
     });
 
-    console.log('JWT:', token);
-    fs.writeFileSync(path.join(process.cwd(), '.env'), `token=${token}\n`);
-    // store to file .env as token=generated token
-    console.log('Token stored to .env file');
+    fs.writeFileSync(path.join(process.cwd(), '.env.token'), `token=${token}\n`, { mode: 0o600 });
+    console.log('Token stored in .env.token; keep this file private.');
 }
 
 export function verifyToken(token: string): { name: string; scopes: string[] } | null {

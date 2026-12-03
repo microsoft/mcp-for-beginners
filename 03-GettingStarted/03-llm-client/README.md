@@ -18,8 +18,10 @@ So far, you've created a server and a client that calls it directly. In this
 lesson, you add a large language model (LLM) to the client. The model can
 interpret a natural-language request and suggest an MCP tool; the client
 then sends that tool call to the server. Review tool calls before allowing
-operations that have side effects. These examples execute model-suggested
-tools automatically; use only trusted, non-destructive tools for the exercise.
+operations that have side effects. The Python, TypeScript, .NET, Java and Rust
+solutions ask for approval. Use only trusted, non-destructive tools for the exercise.
+The teaching fragments below don't all include these approval checks; use the
+linked complete solutions rather than copying an unguarded fragment.
 Prompts, tool definitions and, in some examples, tool results are sent to the
 model provider. Don't use sensitive data, and check its terms and costs.
 
@@ -180,7 +182,7 @@ First, you'll need to add the LangChain4j dependencies to your `pom.xml` file. A
 ```xml
 <properties>
     <java.version>25</java.version>
-    <langchain4j.version>1.23.0</langchain4j.version>
+    <langchain4j.version>1.24.1</langchain4j.version>
 </properties>
 
 <!-- The LangChain4j BOM pins every LangChain4j module to the matching release -->
@@ -197,13 +199,13 @@ First, you'll need to add the LangChain4j dependencies to your `pom.xml` file. A
 </dependencyManagement>
 
 <dependencies>
-    <!-- LangChain4j MCP Integration (the BOM resolves it to 1.23.0-beta33) -->
+    <!-- LangChain4j MCP Integration (the BOM selects the matching version) -->
     <dependency>
         <groupId>dev.langchain4j</groupId>
         <artifactId>langchain4j-mcp</artifactId>
     </dependency>
 
-    <!-- OpenAI Official API Client (the BOM resolves it to 1.23.0-beta33) -->
+    <!-- OpenAI Official API Client (the BOM selects the matching version) -->
     <dependency>
         <groupId>dev.langchain4j</groupId>
         <artifactId>langchain4j-open-ai-official</artifactId>
@@ -475,6 +477,10 @@ In the preceding code we've:
 
 #### Java
 
+This teaching fragment doesn't ask for approval. The
+[Java solution](./solution/java/README.md) wraps the provider to require
+approval before executing a model-suggested tool.
+
 ```java
 // Create a tool provider that automatically discovers MCP tools
 ToolProvider toolProvider = McpToolProvider.builder()
@@ -662,7 +668,11 @@ In this part of the code, we will handle user requests.
 
 #### TypeScript
 
-The complete client below validates model-supplied arguments, calls the real MCP server, and closes it in `finally`. Run `npm test` for a local model fixture; live Azure OpenAI calls require credentials and are not covered by that test.
+The [TypeScript solution](./solution/typescript/README.md) validates and asks
+for approval of model-supplied arguments. The following teaching fragment
+calls tools automatically; don't use it with side-effecting tools. Run
+`npm test` for a local model fixture; live Azure OpenAI calls require
+credentials and are not covered by that test.
 
 ```typescript
 import { Client, type Tool } from "@modelcontextprotocol/client";
@@ -806,7 +816,10 @@ await client.connectToServer(transport);
     from openai import AsyncOpenAI
     ```
 
-2. Next, let's add the function that will call the LLM. This example uses the
+2. Next, let's add the function that will call the LLM. This teaching fragment
+    executes calls automatically; the
+    [Python solution](./solution/python/README.md) requires approval instead.
+    This example uses the
     active `gpt-5.1` model. Check the
     [Microsoft Foundry model retirement schedule](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
     when selecting a model for your application.
@@ -871,6 +884,10 @@ await client.connectToServer(transport);
     - Printing the result of the tool call to the MCP Server.
 
 #### .NET
+
+The following teaching fragments execute suggested tools without approval.
+Use the [.NET solution](./solution/dotnet/README.md) to review and approve
+the tool name and arguments before execution.
 
 1. Let's show some code for doing an LLM prompt request:
 
@@ -1103,6 +1120,10 @@ For the complete client, including the `Bot` interface, see the
 #### Rust
 
 Here is where the majority of the work happens. We will call the LLM with the initial user prompt, then process the response to see if any tools need to be called. If so, we will call those tools and continue the conversation with the LLM until no more tool calls are needed and we have a final response.
+
+The following teaching fragment executes suggested tools without approval.
+Use the [Rust solution](./solution/rust/README.md) to review and approve
+the tool name and arguments before execution.
 
 We will be making multiple calls to the LLM, so let's define a function that will handle the LLM call. Add the following function to your `main.rs` file:
 

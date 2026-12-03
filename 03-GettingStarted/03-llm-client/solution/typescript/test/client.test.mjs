@@ -3,8 +3,9 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { test } from "node:test";
+import { executeToolCalls } from "../build/client.js";
 
-test("OpenAI client calls an MCP tool using a local model response", { timeout: 20000 }, async (t) => {
+test("non-interactive client refuses a model-selected tool", { timeout: 20000 }, async (t) => {
   const requests = [];
   const model = createServer(async (req, res) => {
     let body = "";
@@ -49,7 +50,7 @@ test("OpenAI client calls an MCP tool using a local model response", { timeout: 
   client.stdout.on("data", (chunk) => { stdout += chunk; });
   client.stderr.on("data", (chunk) => { stderr += chunk; });
   const [code] = await once(client, "exit");
-  assert.equal(code, 0, stderr);
+  assert.notEqual(code, 0);
   assert.equal(requests.length, 1);
   assert.equal(requests[0].path, "/openai/v1/chat/completions");
   assert.equal(requests[0].body.model, "test-deployment");
@@ -59,6 +60,22 @@ test("OpenAI client calls an MCP tool using a local model response", { timeout: 
   assert.deepEqual(add.function.parameters.required, ["a", "b"]);
   assert.equal(add.function.parameters.properties.a.type, "number");
   assert.equal(add.function.parameters.properties.b.type, "number");
-  assert.match(stdout, /Calling tool add/);
-  assert.match(stdout, /text: '5'/);
+  assert.match(stderr, /Tool call was not approved/);
+  assert.doesNotMatch(stdout, /Tool result:/);
+});
+
+test("tool execution requires approval and an advertised name", async () => {
+  const calls = [];
+  const client = { callTool: async (request) => { calls.push(request); return { content: [] }; } };
+  const call = { type: "function", function: { name: "add", arguments: '{"a":2,"b":3}' } };
+  const allowed = new Set(["add"]);
+  await assert.rejects(executeToolCalls(client, [call], allowed, async () => false), /not approved/);
+  await assert.rejects(executeToolCalls(client, [call], new Set(), async () => true), /unadvertised/);
+  assert.deepEqual(calls, []);
+  await executeToolCalls(client, [call], allowed, async (name, args) => {
+    assert.equal(name, "add");
+    assert.deepEqual(args, { a: 2, b: 3 });
+    return true;
+  });
+  assert.deepEqual(calls, [{ name: "add", arguments: { a: 2, b: 3 } }]);
 });

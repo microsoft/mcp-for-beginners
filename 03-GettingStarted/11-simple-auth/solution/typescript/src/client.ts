@@ -1,9 +1,7 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { config } from "dotenv";
+import { readGeneratedToken } from "./token-file.js";
 
-config();
-const token = process.env.token;
-if (!token) throw new Error("Run npm run generate first to create a local JWT");
+const token = readGeneratedToken();
 const client = new Client({ name: "example-client", version: "1.0.0" }, {
   versionNegotiation: { mode: { pin: "2026-07-28" } },
 });

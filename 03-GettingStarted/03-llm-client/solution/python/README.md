@@ -41,11 +41,13 @@ non-sensitive examples and review your provider's data-handling policies.
 python client.py
 ```
 
-The client prints the model's final answer to `Add 2 to 20`. The correct
+Review the proposed tool name and arguments, then enter `y` to approve the
+call. A denial or a non-interactive input fails closed without calling the
+tool. The client prints the model's final answer to `Add 2 to 20`. The correct
 arithmetic result is `22`, but the model's wording and behavior can vary.
 
 The client starts `server.py` over stdio, explicitly discovers the modern
-server, advertises its tool schemas to the model, executes the selected MCP
+server, advertises its tool schemas to the model, asks before executing the selected MCP
 tool, and returns the tool result to the provider for a final answer.
 Unknown tool names and malformed JSON arguments fail explicitly.
 

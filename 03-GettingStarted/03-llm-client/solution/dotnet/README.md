@@ -60,8 +60,9 @@ This installs the OpenAI .NET client and the Model Context Protocol SDK.
 dotnet run
 ```
 
-With a model that selects the `add` tool, output can resemble the following.
-The model's tool choice and response can vary.
+With a model that selects the `add` tool, review its name and arguments and
+enter `y` to approve. A denial or non-interactive input fails closed. Output
+can resemble the following; the model's choice and response can vary.
 
 ```text
 Setting up stdio transport
@@ -71,7 +72,7 @@ Tool description: Adds two numbers
 Tool parameters: {"type":"object","properties":{"a":{"type":"integer"},"b":{"type":"integer"}},"required":["a","b"]}
 Tool definition: OpenAI.Chat.ChatTool
 MCP Tools def: 0: OpenAI.Chat.ChatTool
-Tool call 0: add with arguments {"a":2,"b":4}
+Approve tool call {"tool":"add","arguments":{"a":2,"b":4}}? [y/N] y
 Sum 6
 ```
 
@@ -81,7 +82,7 @@ the tool result back to the model for another response.
 
 ## Test without cloud credentials
 
-From a full repository clone, follow [the .NET test instructions](../../../tests/dotnet/README.md). The suite starts a local mock model endpoint, runs this client, checks the generated tool definition, and verifies the MCP response `Sum 6`. It makes no cloud calls and needs no credentials.
+From a full repository clone, follow [the .NET test instructions](../../../tests/dotnet/README.md). The suite starts a local mock model endpoint, checks the generated tool definition, and verifies that a non-interactive tool call is rejected. It makes no cloud calls and needs no credentials.
 
 Live Microsoft Foundry execution requires credentials and an active deployment.
 The mock doesn't validate cloud authorization or model availability.

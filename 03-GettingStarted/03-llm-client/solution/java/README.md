@@ -26,6 +26,10 @@ Run commands from this directory. Provider requests may incur charges.
 The example prompts and tool definitions are sent to MiniMax; use
 non-sensitive examples if you change them.
 
+For each model-suggested tool call, review the displayed name and arguments.
+Enter `y` to approve it; any other answer, or running without an interactive
+console, denies the call. Approval doesn't establish that a tool is safe.
+
 ## Get an API key
 
 This application uses the MiniMax OpenAI-compatible API. Follow these steps to get your key and endpoint:
