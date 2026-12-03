@@ -71,6 +71,13 @@ once in JavaScript. The test launches both real servers; changes under
 either leaf select this suite, and TypeScript is explicitly
 `covered-by-suite`.
 
+The Module 04 Python suite runs from `samples/python` in that module.
+It installs `requirements-test.txt`, compiles `server.py`, `client.py`,
+`tests` and `../../pagination`, then runs `python -m pytest -q tests`.
+The manifestless pagination server and client use this suite's dependencies
+and native subprocess/SDK tests, not a separate installation or execution
+unit. Changes under either `samples/python` or `pagination` select the suite.
+
 The Module 05 Python suite runs from `05-AdvancedTopics`: it installs
 `requirements-test.txt`, compiles Python syntax, runs `pytest tests -q`, and
 executes `samples/advanced_client.py` and `samples/queue_transport.py`.

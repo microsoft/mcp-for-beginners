@@ -245,6 +245,33 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(ci.working_directory(chosen[0], ci.ROOT, cfg),
                          ci.ROOT / base / "javascript")
 
+    def test_module04_python_and_manifestless_pagination_share_one_suite(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        sample = "04-PracticalImplementation/samples/python"
+        pagination = "04-PracticalImplementation/pagination"
+        entries = ci.discover([
+            sample + "/requirements.txt",
+            sample + "/requirements-test.txt",
+            pagination + "/server.py", pagination + "/client.py"], cfg)
+        for path in (sample + "/server.py", pagination + "/client.py"):
+            chosen = ci.select(entries, [path], cfg)
+            self.assertEqual([e["path"] for e in chosen], [sample])
+        self.assertIn(pagination, chosen[0]["inputs"])
+        self.assertFalse(any(e["path"] == pagination for e in entries))
+        commands = ci.commands_for(chosen[0], ci.ROOT, cfg)
+        self.assertEqual(commands["install"], [[
+            "python", "-m", "pip", "install", "-r", "requirements-test.txt"]])
+        self.assertEqual(commands["build"], [[
+            "python", "-m", "compileall", "-q", "server.py", "client.py",
+            "tests", "../../pagination"]])
+        self.assertEqual(commands["test"], [[
+            "python", "-m", "pytest", "-q", "tests"]])
+        self.assertEqual(ci.working_directory(chosen[0], ci.ROOT, cfg),
+                         ci.ROOT / sample)
+        ci.dependabot_coverage(entries, (
+            ci.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
+
     def test_real_git_diff_tracks_both_sides_of_renamed_source(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

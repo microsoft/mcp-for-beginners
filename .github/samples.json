@@ -218,6 +218,12 @@
         "04-PracticalImplementation/samples/typescript"
       ]
     },
+    "04-PracticalImplementation/samples/python": {
+      "ecosystem": "pip",
+      "members": [
+        "04-PracticalImplementation/pagination"
+      ]
+    },
     "05-AdvancedTopics": {
       "ecosystem": "pip",
       "members": [
@@ -269,6 +275,17 @@
       ],
       "test": [
         ["npm", "test"]
+      ]
+    },
+    "04-PracticalImplementation/samples/python": {
+      "install": [
+        ["python", "-m", "pip", "install", "-r", "requirements-test.txt"]
+      ],
+      "build": [
+        ["python", "-m", "compileall", "-q", "server.py", "client.py", "tests", "../../pagination"]
+      ],
+      "test": [
+        ["python", "-m", "pytest", "-q", "tests"]
       ]
     },
     "05-AdvancedTopics": {
