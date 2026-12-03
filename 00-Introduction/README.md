@@ -154,6 +154,8 @@ description: >-
   MCP servers.
 ---
 graph TD
+    accTitle: How an application uses MCP
+    accDescr: The application connects to an AI model separately from two MCP clients. One client connects to a local calculator server over standard input and output; the other connects to a remote search server over Streamable HTTP.
     User[User] <-->|Question and answer| H[Application and permission rules]
     H <-->|Model connection| A[Local or remote AI model]
     subgraph Host["Application's MCP clients"]
@@ -243,6 +245,8 @@ description: >-
   information and tools.
 ---
 graph TD
+    accTitle: An application connected to two MCP servers
+    accDescr: The user asks the application a question. The application connects to its AI model and separately connects to two MCP servers that provide information and tools. The application controls which results it shares with the model.
     User <-->|Prompt and response| Host
     Host <-->|Model connection| LLM
     Host <-->|MCP client A| ServerA
@@ -294,15 +298,62 @@ MCP can help an application:
   MCP alone does not guarantee privacy or prevent sensitive data from entering
   prompts, logs, or tool results
 
-## Key takeaways
+## Optional hands-on: run a local calculator server
 
-The following are key takeaways for using MCP:
+The thought exercise below needs no software. If you'd like to see an MCP
+client communicate with a real server, run the repository's Python calculator
+test. The test starts the server as a local process, checks its protocol
+support, and calls its calculator tools over standard input and output
+(stdio). It doesn't call a cloud service or require an API key. The server
+source and its tests are in
+[`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
 
-- **MCP** standardizes how application clients communicate with servers that
-  offer tools and data; model integration is separate
-- Makes it easier to **add tools and data** to an application
-- Uses **consistent messages** for communication
-- Lets applications **reuse compatible servers** for more tasks
+**Requirements:** CPython 3.13.17 and an internet connection to download the
+packages. The sample pins the Python MCP SDK to version 2.3.0. Run the commands
+from the repository root in PowerShell on Windows or Bash on macOS and Linux.
+These commands create a virtual environment inside the sample folder, so the
+packages don't install into your system Python. You don't need to activate the
+environment or start the server yourself.
+
+1. Change to the sample folder and check that Python is installed. The version
+   command should report `Python 3.13.17`.
+2. Create an isolated environment, install the sample and test dependencies,
+   and run the test:
+
+   **PowerShell (Windows):**
+
+   ```powershell
+   cd 03-GettingStarted\samples\python
+   python --version
+   python -m venv .venv
+   $py = ".\.venv\Scripts\python.exe"
+   & $py -m pip install -r requirements.txt "pytest>=9.2.0,<10"
+   & $py -m pytest -q test_calculator.py
+   ```
+
+   **Bash (macOS and Linux):**
+
+   ```bash
+   cd 03-GettingStarted/samples/python
+   python3 --version
+   python3 -m venv .venv
+   py=.venv/bin/python
+   "$py" -m pip install -r requirements.txt "pytest>=9.2.0,<10"
+   "$py" -m pytest -q test_calculator.py
+   ```
+
+**Expected result:** Pytest reports `1 passed`. The test confirms that the
+client discovers the server's support for MCP `2026-07-28`, then calls the
+calculator tools to check that addition, subtraction, multiplication, and
+division return the expected results and division by zero returns an error.
+
+**Troubleshooting:** If Python reports a different version, install CPython
+3.13.17 and use that interpreter to create the environment. If you see
+`ModuleNotFoundError` for `mcp` or `pytest`, rerun the `pip install` command
+above and then run the test with the same virtual environment's Python
+executable. If the sample folder can't be found, return to the repository root
+and retry. A failed test includes the assertion or server error that needs
+attention; don't treat it as a passing result.
 
 ## Exercise: trace a request
 
@@ -333,57 +384,15 @@ If you mixed up the client and server, revisit [MCP architecture](#mcp-architect
 and read the text alternative after its diagram. If you're unsure about
 approval, review [How an MCP request works](#how-an-mcp-request-works).
 
-## Optional hands-on: run a local calculator server
+## Key takeaways
 
-The thought exercise above needs no software. If you'd like to see an MCP
-client communicate with a real server, run the repository's Python calculator
-test. The test starts the server as a local process, discovers its tools, and
-checks calculations over standard input and output (stdio). It doesn't call a
-cloud service or require an API key. The server source and its tests are in
-[`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
+The following are key takeaways for using MCP:
 
-**Requirements:** CPython 3.13.17 and an internet connection to download the
-packages. The sample pins the Python MCP SDK to version 2.3.0. Run the commands
-from the repository root in PowerShell on Windows or Bash on macOS and Linux.
-These commands create a virtual environment inside the sample folder, so the
-packages don't install into your system Python. You don't need to activate the
-environment or start the server yourself.
-
-1. Check that Python is installed. The version command should report
-   `Python 3.13.17`.
-2. Create an isolated environment, install the sample and test dependencies,
-   and run the test:
-
-   **PowerShell (Windows):**
-
-   ```powershell
-   python --version
-   python -m venv 03-GettingStarted\samples\python\.venv
-   .\03-GettingStarted\samples\python\.venv\Scripts\python.exe -m pip install -r 03-GettingStarted\samples\python\requirements.txt "pytest>=9.2.0,<10"
-   .\03-GettingStarted\samples\python\.venv\Scripts\python.exe -m pytest -q 03-GettingStarted\samples\python\test_calculator.py
-   ```
-
-   **Bash (macOS and Linux):**
-
-   ```bash
-   python3 --version
-   python3 -m venv 03-GettingStarted/samples/python/.venv
-   03-GettingStarted/samples/python/.venv/bin/python -m pip install -r 03-GettingStarted/samples/python/requirements.txt "pytest>=9.2.0,<10"
-   03-GettingStarted/samples/python/.venv/bin/python -m pytest -q 03-GettingStarted/samples/python/test_calculator.py
-   ```
-
-**Expected result:** Pytest reports `1 passed`. The test confirms that the
-client discovers the server's support for MCP `2026-07-28`, that addition,
-subtraction, multiplication, and division return the expected results, and
-that division by zero returns an error.
-
-**Troubleshooting:** If Python reports a different version, install CPython
-3.13.17 and use that interpreter to create the environment. If you see
-`ModuleNotFoundError` for `mcp` or `pytest`, rerun the `pip install` command
-above and then run the test with the same virtual environment's Python
-executable. If the environment-creation command can't find the sample folder,
-return to the repository root and retry. A failed test includes the assertion
-or server error that needs attention; don't treat it as a passing result.
+- **MCP** standardizes how application clients communicate with servers that
+  offer tools and data; model integration is separate
+- Makes it easier to **add tools and data** to an application
+- Uses **consistent messages** for communication
+- Lets applications **reuse compatible servers** for more tasks
 
 ## Additional resources
 
