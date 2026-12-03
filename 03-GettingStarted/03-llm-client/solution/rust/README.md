@@ -4,7 +4,18 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 
 This sample uses the official Rust SDK `rmcp` 3.12.1.
 
+Run a client that connects a model to a local calculator server.
+
+## What you'll learn
+
+Let a model select a tool and return the tool result for a final answer.
+
+## Prerequisites
+
 Use Rust 1.100.1 (edition 2024); see the [official install guide](https://www.rust-lang.org/tools/install).
+Use a full repository clone containing the sibling Rust server and a Microsoft
+Foundry model deployment. Run commands from this directory. Provider requests
+may incur charges.
 
 The client calls a deployed Microsoft Foundry model through the Azure OpenAI
 v1 endpoint.
@@ -43,9 +54,9 @@ cargo run --locked
 
 The client starts the calculator MCP server from `01-first-server/solution/rust`
 itself (with `cargo run`), fetches its tool list, and asks the deployed model to
-add two numbers. The model calls the `add` tool, the client sends the tool
-result back to the model, and prints the model's final answer. You should see
-output similar to:
+add two numbers. If the model selects `add`, the client calls the tool, sends
+the result back to the model, and prints the final answer. Wording and model
+behavior can vary. Output can resemble:
 
 ```text
 ⚡ Calling tool: add
@@ -70,9 +81,19 @@ run requires your own deployment and credentials.
 
 Convert MCP tool schemas into model function definitions and return tool results to the model.
 
+## Troubleshooting
+
+If the server can't start, check that the full clone includes the sibling Rust
+server. For provider errors, check the endpoint, deployment, and key in the
+same terminal without sharing the key.
+
 ## Check your understanding
 
 Does `cargo test` contact the cloud model? No. It uses a local model mock.
+
+## Summary
+
+The client runs the model-selected tool and returns the result to the model.
 
 ## What's next
 

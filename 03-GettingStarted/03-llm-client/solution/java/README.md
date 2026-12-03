@@ -8,6 +8,10 @@
 
 A Java application that demonstrates how to use LangChain4j to connect to an MCP (Model Context Protocol) calculator service through the MiniMax OpenAI-compatible API.
 
+## What you'll learn
+
+Connect a model to a calculator server and inspect its responses.
+
 ## Prerequisites
 
 - Java 25 LTS (Temurin 25.0.5.1+2)
@@ -15,6 +19,8 @@ A Java application that demonstrates how to use LangChain4j to connect to an MCP
 - A MiniMax API key
 - The [calculator server](../../../01-first-server/solution/java/README.md)
   running at `http://127.0.0.1:8080/mcp`
+
+Run commands from this directory. Provider requests may incur charges.
 
 ## Get an API key
 
@@ -101,8 +107,9 @@ The application demonstrates three main interactions with the calculator service
 ## Expected output
 
 When running successfully, you should see output similar to:
+The model's wording and tool choices can vary.
 
-```
+```text
 The sum of 24.5 and 17.3 is 41.8.
 The square root of 144 is 12.
 The calculator service provides the following functions: add, subtract, multiply, divide, sqrt, power...
@@ -134,6 +141,9 @@ To enable debug logging, add the following JVM argument when running:
 ```cmd
 java -Dlogging.level.dev.langchain4j=DEBUG -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
+
+Logs can contain request data; use non-sensitive examples and review them
+before sharing.
 
 ## Configuration
 
@@ -170,6 +180,10 @@ See the repository [license](../../../../LICENSE) for details.
 
 Does the offline test prove your provider credentials work? No. Live calls
 require your own credentials and an available deployment.
+
+## Summary
+
+The client connects a model to calculator tools exposed by the MCP server.
 
 ## What's next
 

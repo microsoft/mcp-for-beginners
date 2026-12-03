@@ -2,6 +2,14 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
 
+Run a .NET client that connects a model to a local calculator server.
+
+## What you'll learn
+
+Convert MCP tools into model tool definitions and execute a selected tool.
+
+## Prerequisites
+
 > [!NOTE]
 > Deploy an active model such as `gpt-5.1` in Microsoft Foundry and configure
 > its endpoint, API key, and deployment name.
@@ -21,6 +29,8 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 > ```
 
 Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15).
+Use a full repository clone and run commands from this directory. Provider
+requests may incur charges.
 
 The MCP client pins protocol version `2026-07-28` so discovery and per-request metadata don't silently fall back to a legacy handshake. The OpenAI client calls the model directly; this sample doesn't use server-initiated MCP sampling.
 
@@ -75,6 +85,10 @@ The mock doesn't validate cloud authorization or model availability.
 
 Does the offline mock verify access to your cloud deployment? No. It tests the
 client and MCP server without making a cloud request.
+
+## Summary
+
+The client supplies MCP tool definitions to the model and calls the server.
 
 ## What's next
 
