@@ -24,9 +24,11 @@ organization or other isolated customer. A **transport** carries messages
 between a client and server. An authorization **scope** describes the access
 requested for an operation.
 
-The local sample's tests don't establish whether external integrations support
-`2026-07-28`. Check the publisher's documentation and test the particular
-version you plan to use.
+**UNVERIFIED:** This module didn't execute any of the ten external integrations
+or capture their discovery responses; their `2026-07-28` support is unverified.
+See the [validation record](VALIDATION.md). The local sample's tests don't
+establish external compatibility; check the publisher's documentation and test
+the particular version you plan to use.
 
 ## Learning objectives
 
