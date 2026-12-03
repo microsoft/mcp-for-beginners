@@ -404,6 +404,12 @@ The side-by-side teaching approach was inspired by
 sample is an original, provider-neutral implementation built with the official
 MCP TypeScript SDK v2 for this curriculum.
 
+## What you learned
+
+The local server validates tokens on each request and requires `tool:greet`
+for `greet`. CIMD and DCR are ways to identify or register a client; neither
+replaces token validation or authorization by the resource server.
+
 ## Continue your journey
 
 **Previous:** [Security lesson](../../README.md) and

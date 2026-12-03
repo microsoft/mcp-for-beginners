@@ -14,6 +14,8 @@ linked Azure quickstart for an actual service setup; the steps here describe
 where inspection belongs rather than supplying a runnable implementation.
 For unfamiliar OAuth and request terms, see the
 [advanced terms](./README.md#terms-for-the-advanced-references).
+After reading, you should be able to identify where inspection and
+authorization belong in a request pipeline and how to handle a timeout.
 
 > **OWASP MCP Risk Addressed**: [MCP06 - Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 
@@ -81,6 +83,11 @@ resolving symlinks, and keep human approval for sensitive actions.
 - [Azure Content Safety Overview](https://learn.microsoft.com/azure/ai-services/content-safety/)
 - [Prompt Shields Documentation](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
 - [Azure AI Content Safety Quickstart](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text)
+
+## Takeaway
+
+Inspect content as a separate layer and stop protected actions when a required
+inspection fails. Continue to authorize requests and restrict tool access.
 
 ## What's Next
 

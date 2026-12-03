@@ -9,6 +9,8 @@ First complete the [security lesson](./README.md). The YAML blocks below
 illustrate policies; they aren't executable configuration files.
 Review the [advanced terms](./README.md#terms-for-the-advanced-references)
 before using the OAuth and request-model sections.
+After reading, you should be able to map a requested operation to its
+authorization, state, and content-handling controls.
 
 ## Use the controls
 
@@ -522,6 +524,11 @@ Recovery Procedures:
 > `2026-07-28`. Always verify against the
 > [current official documentation](https://modelcontextprotocol.io/specification/2026-07-28/)
 > as standards continue to evolve.
+
+## Takeaway
+
+Choose controls for each trust boundary, then verify the implementation;
+the example policy lists aren't a substitute for enforcement.
 
 ## What's Next
 

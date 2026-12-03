@@ -9,6 +9,8 @@ Start with the [security lesson](./README.md) and its practice scenario. Use
 this checklist to review a server after learning the basic terms.
 For OAuth and request terminology, see
 [terms for the advanced references](./README.md#terms-for-the-advanced-references).
+After reading, you should be able to identify a server's authentication,
+authorization, and input-handling checks.
 
 ## How to use this reference
 
@@ -258,6 +260,11 @@ and CIMD or pre-registration. Retained protocol logging uses per-request
 *This document reflects MCP security best practices as of September 9, 2026,
 based on MCP Specification `2026-07-28`. Security practices should be regularly
 reviewed as the protocol and threat landscape evolve.*
+
+## Takeaway
+
+Authorize each operation independently, treat external content as untrusted,
+and protect state without relying on possession of a handle.
 
 ## What's Next
 

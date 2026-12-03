@@ -12,6 +12,8 @@ not proof that an operation is authorized or that tool output is safe.
 complete the [security lesson](./README.md). This page describes an additional
 detection layer; it doesn't require an Azure account or deploy resources.
 For JWT and MRTR, see the [advanced terms](./README.md#terms-for-the-advanced-references).
+After reading, you should be able to explain why content inspection supplements
+rather than replaces authorization.
 
 > **OWASP MCP Risk Addressed**: [MCP06 - Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 
@@ -73,6 +75,11 @@ To learn more about implementing Azure Content Safety with your MCP servers, con
 7. [Azure AI security best practices](https://learn.microsoft.com/azure/security/fundamentals/ai-security-best-practices) - Defense-in-depth guidance, including content filtering and Prompt Shields.
 
 For a more in-depth implementation, see our [Azure Content Safety Implementation guide](./azure-content-safety-implementation.md).
+
+## Takeaway
+
+Content inspection helps identify risky text but doesn't turn untrusted content
+into an authorized instruction.
 
 ## What's Next
 

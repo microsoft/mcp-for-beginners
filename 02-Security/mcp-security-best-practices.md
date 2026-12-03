@@ -9,6 +9,8 @@ First complete the [security lesson](./README.md). Consult this page when you
 want a broader checklist; it doesn't deploy any security services.
 The [advanced terms](./README.md#terms-for-the-advanced-references) explain
 JWT, MRTR, PKCE, and the registration terms used below.
+After reading, you should be able to distinguish token validation, state
+ownership, and tool-content checks when reviewing a server.
 
 ## Choose a review path
 
@@ -288,6 +290,11 @@ each request's `_meta`; don't use a persistent logging-level setting.
 > against the current [MCP specification](https://modelcontextprotocol.io/specification/2026-07-28/)
 > and [official security documentation](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 > before implementation.
+
+## Takeaway
+
+Token validation, access decisions, state ownership checks, and content
+inspection protect different boundaries. None replaces the others.
 
 ## What's Next
 
