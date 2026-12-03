@@ -466,6 +466,11 @@ Inspector can export message logs for later analysis:
 
 ---
 
+## Summary
+
+Inspector helps you discover and call server features and investigate
+responses. Use modern protocol mode for the examples in this lesson.
+
 ## Check your understanding
 
 1. What does Inspector show when you list tools?

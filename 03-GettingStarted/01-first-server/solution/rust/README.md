@@ -93,3 +93,12 @@ protocol tests separately verify `resultType: "complete"`. The
 ## What you learned
 
 Expose a typed calculator tool over stdio and discover it with a self-contained MCP request.
+
+## Check your understanding
+
+Does Inspector need the server from step 2 to keep running? No. The shown
+Inspector commands start their own server.
+
+## What's next
+
+Continue with [your first client](../../../02-client/README.md).

@@ -106,3 +106,12 @@ From a full repository clone, follow [the .NET test instructions](../../../tests
 If your npm registry doesn't contain the pinned Inspector release, the linked
 test instructions explain how to build it from source. Keep
 `--protocol-era modern` to avoid the CLI's legacy default.
+
+## Check your understanding
+
+Why build before starting Inspector? Launching the compiled server avoids
+putting build output into the stdio protocol stream.
+
+## What's next
+
+Continue with [your first client](../../../02-client/README.md).

@@ -11,6 +11,12 @@ HTTP on loopback; a remote deployment needs HTTPS and appropriate authorization
 and network controls. You'll explore transports, progress notifications, and
 migration from the older HTTP+SSE transport.
 
+## What you'll learn
+
+- Choose between stdio and Streamable HTTP for a deployment.
+- Explain request-scoped progress notifications.
+- Run a local HTTP example and identify controls needed for remote deployment.
+
 > [!NOTE]
 > The checked-in solutions target **MCP Specification `2026-07-28`**.
 > Current Streamable HTTP requests are self-contained
@@ -674,6 +680,12 @@ Build an MCP server and client where the server processes a list of items (e.g.,
 3. Test your implementation by running both server and client, and observe the notifications.
 
 [Solution](./solution/README.md)
+
+## Summary
+
+Streamable HTTP sends self-contained requests and can return progress
+notifications while a request is running. Local loopback examples need
+additional security controls before remote deployment.
 
 ## Check your understanding
 

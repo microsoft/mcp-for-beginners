@@ -20,3 +20,12 @@ The [basic client](../dotnet/README.md) starts the built server automatically. D
 ## Test
 
 From the repository root, follow [the .NET test instructions](../../../tests/dotnet/README.md). The suite uses a strict `2026-07-28` client to discover the server, list and call `add`, and verify unsupported-version errors without an initialization handshake.
+
+## Check your understanding
+
+Do you need a separate server process for the .NET client? No. The client
+starts the compiled server automatically.
+
+## What's next
+
+Run the [basic .NET client](../dotnet/README.md).

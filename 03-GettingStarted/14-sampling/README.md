@@ -146,7 +146,7 @@ Implement `create_product(product_name, keywords)` using the same dependency
 pattern, then add `get_products`. Keep the model callback in the client.
 Validate nonempty text before inserting a product.
 
-The [complete product solution](./solution/python/README.md) uses stdio.
+The [complete product solution](./solution/README.md) uses stdio.
 `python client.py` starts the server with the active Python executable,
 discovers its capabilities, creates a paprika product, and lists products.
 The client reuses the blog example's provider callback.

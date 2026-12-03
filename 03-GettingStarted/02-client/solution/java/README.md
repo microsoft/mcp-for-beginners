@@ -71,3 +71,12 @@ for discovery and lists.
 If the connection is refused, start the chapter 1 server first. If discovery
 fails, ensure it uses Spring AI 2.1.0 and `MODERN`, not the legacy session-based
 transport. This client doesn't start an embedded server.
+
+## Check your understanding
+
+Why start the calculator server separately? This client connects to its
+Streamable HTTP endpoint instead of launching a server process.
+
+## What's next
+
+Continue with the [LLM client lesson](../../../03-llm-client/README.md).

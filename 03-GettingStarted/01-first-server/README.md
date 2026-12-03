@@ -1265,7 +1265,7 @@ In the inspector web interface:
 2. Set the URL to: `http://localhost:8080/mcp`
 3. Click "Connect"
 
-![Connect](./assets/tool.png)
+![Inspector configured with the Java server's Streamable HTTP endpoint](./assets/tool.png)
 
 **You're now connected to the server.**
 
@@ -1273,7 +1273,7 @@ Next, interact with the server.
 
 You should see the following user interface:
 
-![Connect](./assets/connect.png)
+![Inspector connected to the Java calculator server](./assets/connect.png)
 
 1. Connect to the server by selecting the Connect button
   Once you connect to the server, you should now see the following:

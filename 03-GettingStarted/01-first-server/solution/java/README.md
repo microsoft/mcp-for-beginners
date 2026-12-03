@@ -140,3 +140,12 @@ Pass `--protocol-era modern` explicitly: ad-hoc Inspector targets otherwise
 default to the older protocol era. Inspector normalizes its CLI output; the
 raw server response also carries `resultType: "complete"`, covered by the
 automated wire tests.
+
+## Check your understanding
+
+Why keep the Java server running when using Inspector? Inspector connects to
+the server's existing HTTP endpoint rather than starting the server.
+
+## What's next
+
+Continue with [your first client](../../../02-client/README.md).

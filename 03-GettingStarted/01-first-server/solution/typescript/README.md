@@ -119,3 +119,12 @@ You should see the following output:
 > [!TIP]
 > It's usually a lot faster to run the inspector in CLI mode than in the browser.
 > Read more about the inspector [here](https://github.com/modelcontextprotocol/inspector).
+
+## Check your understanding
+
+Does Inspector need the server from step 3 to keep running? No. Inspector
+starts its own server.
+
+## What's next
+
+Continue with [your first client](../../../02-client/README.md).
