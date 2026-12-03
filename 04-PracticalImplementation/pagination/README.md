@@ -1,12 +1,18 @@
 # Pagination and large result sets
 
-**Targets, checked 2026-12-03:** MCP `2026-07-28`, CPython `3.13.17`,
-official `mcp` SDK `2.3.0`.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Intermediate. **Estimated time:** 45–90 minutes, excluding setup
+and downloads. Use CPython `3.13.17` and the official `mcp` SDK `2.3.0`.
+
+Before starting, complete [practical implementation](../README.md) or be
+comfortable running a Python client and server over standard input/output
+(`stdio`). A cursor is a server-provided bookmark for the next page; an
+opaque cursor is one the client treats as an uninterpreted value.
 
 Learn to return bounded pages, carry an opaque cursor, preserve stable ordering,
 and reject invalid cursors. The runnable
-[server](server.py) and [client](client.py) use the actual SDK instead of
-unverified cross-language API fragments.
+[server](server.py) and [client](client.py) use the official SDK.
 
 ## Why paginate?
 
@@ -45,6 +51,21 @@ python -m pytest -q ..\samples\python\tests
 
 The client starts its own subprocess and prints all twelve item names in JSON.
 The five-test suite covers both this catalog and the practical Python sample.
+Look for `"items": ["Item 001", ... "Item 012"]` and
+`"supported_versions"` containing `2026-07-28`. The exact JSON is printed on
+one line. To stop early, press Ctrl+C.
+
+If PowerShell blocks activation, use the interpreter directly instead:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+then `.\.venv\Scripts\python.exe client.py` and
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` after
+installation. If an import fails, check that the install command succeeded
+in the active environment.
+
+**Windows troubleshooting:** Discovery can time out even with
+`PYTHONUNBUFFERED=1`. If the client or tests time out waiting for
+`server/discover`, check your Python and `mcp` versions, record the error,
+and don't assume the catalog was traversed.
 
 The catalog is public, immutable, and deliberately small: twelve resources
 served in pages of four. It doesn't demonstrate database performance or
@@ -55,10 +76,11 @@ authorization. Both endpoints are local stdio processes, not remote services.
 ### Server callbacks
 
 [server.py](server.py) uses the low-level SDK's `on_list_resources` callback
-because it needs to control paging explicitly. The callback receives typed
-pagination parameters and returns a `ListResourcesResult`. The SDK supplies
-the current result envelope, server metadata, and default private,
-zero-lifetime cache hints.
+because it needs to control paging explicitly. A callback is a function the
+SDK calls when a request arrives. This callback receives pagination
+parameters and returns a `ListResourcesResult`. The SDK adds the server's
+details and cache hints: private means the result isn't for a shared cache,
+and zero lifetime means it shouldn't be reused as a fresh result.
 
 The server recognizes only the exact bookmarks it can issue for catalog
 version `v1`. It never converts arbitrary input into an unchecked list offset.
@@ -72,9 +94,11 @@ mustn't parse it, increment it, or manufacture their own bookmarks.
 
 ### Client traversal
 
-[client.py](client.py) pins the current protocol and explicitly transmits
-`server/discover`, rather than treating the pinned SDK's synthetic discovery
-cache as wire evidence. It validates and adopts the actual result.
+[client.py](client.py) selects the current protocol and sends
+`server/discover` to ask what the server supports. The SDK also holds a
+pre-filled discovery result when a version is selected. That local result
+alone doesn't prove the server received a request, so the client checks and
+uses the actual response.
 
 The traversal then:
 
@@ -95,11 +119,15 @@ resource reads according to your application's budget.
 | --- | --- | --- |
 | Immutable catalog | Exact versioned bookmarks | Reject stale versions |
 | Changing table | Stable key plus tie-breaker | Define insert/delete behavior |
-| Snapshot report | Snapshot ID and last key | Expire retained snapshots |
-| Private query | Caller-bound protected state | Reauthorize every page |
+| Snapshot report, fixed at one point in time | Snapshot ID and last key | Expire retained snapshots |
+| Private query | State protected and tied to the caller | Reauthorize every page |
+
+When rows share a sort value, a tie-breaker is an additional unique value,
+such as an item ID, that gives them a consistent order.
 
 Opaque doesn't mean encrypted or unguessable. A cursor isn't authentication
-or permission to read an item. Base64 alone provides neither integrity nor
+or permission to read an item. Base64 represents data as text and is easily
+decoded; it isn't encryption. Base64 alone provides neither integrity nor
 confidentiality. For sensitive data, bind any cursor state to the verified
 caller, query, sort order, dataset version, and expiry. Reject tampered or
 expired state and avoid putting secrets in cursors.
@@ -134,7 +162,12 @@ twelve entries. Use the SDK tests to inspect the individual four-entry pages.
 
 ## Continue learning
 
-- [Testing MCP servers](../../03-GettingStarted/08-testing/README.md)
-- [Context engineering](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Best practices](../../08-BestPractices/README.md)
-- [Current MCP specification](https://modelcontextprotocol.io/specification/2026-07-28/)
+**Check:** Why must a client pass `nextCursor` back unchanged? The server
+owns the bookmark's meaning; constructing or changing it can select the
+wrong page or produce an invalid-cursor error.
+
+You've followed three bounded pages and learned that a cursor isn't an
+authorization grant. Return to [practical implementation](../README.md), or
+continue to [best practices](../../08-BestPractices/README.md) and
+[case studies](../../09-CaseStudy/README.md). For deeper context management,
+see the optional [context engineering](../../05-AdvancedTopics/mcp-contextengineering/README.md) lesson.

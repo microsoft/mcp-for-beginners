@@ -8,7 +8,25 @@ This chapter turns MCP concepts into working tools, resources, prompts, and
 clients. Start with a local example, exercise its protocol behavior, then
 consider the additional controls required for a remote deployment.
 
-**Protocol target, checked 2026-12-03:** MCP `2026-07-28`.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Intermediate. **Estimated practice time:** 60–120 minutes,
+excluding setup, downloads, and cloud provisioning.
+
+## Before you start
+
+Complete the [testing](../03-GettingStarted/08-testing/README.md) and
+[deployment](../03-GettingStarted/09-deployment/README.md) lessons first.
+You should be able to run a local server, use a client to call a tool, and
+explain why remote access needs authentication and authorization. Choose
+one language you can read; you don't need to install every runtime.
+
+An **SDK** (software development kit) is a set of libraries for building
+software. **stdio** (standard input/output) lets a client exchange messages
+with a process it starts. A **cache** stores a result for possible reuse;
+cache metadata tells a client whether and for how long it may reuse it. A
+**gateway** sits between a client and a server and can check or route network
+requests.
 
 ## Learning objectives
 
@@ -20,7 +38,18 @@ By the end of this lesson, you'll be able to:
 - Design a workflow that composes several tools.
 - Explain pagination, failure handling, and remote deployment boundaries.
 
-## Choose a runnable sample
+## Practice: choose one sample
+
+1. Select one row and follow its setup and test instructions. Python is a
+   useful starting point if you want to see a server and client together.
+2. Locate one registered tool and follow its inputs through the client call
+   and result. Then find a resource or prompt, if that sample exposes one.
+3. Run an invalid-input check in the sample's tests. Identify whether the
+   failure is a validation error, a tool error, or a connection problem.
+4. Return here for the exercise and the knowledge check below.
+
+The sample READMEs use PowerShell commands; run them from their stated
+directories. Setup and dependencies vary by language.
 
 | Sample | SDK target | Runtime target | Focus |
 | --- | --- | --- | --- |
@@ -78,9 +107,11 @@ The modern protocol doesn't use `initialize`,
 version and client metadata. Servers implement `server/discover`, return
 server metadata, and reject unsupported revisions.
 
-The sample suites exercise actual SDK clients and real subprocess or
-loopback HTTP transports. Raw-message checks cover details an Inspector view
-can normalize away, including result types and cache metadata.
+The tests start real clients and servers. Some exchange messages between
+processes over stdio; others send HTTP requests to a loopback address, which
+stays on your own machine. Some tests also inspect the original messages,
+including the result type and cache metadata, rather than only Inspector's
+formatted display.
 
 The Node shared suite installs both language variants, builds TypeScript,
 and runs once from JavaScript. The Python suite also launches both pagination
@@ -88,15 +119,17 @@ programs. Follow their READMEs for exact commands.
 
 Keep logs off stdout for stdio servers. Diagnose a failure before retrying;
 retrying a write without an application operation key and reconciliation can
-repeat its side effect. For larger listings, follow the
-[pagination exercise](pagination/README.md).
+repeat its side effect. An operation key is an identifier the application
+uses to recognize retries of the same write; the server must check and record
+it for that protection to work. Reconciliation means checking whether the
+write already took effect before deciding what to do next. For larger
+listings, follow the [pagination exercise](pagination/README.md).
 
 ## Inspector CLI setup
 
-Validation used Inspector `2.17.0` built from official source commit
-`2069a1a4d8c777360621f4c90c04017012bd5fae`. Published npm version metadata
-returned `404` during this validation, so a successful published-package
-installation isn't claimed. Don't silently substitute an older Inspector.
+Inspector is an optional tool for sending requests to an MCP server. These
+commands build its command-line interface (CLI) from the official `2.17.0`
+source; the sample tests don't require it.
 
 In a separate tools directory, using Node.js `26.14.0`:
 
@@ -118,10 +151,8 @@ Always specify `--protocol-era modern`: ad-hoc commands otherwise default to
 legacy. `--connect-timeout 15000` takes milliseconds. Use one variadic
 `--tool-arg` option for several `key=value` arguments.
 
-This builds the CLI, not the interactive web application. CLI operation
-success doesn't prove the upstream tool dependency tree is free of
-vulnerabilities. Audit that separate tool installation before using private
-content; don't treat a failed advisory request as a clean audit.
+This builds the CLI, not the interactive web application. Use only
+non-sensitive sample data, and review dependencies before using private data.
 
 ## Secure a remote deployment
 
@@ -132,19 +163,20 @@ required, `Mcp-Name` headers. A gateway must preserve the body and required
 metadata, validate or forward the appropriate authentication challenge, and
 not reintroduce the removed session-ID or legacy `/sse` flow.
 
-Azure API Management can add policy enforcement, rate limiting, and
-observability, but it doesn't replace the backend's resource-audience
-validation and per-operation authorization. Don't pass a token intended for
-another resource straight through to a downstream service. Redact credentials
-and sensitive request bodies from logs.
+Azure API Management is one example of a gateway. It can apply policies and
+limit request rates, but the server must still check that a token was issued
+for it and that the caller may perform the requested operation. Don't pass a
+token intended for another resource straight through to a downstream service.
+Remove credentials and sensitive request bodies from logs.
 
 Use this deployment exercise after the local sample passes:
 
 1. Select the HTTP sample and document its actual port, endpoint, and runtime.
 2. Package the current source, not a legacy external template assumed to be
    protocol-compatible. Keep secrets in the platform's secret store.
-3. Configure HTTPS, the authorization server, resource audience, least-privilege
-   scopes, and backend validation before opening public access.
+3. Configure HTTPS and authorization before opening public access. Check that
+   the token is intended for this server and grants only the permissions the
+   caller needs.
 4. Configure gateway request/header handling and bounded request sizes,
    execution time, and rates.
 5. From a real SDK client, verify discovery and a permitted operation through
@@ -153,10 +185,10 @@ Use this deployment exercise after the local sample passes:
 6. Exercise cleanup, credential rotation, and observability without logging
    tokens or raw private content.
 
-**UNVERIFIED:** This chapter's local execution evidence doesn't establish an
-Azure deployment, production identity-provider integration, gateway policy,
-or interactive editor/Inspector UI result. Provisioning resources can incur
-cost and requires separate operator approval and acceptance evidence.
+The local examples don't configure a remote deployment, identity provider,
+or gateway policy. Verify each separately before exposing a service.
+Provisioning resources can incur costs; use a test subscription and clean up
+resources.
 
 See the [authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 and [security lessons](../02-Security/README.md) before deploying.
@@ -172,4 +204,24 @@ Design a workflow for a problem in your domain:
 5. Test successful execution, invalid input, denial, and a repeated request.
 6. Decide which state needs an explicit handle, expiry, or operation key.
 
-Next: [Advanced topics](../05-AdvancedTopics/README.md).
+## Check your understanding
+
+1. What is the difference between a tool, a resource, and a prompt?
+2. Why does schema validation alone not authorize a tool call?
+3. What must a client do with a pagination cursor?
+
+**Check:** A tool performs an operation, a resource supplies context, and a
+prompt supplies reusable messages. Authorization separately decides whether
+the caller may perform the operation. Pass the cursor back unchanged until
+the server returns no next cursor.
+
+## Summary and next steps
+
+You've traced a local MCP operation and considered what changes at a network
+boundary. Continue with [pagination](pagination/README.md) for a focused
+optional exercise, then apply what you've learned in
+[best practices](../08-BestPractices/README.md) and
+[case studies](../09-CaseStudy/README.md). For a deeper optional branch, see
+[advanced topics](../05-AdvancedTopics/README.md).
+
+**Previous lesson:** [Deploying MCP servers](../03-GettingStarted/09-deployment/README.md).
