@@ -750,13 +750,14 @@ try {
 }
 ```
 
-Now you have seen how middleware can be used for both authentication and authorization, what about MCP though, does it change how we do auth? Let's find out in the next section.
+Next, check authorization for a specific MCP tool.
 
 ### -3- Add RBAC to MCP
 
-Authorization may also need to differ by tool, resource, or prompt. For
-example, the Python SDK makes the verified access token available in a tool
-handler:
+Authorization may also need to differ by tool, resource, or prompt. This
+example checks a token scope, not a role directly. A role-based system would
+also need a trusted mapping from roles to permissions. The Python SDK makes
+the verified access token available in a tool handler:
 
 ```python
 from mcp.server.auth.middleware.auth_context import get_access_token
@@ -780,7 +781,7 @@ check alone.
 
 ### Summing up
 
-Now that we discussed how to add support for RBAC in general and for MCP in particular, it's time to try to implement security on your own to ensure you understood the concepts presented to you.
+Try applying the authentication and scope checks in the assignments below.
 
 ## Assignment 1: Build an MCP server and client using a bearer credential
 
@@ -802,7 +803,8 @@ Replace the local fixed bearer credential with the JWT exercise.
 
 ## Challenge
 
-Add the RBAC per tool that we describe in section "Add RBAC to MCP".
+Add per-tool scope checks like those in "Add RBAC to MCP". For role-based
+access control, also define and enforce a trusted role-to-permission mapping.
 
 ## Summary
 
