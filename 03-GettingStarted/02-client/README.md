@@ -106,6 +106,10 @@ console.log("Tool result: ", result);
 await client.close();
 ```
 
+The checked-in client's `for...in` loop prints resource indexes, not resource
+names. It prints no resource indexes when the server lists no concrete
+resources; templates are listed separately.
+
 ## Exercise: Writing a client
 
 As said above, let's take our time explaining the code, and by all means code along if you want.
@@ -271,7 +275,8 @@ In the preceding code we've:
 - Imported the needed libraries.
 - Create an stdio transport and created a client `mcpClient`. The latter is something we will use to list and invoke features on the MCP Server.
 
-Note, in "Arguments", you can either point to the *.csproj* or to the executable.
+The argument points to a compiled server DLL. Build the sibling
+[server project](./solution/server/README.md) before running this client.
 
 #### Java
 
@@ -391,7 +396,7 @@ System.out.println("Available Tools = " + toolsList);
 
 In the preceding code we've:
 
-- Called `listTools()` to get all available tools from the MCP server.
+- Called `client.tools().list()` to get the server's tools.
 - Use discovery to verify version support and retrieve capabilities; the protocol no longer defines `ping`.
 - The `ListToolsResult` contains information about all tools including their names, descriptions, and input schemas.
 
@@ -486,7 +491,7 @@ System.out.println("Help = " + resultHelp);
 
 In the preceding code we've:
 
-- Called multiple calculator tools using `callTool()` method with `CallToolRequest` objects created via `CallToolRequest.builder(...)`.
+- Called calculator tools using the modern SDK's `client.tool(...).arguments(...).call()` builder.
 - Each tool call specifies the tool name and a `Map` of arguments required by that tool.
 - The server tools expect specific parameter names (like "a", "b" for mathematical operations).
 - Results are returned as `CallToolResult` objects containing the response from the server.
@@ -700,7 +705,9 @@ In the [previous section](../01-first-server), you learned how to create a simpl
 
 ## Solution
 
-The **solution folder** contains complete, ready-to-run client implementations that demonstrate all the concepts covered in this tutorial. Each solution includes both client and server code organized in separate, self-contained projects.
+The **solution folder** contains language-specific clients. Some launch a
+local server, while the Java client connects to a separately running server.
+The capabilities and setup differ; follow the README for your language.
 
 ### 📁 Solution Structure
 
@@ -736,17 +743,13 @@ solution/
 
 ### 🚀 What Each Solution Includes
 
-Each language-specific solution provides:
-
-- **Complete client implementation** with all features from the tutorial
-- **Working project structure** with proper dependencies and configuration
-- **Build and run scripts** for easy setup and execution
-- **Detailed README** with language-specific instructions
-- **Error handling** and result processing examples
+Each language-specific solution includes a project or script and a README
+with its setup and run instructions.
 
 ### 📖 Using the Solutions
 
-1. **Navigate to your preferred language folder**:
+1. **Navigate to your preferred language folder**. Run only one of these
+   commands from the `02-client` directory:
 
    ```bash
    cd solution/typescript/    # For TypeScript
@@ -760,45 +763,42 @@ Each language-specific solution provides:
    - Building the project
    - Running the client
 
-3. **Example output** you should see:
+3. **TypeScript example output** includes a prompt object, a greeting
+   template, the resource text and a tool result. For example:
 
    ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: greeting
-   Resource: Hello, hello!
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
+   Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+   Resource template:  greeting
+   Resource:  Hello, hello!
+   Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
    ```
 
 For complete documentation and step-by-step instructions, see: **[📖 Solution Documentation](./solution/README.md)**
 
 ## 🎯 Complete Examples
 
-We've provided complete, working client implementations for all programming languages covered in this tutorial. These examples demonstrate the full functionality described above and can be used as reference implementations or starting points for your own projects.
+These standalone examples illustrate different client operations. They don't
+all implement the same features or use the same transport.
 
 ### Available Complete Examples
 
 | Language | File | Description |
 |----------|------|-------------|
-| **Java** | [`client_example_java.java`](./client_example_java.java) | Complete Java client using Streamable HTTP transport with comprehensive error handling |
+| **Java** | [`client_example_java.java`](./client_example_java.java) | Java client using Streamable HTTP |
 | **C#** | [`client_example_csharp.cs`](./client_example_csharp.cs) | Complete C# client using stdio transport with automatic server startup |
-| **TypeScript** | [`client_example_typescript.ts`](./client_example_typescript.ts) | Complete TypeScript client with full MCP protocol support |
+| **TypeScript** | [`client_example_typescript.ts`](./client_example_typescript.ts) | TypeScript client demonstrating tools, a resource and a prompt |
 | **Python** | [`client_example_python.py`](./client_example_python.py) | Async Python client that follows pagination cursors to list every available tool |
-| **Rust** | [`client_example_rust.rs`](./client_example_rust.rs) | Complete Rust client using Tokio for async operations |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | Current Rust client using Tokio for async operations |
 
-Each complete example includes:
-
-- ✅ **Connection establishment** and error handling
-- ✅ **Server discovery** (tools, resources, prompts where applicable)
-- ✅ **Calculator operations** (add, subtract, multiply, divide, help)
-- ✅ **Result processing** and formatted output
-- ✅ **Comprehensive error handling**
-- ✅ **Clean, documented code** with step-by-step comments
+The older `client_example_rust.rs` uses legacy lifecycle APIs; use the
+current Rust solution for MCP 2026-07-28.
 
 ### Getting Started with Complete Examples
 
 1. **Choose your preferred language** from the table above
 2. **Review the complete example file** to understand the full implementation
-3. **Run the example** following the instructions in [`complete_examples.md`](./complete_examples.md)
+3. **Run the example** using [`complete_examples.md`](./complete_examples.md)
+   or the Rust solution guide
 4. **Modify and extend** the example for your specific use case
 
 For detailed documentation about running and customizing these examples, see: **[📖 Complete Examples Documentation](./complete_examples.md)**
@@ -809,7 +809,7 @@ For detailed documentation about running and customizing these examples, see: **
 |--------------------|--------------------- |
 | Full project structure with build files | Single-file implementations |
 | Ready-to-run with dependencies | Focused code examples |
-| Production-like setup | Educational reference |
+| Language-specific project | Educational reference |
 | Language-specific tooling | Cross-language comparison |
 
 Both approaches are valuable - use the **solution folder** for complete projects and the **complete examples** for learning and reference.
