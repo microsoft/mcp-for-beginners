@@ -12,6 +12,8 @@ Let the model select a tool and return its result for a final answer.
 
 Use CPython **3.13.17**, **mcp==2.3.0**, and **openai==3.44.0**.
 You need an OpenAI-compatible provider and a configured model.
+Review the [Python client example](../../../02-client/solution/python/README.md)
+for discovery and stdio (standard input and output).
 
 ## Set up and run
 
@@ -32,6 +34,8 @@ Use an OpenAI-compatible endpoint, such as your Azure OpenAI resource's
 `https://<resource>.openai.azure.com/openai/v1/`, and your deployed model name.
 Never commit `.env` or send the provider credential to the MCP server.
 Keep the file private; provider requests may incur charges.
+The provider receives the prompt, tool descriptions and tool results. Use
+non-sensitive examples and review your provider's data-handling policies.
 
 ```powershell
 python client.py
@@ -54,9 +58,10 @@ availability without sharing your key.
 
 ## What you learn and verify
 
-The model selects the tool; the MCP client executes it. Keeping the original
-assistant tool call and its `tool_call_id` in the provider conversation lets
-the model use the result instead of guessing it.
+The model selects the tool; the MCP client executes it. A tool schema describes
+its input parameters. Keeping the original assistant tool call and its
+`tool_call_id` (the identifier linking a result to the call) in the provider
+conversation lets the model use the result instead of guessing it.
 
 Run the [shared Python tests](../../../tests/python/README.md) from the
 repository root. The offline provider mock requests `add(2, 20)` through a
