@@ -7,6 +7,7 @@ Run a local HTTP server and client that report progress during a tool call.
 ## What you'll learn
 
 Receive request-scoped progress notifications over Streamable HTTP.
+These notifications belong to the tool request that triggered them.
 
 ## Prerequisites
 
@@ -32,11 +33,14 @@ by the processed file names and the message `hello`.
 ## What you learn
 
 `process_files` simulates work; it doesn't read files from disk.
-`ctx.report_progress` sends request-scoped notifications on the POST's SSE
-response. A regular FastAPI `/stream` route is not an MCP implementation and
-isn't used here. The old `welcome.html` is not served by this sample.
+`ctx.report_progress` sends notifications as Server-Sent Events (SSE) in the
+HTTP POST response. A regular FastAPI `/stream` route is not an MCP
+implementation and isn't used here. The old `welcome.html` is not served by
+this sample.
 
-The server is stateless and loopback-only, with Host and Origin validation.
+The server is stateless: each request carries its own protocol context. It
+binds only to loopback (the local machine) and validates Host and Origin
+headers to limit which addresses and browser origins it accepts.
 The client uses modern discovery and per-request metadata. It doesn't send
 `initialize`, use a session header, or open a standalone GET stream.
 Don't enable `json_response=True` when you need streamed progress.
