@@ -11,12 +11,6 @@
     "source_file": "01-CoreConcepts/README.md",
     "language_code": "sr"
   },
-  "01-CoreConcepts/mcp-2026-07-28-release-candidate.md": {
-    "original_hash": "1c6b345da067b7fac2b16362a05d3ce3",
-    "translation_date": "2026-07-09T05:18:09+00:00",
-    "source_file": "01-CoreConcepts/mcp-2026-07-28-release-candidate.md",
-    "language_code": "sr"
-  },
   "01-CoreConcepts/mcp-2026-07-28.md": {
     "original_hash": "120ccf1374c3db72f7092e70041070d0",
     "translation_date": "2026-09-13T15:46:51+00:00",
@@ -45,18 +39,6 @@
     "original_hash": "fceba452246c8310e50202fbecea4b45",
     "translation_date": "2026-09-13T13:29:34+00:00",
     "source_file": "02-Security/mcp-best-practices.md",
-    "language_code": "sr"
-  },
-  "02-Security/mcp-security-best-practices-2025.md": {
-    "original_hash": "606558c3e83fcb10f685e2f42062c6b4",
-    "translation_date": "2026-02-08T04:07:00+00:00",
-    "source_file": "02-Security/mcp-security-best-practices-2025.md",
-    "language_code": "sr"
-  },
-  "02-Security/mcp-security-controls-2025.md": {
-    "original_hash": "88dacbc737603686b60f1d16ba39cd8c",
-    "translation_date": "2026-06-08T09:55:26+00:00",
-    "source_file": "02-Security/mcp-security-controls-2025.md",
     "language_code": "sr"
   },
   "02-Security/mcp-security-controls.md": {
@@ -405,24 +387,6 @@
     "original_hash": "8f003be683ff0caa7d5b079e2906801f",
     "translation_date": "2026-09-13T13:44:12+00:00",
     "source_file": "03-GettingStarted/14-sampling/README.md",
-    "language_code": "sr"
-  },
-  "03-GettingStarted/14-sampling/code/python/README.md": {
-    "original_hash": "83a7ecd6c452175915e94bd71e0105d8",
-    "translation_date": "2026-09-13T13:45:39+00:00",
-    "source_file": "03-GettingStarted/14-sampling/code/python/README.md",
-    "language_code": "sr"
-  },
-  "03-GettingStarted/14-sampling/solution/README.md": {
-    "original_hash": "dbf52003446143c9f3411720b01098f8",
-    "translation_date": "2026-02-18T14:36:18+00:00",
-    "source_file": "03-GettingStarted/14-sampling/solution/README.md",
-    "language_code": "sr"
-  },
-  "03-GettingStarted/14-sampling/solution/python/README.md": {
-    "original_hash": "d5d7d4dbe15156bf34623de165992d86",
-    "translation_date": "2026-02-18T21:06:42+00:00",
-    "source_file": "03-GettingStarted/14-sampling/solution/python/README.md",
     "language_code": "sr"
   },
   "03-GettingStarted/15-mcp-apps/README.md": {
