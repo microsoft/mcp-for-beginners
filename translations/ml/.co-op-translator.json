@@ -11,12 +11,6 @@
     "source_file": "01-CoreConcepts/README.md",
     "language_code": "ml"
   },
-  "01-CoreConcepts/mcp-2026-07-28-release-candidate.md": {
-    "original_hash": "1c6b345da067b7fac2b16362a05d3ce3",
-    "translation_date": "2026-07-09T08:48:36+00:00",
-    "source_file": "01-CoreConcepts/mcp-2026-07-28-release-candidate.md",
-    "language_code": "ml"
-  },
   "02-Security/README.md": {
     "original_hash": "3969842d2cfca6c8613e5fda755617fe",
     "translation_date": "2026-09-12T15:29:47+00:00",
@@ -39,18 +33,6 @@
     "original_hash": "27778a74451603fa5398790cbc9d402f",
     "translation_date": "2026-02-08T06:05:52+00:00",
     "source_file": "02-Security/mcp-best-practices.md",
-    "language_code": "ml"
-  },
-  "02-Security/mcp-security-best-practices-2025.md": {
-    "original_hash": "606558c3e83fcb10f685e2f42062c6b4",
-    "translation_date": "2026-02-08T06:05:02+00:00",
-    "source_file": "02-Security/mcp-security-best-practices-2025.md",
-    "language_code": "ml"
-  },
-  "02-Security/mcp-security-controls-2025.md": {
-    "original_hash": "88dacbc737603686b60f1d16ba39cd8c",
-    "translation_date": "2026-06-08T10:25:21+00:00",
-    "source_file": "02-Security/mcp-security-controls-2025.md",
     "language_code": "ml"
   },
   "03-GettingStarted/01-first-server/README.md": {
@@ -387,24 +369,6 @@
     "original_hash": "8d27fe3cfe0c5df6f5927babaa7cb8d0",
     "translation_date": "2026-07-13T15:33:57+00:00",
     "source_file": "03-GettingStarted/14-sampling/README.md",
-    "language_code": "ml"
-  },
-  "03-GettingStarted/14-sampling/code/python/README.md": {
-    "original_hash": "c79c50505f77088459a1e5d5e2f4d9f3",
-    "translation_date": "2026-02-18T15:00:13+00:00",
-    "source_file": "03-GettingStarted/14-sampling/code/python/README.md",
-    "language_code": "ml"
-  },
-  "03-GettingStarted/14-sampling/solution/README.md": {
-    "original_hash": "dbf52003446143c9f3411720b01098f8",
-    "translation_date": "2026-02-18T14:59:46+00:00",
-    "source_file": "03-GettingStarted/14-sampling/solution/README.md",
-    "language_code": "ml"
-  },
-  "03-GettingStarted/14-sampling/solution/python/README.md": {
-    "original_hash": "d5d7d4dbe15156bf34623de165992d86",
-    "translation_date": "2026-02-18T21:14:19+00:00",
-    "source_file": "03-GettingStarted/14-sampling/solution/python/README.md",
     "language_code": "ml"
   },
   "03-GettingStarted/15-mcp-apps/README.md": {
@@ -1075,17 +1039,6 @@
       "source_file": "03-GettingStarted/01-first-server/solution/java/README.md",
       "language_code": "ml",
       "failure_date": "2026-09-12T16:32:38+00:00",
-      "status": "failed",
-      "error_type": "TranslationIncompleteError",
-      "error_message": "Markdown translation remained incomplete for chunk 1 of 'README.md', and the chunk could not be split further.",
-      "translator_version": "0.20.0",
-      "failure_policy_version": 1
-    },
-    "03-GettingStarted/14-sampling/code/python/README.md": {
-      "original_hash": "83a7ecd6c452175915e94bd71e0105d8",
-      "source_file": "03-GettingStarted/14-sampling/code/python/README.md",
-      "language_code": "ml",
-      "failure_date": "2026-09-12T16:35:28+00:00",
       "status": "failed",
       "error_type": "TranslationIncompleteError",
       "error_message": "Markdown translation remained incomplete for chunk 1 of 'README.md', and the chunk could not be split further.",
