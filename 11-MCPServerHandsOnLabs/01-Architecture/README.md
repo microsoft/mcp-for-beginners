@@ -80,9 +80,13 @@ diagnostics only as sanitized failure types. Tool names and elapsed time are
 safe operational labels; raw prompts, SQL values, tokens, and customer rows
 aren't.
 
-The report tool demonstrates request-scoped MCP log notifications. The client
-must opt in through that request's log-level metadata; the next request doesn't
-inherit the level. Operator logs go to stderr so stdout remains MCP JSON-RPC.
+The report tool writes a sanitized row count to stderr through Python's
+`logging` module. It doesn't send MCP log notifications: protocol logging
+(`logging/setLevel`, `notifications/message`) is deprecated in 2026-07-28, so
+the sample doesn't depend on the SDK's deprecated log helper. A request that
+supplies the `io.modelcontextprotocol/logLevel` metadata key still receives no
+protocol log notification. Operator logs stay on stderr so stdout remains MCP
+JSON-RPC.
 
 ## Exercise
 

@@ -25,13 +25,13 @@ No global packages or TLS-bypass flags were used.
 | Check | Result and boundary |
 | --- | --- |
 | Dependency restoration | PASS in a new isolated environment using the pinned requirements |
-| Default pytest suite | PASS: **39 passed, 1 skipped**, with four SDK log-helper deprecation warnings |
+| Default pytest suite | PASS: **39 passed, 1 skipped**, with warnings as errors (`-W error::DeprecationWarning -W error::mcp.MCPDeprecationWarning`); no SDK deprecation warnings remain |
 | Dependency consistency | PASS: `python -m pip check` reports no broken requirements |
 | Python compilation | PASS: runtime source and tests compile |
 | Markdown lint | PASS: markdownlint-cli2 0.24.2, 17 Markdown files, zero issues; long table/code lines exempted by the module's scoped configuration |
 | PowerShell examples | PASS: all PowerShell fences parsed with the native PowerShell parser; external commands weren't executed merely because they parse |
 | Official SDK tool routing | PASS for all five tools, both search modes, validation, denied stores, cancellation and dependency-error cases; explicit wire discovery validates/adopts the server response and asserts the selected version |
-| Stdio JSON-RPC | PASS: discovery, required result types, unsupported-version error `-32022`, missing-resource error `-32602`, MRTR and opt-in per-request logging |
+| Stdio JSON-RPC | PASS: discovery, required result types, unsupported-version error `-32022`, missing-resource error `-32602`, MRTR, operator logging on stderr, and no protocol log notification even when `logLevel` is supplied |
 | Database boundary | PASS with injected pool: transaction-local tenant context, bound SQL values, rollback/release on errors and cancellation |
 | Provider boundary | PASS with real HTTP client and injected transport: deployment, scope, request body, vector validation and redacted failures |
 | Document examples | Python source excerpts and SQL/configuration syntax/shape checks run in the default pytest suite; these aren't external service execution |
@@ -46,9 +46,24 @@ interpreter and
 `--connect-timeout 15000`. Each tool was then called with `--method tools/call`,
 its `--tool-name`, and explicit `--tool-args-json`.
 
-The SDK marks its log-notification helper deprecated. The application uses
-that public helper only for request-scoped notifications; tests confirm the
-current `_meta` opt-in behavior and no persistent log-level mutation.
+The SDK marks its log-notification helper deprecated (SEP-2577). The
+application no longer calls it: the report tool logs a sanitized row count
+through Python's `logging` module to stderr. Before this change the suite
+emitted four `MCPDeprecationWarning` messages from the helper call; with
+warnings treated as errors it now passes cleanly. The stdio wire test asserts
+that no `notifications/message` is sent even when a request supplies
+`io.modelcontextprotocol/logLevel`, that the stderr line appears, and that no
+persistent log-level mutation exists.
+
+### 2026-12-04 re-validation of the logging change
+
+The suite was rerun on 2026-12-04 UTC with CPython 3.13.17 and the pinned
+`mcp 2.3.0`. `httpx2` resolved to **2.16.2** rather than the pinned
+**2.17.0**: the reachable package index stopped at 2.16.2 and the PyPI file
+host failed the TLS handshake from that machine. `mcp 2.3.0` only requires
+`httpx2>=2.10.0`, but the exact **2.17.0 pin is UNVERIFIED** here. No
+TLS-bypass flags or global installs were used. Inspector was **not** rerun for
+this logging change; the Inspector evidence above predates it.
 
 ## Fixed-mode discovery regression
 
@@ -60,7 +75,7 @@ as `DiscoverResult`, adopt it, and check `session.protocol_version`.
 The new sample-entry-point regression failed against the original client:
 it observed no discovery request. It passes with the corrected client through
 real SDK routing. Focused protocol, stdio and document checks returned
-**24 passed**, with four SDK log-helper warnings:
+**24 passed** (at that time with four SDK log-helper warnings, since removed):
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q tests\test_protocol.py tests\test_stdio.py tests\test_documents.py

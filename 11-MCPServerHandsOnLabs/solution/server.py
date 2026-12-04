@@ -95,11 +95,8 @@ def register_tools(
             if not 0 < (end - start).days <= 366:
                 raise ValueError("Use a nonempty date range of at most 366 days")
             rows = await repository.sales(store_id, start, end)
-            # The SDK gates this notification using THIS request's _meta log level.
-            await ctx.session.send_log_message(
-                "info", {"tool": "sales_summary", "row_count": len(rows)},
-                logger="retail", related_request_id=ctx.request_context.request_id,
-            )
+            # Operator logs go to stderr; protocol logging is deprecated in 2026-07-28.
+            logger.info("sales_summary row_count=%d", len(rows))
             return types.CallToolResult(
                 content=[types.TextContent(type="text", text=f"{len(rows)} product summaries")],
                 structured_content={"store_id": store_id, "rows": rows},

@@ -31,12 +31,15 @@ with `tool_failed` and the tool result; don't use the count of finished events
 as a success metric. A production exporter should record an explicit bounded
 outcome label and request correlation in one event/span.
 
-The report tool also sends a sanitized row count on the current request's
-MCP notification channel. The SDK helper checks the request's reserved log-level
-metadata. A later request without opt-in receives no such notification.
-It doesn't change operator logging or establish persistent logging state.
+The report tool also writes a sanitized row count (`sales_summary row_count=N`)
+to stderr through the same operator logger. It doesn't send protocol log
+notifications, because the MCP logging capability is deprecated in 2026-07-28.
+A request that supplies the `io.modelcontextprotocol/logLevel` metadata key
+still receives none, and nothing changes operator logging or establishes
+persistent logging state.
 
-Run the wire test to observe that behavior:
+Run the wire test to observe that behavior. It captures the server's stderr
+and checks that stdout carries only JSON-RPC:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q tests\test_stdio.py
