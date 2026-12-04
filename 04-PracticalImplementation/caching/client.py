@@ -1,13 +1,36 @@
 """Show which reads the client serves from its response cache."""
 
 import asyncio
+import hashlib
 import json
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 from mcp import Client, StdioServerParameters, types
 
 SPEC = "2026-07-28"
+
+
+@dataclass(frozen=True)
+class AuthorizationContext:
+    """Scope-based context supplied by trusted middleware, not a token validator."""
+
+    issuer: str
+    subject: str
+    tenant: str
+    audience: str
+    scopes: frozenset[str]
+    credential_id: str
+    policy_revision: str
+
+    def cache_partition(self) -> str:
+        """Separate credentials and effective permissions, even for one subject."""
+        fields = [
+            self.issuer, self.subject, self.tenant, self.audience,
+            sorted(self.scopes), self.credential_id, self.policy_revision,
+        ]
+        return hashlib.sha256(json.dumps(fields).encode("utf-8")).hexdigest()
 
 
 async def text(client: Client, uri: str, **options: str) -> str:

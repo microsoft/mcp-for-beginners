@@ -34,5 +34,9 @@ lifecycle, and prints a JSON report. Compare it with the
 python -W error -m unittest -v test_subscriptions
 ```
 
-Expect seven passing tests. They run the server in the same process, except
-the last one, which runs the documented client as a subprocess.
+Expect eight passing tests. Most connect directly to an in-process server.
+The transport-loss test instead runs the SDK's JSON-RPC dispatcher over memory
+streams, closes the server's output without a completion result, and opens a
+new connection. It checks `SubscriptionLost`, re-listening, a fresh snapshot
+after a missed change, no event replay, and delivery of new events.
+The documented-client test runs the stdio client as a subprocess.

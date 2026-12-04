@@ -5,6 +5,7 @@ import importlib.util
 import json
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,18 @@ LESSON = Path(__file__).resolve().parents[3] / "caching"
 _spec = importlib.util.spec_from_file_location("caching_lesson_server", LESSON / "server.py")
 lesson = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(lesson)
+_client_spec = importlib.util.spec_from_file_location("caching_lesson_client", LESSON / "client.py")
+cache_client = importlib.util.module_from_spec(_client_spec)
+_client_spec.loader.exec_module(cache_client)
+AUTHORIZATION = cache_client.AuthorizationContext(
+    issuer="https://issuer.example",
+    subject="alice",
+    tenant="team-a",
+    audience="https://catalog.example/mcp",
+    scopes=frozenset({"profile:read", "profile:private"}),
+    credential_id="fixture-credential-1",
+    policy_revision="fixture-policy-1",
+)
 
 
 class Clock:
@@ -92,8 +105,11 @@ def test_partitions_isolate_private_entries_in_a_shared_store() -> None:
         store = InMemoryResponseCacheStore()
 
         def config(principal: str, share_public: bool = False) -> CacheConfig:
+            context = replace(
+                AUTHORIZATION, subject=principal, credential_id=f"fixture-{principal}",
+            )
             return CacheConfig(
-                store=store, partition=principal, target_id="cached-catalog",
+                store=store, partition=context.cache_partition(), target_id="cached-catalog",
                 share_public=share_public,
             )
 
@@ -114,6 +130,41 @@ def test_partitions_isolate_private_entries_in_a_shared_store() -> None:
             assert await read(dave, "catalog://items/001") == carol_item
             assert await read(dave, lesson.PROFILE_URI) != carol_profile
         assert counters.lists == 3
+    asyncio.run(check())
+
+
+@pytest.mark.parametrize("change", [
+    {"scopes": frozenset({"profile:read"})},
+    {"credential_id": "fixture-credential-2"},
+    {"policy_revision": "fixture-policy-2"},
+    {"tenant": "team-b"},
+], ids=["reduced-scopes", "rotated-credential", "changed-policy", "different-tenant"])
+def test_same_subject_cannot_reuse_private_results_after_context_changes(
+    change: dict[str, str | frozenset[str]],
+) -> None:
+    async def check() -> None:
+        counters = lesson.Counters()
+        server = lesson.build_server(counters)
+        store = InMemoryResponseCacheStore()
+
+        def config(context: cache_client.AuthorizationContext) -> CacheConfig:
+            return CacheConfig(
+                store=store, partition=context.cache_partition(), target_id="cached-catalog",
+                share_public=True,
+            )
+
+        async with Client(server, mode=SPEC, cache=config(AUTHORIZATION)) as original:
+            original_profile = await read(original, lesson.PROFILE_URI)
+        async with Client(server, mode=SPEC, cache=config(replace(AUTHORIZATION))) as same:
+            assert await read(same, lesson.PROFILE_URI) == original_profile
+        assert counters.reads == 1
+
+        changed_context = replace(AUTHORIZATION, **change)
+        async with Client(server, mode=SPEC, cache=config(changed_context)) as changed:
+            changed_profile = await read(changed, lesson.PROFILE_URI)
+            assert changed_profile != original_profile
+            assert await read(changed, lesson.PROFILE_URI) == changed_profile
+        assert counters.reads == 2
     asyncio.run(check())
 
 

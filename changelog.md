@@ -10,14 +10,17 @@ This document serves as a record of all significant changes made to the Model Co
   Python: a `subscriptions/listen` stream with a resource filter, the
   acknowledged filter and subscription ID, cache eviction on `ResourceUpdated`,
   a graceful server close, and listening again with a refetch because missed
-  events aren't replayed. Seven SDK tests run in CI.
+  events aren't replayed. Eight SDK tests run in CI, including abrupt transport
+  EOF, a new connection, stale-cache reconciliation, and post-recovery updates.
 - Added the [caching lab](./04-PracticalImplementation/caching/README.md) to
   module 4: `ttlMs` and `cacheScope` hints, `use`/`refresh`/`bypass` cache
-  modes, stale-cursor eviction, and partitioned shared stores. Its tests run
-  in the module 4 Python suite.
-- Corrected the Inspector message log (no handshake; `server/discover`
-  first), the client lesson's `ping` and discovery notes, the security
-  lesson's `_meta` requirements and OAuth hardening items, and the
+  modes, stale-cursor eviction, and partitioned shared stores. Private cache
+  partitions include the validated credential and effective authorization
+  context, not just a user ID. Regressions cover reduced scopes, token rotation,
+  policy changes and tenant changes for the same subject.
+- Corrected the Inspector message log (a discovery-first example, not a
+  mandatory handshake), the client lesson's `ping` and discovery notes, the
+  security lesson's `_meta` requirements and OAuth hardening items, and the
   2026-07-28 guide's subscription recovery wording and extension stages.
   Best practices now list the `task` result type from the Tasks extension.
 

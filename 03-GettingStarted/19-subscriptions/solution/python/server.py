@@ -90,7 +90,7 @@ def build_server(board: Board) -> Server:
             contents=[types.TextResourceContents(
                 uri=params.uri, mime_type="application/json", text=json.dumps(snapshot),
             )],
-            # A long TTL is safe while a subscription evicts the entry on change.
+            # Delivered events evict early; after a lost stream, clients must refresh.
             ttl_ms=BOARD_TTL_MS,
             cache_scope="private",
         )

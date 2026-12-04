@@ -60,7 +60,7 @@ def build_server(counters: Counters) -> Server:
         if uri in ITEMS:
             text, ttl_ms, scope = ITEMS[uri], ITEM_TTL_MS, "public"
         elif uri == PROFILE_URI:
-            # The content depends on who asks, so only that caller may reuse it.
+            # Private results may be reused only within one authorization context.
             text, ttl_ms, scope = "Profile for the signed-in user", PROFILE_TTL_MS, "private"
         elif uri == STATUS_URI:
             text, ttl_ms, scope = "Live status", 0, "private"

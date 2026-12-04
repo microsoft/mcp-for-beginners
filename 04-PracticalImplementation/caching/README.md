@@ -113,8 +113,9 @@ original request was authenticated.
 ## Understand the client
 
 The SDK `Client` caches by default. `Client(server, mode="2026-07-28")` uses a
-private in-memory store for that client and honors the server's hints. Pass
-`cache=None` to turn caching off.
+private in-memory store for that client and honors the server's hints. Keep
+its authorization context fixed for the client's lifetime, even without a
+shared store. Pass `cache=None` to turn caching off.
 
 The client caches only:
 
@@ -151,28 +152,63 @@ A TTL isn't the only way an entry goes stale. The client also evicts:
 
 ## Share a cache store safely
 
-A single-user client doesn't need any cache configuration. A gateway or
-multi-user host that shares one store across callers must keep each caller's
-private results separate. The specification says private caches
-**must not** be shared across authorization contexts.
+A gateway or multi-user host that shares a store must separate **authorization
+contexts**, not just users. The same subject can have different scopes,
+tenants, credentials or effective permissions. The specification says private
+caches **must not** be shared across authorization contexts, including
+different access tokens.
+
+The `AuthorizationContext` helper in [client.py](client.py) creates a partition
+from the issuer, subject, tenant, audience, effective scopes, credential
+identity and authorization-policy revision. It sorts scopes before hashing
+the fields, so scope order doesn't change the partition.
+
+This runnable configuration example uses **test fixtures**, not real
+authentication. In an application, populate every field from trusted
+authentication and authorization middleware after it validates the credential
+and resolves the effective permissions:
 
 ```python
 from mcp.client.caching import CacheConfig, InMemoryResponseCacheStore
+from client import AuthorizationContext
 
+context = AuthorizationContext(
+    issuer="https://issuer.example",
+    subject="alice",
+    tenant="team-a",
+    audience="https://contoso.example/mcp",
+    scopes=frozenset({"profile:read"}),
+    credential_id="fixture-credential-1",
+    policy_revision="fixture-policy-1",
+)
 store = InMemoryResponseCacheStore()
 cache = CacheConfig(
     store=store,
-    partition=verified_principal_id,  # From a validated token, never from the request.
+    partition=context.cache_partition(),
     target_id="https://contoso.example/mcp",
 )
 ```
 
-- `partition` identifies the authorization context. A custom store requires
-  it. Derive it from a credential you validated, not from `clientInfo`, a
-  tool argument, or the server URL. Create a new `Client` when the principal
-  changes.
+- `partition` is required with a custom store. Never use only the principal
+  ID, or trust `clientInfo`, a tool argument or unvalidated token claims to
+  choose it. Hashing fields doesn't validate credentials or grant permission.
+- `credential_id` is an opaque identifier assigned by trusted middleware to
+  one validated credential. Change it on token rotation, even when subject
+  and scopes are unchanged. Don't put bearer tokens in cache keys or logs.
+- `policy_revision` changes when effective authorization changes, such as a
+  permission revocation without a new token. This example uses a scope-based
+  policy; include any additional roles or claims your policy depends on, or
+  disable cache reuse if you cannot reliably identify equivalent contexts.
+- Construct a new `Client` with the new partition whenever **any** of these
+  context fields changes, including reduced scopes for the same subject.
+  Don't reuse the old client after an authorization change.
 - `target_id` identifies the server. It's required with a custom store when
   the server isn't a URL, for example a stdio subprocess.
+
+Authenticate and authorize before looking up cached private data. A TTL
+doesn't extend a credential's validity, and `cacheScope` doesn't replace
+per-resource access controls. This lab's profile text and context values are
+fixtures; the lab doesn't implement a token validator or a permission service.
 
 > [!WARNING]
 > `share_public=True` serves entries the server marked `"public"` to every
@@ -193,6 +229,9 @@ verify that:
 - In a shared store, a second principal refetches private results. With
   `share_public` enabled on both clients, public results are reused but
   private ones aren't.
+- The same subject reuses a private entry only with the same authorization
+  context. Reduced scopes, a rotated credential, a changed policy revision
+  or a different tenant each force a fresh read, even with `share_public=True`.
 - The documented client prints the output shown earlier.
 
 ## Continue learning

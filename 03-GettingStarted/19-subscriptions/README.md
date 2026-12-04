@@ -134,33 +134,32 @@ difference is only in how you learn the stream ended.
 | Your code leaves the `async with` block | The SDK cancels the `subscriptions/listen` request | Nothing, unless you still need events |
 | More than 1,024 unread events | The SDK ends the stream as lost and raises `SubscriptionLost` | Read events promptly; listen again and refetch |
 
-A long-running client can wrap this recovery in a loop. This sketch isn't part
-of the lab; `show(board)` stands for whatever your app does with the data:
+Don't repeatedly call `listen()` on a disconnected client. The
+[dropped-connection test](solution/python/test_subscriptions.py) demonstrates
+the recovery sequence:
 
-```python
-import asyncio
+1. Observe `SubscriptionLost` when the server's transport output closes without
+   a final `subscriptions/listen` result.
+2. Leave the old subscription and client contexts so their tasks are cleaned up.
+3. Open a **new transport and client**. A shared response cache can still contain
+   a fresh-looking but outdated board; reconnecting doesn't make it current.
+4. Send `subscriptions/listen` again and check the new acknowledgment and filter.
+5. Read the board with `cache_mode="refresh"` to reconcile missed changes.
+6. Handle subsequent events normally. The SDK evicts the matching entry before
+   handing you each event, so those reads don't need `refresh`.
 
-from mcp.client.subscriptions import SubscriptionLost
+The test holds the board in memory while replacing the connection. It closes
+an SDK memory-stream transport to produce EOF, rather than injecting
+`SubscriptionLost` or calling the graceful-drain tool on the first stream.
+It then makes a change while disconnected, proves that no missed event is
+replayed, and receives a new update after recovery. This is a deterministic
+transport-loss test, not a TCP-failure or subprocess-restart test.
 
-
-async def follow_board(client):
-    delay = 1.0
-    while True:
-        try:
-            async with client.listen(resource_subscriptions=[BOARD_URI]) as stream:
-                delay = 1.0
-                show(await client.read_resource(BOARD_URI, cache_mode="refresh"))
-                async for _event in stream:
-                    show(await client.read_resource(BOARD_URI))
-        except SubscriptionLost:
-            pass  # The stream dropped. Fall through and listen again.
-        await asyncio.sleep(delay)  # Back off so a closing server isn't flooded.
-        delay = min(delay * 2, 30.0)
-```
-
-The first read uses `cache_mode="refresh"` to catch up on anything missed. The
-reads inside the loop don't need it, because the SDK evicts the cached board
-before it hands you each event.
+A production recovery loop should report the disconnection, apply bounded
+backoff with jitter, and honor cancellation. Don't silently retry authentication
+or authorization failures. Revalidate the authorization context before reusing
+a shared cache; [cache partitioning](../../04-PracticalImplementation/caching/README.md#share-a-cache-store-safely)
+still applies after a reconnect.
 
 > [!TIP]
 > Refetch *after* the new stream is acknowledged, not before. A change made
@@ -178,13 +177,17 @@ keep a reference to its listen handler:
   acknowledgment, filters events per stream, and tags each frame with the
   subscription ID. `drain_subscriptions` calls its `close()` method, which
   starts a graceful close of every stream and doesn't wait for them to finish.
-- The board result has `ttlMs: 60000`. A long TTL is safe here because an
-  update event evicts the client's copy.
+- The board result has `ttlMs: 60000`. Delivered update events evict the client's
+  copy before expiry, but missed events cannot do so. Refresh after re-listening.
 
 `MCPServer` creates a bus and handler for you. Publish from a tool with
 `await ctx.notify_resource_updated(uri)` or
 `await ctx.notify_tools_changed()`. Pass `subscriptions=False` to turn
 `subscriptions/listen` off.
+
+The board and bus are in memory: restarting the example subprocess loses its
+tasks. Use persistent application storage if you need to recover state after a
+server restart; reconnecting alone doesn't make data durable.
 
 An in-memory bus only reaches clients connected to the same process. If you
 run several replicas behind a load balancer, pass `MCPServer` or
@@ -193,7 +196,7 @@ service so every replica sees every event.
 
 ## Verify the behavior
 
-From [`solution/python`](solution/python/README.md), run the seven tests in
+From [`solution/python`](solution/python/README.md), run the eight tests in
 `test_subscriptions.py`. They use real SDK clients and verify that:
 
 - The acknowledgment carries a subscription ID and the requested filter.
@@ -203,11 +206,11 @@ From [`solution/python`](solution/python/README.md), run the seven tests in
 - An event reaches only streams whose filter matches it.
 - A graceful close ends the loop without an error; a second listen gets a new
   ID, and refetching returns the missed change.
+- A transport EOF raises `SubscriptionLost`. A new client and transport
+  re-listen with a fresh ID, refresh the still-cached board, receive no replay
+  of missed events, and receive subsequent updates normally.
 - `add_task` rejects a blank title.
 - The documented client prints the output shown earlier.
-
-The lab doesn't simulate a dropped connection, so `SubscriptionLost` handling
-is shown in the code example but not exercised by a test.
 
 ## What this replaces
 
@@ -225,6 +228,8 @@ and [what changed in 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
 - `modelcontextprotocol/python-sdk@v2.3.0:src/mcp/server/subscriptions.py`,
   `src/mcp/client/subscriptions.py`, `src/mcp/client/client.py`, and
   `src/mcp/server/mcpserver/context.py`.
+- The transport-loss fixture uses
+  `modelcontextprotocol/python-sdk@v2.3.0:src/mcp/shared/memory.py`.
 - [Subscriptions specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions).
 
 Return to the [module learning path](../README.md#your-learning-path).
