@@ -760,8 +760,11 @@ all implement the same features or use the same transport.
 | **Python** | [`client_example_python.py`](./client_example_python.py) | Async Python client that follows pagination cursors to list every available tool |
 | **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | Current Rust client using Tokio for async operations |
 
-The older `client_example_rust.rs` uses legacy lifecycle APIs; use the
-current Rust solution for MCP 2026-07-28.
+**What replaced this:** The duplicate Rust listing was removed because it used
+the legacy lifecycle and a nonexistent sibling server path. Use the runnable
+[Rust solution](./solution/rust/README.md), which selects modern discovery.
+See the [2026-07-28 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+for the removed handshake.
 
 ### Getting Started with Complete Examples
 

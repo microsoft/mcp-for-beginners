@@ -6,7 +6,8 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 setup. **Prerequisite:** Build and test a server in the
 [core learning path](../README.md#your-learning-path).
 
-**Optional path:** Explore [model requests](../14-sampling/README.md) or
+**Optional path:** Explore
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md) or
 return to [the learning path](../README.md#your-learning-path).
 
 MCP Apps lets a server provide an interactive interface alongside a tool

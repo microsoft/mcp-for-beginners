@@ -36,8 +36,6 @@
       "03-GettingStarted/11-simple-auth/code/jwt-lab/typescript",
       "03-GettingStarted/11-simple-auth/solution/python",
       "03-GettingStarted/11-simple-auth/solution/typescript",
-      "03-GettingStarted/14-sampling/code/python",
-      "03-GettingStarted/14-sampling/solution/python",
       "03-GettingStarted/15-mcp-apps/assignment/typescript",
       "03-GettingStarted/15-mcp-apps/code/typescript/my-app",
       "03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host",
@@ -234,8 +232,6 @@
         "03-GettingStarted/11-simple-auth/code/basic/python",
         "03-GettingStarted/11-simple-auth/code/jwt-lab/python",
         "03-GettingStarted/11-simple-auth/solution/python",
-        "03-GettingStarted/14-sampling/code/python",
-        "03-GettingStarted/14-sampling/solution/python",
         "03-GettingStarted/16-foundry-toolbox/python",
         "03-GettingStarted/samples/python"
       ]

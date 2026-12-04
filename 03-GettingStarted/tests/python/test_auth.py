@@ -11,7 +11,7 @@ import jwt
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 from mcp.server.auth.settings import AuthSettings
-from mcp.types import CreateMessageResult, TextContent
+from mcp.types import ElicitResult
 import pytest
 from pydantic import AnyHttpUrl
 from starlette.applications import Starlette
@@ -19,6 +19,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from conftest import VERSION, discover, response_json, wire_request
+from mrtr_fixture import create_server, security
 
 AUTH_ROOTS = [
     ("11-simple-auth/code/basic/python", "mcp:read"),
@@ -145,13 +146,12 @@ def test_jwt_lab_is_signed_and_resource_bound(sample):
 
 
 def test_http_mrtr_state_is_bound_to_authenticated_subject(sample, serve, issuer):
-    blog = sample("14-sampling/code/python")
     verifier = sample("11-simple-auth/solution/python", "util.py").JWTVerifier
     issuer_url, mint = issuer
 
     def factory(url):
         resource = url + "/mcp"
-        server = blog.create_server(
+        server = create_server(
             token_verifier=verifier(issuer_url + "/", resource, issuer_url + "/jwks"),
             auth=AuthSettings(
                 issuer_url=AnyHttpUrl(issuer_url + "/"),
@@ -160,18 +160,18 @@ def test_http_mrtr_state_is_bound_to_authenticated_subject(sample, serve, issuer
             ),
         )
         return server.streamable_http_app(
-            stateless_http=True, transport_security=blog.security, host="127.0.0.1",
+            stateless_http=True, transport_security=security, host="127.0.0.1",
         )
 
     with serve(factory=factory) as url:
         resource = url + "/mcp"
         original = wire_request("tools/call", params={
-            "name": "create_blog", "arguments": {"title": "Python", "content": "Monty Python"},
+            "name": "record", "arguments": {"value": "approved entry"},
         })
-        original["params"]["_meta"]["io.modelcontextprotocol/clientCapabilities"] = {"sampling": {}}
+        original["params"]["_meta"]["io.modelcontextprotocol/clientCapabilities"] = {"elicitation": {"form": {}}}
         headers = {
             "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": VERSION,
-            "Mcp-Method": "tools/call", "Mcp-Name": "create_blog",
+            "Mcp-Method": "tools/call", "Mcp-Name": "record",
         }
         alice = mint(resource, "mcp:read", sub="alice")
         bob = mint(resource, "mcp:read", sub="bob")
@@ -179,12 +179,13 @@ def test_http_mrtr_state_is_bound_to_authenticated_subject(sample, serve, issuer
             resource, json=original, headers={**headers, "Authorization": "Bearer " + alice},
         ))["result"]
         assert pending["resultType"] == "input_required"
-        answer = CreateMessageResult(
-            role="assistant", content=TextContent(type="text", text="Python's namesake."),
-            model="test-only", stop_reason="endTurn",
+        assert all(request["method"] == "elicitation/create" for request in pending["inputRequests"].values())
+        answer = ElicitResult(
+            action="accept", content={"confirmed": True},
         ).model_dump(by_alias=True, exclude_none=True)
         resumed = {
             **original,
+            "id": 2,
             "params": {
                 **original["params"], "requestState": pending["requestState"],
                 "inputResponses": {name: answer for name in pending["inputRequests"]},
@@ -192,10 +193,11 @@ def test_http_mrtr_state_is_bound_to_authenticated_subject(sample, serve, issuer
         }
         rejected = response_json(httpx2.post(
             resource, json=resumed, headers={**headers, "Authorization": "Bearer " + bob},
-        ))
+        ), request_id=2)
         assert rejected["error"]["code"] == -32602
         assert rejected["error"]["message"] == "Invalid or expired requestState"
+        resumed["id"] = 3
         accepted = response_json(httpx2.post(
             resource, json=resumed, headers={**headers, "Authorization": "Bearer " + alice},
-        ))
-        assert accepted["result"]["structuredContent"]["abstract"] == "Python's namesake."
+        ), request_id=3)
+        assert accepted["result"]["structuredContent"] == {"id": 1, "value": "approved entry"}
