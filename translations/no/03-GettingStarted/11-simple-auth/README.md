@@ -991,7 +991,7 @@ For dette har vi et mer [avansert kapittel om Entra](../../05-AdvancedTopics/mcp
 
 ## Hva Nå
 
-- Neste: [Setting Up MCP Hosts](../12-mcp-hosts/README.md)
+- Neste: [Setting Up MCP Hosts](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

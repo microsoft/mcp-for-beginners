@@ -31,7 +31,7 @@ Deze sectie bestaat uit verschillende lessen:
 
 - **11 Authenticatie**. Dit hoofdstuk behandelt het toevoegen van eenvoudige authenticatie, van Basic Auth tot het gebruik van JWT en RBAC. We raden je aan hier te beginnen en dan te kijken naar gevorderde onderwerpen in Hoofdstuk 5 en aanvullende beveiligingsversterking via aanbevelingen in Hoofdstuk 2, [naar de les](./11-simple-auth/README.md)
 
-- **12 MCP Hosts**. Configureer en gebruik populaire MCP host clients zoals Claude Desktop, Cursor, Cline en Windsurf. Leer transporttypes en probleemoplossing, [naar de les](./12-mcp-hosts/README.md)
+- **12 MCP Hosts**. Configureer en gebruik populaire MCP host clients zoals Claude Desktop, Cursor, Cline en Windsurf. Leer transporttypes en probleemoplossing, [naar de les](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 MCP Inspector**. Debug en test je MCP servers interactief met de MCP Inspector tool. Leer tools, bronnen en protocolberichten troubleshooten, [naar de les](./13-mcp-inspector/README.md)
 

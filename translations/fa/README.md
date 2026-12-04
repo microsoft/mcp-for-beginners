@@ -176,7 +176,7 @@ MCP این استانداردسازی را برای برنامه‌های هوش
 | ۳.۹ | استقرار | استقرار سرورهای MCP در تولید | [راهنما](./03-GettingStarted/09-deployment/README.md) |
 | ۳.۱۰ | استفاده پیشرفته از سرور | استفاده از سرورهای پیشرفته برای بهره‌برداری از ویژگی‌های پیشرفته و معماری بهتر | [راهنما](./03-GettingStarted/10-advanced/README.md) |
 | ۳.۱۱ | احراز هویت ساده | فصلی که از ابتدا احراز هویت و RBAC را به شما نشان می‌دهد | [راهنما](./03-GettingStarted/11-simple-auth/README.md) |
-| ۳.۱۲ | میزبان‌های MCP | پیکربندی Claude Desktop، Cursor، Cline و میزبان‌های دیگر MCP | [راهنما](./03-GettingStarted/12-mcp-hosts/README.md) |
+| ۳.۱۲ | میزبان‌های MCP | پیکربندی Claude Desktop، Cursor، Cline و میزبان‌های دیگر MCP | [راهنما](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | ۳.۱۳ | MCP Inspector | دیباگ و تست سرورهای MCP با ابزار Inspector | [راهنما](./03-GettingStarted/13-mcp-inspector/README.md) |
 | ۳.۱۴ | نمونه‌گیری | استفاده از نمونه‌گیری برای همکاری با کلاینت | [راهنما](./03-GettingStarted/14-sampling/README.md) |
 | ۳.۱۵ | برنامه‌های MCP | ساخت برنامه‌های MCP | [راهنما](./03-GettingStarted/15-mcp-apps/README.md) |

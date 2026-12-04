@@ -176,7 +176,7 @@
 | 3.9 | Ανάπτυξη | Ανάπτυξη MCP servers σε παραγωγή | [Guide](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Προχωρημένη χρήση server | Χρήση προχωρημένων servers για προχωρημένη χρήση χαρακτηριστικών και βελτιωμένη αρχιτεκτονική | [Guide](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Απλή αυθεντικοποίηση | Ένα κεφάλαιο που σας δείχνει την αυθεντικοποίηση από την αρχή και RBAC | [Guide](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | Hosts MCP | Ρύθμιση Claude Desktop, Cursor, Cline, και άλλων MCP hosts | [Guide](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | Hosts MCP | Ρύθμιση Claude Desktop, Cursor, Cline, και άλλων MCP hosts | [Guide](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | Ελεγκτής MCP | Αποσφαλμάτωση και δοκιμές MCP servers με το εργαλείο Inspector | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Δειγματοληψία | Χρήση δειγματοληψίας για συνεργασία με τον client | [Guide](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | Εφαρμογές MCP | Δημιουργία εφαρμογών MCP | [Guide](./03-GettingStarted/15-mcp-apps/README.md) |

@@ -990,7 +990,7 @@ app.use((err, req, res, next) => {
 
 ## ต่อไปคืออะไร
 
-- ต่อไป: [การตั้งค่า MCP Hosts](../12-mcp-hosts/README.md)
+- ต่อไป: [การตั้งค่า MCP Hosts](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

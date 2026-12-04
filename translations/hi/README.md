@@ -176,7 +176,7 @@ MCP AI एप्लिकेशन के लिए यही मानकीक
 | 3.9 | तैनाती | MCP सर्वर को प्रोडक्शन में तैनात करें | [Guide](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | उन्नत सर्वर उपयोग | उन्नत फीचर उपयोग और बेहतर आर्किटेक्चर के लिए उन्नत सर्वरों का उपयोग करें | [Guide](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | सरल प्रमाणीकरण | आरंभ से प्रमाणीकरण और RBAC दिखाने वाला अध्याय | [Guide](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP होस्ट्स | Claude Desktop, Cursor, Cline, और अन्य MCP होस्ट्स का कॉन्फ़िगर करें | [Guide](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP होस्ट्स | Claude Desktop, Cursor, Cline, और अन्य MCP होस्ट्स का कॉन्फ़िगर करें | [Guide](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP इंस्पेक्टर | इंस्पेक्टर टूल के साथ MCP सर्वरों को डिबग और टेस्ट करें | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | सैम्पलिंग | क्लाइंट के साथ सहयोग के लिए सैम्पलिंग का उपयोग करें | [Guide](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP ऐप्स | MCP ऐप्स बनाएं | [Guide](./03-GettingStarted/15-mcp-apps/README.md) |

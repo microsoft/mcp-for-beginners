@@ -993,7 +993,7 @@ app.use((err, req, res, next) => {
 
 ## తదుపరి
 
-- తదుపరి: [MCP హోస్ట్లను సెట్ చేయడం](../12-mcp-hosts/README.md)
+- తదుపరి: [MCP హోస్ట్లను సెట్ చేయడం](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

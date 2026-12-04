@@ -176,7 +176,7 @@ Modül 11 özel olarak bahsedilmeye değer - PostgreSQL entegrasyonu ile üretim
 | 3.9 | Dağıtım | MCP sunucularını üretime dağıtın | [Rehber](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | İleri düzey sunucu kullanımı | İleri özellik kullanımı ve geliştirilmiş mimari için gelişmiş sunucular kullanın | [Rehber](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Basit kimlik doğrulama | Başlangıçtan itibaren kimlik doğrulamayı ve RBAC'ı gösteren bölüm | [Rehber](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP Sunucuları | Claude Desktop, Cursor, Cline ve diğer MCP sunucularını yapılandırın | [Rehber](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP Sunucuları | Claude Desktop, Cursor, Cline ve diğer MCP sunucularını yapılandırın | [Rehber](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP Inspector | Inspector aracıyla MCP sunucularını hata ayıklayın ve test edin | [Rehber](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Örnekleme | İstemci ile iş birliği yapmak için örnekleme kullanın | [Rehber](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP Uygulamaları | MCP Uygulamaları oluşturun | [Rehber](./03-GettingStarted/15-mcp-apps/README.md) |

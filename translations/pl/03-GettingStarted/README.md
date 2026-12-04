@@ -31,7 +31,7 @@ Ta sekcja składa się z kilku lekcji:
 
 - **11 Uwierzytelnianie**. Ten rozdział omawia jak dodać proste uwierzytelnianie, od Basic Auth do użycia JWT i RBAC. Zaleca się zacząć tutaj, a następnie spojrzeć na Zaawansowane Tematy w Rozdziale 5 i wykonać dodatkowe utwardzanie bezpieczeństwa według zaleceń w Rozdziale 2, [do lekcji](./11-simple-auth/README.md)
 
-- **12 Hosty MCP**. Konfiguracja i użycie popularnych klientów hostów MCP, w tym Claude Desktop, Cursor, Cline i Windsurf. Poznaj typy transportu i rozwiązywanie problemów, [do lekcji](./12-mcp-hosts/README.md)
+- **12 Hosty MCP**. Konfiguracja i użycie popularnych klientów hostów MCP, w tym Claude Desktop, Cursor, Cline i Windsurf. Poznaj typy transportu i rozwiązywanie problemów, [do lekcji](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 Inspektor MCP**. Debuguj i testuj swoje serwery MCP interaktywnie za pomocą narzędzia inspektora MCP. Naucz się rozwiązywać problemy z narzędziami, zasobami i komunikatami protokołu, [do lekcji](./13-mcp-inspector/README.md)
 

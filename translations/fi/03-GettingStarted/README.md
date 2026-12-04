@@ -31,7 +31,7 @@ Tämä osio koostuu useista oppitunneista:
 
 - **11 Todennus**. Tämä luku käsittelee yksinkertaisen todennuksen lisäämistä, Basic Authista JWT:n ja RBAC:n käyttöön. Suosittelemme aloittamaan tästä ja tutkimaan sitten edistyneitä aiheita luvussa 5 ja suorittamaan lisäturvatoimia kohdassa luku 2, [oppitunnille](./11-simple-auth/README.md)
 
-- **12 MCP-isännät**. Määritä ja käytä suosittuja MCP-isäntäasiakkaita, mukaan lukien Claude Desktop, Cursor, Cline ja Windsurf. Opiskele siirtotyyppejä ja vianmääritystä, [oppitunnille](./12-mcp-hosts/README.md)
+- **12 MCP-isännät**. Määritä ja käytä suosittuja MCP-isäntäasiakkaita, mukaan lukien Claude Desktop, Cursor, Cline ja Windsurf. Opiskele siirtotyyppejä ja vianmääritystä, [oppitunnille](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 MCP Inspector**. Debuggaa ja testaa MCP-palvelimesi interaktiivisesti MCP Inspector -työkalulla. Opiskele työkalujen, resurssien ja protokollaviestien vianmääritystä, [oppitunnille](./13-mcp-inspector/README.md)
 

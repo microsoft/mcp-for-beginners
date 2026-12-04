@@ -31,7 +31,7 @@ _(点击上图观看本课程视频)_
 
 - **11 认证**。本章介绍如何添加简单认证，从基本认证到使用 JWT 和 RBAC。建议你先从这里开始学习，然后查看第 5 章高级主题，同时通过第 2 章的建议进行额外的安全加固， [课程链接](./11-simple-auth/README.md)
 
-- **12 MCP 主机**。配置和使用流行的 MCP 主机客户端包括 Claude Desktop、Cursor、Cline 和 Windsurf。了解传输类型及故障排除， [课程链接](./12-mcp-hosts/README.md)
+- **12 MCP 主机**。配置和使用流行的 MCP 主机客户端包括 Claude Desktop、Cursor、Cline 和 Windsurf。了解传输类型及故障排除， [课程链接](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 MCP 检查器**。使用 MCP Inspector 工具交互式调试和测试 MCP 服务器。学习故障排除工具、资源和协议消息， [课程链接](./13-mcp-inspector/README.md)
 

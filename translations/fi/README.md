@@ -176,7 +176,7 @@ Moduuli 11 ansaitsee erityismaininnan – se on täydellinen 13-labran käytänn
 | 3.9 | Julkaisu | Ota MCP-palvelimet tuotantoon | [Opas](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Edistynyt palvelinkäyttö | Käytä edistyneitä palvelimia kehittyneen ominaisuuskäytön ja parannetun arkkitehtuurin saavuttamiseksi | [Opas](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Yksinkertainen autentikointi | Luku, joka näyttää autentikoinnin alusta ja RBAC:n | [Opas](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP-isännät | Määritä Claude Desktop, Cursor, Cline ja muut MCP-isännät | [Opas](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP-isännät | Määritä Claude Desktop, Cursor, Cline ja muut MCP-isännät | [Opas](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP-tarkastaja | Virheenetsintä ja testaus Inspector-työkalulla | [Opas](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Näytteenotto | Käytä näytteenottoa yhteistyöhön asiakkaan kanssa | [Opas](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP-sovellukset | Rakenna MCP-sovelluksia | [Opas](./03-GettingStarted/15-mcp-apps/README.md) |

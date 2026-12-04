@@ -176,7 +176,7 @@ Modulis 11 nusipelno ypatingo paminėjimo – tai pilnas 13 laboratorijų prakti
 | 3.9 | Diegimas | Diegti MCP serverius gamybinėje aplinkoje | [Vadovas](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Pažangus serverio naudojimas | Naudokite pažangius serverius pažangiems funkcionalumams ir geresnei architektūrai | [Vadovas](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Paprastas autentifikavimas | Skyrius, rodantis autentifikavimą nuo pradžios ir RBAC | [Vadovas](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP kompiuteriai | Konfigūruokite Claude Desktop, Cursor, Cline ir kitus MCP kompiuterius | [Vadovas](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP kompiuteriai | Konfigūruokite Claude Desktop, Cursor, Cline ir kitus MCP kompiuterius | [Vadovas](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP inspektorius | Taisyti ir testuoti MCP serverius su Inspector įrankiu | [Vadovas](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Atranka | Naudokite atranką bendradarbiauti su klientu | [Vadovas](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP programėlės | Kurkite MCP programėles | [Vadovas](./03-GettingStarted/15-mcp-apps/README.md) |

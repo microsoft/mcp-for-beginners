@@ -168,7 +168,7 @@ Zvláštní zmínku si zaslouží Modul 11 - kompletní 13-laboratorní praktick
 | 3.9 | Nasazení | Nasazení MCP serverů do produkce | [Průvodce](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Pokročilé využití serveru | Použijte pokročilé servery pro využití pokročilých funkcí a vylepšenou architekturu | [Průvodce](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Jednoduchá autentizace | Kapitola ukazující autentizaci od začátku a RBAC | [Průvodce](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP Hostitelé | Konfigurace Claude Desktop, Cursor, Cline a dalších MCP hostitelů | [Průvodce](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP Hostitelé | Konfigurace Claude Desktop, Cursor, Cline a dalších MCP hostitelů | [Průvodce](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP Inspector | Ladění a testování MCP serverů pomocí nástroje Inspector | [Průvodce](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Sampling | Použití sampling k spolupráci s klientem | [Průvodce](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP Aplikace | Vytvářejte MCP aplikace | [Průvodce](./03-GettingStarted/15-mcp-apps/README.md) |

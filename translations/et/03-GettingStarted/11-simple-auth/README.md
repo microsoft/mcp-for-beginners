@@ -990,7 +990,7 @@ Selle jaoks on meil põhjalikum [edasijõudnute peatükk Entra kohta](../../05-A
 
 ## Mis järgmiseks
 
-- Järgmine: [MCP hostide seadistamine](../12-mcp-hosts/README.md)
+- Järgmine: [MCP hostide seadistamine](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

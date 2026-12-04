@@ -176,7 +176,7 @@ Modul 11 zasluži posebno omembo - je celotna učna pot s 13 laboratoriji, ki va
 | 3.9 | Namestitev | Namestite MCP strežnike v produkcijsko okolje | [Vodič](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Napredna uporaba strežnika | Uporabite napredne strežnike za napredno uporabo funkcij in izboljšano arhitekturo | [Vodič](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Enostavna avtentikacija | Poglavje, ki prikazuje avtentikacijo od začetka in RBAC | [Vodič](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP gostitelji | Konfigurirajte Claude Desktop, Cursor, Cline in druge MCP gostitelje | [Vodič](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP gostitelji | Konfigurirajte Claude Desktop, Cursor, Cline in druge MCP gostitelje | [Vodič](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP pregledovalnik | Odpravljanje napak in testiranje MCP strežnikov z orodjem Inspector | [Vodič](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Vzorčenje | Uporabite vzorčenje za sodelovanje z odjemalcem | [Vodič](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP aplikacije | Gradite MCP aplikacije | [Vodič](./03-GettingStarted/15-mcp-apps/README.md) |

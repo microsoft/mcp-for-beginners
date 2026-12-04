@@ -31,7 +31,7 @@ Ovaj odjeljak se sastoji od nekoliko lekcija:
 
 - **11 Autentifikacija**. Ovaj odjeljak pokriva kako dodati jednostavnu autentifikaciju, od osnovne autentifikacije do korištenja JWT i RBAC. Preporučujemo da počnete ovdje, a zatim pogledate Napredne teme u poglavlju 5 te dodatno osigurate sigurnost prema preporukama u poglavlju 2, [do lekcije](./11-simple-auth/README.md)
 
-- **12 MCP domaćini**. Konfigurirajte i koristite popularne MCP klijente poput Claude Desktop, Cursor, Cline i Windsurf. Naučite o vrstama transporta i rješavanju problema, [do lekcije](./12-mcp-hosts/README.md)
+- **12 MCP domaćini**. Konfigurirajte i koristite popularne MCP klijente poput Claude Desktop, Cursor, Cline i Windsurf. Naučite o vrstama transporta i rješavanju problema, [do lekcije](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 MCP Inspektor**. Interaktivno ispravljajte i testirajte svoje MCP poslužitelje koristeći alat MCP Inspektor. Naučite kako rješavati probleme s alatima, resursima i protokolskim porukama, [do lekcije](./13-mcp-inspector/README.md)
 

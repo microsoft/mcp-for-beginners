@@ -31,7 +31,7 @@ Bahagian ini terdiri daripada beberapa pelajaran:
 
 - **11 Autentikasi**. Bab ini merangkumi cara menambah autentikasi mudah, dari Basic Auth ke penggunaan JWT dan RBAC. Anda digalakkan untuk mula di sini dan kemudian melihat Topik Lanjutan dalam Bab 5 serta melakukan pengukuhan keselamatan tambahan melalui cadangan dalam Bab 2, [ke pelajaran](./11-simple-auth/README.md)
 
-- **12 Hos MCP**. Konfigurasikan dan gunakan klien hos MCP popular termasuk Claude Desktop, Cursor, Cline, dan Windsurf. Pelajari jenis pengangkutan dan penyelesaian masalah, [ke pelajaran](./12-mcp-hosts/README.md)
+- **12 Hos MCP**. Konfigurasikan dan gunakan klien hos MCP popular termasuk Claude Desktop, Cursor, Cline, dan Windsurf. Pelajari jenis pengangkutan dan penyelesaian masalah, [ke pelajaran](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 Pemeriksa MCP**. Baiki dan uji pelayan MCP anda secara interaktif menggunakan alat Pemeriksa MCP. Pelajari cara menyelesaikan masalah alat, sumber, dan mesej protokol, [ke pelajaran](./13-mcp-inspector/README.md)
 

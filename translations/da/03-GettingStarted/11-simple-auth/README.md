@@ -990,7 +990,7 @@ Til dette har vi et mere [avanceret kapitel om Entra](../../05-AdvancedTopics/mc
 
 ## Hvad er Næste
 
-- Næste: [Opsætning af MCP-værter](../12-mcp-hosts/README.md)
+- Næste: [Opsætning af MCP-værter](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

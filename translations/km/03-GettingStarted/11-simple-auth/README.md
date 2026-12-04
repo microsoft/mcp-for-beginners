@@ -990,7 +990,7 @@ app.use((err, req, res, next) => {
 
 ## តើបន្ទាប់ជាอะไร
 
-- បន្ទាប់៖ [ការតំឡើង MCP Hosts](../12-mcp-hosts/README.md)
+- បន្ទាប់៖ [ការតំឡើង MCP Hosts](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

@@ -176,7 +176,7 @@ Modul 11 layak mendapat sebutan khas - ia adalah laluan pembelajaran praktikal 1
 | 3.9 | Pelaksanaan | Lancarkan pelayan MCP ke produksi | [Panduan](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Penggunaan pelayan lanjutan | Gunakan pelayan lanjutan untuk penggunaan ciri lanjutan dan seni bina yang dipertingkatkan | [Panduan](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Pengesahan mudah | Bab yang menunjukkan anda pengesahan dari awal dan RBAC | [Panduan](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | Hos MCP | Konfigurasi Claude Desktop, Cursor, Cline, dan hos MCP lain | [Panduan](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | Hos MCP | Konfigurasi Claude Desktop, Cursor, Cline, dan hos MCP lain | [Panduan](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | Pemeriksa MCP | Nyahpepijat dan uji pelayan MCP dengan alat Inspector | [Panduan](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Persampelan | Gunakan persampelan untuk bekerjasama dengan klien | [Panduan](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | Aplikasi MCP | Bangunkan Aplikasi MCP | [Panduan](./03-GettingStarted/15-mcp-apps/README.md) |

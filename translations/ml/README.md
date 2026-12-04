@@ -168,7 +168,7 @@ MCP AI ആപ്ലിക്കേഷനുകൾക്കായി ഈ സ്�
 | 3.9 | റിലീസ് | MCP സർവറുകൾ പ്രൊഡക്ഷൻ-ലേക്ക് വിന്യസിക്കുക | [ഗൈഡ്](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | പുരോഗമിത സർവർ ഉപയോഗം | പുരോഗമിത സവിശേഷതകൾക്കായി സർവർ ഉപയോഗം മെച്ചപ്പെടുത്തുകയും മെച്ചപ്പെട്ട ആർക്കിടെക്ചർ | [ഗൈഡ്](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | ലളിതമായ നിർദ്ദേശാവലി | ആരംഭത്തിൽ തന്നെ അതോറിസേഷൻ & RBAC | [ഗൈഡ്](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP ഹോസ്റ്റുകൾ | Claude Desktop, Cursor, Cline, മറ്റ് MCP ഹോസ്റ്റുകൾ കോൺഫിഗർ ചെയ്യുക | [ഗൈഡ്](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP ഹോസ്റ്റുകൾ | Claude Desktop, Cursor, Cline, മറ്റ് MCP ഹോസ്റ്റുകൾ കോൺഫിഗർ ചെയ്യുക | [ഗൈഡ്](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP ഇൻസ്പെക്റ്റർ | ഇൻസ്പെക്റ്റർ ടൂൾ ഉപയോഗിച്ച് MCP സർവർ ഡീബഗും പരിശോധനയും | [ഗൈഡ്](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | സാമ്പിളിംഗ് | ക്ലയന്റുമായി സഹകരിക്കാൻ സാമ്പിളിംഗ് ഉപയോഗിക്കുക | [ഗൈഡ്](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP ആപ്ലിക്കേഷനുകൾ | MCP ആപ്ലിക്കേഷനുകൾ നിർമ്മിക്കുക | [ഗൈഡ്](./03-GettingStarted/15-mcp-apps/README.md) |

@@ -178,7 +178,7 @@ Module 11 ကို ပိုမိုဖော်ပြရန် - PostgreSQL �
 | 3.9 | ဖြန့်ချိခြင်း | MCP server များကို ထုတ်လုပ်မှုအဆင့်သို့ ဖြန့်ချိခြင်း | [Guide](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | အဆင့်မြင့် Server အသုံးပြုခြင်း | အဆင့်မြင့် features အသုံးပြုခြင်းနှင့် အဆောက်အအုံတိုးတက်ကောင်းမွန်ခြင်း | [Guide](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | ရိုးရှင်းသော authentication | အစပြုခြင်းမှ ရှင်းလင်း အသိအမှတ်ပြုခြင်းနှင့် RBAC | [Guide](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP Hosts | Claude Desktop, Cursor, Cline နှင့် အခြား MCP hosts များ အသုံးပြုရန် စီမံခန့်ခွဲခြင်း | [Guide](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP Hosts | Claude Desktop, Cursor, Cline နှင့် အခြား MCP hosts များ အသုံးပြုရန် စီမံခန့်ခွဲခြင်း | [Guide](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP Inspector | MCP server များကို Inspector tool ဖြင့် စစ်ဆေးနမူနာ စမ်းသပ်ခြင်း | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Sampling | client နှင့် ပူးပေါင်း ဆောင်ရွက်ရန် sampling အသုံးပြုခြင်း | [Guide](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP Apps | MCP Apps များ ဖန်တီးခြင်း | [Guide](./03-GettingStarted/15-mcp-apps/README.md) |

@@ -31,7 +31,7 @@ Această secțiune constă din mai multe lecții:
 
 - **11 Autentificare**. Acest capitol acoperă cum să adaugi autentificare simplă, de la Basic Auth la utilizarea JWT și RBAC. Ești încurajat să începi aici, apoi să explorezi Subiectele avansate din Capitolul 5 și să aplici întăriri suplimentare de securitate conform recomandărilor din Capitolul 2, [la lecție](./11-simple-auth/README.md)
 
-- **12 Gazde MCP**. Configurează și folosește clienți populari MCP host incluzând Claude Desktop, Cursor, Cline și Windsurf. Află despre tipuri de transport și depanare, [la lecție](./12-mcp-hosts/README.md)
+- **12 Gazde MCP**. Configurează și folosește clienți populari MCP host incluzând Claude Desktop, Cursor, Cline și Windsurf. Află despre tipuri de transport și depanare, [la lecție](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 Inspector MCP**. Depanează și testează serverele tale MCP interactiv folosind instrumentul MCP Inspector. Învață să rezolvi problemele cu instrumentele, resursele și mesajele protocolului, [la lecție](./13-mcp-inspector/README.md)
 

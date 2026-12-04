@@ -176,7 +176,7 @@ Moduł 11 zasługuje na szczególne wyróżnienie — to kompletny, 13-laborator
 | 3.9 | Wdrażanie | Wdrażanie serwerów MCP do produkcji | [Przewodnik](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Zaawansowane użycie serwerów | Użyj zaawansowanych serwerów dla lepszego wykorzystania funkcji i architektury | [Przewodnik](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Proste uwierzytelnianie | Rozdział pokazujący uwierzytelnianie od podstaw oraz RBAC | [Przewodnik](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | Hosty MCP | Konfiguracja Claude Desktop, Cursor, Cline i innych hostów MCP | [Przewodnik](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | Hosty MCP | Konfiguracja Claude Desktop, Cursor, Cline i innych hostów MCP | [Przewodnik](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | Inspektor MCP | Debugowanie i testowanie serwerów MCP za pomocą narzędzia Inspector | [Przewodnik](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Próbkowanie | Użyj próbkowania do współpracy z klientem | [Przewodnik](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | Aplikacje MCP | Buduj aplikacje MCP | [Przewodnik](./03-GettingStarted/15-mcp-apps/README.md) |

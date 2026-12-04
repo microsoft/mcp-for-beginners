@@ -178,7 +178,7 @@ MCP ផ្តល់ការស្តង់ដារនេះសម្រាប�
 | 3.9 | ការបញ្ចូល | អនុវត្តការបញ្ចូលម៉ាស៊ីនបម្រើ MCP ទៅផលិតកម្ម | [Guide](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | ការប្រើប្រាស់ម៉ាស៊ីនបម្រើខ្ពស់ | ប្រើម៉ាស៊ីនបម្រើខ្ពស់សម្រាប់លក្ខណៈពិសេសខ្ពស់ និងរចនាសម្ព័ន្ធល្អប្រសើរ | [Guide](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | អត្តសញ្ញាណសាមញ្ញ | មុខងារមួយបង្ហាញអត្តសញ្ញាណចាប់ពីដំបូង និង RBAC | [Guide](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | ម៉ាស៊ីនបម្រើ MCP | កំណត់រចនាសម្ព័ន្ធ Claude Desktop, Cursor, Cline និងម៉ាស៊ីនបម្រើ MCP ផ្សេងទៀត | [Guide](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | ម៉ាស៊ីនបម្រើ MCP | កំណត់រចនាសម្ព័ន្ធ Claude Desktop, Cursor, Cline និងម៉ាស៊ីនបម្រើ MCP ផ្សេងទៀត | [Guide](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP Inspector | ដកស្រង់កំហុស និងសាកល្បងម៉ាស៊ីនបម្រើ MCP ជាមួយឧបករណ៍ Inspector | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | សេមផ្លីង | ប្រើសេមផ្លីងដើម្បីសហការជាមួយអតិថិជន | [Guide](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | កម្មវិធី MCP | សាងសង់កម្មវិធី MCP | [Guide](./03-GettingStarted/15-mcp-apps/README.md) |

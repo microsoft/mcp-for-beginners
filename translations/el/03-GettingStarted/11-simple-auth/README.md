@@ -990,7 +990,7 @@ app.use((err, req, res, next) => {
 
 ## Τι ακολουθεί
 
-- Επόμενο: [Ρύθμιση MCP Hosts](../12-mcp-hosts/README.md)
+- Επόμενο: [Ρύθμιση MCP Hosts](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

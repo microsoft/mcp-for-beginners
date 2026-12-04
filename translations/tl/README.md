@@ -176,7 +176,7 @@ Ang Module 11 ay nararapat na bigyang pansin - ito ay isang kumpleto at 13-lab n
 | 3.9 | Deployment | I-deploy ang MCP server sa production | [Guide](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Advanced na paggamit ng server | Gamitin ang advanced na server para sa mga advanced na tampok at pinahusay na arkitektura | [Guide](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Simple na pag-auth | Isang kabanata na nagpapakita ng authentication mula sa simula at RBAC | [Guide](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | Mga Host ng MCP | I-configure ang Claude Desktop, Cursor, Cline, at iba pang MCP host | [Guide](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | Mga Host ng MCP | I-configure ang Claude Desktop, Cursor, Cline, at iba pang MCP host | [Guide](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP Inspector | I-debug at subukan ang MCP server gamit ang Inspector tool | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Sampling | Gamitin ang sampling para makipag-collaborate sa kliyente | [Guide](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP Apps | Bumuo ng MCP Apps | [Guide](./03-GettingStarted/15-mcp-apps/README.md) |

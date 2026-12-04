@@ -990,7 +990,7 @@ app.use((err, req, res, next) => {
 
 ## Шта следи
 
-- Следеће: [Подешавање MCP хостова](../12-mcp-hosts/README.md)
+- Следеће: [Подешавање MCP хостова](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

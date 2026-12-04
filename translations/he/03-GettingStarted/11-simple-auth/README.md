@@ -990,7 +990,7 @@ app.use((err, req, res, next) => {
 
 ## מה הלאה
 
-- הלאה: [הגדרת מארחי MCP](../12-mcp-hosts/README.md)
+- הלאה: [הגדרת מארחי MCP](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

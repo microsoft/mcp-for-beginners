@@ -176,7 +176,7 @@ MCP AI ਐਪਲੀਕੇਸ਼ਨਾਂ ਲਈ ਇਹ ਮਿਆਰੀਕਰਨ 
 | 3.9 | ਡਿਪਲੋਇਮੈਂਟ | MCP ਸਰਵਰਾਂ ਨੂੰ ਪ੍ਰੋਡਕਸ਼ਨ ਵਿੱਚ ਡਿਪਲੋਇ ਕਰੋ | [ਗਾਈਡ](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | ਉੱਚ ਪੱਧਰ ਦੇ ਸਰਵਰ ਦੀ ਵਰਤੋਂ | ਉੱਚ ਪੱਧਰੀ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਦੀ ਵਰਤੋਂ ਲਈ ਉੱਚ ਪੱਧਰੀ ਸਰਵਰ ਅਤੇ ਸੁਧਾਰਿਆ ਗਿਆ ਸੰਰਚਨਾ | [ਗਾਈਡ](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | ਸਧਾਰਣ ਪ੍ਰਮਾਣਿਕਤਾ | ਅਰੰਭ ਤੋਂ ਪ੍ਰਮਾਣਿਕਤਾ ਅਤੇ RBAC ਵੇਖਾਉਂਦਾ ਇੱਕ ਅਧਿਆਇ | [ਗਾਈਡ](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP ਹੋਸਟਸ | Claude ਡੈਸਕਟੌਪ, Cursor, Cline ਅਤੇ ਹੋਰ MCP ਹੋਸਟਸ ਦੀ ਸੰਰਚਨਾ ਕਰੋ | [ਗਾਈਡ](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP ਹੋਸਟਸ | Claude ਡੈਸਕਟੌਪ, Cursor, Cline ਅਤੇ ਹੋਰ MCP ਹੋਸਟਸ ਦੀ ਸੰਰਚਨਾ ਕਰੋ | [ਗਾਈਡ](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP ਇੰਸਪੈਕਟਰ | ਇੰਸਪੈਕਟਰ ਟੂਲ ਨਾਲ MCP ਸਰਵਰਾਂ ਨੂੰ ਡਿਬੱਗ ਅਤੇ ਟੈਸਟ ਕਰੋ | [ਗਾਈਡ](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | ਸੈਂਪਲਿੰਗ | ਕਲਾਇੰਟ ਨਾਲ ਸਹਿਯੋਗ ਲਈ ਸੈਂਪਲਿੰਗ ਦੀ ਵਰਤੋਂ ਕਰੋ | [ਗਾਈਡ](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP ਐਪਸ | MCP ਐਪਸ ਬਣਾਓ | [ਗਾਈਡ](./03-GettingStarted/15-mcp-apps/README.md) |

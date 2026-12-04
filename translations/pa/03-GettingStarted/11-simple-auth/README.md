@@ -990,7 +990,7 @@ per feature RBAC ਹਾਸਲ ਕਰਨ ਦੇ ਕੁਝ ਚੋਣਾਂ ਹਨ,
 
 ## ਅਗਾਂਹ ਕੀ ਹੈ
 
-- ਅਗਲਾ: [MCP ਹੋਸਟ ਸੈਟਅੱਪ ਕਰਨਾ](../12-mcp-hosts/README.md)
+- ਅਗਲਾ: [MCP ਹੋਸਟ ਸੈਟਅੱਪ ਕਰਨਾ](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

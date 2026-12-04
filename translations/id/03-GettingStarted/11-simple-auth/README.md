@@ -990,7 +990,7 @@ Untuk itu, kami memiliki bab [lanjutan tentang Entra](../../05-AdvancedTopics/mc
 
 ## Selanjutnya
 
-- Selanjutnya: [Setting Up MCP Hosts](../12-mcp-hosts/README.md)
+- Selanjutnya: [Setting Up MCP Hosts](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

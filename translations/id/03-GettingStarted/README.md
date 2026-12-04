@@ -31,7 +31,7 @@ Bagian ini terdiri dari beberapa pelajaran:
 
 - **11 Auth**. Bab ini membahas cara menambahkan auth sederhana, dari Basic Auth hingga menggunakan JWT dan RBAC. Anda disarankan untuk memulai di sini lalu lihat Topik Lanjutan di Bab 5 dan melakukan penguatan keamanan tambahan melalui rekomendasi di Bab 2, [ke pelajaran](./11-simple-auth/README.md)
 
-- **12 Host MCP**. Mengonfigurasi dan menggunakan klien host MCP populer termasuk Claude Desktop, Cursor, Cline, dan Windsurf. Pelajari jenis transport dan pemecahan masalah, [ke pelajaran](./12-mcp-hosts/README.md)
+- **12 Host MCP**. Mengonfigurasi dan menggunakan klien host MCP populer termasuk Claude Desktop, Cursor, Cline, dan Windsurf. Pelajari jenis transport dan pemecahan masalah, [ke pelajaran](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 Inspector MCP**. Debug dan uji server MCP Anda secara interaktif menggunakan alat Inspector MCP. Pelajari alat pemecahan masalah, sumber daya, dan pesan protokol, [ke pelajaran](./13-mcp-inspector/README.md)
 

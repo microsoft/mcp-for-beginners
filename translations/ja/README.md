@@ -176,7 +176,7 @@ MCPはAIアプリケーションのためのこの標準化を提供します。
 | 3.9 | デプロイメント | MCPサーバーの本番環境への展開 | [Guide](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | 高度なサーバー使用法 | 高度な機能利用と改善されたアーキテクチャのための高度なサーバー利用 | [Guide](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | シンプル認証 | 認証の基礎とRBACを学ぶ章 | [Guide](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCPホスト | Claude Desktop、Cursor、ClineなどのMCPホスト設定 | [Guide](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCPホスト | Claude Desktop、Cursor、ClineなどのMCPホスト設定 | [Guide](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCPインスペクター | Inspectorツールを使ったMCPサーバーのデバッグとテスト | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | サンプリング | クライアントとの協働にサンプリングを利用 | [Guide](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCPアプリ | MCPアプリの構築 | [Guide](./03-GettingStarted/15-mcp-apps/README.md) |

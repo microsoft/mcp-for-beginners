@@ -178,7 +178,7 @@ MCP обеспечивает эту стандартизацию для AI-пр�
 | 3.9 | Развертывание | Размещение MCP серверов в производстве | [Руководство](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Продвинутый сервер | Использование продвинутых серверов для расширенных функций и улучшенной архитектуры | [Руководство](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Простая аутентификация | Глава, показывающая аутентификацию с самого начала и RBAC | [Руководство](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | Хосты MCP | Настройка Claude Desktop, Cursor, Cline и других MCP хостов | [Руководство](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | Хосты MCP | Настройка Claude Desktop, Cursor, Cline и других MCP хостов | [Руководство](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP Inspector | Отладка и тестирование MCP серверов с помощью инструмента Inspector | [Руководство](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Выборка | Использование выборки для сотрудничества с клиентом | [Руководство](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | Приложения MCP | Создание приложений MCP | [Руководство](./03-GettingStarted/15-mcp-apps/README.md) |

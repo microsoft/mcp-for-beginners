@@ -990,7 +990,7 @@ Untuk itu, kami ada bab yang lebih [maju mengenai Entra](../../05-AdvancedTopics
 
 ## Apa Yang Seterusnya
 
-- Seterusnya: [Menyediakan Hos MCP](../12-mcp-hosts/README.md)
+- Seterusnya: [Menyediakan Hos MCP](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

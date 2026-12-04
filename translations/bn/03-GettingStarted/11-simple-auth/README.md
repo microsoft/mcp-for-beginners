@@ -990,7 +990,7 @@ Basic Auth ব্যবহার করার পরিবর্তে, আস�
 
 ## পরবর্তী কী
 
-- পরবর্তী: [MCP হোস্ট সেটআপ](../12-mcp-hosts/README.md)
+- পরবর্তী: [MCP হোস্ট সেটআপ](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

@@ -31,7 +31,7 @@ Phần này bao gồm nhiều bài học:
 
 - **11 Xác thực**. Chương này bao gồm cách thêm xác thực đơn giản, từ Basic Auth đến sử dụng JWT và RBAC. Bạn được khuyến nghị bắt đầu từ đây rồi xem Chủ đề Nâng cao trong Chương 5 và thực hiện bổ sung các biện pháp tăng cường bảo mật theo khuyến nghị trong Chương 2, [đến bài học](./11-simple-auth/README.md)
 
-- **12 Máy chủ MCP**. Cấu hình và sử dụng các client máy chủ MCP phổ biến như Claude Desktop, Cursor, Cline và Windsurf. Tìm hiểu các loại truyền tải và khắc phục sự cố, [đến bài học](./12-mcp-hosts/README.md)
+- **12 Máy chủ MCP**. Cấu hình và sử dụng các client máy chủ MCP phổ biến như Claude Desktop, Cursor, Cline và Windsurf. Tìm hiểu các loại truyền tải và khắc phục sự cố, [đến bài học](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 MCP Inspector**. Gỡ lỗi và kiểm thử các máy chủ MCP của bạn một cách tương tác bằng công cụ MCP Inspector. Tìm hiểu công cụ, tài nguyên và các thông điệp giao thức để xử lý sự cố, [đến bài học](./13-mcp-inspector/README.md)
 

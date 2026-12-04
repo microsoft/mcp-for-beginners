@@ -990,7 +990,7 @@ Za to imamo detaljnije [napredno poglavlje o Entru](../../05-AdvancedTopics/mcp-
 
 ## Što slijedi
 
-- Sljedeće: [Postavljanje MCP hostova](../12-mcp-hosts/README.md)
+- Sljedeće: [Postavljanje MCP hostova](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

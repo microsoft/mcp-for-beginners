@@ -176,7 +176,7 @@ Modul 11 si zasluhuje zvláštnu zmienku – je to kompletná cesta učenia s 13
 | 3.9 | Deployment | Deployujte MCP servery do produkcie | [Sprievodca](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Pokročilé použitie servera | Používajte pokročilé servery pre rozšírené funkcie a lepšiu architektúru | [Sprievodca](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Jednoduchá autentifikácia | Kapitola, ktorá vás prevedie autentifikáciou od začiatku a RBAC | [Sprievodca](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP Hosty | Konfigurácia Claude Desktop, Cursor, Cline a ďalších MCP hostov | [Sprievodca](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP Hosty | Konfigurácia Claude Desktop, Cursor, Cline a ďalších MCP hostov | [Sprievodca](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP Inspector | Ladenie a testovanie MCP serverov pomocou nástroja Inspector | [Sprievodca](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Sampling | Použite sampling na spoluprácu s klientom | [Sprievodca](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP Apps | Vytvárajte MCP aplikácie | [Sprievodca](./03-GettingStarted/15-mcp-apps/README.md) |

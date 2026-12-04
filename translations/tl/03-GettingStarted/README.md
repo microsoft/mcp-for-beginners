@@ -31,7 +31,7 @@ Binubuo ang seksyong ito ng ilang mga aralin:
 
 - **11 Auth**. Tinatalakay ng kabanatang ito kung paano magdagdag ng simpleng auth, mula Basic Auth hanggang sa paggamit ng JWT at RBAC. Hinihikayat kang magsimula dito at pagkatapos ay tingnan ang Advanced na mga Paksa sa Kabanata 5 at magsagawa ng karagdagang pagpapalakas ng seguridad sa pamamagitan ng mga rekomendasyon sa Kabanata 2, [sa aralin](./11-simple-auth/README.md)
 
-- **12 MCP Hosts**. I-configure at gamitin ang mga popular na MCP host clients kabilang ang Claude Desktop, Cursor, Cline, at Windsurf. Alamin ang mga uri ng transport at troubleshooting, [sa aralin](./12-mcp-hosts/README.md)
+- **12 MCP Hosts**. I-configure at gamitin ang mga popular na MCP host clients kabilang ang Claude Desktop, Cursor, Cline, at Windsurf. Alamin ang mga uri ng transport at troubleshooting, [sa aralin](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 MCP Inspector**. I-debug at subukan ang iyong MCP servers nang interaktibo gamit ang MCP Inspector tool. Matutunan ang troubleshooting ng mga tools, resources, at protocol messages, [sa aralin](./13-mcp-inspector/README.md)
 

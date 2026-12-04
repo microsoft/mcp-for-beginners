@@ -990,7 +990,7 @@ Tätä varten meillä on edistyneempi [luku Entrasta](../../05-AdvancedTopics/mc
 
 ## Mitä seuraavaksi
 
-- Seuraavaksi: [MCP-isäntien asennus](../12-mcp-hosts/README.md)
+- Seuraavaksi: [MCP-isäntien asennus](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

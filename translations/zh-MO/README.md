@@ -176,7 +176,7 @@ MCP 為 AI 應用提供此標準化。取代每個 AI 模型都需為每個工�
 | 3.9 | 部署 | 將 MCP 伺服器部署至生產環境 | [指南](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | 進階伺服器使用 | 使用進階伺服器以獲得進階功能和改良架構 | [指南](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | 簡易身份驗證 | 從基礎學習身份驗證與角色基礎存取控制(RBAC) | [指南](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP 主機 | 配置 Claude Desktop、Cursor、Cline 及其他 MCP 主機 | [指南](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP 主機 | 配置 Claude Desktop、Cursor、Cline 及其他 MCP 主機 | [指南](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP 檢查器 | 使用檢查器工具除錯與測試 MCP 伺服器 | [指南](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | 取樣 | 使用取樣與客戶端協作 | [指南](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP 應用程式 | 建立 MCP 應用程式 | [指南](./03-GettingStarted/15-mcp-apps/README.md) |

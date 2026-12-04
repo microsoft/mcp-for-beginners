@@ -31,7 +31,7 @@ _(點擊上方圖片觀看本課程影片)_
 
 - **11 驗證**。本章涵蓋如何新增簡單的驗證，從基本驗證到使用 JWT 及 RBAC。建議先從此處開始，然後查看第五章進階主題並根據第二章的建議進行額外的安全強化，[前往課程](./11-simple-auth/README.md)
 
-- **12 MCP 主機**。配置並使用熱門的 MCP 主機客戶端，包括 Claude Desktop、Cursor、Cline 和 Windsurf。學習傳輸類型和疑難排解，[前往課程](./12-mcp-hosts/README.md)
+- **12 MCP 主機**。配置並使用熱門的 MCP 主機客戶端，包括 Claude Desktop、Cursor、Cline 和 Windsurf。學習傳輸類型和疑難排解，[前往課程](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 MCP 檢視器**。使用 MCP 檢視器工具互動式除錯與測試你的 MCP 伺服器。學習疑難排解工具、資源和協定訊息，[前往課程](./13-mcp-inspector/README.md)
 

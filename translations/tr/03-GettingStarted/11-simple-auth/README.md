@@ -990,7 +990,7 @@ Bunun için, daha [ileri düzeyde Entra ile ilgili bir bölümümüz var](../../
 
 ## Sırada Ne Var
 
-- Sonraki: [MCP Hostları Kurmak](../12-mcp-hosts/README.md)
+- Sonraki: [MCP Hostları Kurmak](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

@@ -31,7 +31,7 @@ See jaotis koosneb mitmest õppetunnist:
 
 - **11 Autentimine**. See peatükk käsitleb lihtsa autentimise lisamist, alates Basic Auth-st kuni JWT ja RBAC kasutamiseni. Sind julgustatakse alustama siit ja seejärel vaatama Täiustatud teemasid 5. peatükis ning täiendavalt tugevdama turvalisust soovituste järgi 2. peatükis, [õppetundi](./11-simple-auth/README.md)
 
-- **12 MCP hostid**. Konfigureeri ja kasuta populaarseid MCP hostikliente nagu Claude Desktop, Cursor, Cline ja Windsurf. Õpi transporditüüpe ja tõrkeotsingut, [õppetundi](./12-mcp-hosts/README.md)
+- **12 MCP hostid**. Konfigureeri ja kasuta populaarseid MCP hostikliente nagu Claude Desktop, Cursor, Cline ja Windsurf. Õpi transporditüüpe ja tõrkeotsingut, [õppetundi](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 MCP Inspector**. Silu ja testi oma MCP servereid interaktiivselt, kasutades MCP inspektori tööriista. Õpi tõrkeotsingu tööriistu, ressursse ja protokollisõnumeid, [õppetundi](./13-mcp-inspector/README.md)
 

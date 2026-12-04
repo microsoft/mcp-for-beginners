@@ -176,7 +176,7 @@ Modul 11 layak mendapat perhatian khusus - ini adalah jalur pembelajaran praktis
 | 3.9 | Penyebaran | Menyebarkan server MCP ke produksi | [Panduan](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Penggunaan server lanjutan | Menggunakan server lanjutan untuk fitur canggih dan arsitektur yang ditingkatkan | [Panduan](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Auth sederhana | Bab yang menunjukkan auth dari awal dan RBAC | [Panduan](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | Host MCP | Mengonfigurasi Claude Desktop, Cursor, Cline, dan host MCP lainnya | [Panduan](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | Host MCP | Mengonfigurasi Claude Desktop, Cursor, Cline, dan host MCP lainnya | [Panduan](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | Inspektur MCP | Debug dan uji server MCP dengan alat Inspektur | [Panduan](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Sampling | Menggunakan sampling untuk berkolaborasi dengan klien | [Panduan](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | Aplikasi MCP | Membangun Aplikasi MCP | [Panduan](./03-GettingStarted/15-mcp-apps/README.md) |

@@ -176,7 +176,7 @@ Modul 11 fortjener spesiell omtale – det er en komplett 13-lab praktisk lærin
 | 3.9 | Distribusjon | Distribuer MCP-servere til produksjon | [Guide](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Avansert serverbruk | Bruk avanserte servere for avansert funksjonsbruk og forbedret arkitektur | [Guide](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Enkel autentisering | Et kapittel som viser autentisering fra starten og RBAC | [Guide](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP-verter | Konfigurer Claude Desktop, Cursor, Cline og andre MCP-verter | [Guide](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP-verter | Konfigurer Claude Desktop, Cursor, Cline og andre MCP-verter | [Guide](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP Inspector | Feilsøk og test MCP-servere med Inspector-verktøyet | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Sampling | Bruk sampling for samarbeid med klienten | [Guide](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP Apps | Lag MCP-apper | [Guide](./03-GettingStarted/15-mcp-apps/README.md) |

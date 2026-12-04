@@ -990,7 +990,7 @@ app.use((err, req, res, next) => {
 
 ## مراحل بعدی
 
-- بعدی: [تنظیم میزبان‌های MCP](../12-mcp-hosts/README.md)
+- بعدی: [تنظیم میزبان‌های MCP](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

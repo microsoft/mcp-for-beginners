@@ -31,7 +31,7 @@ _(Spustelėkite aukščiau esančią nuotrauką, kad peržiūrėtumėte šios pa
 
 - **11 Autentifikacija**. Šiame skyriuje apžvelgsime, kaip pridėti paprastą autentifikaciją, nuo paprastos Basic Auth iki JWT ir RBAC. Rekomenduojama pradėti čia, o vėliau pažvelgti į pažangias temas 5 skyriuje ir papildomai stiprinti saugumą, vadovaujantis rekomendacijomis 2 skyriuje, [į pamoką](./11-simple-auth/README.md)
 
-- **12 MCP šeimininkai**. Konfigūruokite ir naudokite populiarius MCP šeimininko klientus, įskaitant Claude Desktop, Cursor, Cline ir Windsurf. Sužinokite apie transporto tipus ir trikčių šalinimą, [į pamoką](./12-mcp-hosts/README.md)
+- **12 MCP šeimininkai**. Konfigūruokite ir naudokite populiarius MCP šeimininko klientus, įskaitant Claude Desktop, Cursor, Cline ir Windsurf. Sužinokite apie transporto tipus ir trikčių šalinimą, [į pamoką](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 MCP inspektorius**. Interaktyviai derinkite ir testuokite MCP serverius naudodami MCP inspektoriaus įrankį. Sužinokite, kaip spręsti problemas, naudoti įrankius, resursus ir protokolo žinutes, [į pamoką](./13-mcp-inspector/README.md)
 

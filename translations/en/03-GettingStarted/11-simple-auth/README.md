@@ -990,7 +990,7 @@ For that, we have a more [advanced chapter on Entra](../../05-AdvancedTopics/mcp
 
 ## What's Next
 
-- Next: [Setting Up MCP Hosts](../12-mcp-hosts/README.md)
+- Next: [Setting Up MCP Hosts](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 
