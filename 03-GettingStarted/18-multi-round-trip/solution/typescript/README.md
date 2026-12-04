@@ -19,6 +19,11 @@ Modular client/server/core packages are pinned to 2.4.0, the Node adapter to
 2.1.2, Zod to 4.6.7, and TypeScript to 6.0.3. The modular SDK support floor
 is 2.0.0; this sample uses the newer repository target.
 
+The `cross-spawn` override pins the upstream 7.1.0 release commit
+`515dc55a97592a3d96745b8ed47d084baff00f1f`, following the repository convention
+for the patched Windows process-spawning dependency. npm verifies the
+lockfile's archive integrity; no TLS bypass is needed.
+
 ## Run
 
 ```powershell

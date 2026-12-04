@@ -274,8 +274,8 @@ Implicit SDK support is not the same as a lesson exercising that feature.
 | concept | currently covered? (where) | gap | proposed sample | target module | languages | priority (P1/P2/P3) |
 | --- | --- | --- | --- | --- | --- | --- |
 | Stateless requests and explicit handles | [03.17](../03-GettingStarted/17-stateless-core/README.md), added in layer 3 | Closed for three languages; distributed persistence remains out of scope | Shared application store, explicit basket handle, two listeners, no affinity | 03 | Python, TypeScript, C# | P1 |
-| Discovery and version selection | [03.17](../03-GettingStarted/17-stateless-core/README.md), added in layer 3 | Closed for three languages; Python exact HTTP dependency run locally blocked | Real STDIO discovery, unsupported opening-version errors, HTTP recovery, modern-only SDK clients | 03 | Python, TypeScript, C# | P1 |
-| MRTR elicitation | [03.18](../03-GettingStarted/18-multi-round-trip/README.md), added in layer 3 | Closed for three languages; Python exact HTTP dependency run locally blocked | Non-sensitive user input, accept/decline/cancel, protected state, exact echo and fresh IDs | 03 | Python, TypeScript, C# | P1 |
+| Discovery and version selection | [03.17](../03-GettingStarted/17-stateless-core/README.md), added in layer 3 | Closed for three languages; exact Python pins verified in CI | Real STDIO discovery, unsupported opening-version errors, HTTP recovery, modern-only SDK clients | 03 | Python, TypeScript, C# | P1 |
+| MRTR elicitation | [03.18](../03-GettingStarted/18-multi-round-trip/README.md), added in layer 3 | Closed for three languages; exact Python pins verified in CI | Non-sensitive user input, accept/decline/cancel, protected state, exact echo and fresh IDs | 03 | Python, TypeScript, C# | P1 |
 | Roots replacement | [03.17](../03-GettingStarted/17-stateless-core/README.md), added in layer 3 | Closed for three languages | Allowlisted document keys as ordinary arguments; no arbitrary paths or Roots capability | 03 | Python, TypeScript, C# | P1 |
 | Sampling replacement | Direct provider clients in 03.03; generation in 05.06; [replacement note](../03-GettingStarted/14-sampling/README.md) | Closed by reuse and new cross-language user-input/context links | No duplicate Sampling payload sample; MRTR doesn't undeprecate Sampling | 03 and 05 | Existing Python, TypeScript, C#, Java, Rust clients | P1 |
 | Change subscriptions | Prose in protocol/streaming lessons | No runnable opt-in stream, acknowledgement, notification tagging, disconnect cleanup | `mcp-subscriptions` | 05 | Python, TypeScript, C# after source verification | P2 |
@@ -559,7 +559,7 @@ Fresh STDIO processes exercise opening-version rejection independently.
 Python exact-pin restore failed against the configured proxy because it stops
 at httpx2 2.16.2. A secure retry against PyPI located 2.17.0 but failed the TLS
 handshake to files.pythonhosted.org. Pins were not lowered and TLS verification
-was not disabled. Exact-pin CI remains required. Inspector's C# shutdown logs
+was not disabled. Exact-pin CI subsequently passed, as recorded below. Inspector's C# shutdown logs
 include cancellation of its automatic subscription; commands exit zero.
 This isn't a deprecation warning or a tested subscriptions lesson.
 
@@ -595,7 +595,8 @@ key service, or external provider is claimed tested.
 ### Remaining gaps and validation boundaries
 
 - P1 implementation and primary-language parity are present. Python exact
-  dependency execution remains a local environment blocker, not an SDK gap.
+  dependency execution remains a local environment blocker, not an SDK gap;
+  exact-pin Linux CI for both new Python samples subsequently passed.
   Layer 2's Linux CI separately installed mcp 2.3.0 and passed 47 shared tests
   ([run 47383895934](https://github.com/microsoft/mcp-for-beginners/actions/runs/47383895934));
   that isn't evidence for these new samples or httpx2 2.17.0.
@@ -613,7 +614,7 @@ key service, or external provider is claimed tested.
 - English local targets and heading fragments are checked separately from
   external URLs and generated translations. The staged-source audit checked
   185 English files and 1,748 local links: zero missing targets and zero bad
-  fragments; 1,082 external links weren't fetched. External HTTP availability and
+  fragments; 1,087 external links weren't fetched. External HTTP availability and
   generated-translation repair remain **UNVERIFIED** here; the layer-2 cleanup
   blocker still applies. No repository-wide zero-broken-link claim is made.
 - The repeated tracked-file pattern audit still finds historical explanations,
@@ -636,6 +637,42 @@ wasn't found, so sample exploitability isn't asserted.
 Live GitHub checks report 1599/1601 still open until this fix reaches the default
 branch and is rescanned. Alerts 1602/1603 are now fixed after the lesson-14
 removal reached main; 1310 is already fixed. No alerts were manually dismissed.
+
+The final npm restore also exposed two transitive `cross-spawn` advisories in
+both new TypeScript lockfiles: critical
+[GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
+and high [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh).
+Both affect the resolved 7.0.6 and are patched in 7.1.0. The sample clients
+launch fixed executables rather than accepting arbitrary commands; the
+dependency finding isn't a claim of a demonstrated sample exploit.
+
+The configured npm mirror lacks 7.1.0 and direct npm registry TLS failed.
+Following the existing lesson-3.05 convention, both new manifests now override
+`cross-spawn` with the upstream 7.1.0 release archive at immutable commit
+`515dc55a97592a3d96745b8ed47d084baff00f1f`. The annotated release tag was checked
+through GitHub; its tag isn't GPG-verified. npm generated the lock entries and
+SHA-512 integrity values, and `npm ci` verified the archive. `npm ls cross-spawn`
+reports only 7.1.0 in each sample. Both builds and all ten TypeScript tests
+passed again. MCP SDK pins are unchanged.
+
+A subsequent `npm audit --json` failed with HTTP 429 at the configured audit
+proxy. The second sample's duplicate audit wasn't attempted after that rate
+limit. Therefore a fresh full npm audit is **UNVERIFIED**, not a zero-vulnerability
+claim; the two specific advisory ranges and patched upstream version were
+verified independently with GitHub.
+
+### CI evidence after opening the feature PR
+
+[Run 47389520063](https://github.com/microsoft/mcp-for-beginners/actions/runs/47389520063)
+completed successfully at revision `271314b463f09e460101b68ab10130c1373491f5`,
+before the separate cross-spawn follow-up. All six new sample jobs passed.
+The Python stateless job `145239511138` installed `httpx2==2.17.0` and passed
+five tests in 5.978s; MRTR job `145239511018` installed the same exact pin and
+passed five tests in 9.536s. This resolves exact-pin execution for those
+unchanged Python sources without disguising the local mirror limitation.
+The shared Python job `145239515462` installed dotenv 1.2.2 and passed 47 tests.
+The subsequent dependency-only TypeScript changes were rebuilt and retested
+locally; this earlier CI run isn't evidence for their final lockfiles.
 
 ### English sources for layer 3 regeneration
 

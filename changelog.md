@@ -4,6 +4,14 @@ This document serves as a record of all significant changes made to the Model Co
 
 ## December 4, 2026
 
+### Patch new samples' process-spawning dependency
+
+- Pinned both new TypeScript samples' transitive `cross-spawn` dependency to
+  the verified upstream 7.1.0 release commit, matching existing samples.
+  This fixes [Windows batch-file command injection](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
+  and [Windows argument injection](https://github.com/advisories/GHSA-m6qr-m48x-3xhh)
+  without changing the MCP SDK pins.
+
 ### Add multi-round-trip elicitation samples
 
 - Added [lesson 3.18](./03-GettingStarted/18-multi-round-trip/README.md) in
