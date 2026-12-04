@@ -4,6 +4,17 @@ This document serves as a record of all significant changes made to the Model Co
 
 ## December 4, 2026
 
+### Add modern stateless samples
+
+- Added [lesson 3.17](./03-GettingStarted/17-stateless-core/README.md) in Python,
+  TypeScript, and C#: real discovery, independent request metadata, explicit
+  caller-bound basket handles, allowlisted documents, and two SDK listeners
+  behind a round-robin gateway.
+- Added wire and SDK-client tests for cross-replica continuation, ownership,
+  header consistency, version errors, and private cache hints. The example uses
+  loopback teaching identities and in-process shared storage, not production
+  authentication or distributed persistence.
+
 ### Patch vulnerable dotenv dependencies
 
 - Updated the Python model-client and scoped-auth solutions from

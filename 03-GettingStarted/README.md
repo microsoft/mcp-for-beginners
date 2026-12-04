@@ -35,6 +35,7 @@ Return here for [testing](08-testing/README.md) and
 Explore [Microsoft Foundry Toolkit](07-aitk/README.md) or
 [other MCP hosts](12-mcp-hosts/README.md) after you can run a local server.
 After the core journey, try [advanced server usage](10-advanced/README.md),
+[stateless requests and explicit handles](17-stateless-core/README.md),
 [MRTR elicitation](../05-AdvancedTopics/mcp-protocol-features/README.md), or
 [MCP Apps](15-mcp-apps/README.md). These go beyond the beginner path.
 

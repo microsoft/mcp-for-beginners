@@ -4,13 +4,13 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 
 **Inventory date:** 2026-12-04.
 **Baseline:** `752147d06c4577ba597d187625e29159ffa7b783`.
-**State:** inventory with layer 1 migration and layer 2 removal outcomes;
+**State:** inventory with layer 1 migration, layer 2 removal, and layer 3 sample outcomes;
 not a repository-wide completion certificate.
 Layer 1 (migration) outcomes are recorded in
 [Layer 1 outcomes](#layer-1-outcomes-migration-pr). Actual deletions are recorded
 in the [removal ledger](#removal-ledger) and
-[Layer 2 outcomes](#layer-2-outcomes-removal-pr). New gap samples remain for
-layer 3; no future-path links are published before those files exist.
+[Layer 2 outcomes](#layer-2-outcomes-removal-pr). New runnable examples and
+remaining gaps are recorded in [Layer 3 outcomes](#layer-3-outcomes-feature-pr).
 
 ## Scope and method
 
@@ -271,15 +271,15 @@ Implicit SDK support is not the same as a lesson exercising that feature.
 
 | concept | currently covered? (where) | gap | proposed sample | target module | languages | priority (P1/P2/P3) |
 | --- | --- | --- | --- | --- | --- | --- |
-| Stateless requests and explicit handles | Python `05-AdvancedTopics/samples/advanced_server.py`; modern calculators | No runnable cross-replica round-robin flow; handles only in Python | `17-stateless-core`: shared application store, explicit basket handle, two replicas, no affinity | 03 | Python, TypeScript, C# | P1 |
-| Discovery and version selection | Existing modern clients and protocol tests | No focused cross-language version-error and STDIO compatibility exercise | Include real discovery and supported-version retry in `17-stateless-core`; preserve deterministic modern-only failures | 03 | Python, TypeScript, C# | P1 |
+| Stateless requests and explicit handles | [03.17](../03-GettingStarted/17-stateless-core/README.md), added in layer 3 | Closed for three languages; distributed persistence remains out of scope | Shared application store, explicit basket handle, two listeners, no affinity | 03 | Python, TypeScript, C# | P1 |
+| Discovery and version selection | [03.17](../03-GettingStarted/17-stateless-core/README.md), added in layer 3 | Closed for three languages; Python exact HTTP dependency run locally blocked | Real STDIO discovery, unsupported opening-version errors, HTTP recovery, modern-only SDK clients | 03 | Python, TypeScript, C# | P1 |
 | MRTR elicitation | Python advanced and retail examples | No TypeScript/C# runnable parity; removed Sampling demo needs a current pointer | `18-multi-round-trip`: non-sensitive user input with accept/decline/cancel, exact state echo and fresh request IDs | 03 | Python, TypeScript, C# | P1 |
-| Roots replacement | Python explicit context lesson | Cross-language explicit-context example missing | Include allowlisted document/path tool arguments in `17-stateless-core`; do not add Roots capability | 03 | Python, TypeScript, C# | P1 |
+| Roots replacement | [03.17](../03-GettingStarted/17-stateless-core/README.md), added in layer 3 | Closed for three languages | Allowlisted document keys as ordinary arguments; no arbitrary paths or Roots capability | 03 | Python, TypeScript, C# | P1 |
 | Sampling replacement | Direct provider clients in 03.03; Python generation in 05.06 | Standalone deprecated lesson removed in layer 2; new cross-language elicitation pointers await layer 3 | Existing direct-provider/current elicitation links added in layer 2; link new elicitation lesson when present, no duplicate Sampling payload sample | 03 and 05 | Existing Python, TypeScript, C#, Java, Rust clients | P1 |
 | Change subscriptions | Prose in protocol/streaming lessons | No runnable opt-in stream, acknowledgement, notification tagging, disconnect cleanup | `mcp-subscriptions` | 05 | Python, TypeScript, C# after source verification | P2 |
 | Tasks extension | Core-concepts and migration lesson prose | No runnable durable task/get/update/cancel lifecycle | `mcp-tasks` with explicit extension negotiation and terminal errors | 05 | Python, TypeScript, C# after source verification; Java 2.2 modern client extension gap confirmed | P2 |
 | MCP Apps | Runnable TypeScript server/host in 03.15 | Python/C# parity and host matrix | Extend existing lesson, not another TypeScript copy | 03.15 | Python, C# only if extension SDK APIs verified | P2 |
-| Cache scope and routing headers | SDK wire assertions, prose | No runnable gateway/cache isolation exercise | Extend `17-stateless-core` with named routing and private-cache tests where APIs support it | 03/05 | Python, TypeScript, C# | P2 |
+| Cache scope and routing headers | [03.17](../03-GettingStarted/17-stateless-core/README.md) gateway and wire checks | Header consistency/private zero-TTL hints covered; cache-hit isolation still deferred | No cache implementation or claim of tested cache reuse | 03/05 | Python, TypeScript, C# | P2 |
 | OpenTelemetry and stderr | Stderr loggers and monitoring prose | No trace-context propagation exercise; retail still emits deprecated protocol logs | `mcp-observability`, explicit `_meta` context plus stderr capture | 05 | Python, TypeScript, C# after source verification | P2 |
 | Authorization hardening | TypeScript CIMD sample and issuer tests | Additional language parity; external auth service cannot be assumed tested | Extend existing auth lesson rather than duplicate it | 02 | Python, C# after verified auth SDK support | P2 |
 | Full JSON Schema 2020-12 | Ordinary generated schemas | No focused `$defs`/`$ref`/composition and non-object output demonstration | `mcp-json-schema` with local-only reference resolution and validation bounds | 05 | Python, TypeScript, C# after source verification | P2 |
@@ -524,6 +524,42 @@ automated cleanup couldn't be run. No manual generated-file edits or
 deletion-script workaround was used. Repository maintainers need to restore
 the approved translation process to reconcile the 165 orphaned files and
 regenerate the affected sources; this PR doesn't claim that happened.
+
+## Layer 3 outcomes (feature PR)
+
+Date: 2026-12-04. New samples use the existing repository target pins rather
+than downgrading to first-support floors. No generated translations are edited.
+
+### Stateless core sample
+
+Added [03.17](../03-GettingStarted/17-stateless-core/README.md) with Python,
+TypeScript, and C# servers and SDK clients. Two independent HTTP listeners
+share a bounded in-process store; a third listener forwards round-robin.
+This proves cross-listener handles, not separate-process durable storage.
+All listeners are loopback-only. Public teaching credentials aren't real
+authentication, and `clientInfo` never supplies the owner.
+
+| Implementation | New pins | Build/run evidence | Inspector 2.17.0, modern STDIO |
+| --- | --- | --- | --- |
+| Python | mcp 2.3.0; uvicorn 0.54.0; httpx2 2.17.0 | Five tests passed on Python 3.13.17 with `-W error`; local httpx2 was 2.16.2, so exact-pin HTTP validation is **UNVERIFIED** | `tools/list` and `tools/call create_basket` passed in the same diagnostic environment |
+| TypeScript | modular client/server/core 2.4.0; node adapter 2.1.2; zod 4.6.7; TypeScript 6.0.3 | `npm run build`; five tests passed on Node 26.14.0 | `tools/list` and `tools/call create_basket` passed |
+| C# | ModelContextProtocol / AspNetCore 2.4.0; net10.0 | SDK 10.0.404 build: zero warnings/errors; five tests passed | `tools/list` and `tools/call create_basket` passed |
+
+Commands are in each language README. The common standard-library test driver
+executes actual SDK implementations and records actual SDK-client HTTP
+traffic. It verifies discovery, metadata on every request, matching routing
+headers, `complete`, private/zero-TTL tool-list hints, stable tool ordering,
+unsupported version (`-32022`), missing metadata (`-32602`), named-header
+mismatch (`-32020`), cross-replica continuation, wrong-owner denial, disallowed
+document keys, idempotent additions, and local HTTP boundary rejection.
+Fresh STDIO processes exercise opening-version rejection independently.
+
+Python exact-pin restore failed against the configured proxy because it stops
+at httpx2 2.16.2. A secure retry against PyPI located 2.17.0 but failed the TLS
+handshake to files.pythonhosted.org. Pins were not lowered and TLS verification
+was not disabled. Exact-pin CI remains required. Inspector's C# shutdown logs
+include cancellation of its automatic subscription; commands exit zero.
+This isn't a deprecation warning or a tested subscriptions lesson.
 
 ## PR separation and translation regeneration
 

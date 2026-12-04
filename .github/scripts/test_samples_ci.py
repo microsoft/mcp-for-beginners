@@ -405,6 +405,21 @@ class SelectionTests(unittest.TestCase):
         ci.dependabot_coverage(entries, (
             ci.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
 
+    def test_stateless_shared_wire_changes_select_all_three_real_samples(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(encoding="utf-8"))
+        base = "03-GettingStarted/17-stateless-core"
+        manifests = [f"{base}/solution/{language}/{manifest}" for language, manifest in (
+            ("python", "requirements.txt"), ("typescript", "package.json"),
+            ("dotnet", "Stateless.csproj"))]
+        entries = ci.discover(manifests, cfg)
+        expected = sorted(str(Path(path).parent).replace("\\", "/") for path in manifests)
+        for changed in ("03-GettingStarted/tests/modern_wire.py", f"{base}/test_protocol.py"):
+            chosen = ci.select(entries, [changed], cfg)
+            self.assertEqual([entry["path"] for entry in chosen], expected)
+            for entry in chosen:
+                self.assertEqual(ci.working_directory(entry, ci.ROOT, cfg), ci.ROOT / entry["path"])
+                self.assertTrue(ci.commands_for(entry, ci.ROOT, cfg)["test"])
+
     def test_module09_uses_native_unittest_from_repository_root(self):
         cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
             encoding="utf-8"))
