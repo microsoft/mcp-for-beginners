@@ -176,7 +176,7 @@ MCP пружа ову стандардизацију за AI апликациј�
 | 3.9 | Деплој | Деплојирајте MCP сервере у производњу | [Водич](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Напредна употреба сервера | Користите напредне сервере за напредне функције и побољшану архитектуру | [Водич](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Једноставна ауторизација | Поглавље које вас учи аутентификацији од почетка и RBAC-у | [Водич](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP хостови | Конфигуришите Claude Desktop, Cursor, Cline и друге MCP хостове | [Водич](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP хостови | Конфигуришите Claude Desktop, Cursor, Cline и друге MCP хостове | [Водич](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP Инспектор | Дебагујте и тестирајте MCP сервере са алатом Инспектор | [Водич](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Семплинг | Користите семплинг за сарадњу са клијентом | [Водич](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP апликације | Градите MCP апликације | [Водич](./03-GettingStarted/15-mcp-apps/README.md) |

@@ -990,7 +990,7 @@ Kwa hiyo, tuna sura zaidi [ya hali ya juu kuhusu Entra](../../05-AdvancedTopics/
 
 ## Kielelezo kinachofuata
 
-- Inayofuata: [Kuweka Wamiliki wa MCP](../12-mcp-hosts/README.md)
+- Inayofuata: [Kuweka Wamiliki wa MCP](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

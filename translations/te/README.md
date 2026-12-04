@@ -176,7 +176,7 @@ MCP AI అనువర్తనాలకు ఈ ప్రమాణీకరణ�
 | 3.9 | వినియోగింపజేత | MCP సర్వర్లను ప్రొడక్షన్‌కు విడుదల చేయండి | [Guide](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | అభివృద్ధి సర్వర్ వినియోగం | అభివృద్ధి లక్షణాల వినియోగానికి మరియు మెరుగుదల ఆర్కిటెక్చర్ కోసం అభివృద్ధి సర్వర్ల ఉపయోగం | [Guide](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | సులభ ధ్రువీకరణ | ప్రారంభం నుండే ధ్రువీకరణ మరియు RBAC ప్రదర్శించే అధ్యాయం | [Guide](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP హోస్ట్‌లు | Claude Desktop, Cursor, Cline, మరియు ఇతర MCP హోస్ట్‌లను కాంఫిగర్ చేయండి | [Guide](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP హోస్ట్‌లు | Claude Desktop, Cursor, Cline, మరియు ఇతర MCP హోస్ట్‌లను కాంఫిగర్ చేయండి | [Guide](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP ఇన్స్పెక్టర్ | ఇన్స్పెక్టర్ టూల్‌తో MCP సర్వర్లను డీబగ్ మరియు పరీక్షించండి | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | శాంపిలింగ్ | క్లయింట్‌తో సమన్వయం కోసం శాంపిలింగ్ వినియోగం | [Guide](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP యాప్స్ | MCP యాప్స్ నిర్మాణం | [Guide](./03-GettingStarted/15-mcp-apps/README.md) |

@@ -990,7 +990,7 @@ Pre to máme pokročilejšiu [kapitolu o Entra](../../05-AdvancedTopics/mcp-secu
 
 ## Čo bude ďalej
 
-- Ďalej: [Nastavenie MCP hostiteľov](../12-mcp-hosts/README.md)
+- Ďalej: [Nastavenie MCP hostiteľov](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

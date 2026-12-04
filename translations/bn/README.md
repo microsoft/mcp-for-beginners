@@ -176,7 +176,7 @@ MCP AI অ্যাপ্লিকেশনগুলোর জন্য এই �
 | 3.9 | ডিপ্লয়মেন্ট | MCP সার্ভারগুলো উৎপাদনে ডিপ্লয় করুন | [Guide](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | উন্নত সার্ভার ব্যবহার | উন্নত ফিচার ব্যবহারের জন্য উন্নত সার্ভার ব্যবহার করুন এবং আর্কিটেকচার উন্নত করুন | [Guide](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | সরল অথ | আপনাকে শুরু থেকেই অথ দেখাবে এবং RBAC ব্যাখ্যা করবে | [Guide](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP হোস্ট | Claude Desktop, Cursor, Cline, এবং অন্যান্য MCP হোস্ট কনফিগার করুন | [Guide](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP হোস্ট | Claude Desktop, Cursor, Cline, এবং অন্যান্য MCP হোস্ট কনফিগার করুন | [Guide](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP ইন্সপেক্টর | MCP সার্ভার ডিবাগ এবং পরীক্ষা করুণ Inspector টুল দিয়ে | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | স্যাম্পলিং | ক্লায়েন্টের সাথে সহযোগিতা করার জন্য স্যাম্পলিং ব্যবহার করুন | [Guide](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP অ্যাপস | MCP অ্যাপ তৈরি করুন | [Guide](./03-GettingStarted/15-mcp-apps/README.md) |

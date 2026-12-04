@@ -168,7 +168,7 @@ MCP هو بروتوكول - مجموعة من القواعد المتفق علي
 | 3.9 | النشر | نشر خوادم MCP للإنتاج | [الدليل](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | استخدام الخادم المتقدم | استخدام خوادم متقدمة للميزات المتقدمة وتحسين البنية | [الدليل](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | المصادقة البسيطة | فصل يوضح المصادقة من البداية و RBAC | [الدليل](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | مضيفو MCP | تكوين Claude Desktop، Cursor، Cline، ومضيفين MCP آخرين | [الدليل](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | مضيفو MCP | تكوين Claude Desktop، Cursor، Cline، ومضيفين MCP آخرين | [الدليل](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | مفتش MCP | تصحيح واختبار خوادم MCP باستخدام أداة المفتش | [الدليل](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | أخذ العينات | استخدام أخذ العينات للتعاون مع العميل | [الدليل](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | تطبيقات MCP | بناء تطبيقات MCP | [الدليل](./03-GettingStarted/15-mcp-apps/README.md) |

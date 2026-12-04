@@ -176,7 +176,7 @@ MCP एआय अनुप्रयोगांसाठी हे मानक�
 | 3.9 | डिप्लॉयमेंट | उत्पादनात MCP सर्व्हर तैनात करा | [मार्गदर्शक](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | प्रगत सर्व्हर वापर | प्रगत वैशिष्ट्यांसाठी आणि सुधारित आर्किटेक्चरसाठी प्रगत सर्व्हर वापरा | [मार्गदर्शक](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | सोपे प्रमाणीकरण | सुरुवातीपासून प्रमाणीकरण आणि RBAC दर्शवणारे एक अध्याय | [मार्गदर्शक](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP होस्ट्स | Claude Desktop, Cursor, Cline आणि इतर MCP होस्ट्स कॉन्फिगर करा | [मार्गदर्शक](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP होस्ट्स | Claude Desktop, Cursor, Cline आणि इतर MCP होस्ट्स कॉन्फिगर करा | [मार्गदर्शक](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP निरिक्षक | Inspector टूलसह MCP सर्व्हर डीबग आणि चाचणी करा | [मार्गदर्शक](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | सॅम्पलिंग | क्लायंटसोबत सहयोग करण्यासाठी सॅम्पलिंग वापरा | [मार्गदर्शक](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP अॅप्स | MCP अॅप्स तयार करा | [मार्गदर्शक](./03-GettingStarted/15-mcp-apps/README.md) |

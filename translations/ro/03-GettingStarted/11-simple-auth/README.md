@@ -990,7 +990,7 @@ Pentru asta, avem un capitol mai [avansat despre Entra](../../05-AdvancedTopics/
 
 ## Ce urmează
 
-- Următor: [Configurarea gazdelor MCP](../12-mcp-hosts/README.md)
+- Următor: [Configurarea gazdelor MCP](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

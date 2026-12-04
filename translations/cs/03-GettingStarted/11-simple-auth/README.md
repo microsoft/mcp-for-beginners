@@ -990,7 +990,7 @@ Pro to máme pokročilejší [kapitolu o Entra](../../05-AdvancedTopics/mcp-secu
 
 ## Co dál
 
-- Další: [Nastavení MCP hostitelů](../12-mcp-hosts/README.md)
+- Další: [Nastavení MCP hostitelů](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

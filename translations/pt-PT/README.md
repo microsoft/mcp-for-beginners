@@ -178,7 +178,7 @@ O Módulo 11 merece destaque — é um percurso completo de aprendizagem prátic
 | 3.9 | Deploy | Implementar servidores MCP em produção | [Guia](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Uso avançado de servidor | Utilizar servidores avançados para funcionalidades avançadas e melhor arquitetura | [Guia](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Autenticação simples | Um capítulo a mostrar autenticação desde o início e RBAC | [Guia](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | Hosts MCP | Configurar Claude Desktop, Cursor, Cline e outros hosts MCP | [Guia](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | Hosts MCP | Configurar Claude Desktop, Cursor, Cline e outros hosts MCP | [Guia](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | Inspetor MCP | Depurar e testar servidores MCP com a ferramenta Inspector | [Guia](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Sampling | Usar sampling para colaborar com o cliente | [Guia](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | Apps MCP | Construir Apps MCP | [Guia](./03-GettingStarted/15-mcp-apps/README.md) |

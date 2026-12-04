@@ -176,7 +176,7 @@ MCP AI ಅನ್ವಯಿಕೆಗಳಿಗಾಗಿ ಈ ರೀತಿಯ ಸ್�
 | 3.9 | ನಿಯೋಜನೆ | MCP ಸರ್ವರ್‌ಗಳನ್ನು ಉತ್ಪಾದನೆಯಲ್ಲಿ ನಿಯೋಜಿಸಿ | [Guide](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | ಉನ್ನತ ಸರ್ವರ್ ಬಳಕೆ | ಉನ್ನತ ವೈಶಿಷ್ಟ್ಯಗಳ ಬಳಕೆ ಮತ್ತು ಸುಧಾರಿತ ವಾಸ್ತುಶಿಲ್ಪಕ್ಕಾಗಿ ಉನ್ನತ ಸರ್ವರ್‌ಗಳ ಬಳಕೆ | [Guide](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | ಸರಳ ಪ್ರಮಾಣೀಕರಣ | ಪ್ರಾರಂಭದಿಂದಲೇ ಪ್ರಮಾಣೀಕರಣ ಮತ್ತು RBAC ಅನ್ನು ತೋರಿಸುವ ಅಧ್ಯಾಯ | [Guide](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP ಹೋಸ್ಟ್‌ಗಳು | ಕ್ಲೌಡ್ ಡೆಸ್ಕ್‌ಟಾಪ್, ಕರ್ಸರ್, ಕ್ಲೈನ್ ಮತ್ತು ಇತರ MCP ಹೋಸ್ಟ್‌ಗಳನ್ನು ಸಂರಚಿಸಿ | [Guide](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP ಹೋಸ್ಟ್‌ಗಳು | ಕ್ಲೌಡ್ ಡೆಸ್ಕ್‌ಟಾಪ್, ಕರ್ಸರ್, ಕ್ಲೈನ್ ಮತ್ತು ಇತರ MCP ಹೋಸ್ಟ್‌ಗಳನ್ನು ಸಂರಚಿಸಿ | [Guide](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP ಇನ್ಸ್‌ಪೆಕ್ಟರ್ | ಇನ್ಸ್‌ಪೆಕ್ಟರ್ ಸಲಕರಣೆ ಮೂಲಕ MCP ಸರ್ವರ್‌ಗಳನ್ನು ದೋಷಾಧಾರಣೆ ಮತ್ತು ಪರೀಕ್ಷಿಸಿ | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | ಶ್ಯಾಂಪ್ಲಿಂಗ್ | ಕ್ಲೈಂಟ್ ಜೊತೆಗೆ ಕೆಲಸ ಮಾಡಲು ಶ್ಯಾಂಪ್ಲಿಂಗ್ ಉಪಯೋಗಿಸಿ | [Guide](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP ಅಪ್ಲಿಕೇಶನ್‌ಗಳು | MCP ಅಪ್ಲಿಕೇಶನ್‌ಗಳನ್ನು ನಿರ್ಮಿಸಿ | [Guide](./03-GettingStarted/15-mcp-apps/README.md) |

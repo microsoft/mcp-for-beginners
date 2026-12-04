@@ -176,7 +176,7 @@ Modulul 11 merită o mențiune specială - este un parcurs complet de învățar
 | 3.9 | Implementare | Publică serverele MCP în producție | [Ghid](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Utilizare avansată a serverului | Folosește servere avansate pentru funcționalități extinse și arhitectură îmbunătățită | [Ghid](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Autentificare simplă | Un capitol care prezintă autentificarea de la început și RBAC | [Ghid](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | Gazde MCP | Configurează Claude Desktop, Cursor, Cline și alte gazde MCP | [Ghid](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | Gazde MCP | Configurează Claude Desktop, Cursor, Cline și alte gazde MCP | [Ghid](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | Inspector MCP | Depanează și testează serverele MCP cu instrumentul Inspector | [Ghid](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Eșantionare | Folosește eșantionarea pentru a colabora cu clientul | [Ghid](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | Aplicații MCP | Construiește aplicații MCP | [Ghid](./03-GettingStarted/15-mcp-apps/README.md) |

@@ -176,7 +176,7 @@ MCP ให้มาตรฐานนี้สำหรับแอป AI แท
 | 3.9 | การปรับใช้ | นำเซิร์ฟเวอร์ MCP ขึ้นใช้งานจริง | [คู่มือ](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | การใช้งานเซิร์ฟเวอร์ขั้นสูง | ใช้เซิร์ฟเวอร์ขั้นสูงสำหรับฟีเจอร์ขั้นสูงและสถาปัตยกรรมที่ดีขึ้น | [คู่มือ](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | การยืนยันตัวตนง่ายๆ | บทที่แสดงวิธียืนยันตัวตนตั้งแต่ต้นและ RBAC | [คู่มือ](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | โฮสต์ MCP | กำหนดค่า Claude Desktop, Cursor, Cline และโฮสต์ MCP อื่นๆ | [คู่มือ](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | โฮสต์ MCP | กำหนดค่า Claude Desktop, Cursor, Cline และโฮสต์ MCP อื่นๆ | [คู่มือ](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP Inspector | ดีบักและทดสอบเซิร์ฟเวอร์ MCP ด้วยเครื่องมือ Inspector | [คู่มือ](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | การสุ่มตัวอย่าง | ใช้การสุ่มตัวอย่างเพื่อทำงานร่วมกับไคลเอนต์ | [คู่มือ](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | แอป MCP | สร้างแอป MCP | [คู่มือ](./03-GettingStarted/15-mcp-apps/README.md) |

@@ -990,7 +990,7 @@ Voor dat doel hebben we een geavanceerder [hoofdstuk over Entra](../../05-Advanc
 
 ## Wat Nu
 
-- Volgende: [MCP Hosts instellen](../12-mcp-hosts/README.md)
+- Volgende: [MCP Hosts instellen](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

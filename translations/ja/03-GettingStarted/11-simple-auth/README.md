@@ -990,7 +990,7 @@ Basic Auth の代わりに JWT を使いましょう。
 
 ## 次に
 
-- 次: [MCPホストのセットアップ](../12-mcp-hosts/README.md)
+- 次: [MCPホストのセットアップ](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

@@ -176,7 +176,7 @@ Module 11 சிறப்பு குறிப்பிடத்தக்கத
 | 3.9 | பரவல் | MCP சர்வர்களை தயாரிப்பிற்கு பரப்புதல் | [வழிகாட்டி](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | மேம்பட்ட சர்வர் பயன்பாடு | மேம்பட்ட அம்ச பயன்பாடுகளுக்கும் சிறந்த கட்டமைப்பிற்குமான மேம்பட்ட சர்வர் பயன்பாடு | [வழிகாட்டி](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | எளிய அங்கீகாரம் | தொடக்கத்தில் இருந்து அங்கீகாரத்தை மற்றும் RBAC ஐ காட்டும் அத்தியாயம் | [வழிகாட்டி](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP ஹோஸ்ட்கள் | Claude Desktop, Cursor, Cline மற்றும் பிற MCP ஹோஸ்ட்களை உருவாக்குதல் | [வழிகாட்டி](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP ஹோஸ்ட்கள் | Claude Desktop, Cursor, Cline மற்றும் பிற MCP ஹோஸ்ட்களை உருவாக்குதல் | [வழிகாட்டி](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP ஆய்வாளர் | ஆய்வாளர் கருவியைப் பயன்படுத்தி MCP சர்வர்களை பிழைத்திருத்தி சோதனை செய்தல் | [வழிகாட்டி](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | மாதிரித்தல் | கிளையண்டுடன் சேர்ந்து பணியாற்ற மாதிரித்தலை பயன்படுத்துதல் | [வழிகாட்டி](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP செயலிகள் | MCP செயலிகளை உருவாக்குதல் | [வழிகாட்டி](./03-GettingStarted/15-mcp-apps/README.md) |

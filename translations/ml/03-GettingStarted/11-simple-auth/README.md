@@ -990,7 +990,7 @@ app.use((err, req, res, next) => {
 
 ## ഇനി എന്ത്
 
-- അടുത്തത്: [MCP ഹോസ്റ്റുകൾ സജ്ജീകരിക്കൽ](../12-mcp-hosts/README.md)
+- അടുത്തത്: [MCP ഹോസ്റ്റുകൾ സജ്ജീകരിക്കൽ](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

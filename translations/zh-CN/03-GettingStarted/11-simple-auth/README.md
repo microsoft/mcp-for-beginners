@@ -985,7 +985,7 @@ app.use((err, req, res, next) => {
 
 ## 接下来是什么
 
-- 下一步：[设置 MCP 主机](../12-mcp-hosts/README.md)
+- 下一步：[设置 MCP 主机](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

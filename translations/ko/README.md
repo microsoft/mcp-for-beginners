@@ -168,7 +168,7 @@ MCP는 AI 애플리케이션을 위한 이러한 표준화를 제공합니다. �
 | 3.9 | 배포 | MCP 서버를 프로덕션에 배포 | [가이드](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | 고급 서버 사용법 | 고급 기능 사용 및 아키텍처 개선을 위한 고급 서버 활용 | [가이드](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | 간단한 인증 | 초기부터 인증 및 RBAC 소개 | [가이드](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP 호스트 | Claude Desktop, Cursor, Cline 등 MCP 호스트 설정 | [가이드](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP 호스트 | Claude Desktop, Cursor, Cline 등 MCP 호스트 설정 | [가이드](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP 인스펙터 | Inspector 도구로 MCP 서버 디버깅 및 테스트 | [가이드](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | 샘플링 | 클라이언트와 협업하는 샘플링 사용법 | [가이드](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP 앱 | MCP 앱 구축 | [가이드](./03-GettingStarted/15-mcp-apps/README.md) |

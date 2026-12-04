@@ -176,7 +176,7 @@ MCP AI ایپلیکیشنز کے لیے یہ معیاری کاری فراہم ک
 | 3.9 | تعیناتی | MCP سرورز کو پیداوار میں تعینات کریں | [رہنمائی](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | اعلیٰ درجے کے سرور کا استعمال | اعلیٰ خصوصیات کے استعمال اور بہتر فن تعمیر کے لیے ایڈوانس سرورز استعمال کریں | [رہنمائی](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | سادہ توثیق | ایک باب جو آپ کو ابتدا سے توثیق اور RBAC دکھاتا ہے | [رہنمائی](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP میزبان | Claude Desktop، Cursor، Cline، اور دیگر MCP میزبان ترتیب دیں | [رہنمائی](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP میزبان | Claude Desktop، Cursor، Cline، اور دیگر MCP میزبان ترتیب دیں | [رہنمائی](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP انسپکٹر | Inspector ٹول کے ساتھ MCP سرورز کی ڈیبگنگ اور ٹیسٹنگ کریں | [رہنمائی](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | سیمپلنگ | کلائنٹ کے ساتھ تعاون کے لیے سیمپلنگ استعمال کریں | [رہنمائی](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP ایپس | MCP ایپس بنائیں | [رہنمائی](./03-GettingStarted/15-mcp-apps/README.md) |

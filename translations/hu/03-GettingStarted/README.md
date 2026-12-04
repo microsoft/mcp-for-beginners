@@ -31,7 +31,7 @@ Ez a szakasz több leckéből áll:
 
 - **11 Hitelesítés**. Ez a fejezet egyszerű hitelesítés hozzáadásáról szól, az alapvető hitelesítéstől (Basic Auth) a JWT és RBAC használatáig. Ajánlott itt kezdeni, majd áttérni a haladó témákra az 5. fejezetben és további biztonsági megerősítéseket végrehajtani a 2. fejezet ajánlásai szerint, [a leckéhez](./11-simple-auth/README.md)
 
-- **12 MCP hosztok**. Konfigurálj és használj népszerű MCP hoszt kliens programokat, mint Claude Desktop, Cursor, Cline és Windsurf. Ismerd meg a szállítási típusokat és hibakeresést, [a leckéhez](./12-mcp-hosts/README.md)
+- **12 MCP hosztok**. Konfigurálj és használj népszerű MCP hoszt kliens programokat, mint Claude Desktop, Cursor, Cline és Windsurf. Ismerd meg a szállítási típusokat és hibakeresést, [a leckéhez](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 MCP Inspector**. Interaktívan hibakeresheted és tesztelheted MCP szervereidet az MCP Inspector eszközzel. Tanulj meg eszközöket, erőforrásokat és protokollüzeneteket hibakeresni, [a leckéhez](./13-mcp-inspector/README.md)
 

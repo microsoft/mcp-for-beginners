@@ -31,7 +31,7 @@ Tato sekce se skládá z několika lekcí:
 
 - **11 Autentizace**. Tato kapitola vysvětluje, jak přidat jednoduchou autentizaci, od základní autentizace po použití JWT a RBAC. Doporučujeme začít zde a pak prozkoumat Pokročilá témata v kapitole 5 a provést další zabezpečení podle doporučení v kapitole 2, [k lekci](./11-simple-auth/README.md)
 
-- **12 MCP Hostitelé**. Konfigurace a použití populárních MCP host klientů včetně Claude Desktop, Cursor, Cline, a Windsurf. Naučte se typy transportů a řešení problémů, [k lekci](./12-mcp-hosts/README.md)
+- **12 MCP Hostitelé**. Konfigurace a použití populárních MCP host klientů včetně Claude Desktop, Cursor, Cline, a Windsurf. Naučte se typy transportů a řešení problémů, [k lekci](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 MCP Inspector**. Interaktivně laděte a testujte své MCP servery pomocí nástroje MCP Inspector. Naučte se řešit problémy s nástroji, zdroji a protokolovými zprávami, [k lekci](./13-mcp-inspector/README.md)
 

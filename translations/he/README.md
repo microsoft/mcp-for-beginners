@@ -178,7 +178,7 @@ MCP מספקת את התקינה הזו עבור יישומי בינה מלאכ�
 | 3.9 | פריסה | פרוס שרתי MCP לייצור | [מדריך](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | שימוש מתקדם בשרת | השתמש בשרתים מתקדמים לשימוש בתכונות מתקדמות וארכיטקטורה משופרת | [מדריך](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | אימות פשוט | פרק שמראה לכם אימות מההתחלה ו-RBAC | [מדריך](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | מארחי MCP | הגדר את Claude Desktop, Cursor, Cline ומארחי MCP נוספים | [מדריך](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | מארחי MCP | הגדר את Claude Desktop, Cursor, Cline ומארחי MCP נוספים | [מדריך](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | מפענח MCP | נפה שגיאות ובדוק שרתי MCP עם כלי Inspector | [מדריך](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | דגימה | השתמש בדגימה לשיתוף פעולה עם הלקוח | [מדריך](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | אפליקציות MCP | בנה אפליקציות MCP | [מדריך](./03-GettingStarted/15-mcp-apps/README.md) |

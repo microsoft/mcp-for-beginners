@@ -178,7 +178,7 @@ MCP 为 AI 应用提供了这种标准化。不是每个 AI 模型都需要为�
 | 3.9 | 部署 | 将 MCP 服务器部署到生产环境 | [指南](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | 高级服务器使用 | 使用高级服务器实现高级功能并改进架构 | [指南](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | 简单认证 | 从头学习认证与基于角色的访问控制（RBAC） | [指南](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP 主机 | 配置 Claude Desktop、Cursor、Cline 及其他 MCP 主机 | [指南](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP 主机 | 配置 Claude Desktop、Cursor、Cline 及其他 MCP 主机 | [指南](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP 检查器 | 使用检查器工具调试和测试 MCP 服务器 | [指南](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | 采样 | 利用采样与客户端协同工作 | [指南](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP 应用 | 构建 MCP 应用 | [指南](./03-GettingStarted/15-mcp-apps/README.md) |

@@ -990,7 +990,7 @@ per feature RBAC कसे साध्य करायचे यावरील
 
 ## पुढे काय
 
-- पुढे: [MCP होस्ट्स सेट अप करणे](../12-mcp-hosts/README.md)
+- पुढे: [MCP होस्ट्स सेट अप करणे](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

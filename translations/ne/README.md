@@ -176,7 +176,7 @@ MCP ले एआई अनुप्रयोगहरूका लागि य
 | 3.9 | तैनाती | MCP सर्भरहरू उत्पादनमा तैनाथ गर्नुहोस् | [Guide](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | उन्नत सर्भर प्रयोग | उन्नत सुविधाहरूको प्रयोग र सुधारिएको वास्तुकलाका लागि उन्नत सर्भरहरू प्रयोग गर्नुहोस् | [Guide](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | साधारण प्रमाणीकरण | आरम्भदेखि प्रमाणिकरण र RBAC देखाउने अध्याय | [Guide](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP होस्टहरू | Claude Desktop, Cursor, Cline र अन्य MCP होस्टहरू कन्फिगर गर्नुहोस् | [Guide](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP होस्टहरू | Claude Desktop, Cursor, Cline र अन्य MCP होस्टहरू कन्फिगर गर्नुहोस् | [Guide](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP इन्स्पेक्टर | इन्स्पेक्टर उपकरणसँग MCP सर्भरहरू डिबग र परीक्षण गर्नुहोस् | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | नमुना सङ्ग्रह | क्लाइन्टसँग सहकार्य गर्न नमुना सङ्ग्रह प्रयोग गर्नुहोस् | [Guide](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP अनुप्रयोगहरू | MCP अनुप्रयोगहरू निर्माण गर्नुहोस् | [Guide](./03-GettingStarted/15-mcp-apps/README.md) |

@@ -176,7 +176,7 @@ A 11. modul külön említést érdemel – egy teljes, 13 laboratóriumi gyakor
 | 3.9 | Telepítés | MCP szerverek élesbe állítása | [Útmutató](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Haladó szerverhasználat | Haladó szerverek használata fejlettebb funkciókhoz és jobb architektúrához | [Útmutató](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Egyszerű hitelesítés | Egy fejezet, ami kezdettől bemutatja a hitelesítést és az RBAC-ot | [Útmutató](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP hosztok | Claude Desktop, Cursor, Cline és más MCP hosztok konfigurálása | [Útmutató](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP hosztok | Claude Desktop, Cursor, Cline és más MCP hosztok konfigurálása | [Útmutató](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP Inspector | MCP szerverek hibakeresése és tesztelése Inspector eszközzel | [Útmutató](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Mintavételezés | Mintavételezés használata az ügyféllel való együttműködéshez | [Útmutató](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP alkalmazások | MCP alkalmazások építése | [Útmutató](./03-GettingStarted/15-mcp-apps/README.md) |

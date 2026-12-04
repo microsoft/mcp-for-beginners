@@ -31,7 +31,7 @@ pamoja na utekelezaji wa zamani wa kikao uliodumu katika somo.
 
 - **11 Uthibitishaji**. Sura hii inashughulikia jinsi ya kuongeza uthibitishaji rahisi, kutoka Basic Auth hadi kutumia JWT na RBAC. Unahimizwa kuanza hapa kisha utaangalia Mada za Juu katika Sura ya 5 na kufanya ukali wa ziada wa usalama kupitia mapendekezo katika Sura ya 2, [kuma somo](./11-simple-auth/README.md)
 
-- **12 Wenyeji wa MCP**. Sanidi na tumia wateja maarufu wa mwenyeji wa MCP ikiwa ni pamoja na Claude Desktop, Cursor, Cline, na Windsurf. Jifunze aina za usafiri na kutatua matatizo, [kuma somo](./12-mcp-hosts/README.md)
+- **12 Wenyeji wa MCP**. Sanidi na tumia wateja maarufu wa mwenyeji wa MCP ikiwa ni pamoja na Claude Desktop, Cursor, Cline, na Windsurf. Jifunze aina za usafiri na kutatua matatizo, [kuma somo](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 Mkaguzi wa MCP**. Tatuza na jaribu servers zako za MCP kwa njia ya mwingiliano kwa kutumia chombo cha MCP Inspector. Jifunze kutatua matatizo ya zana, rasilimali, na ujumbe wa itifaki, [kuma somo](./13-mcp-inspector/README.md)
 

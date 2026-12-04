@@ -990,7 +990,7 @@ Pour cela, nous avons un chapitre plus [avancé sur Entra](../../05-AdvancedTopi
 
 ## Et ensuite
 
-- Suivant : [Configuration des hôtes MCP](../12-mcp-hosts/README.md)
+- Suivant : [Configuration des hôtes MCP](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

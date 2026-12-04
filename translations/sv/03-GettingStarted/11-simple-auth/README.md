@@ -990,7 +990,7 @@ För detta finns ett mer [avancerat kapitel om Entra](../../05-AdvancedTopics/mc
 
 ## Vad händer härnäst
 
-- Nästa: [Konfigurera MCP Hosts](../12-mcp-hosts/README.md)
+- Nästa: [Konfigurera MCP Hosts](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

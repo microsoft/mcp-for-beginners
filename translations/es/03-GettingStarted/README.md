@@ -31,7 +31,7 @@ Esta sección consta de varias lecciones:
 
 - **11 Autenticación**. Este capítulo cubre cómo agregar autenticación simple, desde Autenticación Básica hasta el uso de JWT y RBAC. Se recomienda empezar aquí y luego ver Temas Avanzados en el Capítulo 5 y realizar un endurecimiento adicional de seguridad mediante las recomendaciones en el Capítulo 2, [a la lección](./11-simple-auth/README.md)
 
-- **12 Hosts MCP**. Configura y usa clientes host populares de MCP incluyendo Claude Desktop, Cursor, Cline, y Windsurf. Aprende tipos de transporte y solución de problemas, [a la lección](./12-mcp-hosts/README.md)
+- **12 Hosts MCP**. Configura y usa clientes host populares de MCP incluyendo Claude Desktop, Cursor, Cline, y Windsurf. Aprende tipos de transporte y solución de problemas, [a la lección](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 Inspector MCP**. Depura y prueba interactivamente tus servidores MCP usando la herramienta Inspector MCP. Aprende a solucionar problemas de herramientas, recursos y mensajes del protocolo, [a la lección](./13-mcp-inspector/README.md)
 

@@ -176,7 +176,7 @@ Moduli 11 inastahili kutajwa kwa kipekee - ni mfululizo kamili wa maabara 13 za 
 | 3.9 | Usambazaji | Sambaza seva za MCP kwa ajili ya uzalishaji | [Mwongozo](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Matumizi ya seva za hali ya juu | Tumia seva za hali ya juu kwa matumizi ya vipengele vya hali ya juu na usanifu ulioboreshwa | [Mwongozo](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Uthibitishaji rahisi | Sura inayoonyesha uthibitishaji kutoka mwanzo na RBAC | [Mwongozo](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | Wakilishi wa MCP | Sanidi Claude Desktop, Cursor, Cline, na wakilishi wengine wa MCP | [Mwongozo](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | Wakilishi wa MCP | Sanidi Claude Desktop, Cursor, Cline, na wakilishi wengine wa MCP | [Mwongozo](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | Mkaguzi wa MCP | Fuatilia na pima seva za MCP kwa kutumia zana ya Inspector | [Mwongozo](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Sampuli | Tumia sampuli kushirikiana na mteja | [Mwongozo](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | Programu za MCP | Jenga Programu za MCP | [Mwongozo](./03-GettingStarted/15-mcp-apps/README.md) |

@@ -176,7 +176,7 @@ Mô-đun 11 đáng được nhắc đến đặc biệt - nó là một chuỗi 
 | 3.9 | Triển khai | Triển khai các máy chủ MCP vào môi trường sản xuất | [Hướng dẫn](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Sử dụng máy chủ nâng cao | Sử dụng các máy chủ nâng cao cho tính năng nâng cao và kiến trúc cải tiến | [Hướng dẫn](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Xác thực đơn giản | Chương trình trình bày xác thực từ đầu và RBAC | [Hướng dẫn](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | Máy chủ MCP | Cấu hình Claude Desktop, Cursor, Cline, và các máy chủ MCP khác | [Hướng dẫn](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | Máy chủ MCP | Cấu hình Claude Desktop, Cursor, Cline, và các máy chủ MCP khác | [Hướng dẫn](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | Trình kiểm tra MCP | Gỡ lỗi và kiểm thử máy chủ MCP với công cụ Inspector | [Hướng dẫn](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Lấy mẫu | Sử dụng lấy mẫu để hợp tác với khách hàng | [Hướng dẫn](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | Ứng dụng MCP | Xây dựng ứng dụng MCP | [Hướng dẫn](./03-GettingStarted/15-mcp-apps/README.md) |

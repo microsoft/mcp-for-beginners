@@ -31,7 +31,7 @@ Dis section get plenti lessons:
 
 - **11 Auth**. Dis chapter go show how to add simple auth, from Basic Auth to JWT and RBAC. E beta to start here then check Advanced Topics for Chapter 5 and do more strong security like dem talk for Chapter 2, [go di lesson](./11-simple-auth/README.md)
 
-- **12 MCP Hosts**. Configure and use popular MCP host clients like Claude Desktop, Cursor, Cline, and Windsurf. Learn transport types and troubleshooting, [go di lesson](./12-mcp-hosts/README.md)
+- **12 MCP Hosts**. Configure and use popular MCP host clients like Claude Desktop, Cursor, Cline, and Windsurf. Learn transport types and troubleshooting, [go di lesson](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 MCP Inspector**. Debug and test your MCP servers sharp sharp wit MCP Inspector tool. Learn how to troubleshoot tools, resources, and protocol messages, [go di lesson](./13-mcp-inspector/README.md)
 

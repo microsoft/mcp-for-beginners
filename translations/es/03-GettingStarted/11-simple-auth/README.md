@@ -990,7 +990,7 @@ Para eso, tenemos un capítulo más [avanzado sobre Entra](../../05-AdvancedTopi
 
 ## Qué sigue
 
-- Siguiente: [Configuración de Anfitriones MCP](../12-mcp-hosts/README.md)
+- Siguiente: [Configuración de Anfitriones MCP](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

@@ -31,7 +31,7 @@ Ta razdelek vsebuje več lekcij:
 
 - **11 Avtentikacija**. To poglavje pokriva, kako dodati preprosto avtentikacijo, od osnovne avtentikacije do uporabe JWT in RBAC. Priporočamo, da začnete tukaj in nato pogledate Napredne teme v poglavju 5 ter izvedete dodatne varnostne ukrepe po priporočilih v poglavju 2, [do lekcije](./11-simple-auth/README.md)
 
-- **12 MCP gostitelji**. Konfigurirajte in uporabljajte priljubljene MCP gostiteljske odjemalce, vključno z Claude Desktop, Cursor, Cline in Windsurf. Spoznajte vrste transportov in odpravljanje težav, [do lekcije](./12-mcp-hosts/README.md)
+- **12 MCP gostitelji**. Konfigurirajte in uporabljajte priljubljene MCP gostiteljske odjemalce, vključno z Claude Desktop, Cursor, Cline in Windsurf. Spoznajte vrste transportov in odpravljanje težav, [do lekcije](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 MCP pregledovalnik**. Interaktivno razhroščujte in testirajte svoje MCP strežnike z orodjem MCP pregledovalnik. Naučite se odpravljati težave z orodji, viri in protokolnimi sporočili, [do lekcije](./13-mcp-inspector/README.md)
 

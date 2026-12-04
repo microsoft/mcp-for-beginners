@@ -31,7 +31,7 @@ Bu bölüm birkaç dersten oluşmaktadır:
 
 - **11 Kimlik Doğrulama**. Bu bölüm Basit Kimlik Doğrulama’dan JWT ve RBAC kullanmaya kadar nasıl kimlik doğrulama ekleyeceğinizi kapsar. Buradan başlamanız ve ardından Bölüm 5’teki Gelişmiş Konulara bakmanız ve Bölüm 2'deki önerilerle ek güvenlik sertleştirmeleri yapmanız önerilir, [derse git](./11-simple-auth/README.md)
 
-- **12 MCP Sunucuları**. Claude Desktop, Cursor, Cline ve Windsurf dahil popüler MCP sunucu istemcilerini yapılandırın ve kullanın. Taşıma türlerini ve sorun giderme bilgilerini öğrenin, [derse git](./12-mcp-hosts/README.md)
+- **12 MCP Sunucuları**. Claude Desktop, Cursor, Cline ve Windsurf dahil popüler MCP sunucu istemcilerini yapılandırın ve kullanın. Taşıma türlerini ve sorun giderme bilgilerini öğrenin, [derse git](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 MCP Denetleyicisi**. MCP Denetleyici aracı ile MCP sunucularınızı etkileşimli olarak hata ayıklayın ve test edin. Araçları, kaynakları ve protokol mesajlarını nasıl sorun gidereceğinizi öğrenin, [derse git](./13-mcp-inspector/README.md)
 

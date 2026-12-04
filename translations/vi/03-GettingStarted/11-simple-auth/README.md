@@ -990,7 +990,7 @@ Vì thế, chúng ta có một [chương nâng cao hơn về Entra](../../05-Adv
 
 ## Tiếp theo là gì
 
-- Tiếp theo: [Cài đặt các máy chủ MCP](../12-mcp-hosts/README.md)
+- Tiếp theo: [Cài đặt các máy chủ MCP](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

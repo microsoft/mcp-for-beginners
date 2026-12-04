@@ -985,7 +985,7 @@ Basic Auth အစား JWT ကို သုံးကြည့်ပါမယ်
 
 ## နောက်တစ်ဆင့်
 
-- နောက်တစ်ခု: [MCP Hosts သတ်မှတ်ခြင်း](../12-mcp-hosts/README.md)
+- နောက်တစ်ခု: [MCP Hosts သတ်မှတ်ခြင်း](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

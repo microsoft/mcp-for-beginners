@@ -990,7 +990,7 @@ Za to imamo še bolj [napredno poglavje o Entri](../../05-AdvancedTopics/mcp-sec
 
 ## Kaj sledi
 
-- Naslednje: [Nastavitev MCP gostiteljev](../12-mcp-hosts/README.md)
+- Naslednje: [Nastavitev MCP gostiteljev](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

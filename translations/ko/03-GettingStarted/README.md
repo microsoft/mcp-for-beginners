@@ -31,7 +31,7 @@ _(위 이미지를 클릭하면 이 수업의 동영상을 볼 수 있습니다)
 
 - **11 인증**. 이 챕터는 간단한 인증 추가 방법을 다루며, Basic Auth부터 JWT 및 RBAC 사용법까지 포함합니다. 여기서 시작한 후 5장의 고급 주제와 2장의 권고대로 추가 보안 강화도 수행하는 것을 권장합니다. [수업으로 이동](./11-simple-auth/README.md)
 
-- **12 MCP 호스트**. Claude Desktop, Cursor, Cline, Windsurf 등 인기 MCP 호스트 클라이언트 구성 및 사용법을 배우고, 전송 유형과 문제 해결법을 익힙니다. [수업으로 이동](./12-mcp-hosts/README.md)
+- **12 MCP 호스트**. Claude Desktop, Cursor, Cline, Windsurf 등 인기 MCP 호스트 클라이언트 구성 및 사용법을 배우고, 전송 유형과 문제 해결법을 익힙니다. [수업으로 이동](../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 - **13 MCP 인스펙터**. MCP Inspector 도구를 사용해 MCP 서버를 인터랙티브하게 디버그 및 테스트합니다. 도구, 리소스 및 프로토콜 메시지 문제 해결 방법을 배웁니다. [수업으로 이동](./13-mcp-inspector/README.md)
 

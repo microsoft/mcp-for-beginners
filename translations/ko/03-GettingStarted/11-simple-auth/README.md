@@ -991,7 +991,7 @@ app.use((err, req, res, next) => {
 
 ## 다음은 무엇일까요
 
-- 다음: [MCP 호스트 설정](../12-mcp-hosts/README.md)
+- 다음: [MCP 호스트 설정](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

@@ -993,7 +993,7 @@ Ehhez van egy fejlettebb [fejezetünk az Entráról](../../05-AdvancedTopics/mcp
 
 ## Mi következik
 
-- Következő: [MCP hosztok beállítása](../12-mcp-hosts/README.md)
+- Következő: [MCP hosztok beállítása](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 

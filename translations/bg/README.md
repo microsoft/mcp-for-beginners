@@ -176,7 +176,7 @@ MCP предоставя тази стандартизация за AI прил�
 | 3.9 | Разгръщане | Разгръщане на MCP сървъри в продукция | [Guide](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Разширена употреба на сървъра | Използване на разширени сървъри за използване на разширени функции и подобрена архитектура | [Guide](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Прост автентификационен модел | Глава, която ви показва автентикация от самото начало и RBAC | [Guide](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP хостове | Конфигуриране на Claude Desktop, Cursor, Cline и други MCP хостове | [Guide](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP хостове | Конфигуриране на Claude Desktop, Cursor, Cline и други MCP хостове | [Guide](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP инспектор | Отстраняване на грешки и тестване на MCP сървъри с инспекторския инструмент | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Семплиране | Използване на семплиране за сътрудничество с клиента | [Guide](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP приложения | Изграждане на MCP приложения | [Guide](./03-GettingStarted/15-mcp-apps/README.md) |

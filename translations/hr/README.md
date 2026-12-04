@@ -168,7 +168,7 @@ Modul 11 zaslužuje posebnu pažnju - riječ je o kompletnoj 13-laboratorijskoj 
 | 3.9 | Implementacija | Postavite MCP servere u produkciju | [Vodič](./03-GettingStarted/09-deployment/README.md) |
 | 3.10 | Napredno korištenje servera | Koristite napredne servere za napredne značajke i poboljšanu arhitekturu | [Vodič](./03-GettingStarted/10-advanced/README.md) |
 | 3.11 | Jednostavna autentifikacija | Poglavlje koje prikazuje autentifikaciju od početka i RBAC | [Vodič](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP hostovi | Konfigurirajte Claude Desktop, Cursor, Cline i druge MCP hostove | [Vodič](./03-GettingStarted/12-mcp-hosts/README.md) |
+| 3.12 | MCP hostovi | Konfigurirajte Claude Desktop, Cursor, Cline i druge MCP hostove | [Vodič](../../03-GettingStarted/12-mcp-hosts/README.md) |
 | 3.13 | MCP Inspector | Otklanjajte pogreške i testirajte MCP servere s alatom Inspector | [Vodič](./03-GettingStarted/13-mcp-inspector/README.md) |
 | 3.14 | Uzorkovanje | Koristite uzorkovanje za suradnju s klijentom | [Vodič](./03-GettingStarted/14-sampling/README.md) |
 | 3.15 | MCP aplikacije | Izradite MCP aplikacije | [Vodič](./03-GettingStarted/15-mcp-apps/README.md) |

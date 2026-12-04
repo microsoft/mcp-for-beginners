@@ -990,7 +990,7 @@ Tam turime pažangesnį [Entra skyrių](../../05-AdvancedTopics/mcp-security-ent
 
 ## Kas toliau
 
-- Toliau: [MCP šeimininkų nustatymas](../12-mcp-hosts/README.md)
+- Toliau: [MCP šeimininkų nustatymas](../../../../03-GettingStarted/12-mcp-hosts/README.md)
 
 ---
 
