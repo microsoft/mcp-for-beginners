@@ -4,6 +4,17 @@ This document serves as a record of all significant changes made to the Model Co
 
 ## December 4, 2026
 
+### Patch vulnerable dotenv dependencies
+
+- Updated the Python model-client and scoped-auth solutions from
+  `python-dotenv==1.2.1` to `1.2.2`, the first patched release for
+  [CVE-2026-28684](https://github.com/advisories/GHSA-mf9w-mj56-hr94).
+  The advisory concerns symlink following during `.env` rewriting; these
+  samples load environment files rather than calling the affected write APIs.
+- The other two open dotenv alerts reference lesson 3.14 manifests already
+  deleted in the removal layer. Those alerts require the removals to reach
+  the default branch and GitHub to rescan; they were not manually dismissed.
+
 ### Remove invalid standalone MCP samples
 
 - Removed the orphan Rust client listing: its legacy lifecycle and nonexistent
