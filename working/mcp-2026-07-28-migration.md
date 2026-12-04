@@ -508,6 +508,23 @@ This working report and non-Markdown fixture/configuration/test files don't
 need translation regeneration. Existing generated links can remain stale
 until that workflow runs; they aren't disguised as fixed in this PR.
 
+### Translation cleanup request: blocked
+
+A follow-up requested deletion of stale translations. A tracked-path check
+found **165 genuinely orphaned translated files**: the three deleted English
+README paths above each have counterparts in all 55 generated languages.
+The 55 translated lesson-14 root READMEs still have an English source (now
+the replacement note), as do the 55 client lessons containing stale Rust
+links. Those 110 files need regeneration, not whole-file deletion.
+
+The documented Co-op Translator workflow isn't present on this branch:
+`.github/workflows/` contains only `samples-ci.yml`. The repository's live
+workflow list also has no translation/cleanup workflow. Consequently,
+automated cleanup couldn't be run. No manual generated-file edits or
+deletion-script workaround was used. Repository maintainers need to restore
+the approved translation process to reconcile the 165 orphaned files and
+regenerate the affected sources; this PR doesn't claim that happened.
+
 ## PR separation and translation regeneration
 
 1. `chore(samples): migrate to MCP spec 2026-07-28`: this inventory, residual
