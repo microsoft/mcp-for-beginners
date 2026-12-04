@@ -149,7 +149,7 @@ revision. Its pinned client fails rather than falling back to a legacy handshake
 
 | Boundary | Control |
 | --- | --- |
-| Every request | Include `_meta` with `io.modelcontextprotocol/protocolVersion`, `io.modelcontextprotocol/clientInfo`, and `io.modelcontextprotocol/clientCapabilities`. These are client assertions, not proof of identity. |
+| Every request | Include `_meta` with `io.modelcontextprotocol/protocolVersion` and `io.modelcontextprotocol/clientCapabilities` (required). Clients should also send `io.modelcontextprotocol/clientInfo`. These are client assertions, not proof of identity; never authorize a request based on them. |
 | Streamable HTTP | Use one POST per request. Send `MCP-Protocol-Version`, `Mcp-Method`, and, for named operations, `Mcp-Name`. Reject header/body mismatches. Do not send `Mcp-Session-Id` or open a standalone GET stream. |
 | Discovery and responses | Use `server/discover`, not `initialize`. An unsupported version returns `-32022` and its supported versions. Normal results carry `resultType: "complete"`; cacheable results carry `ttlMs` and `cacheScope`. Keep identity-dependent results private. |
 | Authorization | Verify a bearer token on every request and enforce scopes for each operation. Never use `_meta`, a connection, or a handle as authentication. |
@@ -175,6 +175,23 @@ interpreting it; they don't automatically approve an input request.
 - Key client registrations and tokens by issuer. When discovery selects a
   different authorization server, obtain credentials for that issuer; don't
   reuse the old server's registration or refresh token.
+- Discover authorization server metadata with RFC 8414's
+  `oauth-authorization-server` suffix. For an issuer with a path, try OAuth
+  path insertion, then OpenID Connect path insertion, then OpenID Connect
+  path appending. Reject metadata whose `issuer` doesn't exactly match the
+  issuer you used to build the URL. This check is separate from the RFC 9207
+  response check
+  ([SEP-2351](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery#authorization-server-metadata-discovery)).
+- Treat a scope challenge as authoritative for that operation. When you step
+  up, request the union of the scopes you previously requested and the
+  challenged scopes. Interactive clients should attempt step-up; machine
+  clients may stop. Track and limit retries so a challenge can't cause a loop
+  ([SEP-2350](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#scope-challenge-handling)).
+- Don't assume the authorization server issues refresh tokens. Advertise the
+  `refresh_token` grant, request `offline_access` only when the server
+  advertises it, and store any refresh token as a secret. A resource server
+  shouldn't request offline access in its metadata or challenge
+  ([SEP-2207](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#refresh-tokens)).
 - Prefer pre-registration for existing relationships and CIMD otherwise.
   A URL-shaped client ID isn't proof of trust. The authorization server must
   validate the fetched document, its identity, and exact redirect URIs.

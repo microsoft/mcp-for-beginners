@@ -1,0 +1,95 @@
+"""A catalog that tells clients how long each result stays fresh."""
+
+import asyncio
+from dataclasses import dataclass
+
+from mcp import types
+from mcp.server import Server, ServerRequestContext
+from mcp.server.caching import CacheHint
+from mcp.server.stdio import stdio_server
+from mcp.shared.exceptions import MCPError
+
+PAGE_SIZE = 3
+CATALOG_TTL_MS = 60_000
+ITEM_TTL_MS = 300_000
+PROFILE_TTL_MS = 30_000
+SECOND_PAGE = f"catalog-v1:{PAGE_SIZE}"
+ITEMS = {f"catalog://items/{number:03d}": f"Item {number:03d}" for number in range(1, 4)}
+PROFILE_URI = "account://profile"
+STATUS_URI = "status://live"
+RESOURCES = (
+    *(types.Resource(uri=uri, name=name, mime_type="text/plain") for uri, name in ITEMS.items()),
+    types.Resource(uri=PROFILE_URI, name="Signed-in user's profile", mime_type="text/plain"),
+    types.Resource(uri=STATUS_URI, name="Live status", mime_type="text/plain"),
+)
+
+
+@dataclass
+class Counters:
+    """How many requests reached the server, so tests can tell hits from misses."""
+
+    lists: int = 0
+    reads: int = 0
+
+
+def build_server(counters: Counters) -> Server:
+    """Create the catalog server; each read reports its server response number."""
+
+    async def list_resources(
+        _ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+    ) -> types.ListResourcesResult:
+        counters.lists += 1
+        cursor = params.cursor if params else None
+        if cursor is None:
+            offset = 0
+        elif cursor == SECOND_PAGE:
+            offset = PAGE_SIZE
+        else:
+            raise MCPError(types.INVALID_PARAMS, "Invalid or stale catalog cursor")
+        end = offset + PAGE_SIZE
+        return types.ListResourcesResult(
+            resources=list(RESOURCES[offset:end]),
+            next_cursor=SECOND_PAGE if end < len(RESOURCES) else None,
+        )
+
+    async def read_resource(
+        _ctx: ServerRequestContext, params: types.ReadResourceRequestParams
+    ) -> types.ReadResourceResult:
+        counters.reads += 1
+        uri = str(params.uri)
+        if uri in ITEMS:
+            text, ttl_ms, scope = ITEMS[uri], ITEM_TTL_MS, "public"
+        elif uri == PROFILE_URI:
+            # The content depends on who asks, so only that caller may reuse it.
+            text, ttl_ms, scope = "Profile for the signed-in user", PROFILE_TTL_MS, "private"
+        elif uri == STATUS_URI:
+            text, ttl_ms, scope = "Live status", 0, "private"
+        else:
+            raise MCPError(types.INVALID_PARAMS, "Unknown catalog resource")
+        return types.ReadResourceResult(
+            contents=[types.TextResourceContents(
+                uri=params.uri, mime_type="text/plain",
+                text=f"{text} (response {counters.reads})",
+            )],
+            ttl_ms=ttl_ms,
+            cache_scope=scope,
+        )
+
+    return Server(
+        "cached-catalog",
+        version="1.0.0",
+        cache_hints={"resources/list": CacheHint(ttl_ms=CATALOG_TTL_MS, scope="public")},
+        on_list_resources=list_resources,
+        on_read_resource=read_resource,
+    )
+
+
+async def main() -> None:
+    """Serve the catalog over the official SDK stdio transport."""
+    server = build_server(Counters())
+    async with stdio_server() as (reader, writer):
+        await server.run(reader, writer, server.create_initialization_options())
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

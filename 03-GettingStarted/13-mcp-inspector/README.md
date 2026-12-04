@@ -283,18 +283,21 @@ Content-Type: application/json
 
 ## Message Log Analysis
 
-The message log shows MCP protocol messages. A `2026-07-28` exchange starts
-with discovery, not `initialize`. This abbreviated view omits mandatory
-request metadata and content for readability; use the complete
-[manual HTTP example](../08-testing/README.md#manual-testing) for raw requests.
+The message log shows MCP protocol messages. `2026-07-28` has no
+`initialize` handshake. This example client calls `server/discover` first.
+Every server must implement discovery, but a client may call another method
+first because each request carries its own version and capabilities. This
+abbreviated view omits mandatory request metadata and content for readability;
+use the complete [manual HTTP example](../08-testing/README.md#manual-testing)
+for raw requests.
 
 ```
 14:32:01 → {"jsonrpc":"2.0","id":1,"method":"server/discover",...}
 14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","supportedVersions":["2026-07-28"],...}}
-14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"tools":[...]}}
+14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list",...}
+14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","tools":[...],...}}
 14:32:05 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add",...}}
-14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"content":[...]}}
+14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"resultType":"complete","content":[...]}}
 ```
 
 ### What to Look For
@@ -302,7 +305,7 @@ request metadata and content for readability; use the complete
 - **Request/Response pairs**: Each `→` should have a matching `←`
 - **Error messages**: Look for `"error"` in responses
 - **Timing**: Large gaps might indicate performance issues
-- **Protocol version**: Ensure server and client agree on version
+- **Protocol version**: Each request's `_meta` declares a version from the server's `supportedVersions`; an unsupported version returns error `-32022`
 
 ---
 

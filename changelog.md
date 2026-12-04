@@ -4,6 +4,23 @@ This document serves as a record of all significant changes made to the Model Co
 
 ## December 4, 2026
 
+### Add subscriptions and caching labs
+
+- Added [lesson 3.19](./03-GettingStarted/19-subscriptions/README.md) in
+  Python: a `subscriptions/listen` stream with a resource filter, the
+  acknowledged filter and subscription ID, cache eviction on `ResourceUpdated`,
+  a graceful server close, and listening again with a refetch because missed
+  events aren't replayed. Seven SDK tests run in CI.
+- Added the [caching lab](./04-PracticalImplementation/caching/README.md) to
+  module 4: `ttlMs` and `cacheScope` hints, `use`/`refresh`/`bypass` cache
+  modes, stale-cursor eviction, and partitioned shared stores. Its tests run
+  in the module 4 Python suite.
+- Corrected the Inspector message log (no handshake; `server/discover`
+  first), the client lesson's `ping` and discovery notes, the security
+  lesson's `_meta` requirements and OAuth hardening items, and the
+  2026-07-28 guide's subscription recovery wording and extension stages.
+  Best practices now list the `task` result type from the Tasks extension.
+
 ### Forward chunked requests through the new gateway
 
 - Fixed lesson 3.17's TypeScript gateway returning HTTP 500 for valid chunked

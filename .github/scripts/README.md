@@ -80,10 +80,17 @@ either leaf select this suite, and TypeScript is explicitly
 
 The Module 04 Python suite runs from `samples/python` in that module.
 It installs `requirements-test.txt`, compiles `server.py`, `client.py`,
-`tests` and `../../pagination`, then runs `python -m pytest -q tests`.
-The manifestless pagination server and client use this suite's dependencies
-and native subprocess/SDK tests, not a separate installation or execution
-unit. Changes under either `samples/python` or `pagination` select the suite.
+`tests`, `../../pagination` and `../../caching`, then runs
+`python -m pytest -q tests`. The manifestless pagination and caching servers
+and clients use this suite's dependencies and native subprocess/SDK tests, not
+a separate installation or execution unit. Changes under `samples/python`,
+`pagination` or `caching` select the suite.
+
+The lesson 3.19 subscriptions lab runs from
+`03-GettingStarted/19-subscriptions/solution/python`. It installs
+`requirements.txt`, compiles its server, client and test, then runs
+`python -W error -m unittest -v test_subscriptions`. It doesn't use the shared
+`modern_wire.py` helper, so changes to that helper don't select it.
 
 The Module 05 Python suite runs from `05-AdvancedTopics`: it installs
 `requirements-test.txt`, compiles Python syntax, runs `pytest tests -q`, and

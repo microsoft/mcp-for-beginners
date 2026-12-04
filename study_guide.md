@@ -180,6 +180,7 @@ incur charges; a deployment design isn't proof that an environment is ready.
 | 2 | [03.09 Deployment](./03-GettingStarted/09-deployment/README.md) | 60-120 min |
 | 3 | [04 Practical implementation](./04-PracticalImplementation/README.md) | 60-120 min |
 | 4 | [04 Pagination](./04-PracticalImplementation/pagination/README.md) | 45-90 min |
+| Optional practice | [04 Caching](./04-PracticalImplementation/caching/README.md) | 30-45 min |
 | 5 | [08 Best practices](./08-BestPractices/README.md) | 20-40 min |
 | Optional practice | [08 Reliability sidecars](./08-BestPractices/reliability-sidecars/README.md) | 60-120 min |
 | 6 | [09 Case-study overview](./09-CaseStudy/README.md) | 20-40 min |
@@ -223,6 +224,7 @@ lesson; direct provider generation isn't the deprecated MCP Sampling feature.
 | [03.16 What is Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (optional – cloud required) | Azure subscription and a Foundry project with a toolbox (paid resources) | 30-45 min |
 | [03.17 Stateless requests and explicit handles](./03-GettingStarted/17-stateless-core/README.md) | First server/client lessons; Python, TypeScript, or C#; no cloud dependency | 45-60 min |
 | [03.18 Multi-round-trip user input](./03-GettingStarted/18-multi-round-trip/README.md) | Stateless requests; Python, TypeScript, or C#; non-sensitive local input | 45-60 min |
+| [03.19 Subscriptions and change events](./03-GettingStarted/19-subscriptions/README.md) | Stateless requests and the caching lab; Python only; no cloud dependency | 30-45 min |
 | [05 Azure integration](./05-AdvancedTopics/mcp-integration/README.md) | Azure configuration for live work | 60-120 min |
 | [05 Multimodality](./05-AdvancedTopics/mcp-multi-modality/README.md) | Model/provider support for selected media | 60-120 min |
 | [05 OAuth deployment design appendix](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (optional) | [Local OAuth lesson](./05-AdvancedTopics/mcp-oauth2-demo/README.md) and [case studies](./09-CaseStudy/README.md) | 60-120 min |

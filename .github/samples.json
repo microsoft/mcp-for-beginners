@@ -255,7 +255,8 @@
     "04-PracticalImplementation/samples/python": {
       "ecosystem": "pip",
       "members": [
-        "04-PracticalImplementation/pagination"
+        "04-PracticalImplementation/pagination",
+        "04-PracticalImplementation/caching"
       ]
     },
     "05-AdvancedTopics": {
@@ -297,6 +298,11 @@
     }
   },
   "commands": {
+    "03-GettingStarted/19-subscriptions/solution/python": {
+      "install": [["python", "-m", "pip", "install", "-r", "requirements.txt"]],
+      "build": [["python", "-m", "compileall", "-q", "server.py", "client.py", "test_subscriptions.py"]],
+      "test": [["python", "-W", "error", "-m", "unittest", "-v", "test_subscriptions"]]
+    },
     "03-GettingStarted/18-multi-round-trip/solution/python": {
       "install": [["python", "-m", "pip", "install", "-r", "requirements.txt"]],
       "build": [["python", "-m", "compileall", "-q", "server.py", "client.py"]],
@@ -358,7 +364,7 @@
         ["python", "-m", "pip", "install", "-r", "requirements-test.txt"]
       ],
       "build": [
-        ["python", "-m", "compileall", "-q", "server.py", "client.py", "tests", "../../pagination"]
+        ["python", "-m", "compileall", "-q", "server.py", "client.py", "tests", "../../pagination", "../../caching"]
       ],
       "test": [
         ["python", "-m", "pytest", "-q", "tests"]

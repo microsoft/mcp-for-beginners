@@ -400,14 +400,15 @@ System.out.println("Available Tools = " + toolsList);
 In the preceding code we've:
 
 - Called `client.tools().list()` to get the server's tools.
-- Use discovery to verify version support and retrieve capabilities; the protocol no longer defines `ping`.
-- The `ListToolsResult` contains information about all tools including their names, descriptions, and input schemas.
+- Received a `ListToolsResult` that contains information about all tools, including their names, descriptions, and input schemas.
 
-Great, now we've captures all the features. Now the question is when do we use them? Well, this client is pretty simple, simple in the sense that we will need to explicitly call the features when we want them. In the next chapter, we will create a more advanced client that has access to it's own large language model, LLM. For now though, let's see how we can invoke the features on the server:
+The protocol no longer defines `ping`. When you need to check version support or capabilities, call `server/discover`.
+
+Great, now we've captured all the features. Now the question is when do we use them? Well, this client is pretty simple, simple in the sense that we will need to explicitly call the features when we want them. In the next chapter, we will create a more advanced client that has access to its own large language model, LLM. For now though, let's see how we can invoke the features on the server:
 
 #### Rust
 
-In the main function, after initializing the client, we can initialize the server and list some of its features.
+In the `main` function, after you connect the client, read the server information and list some of its features. There's no `initialize` handshake; each request carries its own protocol metadata.
 
 ```rust
 let server_info = client.peer_info();
