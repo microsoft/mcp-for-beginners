@@ -30,7 +30,7 @@ From `solution`, after installing `requirements-test.txt`:
 | Test file | Evidence | Doesn't establish |
 | --- | --- | --- |
 | `test_protocol.py` | Real official client/server routing, all tools, deterministic list order, MRTR, validation, denied stores, dependency errors | Database policy execution |
-| `test_stdio.py` | Real JSON-RPC subprocess transport, discovery, `resultType`, version error, missing resource error, MRTR, per-request logs | HTTP authorization or host interoperability |
+| `test_stdio.py` | Real JSON-RPC subprocess transport, discovery, `resultType`, version error, missing resource error, MRTR, stderr logging without protocol log notifications | HTTP authorization or host interoperability |
 | `test_database.py` | Transaction-local settings, parameter binding, rollback/release contract | RLS enforcement by PostgreSQL |
 | `test_embeddings.py` | Real HTTP client with an injected transport, deployment/body/audience contract, provider errors | A live Foundry request |
 | `test_documents.py` | Current target statements, Python/SQL syntax, JSON shapes, source excerpts, local links | Cloud/configuration runtime behavior |
@@ -86,10 +86,18 @@ adapter. Log tool name, outcome, and duration, not input values or access tokens
 Keep stderr visible to the operator; never add diagnostic `print` calls to the
 stdio server's stdout.
 
-The SDK 2.3.0 marks its log-notification helper deprecated, but it still
-implements current request-scoped log-level gating. The sample intentionally
-tests that a request without opt-in gets no log notification. It doesn't call
-the removed persistent log-level method.
+The server logs through Python's `logging` module to stderr. MCP protocol
+logging is deprecated in 2026-07-28, so the sample doesn't call the SDK's
+log-notification helper. The wire test checks that a request which supplies
+the `io.modelcontextprotocol/logLevel` metadata key still gets no
+`notifications/message`, that the operator log line appears on stderr, and
+that stdout stays pure JSON-RPC. It doesn't call the removed persistent
+log-level method. Run the suite with warnings as errors to prove the app uses
+no deprecated SDK helper:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q -W error::DeprecationWarning -W error::mcp.MCPDeprecationWarning
+```
 
 ## Design meaningful load tests
 

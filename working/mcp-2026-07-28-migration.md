@@ -6,6 +6,9 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 **Baseline:** `752147d06c4577ba597d187625e29159ffa7b783`.
 **State:** inventory and proposed decisions, not a completion certificate.
 Implementation and execution evidence must be added by each PR.
+Layer 1 (migration) outcomes are recorded in
+[Layer 1 outcomes](#layer-1-outcomes-migration-pr). Rows marked REMOVE and every
+gap-table item remain for the later layers and are unchanged by layer 1.
 
 ## Scope and method
 
@@ -102,7 +105,7 @@ their owning sample's SDK; cloud SDK-only examples are not MCP server SDKs.
 | `03-GettingStarted/03-llm-client/solution/{dotnet,java,python,rust,typescript}` | Model client | C#, Java, Python, Rust, TypeScript | Direct provider integration and tool dispatch | ok | Y, owning manifests use current targets | KEEP |
 | `03-GettingStarted/04-vscode/solution` | VS Code | Host configuration | Launch local calculator | ok | Y, referenced modern servers; host support separate | KEEP |
 | `03-GettingStarted/05-stdio-server/solution/{dotnet,python}` | Stdio | C#, Python | Modern local transport | ok | Y, 2.4.0 / 2.3.0 | KEEP |
-| `03-GettingStarted/05-stdio-server/solution/typescript` | Stdio | TypeScript | Current modular server but obsolete package description | ok | Y, 2.4.0 | MIGRATE: correct specification label and verify executable |
+| `03-GettingStarted/05-stdio-server/solution/typescript` | Stdio | TypeScript | Current modular server but obsolete package description | ok | Y, 2.4.0 | MIGRATE: correct specification label and verify executable. **Done in layer 1:** `package.json` description now says 2026-07-28; build, raw stdio wire and Inspector 2.17.0 verified (see outcomes) |
 | `03-GettingStarted/06-http-streaming/solution/{dotnet,python}` | Streamable HTTP | C#, Python | Request-scoped progress and stateless calls | ok | Y, 2.4.0 / 2.3.0 | KEEP |
 | `03-GettingStarted/06-http-streaming/solution/java/{calculator-client,calculator-server}` | Streamable HTTP | Java/Spring AI | Modern client, MODERN server, progress | ok | Y, 2.2.0 / Spring AI 2.1.0 | KEEP |
 | `03-GettingStarted/06-http-streaming/solution/rust/{calculator-httpclient,calculator-httpserver}` | Streamable HTTP | Rust | Explicit discovery, stateless HTTP | ok | Y, 3.12.1 | KEEP |
@@ -136,7 +139,7 @@ their owning sample's SDK; cloud SDK-only examples are not MCP server SDKs.
 | `09-CaseStudy/docs-mcp/solution/python` | Documentation retrieval | Python | Modern documentation tools and study plans | ok | Y, 2.3.0 | KEEP |
 | `09-CaseStudy/docs-mcp/solution/scenario3` | Editor docs | Host configuration | External server in VS Code | ok | External host/server behavior unverified | KEEP |
 | `10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/{lab2/code,lab3/code/weather_mcp,lab4/code/github_mcp_server}` and root pyproject | Workflow labs | Python | Browser/weather/GitHub tools, discovery, explicit approvals | ok | Y, 2.3.0 | KEEP |
-| `11-MCPServerHandsOnLabs/solution` and requirements-test | Database/RAG labs | Python | Modern tools, MRTR, deprecated protocol logging call | deprecated | Y, 2.3.0 | MIGRATE log emission to stderr and update dependent checks/docs |
+| `11-MCPServerHandsOnLabs/solution` and requirements-test | Database/RAG labs | Python | Modern tools, MRTR, deprecated protocol logging call | deprecated | Y, 2.3.0 | MIGRATE log emission to stderr and update dependent checks/docs. **Done in layer 1:** `sales_summary` logs to stderr via `logging`; wire test, five lab READMEs and `VALIDATION.md` updated (see outcomes) |
 | `00-Introduction`, `01-CoreConcepts`, `02-Security`, `03-GettingStarted`, `04-PracticalImplementation`, `05-AdvancedTopics`, `06-CommunityContributions`, `07-LessonsfromEarlyAdoption`, `08-BestPractices`, `09-CaseStudy`, `10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit`, `11-MCPServerHandsOnLabs`, `12-tooling` English lesson prose | Curriculum | Documentation and inline snippets | Current explanations plus historical/deprecation references | ok | Apply owning SDK table to snippets | MIGRATE residual recommendations/navigation only; preserve accurate warnings |
 | `01-CoreConcepts/mcp-2026-07-28.md` | What's changed | Historical comparison | Intentional before/after wire examples | ok | Not an executable legacy sample | KEEP; never delete |
 | `AUDIT_REPORT.md`, `REMEDIATION_REPORT.md`, `changelog.md` | Historical evidence | Documentation | Earlier revisions and recorded limitations | ok | Not runnable samples | KEEP history; append current outcomes |
@@ -269,8 +272,10 @@ Implicit SDK support is not the same as a lesson exercising that feature.
 
 **Inventory completed:** full tracked-file scan, SDK manifests, English topic map,
 official specification comparison, and release-note support checks.
-**Implementation/build/runtime/Inspector/link verification: UNVERIFIED**, not yet
-executed for this change. Previous repository test claims are not fresh evidence.
+**Layer 1 execution evidence:** recorded in
+[Layer 1 outcomes](#layer-1-outcomes-migration-pr). Samples that layer 1 did not
+change were not re-executed, and previous repository test claims are not fresh
+evidence.
 
 Initial environment discovery found only a Windows Store Python launcher, no
 Node/npm/Java/Maven/Rust commands on PATH, and a .NET launcher with no installed
@@ -293,6 +298,98 @@ cannot be repaired manually. External link availability is a separate network
 check; a syntax-only Markdown grep is not a link checker.
 Do not claim zero broken links while any category remains unchecked or failing.
 
+## Layer 1 outcomes (migration PR)
+
+Date: 2026-12-04. Branch `leestott-migrate-samples-mcp-2026-07-28`.
+
+### Changes made
+
+| Path | Change | Reason |
+| --- | --- | --- |
+| `11-MCPServerHandsOnLabs/solution/server.py` | `sales_summary` logs `sales_summary row_count=<n>` through Python `logging` (stderr) instead of `ctx.session.send_log_message` | The protocol Logging capability is deprecated in 2026-07-28; the SDK helper raised `MCPDeprecationWarning` (4 warnings in the baseline run) |
+| `11-MCPServerHandsOnLabs/solution/tests/stdio_server.py` | Calls `logging.basicConfig(level=logging.INFO)` in the test server entry point | Make the stderr line observable in the wire test |
+| `11-MCPServerHandsOnLabs/solution/tests/test_stdio.py` | `wire` fixture captures stderr; `test_wire_mrtr_and_stderr_logging` asserts no `notifications/message` even with `io.modelcontextprotocol/logLevel: info`, asserts the stderr line, and asserts the retry sends no log notification | Replaces the assertion that a protocol log notification arrives |
+| `11-MCPServerHandsOnLabs/{README.md,01-Architecture,05-MCP-Server,08-Testing,11-Monitoring}/README.md` | Lesson text now says operator logs go to stderr and that protocol log notifications are not emitted; `08-Testing` shows a `-W error` pytest command | Keep the English lessons consistent with the code |
+| `11-MCPServerHandsOnLabs/solution/VALIDATION.md` | Updated rows plus a "2026-12-04 re-validation" subsection | Record the deviation and evidence |
+| `03-GettingStarted/05-stdio-server/solution/typescript/package.json` | `description` says 2026-07-28 (was 2025-11-25) | Stale label; the code already used `serveStdio` with `legacy: "reject"` |
+| `changelog.md` | New "December 4, 2026" entry | Repository convention for significant changes |
+
+### SDK version bumps
+
+None. Every manifest already matches the AGENTS.md target pins (Python `mcp`
+2.3.0, TypeScript 2.4.0 with Node adapter 2.1.2, C# 2.4.0 on net10.0, Java SDK
+2.2.0 with Spring AI 2.1.0, `rmcp` 3.12.1, Inspector 2.17.0). Support floors in
+the SDK table above are reported separately and nothing was downgraded.
+
+### Entry points verified (static review, no change needed)
+
+| Area | Evidence | Result |
+| --- | --- | --- |
+| TypeScript/JavaScript clients | `versionNegotiation` pinned to 2026-07-28 | Modern; no change |
+| TypeScript/JavaScript stdio servers | `serveStdio(..., { legacy: "reject" })` | Modern; no change |
+| TypeScript/JavaScript HTTP servers | `createMcpHandler` per-request transport | Modern; no change |
+| C# | Every client sets `McpClientOptions { ProtocolVersion = "2026-07-28" }`; HTTP servers use `WithHttpTransport(o => o.Stateless = true)` | Modern; no change |
+| Java | Every import is `io.modelcontextprotocol.modern.*`; Spring AI servers select `MODERN` | Modern; no change |
+| Rust stdio servers (`01-first-server/solution/rust`, `samples/rust`) | They call `.serve(stdio())` but override `supported_protocol_versions()` to `[V_2026_07_28]` only. In rmcp 3.12.1 `serve_server_with_ct_inner` answers `server/discover`, accepts the first request with complete inline `_meta`, and rejects `initialize` because `negotiate_protocol_version` finds no version with a handshake. The inventory caution about `serve()` applies to the client side. | Modern by source reading; **UNVERIFIED by execution** (no Rust toolchain provisioned; no Rust file changed) |
+| Python `docs_client.py` | Default is `PROTOCOL_VERSION` with a real `send_discover`; `--legacy-server` is opt-in for an explicit external endpoint, prints a stderr notice and is rejected for the bundled demo | Intentional compatibility option; no change |
+| Python `ClientSession(*streams)` in `05-AdvancedTopics/samples/queue_transport.py` | Ran with `python -W error`: discovery lists 2026-07-28, `tools/list` and `tools/call` succeed, exit 0 | Modern; no change |
+| Orphan `client_example_rust.rs`, lesson-14 Sampling folders | Not touched | Belong to the removal layer |
+
+### Validation evidence
+
+Host runtimes were provisioned in an isolated session folder; no shared
+environment was changed. Python 3.13.17 (official NuGet package), Node 26.14.0
+(SHA-256 verified against the official `SHASUMS256.txt`) and npm 11.21.3.
+
+| Check | Command (from the stated directory) | Result |
+| --- | --- | --- |
+| Labs baseline before the fix | `pytest -q -W error::DeprecationWarning -W error::mcp.MCPDeprecationWarning` in `11-MCPServerHandsOnLabs/solution` | 39 passed, 1 skipped, 4 `MCPDeprecationWarning` from `server.py:99` |
+| Filter catches the old code | Same command with the old `server.py` restored | 4 failed |
+| Labs after the fix | Same command | 39 passed, 1 skipped, no warnings (final run 2026-12-04 16:42 UTC) |
+| Labs install and compile (`.github/samples.json`) | `pip check`; `python -m compileall -q .` | No broken requirements; exit 0 |
+| TypeScript stdio build | `npm ci` then `npm run build` in `03-GettingStarted/05-stdio-server/solution/typescript` | Exit 0 |
+| TypeScript stdio wire | Raw JSON-RPC over stdio | `server/discover` returns `resultType: "complete"` with `supportedVersions: ["2026-07-28"]`; `tools/list` and `tools/call` succeed; `ping` and `initialize` return -32601; stdout is pure JSON-RPC |
+| TypeScript stdio Inspector | Inspector 2.17.0 CLI, `--protocol-era modern`, `tools/list` and `tools/call` | Succeeds |
+| Queue transport sample | `python -W error queue_transport.py` in `05-AdvancedTopics/samples` | Exit 0 |
+| Markdown lint | `markdownlint-cli2` on the 7 changed Markdown files, compared with the base | 351 findings before and after; no new findings (all pre-existing, mainly MD013/MD022/MD032 in old `changelog.md` entries) |
+| Local links and fragments | Script over the 7 changed Markdown files | 80 local links checked, 0 missing, 0 bad fragments |
+
+### UNVERIFIED items and blockers
+
+- **Labs database tests.** One test is skipped because `TEST_DATABASE_URL` is unset. No live PostgreSQL/pgvector was available.
+- **`httpx2` pin.** `requirements-test.txt` pins 2.17.0; the only reachable index (a stale Microsoft package proxy) tops out at 2.16.2 and `files.pythonhosted.org` fails the TLS handshake from this host. The labs suite ran with 2.16.2. No TLS-bypass flags and no global installs were used.
+- **Inspector for the labs server.** Not re-run for this change; the earlier recorded run is in `VALIDATION.md`. The stdio wire test exercises the same behavior.
+- **Inspector web mode.** Inspector 2.17.0 defaults to the legacy protocol era, so ad-hoc CLI runs against modern-only servers are rejected unless `--protocol-era modern` is passed. The existing `npm run inspector` scripts and READMEs were not changed; users select the modern era in the UI. Recorded as an observation only.
+- **TypeScript stdio version pinning.** `serveStdio` pins the connection to the first request's version. An invalid `protocolVersion` as the first request returns -32022, but a different version after a valid first request is not rejected. This matches the TypeScript SDK 2.4.0 migration note and is not a defect in the sample.
+- **Not executed in layer 1:** Java, C# and Rust samples (no JDK/Maven, .NET SDK or Rust toolchain provisioned, and none of that code changed), plus the sample suites that layer 1 did not touch. Do not read these as support gaps or LEGACY status.
+- **Repository link baseline (reported by the coordinator).** 8,375 tracked Markdown files and 36,470 local-target candidates were examined, with 56 inline-code false positives filtered. Missing local targets: English 0, generated translations 2,413 (for example `translations/ar/01-CoreConcepts/README.md:71` to `./mcp-2026-07-28-release-candidate.md`, and `translations/ar/02-Security/README.md:492` to `./mcp-security-best-practices-2025.md`). These predate this work and cannot be edited by hand. External HTTP links (54,630 occurrences) and 973 fragment-bearing links were not checked, so a repository-wide "zero broken links" claim is not made.
+
+### Classified grep exceptions
+
+A literal zero-match grep is intentionally not produced. Remaining hits outside
+the protected migration lesson are:
+
+- Negative assertions that `Mcp-Session-Id` is absent: `03-GettingStarted/tests/*`, `02-Security/samples/cimd-dcr-auth/test/server.test.ts`, `05-AdvancedTopics/tests/test_advanced.py`, `10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/.../test_protocol.py`, `09-CaseStudy/docs-mcp/.../test_scenarios.py`, and the Java and Rust tests.
+- `05-AdvancedTopics/tests/test_advanced.py:195`, which asserts `ping` and `logging/setLevel` are rejected.
+- Historical or explanatory `2025-11-25` text in `01-CoreConcepts/mcp-2026-07-28.md`, `01-CoreConcepts/README.md`, `08-BestPractices/README.md`, `changelog.md`, `AUDIT_REPORT.md` and `05-AdvancedTopics/mcp-foundry-toolbox/README.md`.
+- Lesson-14 `sampling_callback` and `03-GettingStarted/tests/python/test_sampling.py`, which belong to the removal layer.
+- All `translations/` content, which is regenerated rather than edited.
+
+### English files needing translation regeneration
+
+Only Markdown is translated. `translations/` was not modified.
+
+- `11-MCPServerHandsOnLabs/README.md`
+- `11-MCPServerHandsOnLabs/01-Architecture/README.md`
+- `11-MCPServerHandsOnLabs/05-MCP-Server/README.md`
+- `11-MCPServerHandsOnLabs/08-Testing/README.md`
+- `11-MCPServerHandsOnLabs/11-Monitoring/README.md`
+- `11-MCPServerHandsOnLabs/solution/VALIDATION.md`
+- `changelog.md`
+
+Non-Markdown changes (`server.py`, `tests/stdio_server.py`, `tests/test_stdio.py`,
+`package.json`) and this working report need no regeneration.
+
 ## PR separation and translation regeneration
 
 1. `chore(samples): migrate to MCP spec 2026-07-28`: this inventory, residual
@@ -308,11 +405,11 @@ exact English files requiring translation regeneration.
 Later PRs depend on the preceding layer; do not land new content before the
 removal layer is reviewed. Do not merge any PR automatically.
 
-At inventory time only this English report is new; no translated file changed.
-Implementation layers must replace this placeholder with their actual
-`git diff --name-only` English-source lists. The matching generated languages
-are: ar, bg, bn, cs, da, de, el, en, es, et, fa, fi, fr, he, hi, hr, hu, id,
-it, ja, km, kn, ko, lt, ml, mr, ms, my, ne, nl, no, pa, pcm, pl, pt-BR,
+Layer 1's actual English-source list is under
+[Layer 1 outcomes](#english-files-needing-translation-regeneration). Layers 2 and
+3 must add their own `git diff --name-only` lists. The matching generated
+languages are: ar, bg, bn, cs, da, de, el, en, es, et, fa, fi, fr, he, hi, hr,
+hu, id, it, ja, km, kn, ko, lt, ml, mr, ms, my, ne, nl, no, pa, pcm, pl, pt-BR,
 pt-PT, ro, ru, sk, sl, sr, sv, sw, ta, te, th, tl, tr, uk, ur, vi, zh-CN,
 zh-HK, zh-MO, zh-TW.
 

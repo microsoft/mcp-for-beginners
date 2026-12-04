@@ -1,5 +1,6 @@
 """Test-only composition root for real stdio wire tests."""
 
+import logging
 import sys
 from pathlib import Path
 
@@ -10,4 +11,5 @@ from server import create_server
 from tests.fakes import FakeEmbedder, FakeRepository
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)  # stderr, like server.main()
     create_server(FakeRepository(), FakeEmbedder(), Principal(frozenset({"seattle"}))).run(transport="stdio")

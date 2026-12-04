@@ -1,7 +1,7 @@
 {
   "name": "mcp-stdio-server-example",
   "version": "1.0.0",
-  "description": "Example MCP server using stdio transport (aligned with MCP Specification 2025-11-25)",
+  "description": "Example MCP server using stdio transport (aligned with MCP Specification 2026-07-28)",
   "type": "module",
   "bin": {
     "mcp-stdio-server": "./build/index.js"

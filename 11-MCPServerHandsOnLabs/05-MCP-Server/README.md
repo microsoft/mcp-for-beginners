@@ -32,9 +32,10 @@ from mcp import types
 from mcp.server.mcpserver import Context, MCPServer
 ```
 
-`Context` is request-scoped. It provides current protocol metadata, MRTR input
-responses, and the request-scoped notification channel. It isn't a place to
-retain a user/store selection for future calls.
+`Context` is request-scoped. It provides current protocol metadata and MRTR
+input responses. It isn't a place to retain a user/store selection for future
+calls, and its protocol log-notification helpers are deprecated in
+2026-07-28; log through Python's `logging` module to stderr instead.
 
 `dependencies` in [retail.py](../solution/retail.py) opens and closes the asyncpg
 pool, Entra credential, and HTTP client. Startup rejects superuser and

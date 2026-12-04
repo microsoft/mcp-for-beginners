@@ -2,6 +2,26 @@
 
 This document serves as a record of all significant changes made to the Model Context Protocol (MCP) for Beginners curriculum. Changes are documented in reverse chronological order (newest changes first).
 
+## December 4, 2026
+
+### MCP 2026-07-28 sample migration audit
+
+An audit of every sample against [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)
+found the repository already on the target SDKs, so the migration is small. The
+full inventory and outcomes are in
+[working/mcp-2026-07-28-migration.md](./working/mcp-2026-07-28-migration.md).
+
+- **Database labs server (`11-MCPServerHandsOnLabs/solution`)** no longer calls
+  the SDK's deprecated protocol log helper. The report tool logs a sanitized
+  row count to stderr through Python's `logging` module, because the Logging
+  capability is deprecated in 2026-07-28. The wire tests and the English lab
+  text were updated to match, and the suite now passes with deprecation
+  warnings treated as errors.
+- **TypeScript stdio server (`03-GettingStarted/05-stdio-server/solution/typescript`)**
+  package description now names specification 2026-07-28 instead of 2025-11-25.
+  The code already used the modern `serveStdio` entry point.
+- No SDK versions changed; the existing pins already match the current targets.
+
 ## December 3, 2026
 
 Entries for this date are listed newest first.

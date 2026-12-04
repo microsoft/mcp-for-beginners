@@ -58,7 +58,7 @@ multi-round-trip request (MRTR), not connection state.
 
 Offline tests exercise the **actual official SDK**, discovery, JSON-RPC stdio,
 required `resultType`, version rejection, all five tools, MRTR, argument
-validation, per-request logging, and injected database/provider boundaries.
+validation, stderr operator logging, and injected database/provider boundaries.
 They do **not** prove PostgreSQL RLS, pgvector ranking quality, Azure identity,
 Foundry deployment availability, VS Code interoperability, container builds,
 or Azure infrastructure.
