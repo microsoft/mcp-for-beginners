@@ -4,6 +4,55 @@ This document serves as a record of all significant changes made to the Model Co
 
 ## December 4, 2026
 
+### Forward chunked requests through the new gateway
+
+- Fixed lesson 3.17's TypeScript gateway returning HTTP 500 for valid chunked
+  requests by removing the incoming transfer-encoding header before forwarding
+  its buffered body. Cross-replica tests now send chunked requests directly
+  through each language's gateway, without the test recorder.
+
+### Patch new samples' process-spawning dependency
+
+- Pinned both new TypeScript samples' transitive `cross-spawn` dependency to
+  the verified upstream 7.1.0 release commit, matching existing samples.
+  This fixes [Windows batch-file command injection](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
+  and [Windows argument injection](https://github.com/advisories/GHSA-m6qr-m48x-3xhh)
+  without changing the MCP SDK pins.
+
+### Add multi-round-trip elicitation samples
+
+- Added [lesson 3.18](./03-GettingStarted/18-multi-round-trip/README.md) in
+  Python, TypeScript, and C#: non-sensitive style selection with explicit user
+  decisions, protected state, fresh retry IDs, and exact state echo.
+- Added capability, accept/decline/cancel, malformed input, tampering, expiry,
+  caller/argument binding, and replay checks against actual SDK servers and
+  clients. The preview is read-only; state protection isn't single-use enforcement.
+- Linked the new elicitation and explicit-context lessons from the
+  [Sampling replacement note](./03-GettingStarted/14-sampling/README.md).
+  Direct-provider examples remain the recommended generation replacement.
+
+### Add modern stateless samples
+
+- Added [lesson 3.17](./03-GettingStarted/17-stateless-core/README.md) in Python,
+  TypeScript, and C#: real discovery, independent request metadata, explicit
+  caller-bound basket handles, allowlisted documents, and two SDK listeners
+  behind a round-robin gateway.
+- Added wire and SDK-client tests for cross-replica continuation, ownership,
+  header consistency, version errors, and private cache hints. The example uses
+  loopback teaching identities and in-process shared storage, not production
+  authentication or distributed persistence.
+
+### Patch vulnerable dotenv dependencies
+
+- Updated the Python model-client and scoped-auth solutions from
+  `python-dotenv==1.2.1` to `1.2.2`, the first patched release for
+  [CVE-2026-28684](https://github.com/advisories/GHSA-mf9w-mj56-hr94).
+  The advisory concerns symlink following during `.env` rewriting; these
+  samples load environment files rather than calling the affected write APIs.
+- The other two dotenv alerts referenced lesson 3.14 manifests deleted in the
+  removal layer. GitHub now reports alerts 1602/1603 fixed after the removals
+  reached the default branch; they weren't manually dismissed.
+
 ### Remove invalid standalone MCP samples
 
 - Removed the orphan Rust client listing: its legacy lifecycle and nonexistent

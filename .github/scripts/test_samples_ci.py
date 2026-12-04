@@ -405,6 +405,39 @@ class SelectionTests(unittest.TestCase):
         ci.dependabot_coverage(entries, (
             ci.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
 
+    def test_stateless_shared_wire_changes_select_all_three_real_samples(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(encoding="utf-8"))
+        base = "03-GettingStarted/17-stateless-core"
+        manifests = [f"{base}/solution/{language}/{manifest}" for language, manifest in (
+            ("python", "requirements.txt"), ("typescript", "package.json"),
+            ("dotnet", "Stateless.csproj"))]
+        entries = ci.discover(manifests, cfg)
+        expected = sorted(str(Path(path).parent).replace("\\", "/") for path in manifests)
+        for changed in ("03-GettingStarted/tests/modern_wire.py", f"{base}/test_protocol.py"):
+            chosen = ci.select(entries, [changed], cfg)
+            self.assertEqual([entry["path"] for entry in chosen], expected)
+            for entry in chosen:
+                self.assertEqual(ci.working_directory(entry, ci.ROOT, cfg), ci.ROOT / entry["path"])
+                self.assertTrue(ci.commands_for(entry, ci.ROOT, cfg)["test"])
+
+    def test_mrtr_and_shared_wire_changes_select_their_language_variants(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(encoding="utf-8"))
+        base = "03-GettingStarted/18-multi-round-trip"
+        manifests = [f"03-GettingStarted/{lesson}/solution/{language}/{manifest}"
+                     for lesson in ("17-stateless-core", "18-multi-round-trip")
+                     for language, manifest in (
+                         ("python", "requirements.txt"), ("typescript", "package.json"),
+                         ("dotnet", "Stateless.csproj" if lesson == "17-stateless-core" else "MultiRoundTrip.csproj"))]
+        entries = ci.discover(manifests, cfg)
+        shared = ci.select(entries, ["03-GettingStarted/tests/modern_wire.py"], cfg)
+        self.assertEqual(len(shared), 6)
+        chosen = ci.select(entries, [f"{base}/test_protocol.py"], cfg)
+        self.assertEqual([entry["path"] for entry in chosen], [
+            f"{base}/solution/{language}" for language in ("dotnet", "python", "typescript")])
+        for entry in chosen:
+            self.assertEqual(ci.working_directory(entry, ci.ROOT, cfg), ci.ROOT / entry["path"])
+            self.assertTrue(ci.commands_for(entry, ci.ROOT, cfg)["test"])
+
     def test_module09_uses_native_unittest_from_repository_root(self):
         cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
             encoding="utf-8"))
