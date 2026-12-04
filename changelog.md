@@ -4,6 +4,13 @@ This document serves as a record of all significant changes made to the Model Co
 
 ## December 4, 2026
 
+### Forward chunked requests through the new gateway
+
+- Fixed lesson 3.17's TypeScript gateway returning HTTP 500 for valid chunked
+  requests by removing the incoming transfer-encoding header before forwarding
+  its buffered body. Cross-replica tests now send chunked requests directly
+  through each language's gateway, without the test recorder.
+
 ### Patch new samples' process-spawning dependency
 
 - Pinned both new TypeScript samples' transitive `cross-spawn` dependency to

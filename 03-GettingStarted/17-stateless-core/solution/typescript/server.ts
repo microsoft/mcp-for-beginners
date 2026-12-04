@@ -80,7 +80,9 @@ if (!process.argv.includes('--http')) {
             next = (next + 1) % 2;
             const headers = new Headers(request.headers);
             headers.delete('host');
+            // The body is buffered; fetch supplies framing for the next hop.
             headers.delete('content-length');
+            headers.delete('transfer-encoding');
             const response = await fetch(`http://127.0.0.1:${ports[index]}${new URL(request.url).pathname}`, {
                 method: request.method, headers,
                 body: request.method === 'POST' ? await request.arrayBuffer() : undefined

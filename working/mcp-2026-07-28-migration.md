@@ -556,6 +556,13 @@ mismatch (`-32020`), cross-replica continuation, wrong-owner denial, disallowed
 document keys, idempotent additions, and local HTTP boundary rejection.
 Fresh STDIO processes exercise opening-version rejection independently.
 
+Review identified a TypeScript gateway bug masked by the test recorder's
+header normalization. Direct chunked requests reproduced HTTP 500 before
+the fix. The gateway now removes the incoming `Transfer-Encoding` header
+alongside `Content-Length` before forwarding its buffered body with `fetch`.
+The shared cross-replica test sends real chunked creation and continuation
+requests directly through all three gateways, without the recorder.
+
 Python exact-pin restore failed against the configured proxy because it stops
 at httpx2 2.16.2. A secure retry against PyPI located 2.17.0 but failed the TLS
 handshake to files.pythonhosted.org. Pins were not lowered and TLS verification

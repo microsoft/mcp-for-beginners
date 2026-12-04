@@ -96,7 +96,9 @@ The same tests check stable tool ordering, missing metadata (`-32602`),
 mismatched named headers (`-32020`), private ownership, disallowed document
 keys, repeated additions, and the actual SDK clients' HTTP metadata. A
 transparent test recorder forwards to the real SDK servers; it doesn't
-substitute a mock MCP server.
+substitute a mock MCP server. Separate chunked requests go directly through
+the gateway without the recorder. When buffering a request, the TypeScript
+gateway removes its incoming framing headers so `fetch` frames the next hop.
 
 ## Inspector and source provenance
 

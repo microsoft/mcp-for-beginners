@@ -52,10 +52,13 @@ class StatelessTests(unittest.TestCase):
     def test_http_two_replicas_and_boundaries(self):
         with running(COMMAND, http=True) as wire:
             self.check_discovery(wire)
-            basket = content(wire.call("tools/call", {"name": "create_basket", "arguments": {}}))
+            reply = wire.call("tools/call", {"name": "create_basket", "arguments": {}}, chunked=True)
+            self.assertEqual(wire.status, 200, reply)
+            basket = content(reply)
             first = wire.headers["x-replica"]
             args = {"basket_id": basket["basket_id"], "document": "guide"}
-            result = content(wire.call("tools/call", {"name": "add_document", "arguments": args}))
+            result = content(wire.call("tools/call", {"name": "add_document", "arguments": args},
+                                       chunked=True))
             self.assertNotEqual(first, wire.headers["x-replica"])
             self.assertNotEqual(basket["replica"], result["replica"])
             self.assertNotIn("mcp-session-id", wire.headers)

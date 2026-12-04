@@ -34,7 +34,7 @@ class Wire:
         self.sent = []
 
     def call(self, method, params=None, *, version=VERSION, capabilities=None,
-             owner="alice", headers=None, meta=True):
+             owner="alice", headers=None, meta=True, chunked=False):
         self.sequence += 1
         values = dict(params or {})
         if meta:
@@ -56,7 +56,8 @@ class Wire:
                 request_headers["Mcp-Name"] = values["uri"]
             request_headers.update(headers or {})
             try:
-                connection.request("POST", url.path, data, request_headers)
+                body = [data[:len(data) // 2], data[len(data) // 2:]] if chunked else data
+                connection.request("POST", url.path, body, request_headers, encode_chunked=chunked)
                 response = connection.getresponse()
                 self.status = response.status
                 self.headers = dict((k.lower(), v) for k, v in response.getheaders())
