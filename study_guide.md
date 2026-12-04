@@ -218,7 +218,7 @@ lesson; direct provider generation isn't the deprecated MCP Sampling feature.
 | Lesson | Additional prerequisite or focus | Estimated time |
 | --- | --- | --- |
 | [03.10 Advanced server usage](./03-GettingStarted/10-advanced/README.md) | Tools, resources, and prompts | 60-120 min |
-| [03.14 Client-owned model requests](./03-GettingStarted/14-sampling/README.md) | LLM client and approved user-input handling | 60-120 min |
+| [03.14 Sampling replacement note](./03-GettingStarted/14-sampling/README.md) | Removed demos; links to direct-provider clients and MRTR elicitation | 5 min |
 | [03.15 MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | Compatible host with Apps support | 60-120 min |
 | [03.16 What is Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (optional – cloud required) | Azure subscription and a Foundry project with a toolbox (paid resources) | 30-45 min |
 | [05 Azure integration](./05-AdvancedTopics/mcp-integration/README.md) | Azure configuration for live work | 60-120 min |

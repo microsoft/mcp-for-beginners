@@ -228,7 +228,7 @@ class SelectionTests(unittest.TestCase):
         entries = ci.discover([], cfg)
         for path in (
                 "03-GettingStarted/11-simple-auth/solution/python/util.py",
-                "03-GettingStarted/14-sampling/code/python/provider.py"):
+                "03-GettingStarted/tests/python/mrtr_fixture.py"):
             chosen = ci.select(entries, [path], cfg)
             self.assertEqual([e["path"] for e in chosen],
                              ["03-GettingStarted/tests/python"])
@@ -238,6 +238,17 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(cfg_commands["test"], [[
             "python", "-m", "pytest", "-q",
             "03-GettingStarted/tests/python", "03-GettingStarted/samples/python"]])
+
+    def test_removed_sampling_roots_are_not_discovered_or_selected(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
+            encoding="utf-8"))
+        entries = ci.discover([], cfg)
+        self.assertFalse(any("/14-sampling/" in e["path"] for e in entries))
+        chosen = ci.select(entries, [
+            "03-GettingStarted/14-sampling/code/python/server.py",
+            "03-GettingStarted/14-sampling/solution/python/requirements.txt",
+        ], cfg)
+        self.assertEqual(chosen, [])
 
     def test_module03_standalone_clients_select_their_native_proof_suites(self):
         cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(

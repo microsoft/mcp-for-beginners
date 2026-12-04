@@ -42,7 +42,9 @@ python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
 Pass both directories to pytest so you check the samples and the calculator:
 
 ```powershell
-python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
+python -m pytest -q `
+  -W error::DeprecationWarning -W error::mcp.MCPDeprecationWarning `
+  03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
 
 A successful run ends with pytest's `passed` count and no failures. If
@@ -55,8 +57,10 @@ environment before repeating step 1. If a test fails, rerun step 2 with
 All paths below are relative to `03-GettingStarted`. For token terminology
 (JWT and the public keys used to verify one), see
 [Simple authentication](../../11-simple-auth/README.md).
-MRTR means [multi-round-trip request](../../14-sampling/README.md): the
+MRTR means [multi-round-trip request][mrtr]: the
 server can ask its client for more input.
+
+[mrtr]: ../../../05-AdvancedTopics/mcp-protocol-features/README.md
 
 | Sample root | Coverage |
 | --- | --- |
@@ -69,13 +73,11 @@ server can ask its client for more input.
 | `11-simple-auth/code/basic/python` | Token verification and `mcp:read` |
 | `11-simple-auth/code/jwt-lab/python` | Token signing; no MCP server |
 | `11-simple-auth/solution/python` | Token verification and `Admin.Write` |
-| `14-sampling/code/python` | Create and list blog posts using MRTR |
-| `14-sampling/solution/python` | Create and list products using MRTR |
 | `16-foundry-toolbox/python` | Bearer header, tool listing and approval metadata against a local stand-in; no Azure |
 | `samples/python` | Calculator tools, division by zero and client |
 
 Some examples share helpers: the two authentication samples use the same
-token checks, and the two model-request samples share a provider callback.
+token checks.
 Run both paths in step 2 so that you exercise the shared code as well as
 the calculator. The suite also compiles selected lessons' Python snippets
 and runs the testing example and Toolkit calculator offline.
@@ -99,15 +101,20 @@ legacy initialization, session headers, or standalone GET stream.
 The authorization tests distinguish missing or invalid credentials (401)
 from credentials without permission for the operation (403). They also
 check signatures, expiry and the token's issuer and intended recipient.
-The MRTR tests check what happens when the server asks for more input and
-whether it rejects invalid or expired state.
+The MRTR tests use [`mrtr_fixture.py`](./mrtr_fixture.py), a test-only
+elicitation server, instead of the removed Sampling examples. They exercise
+real stdio and HTTP calls, approval/decline/cancel, tampering, expiry,
+changed arguments, cross-tool and cross-caller continuation rejection, and
+identical replay. The authenticated-subject test still uses the real JWT
+verifier from the authentication solution.
 
 ## Limits
 
 The suite doesn't check a real model provider, sign-in or deployment.
-The examples keep their catalogs in memory; a restart loses that data.
-Don't assume a repeated request changes the catalog only once. The tests
-don't qualify these examples for a production deployment.
+The test fixture keeps records in memory; a restart loses that data.
+Sealed state doesn't prevent an identical replay from creating another
+record. Production mutations need durable, caller-bound idempotency and
+per-operation authorization. The fixture isn't a deployment sample.
 
 Further reading: [official SDK testing](https://py.sdk.modelcontextprotocol.io/get-started/testing/),
 [MRTR](https://py.sdk.modelcontextprotocol.io/handlers/multi-round-trip/),

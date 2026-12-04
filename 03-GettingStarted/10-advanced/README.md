@@ -7,7 +7,8 @@ setup. **Prerequisite:** Build and test a server in the
 [core learning path](../README.md#your-learning-path).
 
 **Optional path:** From [the learning path](../README.md#your-learning-path);
-then return to it or explore [model requests](../14-sampling/README.md).
+then return to it or explore
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ## What you'll learn
 
@@ -22,9 +23,10 @@ There are two different types of servers exposed in the MCP SDK, your normal ser
 
 - Better architecture. It's possible to create a clean architecture with both the regular server and a low-level server but it can be argued that it's slightly easier with a low-level server.
 - Protocol control. A low-level server exposes typed request handlers
-  directly. For client-owned model input, use the
-  [MRTR replacement lesson](../14-sampling/README.md), not the deprecated
-  Sampling backchannel.
+  directly. For client-owned model calls, use the
+  [direct-provider LLM clients](../03-llm-client/README.md), not deprecated
+  Sampling. For non-sensitive user input, use
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ## Regular server vs low-level server
 
@@ -424,4 +426,4 @@ the handler must reject it instead of assuming it matches the advertised schema.
 ## What's Next
 
 Return to [the learning path](../README.md#your-learning-path) or explore
-[client-owned model requests](../14-sampling/README.md).
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).

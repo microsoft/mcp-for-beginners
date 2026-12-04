@@ -89,11 +89,11 @@ def wire_request(method: str, *, params=None, version=VERSION) -> dict:
     }
 
 
-def response_json(response: httpx2.Response) -> dict:
+def response_json(response: httpx2.Response, *, request_id: int = 1) -> dict:
     if "application/json" in response.headers["content-type"]:
         return response.json()
     events = [
         json.loads(line.removeprefix("data:").strip())
         for line in response.text.splitlines() if line.startswith("data:")
     ]
-    return next(event for event in events if event.get("id") == 1)
+    return next(event for event in events if event.get("id") == request_id)

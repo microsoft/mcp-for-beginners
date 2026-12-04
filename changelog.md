@@ -4,6 +4,25 @@ This document serves as a record of all significant changes made to the Model Co
 
 ## December 4, 2026
 
+### Remove invalid standalone MCP samples
+
+- Removed the orphan Rust client listing: its legacy lifecycle and nonexistent
+  sibling path are replaced by the runnable
+  [modern Rust client](./03-GettingStarted/02-client/solution/rust/README.md).
+- Removed lesson 3.14's standalone Sampling code, product assignment, and
+  duplicate direct-provider comparison. Sampling remains deprecated even
+  inside MRTR; [what replaced this](./03-GettingStarted/14-sampling/README.md)
+  links to direct-provider clients, direct generation, and current elicitation.
+- Updated navigation and sample-suite membership. Continuation integrity,
+  expiry, request/caller binding, and replay checks remain in an
+  elicitation-only test fixture; no deprecated Sampling payload is needed.
+- Preserved the [what's-changed lesson](./01-CoreConcepts/mcp-2026-07-28.md),
+  Module 05's explicit-context and direct-generation lessons, and historical
+  entries below. No SDK versions changed and no new curriculum sample was added.
+- Translation files weren't edited. Exact removals, replacement links,
+  validation limits, and regeneration sources are recorded in the
+  [migration ledger](./working/mcp-2026-07-28-migration.md#removal-ledger).
+
 ### MCP 2026-07-28 sample migration audit
 
 An audit of every sample against [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)

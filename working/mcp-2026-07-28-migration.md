@@ -4,11 +4,13 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 
 **Inventory date:** 2026-12-04.
 **Baseline:** `752147d06c4577ba597d187625e29159ffa7b783`.
-**State:** inventory and proposed decisions, not a completion certificate.
-Implementation and execution evidence must be added by each PR.
+**State:** inventory with layer 1 migration and layer 2 removal outcomes;
+not a repository-wide completion certificate.
 Layer 1 (migration) outcomes are recorded in
-[Layer 1 outcomes](#layer-1-outcomes-migration-pr). Rows marked REMOVE and every
-gap-table item remain for the later layers and are unchanged by layer 1.
+[Layer 1 outcomes](#layer-1-outcomes-migration-pr). Actual deletions are recorded
+in the [removal ledger](#removal-ledger) and
+[Layer 2 outcomes](#layer-2-outcomes-removal-pr). New gap samples remain for
+layer 3; no future-path links are published before those files exist.
 
 ## Scope and method
 
@@ -101,7 +103,7 @@ their owning sample's SDK; cloud SDK-only examples are not MCP server SDKs.
 | `03-GettingStarted/01-first-server/solution/{dotnet,java,python,rust,typescript}` | First server | C#, Spring AI, Python, Rust, TypeScript | Discovery, tools, stdio/HTTP, metadata | ok | Y, 2.4.0 / 2.1.0 with Java 2.2.0 / 2.3.0 / 3.12.1 / 2.4.0 | KEEP |
 | `03-GettingStarted/02-client/solution/{dotnet,java,python,rust,server,typescript}` | Client | C#, Java, Python, Rust, TypeScript | Modern discovery and calculator calls | ok | Y, 2.4.0 / 2.2.0 / 2.3.0 / 3.12.1 / 2.4.0 | KEEP |
 | `03-GettingStarted/02-client/client_example_{csharp.cs,java.java,python.py,typescript.ts}` | Client listings | C#, Java, Python, TypeScript | Modern client examples covered by suites | ok | Y, owning suite pins | KEEP |
-| `03-GettingStarted/02-client/client_example_rust.rs` | Orphan client listing | Rust | Legacy `serve()` and nonexistent sibling calculator path | removed | Y, rmcp 3.12.1 supports replacement | REMOVE: duplicate of runnable Rust solution |
+| `03-GettingStarted/02-client/client_example_rust.rs` | Orphan client listing | Rust | Legacy `serve()` and nonexistent sibling calculator path | removed | Y, rmcp 3.12.1 supports replacement | REMOVE: done in layer 2; duplicate of runnable Rust solution |
 | `03-GettingStarted/03-llm-client/solution/{dotnet,java,python,rust,typescript}` | Model client | C#, Java, Python, Rust, TypeScript | Direct provider integration and tool dispatch | ok | Y, owning manifests use current targets | KEEP |
 | `03-GettingStarted/04-vscode/solution` | VS Code | Host configuration | Launch local calculator | ok | Y, referenced modern servers; host support separate | KEEP |
 | `03-GettingStarted/05-stdio-server/solution/{dotnet,python}` | Stdio | C#, Python | Modern local transport | ok | Y, 2.4.0 / 2.3.0 | KEEP |
@@ -114,8 +116,8 @@ their owning sample's SDK; cloud SDK-only examples are not MCP server SDKs.
 | `03-GettingStarted/11-simple-auth/code/basic/{python,typescript}` | Local bearer auth | Python/TypeScript | Protected modern endpoint | ok | Y, 2.3.0 / 2.4.0 | KEEP |
 | `03-GettingStarted/11-simple-auth/code/jwt-lab/{python,typescript}` | JWT lab | JWT libraries, no MCP SDK | Token verification exercises | ok | Y via accompanying modern auth samples; no standalone MCP dependency | KEEP |
 | `03-GettingStarted/11-simple-auth/solution/{python,typescript}` | Scoped authentication | Python/TypeScript | JWT access tokens and modern tools | ok | Y, 2.3.0 / 2.4.0 | KEEP |
-| `03-GettingStarted/14-sampling/code/python` | Client-owned model requests | Python | MRTR embedding deprecated Sampling, provider callback, direct-LLM comparison | deprecated | Y, 2.3.0; not an unsupported-SDK exception | REMOVE standalone deprecated-capability demo; link direct-provider and elicitation replacements |
-| `03-GettingStarted/14-sampling/solution/python` | Product-description assignment | Python | Same deprecated Sampling payload via MRTR | deprecated | Y, 2.3.0 | REMOVE duplicate; preserve useful learning points in replacement note |
+| `03-GettingStarted/14-sampling/code/python` | Client-owned model requests | Python | MRTR embedding deprecated Sampling, provider callback, direct-LLM comparison | deprecated | Y, 2.3.0; not an unsupported-SDK exception | REMOVE: done in layer 2; direct-provider and elicitation replacements linked |
+| `03-GettingStarted/14-sampling/solution/python` | Product-description assignment | Python | Same deprecated Sampling payload via MRTR | deprecated | Y, 2.3.0 | REMOVE: done in layer 2; useful learning points retained in replacement note |
 | `03-GettingStarted/15-mcp-apps/{assignment/typescript/my-app,code/typescript/my-app,ext-apps/examples/basic-host}` | MCP Apps | TypeScript; ext-apps | UI resources, sandboxed host, app tool calls | ok | Y, core 2.4.0; ext-apps 2.0.4 | KEEP; distinguish application tool name from removed core RPC |
 | `03-GettingStarted/15-mcp-apps/code/typescript` | Apps launcher | npm wrapper | Launch child project | ok | Y through child manifest | KEEP |
 | `03-GettingStarted/16-foundry-toolbox/python` | Foundry Toolbox | Python/provider SDK | Toolbox discovery against external service | ok | Y, MCP 2.3.0; live service unverified | KEEP |
@@ -151,20 +153,35 @@ on this machine. Missing feature support belongs in the gap table.
 
 ## Removal ledger
 
-These are decisions for the separate removal PR, not files already deleted.
-The removal PR must enumerate actual paths and repaired inbound links.
+Layer 2 deletes the following files from the layer 1 base. Paths below are
+historical records, not links to files that no longer exist. The protected
+what's-changed lesson and generated translations are unchanged.
 
-| Candidate | Reason | What replaces it |
+| Actual removal or retained area | Reason | What replaces it |
 | --- | --- | --- |
-| Orphan Rust client listing | Legacy lifecycle; duplicates the runnable, modern Rust client and has no independent manifest/test entry | [Modern Rust solution](../03-GettingStarted/02-client/solution/rust/README.md) |
-| Standalone client-owned Sampling code and product solution under lesson 14 | MRTR transport is modern but the payload capability is deprecated; don't teach it as a new default | [Direct-provider model clients](../03-GettingStarted/03-llm-client/README.md), [direct generation](../05-AdvancedTopics/mcp-sampling/README.md), and [MRTR elicitation](../05-AdvancedTopics/mcp-protocol-features/README.md) |
+| DELETE `03-GettingStarted/02-client/client_example_rust.rs` | Legacy lifecycle; duplicates the runnable, modern Rust client and has no independent manifest/test entry; references a nonexistent sibling server | [Modern Rust solution](../03-GettingStarted/02-client/solution/rust/README.md); client lesson retains that link and adds a replacement note |
+| DELETE `03-GettingStarted/14-sampling/code/python/{.env.example,README.md,client.py,provider.py,requirements.txt,server.py,server_direct_llm.py}` | MRTR transport is modern but Sampling remains deprecated; the direct-provider comparison duplicates existing generation teaching | [Direct-provider model clients](../03-GettingStarted/03-llm-client/README.md), [direct generation](../05-AdvancedTopics/mcp-sampling/README.md), and [MRTR elicitation](../05-AdvancedTopics/mcp-protocol-features/README.md) |
+| DELETE `03-GettingStarted/14-sampling/solution/README.md` and `solution/python/{.env.example,README.md,client.py,requirements.txt,server.py}` | Product assignment repeats the same deprecated capability and depends on the deleted provider helper | [Lesson replacement note](../03-GettingStarted/14-sampling/README.md); no duplicate assignment or broken future sample link |
+| REMOVE tutorial sections and snippets from `03-GettingStarted/14-sampling/README.md` | The old text incorrectly presented MRTR as making Sampling current | Short replacement note at the existing route, with direct-provider/current elicitation and normative deprecation/changelog links |
+| DELETE `03-GettingStarted/tests/python/test_sampling.py`; replace only capability-independent protection checks | Sample-specific catalog/provider checks no longer have an owning sample; deleting unrelated continuation protection would regress coverage | [Test-only elicitation fixture](../03-GettingStarted/tests/python/mrtr_fixture.py), [MRTR regressions](../03-GettingStarted/tests/python/test_mrtr.py), and existing [direct-provider tests](../03-GettingStarted/tests/python/test_llm.py); `test_auth.py` retains authenticated-subject binding |
 | Standalone Roots/Sampling lesson folder names in Module 05 | Not removal candidates: content already teaches explicit context/direct APIs | Keep current replacements and clarify deprecation notes |
 | Apps application tool named `ping` | Not a removed core RPC; ordinary `tools/call` names are application-defined | Keep Apps functionality; clarify or rename only if needed to avoid confusion |
 
-Useful continuation integrity, expiry, authorization, and replay teaching must
-remain in the MRTR replacement. Deletion must not leave suite imports,
-`.github/samples.json`, assignments, module/root indexes, study guide, or
-next/previous links pointing at deleted code.
+Removed 15 files in total: the Rust listing, 13 lesson-14 code/documentation
+files, and the Sampling test file. The lesson route remains a short note.
+No SDK versions changed; removing two obsolete manifests isn't a version bump.
+
+Inbound navigation repairs cover root `README.md`, `study_guide.md`,
+`03-GettingStarted/README.md`, the client and advanced-server lessons, Apps
+navigation, shared Python test documentation, and the current `changelog.md`
+entry. Historical changelog/audit path mentions remain as history, not active
+links or instructions. `.github/samples.json` no longer registers either
+deleted sample, documentation snippet checks no longer expect Python fences
+in the replacement note, and CI selection regressions reject retired roots.
+
+Continuation integrity, expiry, request/caller binding, and identical replay
+remain covered through real SDK elicitation. The test-only fixture isn't a
+new gap sample, production approval system, or replacement for layer 3.
 
 ## Curriculum map
 
@@ -192,7 +209,7 @@ OAuth and Python/C# hosted agents. Language omissions below are not SDK failures
 | 03.11 Simple auth | Bearer/JWT access tokens, scopes | Python, TypeScript |
 | 03.12 Hosts | Host-specific configuration | JSON and guidance |
 | 03.13 Inspector | Tool discovery, execution, debugging | Inspector commands |
-| 03.14 Client-owned model requests | MRTR with deprecated Sampling payload | Python only; scheduled removal |
+| 03.14 Sampling replacement note | Direct-provider and elicitation pointers; deprecated tutorial removed in layer 2 | Reference only; no runnable Sampling demo |
 | 03.15 Apps | UI resource, tools, sandboxed host | TypeScript only |
 | 03.16 Foundry Toolbox | External toolbox tools | Python; cloud required |
 | 03 Calculators | Tool implementations, errors, modern wire checks | Python, TypeScript, JavaScript, C#, Java, Rust |
@@ -258,7 +275,7 @@ Implicit SDK support is not the same as a lesson exercising that feature.
 | Discovery and version selection | Existing modern clients and protocol tests | No focused cross-language version-error and STDIO compatibility exercise | Include real discovery and supported-version retry in `17-stateless-core`; preserve deterministic modern-only failures | 03 | Python, TypeScript, C# | P1 |
 | MRTR elicitation | Python advanced and retail examples | No TypeScript/C# runnable parity; removed Sampling demo needs a current pointer | `18-multi-round-trip`: non-sensitive user input with accept/decline/cancel, exact state echo and fresh request IDs | 03 | Python, TypeScript, C# | P1 |
 | Roots replacement | Python explicit context lesson | Cross-language explicit-context example missing | Include allowlisted document/path tool arguments in `17-stateless-core`; do not add Roots capability | 03 | Python, TypeScript, C# | P1 |
-| Sampling replacement | Direct provider clients in 03.03; Python generation in 05.06 | Deprecated standalone lesson misleadingly presents MRTR as removing deprecation | Link existing direct-provider examples plus new elicitation lesson; no duplicate Sampling payload sample | 03 and 05 | Existing Python, TypeScript, C#, Java, Rust clients | P1 |
+| Sampling replacement | Direct provider clients in 03.03; Python generation in 05.06 | Standalone deprecated lesson removed in layer 2; new cross-language elicitation pointers await layer 3 | Existing direct-provider/current elicitation links added in layer 2; link new elicitation lesson when present, no duplicate Sampling payload sample | 03 and 05 | Existing Python, TypeScript, C#, Java, Rust clients | P1 |
 | Change subscriptions | Prose in protocol/streaming lessons | No runnable opt-in stream, acknowledgement, notification tagging, disconnect cleanup | `mcp-subscriptions` | 05 | Python, TypeScript, C# after source verification | P2 |
 | Tasks extension | Core-concepts and migration lesson prose | No runnable durable task/get/update/cancel lifecycle | `mcp-tasks` with explicit extension negotiation and terminal errors | 05 | Python, TypeScript, C# after source verification; Java 2.2 modern client extension gap confirmed | P2 |
 | MCP Apps | Runnable TypeScript server/host in 03.15 | Python/C# parity and host matrix | Extend existing lesson, not another TypeScript copy | 03.15 | Python, C# only if extension SDK APIs verified | P2 |
@@ -357,7 +374,7 @@ environment was changed. Python 3.13.17 (official NuGet package), Node 26.14.0
 ### UNVERIFIED items and blockers
 
 - **Labs database tests.** One test is skipped because `TEST_DATABASE_URL` is unset. No live PostgreSQL/pgvector was available.
-- **`httpx2` pin.** `requirements-test.txt` pins 2.17.0; the only reachable index (a stale Microsoft package proxy) tops out at 2.16.2 and `files.pythonhosted.org` fails the TLS handshake from this host. The labs suite ran with 2.16.2. No TLS-bypass flags and no global installs were used.
+- **Local `httpx2` pin.** `requirements-test.txt` pins 2.17.0; the only reachable index (a stale Microsoft package proxy) tops out at 2.16.2 and `files.pythonhosted.org` fails the TLS handshake from this host. The local labs suite ran with 2.16.2. No TLS-bypass flags and no global installs were used. **Upstream CI update reported by the coordinator:** [layer 1 Linux labs job](https://github.com/microsoft/mcp-for-beginners/actions/runs/47380283122/job/145206990877) installed exact `mcp==2.3.0` and `httpx2==2.17.0`; `python -m pytest -q` returned `39 passed, 1 skipped in 3.00s` at `2026-12-04T16:51:34.6614726Z`. This resolves exact-pin offline labs execution in CI, not the local mirror limitation.
 - **Inspector for the labs server.** Not re-run for this change; the earlier recorded run is in `VALIDATION.md`. The stdio wire test exercises the same behavior.
 - **Inspector web mode.** Inspector 2.17.0 defaults to the legacy protocol era, so ad-hoc CLI runs against modern-only servers are rejected unless `--protocol-era modern` is passed. The existing `npm run inspector` scripts and READMEs were not changed; users select the modern era in the UI. Recorded as an observation only.
 - **TypeScript stdio version pinning.** `serveStdio` pins the connection to the first request's version. An invalid `protocolVersion` as the first request returns -32022, but a different version after a valid first request is not rejected. This matches the TypeScript SDK 2.4.0 migration note and is not a defect in the sample.
@@ -372,7 +389,7 @@ the protected migration lesson are:
 - Negative assertions that `Mcp-Session-Id` is absent: `03-GettingStarted/tests/*`, `02-Security/samples/cimd-dcr-auth/test/server.test.ts`, `05-AdvancedTopics/tests/test_advanced.py`, `10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/.../test_protocol.py`, `09-CaseStudy/docs-mcp/.../test_scenarios.py`, and the Java and Rust tests.
 - `05-AdvancedTopics/tests/test_advanced.py:195`, which asserts `ping` and `logging/setLevel` are rejected.
 - Historical or explanatory `2025-11-25` text in `01-CoreConcepts/mcp-2026-07-28.md`, `01-CoreConcepts/README.md`, `08-BestPractices/README.md`, `changelog.md`, `AUDIT_REPORT.md` and `05-AdvancedTopics/mcp-foundry-toolbox/README.md`.
-- Lesson-14 `sampling_callback` and `03-GettingStarted/tests/python/test_sampling.py`, which belong to the removal layer.
+- Lesson-14 `sampling_callback` and `03-GettingStarted/tests/python/test_sampling.py` were present at layer 1; both are removed in layer 2.
 - All `translations/` content, which is regenerated rather than edited.
 
 ### English files needing translation regeneration
@@ -390,6 +407,107 @@ Only Markdown is translated. `translations/` was not modified.
 Non-Markdown changes (`server.py`, `tests/stdio_server.py`, `tests/test_stdio.py`,
 `package.json`) and this working report need no regeneration.
 
+## Layer 2 outcomes (removal PR)
+
+Date: 2026-12-04. Branch `leestott-mcp-invalid-sample-removals`.
+Base: `leestott-migrate-samples-mcp-2026-07-28` at
+`1b97fd49ed6dfffbc6413ac81d1bd95d509f9261`.
+
+The [removal ledger](#removal-ledger) records each actual deletion and its
+replacement. No SDK bump, new curriculum sample, or manual translation edit.
+
+### Validation evidence for removals
+
+Local runtime: isolated CPython 3.13.17; MCP 2.3.0, pytest 9.2.0,
+PyJWT 2.15.1, python-dotenv 1.2.2, OpenAI **3.60.0**, and httpx2 **2.16.2**.
+The provider version is a diagnostic substitute, not the repository's
+OpenAI 3.61.0 pin; see the limitation below. No manifest was downgraded.
+Node 26.14.0 runs the cached Inspector 2.17.0 launcher directly, with
+`MCP_CATALOG_PATH` scoped to session artifacts rather than the user's home.
+All commands below run from the repository root unless stated otherwise.
+
+| Check | Command or evidence | Result |
+| --- | --- | --- |
+| Targeted continuation/auth regressions | `python -m pytest -q -W error::DeprecationWarning -W error::mcp.MCPDeprecationWarning 03-GettingStarted/tests/python/test_mrtr.py 03-GettingStarted/tests/python/test_auth.py --tb=short` | 11 passed in 4.20s; no warnings |
+| Surviving Module 03 Python suite | Same warning flags with `03-GettingStarted/tests/python 03-GettingStarted/samples/python --tb=short` | 47 passed in 39.72s; real SDK stdio/HTTP, direct-provider boundary mocked, no warnings |
+| Collection, dependencies, syntax | `python -m pytest -q --collect-only 03-GettingStarted/tests/python 03-GettingStarted/samples/python`; `python -m pip check`; `python -m compileall -q 03-GettingStarted` | 47 collected; no broken requirements; exit 0 |
+| Suite selection and registry | `python -m unittest discover -s .github/scripts -p "test_*.py" -v`; `python .github/scripts/samples_ci.py --full --report <session-artifact>` | 51 passed; 30 executable suite roots selected; no retired sample root |
+| Existing current MRTR replacement | `python -W error 05-AdvancedTopics/samples/advanced_client.py` | Exit 0; `Protocol: 2026-07-28 complete`, seven tools, resource/prompt results, `beginner brief about weather`, three observations |
+| Inspector, test-only fixture | `node $Inspector --cli --protocol-era modern --transport stdio --method tools/list $Python 03-GettingStarted/tests/python/mrtr_fixture.py`; repeat with `--method tools/call --tool-name list_records` | Lists `record` and `list_records`; returns an empty list, `isError: false`; exit 0 |
+| Inspector, surviving MRTR server | Same `tools/list` command with `05-AdvancedTopics/samples/advanced_server.py` | Seven current tools; exit 0. Interactive elicitation was exercised by the SDK client/tests, not this CLI call |
+| All English local links and anchors | Read-only `md_link_audit.py --english` from the layer 1 session, with JSON report in this session | 177 English Markdown files, 1,696 local links, 0 missing targets, 0 bad fragments; 1,061 external links not fetched |
+| Whole-repository local targets | Coordinator's inline/reference PowerShell audit, after staging deletions | 8,372 Markdown files, 36,370 local destination candidates, English 0 missing; generated translations 2,468 missing |
+| Protected files and deletions | `git diff --cached --exit-code` for translations, translated images, the what's-changed lesson, and both Module 05 replacement lessons; filesystem existence checks for all deleted paths | Unchanged protected content; deleted targets absent |
+
+Coverage retained: interim `input_required` and completed results, discovery,
+cache hints, unsupported-version errors, missing elicitation capability,
+tampered/expired state, changed arguments, wrong-tool reuse, authenticated
+subject binding, accepted/declined/cancelled input, and identical replay.
+The raw authorization retries now use fresh JSON-RPC IDs. Existing negative
+wire assertions for removed headers/methods remain intact.
+
+### Remaining limits for removals
+
+- **Markdown lint is not clean.** Default `markdownlint-cli2` on the ten
+  changed Markdown files reports 757 findings versus 747 at the layer 1
+  base. Only MD013 (80-column line length) appears on added lines, chiefly
+  the required inventory/evidence tables; no new non-length rule failures.
+  The repository requests reasonable lengths, not a hard limit. Existing
+  formatting wasn't rewritten as part of this removal layer.
+- **Exact local dependency set: UNVERIFIED.** The configured package proxy
+  has OpenAI only through 3.60.0, so installing the unchanged
+  `openai==3.61.0` requirement fails. Direct PyPI fails the TLS handshake to
+  `files.pythonhosted.org`. The 47-test run uses diagnostic OpenAI 3.60.0;
+  it doesn't establish the exact provider pin. No insecure TLS override,
+  shared-machine setting change, or repository pin change was used.
+- **Generated translations need regeneration.** The 2,468 missing local
+  targets comprise the 2,413-target baseline plus **55 new stale links**:
+  `translations/<language>/03-GettingStarted/02-client/README.md` still links
+  to `../../../../03-GettingStarted/02-client/client_example_rust.rs`.
+  The English client source now points to the runnable solution. Regenerate
+  all 55 counterparts rather than hand-editing or retaining a bogus code shim.
+- **Link scope.** The whole-repository regex audit does not fetch its 54,491
+  external-link candidates or validate its 981 fragment-bearing candidates.
+  The separate English audit validates local Markdown fragments, not all
+  translated anchors or a full rendered site. Candidate counts differ from
+  the initial audit because inline-code false positives are filtered earlier.
+  This is zero broken English local references, not repository-wide zero.
+- **Unchanged sample runtimes.** Rust, Java, and C# weren't executed locally;
+  no corresponding SDK is installed and their source was not changed.
+  Live provider calls and cloud authorization remain **UNVERIFIED** without
+  credentials. The new fixture is test-only, not a deployable new lesson.
+- **Literal zero-grep is intentionally not claimed.** Removed feature words
+  survive in negative tests, historical records, deprecation explanations,
+  the protected what's-changed lesson, immutable translations, and the Apps
+  tool name. Active lesson-14 Sampling implementations are deleted; names
+  were not obscured to manufacture a zero count.
+
+### English sources for layer 2 regeneration
+
+Regenerate these changed English sources in the generated languages listed
+below; don't hand-edit translated files:
+
+- `README.md`
+- `study_guide.md`
+- `changelog.md`
+- `03-GettingStarted/README.md`
+- `03-GettingStarted/02-client/README.md`
+- `03-GettingStarted/10-advanced/README.md`
+- `03-GettingStarted/14-sampling/README.md`
+- `03-GettingStarted/15-mcp-apps/README.md`
+- `03-GettingStarted/tests/python/README.md`
+
+Reconcile or remove stale generated counterparts of these deleted sources
+through the translation workflow:
+
+- `03-GettingStarted/14-sampling/code/python/README.md`
+- `03-GettingStarted/14-sampling/solution/README.md`
+- `03-GettingStarted/14-sampling/solution/python/README.md`
+
+This working report and non-Markdown fixture/configuration/test files don't
+need translation regeneration. Existing generated links can remain stale
+until that workflow runs; they aren't disguised as fixed in this PR.
+
 ## PR separation and translation regeneration
 
 1. `chore(samples): migrate to MCP spec 2026-07-28`: this inventory, residual
@@ -406,8 +524,9 @@ Later PRs depend on the preceding layer; do not land new content before the
 removal layer is reviewed. Do not merge any PR automatically.
 
 Layer 1's actual English-source list is under
-[Layer 1 outcomes](#english-files-needing-translation-regeneration). Layers 2 and
-3 must add their own `git diff --name-only` lists. The matching generated
+[Layer 1 outcomes](#english-files-needing-translation-regeneration); layer 2's
+list is under [Layer 2 outcomes](#english-sources-for-layer-2-regeneration).
+Layer 3 must add its own `git diff --name-only` list. The matching generated
 languages are: ar, bg, bn, cs, da, de, el, en, es, et, fa, fi, fr, he, hi, hr,
 hu, id, it, ja, km, kn, ko, lt, ml, mr, ms, my, ne, nl, no, pa, pcm, pl, pt-BR,
 pt-PT, ro, ru, sk, sl, sr, sv, sw, ta, te, th, tl, tr, uk, ur, vi, zh-CN,
