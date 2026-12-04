@@ -16,8 +16,11 @@ and [revision changelog](https://modelcontextprotocol.io/specification/2026-07-2
 - **Server-owned generation:** Use [direct provider generation](../../05-AdvancedTopics/mcp-sampling/README.md)
   when the server owns the provider configuration. This also replaces the
   deleted direct-LLM comparison, without another copy of that workflow.
-- **User input:** Use [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md)
-  for non-sensitive user input, not a deprecated Sampling payload.
+- **User input:** Use [MRTR elicitation](../18-multi-round-trip/README.md)
+  in Python, TypeScript, or C# for non-sensitive user input, not a deprecated
+  Sampling payload. The runnable clients obtain the user's decision before retrying.
+- **Explicit context:** Use [allowlisted document arguments](../17-stateless-core/README.md)
+  and caller-bound handles instead of a Roots capability.
 
 Keep continuation state opaque and echo it unchanged. State integrity and
 expiry don't replace caller authorization or prevent duplicate writes:

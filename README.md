@@ -110,6 +110,7 @@ Times are approximate planning estimates, not measured durations, and exclude se
 | 3.15 | MCP Apps | Build MCP Apps | [Guide](./03-GettingStarted/15-mcp-apps/README.md) | Advanced | 60–120 min |
 | 3.16 | What is Foundry Toolbox? | **Optional – cloud required.** List the tools in a Microsoft Foundry toolbox with MCP Inspector and Python; needs Azure (paid resources) | [Guide](./03-GettingStarted/16-foundry-toolbox/README.md) | Intermediate | 30–45 min |
 | 3.17 | Stateless requests and explicit handles | Discovery, metadata, caller-bound baskets, and two replicas behind round-robin routing; Python, TypeScript, C# | [Guide](./03-GettingStarted/17-stateless-core/README.md) | Intermediate | 45–60 min |
+| 3.18 | Multi-round-trip user input | Elicitation, explicit consent, protected continuation state, and safe retries; Python, TypeScript, C# | [Guide](./03-GettingStarted/18-multi-round-trip/README.md) | Intermediate | 45–60 min |
 | 04 | Practical Implementation | SDKs, debugging, testing, reusable prompt templates | [Read more](./04-PracticalImplementation/README.md) | Intermediate | 60–120 min |
 | 4.1 | Pagination | Handle large result sets with cursor-based pagination | [Guide](./04-PracticalImplementation/pagination/README.md) | Intermediate | 45–90 min |
 | 05 | Advanced Topics in MCP | Multi-modal AI, scaling, enterprise use | [Read more](./05-AdvancedTopics/README.md) | Advanced | Navigation |

@@ -222,6 +222,7 @@ lesson; direct provider generation isn't the deprecated MCP Sampling feature.
 | [03.15 MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | Compatible host with Apps support | 60-120 min |
 | [03.16 What is Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (optional – cloud required) | Azure subscription and a Foundry project with a toolbox (paid resources) | 30-45 min |
 | [03.17 Stateless requests and explicit handles](./03-GettingStarted/17-stateless-core/README.md) | First server/client lessons; Python, TypeScript, or C#; no cloud dependency | 45-60 min |
+| [03.18 Multi-round-trip user input](./03-GettingStarted/18-multi-round-trip/README.md) | Stateless requests; Python, TypeScript, or C#; non-sensitive local input | 45-60 min |
 | [05 Azure integration](./05-AdvancedTopics/mcp-integration/README.md) | Azure configuration for live work | 60-120 min |
 | [05 Multimodality](./05-AdvancedTopics/mcp-multi-modality/README.md) | Model/provider support for selected media | 60-120 min |
 | [05 OAuth deployment design appendix](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (optional) | [Local OAuth lesson](./05-AdvancedTopics/mcp-oauth2-demo/README.md) and [case studies](./09-CaseStudy/README.md) | 60-120 min |

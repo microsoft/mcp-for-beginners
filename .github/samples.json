@@ -87,10 +87,14 @@
   },
   "shared_inputs": {
     "03-GettingStarted/tests/modern_wire.py": [
-      "03-GettingStarted/17-stateless-core"
+      "03-GettingStarted/17-stateless-core",
+      "03-GettingStarted/18-multi-round-trip"
     ],
     "03-GettingStarted/17-stateless-core/test_protocol.py": [
       "03-GettingStarted/17-stateless-core"
+    ],
+    "03-GettingStarted/18-multi-round-trip/test_protocol.py": [
+      "03-GettingStarted/18-multi-round-trip"
     ],
     "03-GettingStarted/02-client/client_example_typescript.ts": [
       "03-GettingStarted/tests/javascript"
@@ -293,6 +297,16 @@
     }
   },
   "commands": {
+    "03-GettingStarted/18-multi-round-trip/solution/python": {
+      "install": [["python", "-m", "pip", "install", "-r", "requirements.txt"]],
+      "build": [["python", "-m", "compileall", "-q", "server.py", "client.py"]],
+      "test": [["python", "-W", "error", "../../test_protocol.py", "--", "python", "-W", "error", "server.py"]]
+    },
+    "03-GettingStarted/18-multi-round-trip/solution/dotnet": {
+      "install": [["dotnet", "restore"]],
+      "build": [["dotnet", "build", "--no-restore"]],
+      "test": [["python", "-W", "error", "../../test_protocol.py", "--", "dotnet", "bin/Debug/net10.0/MultiRoundTrip.dll"]]
+    },
     "03-GettingStarted/17-stateless-core/solution/python": {
       "install": [["python", "-m", "pip", "install", "-r", "requirements.txt"]],
       "build": [["python", "-m", "compileall", "-q", "server.py", "client.py"]],

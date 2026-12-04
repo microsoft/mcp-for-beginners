@@ -4,6 +4,18 @@ This document serves as a record of all significant changes made to the Model Co
 
 ## December 4, 2026
 
+### Add multi-round-trip elicitation samples
+
+- Added [lesson 3.18](./03-GettingStarted/18-multi-round-trip/README.md) in
+  Python, TypeScript, and C#: non-sensitive style selection with explicit user
+  decisions, protected state, fresh retry IDs, and exact state echo.
+- Added capability, accept/decline/cancel, malformed input, tampering, expiry,
+  caller/argument binding, and replay checks against actual SDK servers and
+  clients. The preview is read-only; state protection isn't single-use enforcement.
+- Linked the new elicitation and explicit-context lessons from the
+  [Sampling replacement note](./03-GettingStarted/14-sampling/README.md).
+  Direct-provider examples remain the recommended generation replacement.
+
 ### Add modern stateless samples
 
 - Added [lesson 3.17](./03-GettingStarted/17-stateless-core/README.md) in Python,
@@ -22,9 +34,9 @@ This document serves as a record of all significant changes made to the Model Co
   [CVE-2026-28684](https://github.com/advisories/GHSA-mf9w-mj56-hr94).
   The advisory concerns symlink following during `.env` rewriting; these
   samples load environment files rather than calling the affected write APIs.
-- The other two open dotenv alerts reference lesson 3.14 manifests already
-  deleted in the removal layer. Those alerts require the removals to reach
-  the default branch and GitHub to rescan; they were not manually dismissed.
+- The other two dotenv alerts referenced lesson 3.14 manifests deleted in the
+  removal layer. GitHub now reports alerts 1602/1603 fixed after the removals
+  reached the default branch; they weren't manually dismissed.
 
 ### Remove invalid standalone MCP samples
 

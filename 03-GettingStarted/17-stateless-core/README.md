@@ -122,5 +122,6 @@ Recorded runs and limitations are in the [migration report](../../working/mcp-20
 
 ## What's next
 
-Return to the [module learning path](../README.md#your-learning-path) or study
+Continue with [multi-round-trip user input](../18-multi-round-trip/README.md),
+return to the [module learning path](../README.md#your-learning-path), or study
 [direct-provider clients](../03-llm-client/README.md) for model integration.

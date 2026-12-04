@@ -212,6 +212,8 @@ OAuth and Python/C# hosted agents. Language omissions below are not SDK failures
 | 03.14 Sampling replacement note | Direct-provider and elicitation pointers; deprecated tutorial removed in layer 2 | Reference only; no runnable Sampling demo |
 | 03.15 Apps | UI resource, tools, sandboxed host | TypeScript only |
 | 03.16 Foundry Toolbox | External toolbox tools | Python; cloud required |
+| 03.17 Stateless core | Discovery, metadata, explicit handles, round-robin listeners, private cache hints | Python, TypeScript, C# |
+| 03.18 Multi-round-trip input | Elicitation, user decisions, protected state, retry IDs, replay limits | Python, TypeScript, C# |
 | 03 Calculators | Tool implementations, errors, modern wire checks | Python, TypeScript, JavaScript, C#, Java, Rust |
 | 04 Practical implementation; pagination | Tools/resources/prompts, content safety, deployment, paging | Python, TypeScript, JavaScript, C#, Java; paging in Python |
 | 05.01 Integration | Provider boundaries | Shared Python |
@@ -273,9 +275,9 @@ Implicit SDK support is not the same as a lesson exercising that feature.
 | --- | --- | --- | --- | --- | --- | --- |
 | Stateless requests and explicit handles | [03.17](../03-GettingStarted/17-stateless-core/README.md), added in layer 3 | Closed for three languages; distributed persistence remains out of scope | Shared application store, explicit basket handle, two listeners, no affinity | 03 | Python, TypeScript, C# | P1 |
 | Discovery and version selection | [03.17](../03-GettingStarted/17-stateless-core/README.md), added in layer 3 | Closed for three languages; Python exact HTTP dependency run locally blocked | Real STDIO discovery, unsupported opening-version errors, HTTP recovery, modern-only SDK clients | 03 | Python, TypeScript, C# | P1 |
-| MRTR elicitation | Python advanced and retail examples | No TypeScript/C# runnable parity; removed Sampling demo needs a current pointer | `18-multi-round-trip`: non-sensitive user input with accept/decline/cancel, exact state echo and fresh request IDs | 03 | Python, TypeScript, C# | P1 |
+| MRTR elicitation | [03.18](../03-GettingStarted/18-multi-round-trip/README.md), added in layer 3 | Closed for three languages; Python exact HTTP dependency run locally blocked | Non-sensitive user input, accept/decline/cancel, protected state, exact echo and fresh IDs | 03 | Python, TypeScript, C# | P1 |
 | Roots replacement | [03.17](../03-GettingStarted/17-stateless-core/README.md), added in layer 3 | Closed for three languages | Allowlisted document keys as ordinary arguments; no arbitrary paths or Roots capability | 03 | Python, TypeScript, C# | P1 |
-| Sampling replacement | Direct provider clients in 03.03; Python generation in 05.06 | Standalone deprecated lesson removed in layer 2; new cross-language elicitation pointers await layer 3 | Existing direct-provider/current elicitation links added in layer 2; link new elicitation lesson when present, no duplicate Sampling payload sample | 03 and 05 | Existing Python, TypeScript, C#, Java, Rust clients | P1 |
+| Sampling replacement | Direct provider clients in 03.03; generation in 05.06; [replacement note](../03-GettingStarted/14-sampling/README.md) | Closed by reuse and new cross-language user-input/context links | No duplicate Sampling payload sample; MRTR doesn't undeprecate Sampling | 03 and 05 | Existing Python, TypeScript, C#, Java, Rust clients | P1 |
 | Change subscriptions | Prose in protocol/streaming lessons | No runnable opt-in stream, acknowledgement, notification tagging, disconnect cleanup | `mcp-subscriptions` | 05 | Python, TypeScript, C# after source verification | P2 |
 | Tasks extension | Core-concepts and migration lesson prose | No runnable durable task/get/update/cancel lifecycle | `mcp-tasks` with explicit extension negotiation and terminal errors | 05 | Python, TypeScript, C# after source verification; Java 2.2 modern client extension gap confirmed | P2 |
 | MCP Apps | Runnable TypeScript server/host in 03.15 | Python/C# parity and host matrix | Extend existing lesson, not another TypeScript copy | 03.15 | Python, C# only if extension SDK APIs verified | P2 |
@@ -560,6 +562,100 @@ handshake to files.pythonhosted.org. Pins were not lowered and TLS verification
 was not disabled. Exact-pin CI remains required. Inspector's C# shutdown logs
 include cancellation of its automatic subscription; commands exit zero.
 This isn't a deprecation warning or a tested subscriptions lesson.
+
+### Multi-round-trip sample
+
+Added [03.18](../03-GettingStarted/18-multi-round-trip/README.md) in the same three
+languages with the same SDK/runtime pins. The read-only `preview_note` tool
+requests a non-sensitive style choice. Python/TypeScript show explicit retries;
+C# uses the SDK's input handler. All clients wait for a decision.
+
+| Implementation | State protection and capability handling | Build/run evidence | Inspector 2.17.0 |
+| --- | --- | --- | --- |
+| Python | SDK `RequestStateSecurity`, random key, caller/request binding, ten-minute TTL; explicit form-capability gate | Five tests passed with `-W error`; local httpx2 2.16.2 means exact 2.17.0 validation is **UNVERIFIED** | Modern STDIO discovery and `tools/list` passed |
+| TypeScript | SDK signed codec, random key, caller/method binding, checked tool/topic, TTL; SDK gates each new input request | Build passed; five tests passed | Modern STDIO discovery and `tools/list` passed |
+| C# | Ephemeral time-limited data protection, caller/method/tool/topic binding; explicit capability exception | Build: zero warnings/errors; five tests passed | Modern STDIO discovery and `tools/list` passed |
+
+Coverage includes raw `input_required` and `complete` results, missing/URL-only
+form capability, re-prompt capability checks, accept/decline/cancel, invalid
+style, missing answer, modified state, expiry, different caller/topic, and
+safe replay of the read-only preview. Actual SDK clients are exercised over
+STDIO and HTTP, including decline/cancel/unrecognized input. Recorded HTTP
+traffic proves fresh retry IDs, exact state echo, unchanged arguments,
+`inputResponses`, form capabilities, metadata, and routing headers.
+The Inspector runs establish discovery only, **not** interactive completion.
+
+Python and C# reject missing form capability on every tool call. TypeScript
+gates a new input request; a complete result after an existing answer doesn't
+need another input capability check. No language treats state integrity as
+single-use enforcement. TypeScript tokens are signed, not encrypted. All keys
+are process-local; no production identity, durable nonce store, distributed
+key service, or external provider is claimed tested.
+
+### Remaining gaps and validation boundaries
+
+- P1 implementation and primary-language parity are present. Python exact
+  dependency execution remains a local environment blocker, not an SDK gap.
+  Layer 2's Linux CI separately installed mcp 2.3.0 and passed 47 shared tests
+  ([run 47383895934](https://github.com/microsoft/mcp-for-beginners/actions/runs/47383895934));
+  that isn't evidence for these new samples or httpx2 2.17.0.
+- P2 subscriptions, Tasks, OpenTelemetry propagation, advanced JSON Schema
+  exercises, cache-hit isolation, and additional Apps/auth language parity
+  are deferred. Existing TypeScript Apps/CIMD examples aren't duplicated.
+  Java 2.2's modern-client extension limitation remains the separately
+  established release-note gap; no new unsupported-SDK claims were inferred.
+- Both families are registered in the existing sample CI mechanism. Shared
+  driver changes select all six samples; lesson-specific tests select the
+  corresponding three language variants. The selector suite passes 53 tests.
+- All eight new READMEs pass markdownlint-cli2 0.24.2 with MD013 disabled
+  because this repository doesn't impose a hard line limit. Dependencies'
+  `node_modules` documentation is excluded.
+- English local targets and heading fragments are checked separately from
+  external URLs and generated translations. The staged-source audit checked
+  185 English files and 1,748 local links: zero missing targets and zero bad
+  fragments; 1,082 external links weren't fetched. External HTTP availability and
+  generated-translation repair remain **UNVERIFIED** here; the layer-2 cleanup
+  blocker still applies. No repository-wide zero-broken-link claim is made.
+- The repeated tracked-file pattern audit still finds historical explanations,
+  negative tests, existing compatibility content, and generated translations.
+  New servers don't implement removed operations; absence assertions in the
+  shared driver are intentional. The historical inventory isn't erased to
+  manufacture a literal zero-match result.
+
+### Security follow-up
+
+The open-issue triage found no ordinary open issue reporting a security defect.
+Dependabot alerts 1599/1601 identify `python-dotenv==1.2.1` in the Python
+model-client and scoped-auth solutions. A separate commit pins both to 1.2.2,
+the first patched release for
+[GHSA-mf9w-mj56-hr94 / CVE-2026-28684](https://github.com/advisories/GHSA-mf9w-mj56-hr94).
+The six focused model-client/auth tests passed with warnings as errors.
+These samples load dotenv files; use of the advisory's affected rewrite APIs
+wasn't found, so sample exploitability isn't asserted.
+
+Live GitHub checks report 1599/1601 still open until this fix reaches the default
+branch and is rescanned. Alerts 1602/1603 are now fixed after the lesson-14
+removal reached main; 1310 is already fixed. No alerts were manually dismissed.
+
+### English sources for layer 3 regeneration
+
+- `README.md`
+- `03-GettingStarted/README.md`
+- `03-GettingStarted/14-sampling/README.md`
+- `03-GettingStarted/17-stateless-core/README.md`
+- `03-GettingStarted/17-stateless-core/solution/python/README.md`
+- `03-GettingStarted/17-stateless-core/solution/typescript/README.md`
+- `03-GettingStarted/17-stateless-core/solution/dotnet/README.md`
+- `03-GettingStarted/18-multi-round-trip/README.md`
+- `03-GettingStarted/18-multi-round-trip/solution/python/README.md`
+- `03-GettingStarted/18-multi-round-trip/solution/typescript/README.md`
+- `03-GettingStarted/18-multi-round-trip/solution/dotnet/README.md`
+- `study_guide.md`
+- `changelog.md`
+
+The working report and code/configuration/test files don't require translation.
+The removal layer has already merged via PR 1353; the feature PR targets main
+without rebasing or including those deletions again.
 
 ## PR separation and translation regeneration
 

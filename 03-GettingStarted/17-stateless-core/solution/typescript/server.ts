@@ -54,7 +54,7 @@ if (!process.argv.includes('--http')) {
     const listen = async (handler: ReturnType<typeof toNodeHandler>, requestedPort: number): Promise<number> => {
         const server = createServer((req, res) => {
             const host = req.headers.host?.split(':')[0];
-            if (!['localhost', '127.0.0.1'].includes(host ?? '') || req.headers.origin) {
+            if (!['localhost', '127.0.0.1'].includes(host ?? '') || 'origin' in req.headers) {
                 res.writeHead(403).end('Local non-browser clients only');
                 return;
             }

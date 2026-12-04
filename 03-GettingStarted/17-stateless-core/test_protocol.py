@@ -75,6 +75,8 @@ class StatelessTests(unittest.TestCase):
             self.assertEqual(wire.status, 401)
             wire.call("tools/list", headers={"Origin": "https://example.com"})
             self.assertEqual(wire.status, 403)
+            wire.call("tools/list", headers={"Origin": ""})
+            self.assertEqual(wire.status, 403)
 
 
 if __name__ == "__main__":

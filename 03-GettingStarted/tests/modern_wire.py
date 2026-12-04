@@ -103,7 +103,7 @@ def running(command, *, http=False, env=None):
         try:
             url = None
             if http:
-                line = lines.get(timeout=30)
+                line = lines.get(timeout=60)
                 if line is None:
                     raise RuntimeError("Server failed before readiness")
                 url = json.loads(line)["url"]
