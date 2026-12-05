@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { auditNoBroadening, successes } from "../src/audit.js";
-import { OFFLINE_ACCESS, REFRESH_TOKEN } from "../src/authorization-server.js";
+import { CLIENT_ASSERTION_TYPE, CLIENT_CREDENTIALS, OFFLINE_ACCESS, REFRESH_TOKEN } from "../src/authorization-server.js";
 import {
   CC_EXTENSION,
   ExtensionUnavailable,
@@ -17,6 +17,7 @@ import {
   checkAuthorizationResponse,
 } from "../src/client.js";
 import { authorizationServerMetadataUrls } from "../src/discovery.js";
+import { ID_JAG_TOKEN_TYPE, ID_TOKEN_TYPE, TOKEN_EXCHANGE } from "../src/idp.js";
 import { ACCESS_TOKEN_TYP, ID_JAG_TYP, unverifiedClaims, unverifiedHeader } from "../src/jwt.js";
 import {
   clientCredentials,
@@ -33,18 +34,21 @@ import {
   tokenResponses,
   userDelegation,
 } from "../src/scenarios.js";
-import type { HttpResult, Json } from "../src/wire.js";
+import { basicAuth, type HttpResult, type Json } from "../src/wire.js";
 import {
   AS_ISSUER,
   AS_METADATA_LOCATIONS,
   DESKTOP_CLIENT_ID,
   type Http,
   IDP_ISSUER,
+  INDEXER_CLIENT_ID,
+  INDEXER_CLIENT_SECRET,
   NOTES,
   REDIRECT_URI,
   REPORTS,
   REPORT_BOT_CLIENT_ID,
   SSO_CLIENT_ID,
+  SSO_CLIENT_SECRET,
   type World,
   buildWorld,
 } from "../src/world.js";
@@ -153,6 +157,50 @@ describe("C1: who issued each token, and for whom", () => {
       assert.equal(claims["iss"], AS_ISSUER);
       assert.equal(claims["sub"], claims["client_id"]);
       assert.ok(!String(claims["sub"]).startsWith("00u-"), "a service token named a user");
+    }
+    assertNeverBroadened(world, 2);
+  });
+});
+
+describe("token endpoint client authentication", () => {
+  it("rejects multiple methods but allows a client ID alongside Basic authentication", () => {
+    const world = buildWorld();
+    const endpoints: { endpoint: string; clientId: string; secret: string; form: Record<string, string> }[] = [
+      {
+        endpoint: world.authServer.tokenEndpoint, clientId: INDEXER_CLIENT_ID, secret: INDEXER_CLIENT_SECRET,
+        form: { grant_type: CLIENT_CREDENTIALS, resource: NOTES }
+      },
+      {
+        endpoint: world.idp.tokenEndpoint, clientId: SSO_CLIENT_ID, secret: SSO_CLIENT_SECRET,
+        form: {
+          grant_type: TOKEN_EXCHANGE, requested_token_type: ID_JAG_TOKEN_TYPE,
+          subject_token_type: ID_TOKEN_TYPE, subject_token: world.idp.signIn("alice", SSO_CLIENT_ID),
+          audience: AS_ISSUER, resource: NOTES, scope: "notes:read"
+        }
+      }
+    ];
+    for (const { endpoint, clientId, secret, form } of endpoints) {
+      const extras: Record<string, string>[] = [
+        { client_id: clientId, client_secret: secret },
+        { client_secret: "" },
+        { client_assertion_type: CLIENT_ASSERTION_TYPE, client_assertion: "not-a-jwt" }
+      ];
+      for (const extra of extras) {
+        const response = world.postForm(endpoint, { ...form, ...extra }, { Authorization: basicAuth(clientId, secret) });
+        assert.equal(response.status, 400);
+        assert.equal(response.body["error"], "invalid_request");
+      }
+      const response = world.postForm(endpoint, {
+        ...form, client_id: clientId, client_secret: secret,
+        client_assertion_type: CLIENT_ASSERTION_TYPE, client_assertion: "not-a-jwt"
+      });
+      assert.equal(response.status, 400);
+      assert.equal(response.body["error"], "invalid_request");
+    }
+    assertNothingGranted(world);
+    for (const { endpoint, clientId, secret, form } of endpoints) {
+      const response = world.postForm(endpoint, { ...form, client_id: clientId }, { Authorization: basicAuth(clientId, secret) });
+      assert.equal(response.status, 200);
     }
     assertNeverBroadened(world, 2);
   });

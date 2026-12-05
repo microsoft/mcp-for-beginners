@@ -448,11 +448,17 @@ class TraceTests(GatewayTestCase):
         self.assertEqual(sent, f"00-{KNOWN_ROOT.trace_id}-{server.span_id}-01")
 
     async def test_tracestate_forwarded_and_sensitive_baggage_dropped(self) -> None:
-        await self.traced().call_tool("get_forecast", {"region": "north"})
+        await self.traced(
+            baggage="tenant=contoso ; user.email=alice@example.com;private,user.email=alice@example.com"
+        ).call_tool("get_forecast", {"region": "north"})
         seen = self.stack.provider.requests[-1]
         self.assertEqual(seen["tracestate"], "lab=gateway")
         self.assertEqual(seen["baggage"], "tenant=contoso")
         self.assertFalse(any("alice@example.com" in (value or "") for value in seen.values()))
+
+    async def test_encoded_semicolon_in_allowed_baggage_value_is_preserved(self) -> None:
+        await self.traced(baggage="tenant=contoso%3Bwest;private").call_tool("get_forecast", {"region": "west"})
+        self.assertEqual(self.stack.provider.requests[-1]["baggage"], "tenant=contoso%3Bwest")
 
     async def test_user_token_never_reaches_provider(self) -> None:
         client = self.traced()

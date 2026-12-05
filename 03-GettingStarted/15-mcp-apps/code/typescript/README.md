@@ -20,13 +20,15 @@ included basic host and a browser.
 1. Navigate to the *my-app* folder
 1. Run `npm ci` to install the locked frontend and backend dependencies.
 
-Verify the backend compiles by running:
+Build the backend declarations and frontend UI before starting the server:
 
 ```sh
-npx tsc --noEmit
+npm run build
 ```
 
-There should be no output if everything is fine.
+The build type-checks the backend and writes the UI bundle to `dist/mcp-app.html`.
+Generated output isn't committed. Run `npm test` to rebuild and exercise the
+server without a UI-capable host.
 
 ## Run backend
 

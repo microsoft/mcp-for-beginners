@@ -112,7 +112,9 @@ class EnterpriseIdP:
         )
 
     def token(self, form: dict[str, str], authorization: str | None = None) -> HttpResult:
-        client_id, secret, _ = client_credentials_from(form, authorization)
+        client_id, secret, method = client_credentials_from(form, authorization)
+        if method == "conflicting":
+            return oauth_error(400, "invalid_request", "use only one client authentication method")
         client = self.clients.get(client_id or "")
         if client is None or secret != client.client_secret:
             return oauth_error(401, "invalid_client", "client authentication failed")

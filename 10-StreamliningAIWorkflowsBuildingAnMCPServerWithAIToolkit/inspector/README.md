@@ -28,7 +28,7 @@ if ($revision -ne "2069a1a4d8c777360621f4c90c04017012bd5fae") {
     throw "Unexpected Inspector source revision"
 }
 Push-Location .inspector
-$crossSpawn = "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/515dc55a97592a3d96745b8ed47d084baff00f1f"
+$crossSpawn = "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/f408280b07671b1c24d22c7282259016da80403a"
 npm pkg set "overrides.cross-spawn=$crossSpawn" `
     overrides.shell-quote=1.8.4 overrides.minimatch=11.0.9
 if ($LASTEXITCODE -ne 0) { throw "Inspector overrides failed" }
@@ -51,7 +51,7 @@ node $inspector --version
 
 Expect `2.17.0`. The source revision remains fixed. The explicit local
 dependency overrides retain the workshop's immutable official cross-spawn
-7.1.0 source pin and shell-quote pin, and update minimatch. The narrowly scoped
+7.1.1 source pin and shell-quote pin, and update minimatch. The narrowly scoped
 lock update records their artifact integrity before `npm ci`; retain the
 resulting local lockfile. Installs suppress lifecycle scripts; the build is
 an explicit reviewed step. Don't run `npm audit fix` or relax integrity checks

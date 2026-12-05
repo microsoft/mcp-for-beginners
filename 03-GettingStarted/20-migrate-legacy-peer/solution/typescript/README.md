@@ -22,7 +22,7 @@ rules this suite checks.
 
 The client is `@modelcontextprotocol/client` pinned to 2.4.0. TypeScript is
 pinned to 6.0.3 and `@types/node` to 26.0.0. The `cross-spawn` override pins
-the upstream 7.1.0 release commit `515dc55a97592a3d96745b8ed47d084baff00f1f`,
+the upstream 7.1.1 release commit `f408280b07671b1c24d22c7282259016da80403a`,
 the same repository convention the [stateless core solution](../../../17-stateless-core/solution/typescript/README.md)
 uses. npm checks the lockfile's archive integrity.
 

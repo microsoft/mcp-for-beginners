@@ -46,7 +46,7 @@ def child_of(parent: SpanContext | None) -> SpanContext:
 
 
 def filter_baggage(value: object, allowed: frozenset[str]) -> str | None:
-    """Keep only allowlisted W3C Baggage members, so unknown or sensitive keys never leave."""
+    """Keep allowlisted key/value pairs, without unapproved member properties."""
     if not isinstance(value, str):
         return None
     kept = []

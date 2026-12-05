@@ -632,6 +632,7 @@ widens access, and a meta-test proves the audit catches each kind of widening.
 | The authorization server rejects bad ID-JAGs: wrong `aud`, `resource`, `client_id`, `typ`, or signing key, expired, no subject, or a scope beyond the ID-JAG | `test_as_rejects_id_jag_claim_violations` |
 | The IdP applies group policy and the audience rules at token exchange | `test_idp_enforces_policy_on_token_exchange` |
 | Client credentials stay within each service's allowance | `test_client_credentials_limits`, `test_client_id_colliding_with_user_subject_is_refused` |
+| Both token endpoints reject multiple client authentication methods with HTTP 400 `invalid_request` | `test_token_endpoints_reject_multiple_client_authentication_methods` |
 | `Mcp-Method` and `Mcp-Name` must match the body | `test_mcp_request_headers_must_match_body` |
 | Credentials keyed by issuer | `test_credentials_keyed_by_issuer_after_server_moves` |
 | Registration order, CIMD, and DCR `application_type` | `test_registration_priority_pre_registered_then_cimd_then_dcr`, `test_cimd_client_id_is_portable_and_preferred_over_dcr`, `test_dcr_application_type_native_for_loopback_redirect`, `test_dcr_cannot_register_a_service_identity` |
@@ -639,7 +640,7 @@ widens access, and a meta-test proves the audit catches each kind of widening.
 | The audit catches broadening | `test_audit_detects_each_kind_of_broadening` |
 | The transcripts and this README match the fixtures | `test_transcripts_match_fixtures`, `test_readme_matches_fixtures` |
 
-The [TypeScript port](solution/typescript/README.md) runs 13 tests with the
+The [TypeScript port](solution/typescript/README.md) runs tests with the
 same audit. From `solution/typescript`, run `npm ci`, `npm run build`, and
 `npm test`. They cover the three audiences, the wrong-audience rejection, the
 fallback and its clean failure, the RFC 9207 `iss` mismatch, the declined

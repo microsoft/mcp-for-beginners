@@ -38,7 +38,7 @@ export function childOf(parent: SpanContext | undefined): SpanContext {
   };
 }
 
-/** Keep only allowlisted W3C Baggage members, so unknown or sensitive keys never leave. */
+/** Keep allowlisted key/value pairs, without unapproved member properties. */
 export function filterBaggage(value: unknown, allowed: ReadonlySet<string>): string | undefined {
   if (typeof value !== "string") return undefined;
   const kept = value

@@ -35,7 +35,11 @@ def client_credentials_from(form: dict[str, str], authorization: str | None) -> 
     RFC 6749 section 2.3.1: with HTTP Basic, the client ID and secret are
     form-urlencoded before being joined and base64-encoded, so decode both.
     """
-    if authorization and authorization.lower().startswith("basic "):
+    basic = bool(authorization and authorization.lower().startswith("basic "))
+    if basic + ("client_secret" in form) + ("client_assertion" in form) > 1:
+        return None, None, "conflicting"
+    if basic:
+        assert authorization is not None
         try:
             decoded = base64.b64decode(authorization[6:].strip()).decode()
             raw_id, raw_secret = decoded.split(":", 1)

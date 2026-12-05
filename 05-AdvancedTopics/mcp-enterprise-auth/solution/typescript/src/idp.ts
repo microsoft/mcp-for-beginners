@@ -131,6 +131,9 @@ export class EnterpriseIdp {
 
   token(form: Record<string, string>, authorization?: string): HttpResult {
     const presented = clientCredentialsFrom(form, authorization);
+    if (presented.method === "conflicting") {
+      return oauthError(400, "invalid_request", "use only one client authentication method");
+    }
     const client = this.clients[presented.clientId ?? ""];
     if (client === undefined || presented.secret !== client.clientSecret) {
       return oauthError(401, "invalid_client", "client authentication failed");

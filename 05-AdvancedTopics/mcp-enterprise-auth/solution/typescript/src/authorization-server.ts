@@ -266,10 +266,13 @@ export class McpAuthorizationServer {
   }
 
   private authenticate(form: Record<string, string>, authorization?: string): Authenticated {
+    const presented = clientCredentialsFrom(form, authorization);
+    if (presented.method === "conflicting") {
+      return { failure: oauthError(400, "invalid_request", "use only one client authentication method") };
+    }
     if (form["client_assertion_type"] === CLIENT_ASSERTION_TYPE) {
       return this.authenticatePrivateKeyJwt(form);
     }
-    const presented = clientCredentialsFrom(form, authorization);
     const client = this.clients.get(presented.clientId ?? "");
     if (client === undefined) {
       return { failure: oauthError(401, "invalid_client", "unknown client") };

@@ -274,7 +274,7 @@ different: it's one request whose response stays open.
 
 | Question | `subscriptions/listen` (protocol) | Azure Container Apps | Azure Functions, HTTP trigger |
 | --- | --- | --- | --- |
-| How long can one request last? | No protocol maximum. The stream stays open until the client cancels, the server ends it, or the transport closes. | Ingress [request timeout is 240 seconds](https://learn.microsoft.com/azure/container-apps/ingress-overview). Premium ingress, which runs on a billed dedicated workload profile, adds an [idle request timeout of 4–30 minutes](https://learn.microsoft.com/azure/container-apps/ingress-environment-configuration#advanced-ingress-settings) (default 4). | An HTTP-triggered function must respond within [230 seconds](https://learn.microsoft.com/azure/azure-functions/functions-scale#function-app-timeout-duration) on every plan. After that the caller gets `502` while the function keeps running. |
+| How long can one request last? | No protocol maximum. The stream stays open until the client cancels, the server ends it, or the transport closes. | Ingress [request timeout is 240 seconds](https://learn.microsoft.com/azure/container-apps/ingress-overview). Premium ingress, which runs on a billed dedicated workload profile, adds an [idle request timeout of 4–30 minutes](https://learn.microsoft.com/azure/container-apps/ingress-environment-configuration#advanced-ingress-settings) (default 4). | An HTTP-triggered function must respond within [230 seconds](https://learn.microsoft.com/azure/azure-functions/functions-scale#timeout) on every plan. After that the caller gets `502` while the function keeps running. |
 | Separate execution limit | None. | None per request beyond ingress. Replicas run until they scale in. | Function timeout: Consumption 5 minutes by default, 10 maximum. Flex Consumption, Premium, and Dedicated: 30 minutes by default. |
 | What happens when the stream ends unexpectedly? | The [transport closes without a completion result](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#cancellation). The client may reconnect, must send `subscriptions/listen` again, and should fetch current state, because missed notifications aren't replayed. | Same protocol rules. A scale-in or a new revision can also end open streams. | Same protocol rules, hit far more often. |
 | Fit for this lab | Not used. This lab's tools are short calls. | Good fit for short calls. Long streams need a reconnect-and-refetch client. | Short calls fit. A long-lived listen stream doesn't fit the HTTP limit. |
@@ -438,7 +438,7 @@ Azure, on Microsoft Learn:
   and [Azure Files storage mounts](https://learn.microsoft.com/azure/container-apps/storage-mounts)
 - [Billing and free grant](https://learn.microsoft.com/azure/container-apps/billing)
   and [built-in environment variables](https://learn.microsoft.com/azure/container-apps/environment-variables)
-- [Azure Functions timeouts](https://learn.microsoft.com/azure/azure-functions/functions-scale#function-app-timeout-duration)
+- [Azure Functions timeouts](https://learn.microsoft.com/azure/azure-functions/functions-scale#timeout)
   and [HTTP trigger limits](https://learn.microsoft.com/azure/azure-functions/functions-bindings-http-webhook-trigger)
 - [Create budgets](https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets)
   and [Log Analytics daily cap](https://learn.microsoft.com/azure/azure-monitor/logs/daily-cap)

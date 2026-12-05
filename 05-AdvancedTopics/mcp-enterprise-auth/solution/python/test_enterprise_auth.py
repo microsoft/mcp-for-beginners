@@ -1150,6 +1150,37 @@ class RegistrationTests(LabTestCase):
 
 
 class EnforcementTests(LabTestCase):
+    def test_token_endpoints_reject_multiple_client_authentication_methods(self) -> None:
+        world = self.world()
+        endpoints = [
+            (world.auth_server.token_endpoint, INDEXER_CLIENT_ID, INDEXER_CLIENT_SECRET,
+             {"grant_type": CLIENT_CREDENTIALS, "resource": NOTES}),
+            (world.idp.token_endpoint, SSO_CLIENT_ID, SSO_CLIENT_SECRET,
+             {"grant_type": TOKEN_EXCHANGE, "requested_token_type": ID_JAG_TOKEN_TYPE,
+              "subject_token_type": ID_TOKEN_TYPE, "subject_token": world.idp.sign_in("alice", SSO_CLIENT_ID),
+              "audience": AS_ISSUER, "resource": NOTES, "scope": "notes:read"}),
+        ]
+        for endpoint, client_id, secret, form in endpoints:
+            for extra in (
+                {"client_id": client_id, "client_secret": secret},
+                {"client_secret": ""},
+                {"client_assertion_type": CLIENT_ASSERTION_TYPE, "client_assertion": "not-a-jwt"},
+            ):
+                with self.subTest(endpoint=endpoint, fields=list(extra)):
+                    result = world.post_form(endpoint, {**form, **extra},
+                                             {"Authorization": basic_auth(client_id, secret)})
+                    self.assertEqual((result.status, result.body.get("error")), (400, "invalid_request"))
+            result = world.post_form(endpoint, {**form, "client_id": client_id, "client_secret": secret,
+                                               "client_assertion_type": CLIENT_ASSERTION_TYPE,
+                                               "client_assertion": "not-a-jwt"})
+            self.assertEqual((result.status, result.body.get("error")), (400, "invalid_request"))
+        self.assert_nothing_granted(world)
+        for endpoint, client_id, secret, form in endpoints:
+            result = world.post_form(endpoint, {**form, "client_id": client_id},
+                                     {"Authorization": basic_auth(client_id, secret)})
+            self.assertEqual(result.status, 200)
+        self.assert_never_broadened(world, minimum=2)
+
     def test_as_rejects_id_jag_claim_violations(self) -> None:
         world = self.world()
         now = world.clock()

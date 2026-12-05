@@ -338,9 +338,11 @@ class McpAuthorizationServer:
     def _authenticate(
         self, form: dict[str, str], authorization: str | None
     ) -> tuple[RegisteredClient | None, HttpResult | None]:
+        client_id, secret, method = client_credentials_from(form, authorization)
+        if method == "conflicting":
+            return None, oauth_error(400, "invalid_request", "use only one client authentication method")
         if form.get("client_assertion_type") == CLIENT_ASSERTION_TYPE:
             return self._authenticate_private_key_jwt(form)
-        client_id, secret, method = client_credentials_from(form, authorization)
         client = self._client(client_id or "")
         if client is None:
             return None, oauth_error(401, "invalid_client", "unknown client")

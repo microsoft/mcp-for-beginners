@@ -8,9 +8,9 @@
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
 [![MCP Toplist](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
 
-[![GitHub watchers](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://GitHub.com/microsoft/mcp-for-beginners/watchers)
+[![GitHub watchers](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://github.com/microsoft/mcp-for-beginners)
 [![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-[![GitHub stars](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://GitHub.com/microsoft/mcp-for-beginners/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://github.com/microsoft/mcp-for-beginners)
 
 
 [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
@@ -63,9 +63,9 @@ Version `2026-07-28` removes the `initialize` handshake and the `Mcp-Session-Id`
 
 ## Current status
 
-As of December 3, 2026, the lessons and first-party samples in modules 00-12 target MCP `2026-07-28`. External servers, hosts, and providers that lessons mention might support other revisions.
+As of December 4, 2026, the lessons and first-party samples in modules 00-12 target MCP `2026-07-28`. External servers, hosts, and providers that lessons mention might support other revisions.
 
-- **Automated checks:** The [Sample validation workflow](https://github.com/microsoft/mcp-for-beginners/actions/runs/47148374840) ([definition](./.github/workflows/samples-ci.yml)) passed all 29 jobs on `main` at commit `5fea3b7`: one selection job and 28 sample-project jobs (Rust, Java, JavaScript and TypeScript, .NET, and Python). Some jobs are shared test suites that cover several samples.
+- **Automated checks:** The [Sample validation workflow](https://github.com/microsoft/mcp-for-beginners/actions/runs/47397302026) ([definition](./.github/workflows/samples-ci.yml)) passed all 37 jobs on `main` at commit `063e064`, including Rust, Java, JavaScript and TypeScript, .NET, and Python. Some jobs are shared test suites that cover several samples.
 - **What the checks don't prove:** They run offline builds and tests. They don't run every code snippet in the lessons, and they don't exercise live model or cloud providers, sign-in flows, or graphical tools. Check each lesson's prerequisites for steps that need your own accounts or resources.
 - **Details and history:** The [changelog](./changelog.md) lists curriculum changes by date. The [remediation report](./REMEDIATION_REPORT.md) records verification scope and remaining gaps, and the [audit report](./AUDIT_REPORT.md) is the historical December 2 baseline.
 - **Translations:** Only the English files are updated by hand. Translated copies are generated and might lag behind recent English changes.

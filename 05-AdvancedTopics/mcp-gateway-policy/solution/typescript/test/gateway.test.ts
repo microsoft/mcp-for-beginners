@@ -328,7 +328,7 @@ describe("W3C trace context crosses the MCP hop", () => {
       scopes: ["forecast:read"],
       trace: ROOT,
       tracestate: "lab=gateway",
-      baggage: "tenant=contoso,user.email=alice@example.com",
+      baggage: "tenant=contoso ; user.email=alice@example.com;private,user.email=alice@example.com",
       spans: stack.spans
     });
     const forecast = await client.callTool("get_forecast", { region: "north" });
@@ -349,6 +349,17 @@ describe("W3C trace context crosses the MCP hop", () => {
     assert.equal(seen.tracestate, "lab=gateway");
     assert.equal(seen.baggage, "tenant=contoso");
     assert.equal(seen.authorization, PROVIDER_CREDENTIAL, "the user's token never reaches the provider");
+  });
+
+  test("an encoded semicolon in an allowed baggage value is preserved", async () => {
+    const client = new HostClient(stack.url, {
+      authorizationServer: new FakeAuthorizationServer(),
+      scopes: ["forecast:read"],
+      trace: ROOT,
+      baggage: "tenant=contoso%3Bwest;private"
+    });
+    await client.callTool("get_forecast", { region: "west" });
+    assert.equal(stack.provider.requests.at(-1)!.baggage, "tenant=contoso%3Bwest");
   });
 
   test("a malformed traceparent starts a new trace instead of failing the call", async () => {

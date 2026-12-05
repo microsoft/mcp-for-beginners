@@ -315,7 +315,9 @@ validated.
 
 On the provider hop, the server sends the trace in standard HTTP headers. It
 forwards `tracestate` only when `traceparent` parsed, and it keeps only
-allowlisted baggage keys, so `user.email` never leaves the server. A malformed
+allowlisted baggage keys. It strips semicolon-delimited member properties
+because the key allowlist doesn't authorize those properties. This drops
+`user.email` both as a separate member and as a property on `tenant`. A malformed
 `traceparent` doesn't fail the call. The server starts a new trace and drops
 `tracestate`, as W3C Trace Context requires.
 

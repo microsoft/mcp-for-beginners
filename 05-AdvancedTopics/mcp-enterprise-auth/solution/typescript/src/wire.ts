@@ -38,7 +38,7 @@ function formDecode(value: string): string | undefined {
 export interface PresentedCredentials {
   clientId: string | undefined;
   secret: string | undefined;
-  method: "client_secret_basic" | "client_secret_post" | "none" | "invalid";
+  method: "client_secret_basic" | "client_secret_post" | "none" | "invalid" | "conflicting";
 }
 
 /**
@@ -48,6 +48,10 @@ export interface PresentedCredentials {
  * form-urlencoded before being joined and base64-encoded, so decode both.
  */
 export function clientCredentialsFrom(form: Record<string, string>, authorization?: string): PresentedCredentials {
+  const basic = authorization !== undefined && authorization.toLowerCase().startsWith("basic ");
+  if (Number(basic) + Number(form["client_secret"] !== undefined) + Number(form["client_assertion"] !== undefined) > 1) {
+    return { clientId: undefined, secret: undefined, method: "conflicting" };
+  }
   if (authorization !== undefined && authorization.toLowerCase().startsWith("basic ")) {
     const decoded = Buffer.from(authorization.slice(6).trim(), "base64").toString("utf8");
     const colon = decoded.indexOf(":");

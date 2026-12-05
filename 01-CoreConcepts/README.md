@@ -404,7 +404,7 @@ MCP implementations must adhere to several critical security principles to ensur
 These are implementation responsibilities, not guarantees supplied merely by
 using MCP. For HTTP, validate `Origin`, bind local development listeners to
 loopback, and authenticate protected requests. See the
-[transport security requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security--endpoint).
+[transport security requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint).
 
 ## Code examples: key components
 

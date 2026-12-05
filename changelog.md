@@ -4,6 +4,26 @@ This document serves as a record of all significant changes made to the Model Co
 
 ## December 5, 2026
 
+### Address public-readiness findings
+
+- Updated the immutable `cross-spawn` override to the upstream 7.1.1 release
+  commit and refreshed affected npm lockfiles for
+  [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f).
+  This supersedes the earlier 7.1.0 mitigation for the newly published advisory;
+  the dated migration record remains unchanged.
+- Stripped unapproved baggage properties before forwarding provider requests,
+  and rejected multiple client authentication methods at both local token
+  endpoints. Python and TypeScript regression cases cover the fixes.
+- Refreshed the Microsoft security-reporting template and ignored local
+  environment variants, nested build output and pytest caches while retaining
+  environment templates.
+- Removed three generated MCP Apps files from source control. The sample's
+  instructions now build its UI bundle before startup; the clean build and
+  SDK-backed resource test regenerate the required output.
+- Corrected current conformance summaries, refreshed the README's sample-CI
+  evidence to the latest 37/37 main-branch run, and replaced two broken Watch
+  and Star badge destinations. Earlier dated audit results remain unchanged.
+
 ### Complete the client/server conformance gate
 
 - Added a loopback-only Python SDK driver for all 32 required upstream client
@@ -13,6 +33,10 @@ This document serves as a record of all significant changes made to the Model Co
 - Fixed the canonical Python gateway buffering subscription replies and added
   replica identity metadata. Four checks now pass, reducing its baseline from
   34 to 30; the remaining gaps are explicit, not a clean conformance claim.
+- The subsequent loopback-Origin repair reduces that baseline to 29 checks,
+  each labelled `not implemented in lesson scope`. The separate reference
+  fixture passes 37/37 required server scenarios without a baseline; its
+  result does not certify the basket lesson sample.
 - Updated the [gate documentation](./.github/conformance/README.md), testing
   lesson, capability matrix and implementation report. This supersedes the
   earlier server-only gate claim; the historical results remain in Git history.

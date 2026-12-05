@@ -64,7 +64,7 @@ SDK clients continue to advertise form capability on their retries.
 
 ### Check `resultType` before you act
 
-The [basic protocol](https://modelcontextprotocol.io/specification/2026-07-28/basic/index#resulttype)
+The [basic protocol](https://modelcontextprotocol.io/specification/2026-07-28/basic/index#result-responses)
 sets three rules for results:
 
 - A result **MUST** include `resultType`. A server on revision 2026-07-28
@@ -369,7 +369,7 @@ See [where lesson 3.14 moved](../14-sampling/README.md) and the
   modes together whenever an `elicitation_callback` is set.
 - Specification: [elicitation](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation),
   [multi round-trip requests (SEP-2322)](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr),
-  [`resultType` rules](https://modelcontextprotocol.io/specification/2026-07-28/basic/index#resulttype),
+  [`resultType` rules](https://modelcontextprotocol.io/specification/2026-07-28/basic/index#result-responses),
   and [changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog).
 
 Recorded runs and limitations are in the [migration report](../../working/mcp-2026-07-28-migration.md).
