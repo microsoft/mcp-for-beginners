@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import io
+import json
 import socket
 import struct
 import wave
@@ -41,6 +42,29 @@ def test_context_authorization_expiry_and_revocation(monkeypatch):
 def test_context_rejects_untrusted_paths(document):
     with pytest.raises(ToolError, match="Unknown"):
         ContextStore().open("alice", document)
+
+
+def test_caller_a_handle_is_denied_to_caller_b_over_mcp():
+    """Two callers share one store; Bob replays Alice's handle through tools/call."""
+
+    async def scenario():
+        store = ContextStore()
+        async with Client(create_server("alice", store), mode="2026-07-28") as alice, \
+                Client(create_server("bob", store), mode="2026-07-28") as bob:
+            opened = await alice.call_tool("open_context", {"document": "weather"})
+            handle = opened.structured_content["result"]
+            mine = await alice.call_tool("read_context", {"handle": handle})
+            assert not mine.is_error
+            stolen = await bob.call_tool("read_context", {"handle": handle})
+            forged = await bob.call_tool("read_context", {"handle": "forged"})
+            assert stolen.is_error and forged.is_error
+            # Same message for a stolen and a forged handle: Bob learns nothing.
+            assert stolen.content[0].text == forged.content[0].text
+            assert "Context unavailable" in stolen.content[0].text
+            assert (await bob.call_tool("close_context", {"handle": handle})).is_error
+            assert not (await alice.call_tool("read_context", {"handle": handle})).is_error
+
+    asyncio.run(asyncio.wait_for(scenario(), timeout=10))
 
 
 def test_modern_sdk_discovery_features_and_mrtr():
@@ -196,13 +220,74 @@ def test_http_request_contract_and_boundary():
                     removed = await client.post(
                         "/mcp", headers={**headers, "Mcp-Method": method}, json=request(method)
                     )
+                    assert removed.status_code == 404
                     assert removed.json()["error"]["code"] == -32601
+                # HTTP clients cancel by closing the response; this only checks notification framing.
+                cancelled = request("notifications/cancelled", requestId=99)
+                del cancelled["id"]
+                accepted = await client.post(
+                    "/mcp", headers={**headers, "Mcp-Method": "notifications/cancelled"}, json=cancelled
+                )
+                assert accepted.status_code == 202
+                assert accepted.content == b""
                 assert (
                     await client.get(
                         "/mcp",
                         headers={"Accept": "text/event-stream", "MCP-Protocol-Version": "2026-07-28"},
                     )
                 ).status_code == 405
+
+    asyncio.run(asyncio.wait_for(scenario(), timeout=20))
+
+
+def test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json():
+    async def scenario():
+        app = create_server().streamable_http_app(stateless_http=True, json_response=False)
+        async with app.router.lifespan_context(app):
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1:8000"
+            ) as client:
+                def call(request_id, name, arguments):
+                    return client.post(
+                        "/mcp",
+                        headers={
+                            "Accept": "application/json, text/event-stream",
+                            "MCP-Protocol-Version": "2026-07-28",
+                            "Mcp-Method": "tools/call",
+                            "Mcp-Name": name,
+                        },
+                        json={
+                            "jsonrpc": "2.0", "id": request_id, "method": "tools/call",
+                            "params": {
+                                "name": name,
+                                "arguments": arguments,
+                                "_meta": {
+                                    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                                    "io.modelcontextprotocol/clientCapabilities": {},
+                                    "progressToken": f"progress-{request_id}",
+                                },
+                            },
+                        },
+                    )
+
+                streamed = await call(7, "stream_observations", {"count": 2})
+                assert streamed.headers["content-type"].startswith("text/event-stream")
+                assert streamed.headers["x-accel-buffering"] == "no"
+                assert "no-transform" in streamed.headers["cache-control"]
+                frames = [
+                    json.loads(line.removeprefix("data: "))
+                    for line in streamed.text.splitlines()
+                    if line.startswith("data: ")
+                ]
+                assert [frame.get("method") for frame in frames[:-1]] == ["notifications/progress"] * 2
+                assert {frame["params"]["progressToken"] for frame in frames[:-1]} == {"progress-7"}
+                assert frames[-1]["id"] == 7
+                assert frames[-1]["result"]["resultType"] == "complete"
+
+                plain = await call(8, "route_query", {"topic": "weather"})
+                assert plain.headers["content-type"].startswith("application/json")
+                assert "x-accel-buffering" not in plain.headers
+                assert plain.json()["result"]["structuredContent"]["source"] == "weather"
 
     asyncio.run(asyncio.wait_for(scenario(), timeout=20))
 
