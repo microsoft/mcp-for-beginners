@@ -131,9 +131,8 @@ The SDK handles the protocol core. This sample relies on it for:
 
 The sample adds some things itself, and some parts aren't implemented:
 
-- **Empty `Origin` header.** The SDK's `DefaultServerTransportSecurityValidator`
-  ignores a blank `Origin` header. The lesson rejects any `Origin` header, even
-  an empty one, so `LocalBoundary` returns 403 whenever the header is present.
+- **Origin validation.** The lesson accepts only `http` Origins for
+  `localhost` or `127.0.0.1`; empty and non-loopback origins receive 403.
 - **Caller identity.** The bearer-token-to-caller mapping is sample code and
   accepts only the two documented local teaching tokens. The SDK supplies the
   `contextExtractor` hook that passes the caller to tools. Over STDIO there are

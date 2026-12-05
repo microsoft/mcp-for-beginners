@@ -135,7 +135,8 @@ cover the repaired subscription stream and identity metadata. All five §10
 commands retain their recorded pass counts after the changes.
 
 The canonical baseline shrank from 34 to 29 after repairing buffered listen
-responses, adding replica version metadata, and allowing loopback-only Origins.
+responses, adding replica version metadata, and allowing loopback-only Origins
+in the 3.17 HTTP language ports.
 Each remaining entry is labelled `not implemented in lesson scope`; the
 two-tool basket sample does not expose those upstream fixture capabilities.
 Separately, the full reference fixture passes all 37 required server scenarios

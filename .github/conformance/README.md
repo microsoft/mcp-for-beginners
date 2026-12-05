@@ -186,10 +186,11 @@ version fixes its recommended `_meta["io.modelcontextprotocol/serverInfo"]`.
 listen stream and a separate tool-list call, and keeps credential denial.
 The old baseline correctly failed with four stale entries before removal.
 
-**Loopback Origin policy:** the Python sample accepts `http` Origins whose
-host is exactly `localhost` or `127.0.0.1`; it rejects empty, malformed and
-other origins. Host validation still restricts requests to loopback. This is
-the behavior exercised by the upstream localhost-positive case.
+**Loopback Origin policy:** the 3.17 HTTP samples accept `http` Origins whose
+host is exactly `localhost` or `127.0.0.1`; they reject empty, malformed and
+other origins. Host validation still restricts requests to loopback. The
+shared protocol test exercises this policy across the language ports; the
+upstream conformance run itself targets the canonical Python server.
 
 **Remaining lesson-scope coverage:** all 29 baseline entries are explicitly
 labelled `not implemented in lesson scope`. They call upstream

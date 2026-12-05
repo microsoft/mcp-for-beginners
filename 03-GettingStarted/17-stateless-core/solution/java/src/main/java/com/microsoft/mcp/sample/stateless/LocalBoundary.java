@@ -20,7 +20,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Rejects browser origins and assigns fixed local teaching identities. Used by every
+ * Allows loopback origins and assigns fixed local teaching identities. Used by every
  * replica (as a servlet filter) and by the gateway.
  */
 final class LocalBoundary implements Filter {
@@ -31,10 +31,14 @@ final class LocalBoundary implements Filter {
 
 	private static final Set<String> LOCAL_HOSTS = Set.of("127.0.0.1", "localhost");
 
-	/** The SDK's Host check; the Origin check is stricter in {@link #check}. */
+	/** The SDK's Host and Origin allowlists; {@link #check} validates them as well. */
 	static final ServerHttpHeaderValidator HOST_VALIDATOR = DefaultServerTransportSecurityValidator.builder()
 		.allowedHost("127.0.0.1:*")
 		.allowedHost("localhost:*")
+		.allowedOrigin("http://127.0.0.1")
+		.allowedOrigin("http://127.0.0.1:*")
+		.allowedOrigin("http://localhost")
+		.allowedOrigin("http://localhost:*")
 		.build();
 
 	/** An allowed caller, or the HTTP rejection to send. */
@@ -48,19 +52,34 @@ final class LocalBoundary implements Filter {
 
 	/**
 	 * @param hostname the host name from the {@code Host} header, without the port
-	 * @param hasOrigin whether the request carries an {@code Origin} header, even an
-	 * empty one
+	 * @param origin the request's {@code Origin} header, or {@code null}
 	 * @param authorization the {@code Authorization} header, or {@code null}
 	 */
-	static Decision check(String hostname, boolean hasOrigin, String authorization) {
-		if (hostname == null || !LOCAL_HOSTS.contains(hostname.toLowerCase(Locale.ROOT)) || hasOrigin) {
-			return new Decision(null, 403, "Local non-browser clients only");
+	static Decision check(String hostname, String origin, String authorization) {
+		if (hostname == null || !LOCAL_HOSTS.contains(hostname.toLowerCase(Locale.ROOT))
+				|| (origin != null && !isLocalOrigin(origin))) {
+			return new Decision(null, 403, "Use a loopback host and origin");
 		}
 		String owner = TOKENS.get(authorization == null ? "" : authorization);
 		if (owner == null) {
 			return new Decision(null, 401, "Use a documented local teaching credential");
 		}
 		return new Decision(owner, 200, null);
+	}
+
+	private static boolean isLocalOrigin(String value) {
+		try {
+			URI uri = new URI(value);
+			return "http".equals(uri.getScheme())
+					&& uri.getUserInfo() == null
+					&& LOCAL_HOSTS.contains(uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT))
+					&& (uri.getRawPath() == null || uri.getRawPath().isEmpty())
+					&& uri.getRawQuery() == null && uri.getRawFragment() == null
+					&& uri.getPort() <= 65535;
+		}
+		catch (URISyntaxException ex) {
+			return false;
+		}
 	}
 
 	/** The host name of a {@code Host} header value, or {@code null} if it has none. */
@@ -87,7 +106,7 @@ final class LocalBoundary implements Filter {
 	public void doFilter(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain chain)
 			throws IOException, ServletException {
 		HttpServletRequest request = (HttpServletRequest) servletRequest;
-		Decision decision = check(hostname(request.getHeader("Host")), request.getHeader("Origin") != null,
+		Decision decision = check(hostname(request.getHeader("Host")), request.getHeader("Origin"),
 				request.getHeader("Authorization"));
 		if (!decision.allowed()) {
 			reject((HttpServletResponse) servletResponse, decision);

@@ -286,10 +286,31 @@ fn is_local_host(headers: &HeaderMap) -> bool {
     matches!(name.to_ascii_lowercase().as_str(), "127.0.0.1" | "localhost")
 }
 
-/// Reject browser origins and assign fixed local teaching identities.
+fn is_local_origin(value: &HeaderValue) -> bool {
+    let Ok(value) = value.to_str() else {
+        return false;
+    };
+    let Ok(origin) = value.parse::<axum::http::Uri>() else {
+        return false;
+    };
+    matches!(origin.scheme_str(), Some("http"))
+        && matches!(
+            origin.host().map(str::to_ascii_lowercase).as_deref(),
+            Some("127.0.0.1" | "localhost")
+        )
+        && origin.authority().is_some_and(|authority| !authority.as_str().contains('@'))
+        && origin.path_and_query().is_none_or(|path| path.as_str().is_empty())
+}
+
+/// Allow loopback origins and assign fixed local teaching identities.
 pub async fn local_boundary(mut request: Request, next: Next) -> Response {
-    if request.headers().contains_key(header::ORIGIN) || !is_local_host(request.headers()) {
-        return (StatusCode::FORBIDDEN, "Local non-browser clients only").into_response();
+    if request
+        .headers()
+        .get(header::ORIGIN)
+        .is_some_and(|origin| !is_local_origin(origin))
+        || !is_local_host(request.headers())
+    {
+        return (StatusCode::FORBIDDEN, "Use a loopback host and origin").into_response();
     }
     let Some(owner) = owner_for(request.headers().get(header::AUTHORIZATION)) else {
         return (StatusCode::UNAUTHORIZED, "Use a documented local teaching credential")
@@ -303,8 +324,7 @@ fn replica_app(store: Store, replica: &'static str) -> Router {
     let config = StreamableHttpServerConfig::default()
         .with_legacy_session_mode(false)
         .with_stateless_protocol_metadata_required(true)
-        .with_json_response(true)
-        .enforce_origin_validation();
+        .with_json_response(true);
     let service = StreamableHttpService::new(
         move || Ok(BasketServer::new(store.clone(), replica)),
         LocalSessionManager::default().into(),
@@ -463,6 +483,22 @@ mod tests {
         assert!(!host("example.com:8017"));
         assert!(!host("[::1]:8017"));
         assert!(!is_local_host(&HeaderMap::new()));
+    }
+
+    #[test]
+    fn origin_policy_accepts_loopback_and_rejects_other_origins() {
+        for origin in ["http://localhost", "http://127.0.0.1"] {
+            assert!(is_local_origin(&HeaderValue::from_str(origin).unwrap()), "{origin}");
+        }
+        for origin in [
+            "",
+            "https://example.com",
+            "http://localhost.example",
+            "http://localhost/",
+            "file:///",
+        ] {
+            assert!(!is_local_origin(&HeaderValue::from_str(origin).unwrap()), "{origin}");
+        }
     }
 
     #[test]

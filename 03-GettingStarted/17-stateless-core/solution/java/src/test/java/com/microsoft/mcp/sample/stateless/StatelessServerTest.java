@@ -86,9 +86,19 @@ class StatelessServerTest {
 	}
 
 	@Test
-	void anyOriginIsRejectedEvenWhenEmpty() throws Exception {
+	void onlyLoopbackOriginsAreAccepted() throws Exception {
 		try (HttpClient http = HttpClient.newHttpClient()) {
-			for (String origin : List.of("", "http://example.test")) {
+			for (String origin : List.of("http://localhost", "http://127.0.0.1")) {
+				HttpRequest request = HttpRequest.newBuilder(URI.create(deployment.url()))
+					.header("Origin", origin)
+					.header("Authorization", "Bearer local-alice")
+					.header("Content-Type", "application/json")
+					.POST(HttpRequest.BodyPublishers.ofString("{}"))
+					.build();
+				HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+				assertNotEquals(403, response.statusCode(), "Origin: '" + origin + "'");
+			}
+			for (String origin : List.of("", "http://example.test", "http://localhost.example", "http://localhost/")) {
 				HttpRequest request = HttpRequest.newBuilder(URI.create(deployment.url()))
 					.header("Origin", origin)
 					.header("Authorization", "Bearer local-alice")

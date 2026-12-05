@@ -47,6 +47,20 @@ function buildServer(replica: string): McpServer {
     return server;
 }
 
+function isLocalOrigin(origin: string | undefined): boolean {
+    if (origin === undefined) return true;
+    try {
+        const parsed = new URL(origin);
+        return origin === parsed.origin
+            && parsed.protocol === 'http:'
+            && ['localhost', '127.0.0.1'].includes(parsed.hostname)
+            && parsed.username === ''
+            && parsed.password === '';
+    } catch {
+        return false;
+    }
+}
+
 // SDK 2.4.0 `serveStdio` checks the version only while the connection opens, then passes requests
 // through. The spec says a server MUST reject every request whose version it does not support.
 const MODERN_VERSIONS = ['2026-07-28'];
@@ -94,8 +108,8 @@ if (!process.argv.includes('--http')) {
     const listen = async (handler: ReturnType<typeof toNodeHandler>, requestedPort: number): Promise<number> => {
         const server = createServer((req, res) => {
             const host = req.headers.host?.split(':')[0];
-            if (!['localhost', '127.0.0.1'].includes(host ?? '') || 'origin' in req.headers) {
-                res.writeHead(403).end('Local non-browser clients only');
+            if (!['localhost', '127.0.0.1'].includes(host ?? '') || !isLocalOrigin(req.headers.origin)) {
+                res.writeHead(403).end('Use a loopback host and origin');
                 return;
             }
             const principal = tokens.get(req.headers.authorization ?? '');

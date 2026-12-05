@@ -91,7 +91,8 @@ rmcp 3.12.1 provides, with no extra code in this sample:
   header validation (`-32020`).
 - The client lifecycle, per-request metadata, MRTR rounds in
   `RunningService::call_tool`, and the standard HTTP headers.
-- Loopback `Host` checks. `enforce_origin_validation()` rejects any `Origin`.
+- Loopback `Host` and `Origin` checks; only `localhost` and `127.0.0.1` origins
+  using HTTP are accepted.
 
 This sample implements:
 
@@ -105,7 +106,7 @@ This sample implements:
   2026-07-28 or later (`transport/streamable_http_client.rs`,
   `build_request_headers`).
 - **Identity, replicas, and the gateway.** The axum middleware enforces the
-  teaching tokens and rejects any `Origin`. rmcp copies the HTTP request
+  teaching tokens and accepts only loopback Origins. rmcp copies the HTTP request
   `Parts` into the request context, which is how the handler reads the caller.
   The two replicas and the round-robin gateway are axum, not rmcp.
 - **Handles.** The store, 24-byte random handles, five-minute expiry, and
