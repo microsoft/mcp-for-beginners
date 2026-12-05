@@ -28,6 +28,39 @@ const text = (result: ReadResourceResult): string => {
     return content !== undefined && 'text' in content ? content.text : '';
 };
 
+test('stdio rejects an unsupported version after a supported request', { timeout: 10_000 }, async t => {
+    const process = spawn(globalThis.process.execPath, [fileURLToPath(new URL('../src/server.js', import.meta.url))]);
+    const lines = createInterface({ input: process.stdout });
+    t.after(() => {
+        lines.close();
+        process.kill();
+    });
+    const responses = lines[Symbol.asyncIterator]();
+    const read = async (id: number, version: string) => {
+        process.stdin.write(JSON.stringify({
+            jsonrpc: '2.0', id, method: 'resources/read', params: {
+                uri: ITEM,
+                _meta: {
+                    'io.modelcontextprotocol/protocolVersion': version,
+                    'io.modelcontextprotocol/clientCapabilities': {},
+                    'io.modelcontextprotocol/clientInfo': { name: 'wire-learner', version: '1.0.0' }
+                }
+            }
+        }) + '\n');
+        const line = await responses.next();
+        assert.equal(line.done, false, 'server closed stdout without answering');
+        const response = JSON.parse(line.value);
+        assert.equal(response.id, id);
+        return response;
+    };
+
+    assert.equal((await read(1, SPEC)).result.contents[0].text, 'Item 001 (response 1)');
+    const rejected = await read(2, '1900-01-01');
+    assert.equal(rejected.error.code, -32022);
+    assert.ok(rejected.error.data.supported.includes(SPEC));
+    assert.equal((await read(3, SPEC)).result.contents[0].text, 'Item 001 (response 2)');
+});
+
 function serve(t: TestContext): { log: RequestLog; endpoint: CatalogEndpoint } {
     const log = new RequestLog();
     const endpoint = createCatalogEndpoint(log);
