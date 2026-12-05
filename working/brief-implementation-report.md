@@ -39,8 +39,13 @@ audited at `063e064` against the stable revision 2026-07-28.
 | Rust (`rustc`, `cargo`) / `rmcp` | 1.100.1 / 3.12.1 | 1.100.1 / 3.12.1 |
 | Upstream conformance | `@modelcontextprotocol/conformance@0.2.0-alpha.12` at `c37eec8` | See [conformance pin](#open-decisions-and-defaults) |
 
-All runs were on Windows 11. Package restores used an internal mirror, so a
+All local runs were on Windows 11. Package restores used an internal mirror, so a
 public npm or PyPI restore is UNVERIFIED.
+
+The local environment above is distinct from the
+[observed GitHub Actions runs](#observed-github-actions). The
+[dated remote observations](../03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md)
+used the same Python client, without credentials or tool calls.
 
 ## Section 10 reproduction
 
@@ -52,6 +57,10 @@ public npm or PyPI restore is UNVERIFIED.
 | `python -m pytest -q -p no:cacheprovider ./03-GettingStarted/tests/python/test_protocol.py` | 18 passed |
 | `python -m pytest -q -p no:cacheprovider ./06-CommunityContributions/samples/python/test_csv_server.py` | 6 passed |
 
+All five commands were rerun on December 5 after the remote-observation changes,
+with the same results. The extended migration suite separately passed **25 tests,
+21 subtests**; its five observation tests use only loopback or frozen frames.
+
 The 3.18 HTTP readiness probe no longer times out on a cold first run. The fix
 is in [`readiness.py`](../03-GettingStarted/18-multi-round-trip/readiness.py);
 no assertion was weakened.
@@ -59,7 +68,8 @@ no assertion was weakened.
 ### Sample CI and language suites
 
 The sample runner is [`samples_ci.py`](../.github/scripts/samples_ci.py), driven
-by [`samples.json`](../.github/samples.json). Its own unit tests pass (54 OK).
+by [`samples.json`](../.github/samples.json). Its own unit tests pass (55 OK,
+including selection of the offline migration suite when a remote capture changes).
 These are per-suite results, not a course-wide pass rate.
 
 | Ecosystem | Result | Not run, and why |
@@ -69,13 +79,35 @@ These are per-suite results, not a course-wide pass rate.
 | NuGet (.NET) | Pass | None |
 | Maven (Java) | Pass | None |
 | Cargo (Rust) | Pass | `03-llm-client` and the `06-http-streaming` HTTP server need a C compiler for `ring`/`aws-lc-sys`; UNVERIFIED on this machine |
-| Upstream conformance | Fixture mode passes; negative mode fails the three `sep-2575` checks as designed; canonical mode matches the 34 recorded baseline failures | A GitHub Actions run is UNVERIFIED (run locally only) |
+| Upstream conformance | Fixture mode passes; negative mode fails the three `sep-2575` checks as designed; canonical mode matches the 34 recorded baseline failures | Also observed in GitHub Actions at `da9ffd081630a96dfa54bcd65da3c8081e7cfa44`; this is not an assertion that the canonical server has zero failures |
 
 A bare `pytest` in `05-AdvancedTopics` used to collect the lab folders
 recursively, where `client.py` and `server.py` names collide.
 [`05-AdvancedTopics/pytest.ini`](../05-AdvancedTopics/pytest.ini) now limits it
 to the module suite, matching the CI command. The labs keep their own
 `unittest` commands.
+
+### Observed GitHub Actions
+
+The [conformance run](https://github.com/microsoft/mcp-for-beginners/actions/runs/47463065359)
+completed successfully on **2026-12-05 at 01:43:49 UTC** for
+`da9ffd081630a96dfa54bcd65da3c8081e7cfa44`. Its logs show:
+
+- Canonical server: 34 baselined known failures, 0 unexpected, 0 stale.
+- Fixture server: no failed required checks.
+- Negative fixture: exit 1 on exactly the three expected version checks.
+
+The [sample CI run](https://github.com/microsoft/mcp-for-beginners/actions/runs/47463065303)
+for that same revision completed successfully on **2026-12-05 at 01:54:13 UTC**:
+all **58 jobs** succeeded (selection plus 57 sample jobs). This includes the
+TypeScript auth tests, wire drivers, Python/.NET contracts and Java/Rust suites.
+The workflow ran on `ubuntu-24.04`; the five lesson 3.20 language jobs passed.
+These are workflow-job results, not a course-wide test-case pass rate.
+
+Those runs predate the remote-observation follow-up. Its 25 migration tests and
+55 runner tests passed locally; the current PR checks remain authoritative for
+the final head. Neither a queued job nor an earlier revision's pass certifies
+a newer commit.
 
 ## Updated gap matrix
 
@@ -87,7 +119,7 @@ to the audited commit.
 | Modern request envelope and version errors | OK | OK | Annotated envelope in [first server](../03-GettingStarted/01-first-server/README.md); [`test_protocol.py`](../03-GettingStarted/17-stateless-core/test_protocol.py) checks `-32022` with `supported`/`requested` | None |
 | Must the client discover first? | INCORRECT | OK | [Inspector](../03-GettingStarted/13-mcp-inspector/README.md) now says "this client discovers first" and shows two valid first requests; [`test_transcript.py`](../03-GettingStarted/17-stateless-core/test_transcript.py) sends `tools/list` as the first modern request in five languages | None |
 | Identity fields versus authentication | INCONSISTENT | OK | [Security](../02-Security/README.md) and [Core Concepts](../01-CoreConcepts/README.md) agree: identity is a SHOULD and a sample convention. [`test_gateway.py`](../05-AdvancedTopics/mcp-gateway-policy/solution/python/test_gateway.py) `test_identity_comes_from_token_not_client_info_or_headers` | None |
-| Stdio compatibility and fallback | SHALLOW | OK | Frozen peers in [lesson 3.20](../03-GettingStarted/20-migrate-legacy-peer/README.md); [`test_migration.py`](../03-GettingStarted/20-migrate-legacy-peer/solution/python/test_migration.py) (20 tests) plus TypeScript, C#, Rust and Java ports. Permission errors are kept separate from fallback | Linux runs of the ports are UNVERIFIED |
+| Stdio compatibility and fallback | SHALLOW | OK | Frozen peers in [lesson 3.20](../03-GettingStarted/20-migrate-legacy-peer/README.md); [`test_migration.py`](../03-GettingStarted/20-migrate-legacy-peer/solution/python/test_migration.py) (25 tests, including remote-observation safeguards) plus TypeScript, C#, Rust and Java ports. Permission errors are kept separate from fallback | Remote observations don't certify hosted July support |
 | No sessions; server-issued handles | OK | OK | "Claim ticket" wording in [3.17](../03-GettingStarted/17-stateless-core/README.md); caller A's handle denied to caller B in [`test_advanced.py`](../05-AdvancedTopics/tests/test_advanced.py) | None |
 | Required HTTP headers and obsolete GET | OK | OK | Negative header cases reused in [`test_gateway.py`](../05-AdvancedTopics/mcp-gateway-policy/solution/python/test_gateway.py), including `test_tools_list_without_mcp_name_passes` | None |
 | Custom parameter mirroring and gateway policy | SHALLOW | OK | [Gateway lab](../05-AdvancedTopics/mcp-gateway-policy/README.md): annotated non-secret `region`, valid/invalid annotations, body mismatch; Python (44 tests) and [TypeScript](../05-AdvancedTopics/mcp-gateway-policy/solution/typescript/test/gateway.test.ts) (27) | The optional APIM policy is not applied to a live gateway (UNVERIFIED; no paid resources) |
@@ -114,11 +146,11 @@ to the audited commit.
 | Token passthrough, deputy, SSRF, handle theft | OK | OK | "State-handle hijacking" for modern endpoints in [Security](../02-Security/README.md) | None |
 | Tool poisoning, injected tool output, supply chain | SHALLOW | OK | Offline gate in [discover-vs-trust](../06-CommunityContributions/discover-vs-trust/README.md): changed description requires fresh approval, output stays data; tool-design checks | None |
 | Registry/discovery/publishing | SHALLOW | OK | Local `server.json` validated against a pinned schema; package identity and namespace reconciled; no public submission | None |
-| Inspector, contracts and regression | SHALLOW | OK | [`conformance.yml`](../.github/workflows/conformance.yml) and [`.github/conformance/`](../.github/conformance/README.md): canonical, fixture and negative modes | Pin deviates from the brief's v0.1.16 (see decisions); a GitHub Actions run and Inspector 2.17.0 are UNVERIFIED |
+| Inspector, contracts and regression | SHALLOW | OK | [`conformance.yml`](../.github/workflows/conformance.yml) and [`.github/conformance/`](../.github/conformance/README.md): canonical, fixture and negative modes; [GitHub Actions evidence](#observed-github-actions) | Pin deviates from the brief's v0.1.16 (see decisions); Inspector 2.17.0 remains UNVERIFIED |
 | Scale-out, serverless and cost/latency | SHALLOW | OK | [Two-replica lab](../11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md): separate processes, shared store, recycled replica, latency and correlated traces (7 tests) | The ACA deployment is an optional elective, not run (UNVERIFIED; paid) |
 | Tool design and structured results | SHALLOW | OK | [Tool design](../08-BestPractices/tool-design/README.md) (37 tests): array and scalar outputs, schema failure, bounded composition, local-only `$ref` | Model tool choice uses a deterministic stub, not a live model |
 | Empty pagination cursor | OK | OK | Empty and omitted cursors tested separately in [`test_pagination.py`](../04-PracticalImplementation/samples/python/tests/test_pagination.py) | None |
-| Migration across languages | INCONSISTENT | OK | One [shared wire transcript](../03-GettingStarted/17-stateless-core/wire-transcript.json); [cards](../03-GettingStarted/20-migrate-legacy-peer/cards/) per language; [capability matrix](../03-GettingStarted/20-migrate-legacy-peer/capability-matrix.md) | Go and Ruby are reference notes only, by design |
+| Migration across languages | INCONSISTENT | OK | One [shared wire transcript](../03-GettingStarted/17-stateless-core/wire-transcript.json); [cards](../03-GettingStarted/20-migrate-legacy-peer/cards/) per language; [capability matrix](../03-GettingStarted/20-migrate-legacy-peer/capability-matrix.md) with [dated Learn captures](../03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md) and an expected unsupported modern probe | Go and Ruby are reference notes only; Foundry hosted revisions remain UNVERIFIED |
 | Contributor guidance and evidence freshness | OUTDATED | OK | [AGENTS.md](../AGENTS.md) uses 00–12, the C# 2.4.1 row and an explicit supersession rule | None |
 
 ## Coverage of the normative checklist
@@ -176,7 +208,7 @@ to the audited commit.
 | §1, §6.2 | Gap 2: listen and recover | Lesson 3.19 with two captured streams, re-listen and an operation key | [`19-subscriptions/`](../03-GettingStarted/19-subscriptions/README.md) | `test_subscriptions.py` (14) | Pass |
 | §1, §6.3 | Gap 3: durable Tasks | Tasks lab in Python and C# (2.4.1 Tasks package) | [`mcp-tasks/`](../05-AdvancedTopics/mcp-tasks/README.md) | `test_tasks.py` (21), `SelfTest.cs` | Pass |
 | §1, §6.5 | Gap 4: gateway | `x-mcp-header` mirroring, authenticated policy, step-up and W3C trace | [`mcp-gateway-policy/`](../05-AdvancedTopics/mcp-gateway-policy/README.md) | Python 44, TypeScript 27 | Pass |
-| §1, §6.7 | Gap 5: migration gate | Lesson 3.20 with frozen peers in five languages | [`20-migrate-legacy-peer/`](../03-GettingStarted/20-migrate-legacy-peer/README.md) | Python 20; TypeScript 30; C# 7; Rust 13; Java 19 | Pass |
+| §1, §6.7 | Gap 5: migration gate | Lesson 3.20 with frozen peers in five languages | [`20-migrate-legacy-peer/`](../03-GettingStarted/20-migrate-legacy-peer/README.md) | Python 25; TypeScript 30; C# 7; Rust 13; Java 19 | Pass |
 | §2 | SDK migration cards | TypeScript, Python, C#, Rust and Java cards; Go/Ruby reference note; tier and tooling notes | [`cards/`](../03-GettingStarted/20-migrate-legacy-peer/cards/) | Lesson 3.20 suites | Pass |
 | §2, §4 | C# 2.4.1 | Pins moved from 2.4.0 after regression runs; Tasks package added | `.csproj` files under modules 03–05 | NuGet suites | Pass |
 | §3 | Gap matrix rows | All 36 rows now OK with residual notes | See [gap matrix](#updated-gap-matrix) | As listed | Pass |
@@ -191,7 +223,8 @@ to the audited commit.
 | §6.9 | Two replicas | Separate processes, shared store, recycled replica, latency and traces | [`two-replicas/`](../11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | `test_two_replicas.py` (7) | Pass; ACA UNVERIFIED |
 | §3 | Tool design | Structured results and schema safety | [`tool-design/`](../08-BestPractices/tool-design/README.md) | `test_tool_design.py` (37) | Pass |
 | §3 | Beta extensions | Stage-labelled comparison and one Events elective | [`mcp-beta-extensions/`](../05-AdvancedTopics/mcp-beta-extensions/README.md) | `test_events.py` (17) | Pass |
-| §7 | Conformance gate | Pinned upstream suite with canonical, fixture and negative modes | [`conformance.yml`](../.github/workflows/conformance.yml) | Local runs | Pass locally |
+| §7 | Conformance gate | Pinned upstream suite with canonical, fixture and negative modes | [`conformance.yml`](../.github/workflows/conformance.yml) | Local runs and [GitHub Actions at da9ffd081](https://github.com/microsoft/mcp-for-beginners/actions/runs/47463065359) | Gate passed; canonical failures remain explicitly baselined |
+| §7 Later | Dated remote observations | Captured a refused July discovery probe and an independently chosen legacy connection negotiating 2025-06-18; no credentials or tool calls | [`remote-observations/`](../03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md), [`observe_learn.py`](../03-GettingStarted/20-migrate-legacy-peer/solution/python/observe_learn.py) | Five `RemoteObservationTests` in the 25-test migration suite; local peers and retained frames only | Pass; no assertion of remote July support |
 | §8 | Coverage | Every checklist item mapped | See [coverage](#coverage-of-the-normative-checklist) | As listed | Done |
 | §0.7 | Contributor guidance | 00–12 scope, dated SDK table, supersession rule | [AGENTS.md](../AGENTS.md), [changelog](../changelog.md) | None (prose) | Done |
 | §10 | Collection fix | Bare `pytest` in module 05 runs only the module suite | [`pytest.ini`](../05-AdvancedTopics/pytest.ini) | 33 passed | Pass |
@@ -202,14 +235,14 @@ to the audited commit.
 | --- | --- | --- |
 | Now | No universal handshake or first-call claim on the learner path | Met: Inspector and client lessons rewritten; shared transcript sends `tools/list` first |
 | Now | The cache test fails if keys cross principals | Met: `test_caching.py` partition and caller-switch tests |
-| Now | CI names the exact upstream version, revision and scenario; a negative fixture makes the job fail | Met locally: `conformance.yml` pins version, revision and requirement set; `broken_server.py` fails `sep-2575`. GitHub Actions run UNVERIFIED |
+| Now | CI names the exact upstream version, revision and scenario; a negative fixture makes the job fail | Met: `conformance.yml` pins version, revision and requirement set; `broken_server.py` fails `sep-2575`. [GitHub Actions evidence](#observed-github-actions) at the stated revision |
 | Now | .NET patch evaluated | Met: 2.4.1 reviewed and pins updated |
 | Next | Two separate streams captured | Met: 3.19 wire recorder |
 | Next | A task survives a client restart; Tasks unused without opt-in | Met: `test_tasks.py` |
 | Next | Header/body consistency and identity verified | Met: gateway tests |
 | Next | No test needs production credentials | Met: local issuers, loopback peers and frozen data only |
 | Later | Capability matrix with evidence or an UNVERIFIED reason for every cell | Met: [capability matrix](../03-GettingStarted/20-migrate-legacy-peer/capability-matrix.md) |
-| Later | Dated remote observations | Not met: no remote host was observed. Recorded as UNVERIFIED rather than promised |
+| Later | Dated remote observations | Met for the public Learn endpoint: [UTC-dated frames and reproduction](../03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md) separate the expected unsupported July probe from a 2025-06-18 catalog. Foundry and interactive hosts remain UNVERIFIED |
 | Later | Recheck Beta extensions and the March 2027 target after publication | Deferred until a tagged stable revision exists, as the brief requires |
 
 ## Open decisions and defaults
@@ -247,17 +280,17 @@ Maintainers should confirm these defaults.
 
 | Item | Reason |
 | --- | --- |
-| Python 3.13.17 | Only 3.13.14 was available |
+| Local Windows runs on Python 3.13.17 | Only 3.13.14 was available locally; the observed Linux workflow is configured for 3.13.17 |
 | Public npm and PyPI restores | Restores used an internal mirror |
-| GitHub Actions runs (sample CI, conformance) | Run locally with the same commands |
+| Final-head GitHub Actions results | [The observed runs](#observed-github-actions) are tied to their commit; don't infer a pass for a newer head from earlier runs |
 | Inspector 2.17.0 | Requires an interactive browser session |
 | APIM policy | Not applied; would need a paid gateway |
 | ACA two-replica deployment | Optional paid elective |
 | Real Entra or Okta, SAML, PKCE browser flow | Local issuers only, by design |
-| Rust samples that need a C compiler | No compiler on the build machine |
-| Module 10 AI Toolkit sample | Needs the AI Toolkit host |
-| Dated remote observations | No remote host was contacted |
-| Linux runs of the lesson 3.20 ports | Windows only |
+| Local Windows Rust samples that need a C compiler | No compiler on the local machine; their sample CI jobs passed on Linux at the stated revision |
+| Module 10 AI Toolkit host integration | Its offline sample CI job passed; that doesn't exercise the real AI Toolkit host |
+| Foundry hosted revisions and interactive-host interoperability | The dated remote observation covers only the public Learn endpoint and the Python SDK client; no tenant endpoint, real credential, Inspector or VS Code was used |
+| Linux verification of the remote-observation follow-up | The five original lesson 3.20 language jobs passed at `da9ffd081`; the new observer tests were run locally and await their own head's CI |
 | Java 3.20: Spring AI `protocol: MODERN`; `-32022`, `-32020`, `-32021` from a real peer | The suite uses the SDK directly; no frozen peer sends those errors, so a stub transport covers them |
 | Tasks spec beyond `ext-tasks@cc9aaac` | Beta extension may change |
 | TypeScript or Rust Tasks; Rust 3.18; non-Python subscriptions | Out of the brief's required languages |
@@ -272,7 +305,7 @@ co-op-translator workflow. New files have no translations yet.
 - `02-Security/README.md`
 - `03-GettingStarted/README.md` and lessons 01, 02, 03, 05, 06, 08, 13–20,
   including the solution READMEs, `20-migrate-legacy-peer/cards/*.md` and
-  `capability-matrix.md`
+  `capability-matrix.md`, plus `20-migrate-legacy-peer/remote-observations/README.md`
 - `03-GettingStarted/samples/{csharp,rust}/README.md`,
   `03-GettingStarted/tests/dotnet/README.md`
 - `04-PracticalImplementation/README.md`, `caching/`, `pagination/`,
@@ -284,6 +317,7 @@ co-op-translator workflow. New files have no translations yet.
 - `06-CommunityContributions/README.md`, `discover-vs-trust/`
 - `08-BestPractices/README.md`, `reliability-sidecars/`, `tool-design/`
 - `09-CaseStudy/travelagentsample.md`
+- `09-CaseStudy/docs-mcp/solution/python/README.md`
 - `11-MCPServerHandsOnLabs/README.md`, `10-Deployment/README.md`,
   `10-Deployment/two-replicas/README.md`
 - `AGENTS.md`, `README.md`, `changelog.md`, `study_guide.md`

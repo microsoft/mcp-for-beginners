@@ -475,6 +475,19 @@ class SelectionTests(unittest.TestCase):
             "python", "-m", "unittest", "discover", "-s", sample,
             "-p", "test_*.py", "-v"]])
 
+    def test_remote_capture_changes_select_offline_migration_tests(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(encoding="utf-8"))
+        lesson = "03-GettingStarted/20-migrate-legacy-peer"
+        sample = lesson + "/solution/python"
+        entries = ci.discover([sample + "/requirements.txt"], cfg)
+        chosen = ci.select(entries, [
+            lesson + "/remote-observations/2026-12-05-learn-explicit-legacy.json"
+        ], cfg)
+        self.assertEqual([entry["path"] for entry in chosen], [sample])
+        self.assertEqual(ci.commands_for(chosen[0], ci.ROOT, cfg)["test"], [
+            ["python", "-W", "error", "-m", "unittest", "-v", "test_migration"]
+        ])
+
     def test_real_git_diff_tracks_both_sides_of_renamed_source(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

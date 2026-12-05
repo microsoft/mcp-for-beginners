@@ -315,6 +315,11 @@ The [capability matrix](capability-matrix.md) lists, for each feature and
 language, the test that proves it, the cases that are expected to be
 unsupported, and the reason a cell is UNVERIFIED.
 
+The optional [dated remote observation](remote-observations/README.md) shows
+why this distinction matters: on December 5, Microsoft Learn refused modern
+discovery, while a separately selected legacy connection negotiated 2025-06-18.
+The captures don't change the course's July target. The normal lab stays offline.
+
 ## Tiers and tools answer different questions
 
 - **SDK tiers.** On the [SDK list](https://modelcontextprotocol.io/docs/sdk),
@@ -372,8 +377,7 @@ From `solution/python`, run:
 python -W error -m unittest -v test_migration
 ```
 
-Expect `Ran 20 tests` and `OK`. With pytest installed, `python -m pytest -q`
-reports `20 passed, 17 subtests passed`. The suite needs no network, and tests
+Expect `Ran 25 tests` and `OK`. The suite needs no network, and tests
 that wait on a silent peer pass a 0.5-second timeout instead of sleeping. It
 also checks that:
 
@@ -386,7 +390,7 @@ also checks that:
   The [tools specification](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
   allows the annotation only on integer, string, and boolean parameters.
 
-The [Python solution README](solution/python/README.md#verify) maps all 20
+The [Python solution README](solution/python/README.md#verify) maps all 25
 tests to what they prove.
 
 ## Source provenance

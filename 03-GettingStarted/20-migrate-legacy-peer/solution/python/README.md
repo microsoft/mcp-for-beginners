@@ -31,8 +31,9 @@ depends on. To run them with pytest, install `"pytest>=9.2.0,<10"` too.
 | `http_peer.py` | A local Streamable HTTP peer that answers the probe with 401, 403, or an empty 400. Tests only. |
 | `frozen_wire.py` | Standard-library JSON-RPC helpers for the frozen peers. They don't import the SDK, so an upgrade can't change their bytes. |
 | `probe_client.py` | The client: a recording transport, the fallback policy, and `prove_revision`. |
+| `observe_learn.py` | Optional, explicit `--live` observation of the public Learn endpoint: discovery or an independently selected legacy catalog listing, never a tool call. |
 | `traces/*.jsonl` | Committed before, after, and fallback traces. |
-| `test_migration.py` | 20 offline tests. |
+| `test_migration.py` | 25 offline tests, including the interpretation of dated remote evidence. |
 
 ## Run
 
@@ -79,6 +80,10 @@ To rewrite the committed traces, run `python -W error probe_client.py --record-t
 The output is byte-stable, so `git diff traces` stays empty unless the SDK or a
 peer changes what goes on the wire.
 
+The optional [remote observation](../../remote-observations/README.md) contrasts
+the frozen peers with a dated public endpoint. Its network commands require
+`--live`; none of the tests below contacts that service.
+
 ## Verify
 
 ```powershell
@@ -86,7 +91,7 @@ python -W error -m unittest -v test_migration
 ```
 
 Or, with pytest installed, `python -m pytest -q`. Expect
-`Ran 20 tests` and `OK` (pytest reports `20 passed, 17 subtests passed`). The
+`Ran 25 tests` and `OK`. The
 suite takes about 20–60 seconds, mostly starting peer processes. Every peer
 runs locally, so it needs no network. Tests that wait for a silent peer use a
 0.5-second timeout that the test passes in, and nothing sleeps.
@@ -113,6 +118,11 @@ runs locally, so it needs no network. Tests that wait for a silent peer use a
 | `test_committed_traces_prove_old_and_new` | The committed traces prove 2025-11-25 (before), 2026-07-28 (after), and an intentional fallback. |
 | `test_fresh_captures_match_the_committed_traces` | A fresh capture equals the committed trace, so a silent change to the wire fails CI. |
 | `test_x_mcp_header_is_validated_at_registration` | `x-mcp-header` on a `float` parameter raises `InvalidSignature` when you register the tool. |
+| `test_observer_refuses_legacy_without_sending_initialize` | A failed modern observation never silently starts a legacy handshake. |
+| `test_explicit_legacy_observer_lists_without_calling_tools` | A separate legacy opt-in records the negotiated revision and lists a catalog page without tool execution. |
+| `test_observer_does_not_report_auth_failure_as_legacy_support` | HTTP 401 and 403 remain errors, not successful compatibility observations. |
+| `test_cli_requires_live_opt_in_before_writing_or_connecting` | Omitting `--live` fails before any network connection or output file. |
+| `test_dated_remote_traces_never_certify_modern_support_from_a_legacy_catalog` | The dated Learn captures cannot pass the July wire-evidence gate. |
 
 To compile-check the folder, run `python -m compileall -q .`.
 

@@ -11,13 +11,20 @@ Run from this folder:
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
+import subprocess
+import sys
+import tempfile
 import time
 import unittest
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
 from typing import Annotated, Any
+from unittest.mock import patch
 
 import jsonschema
 from mcp import Client, ClientSession, MCPError, types
@@ -28,6 +35,7 @@ from mcp.shared.message import SessionMessage
 from pydantic import Field, ValidationError
 
 import probe_client as pc
+import observe_learn
 from frozen_wire import LEGACY, MODERN
 from http_peer import HttpPeer
 
@@ -378,6 +386,73 @@ class RegistrationTests(unittest.TestCase):
         @server.tool()
         def by_name(region: Annotated[str, Field(json_schema_extra={"x-mcp-header": "Region"})]) -> str:
             return region
+
+
+class RemoteObservationTests(PeerTestCase):
+    async def test_observer_refuses_legacy_without_sending_initialize(self) -> None:
+        with HttpPeer(400) as peer, patch.object(observe_learn, "ENDPOINT", peer.url):
+            observation = await observe_learn.observe()
+        self.assertEqual(observation["result"], "modern-required-refused")
+        self.assertEqual(sent(observation["records"]), ["server/discover"])
+        self.assertEqual(observation["proof"]["era"], "unproven")
+
+    async def test_explicit_legacy_observer_lists_without_calling_tools(self) -> None:
+        with HttpPeer(400) as peer, patch.object(observe_learn, "ENDPOINT", peer.url):
+            observation = await observe_learn.observe(legacy_server=True)
+        self.assertEqual(observation["result"], "observed")
+        self.assertEqual(
+            sent(observation["records"]), ["initialize", "notifications/initialized", "tools/list"]
+        )
+        self.assertEqual(observation["proof"]["version"], LEGACY)
+        self.assertIn("get_forecast", observation["catalog_page"]["tool_names"])
+
+    async def test_observer_does_not_report_auth_failure_as_legacy_support(self) -> None:
+        for status in (401, 403):
+            with self.subTest(status=status), HttpPeer(status) as peer:
+                with patch.object(observe_learn, "ENDPOINT", peer.url):
+                    with self.assertRaises(pc.PermissionDeniedError):
+                        await observe_learn.observe()
+
+    def test_cli_requires_live_opt_in_before_writing_or_connecting(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "observation.json"
+            run = subprocess.run(
+                [sys.executable, str(Path(observe_learn.__file__)), "--output", str(output)],
+                capture_output=True, text=True, timeout=20,
+            )
+            self.assertEqual(run.returncode, 2)
+            self.assertIn("--live is required", run.stderr)
+            self.assertFalse(output.exists())
+
+    def test_dated_remote_traces_never_certify_modern_support_from_a_legacy_catalog(self) -> None:
+        folder = pc.HERE.parent.parent / "remote-observations"
+        for mode in ("modern-required", "explicit-legacy"):
+            with self.subTest(mode=mode):
+                observation = json.loads(
+                    (folder / f"2026-12-05-learn-{mode}.json").read_text(encoding="utf-8")
+                )
+                self.assertEqual(observation["endpoint"], observe_learn.ENDPOINT)
+                self.assertEqual(observation["mode"], mode)
+                started = datetime.fromisoformat(observation["observed_at_utc"])
+                completed = datetime.fromisoformat(observation["completed_at_utc"])
+                self.assertIsNotNone(started.utcoffset())
+                self.assertGreaterEqual(completed, started)
+                records = observation["records"]
+                allowed = {"server/discover"} if mode == "modern-required" else {
+                    "initialize", "notifications/initialized", "tools/list"
+                }
+                self.assertEqual(set(sent(records)), allowed)
+                with self.assertRaises(pc.SilentDowngradeError):
+                    pc.require_modern(records)
+                proof = pc.prove_revision(records)
+                self.assertEqual(observation["proof"]["era"], proof.era)
+                self.assertEqual(observation["proof"]["version"], proof.version)
+                if mode == "modern-required":
+                    self.assertEqual(reply_to(records, "server/discover")["error"]["code"], -32601)
+                    self.assertEqual(observation["result"], "modern-required-refused")
+                else:
+                    self.assertEqual(proof.version, "2025-06-18")
+                    self.assertIn("microsoft_docs_search", observation["catalog_page"]["tool_names"])
 
 
 if __name__ == "__main__":

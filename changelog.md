@@ -2,6 +2,19 @@
 
 This document serves as a record of all significant changes made to the Model Context Protocol (MCP) for Beginners curriculum. Changes are documented in reverse chronological order (newest changes first).
 
+## December 5, 2026
+
+### Retain dated remote interoperability evidence
+
+- Added [Microsoft Learn wire observations](./03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md):
+  a refused July discovery probe and a separate, explicit legacy connection
+  that negotiated 2025-06-18 and listed tools. No tool calls or credentials.
+- Added an opt-in observer and five offline tests that reject silent downgrade,
+  separate authorization failures, and prevent a legacy catalog from being
+  described as July evidence. Sample CI also reruns them when a capture changes.
+- Updated the capability matrix and implementation report while retaining the
+  Foundry hosted-endpoint caveats and the December 3 observation.
+
 ## December 4, 2026
 
 ### Close the production gaps in the decision brief

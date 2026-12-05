@@ -36,7 +36,7 @@ run on 2026-12-04 and 2026-12-05.
 | Stateless handles bound to the caller across replicas (M1) | Tested: [`17 test_protocol.py`](../17-stateless-core/test_protocol.py) `test_http_two_replicas_and_boundaries` | Tested: same script through `npm test` | Tested: same script against `solution/dotnet` | Tested: `StatelessServerTest.handleIsBoundToTheCallerAcrossReplicas` | Tested: `tests/wire.rs` `http_gateway_spreads_calls_and_binds_handles_to_callers` | Reference only |
 | Per-request version check on stdio (M2) | Tested: `17 test_protocol.py` | Tested, with a labelled workaround: SDK 2.4.0 `serveStdio` checks only the first request. See the [TypeScript card](cards/typescript.md#known-issue-sdk-240-stdio-checks-the-version-only-while-opening). | Tested: `17 test_protocol.py` | Tested: `17 test_protocol.py` | Tested: `17 test_protocol.py` | Reference only |
 | SDK client pins the revision (`ProtocolVersion`, nullable structured output, annotated content) | Tested: [`test_migration.py`](solution/python/test_migration.py) `test_sdk_pinned_mode_skips_the_probe_so_the_trace_guard_catches_it` | Tested: [`protocol.test.mjs`](../tests/javascript/protocol.test.mjs) | Tested: [`SdkContractSmoke.cs`](../tests/dotnet/SdkContractSmoke.cs) `ProtocolVersionPinAsync`, `NullableStructuredOutputAsync`, `AnnotatedContentAsync` | UNVERIFIED: the Java card shows the modern client, but only the server and the URL client have tests | Tested: `tests/wire.rs` `stdio_client_discovers_and_completes_the_flow` | Reference only |
-| Old-peer fallback, silent-downgrade guard, unsupported versus failed (lesson 3.20) | Tested: [`test_migration.py`](solution/python/test_migration.py), 20 tests | Tested: [`solution/typescript`](solution/typescript/README.md), 30 `node --test` cases, including a permission error that never downgrades and a bad `structuredContent` | Tested: [`solution/csharp`](solution/csharp/README.md) `SelfTest.cs`, 7 checks; the SDK falls back on a stdio `-32010` probe error, so the lab wrapper refuses it | Tested: [`solution/java`](solution/java/README.md), 19 JUnit tests on SDK 2.2.0's modern API; no automatic fallback, so the downgrade is an explicit opt-in and a strict client fails loudly | Tested: [`solution/rust`](solution/rust/README.md), 13 `cargo test` cases; `Discover` refuses `-32010`, `Auto` falls back | Reference only |
+| Old-peer fallback, silent-downgrade guard, unsupported versus failed (lesson 3.20) | Tested: [`test_migration.py`](solution/python/test_migration.py), 25 tests including dated remote-evidence checks | Tested: [`solution/typescript`](solution/typescript/README.md), 30 `node --test` cases, including a permission error that never downgrades and a bad `structuredContent` | Tested: [`solution/csharp`](solution/csharp/README.md) `SelfTest.cs`, 7 checks; the SDK falls back on a stdio `-32010` probe error, so the lab wrapper refuses it | Tested: [`solution/java`](solution/java/README.md), 19 JUnit tests on SDK 2.2.0's modern API; no automatic fallback, so the downgrade is an explicit opt-in and a strict client fails loudly | Tested: [`solution/rust`](solution/rust/README.md), 13 `cargo test` cases; `Discover` refuses `-32010`, `Auto` falls back | Reference only |
 | Upstream conformance, `0.2.0-alpha.12` at `c37eec8` | Tested: canonical 3.17 server, fixture, and a negative server in [`conformance.yml`](../../.github/workflows/conformance.yml) | Not built: one canonical language by design | Not built: one canonical language by design | Not built: one canonical language by design | Not built: one canonical language by design | Reference only |
 
 ## Interaction patterns
@@ -71,12 +71,22 @@ run on 2026-12-04 and 2026-12-05.
 
 ## Remote observations
 
-The course has no dated wire observation of a third-party hosted endpoint.
-The Foundry pages, [3.16](../16-foundry-toolbox/README.md) and
-[5.x Foundry toolbox](../../05-AdvancedTopics/mcp-foundry-toolbox/README.md),
-say so. Their clients run against a local fixture in CI. A hosted endpoint's
-revision is whatever its operator deploys, so capture a trace before you rely
-on it.
+On **2026-12-05 at 01:47 UTC**, Python `mcp==2.3.0` observed the public Microsoft
+Learn endpoint. The [dated captures and reproduction](remote-observations/README.md)
+separate a failed modern probe from an explicitly selected legacy connection.
+
+| Remote behavior | Evidence and status |
+| --- | --- |
+| July `server/discover` | Observed unsupported: HTTP 200 carried `-32601`. The strict client refused a downgrade; July support was not established. |
+| Legacy initialization and catalog listing | Observed: a separate connection negotiated **2025-06-18** and listed three public tools. No tool was called. |
+| Authorization, subscriptions, extensions and tool execution | UNVERIFIED: metadata only; advertised capabilities were not exercised. |
+| Foundry Toolbox hosted endpoints | UNVERIFIED: no project endpoint or credentials used. [3.16](../16-foundry-toolbox/README.md) and [5.x Foundry toolbox](../../05-AdvancedTopics/mcp-foundry-toolbox/README.md) retain their caveats; their clients use local fixtures in CI. |
+| Inspector, VS Code and other interactive hosts | UNVERIFIED by this observation: it uses the Python SDK client, not those hosts. |
+
+The local `RemoteObservationTests` checks these captures without contacting
+Microsoft Learn, including a negative assertion that neither proves July
+support. A hosted endpoint can change independently of its SDK or these
+snapshots; don't promote an observation into a protocol guarantee.
 
 ## How to update this page
 

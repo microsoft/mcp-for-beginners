@@ -112,6 +112,9 @@
       "03-GettingStarted/20-migrate-legacy-peer/solution/rust",
       "03-GettingStarted/20-migrate-legacy-peer/solution/java"
     ],
+    "03-GettingStarted/20-migrate-legacy-peer/remote-observations": [
+      "03-GettingStarted/20-migrate-legacy-peer/solution/python"
+    ],
     "03-GettingStarted/02-client/client_example_typescript.ts": [
       "03-GettingStarted/tests/javascript"
     ],
