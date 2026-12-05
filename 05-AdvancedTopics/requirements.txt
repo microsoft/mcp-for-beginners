@@ -4,5 +4,5 @@ pydantic==2.14.4
 mcp==2.3.0
 openai==3.61.0
 azure-identity==1.27.0
-azure-ai-projects==2.10.0
+azure-ai-projects==2.11.0
 azure-ai-ml==1.35.2
