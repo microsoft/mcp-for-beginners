@@ -1,5 +1,5 @@
 mcp==2.3.0
 pytest==9.2.0
-openai==3.61.0
+openai==3.62.2
 python-dotenv==1.2.2
 PyJWT[crypto]==2.15.1
