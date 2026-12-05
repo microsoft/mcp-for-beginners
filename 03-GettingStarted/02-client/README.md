@@ -33,6 +33,23 @@ To write a client, you'll need to do the following:
 
 Now that we understand at high level what we're about to do, let's look at an example next.
 
+### Which request comes first?
+
+In `2026-07-28` there's no `initialize` handshake and no required first call.
+Each request carries its protocol version and client capabilities in `_meta`,
+so both of these are valid first requests:
+
+| First request | When a client chooses it | What the server returns |
+| --- | --- | --- |
+| `server/discover` | It wants the supported versions and server capabilities before doing anything else. | `supportedVersions`, capabilities and server information. |
+| `tools/list` (or any other ordinary request) | It already knows the version it wants. | The ordinary result, or `-32022` with the supported versions if the version is wrong. |
+
+Servers MUST implement `server/discover`; clients MAY call it. Several of the
+examples below discover first; that's a choice those clients make, not a
+protocol rule. The `first-request-without-discovery` step in the
+[3.17 wire transcript](../17-stateless-core/wire-transcript.json) proves the
+other ordering works against a real server.
+
 ### An example client
 
 Let's have a look at this example client:

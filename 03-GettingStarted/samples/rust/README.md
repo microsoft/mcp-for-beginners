@@ -81,8 +81,10 @@ cargo run --locked
 
 The server waits for a client on stdin and keeps stdout for protocol messages.
 Stdio is the standard-input and standard-output connection used by the client.
-Clients start with `server/discover` and include protocol version and client
-capabilities in each request; no initialization handshake is needed.
+Clients include the protocol version and client capabilities in each request,
+so no initialization handshake is needed. A client may call `server/discover`
+first to learn what the server supports, or send an ordinary request such as
+`tools/list` first; both are valid.
 
 ## Test
 

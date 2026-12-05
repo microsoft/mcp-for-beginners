@@ -91,7 +91,8 @@ for the chosen revision rather than copying an old deployment script.
 3. Optional: inspect the chosen implementation to trace a tool's schema and
    implementation. Record its inputs, outputs, data sources, and failures.
 4. If running it in your own environment, inspect the actual protocol revision.
-   For MCP 2026-07-28, transmit `server/discover`, verify `supportedVersions`,
+   For MCP 2026-07-28, send a request with the `2026-07-28` version in
+   `_meta` (for example `server/discover`, then check `supportedVersions`),
    then list and call a read-only tool. A working `initialize` handshake proves
    only legacy interoperability, not current-protocol support.
 5. Compare the same tool boundary in another orchestration variant. Separate
