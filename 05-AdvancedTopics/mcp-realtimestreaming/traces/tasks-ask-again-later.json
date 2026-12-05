@@ -1,0 +1,450 @@
+{
+  "pattern": "Ask again later",
+  "mechanism": "Tasks extension io.modelcontextprotocol/tasks (Beta, opt-in): tasks/get, tasks/cancel",
+  "protocolVersion": "2026-07-28",
+  "sdk": "mcp==2.3.0",
+  "lab": "05-AdvancedTopics/mcp-tasks/solution/python",
+  "transport": "Streamable HTTP in memory (httpx2.ASGITransport, stateless, JSON responses); each line pair is one POST and its HTTP response",
+  "failure": "Another caller presents the handle, then the owner gives up. The handle isn't a credential, and a cancel acknowledgement isn't the end of the work.",
+  "masking": "Server-generated task IDs are replaced with <taskId>. Only the Mcp-Protocol-Version, Mcp-Method, and Mcp-Name request headers are kept; Authorization is never recorded. Timestamps come from the lab's fake clock.",
+  "events": [
+    {
+      "seq": 1,
+      "conn": "alice",
+      "from": "client",
+      "headers": {
+        "mcp-protocol-version": "2026-07-28",
+        "mcp-method": "server/discover"
+      },
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "server/discover",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {
+              "extensions": {
+                "io.modelcontextprotocol/tasks": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "conn": "alice",
+      "from": "server",
+      "http_status": 200,
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "cacheScope": "private",
+          "capabilities": {
+            "extensions": {
+              "io.modelcontextprotocol/tasks": {}
+            },
+            "prompts": {
+              "listChanged": true
+            },
+            "resources": {
+              "listChanged": true,
+              "subscribe": true
+            },
+            "tools": {
+              "listChanged": true
+            }
+          },
+          "resultType": "complete",
+          "supportedVersions": [
+            "2026-07-28"
+          ],
+          "ttlMs": 0,
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "report-tasks",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 3,
+      "conn": "alice",
+      "from": "client",
+      "headers": {
+        "mcp-protocol-version": "2026-07-28",
+        "mcp-method": "tools/call",
+        "mcp-name": "generate_report"
+      },
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+          "name": "generate_report",
+          "arguments": {
+            "topic": "quarterly incidents"
+          },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {
+              "extensions": {
+                "io.modelcontextprotocol/tasks": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 4,
+      "conn": "alice",
+      "from": "server",
+      "http_status": 200,
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "resultType": "task",
+          "taskId": "<taskId>",
+          "status": "working",
+          "statusMessage": "Gathering sources.",
+          "createdAt": "2026-07-28T00:00:00.000Z",
+          "lastUpdatedAt": "2026-07-28T00:00:00.000Z",
+          "ttlMs": 900000,
+          "pollIntervalMs": 250,
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "report-tasks",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 5,
+      "conn": "alice",
+      "from": "client-app",
+      "observed": "task handle",
+      "status": "working"
+    },
+    {
+      "seq": 6,
+      "conn": "bob",
+      "from": "client",
+      "headers": {
+        "mcp-protocol-version": "2026-07-28",
+        "mcp-method": "server/discover"
+      },
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "server/discover",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {
+              "extensions": {
+                "io.modelcontextprotocol/tasks": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 7,
+      "conn": "bob",
+      "from": "server",
+      "http_status": 200,
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "cacheScope": "private",
+          "capabilities": {
+            "extensions": {
+              "io.modelcontextprotocol/tasks": {}
+            },
+            "prompts": {
+              "listChanged": true
+            },
+            "resources": {
+              "listChanged": true,
+              "subscribe": true
+            },
+            "tools": {
+              "listChanged": true
+            }
+          },
+          "resultType": "complete",
+          "supportedVersions": [
+            "2026-07-28"
+          ],
+          "ttlMs": 0,
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "report-tasks",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 8,
+      "conn": "bob",
+      "from": "client",
+      "headers": {
+        "mcp-protocol-version": "2026-07-28",
+        "mcp-method": "tasks/get",
+        "mcp-name": "<taskId>"
+      },
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tasks/get",
+        "params": {
+          "taskId": "<taskId>",
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {
+              "extensions": {
+                "io.modelcontextprotocol/tasks": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 9,
+      "conn": "bob",
+      "from": "server",
+      "http_status": 400,
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "error": {
+          "code": -32602,
+          "message": "Failed to retrieve task: Task not found"
+        }
+      }
+    },
+    {
+      "seq": 10,
+      "conn": "bob",
+      "from": "client-app",
+      "observed": "MCPError",
+      "code": -32602,
+      "error": "Failed to retrieve task: Task not found"
+    },
+    {
+      "seq": 11,
+      "conn": "alice",
+      "from": "client",
+      "headers": {
+        "mcp-protocol-version": "2026-07-28",
+        "mcp-method": "tasks/cancel",
+        "mcp-name": "<taskId>"
+      },
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tasks/cancel",
+        "params": {
+          "taskId": "<taskId>",
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {
+              "extensions": {
+                "io.modelcontextprotocol/tasks": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 12,
+      "conn": "alice",
+      "from": "server",
+      "http_status": 200,
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "resultType": "complete",
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "report-tasks",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 13,
+      "conn": "alice",
+      "from": "client-app",
+      "observed": "cancel acknowledged"
+    },
+    {
+      "seq": 14,
+      "conn": "alice",
+      "from": "client",
+      "headers": {
+        "mcp-protocol-version": "2026-07-28",
+        "mcp-method": "tasks/get",
+        "mcp-name": "<taskId>"
+      },
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "tasks/get",
+        "params": {
+          "taskId": "<taskId>",
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {
+              "extensions": {
+                "io.modelcontextprotocol/tasks": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 15,
+      "conn": "alice",
+      "from": "server",
+      "http_status": 200,
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "resultType": "complete",
+          "taskId": "<taskId>",
+          "status": "working",
+          "statusMessage": "Gathering sources.",
+          "createdAt": "2026-07-28T00:00:00.000Z",
+          "lastUpdatedAt": "2026-07-28T00:00:00.000Z",
+          "ttlMs": 900000,
+          "pollIntervalMs": 250,
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "report-tasks",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 16,
+      "conn": "alice",
+      "from": "client-app",
+      "observed": "task status",
+      "status": "working"
+    },
+    {
+      "seq": 17,
+      "conn": "lab",
+      "from": "harness",
+      "action": "advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel"
+    },
+    {
+      "seq": 18,
+      "conn": "alice",
+      "from": "client",
+      "headers": {
+        "mcp-protocol-version": "2026-07-28",
+        "mcp-method": "tasks/get",
+        "mcp-name": "<taskId>"
+      },
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "tasks/get",
+        "params": {
+          "taskId": "<taskId>",
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {
+              "extensions": {
+                "io.modelcontextprotocol/tasks": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 19,
+      "conn": "alice",
+      "from": "server",
+      "http_status": 200,
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "result": {
+          "resultType": "complete",
+          "taskId": "<taskId>",
+          "status": "cancelled",
+          "statusMessage": "Cancelled at the client's request.",
+          "createdAt": "2026-07-28T00:00:00.000Z",
+          "lastUpdatedAt": "2026-07-28T00:00:01.000Z",
+          "ttlMs": 900000,
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "report-tasks",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 20,
+      "conn": "alice",
+      "from": "client-app",
+      "observed": "task status",
+      "status": "cancelled"
+    }
+  ]
+}

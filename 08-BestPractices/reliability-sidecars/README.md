@@ -9,7 +9,7 @@ identity for the intended action, and check the ticket system before trying
 again. The accompanying Python exercise runs locally with the standard library
 and SQLite.
 
-This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 **Level:** Intermediate. **Time:** 60–120 minutes, excluding setup and downloads.
 This optional branch follows [MCP development best practices](../README.md);
@@ -25,6 +25,8 @@ After this lesson, you'll be able to:
 - Distinguish an operation key from a request, task, or ticket ID.
 - Use the supplied tests to compare a blind retry with a guarded retry.
 - Decide when to reconcile a result and when to stop instead of retrying.
+- Tell protocol recovery for tasks, subscriptions, and progress apart from
+  your own sidecar recovery.
 
 ## Why a timeout means "outcome unknown"
 
@@ -239,6 +241,99 @@ Cancellation is cooperative, not a rollback. The ticket may still be created
 after cancellation is acknowledged, so an uncertain result still needs
 reconciliation.
 
+## Recover from each way of waiting
+
+A sidecar answers one question: did my write happen? MCP 2026-07-28 gives a
+client three other ways to wait for work, and each one fails differently. None
+of them answers that question for you:
+
+| Pattern | MCP mechanism | Stream it uses | Who starts it | What happens on failure | What the client does next | Lab |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Ask again later** | The Tasks extension, `io.modelcontextprotocol/tasks`: a Beta extension that you opt into, not core protocol. A call returns a task ID to poll with `tasks/get`. | None held open. Each poll is its own request. | The client declares the extension. The server decides, per request, whether to return a task. | A `tasks/cancel` is acknowledged while the task is still `working`. | Keep the task ID next to the operation key. After a cancel, reconcile before you write again. | [Tasks lab](../../05-AdvancedTopics/mcp-tasks/README.md#run-the-lab) |
+| **Tell me when the catalog changes** | Core `subscriptions/listen`. | The listen request's long-lived response stream. | The client, by naming the notification types it wants. | The stream ends without a result. A change made while it was down isn't replayed. | Listen again with a new request ID, then re-read the record you depend on. | [Subscriptions lab](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **Tell me how this request is going** | Core `notifications/progress` for the request's `progressToken`. | That request's response stream. | The client, by sending a `progressToken`. The server chooses whether to report. | The reply is lost after the write ran. | Send a new request with a new request ID and the **same** operation key. | [Subscriptions lab](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
+
+Keep the two layers apart:
+
+- **Protocol mechanisms** decide which request, stream, or handle you use next.
+  A lost reply can't be resumed: "A broken response stream loses the in-flight
+  request; clients **MUST** re-issue it as a new request with a new request
+  ID" ([changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes)).
+  To keep receiving changes after a listen stream drops, you open a new one,
+  and a task ID lets you poll again.
+- **Local sidecar recovery** is engineering practice: the operation key, the
+  atomic claim, reconciliation with the system of record, and stopping when
+  the outcome is unknown. Only this layer keeps a retry from creating
+  `T-0002`. It runs in your code, whatever the protocol does.
+
+The traces below come from real runs of the labs over in-memory transports, so
+they don't show a real network drop. The
+[real-time streaming lesson](../../05-AdvancedTopics/mcp-realtimestreaming/README.md#ask-again-later-tell-me-when-it-changes-or-tell-me-how-its-going)
+shows each one in full, with the commands that capture and check them.
+Each excerpt shows one line per message, with `->` for client to server, `<-`
+for server to client, `XX` for a reply the test relay dropped, and `#` for what
+the client app saw. The excerpts leave out `jsonrpc`, request metadata, and
+some result fields; that lesson lists every omission.
+
+### A cancel acknowledgment isn't a rollback
+
+From [tasks-ask-again-later.json](../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+where `<taskId>` masks a random ID:
+
+```text
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+```
+
+**What it shows:** the server acknowledged the cancel, and the next poll still
+showed `working`. The
+[Tasks specification](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation)
+says the status "**MAY** remain `working` (or some other non-terminal status)
+after the ack, and **MAY** ultimately reach a terminal status other than
+`cancelled` if the work finished before cancellation could take effect." If
+that work were a ticket write, you'd still reconcile.
+
+### A missed change isn't replayed
+
+From [subscriptions-catalog-changes.json](../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+after connection `A`'s listen stream `listen-1` dropped:
+
+```text
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      #  app sees no events before the graceful close
+```
+
+**What it shows:** the new stream has a new ID and a new acknowledgment, but
+the write that landed while no stream was open arrives only through the read.
+Treat a notification as a hint to read the system of record, not as a change
+log.
+
+### A lost reply needs the same operation key
+
+From [progress-request-status.json](../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+where the test relay drops the reply to a keyed `add_task`:
+
+```text
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
+```
+
+**What it shows:** this is the `T-0001` story in real MCP messages. The write
+ran before the reply was lost. The retry is a new request (ID 4) with the same
+operation key, so the server returns the original outcome instead of adding a
+second task. `-32001` is the Python SDK's own timeout code, not a spec error.
+
 ## Run the failure-injection exercise
 
 The sample uses two SQLite files: one represents the operation store and the
@@ -371,4 +466,7 @@ Next: [Case studies](../../09-CaseStudy/README.md).
 - [MCP Specification `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28)
 - [MCP `2026-07-28` tool guidance](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 - [MCP Tasks extension](https://modelcontextprotocol.io/extensions/tasks/overview)
+- [MCP `2026-07-28` subscriptions](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+- [MCP `2026-07-28` cancellation](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation)
+- [MCP `2026-07-28` changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
 - [JSON-RPC 2.0 specification](https://www.jsonrpc.org/specification)

@@ -1,0 +1,556 @@
+{
+  "pattern": "Tell me when the catalog changes",
+  "mechanism": "subscriptions/listen (core in 2026-07-28) with a resourceSubscriptions filter",
+  "protocolVersion": "2026-07-28",
+  "sdk": "mcp==2.3.0",
+  "lab": "03-GettingStarted/19-subscriptions/solution/python",
+  "transport": "Official SDK in-memory JSON-RPC streams (the same message flow as stdio). A, writer, and B are three separate client connections to one server and board.",
+  "failure": "Connection A's listen stream ends without a result. A write lands while no stream is open. The new listen stream gets a new ID and acknowledgement but no replay, so the client re-reads.",
+  "masking": "None. Request IDs are the SDK's own.",
+  "events": [
+    {
+      "seq": 1,
+      "conn": "A",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": "listen-1",
+        "method": "subscriptions/listen",
+        "params": {
+          "notifications": {
+            "resourceSubscriptions": [
+              "board://tasks"
+            ]
+          },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "conn": "A",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "notifications/subscriptions/acknowledged",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/subscriptionId": "listen-1"
+          },
+          "notifications": {
+            "resourceSubscriptions": [
+              "board://tasks"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "seq": 3,
+      "conn": "A",
+      "from": "client-app",
+      "observed": "listen acknowledged",
+      "subscription_id": "listen-1"
+    },
+    {
+      "seq": 4,
+      "conn": "A",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "resources/read",
+        "params": {
+          "uri": "board://tasks",
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      }
+    },
+    {
+      "seq": 5,
+      "conn": "A",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "cacheScope": "private",
+          "contents": [
+            {
+              "mimeType": "application/json",
+              "text": "{\"revision\": 0, \"tasks\": []}",
+              "uri": "board://tasks"
+            }
+          ],
+          "resultType": "complete",
+          "ttlMs": 60000,
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "task-board",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 6,
+      "conn": "A",
+      "from": "client-app",
+      "observed": "board read",
+      "revision": 0
+    },
+    {
+      "seq": 7,
+      "conn": "A",
+      "from": "transport",
+      "event": "server-to-client stream closed before any subscriptions/listen result"
+    },
+    {
+      "seq": 8,
+      "conn": "A",
+      "from": "client-app",
+      "observed": "SubscriptionLost",
+      "detail": "subscription 'listen-1' ended without the server's graceful close; re-listen and refetch"
+    },
+    {
+      "seq": 9,
+      "conn": "writer",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "add_task",
+          "arguments": {
+            "title": "Missed during disconnect"
+          },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      }
+    },
+    {
+      "seq": 10,
+      "conn": "writer",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "text": "Added task 1: Missed during disconnect",
+              "type": "text"
+            }
+          ],
+          "isError": false,
+          "resultType": "complete",
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "task-board",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 11,
+      "conn": "writer",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/list",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      }
+    },
+    {
+      "seq": 12,
+      "conn": "writer",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "cacheScope": "private",
+          "resultType": "complete",
+          "tools": [
+            {
+              "description": "Add a task to the shared board and notify subscribers. Send the same operation_key when you retry, so a retried call can't add the task twice.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "operation_key": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false
+              },
+              "name": "add_task"
+            },
+            {
+              "description": "Add up to 10 tasks, reporting progress to the caller after each one.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "titles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1,
+                    "maxItems": 10
+                  }
+                },
+                "required": [
+                  "titles"
+                ],
+                "additionalProperties": false
+              },
+              "name": "import_tasks"
+            },
+            {
+              "description": "Simulate a deployment: gracefully close every open subscription stream.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "name": "drain_subscriptions"
+            }
+          ],
+          "ttlMs": 0,
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "task-board",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 13,
+      "conn": "writer",
+      "from": "client-app",
+      "observed": "tool result",
+      "text": "Added task 1: Missed during disconnect"
+    },
+    {
+      "seq": 14,
+      "conn": "B",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": "listen-2",
+        "method": "subscriptions/listen",
+        "params": {
+          "notifications": {
+            "resourceSubscriptions": [
+              "board://tasks"
+            ]
+          },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      }
+    },
+    {
+      "seq": 15,
+      "conn": "B",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "notifications/subscriptions/acknowledged",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/subscriptionId": "listen-2"
+          },
+          "notifications": {
+            "resourceSubscriptions": [
+              "board://tasks"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "seq": 16,
+      "conn": "B",
+      "from": "client-app",
+      "observed": "listen acknowledged",
+      "subscription_id": "listen-2"
+    },
+    {
+      "seq": 17,
+      "conn": "B",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "resources/read",
+        "params": {
+          "uri": "board://tasks",
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      }
+    },
+    {
+      "seq": 18,
+      "conn": "B",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "cacheScope": "private",
+          "contents": [
+            {
+              "mimeType": "application/json",
+              "text": "{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}",
+              "uri": "board://tasks"
+            }
+          ],
+          "resultType": "complete",
+          "ttlMs": 60000,
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "task-board",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 19,
+      "conn": "B",
+      "from": "client-app",
+      "observed": "board read",
+      "revision": 1
+    },
+    {
+      "seq": 20,
+      "conn": "B",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+          "name": "drain_subscriptions",
+          "arguments": {},
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      }
+    },
+    {
+      "seq": 21,
+      "conn": "B",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "content": [
+            {
+              "text": "Asked every open subscription stream to close gracefully",
+              "type": "text"
+            }
+          ],
+          "isError": false,
+          "resultType": "complete",
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "task-board",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 22,
+      "conn": "B",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": "listen-2",
+        "result": {
+          "_meta": {
+            "io.modelcontextprotocol/subscriptionId": "listen-2",
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "task-board",
+              "version": "1.0.0"
+            }
+          },
+          "resultType": "complete"
+        }
+      }
+    },
+    {
+      "seq": 23,
+      "conn": "B",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/list",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      }
+    },
+    {
+      "seq": 24,
+      "conn": "B",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "cacheScope": "private",
+          "resultType": "complete",
+          "tools": [
+            {
+              "description": "Add a task to the shared board and notify subscribers. Send the same operation_key when you retry, so a retried call can't add the task twice.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "operation_key": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false
+              },
+              "name": "add_task"
+            },
+            {
+              "description": "Add up to 10 tasks, reporting progress to the caller after each one.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "titles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1,
+                    "maxItems": 10
+                  }
+                },
+                "required": [
+                  "titles"
+                ],
+                "additionalProperties": false
+              },
+              "name": "import_tasks"
+            },
+            {
+              "description": "Simulate a deployment: gracefully close every open subscription stream.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "name": "drain_subscriptions"
+            }
+          ],
+          "ttlMs": 0,
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "task-board",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 25,
+      "conn": "B",
+      "from": "client-app",
+      "observed": "events before the graceful close",
+      "events": []
+    }
+  ]
+}
