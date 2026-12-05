@@ -7,7 +7,7 @@
     "build": "tsc",
     "start": "node build/server.js",
     "client": "node build/client.js",
-    "test": "python ../../test_protocol.py -- node build/server.js"
+    "test": "python ../../test_protocol.py -- node build/server.js && python ../../test_transcript.py -- node build/server.js"
   },
   "engines": { "node": ">=26.14.0" },
   "overrides": {

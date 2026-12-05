@@ -23,14 +23,18 @@ Complete [your first server](../01-first-server/README.md) and
 | --- | --- | --- | --- |
 | Python | Python 3.13.17 | `mcp==2.3.0` | [Python solution](solution/python/README.md) |
 | TypeScript | Node.js 26.14.0 | Modular packages 2.4.0; Node adapter 2.1.2 | [TypeScript solution](solution/typescript/README.md) |
-| C# | .NET SDK 10.0.404, `net10.0` | `ModelContextProtocol` and ASP.NET Core integration 2.4.0 | [C# solution](solution/dotnet/README.md) |
+| C# | .NET SDK 10.0.404, `net10.0` | `ModelContextProtocol` and ASP.NET Core integration 2.4.1 | [C# solution](solution/dotnet/README.md) |
+| Java | Temurin JDK 25.0.5.1+2, Maven 3.9.x | `io.modelcontextprotocol.sdk:mcp` 2.2.0 (modern API) | [Java solution](solution/java/README.md) |
+| Rust | Rust 1.100.1, edition 2024 | `rmcp` 3.12.1 | [Rust solution](solution/rust/README.md) |
 
 No cloud resources, model API, or private credentials are required. The first
 stable supporting SDK releases are documented in the
 [support-floor table](../../working/mcp-2026-07-28-migration.md#sdk-support).
 These samples pin the newer repository targets rather than downgrade to those
-floors. Java and Rust versions of this lesson aren't implemented; this is a
-curriculum gap, not a claim that those SDKs lack support.
+floors. All five servers pass the same `test_protocol.py` and
+`test_transcript.py` wire checks. The Java and Rust ports cover the core
+exchange only: discovery, per-request `_meta`, `-32022`, ordered `tools/list`,
+and the basket handle. Their READMEs list what they don't cover.
 
 ## Run the exercise
 
@@ -70,7 +74,11 @@ Neither `clientInfo` nor a tool argument establishes identity. An unknown
 HTTP teaching credential is rejected before the SDK handler.
 
 A basket belongs to its creator, expires after five minutes, and contains only
-allowlisted document keys. Another identity can't use it. `../private.txt`
+allowlisted document keys. Another identity can't use it. Think of
+`basket_id` as a claim ticket, not a key to someone else's basket: it tells
+the server which basket you mean, but it isn't proof that you may use it. The
+server checks the caller's identity against the basket's owner on every call.
+`../private.txt`
 isn't a path to open: it's an unknown key. Repeating an addition doesn't create
 duplicates. The store holds at most 100 live baskets and disappears on restart.
 
@@ -115,8 +123,8 @@ Grounded API sources:
   ([release](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)).
 - `modelcontextprotocol/typescript-sdk@v2.4.0:docs/migration/support-2026-07-28.md`
   ([source](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/docs/migration/support-2026-07-28.md)).
-- `modelcontextprotocol/csharp-sdk@v2.4.0:docs/concepts/stateless/stateless.md`
-  ([source](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/docs/concepts/stateless/stateless.md)).
+- `modelcontextprotocol/csharp-sdk@v2.4.1:docs/concepts/stateless/stateless.md`
+  ([source](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.1/docs/concepts/stateless/stateless.md)).
 
 See the [versioning rules](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
 and [deprecated features registry](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
