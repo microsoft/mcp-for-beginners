@@ -1,0 +1,469 @@
+{
+  "description": "Streamable HTTP exchanges for one opted-in Tasks run. Task IDs are replaced with <taskId>.",
+  "protocolVersion": "2026-07-28",
+  "sdk": "mcp==2.3.0",
+  "exchanges": [
+    {
+      "request": {
+        "headers": {
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": "server/discover"
+        },
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "server/discover",
+          "params": {
+            "_meta": {
+              "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+              "io.modelcontextprotocol/clientInfo": {
+                "name": "mcp",
+                "version": "0.1.0"
+              },
+              "io.modelcontextprotocol/clientCapabilities": {
+                "extensions": {
+                  "io.modelcontextprotocol/tasks": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "cacheScope": "private",
+            "capabilities": {
+              "extensions": {
+                "io.modelcontextprotocol/tasks": {}
+              },
+              "prompts": {
+                "listChanged": true
+              },
+              "resources": {
+                "listChanged": true,
+                "subscribe": true
+              },
+              "tools": {
+                "listChanged": true
+              }
+            },
+            "resultType": "complete",
+            "supportedVersions": [
+              "2026-07-28"
+            ],
+            "ttlMs": 0,
+            "_meta": {
+              "io.modelcontextprotocol/serverInfo": {
+                "name": "report-tasks",
+                "version": "1.0.0"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "headers": {
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": "tools/call",
+          "mcp-name": "generate_report"
+        },
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "method": "tools/call",
+          "params": {
+            "name": "generate_report",
+            "arguments": {
+              "topic": "quarterly incidents",
+              "require_approval": true
+            },
+            "_meta": {
+              "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+              "io.modelcontextprotocol/clientInfo": {
+                "name": "mcp",
+                "version": "0.1.0"
+              },
+              "io.modelcontextprotocol/clientCapabilities": {
+                "extensions": {
+                  "io.modelcontextprotocol/tasks": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "result": {
+            "resultType": "task",
+            "taskId": "<taskId>",
+            "status": "working",
+            "statusMessage": "Gathering sources.",
+            "createdAt": "2026-07-28T00:00:00.000Z",
+            "lastUpdatedAt": "2026-07-28T00:00:00.000Z",
+            "ttlMs": 900000,
+            "pollIntervalMs": 250,
+            "_meta": {
+              "io.modelcontextprotocol/serverInfo": {
+                "name": "report-tasks",
+                "version": "1.0.0"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "headers": {
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": "tasks/get",
+          "mcp-name": "<taskId>"
+        },
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "method": "tasks/get",
+          "params": {
+            "taskId": "<taskId>",
+            "_meta": {
+              "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+              "io.modelcontextprotocol/clientInfo": {
+                "name": "mcp",
+                "version": "0.1.0"
+              },
+              "io.modelcontextprotocol/clientCapabilities": {
+                "extensions": {
+                  "io.modelcontextprotocol/tasks": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "result": {
+            "resultType": "complete",
+            "taskId": "<taskId>",
+            "status": "working",
+            "statusMessage": "Gathering sources.",
+            "createdAt": "2026-07-28T00:00:00.000Z",
+            "lastUpdatedAt": "2026-07-28T00:00:00.000Z",
+            "ttlMs": 900000,
+            "pollIntervalMs": 250,
+            "_meta": {
+              "io.modelcontextprotocol/serverInfo": {
+                "name": "report-tasks",
+                "version": "1.0.0"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "headers": {
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": "tasks/get",
+          "mcp-name": "<taskId>"
+        },
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "method": "tasks/get",
+          "params": {
+            "taskId": "<taskId>",
+            "_meta": {
+              "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+              "io.modelcontextprotocol/clientInfo": {
+                "name": "mcp",
+                "version": "0.1.0"
+              },
+              "io.modelcontextprotocol/clientCapabilities": {
+                "extensions": {
+                  "io.modelcontextprotocol/tasks": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "result": {
+            "resultType": "complete",
+            "taskId": "<taskId>",
+            "status": "working",
+            "statusMessage": "Gathering sources.",
+            "createdAt": "2026-07-28T00:00:00.000Z",
+            "lastUpdatedAt": "2026-07-28T00:00:00.000Z",
+            "ttlMs": 900000,
+            "pollIntervalMs": 250,
+            "_meta": {
+              "io.modelcontextprotocol/serverInfo": {
+                "name": "report-tasks",
+                "version": "1.0.0"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "headers": {
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": "tasks/get",
+          "mcp-name": "<taskId>"
+        },
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "method": "tasks/get",
+          "params": {
+            "taskId": "<taskId>",
+            "_meta": {
+              "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+              "io.modelcontextprotocol/clientInfo": {
+                "name": "mcp",
+                "version": "0.1.0"
+              },
+              "io.modelcontextprotocol/clientCapabilities": {
+                "extensions": {
+                  "io.modelcontextprotocol/tasks": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "resultType": "complete",
+            "taskId": "<taskId>",
+            "status": "working",
+            "statusMessage": "Gathering sources.",
+            "createdAt": "2026-07-28T00:00:00.000Z",
+            "lastUpdatedAt": "2026-07-28T00:00:00.000Z",
+            "ttlMs": 900000,
+            "pollIntervalMs": 250,
+            "_meta": {
+              "io.modelcontextprotocol/serverInfo": {
+                "name": "report-tasks",
+                "version": "1.0.0"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "headers": {
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": "tasks/get",
+          "mcp-name": "<taskId>"
+        },
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "method": "tasks/get",
+          "params": {
+            "taskId": "<taskId>",
+            "_meta": {
+              "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+              "io.modelcontextprotocol/clientInfo": {
+                "name": "mcp",
+                "version": "0.1.0"
+              },
+              "io.modelcontextprotocol/clientCapabilities": {
+                "extensions": {
+                  "io.modelcontextprotocol/tasks": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "result": {
+            "resultType": "complete",
+            "taskId": "<taskId>",
+            "status": "input_required",
+            "statusMessage": "Waiting for approval to publish.",
+            "createdAt": "2026-07-28T00:00:00.000Z",
+            "lastUpdatedAt": "2026-07-28T00:00:01.000Z",
+            "ttlMs": 900000,
+            "pollIntervalMs": 1000,
+            "inputRequests": {
+              "approval-1": {
+                "method": "elicitation/create",
+                "params": {
+                  "mode": "form",
+                  "message": "Publish the report on 'quarterly incidents'?",
+                  "requestedSchema": {
+                    "type": "object",
+                    "properties": {
+                      "approved": {
+                        "type": "boolean",
+                        "title": "Approve publishing"
+                      }
+                    },
+                    "required": [
+                      "approved"
+                    ]
+                  }
+                }
+              }
+            },
+            "_meta": {
+              "io.modelcontextprotocol/serverInfo": {
+                "name": "report-tasks",
+                "version": "1.0.0"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "headers": {
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": "tasks/update",
+          "mcp-name": "<taskId>"
+        },
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "method": "tasks/update",
+          "params": {
+            "taskId": "<taskId>",
+            "inputResponses": {
+              "approval-1": {
+                "action": "accept",
+                "content": {
+                  "approved": true
+                }
+              }
+            },
+            "_meta": {
+              "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+              "io.modelcontextprotocol/clientInfo": {
+                "name": "mcp",
+                "version": "0.1.0"
+              },
+              "io.modelcontextprotocol/clientCapabilities": {
+                "extensions": {
+                  "io.modelcontextprotocol/tasks": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "result": {
+            "resultType": "complete",
+            "_meta": {
+              "io.modelcontextprotocol/serverInfo": {
+                "name": "report-tasks",
+                "version": "1.0.0"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "headers": {
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": "tasks/get",
+          "mcp-name": "<taskId>"
+        },
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 8,
+          "method": "tasks/get",
+          "params": {
+            "taskId": "<taskId>",
+            "_meta": {
+              "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+              "io.modelcontextprotocol/clientInfo": {
+                "name": "mcp",
+                "version": "0.1.0"
+              },
+              "io.modelcontextprotocol/clientCapabilities": {
+                "extensions": {
+                  "io.modelcontextprotocol/tasks": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 8,
+          "result": {
+            "resultType": "complete",
+            "taskId": "<taskId>",
+            "status": "completed",
+            "statusMessage": "Report ready.",
+            "createdAt": "2026-07-28T00:00:00.000Z",
+            "lastUpdatedAt": "2026-07-28T00:00:02.000Z",
+            "ttlMs": 900000,
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Report on quarterly incidents: 3 findings, 0 blockers."
+                }
+              ],
+              "isError": false,
+              "resultType": "complete"
+            },
+            "_meta": {
+              "io.modelcontextprotocol/serverInfo": {
+                "name": "report-tasks",
+                "version": "1.0.0"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

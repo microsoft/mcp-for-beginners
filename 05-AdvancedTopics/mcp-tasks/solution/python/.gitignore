@@ -1,0 +1,3 @@
+# Local task databases and saved handles from the demo and tests.
+.task-state*/
+.test-state-*/
