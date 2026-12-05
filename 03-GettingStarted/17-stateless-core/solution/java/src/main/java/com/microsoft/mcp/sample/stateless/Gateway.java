@@ -67,7 +67,7 @@ final class Gateway implements AutoCloseable {
 		try {
 			var headers = exchange.getRequestHeaders();
 			LocalBoundary.Decision decision = LocalBoundary.check(LocalBoundary.hostname(headers.getFirst("Host")),
-					headers.containsKey("Origin"), headers.getFirst("Authorization"));
+					headers.getFirst("Origin"), headers.getFirst("Authorization"));
 			if (!decision.allowed()) {
 				send(exchange, decision.status(), "text/plain; charset=utf-8", null,
 						decision.message().getBytes(StandardCharsets.UTF_8));

@@ -290,6 +290,17 @@ fn is_local_origin(value: &HeaderValue) -> bool {
     let Ok(value) = value.to_str() else {
         return false;
     };
+    let Some((scheme, authority)) = value.split_once("://") else {
+        return false;
+    };
+    if scheme != "http"
+        || authority.is_empty()
+        || authority
+            .chars()
+            .any(|character| matches!(character, '/' | '?' | '#' | '@'))
+    {
+        return false;
+    }
     let Ok(origin) = value.parse::<axum::http::Uri>() else {
         return false;
     };
@@ -298,8 +309,9 @@ fn is_local_origin(value: &HeaderValue) -> bool {
             origin.host().map(str::to_ascii_lowercase).as_deref(),
             Some("127.0.0.1" | "localhost")
         )
-        && origin.authority().is_some_and(|authority| !authority.as_str().contains('@'))
-        && origin.path_and_query().is_none_or(|path| path.as_str().is_empty())
+        && origin
+            .authority()
+            .is_some_and(|parsed_authority| parsed_authority.as_str() == authority)
 }
 
 /// Allow loopback origins and assign fixed local teaching identities.
