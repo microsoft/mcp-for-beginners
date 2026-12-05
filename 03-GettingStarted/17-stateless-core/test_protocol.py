@@ -76,10 +76,12 @@ class StatelessTests(unittest.TestCase):
             self.assertEqual(wire.call("tools/list", meta=False)["error"]["code"], -32602)
             wire.call("tools/list", owner="unknown")
             self.assertEqual(wire.status, 401)
-            wire.call("tools/list", headers={"Origin": "https://example.com"})
-            self.assertEqual(wire.status, 403)
-            wire.call("tools/list", headers={"Origin": ""})
-            self.assertEqual(wire.status, 403)
+            for origin in ("http://localhost", "http://127.0.0.1"):
+                wire.call("tools/list", headers={"Origin": origin})
+                self.assertEqual(wire.status, 200, origin)
+            for origin in ("https://example.com", "", "http://localhost.example", "http://localhost/"):
+                wire.call("tools/list", headers={"Origin": origin})
+                self.assertEqual(wire.status, 403, origin)
 
 
 if __name__ == "__main__":

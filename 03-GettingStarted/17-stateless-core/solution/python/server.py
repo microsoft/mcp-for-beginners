@@ -8,6 +8,7 @@ import secrets
 import socket
 import threading
 import time
+from urllib.parse import urlsplit
 
 import httpx2
 from mcp.server import MCPServer
@@ -77,7 +78,7 @@ def create_server(store: Store, replica: str) -> MCPServer:
 
 
 class LocalBoundary:
-    """Reject browser origins and assign fixed local teaching identities."""
+    """Allow loopback origins and assign fixed local teaching identities."""
 
     def __init__(self, app):
         self.app = app
@@ -87,8 +88,11 @@ class LocalBoundary:
             await self.app(scope, receive, send)
             return
         request = Request(scope, receive)
-        if request.url.hostname not in {"127.0.0.1", "localhost"} or "origin" in request.headers:
-            await Response("Local non-browser clients only", status_code=403)(scope, receive, send)
+        origin = request.headers.get("origin")
+        if request.url.hostname not in {"127.0.0.1", "localhost"} or (
+            origin is not None and not is_local_origin(origin)
+        ):
+            await Response("Use a loopback host and origin", status_code=403)(scope, receive, send)
             return
         owner = TOKENS.get(request.headers.get("authorization", ""))
         if owner is None:
@@ -99,6 +103,23 @@ class LocalBoundary:
             await self.app(scope, receive, send)
         finally:
             CALLER.reset(token)
+
+
+def is_local_origin(origin: str) -> bool:
+    try:
+        parsed = urlsplit(origin)
+        _ = parsed.port
+    except ValueError:
+        return False
+    return (
+        parsed.scheme == "http"
+        and parsed.hostname in {"127.0.0.1", "localhost"}
+        and parsed.username is None
+        and parsed.password is None
+        and parsed.path == ""
+        and not parsed.query
+        and not parsed.fragment
+    )
 
 
 async def serve_http(port: int) -> None:
@@ -125,6 +146,12 @@ async def serve_http(port: int) -> None:
     security = TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
         allowed_hosts=["127.0.0.1:*", "localhost:*"],
+        allowed_origins=[
+            "http://127.0.0.1",
+            "http://127.0.0.1:*",
+            "http://localhost",
+            "http://localhost:*",
+        ],
     )
     try:
         ports = []

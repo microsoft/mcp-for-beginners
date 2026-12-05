@@ -67,7 +67,10 @@ capabilities, and client information on **every** call.
 > The public strings `Bearer local-alice` and `Bearer local-bob` are teaching
 > identities, not production authentication. Any local user who knows them can
 > impersonate either identity. All listeners bind to loopback, restrict Host,
-> and reject browser Origin headers. Don't expose or tunnel these endpoints.
+> and reject non-loopback Origin headers. The Python HTTP server accepts only
+> `http` Origins for `localhost` or `127.0.0.1`; other language samples retain
+> their stricter browser-Origin rejection. Don't expose or tunnel these
+> endpoints.
 
 The STDIO process boundary supplies the fixed identity `local-process`.
 Neither `clientInfo` nor a tool argument establishes identity. An unknown

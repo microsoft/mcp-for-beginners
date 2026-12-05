@@ -20,8 +20,9 @@ audited at `063e064` against the stable revision 2026-07-28.
 on December 5 found that the original gate tested servers only. The follow-up
 adds all 32 required upstream client scenarios and a negative client, with
 retained evidence. The 36 matrix rows are OK under the teaching/fixture
-criteria below, not a production-readiness certification. Four canonical
-server failures were repaired; **30 remain explicitly baselined**.
+criteria below, not a production-readiness certification. Five canonical
+server failures were repaired; **29 remain explicitly baselined as not
+implemented in lesson scope**.
 
 - **Tested** means a checked-in test exercises the behavior and passed in the
   environment below.
@@ -58,14 +59,17 @@ used the same Python client, without credentials or tool calls.
 
 | Command | Result |
 | --- | --- |
-| `python ./03-GettingStarted/17-stateless-core/test_protocol.py -- python ./03-GettingStarted/17-stateless-core/solution/python/server.py` | 5 tests OK |
+| `python ./03-GettingStarted/17-stateless-core/test_protocol.py -- python ./03-GettingStarted/17-stateless-core/solution/python/server.py` | 5 tests OK, including localhost/127.0.0.1 Origin acceptance and external-Origin rejection |
 | `python ./03-GettingStarted/18-multi-round-trip/test_protocol.py -- python ./03-GettingStarted/18-multi-round-trip/solution/python/server.py` | 5 tests OK |
 | `python -m pytest -q -p no:cacheprovider ./03-GettingStarted/samples/python/test_calculator.py ./03-GettingStarted/tests/python/test_mrtr.py` | 8 passed |
 | `python -m pytest -q -p no:cacheprovider ./03-GettingStarted/tests/python/test_protocol.py` | 18 passed |
 | `python -m pytest -q -p no:cacheprovider ./06-CommunityContributions/samples/python/test_csv_server.py` | 6 passed |
 
-All five commands were rerun on December 5 after the remote-observation changes,
-with the same results. The extended migration suite separately passed **25 tests,
+All five commands were rerun on December 5 after the remote-observation changes.
+After the loopback-Origin change, the 3.17 protocol tests and both upstream
+server runs were rerun: the lesson server has 29 known, 0 unexpected and 0 stale
+baseline checks, and the reference fixture passes all 37 required scenarios
+without a baseline. The extended migration suite separately passed **25 tests,
 21 subtests**; its five observation tests use only loopback or frozen frames.
 
 The 3.18 HTTP readiness probe no longer times out on a cold first run. The fix
@@ -86,7 +90,7 @@ These are per-suite results, not a course-wide pass rate.
 | NuGet (.NET) | Pass | None |
 | Maven (Java) | Pass | None |
 | Cargo (Rust) | Pass | `03-llm-client` and the `06-http-streaming` HTTP server need a C compiler for `ring`/`aws-lc-sys`; UNVERIFIED on this machine |
-| Upstream conformance | Follow-up local runs: 32 required client scenarios pass (402 checks); 37 required fixture-server scenarios pass; both negative controls fail exactly as expected; canonical server has 30 known, 0 unexpected, 0 stale failures | Earlier GitHub Actions at `def2bac38` covered only servers and 34 canonical failures; it does not attest the follow-up |
+| Upstream conformance | Follow-up local runs: 32 required client scenarios pass (402 checks); 37 required fixture-server scenarios pass; both negative controls fail exactly as expected; canonical server has 29 known, 0 unexpected, 0 stale failures | Earlier GitHub Actions at `def2bac38` covered only servers and 34 canonical failures; it does not attest the follow-up |
 
 A bare `pytest` in `05-AdvancedTopics` used to collect the lab folders
 recursively, where `client.py` and `server.py` names collide.
@@ -130,11 +134,12 @@ missing results, unexpected passes and wrong failures. Two real-gateway tests
 cover the repaired subscription stream and identity metadata. All five §10
 commands retain their recorded pass counts after the changes.
 
-The canonical baseline shrank from 34 to 30 after repairing buffered listen
-responses and adding replica version metadata. The remaining entries are 29
-unexercised upstream fixture capabilities and one intentional non-browser
-Origin policy mismatch. The separate full fixture still passes all 37 required
-server scenarios. No protection or requirement was removed to turn a job green.
+The canonical baseline shrank from 34 to 29 after repairing buffered listen
+responses, adding replica version metadata, and allowing loopback-only Origins.
+Each remaining entry is labelled `not implemented in lesson scope`; the
+two-tool basket sample does not expose those upstream fixture capabilities.
+Separately, the full reference fixture passes all 37 required server scenarios
+without a baseline. That fixture result does not certify the lesson sample.
 
 The pinned `json-schema-ref-no-deref` client mock requires an explicitly
 selected older lifecycle. Its pass proves safe `$ref` handling, not July wire
@@ -254,7 +259,7 @@ to the audited commit.
 | §6.9 | Two replicas | Separate processes, shared store, recycled replica, latency and traces | [`two-replicas/`](../11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | `test_two_replicas.py` (7) | Pass; ACA UNVERIFIED |
 | §3 | Tool design | Structured results and schema safety | [`tool-design/`](../08-BestPractices/tool-design/README.md) | `test_tool_design.py` (37) | Pass |
 | §3 | Beta extensions | Stage-labelled comparison and one Events elective | [`mcp-beta-extensions/`](../05-AdvancedTopics/mcp-beta-extensions/README.md) | `test_events.py` (17) | Pass |
-| §3, §7 | Conformance gate | Pinned client and server suites; negative controls; streaming/identity repair in canonical server | [`conformance.yml`](../.github/workflows/conformance.yml), [`client.py`](../.github/conformance/client.py), [gateway](../03-GettingStarted/17-stateless-core/solution/python/server.py) | 32 client scenarios, 37 fixture-server scenarios, both negative controls and nine gate/gateway regression tests | Pass under stated scope; 30 canonical failures remain baselined |
+| §3, §7 | Conformance gate | Pinned client and server suites; negative controls; streaming/identity/origin repair in canonical server | [`conformance.yml`](../.github/workflows/conformance.yml), [`client.py`](../.github/conformance/client.py), [gateway](../03-GettingStarted/17-stateless-core/solution/python/server.py) | 32 client scenarios, 37 fixture-server scenarios, both negative controls and gateway regression tests | Fixture passes cleanly; lesson sample retains 29 explicitly scoped baseline checks |
 | §7 Later | Dated remote observations | Captured a refused July discovery probe and an independently chosen legacy connection negotiating 2025-06-18; no credentials or tool calls | [`remote-observations/`](../03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md), [`observe_learn.py`](../03-GettingStarted/20-migrate-legacy-peer/solution/python/observe_learn.py) | Five `RemoteObservationTests` in the 25-test migration suite; local peers and retained frames only | Pass; no assertion of remote July support |
 | §8 | Coverage | Every checklist item mapped | See [coverage](#coverage-of-the-normative-checklist) | As listed | Done |
 | §0.7 | Contributor guidance | 00–12 scope, dated SDK table, supersession rule | [AGENTS.md](../AGENTS.md), [changelog](../changelog.md) | None (prose) | Done |

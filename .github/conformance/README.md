@@ -166,9 +166,9 @@ puts a loopback forwarder in front. The forwarder adds
 every other header (including `Host`, `Origin` and `MCP-Protocol-Version`)
 and streams replies back unchanged.
 
-The December 5 repair reduces the earlier **34** known failures to **30**.
+The December 5 repair reduces the earlier **34** known failures to **29**.
 The earlier baseline remains in Git history; this result supersedes its
-stream-buffering and missing-identity findings.
+stream-buffering, missing-identity, and loopback-Origin findings.
 Scenarios that pass with no baseline entry: `tools-list`,
 `tools-call-simple-text`, `tools-call-error`, `server-sse-multiple-streams`,
 `resources-list`, `sep-2164-resource-not-found`, `prompts-list`, `caching`,
@@ -186,21 +186,26 @@ version fixes its recommended `_meta["io.modelcontextprotocol/serverInfo"]`.
 listen stream and a separate tool-list call, and keeps credential denial.
 The old baseline correctly failed with four stale entries before removal.
 
-**Remaining intentional boundary:** a localhost `Origin` is still refused
-with 403. `LocalBoundary` is deliberately for non-browser teaching clients;
-the harness expects a browser-positive case. The protection wasn't weakened.
+**Loopback Origin policy:** the Python sample accepts `http` Origins whose
+host is exactly `localhost` or `127.0.0.1`; it rejects empty, malformed and
+other origins. Host validation still restricts requests to loopback. This is
+the behavior exercised by the upstream localhost-positive case.
 
-**Remaining fixture coverage:** 29 entries call upstream
+**Remaining lesson-scope coverage:** all 29 baseline entries are explicitly
+labelled `not implemented in lesson scope`. They call upstream
 `test_*` tools, `test://` resources and `test_*` prompts, completion, and
 SEP-2322 input-required tools by name. The lesson server is a two-tool basket
 demo, so those checks fail; the fixture implements them and passes. Two
 list-change warnings also need mutation hooks absent from the static basket
-catalog. These 30 entries remain explicit gaps, not zero-failure certification.
+catalog. These 29 entries remain explicit gaps, not a clean conformance pass.
 
 ### Fixture server
 
-All 37 required scenarios `PASS` with 0 warnings: `Suite exit code: 0;
-failed required checks: none` and `OK: fixture_server.py passed`.
+**Reference fixture result (separate from the lesson server):** all 37 required
+server scenarios `PASS` with 0 warnings: `Suite exit code: 0; failed required
+checks: none` and `OK: fixture_server.py passed`. This fixture result does not
+certify the 3.17 basket lesson server. The canonical lesson server is reported
+separately above with its 29 scoped baseline checks.
 
 ### Negative fixture
 

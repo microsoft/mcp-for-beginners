@@ -9,50 +9,39 @@
 # any failure or warning that is not listed here and on any listed check that
 # starts passing, so this file must shrink when the lesson server improves. A
 # baselined entry is still a gap against the 2026-07-28 requirement set: the
-# lesson server does not claim full conformance.
+# lesson server does not claim full conformance. The separate fixture server
+# passes all required scenarios without a baseline; that result does not
+# certify the lesson server.
 server:
-  # The 2026-12-05 gateway repair removes four observed failures: subscription
-  # acknowledgement, subscription IDs, notification filtering and serverInfo.
-  # Remaining entries are not a clean conformance pass.
-  #
-  # --- Intentional local teaching policy ---
-  # LocalBoundary rejects every request that carries an Origin header (local
-  # non-browser clients only), so even localhost Origin receives 403. Do not
-  # weaken this boundary just to satisfy the harness's browser-positive case.
-  - dns-rebinding-protection:localhost-host-valid-accepted
-
-  # --- Fixtures and optional features the lesson server does not have ---
-  # These scenarios call upstream test_* tools, test:// resources or test_*
-  # prompts by name. fixture_server.py implements them and passes; the lesson
-  # server remains a two-tool basket demo. Its catalog is static: these two
-  # SHOULD-level probes cannot invoke test_trigger_tool_change or
-  # test_trigger_prompt_change. Streaming acknowledgements now work.
-  - server-stateless:sep-2575-server-sends-tools-list-changed-on-subscription
-  - server-stateless:sep-2575-server-sends-prompts-list-changed-on-subscription
-  - server-stateless:sep-2575-server-rejects-undeclared-capability
-  - server-stateless:sep-2575-missing-capability-http-400
-  - completion-complete:completion-complete
-  - tools-call-image:tools-call-image
-  - tools-call-audio:tools-call-audio
-  - tools-call-embedded-resource:tools-call-embedded-resource
-  - tools-call-mixed-content:tools-call-mixed-content
-  - tools-call-with-progress:tools-call-with-progress
-  - resources-read-text:resources-read-text
-  - resources-read-binary:resources-read-binary
-  - resources-templates-read:resources-templates-read
-  - prompts-get-simple:prompts-get-simple
-  - prompts-get-with-args:prompts-get-with-args
-  - prompts-get-embedded-resource:prompts-get-embedded-resource
-  - prompts-get-with-image:prompts-get-with-image
-  - input-required-result-basic-elicitation:sep-2322-elicitation-incomplete
-  - input-required-result-basic-sampling:sep-2322-sampling-incomplete
-  - input-required-result-basic-list-roots:sep-2322-list-roots-incomplete
-  - input-required-result-request-state:sep-2322-request-state-incomplete
-  - input-required-result-multiple-input-requests:sep-2322-multiple-inputs-incomplete
-  - input-required-result-multi-round:sep-2322-multi-round-r1
-  - input-required-result-non-tool-request:sep-2322-non-tool-incomplete
-  - input-required-result-result-type:sep-2322-result-type-included
-  - input-required-result-tampered-state:sep-2322-reject-tampered-state
-  - input-required-result-capability-check:sep-2322-respect-client-capabilities
-  - input-required-result-missing-input-response:sep-2322-missing-response-rerequests
-  - input-required-result-validate-input:sep-2322-error-on-protocol-error
+  # 2026-12-05 repairs remove five findings: subscription acknowledgement,
+  # subscription IDs, notification filtering, serverInfo, and loopback Origin.
+  # These remaining 29 checks are intentionally outside the two-tool lesson.
+  - server-stateless:sep-2575-server-sends-tools-list-changed-on-subscription # not implemented in lesson scope
+  - server-stateless:sep-2575-server-sends-prompts-list-changed-on-subscription # not implemented in lesson scope
+  - server-stateless:sep-2575-server-rejects-undeclared-capability # not implemented in lesson scope
+  - server-stateless:sep-2575-missing-capability-http-400 # not implemented in lesson scope
+  - completion-complete:completion-complete # not implemented in lesson scope
+  - tools-call-image:tools-call-image # not implemented in lesson scope
+  - tools-call-audio:tools-call-audio # not implemented in lesson scope
+  - tools-call-embedded-resource:tools-call-embedded-resource # not implemented in lesson scope
+  - tools-call-mixed-content:tools-call-mixed-content # not implemented in lesson scope
+  - tools-call-with-progress:tools-call-with-progress # not implemented in lesson scope
+  - resources-read-text:resources-read-text # not implemented in lesson scope
+  - resources-read-binary:resources-read-binary # not implemented in lesson scope
+  - resources-templates-read:resources-templates-read # not implemented in lesson scope
+  - prompts-get-simple:prompts-get-simple # not implemented in lesson scope
+  - prompts-get-with-args:prompts-get-with-args # not implemented in lesson scope
+  - prompts-get-embedded-resource:prompts-get-embedded-resource # not implemented in lesson scope
+  - prompts-get-with-image:prompts-get-with-image # not implemented in lesson scope
+  - input-required-result-basic-elicitation:sep-2322-elicitation-incomplete # not implemented in lesson scope
+  - input-required-result-basic-sampling:sep-2322-sampling-incomplete # not implemented in lesson scope
+  - input-required-result-basic-list-roots:sep-2322-list-roots-incomplete # not implemented in lesson scope
+  - input-required-result-request-state:sep-2322-request-state-incomplete # not implemented in lesson scope
+  - input-required-result-multiple-input-requests:sep-2322-multiple-inputs-incomplete # not implemented in lesson scope
+  - input-required-result-multi-round:sep-2322-multi-round-r1 # not implemented in lesson scope
+  - input-required-result-non-tool-request:sep-2322-non-tool-incomplete # not implemented in lesson scope
+  - input-required-result-result-type:sep-2322-result-type-included # not implemented in lesson scope
+  - input-required-result-tampered-state:sep-2322-reject-tampered-state # not implemented in lesson scope
+  - input-required-result-capability-check:sep-2322-respect-client-capabilities # not implemented in lesson scope
+  - input-required-result-missing-input-response:sep-2322-missing-response-rerequests # not implemented in lesson scope
+  - input-required-result-validate-input:sep-2322-error-on-protocol-error # not implemented in lesson scope
