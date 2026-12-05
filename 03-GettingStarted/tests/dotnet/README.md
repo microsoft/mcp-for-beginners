@@ -1,7 +1,7 @@
 # Test the .NET samples locally
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
-It uses the official C# SDK 2.4.0.
+It uses the official C# SDK 2.4.1.
 
 ## What you'll learn
 
@@ -89,6 +89,23 @@ the client rejects the call before sending it to the MCP server.
 
 The runner also compiles the actual `02-client/client_example_csharp.cs`
 in a temporary project and executes it against the real stdio server.
+
+Three contract checks pin down SDK behavior that a version bump could change.
+Each one runs an in-process server and client and reads the JSON on the wire:
+
+- **Protocol pin.** A client with `McpClientOptions.ProtocolVersion` set to
+  `2026-07-28` sends that version in each request's `_meta`. Against a server
+  that only supports `2025-11-25`, it fails instead of falling back to
+  `initialize`.
+- **Nullable structured output.** A `null` member that the tool's output
+  schema requires is written as `null`, and a scalar `null` result is
+  accepted. A schema that doesn't allow `null` rejects it.
+- **Annotated content.** Content `annotations` (audience and priority) and
+  resource-link `icons` round-trip. An unknown audience role is rejected.
+
+The nullable and annotated checks fail on C# SDK 2.4.0, which dropped
+required `null` members and returned `-32603` for annotated content. Version
+2.4.1 fixed both.
 
 These servers advertise tools, not resources or prompts. The suite doesn't
 check live cloud calls, Docker, deployment, interactive editors or native
