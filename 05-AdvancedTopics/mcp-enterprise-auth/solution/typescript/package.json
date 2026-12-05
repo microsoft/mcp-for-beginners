@@ -1,0 +1,16 @@
+{
+  "name": "mcp-enterprise-auth",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node build/src/demo.js",
+    "test": "node --test \"build/test/*.test.js\""
+  },
+  "engines": { "node": ">=26.14.0" },
+  "devDependencies": {
+    "@types/node": "26.0.0",
+    "typescript": "6.0.3"
+  }
+}
