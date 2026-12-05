@@ -1,0 +1,2 @@
+# Keep the vendored schemas byte-identical so their pinned SHA-256 hashes match.
+solution/python/schema/*.json -text

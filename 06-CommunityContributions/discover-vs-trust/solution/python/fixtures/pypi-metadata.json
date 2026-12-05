@@ -1,0 +1,8 @@
+{
+  "info": {
+    "name": "ticket-notes-mcp",
+    "version": "1.0.0",
+    "summary": "Read support ticket notes over MCP.",
+    "description": "# Ticket notes MCP server\n\nRead support ticket notes over MCP.\n\n<!-- mcp-name: io.github.example-learner/ticket-notes -->\n"
+  }
+}
