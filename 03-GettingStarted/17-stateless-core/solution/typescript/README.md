@@ -20,8 +20,8 @@ Modular client/server/core packages are pinned to 2.4.0, the Node adapter to
 2.1.2, Zod to 4.6.7, and TypeScript to 6.0.3. The modular SDK support floor
 is 2.0.0; the sample uses the newer repository target.
 
-The `cross-spawn` override pins the upstream 7.1.0 release commit
-`515dc55a97592a3d96745b8ed47d084baff00f1f`, following the repository convention
+The `cross-spawn` override pins the upstream 7.1.1 release commit
+`f408280b07671b1c24d22c7282259016da80403a`, following the repository convention
 for the patched Windows process-spawning dependency. npm verifies the
 lockfile's archive integrity; no TLS bypass is needed.
 
@@ -57,5 +57,23 @@ npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --t
 npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/call --tool-name create_basket node build\server.js
 ```
 
-Expect five passing tests and two listed tools. The tests launch and stop their
-own servers. API provenance and evidence limits are in the [lesson](../../README.md#inspector-and-source-provenance).
+Expect five passing tests from `test_protocol.py`, then one passing test from
+the shared `test_transcript.py`, and two listed tools. The tests launch and stop
+their own servers. API provenance and evidence limits are in the [lesson](../../README.md#inspector-and-source-provenance).
+
+## Why the server wraps the stdio transport
+
+The spec says a server **MUST** answer a request whose protocol version it
+doesn't implement with `UnsupportedProtocolVersionError` (`-32022`), and that
+it accepts or rejects each request independently
+([Protocol version negotiation](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)).
+SDK 2.4.0's `serveStdio` checks the version only while the connection opens.
+After the first modern request, it passes later requests through unchecked.
+
+`server.ts` therefore passes a small `VersionCheckedStdio` transport to
+`serveStdio`. It returns `-32022` for any request that claims an unsupported
+version and forwards everything else. The shared transcript's
+`unsupported-version` step fails without it. The HTTP handler checks every
+request already, so it needs no wrapper. The
+[TypeScript migration card](../../../20-migrate-legacy-peer/cards/typescript.md#known-issue-sdk-240-stdio-checks-the-version-only-while-opening)
+has the details.

@@ -241,6 +241,17 @@ CRUD demo for a production registry. Publishing and deletion need identity
 verification, authorization, durable storage, abuse controls, and an
 operational owner. A registry listing doesn't replace a server review.
 
+### Lab: discover is not the same as trust
+
+[Discover is not the same as trust](discover-vs-trust/README.md) (45-60 min,
+plus a 15-minute optional elective) compares a Registry listing, a Server
+Card, `server/discover`, and `tools/list`. You validate a local `server.json`
+against a pinned schema and its package metadata, pin tool definitions so a
+changed description needs fresh approval, and keep discovery separate from
+permission. The [extensions comparison](discover-vs-trust/extensions-comparison.md)
+labels Skills, Server Cards, and Events with their published lifecycle stage.
+Nothing is published to a real registry.
+
 ## Collaboration and sharing best practices
 
 Keep pull requests focused and respond constructively to review. A useful

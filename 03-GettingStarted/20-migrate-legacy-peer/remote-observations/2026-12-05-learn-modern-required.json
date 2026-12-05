@@ -1,0 +1,68 @@
+{
+  "observed_at_utc": "2026-12-05T01:47:55.487194+00:00",
+  "endpoint": "https://learn.microsoft.com/api/mcp",
+  "client": {
+    "python": "3.13.14",
+    "mcp": "2.3.0",
+    "platform": "Windows"
+  },
+  "mode": "modern-required",
+  "result": "modern-required-refused",
+  "reason": "server/discover failed with -32601 (Method 'server/discover' is not available.). The peer may be a 2025-11-25 server, but this client requires 2026-07-28 and won't fall back to initialize.",
+  "completed_at_utc": "2026-12-05T01:47:55.804895+00:00",
+  "proof": {
+    "era": "unproven",
+    "version": null,
+    "detail": "requests were answered, but no handshake or discovery succeeded"
+  },
+  "records": [
+    {
+      "seq": 1,
+      "event": "probe",
+      "version": "2026-07-28",
+      "attempt": 1
+    },
+    {
+      "seq": 2,
+      "dir": "client->server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "server/discover",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "migration-lab",
+              "version": "1.0.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      }
+    },
+    {
+      "seq": 3,
+      "event": "http-status",
+      "method": "server/discover",
+      "status": 200
+    },
+    {
+      "seq": 4,
+      "dir": "server->client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {
+          "code": -32601,
+          "message": "Method 'server/discover' is not available."
+        }
+      }
+    },
+    {
+      "seq": 5,
+      "event": "refused-fallback",
+      "reason": "server/discover failed with -32601 (Method 'server/discover' is not available.)"
+    }
+  ]
+}

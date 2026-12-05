@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
+    <PackageReference Include="ModelContextProtocol" Version="2.4.1" />
     <Compile Include="..\..\samples\csharp\src\McpCalculatorServer.cs" Link="McpCalculatorServer.cs" />
   </ItemGroup>
 </Project>

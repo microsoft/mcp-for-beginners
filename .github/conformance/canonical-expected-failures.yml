@@ -1,0 +1,47 @@
+# Known failures of the canonical lesson 3.17 Python stateless server
+# (03-GettingStarted/17-stateless-core/solution/python/server.py, run through
+# canonical_adapter.py) against @modelcontextprotocol/conformance@0.2.0-alpha.12
+# with --requirements 2026-07-28. Upstream expected-failures format.
+#
+# Each entry names one check as <scenario>:<check-id>, so every other check in
+# the same scenario stays enforced. In baseline mode the suite treats both
+# FAILURE and WARNING (SHOULD-level) results as failures. It exits non-zero on
+# any failure or warning that is not listed here and on any listed check that
+# starts passing, so this file must shrink when the lesson server improves. A
+# baselined entry is still a gap against the 2026-07-28 requirement set: the
+# lesson server does not claim full conformance. The separate fixture server
+# passes all required scenarios without a baseline; that result does not
+# certify the lesson server.
+server:
+  # 2026-12-05 repairs remove five findings: subscription acknowledgement,
+  # subscription IDs, notification filtering, serverInfo, and loopback Origin.
+  # These remaining 29 checks are intentionally outside the two-tool lesson.
+  - server-stateless:sep-2575-server-sends-tools-list-changed-on-subscription # not implemented in lesson scope
+  - server-stateless:sep-2575-server-sends-prompts-list-changed-on-subscription # not implemented in lesson scope
+  - server-stateless:sep-2575-server-rejects-undeclared-capability # not implemented in lesson scope
+  - server-stateless:sep-2575-missing-capability-http-400 # not implemented in lesson scope
+  - completion-complete:completion-complete # not implemented in lesson scope
+  - tools-call-image:tools-call-image # not implemented in lesson scope
+  - tools-call-audio:tools-call-audio # not implemented in lesson scope
+  - tools-call-embedded-resource:tools-call-embedded-resource # not implemented in lesson scope
+  - tools-call-mixed-content:tools-call-mixed-content # not implemented in lesson scope
+  - tools-call-with-progress:tools-call-with-progress # not implemented in lesson scope
+  - resources-read-text:resources-read-text # not implemented in lesson scope
+  - resources-read-binary:resources-read-binary # not implemented in lesson scope
+  - resources-templates-read:resources-templates-read # not implemented in lesson scope
+  - prompts-get-simple:prompts-get-simple # not implemented in lesson scope
+  - prompts-get-with-args:prompts-get-with-args # not implemented in lesson scope
+  - prompts-get-embedded-resource:prompts-get-embedded-resource # not implemented in lesson scope
+  - prompts-get-with-image:prompts-get-with-image # not implemented in lesson scope
+  - input-required-result-basic-elicitation:sep-2322-elicitation-incomplete # not implemented in lesson scope
+  - input-required-result-basic-sampling:sep-2322-sampling-incomplete # not implemented in lesson scope
+  - input-required-result-basic-list-roots:sep-2322-list-roots-incomplete # not implemented in lesson scope
+  - input-required-result-request-state:sep-2322-request-state-incomplete # not implemented in lesson scope
+  - input-required-result-multiple-input-requests:sep-2322-multiple-inputs-incomplete # not implemented in lesson scope
+  - input-required-result-multi-round:sep-2322-multi-round-r1 # not implemented in lesson scope
+  - input-required-result-non-tool-request:sep-2322-non-tool-incomplete # not implemented in lesson scope
+  - input-required-result-result-type:sep-2322-result-type-included # not implemented in lesson scope
+  - input-required-result-tampered-state:sep-2322-reject-tampered-state # not implemented in lesson scope
+  - input-required-result-capability-check:sep-2322-respect-client-capabilities # not implemented in lesson scope
+  - input-required-result-missing-input-response:sep-2322-missing-response-rerequests # not implemented in lesson scope
+  - input-required-result-validate-input:sep-2322-error-on-protocol-error # not implemented in lesson scope

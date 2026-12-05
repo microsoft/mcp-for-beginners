@@ -309,26 +309,30 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(ci.working_directory(chosen[0], ci.ROOT, cfg),
                          ci.ROOT / base / "javascript")
 
-    def test_module04_python_and_manifestless_pagination_share_one_suite(self):
+    def test_module04_python_and_manifestless_labs_share_one_suite(self):
         cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
             encoding="utf-8"))
         sample = "04-PracticalImplementation/samples/python"
         pagination = "04-PracticalImplementation/pagination"
+        caching = "04-PracticalImplementation/caching"
         entries = ci.discover([
             sample + "/requirements.txt",
             sample + "/requirements-test.txt",
-            pagination + "/server.py", pagination + "/client.py"], cfg)
-        for path in (sample + "/server.py", pagination + "/client.py"):
+            pagination + "/server.py", pagination + "/client.py",
+            caching + "/server.py", caching + "/README.md"], cfg)
+        for path in (sample + "/server.py", pagination + "/client.py",
+                     caching + "/server.py", caching + "/README.md"):
             chosen = ci.select(entries, [path], cfg)
             self.assertEqual([e["path"] for e in chosen], [sample])
         self.assertIn(pagination, chosen[0]["inputs"])
-        self.assertFalse(any(e["path"] == pagination for e in entries))
+        self.assertIn(caching, chosen[0]["inputs"])
+        self.assertFalse(any(e["path"] in (pagination, caching) for e in entries))
         commands = ci.commands_for(chosen[0], ci.ROOT, cfg)
         self.assertEqual(commands["install"], [[
             "python", "-m", "pip", "install", "-r", "requirements-test.txt"]])
         self.assertEqual(commands["build"], [[
             "python", "-m", "compileall", "-q", "server.py", "client.py",
-            "tests", "../../pagination"]])
+            "tests", "../../pagination", "../../caching"]])
         self.assertEqual(commands["test"], [[
             "python", "-m", "pytest", "-q", "tests"]])
         self.assertEqual(ci.working_directory(chosen[0], ci.ROOT, cfg),
@@ -438,6 +442,21 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(ci.working_directory(entry, ci.ROOT, cfg), ci.ROOT / entry["path"])
             self.assertTrue(ci.commands_for(entry, ci.ROOT, cfg)["test"])
 
+    def test_subscriptions_lab_runs_its_own_unittest_suite(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(encoding="utf-8"))
+        lesson = "03-GettingStarted/19-subscriptions"
+        solution = lesson + "/solution/python"
+        entries = ci.discover([solution + "/requirements.txt"], cfg)
+        for changed in (solution + "/server.py", lesson + "/README.md"):
+            chosen = ci.select(entries, [changed], cfg)
+            self.assertEqual([entry["path"] for entry in chosen], [solution])
+        self.assertEqual(ci.select(entries, ["03-GettingStarted/tests/modern_wire.py"], cfg), [])
+        self.assertEqual(ci.working_directory(chosen[0], ci.ROOT, cfg), ci.ROOT / solution)
+        self.assertEqual(ci.commands_for(chosen[0], ci.ROOT, cfg)["test"], [[
+            "python", "-W", "error", "-m", "unittest", "-v", "test_subscriptions"]])
+        ci.dependabot_coverage(entries, (
+            ci.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
+
     def test_module09_uses_native_unittest_from_repository_root(self):
         cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(
             encoding="utf-8"))
@@ -455,6 +474,19 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(commands["test"], [[
             "python", "-m", "unittest", "discover", "-s", sample,
             "-p", "test_*.py", "-v"]])
+
+    def test_remote_capture_changes_select_offline_migration_tests(self):
+        cfg = json.loads((ci.ROOT / ".github/samples.json").read_text(encoding="utf-8"))
+        lesson = "03-GettingStarted/20-migrate-legacy-peer"
+        sample = lesson + "/solution/python"
+        entries = ci.discover([sample + "/requirements.txt"], cfg)
+        chosen = ci.select(entries, [
+            lesson + "/remote-observations/2026-12-05-learn-explicit-legacy.json"
+        ], cfg)
+        self.assertEqual([entry["path"] for entry in chosen], [sample])
+        self.assertEqual(ci.commands_for(chosen[0], ci.ROOT, cfg)["test"], [
+            ["python", "-W", "error", "-m", "unittest", "-v", "test_migration"]
+        ])
 
     def test_real_git_diff_tracks_both_sides_of_renamed_source(self):
         with tempfile.TemporaryDirectory() as temp:

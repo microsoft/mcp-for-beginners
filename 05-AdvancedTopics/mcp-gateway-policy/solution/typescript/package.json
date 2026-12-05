@@ -1,0 +1,27 @@
+{
+  "name": "mcp-gateway-policy-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26.14.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test --import=tsx test/gateway.test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "jose": "^6.2.12",
+    "zod": "^4.5.4"
+  },
+  "overrides": {
+    "cross-spawn": "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/f408280b07671b1c24d22c7282259016da80403a"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2"
+  }
+}

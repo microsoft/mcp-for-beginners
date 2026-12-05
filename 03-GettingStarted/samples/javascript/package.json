@@ -19,7 +19,7 @@
   "license": "ISC",
   "description": "",
   "overrides": {
-    "cross-spawn": "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/515dc55a97592a3d96745b8ed47d084baff00f1f"
+    "cross-spawn": "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/f408280b07671b1c24d22c7282259016da80403a"
   },
   "engines": {
     "node": ">=26.14.0"

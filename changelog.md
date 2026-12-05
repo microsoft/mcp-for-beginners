@@ -2,7 +2,135 @@
 
 This document serves as a record of all significant changes made to the Model Context Protocol (MCP) for Beginners curriculum. Changes are documented in reverse chronological order (newest changes first).
 
+## December 5, 2026
+
+### Address public-readiness findings
+
+- Updated the immutable `cross-spawn` override to the upstream 7.1.1 release
+  commit and refreshed affected npm lockfiles for
+  [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f).
+  This supersedes the earlier 7.1.0 mitigation for the newly published advisory;
+  the dated migration record remains unchanged.
+- Stripped unapproved baggage properties before forwarding provider requests,
+  and rejected multiple client authentication methods at both local token
+  endpoints. Python and TypeScript regression cases cover the fixes.
+- Refreshed the Microsoft security-reporting template and ignored local
+  environment variants, nested build output and pytest caches while retaining
+  environment templates.
+- Removed three generated MCP Apps files from source control. The sample's
+  instructions now build its UI bundle before startup; the clean build and
+  SDK-backed resource test regenerate the required output.
+- Corrected current conformance summaries, refreshed the README's sample-CI
+  evidence to the latest 37/37 main-branch run, and replaced two broken Watch
+  and Star badge destinations. Earlier dated audit results remain unchanged.
+
+### Complete the client/server conformance gate
+
+- Added a loopback-only Python SDK driver for all 32 required upstream client
+  scenarios, without a failure baseline, and retained per-scenario wire records.
+- Added a negative client that must fail the exact missing-metadata check.
+  Runner tests reject missing evidence, unexpected passes and unrelated failures.
+- Fixed the canonical Python gateway buffering subscription replies and added
+  replica identity metadata. Four checks now pass, reducing its baseline from
+  34 to 30; the remaining gaps are explicit, not a clean conformance claim.
+- The subsequent loopback-Origin repair reduces that baseline to 29 checks,
+  each labelled `not implemented in lesson scope`. The separate reference
+  fixture passes 37/37 required server scenarios without a baseline; its
+  result does not certify the basket lesson sample.
+- Updated the [gate documentation](./.github/conformance/README.md), testing
+  lesson, capability matrix and implementation report. This supersedes the
+  earlier server-only gate claim; the historical results remain in Git history.
+
+### Retain dated remote interoperability evidence
+
+- Added [Microsoft Learn wire observations](./03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md):
+  a refused July discovery probe and a separate, explicit legacy connection
+  that negotiated 2025-06-18 and listed tools. No tool calls or credentials.
+- Added an opt-in observer and five offline tests that reject silent downgrade,
+  separate authorization failures, and prevent a legacy catalog from being
+  described as July evidence. Sample CI also reruns them when a capture changes.
+- Updated the capability matrix and implementation report while retaining the
+  Foundry hosted-endpoint caveats and the December 3 observation.
+
 ## December 4, 2026
+
+### Close the production gaps in the decision brief
+
+- Added hands-on labs, each with local fixtures and negative tests:
+  - [Durable Tasks](./05-AdvancedTopics/mcp-tasks/README.md): opt-in,
+    persisted handles, `tasks/update` input, cancellation intent, and a
+    different caller denied.
+  - [Gateway policy](./05-AdvancedTopics/mcp-gateway-policy/README.md):
+    routing and `Mcp-Param-*` headers checked against the body, scope step-up,
+    and W3C trace context.
+  - [Enterprise auth elective](./05-AdvancedTopics/mcp-enterprise-auth/README.md):
+    user delegation, client credentials, and the EMA ID-JAG exchange, with
+    three distinct audiences.
+  - [Discover is not trust](./06-CommunityContributions/discover-vs-trust/README.md):
+    local `server.json` validation, Beta extensions labelled by stage, and a
+    Skills elective that compares a trusted skill with a changed one.
+  - [Migrate a November peer](./03-GettingStarted/20-migrate-legacy-peer/README.md):
+    old and new traces, a failure on silent downgrade, and a migration card
+    per language. Python, TypeScript, C#, Rust, and Java solutions drive the
+    same frozen peers with their own SDK, and each proves that a permission
+    error never selects the older revision.
+  - [Two real replicas](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md)
+    and [tool design](./08-BestPractices/tool-design/README.md).
+- Extended existing lessons:
+  - 3.18 gains a URL-mode consent flow.
+  - 3.19 gains application-level deduplication and a wire recorder.
+  - 5.4 now leads with explicit arguments, resource URIs, and authorization.
+  - 5.6 is retitled "Call a model directly".
+  - The 3.2 and 3.13 lifecycle sentences no longer claim a universal first
+    request.
+- Ported the stateless core lesson to Java and Rust, and the multi-round-trip
+  lesson to Java. All five languages now replay one shared wire transcript in
+  sample CI.
+- Found that TypeScript SDK 2.4.0's `serveStdio` stops checking the protocol
+  version after the first modern request. The TypeScript stateless core sample
+  adds a labelled per-request check that returns `-32022`, and the
+  [TypeScript migration card](./03-GettingStarted/20-migrate-legacy-peer/cards/typescript.md)
+  explains why.
+- Updated the C# samples and tests from `ModelContextProtocol` 2.4.0 to 2.4.1.
+- Added an upstream conformance workflow pinned to
+  `@modelcontextprotocol/conformance@0.2.0-alpha.12`. It runs the lesson 3.17
+  server against a recorded baseline of known failures, requires a fixture
+  server to pass every required scenario, and requires a deliberately broken
+  server to fail the version checks.
+- Updated `AGENTS.md`: the 00–12 scope, the dated SDK matrix, and the
+  distinction between Inspector, package restore, and conformance results.
+- Added TypeScript ports of the
+  [caching lab](./04-PracticalImplementation/caching/typescript/README.md),
+  the [gateway policy lab](./05-AdvancedTopics/mcp-gateway-policy/README.md),
+  and the core contract of the
+  [enterprise auth elective](./05-AdvancedTopics/mcp-enterprise-auth/solution/typescript/README.md).
+  Each runs in sample CI.
+- Added captured traces to [real-time streaming](./05-AdvancedTopics/mcp-realtimestreaming/README.md)
+  and [reliability sidecars](./08-BestPractices/reliability-sidecars/README.md):
+  "ask again later", "tell me when the catalog changes", and "tell me how this
+  request is going", side by side, with one failure trace each.
+- Added a [capability matrix](./03-GettingStarted/20-migrate-legacy-peer/capability-matrix.md)
+  that names the evidence, or an UNVERIFIED reason, for every language cell.
+
+### Add subscriptions and caching labs
+
+- Added [lesson 3.19](./03-GettingStarted/19-subscriptions/README.md) in
+  Python: a `subscriptions/listen` stream with a resource filter, the
+  acknowledged filter and subscription ID, cache eviction on `ResourceUpdated`,
+  a graceful server close, and listening again with a refetch because missed
+  events aren't replayed. Eight SDK tests run in CI, including abrupt transport
+  EOF, a new connection, stale-cache reconciliation, and post-recovery updates.
+- Added the [caching lab](./04-PracticalImplementation/caching/README.md) to
+  module 4: `ttlMs` and `cacheScope` hints, `use`/`refresh`/`bypass` cache
+  modes, stale-cursor eviction, and partitioned shared stores. Private cache
+  partitions include the validated credential and effective authorization
+  context, not just a user ID. Regressions cover reduced scopes, token rotation,
+  policy changes and tenant changes for the same subject.
+- Corrected the Inspector message log (a discovery-first example, not a
+  mandatory handshake), the client lesson's `ping` and discovery notes, the
+  security lesson's `_meta` requirements and OAuth hardening items, and the
+  2026-07-28 guide's subscription recovery wording and extension stages.
+  Best practices now list the `task` result type from the Tasks extension.
 
 ### Forward chunked requests through the new gateway
 

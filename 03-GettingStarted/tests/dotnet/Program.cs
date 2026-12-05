@@ -16,6 +16,8 @@ try
 }
 catch (ArgumentException) { }
 
+await SdkContractSmoke.RunAsync();
+
 await ProtocolSmoke.StdioAsync(dotnet, Path.Combine(root,
     "01-first-server/solution/dotnet/bin/Debug/net10.0/dotnet.dll"),
     new() { ["add"] = (new { a = 2, b = 4 }, "Sum 6") });

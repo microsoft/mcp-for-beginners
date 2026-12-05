@@ -20,11 +20,17 @@ then return to [the learning path](../README.md#your-learning-path).
 
 <!-- Separate callouts. -->
 
-> **Protocol note:** The rest of this course targets
-> [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28);
-> compatibility of the Foundry Toolbox endpoint with that revision hasn't been
-> tested yet, so this lesson makes no compatibility claim. Track progress in
-> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
+> This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Hosted endpoint caveat:** That target applies to this course's local code and
+tooling, not to Microsoft's hosted service. This lesson doesn't attest which MCP
+revision the hosted Foundry Toolbox endpoint speaks, and the course hasn't
+tested that endpoint against `2026-07-28`. Before you rely on any `2026-07-28`
+behavior, check the
+[Foundry Toolbox documentation](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+and the protocol version your client actually negotiates; the
+[Step 3 script](#step-3-list-tools-with-python) prints it. Track progress in
+[#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
 ## Clean up when you finish
 

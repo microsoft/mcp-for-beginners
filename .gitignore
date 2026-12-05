@@ -463,7 +463,7 @@ bin/
 # NetBeans
 /nbproject/private/
 /nbbuild/
-/dist/
+dist/
 /nbdist/
 /.nb-gradle/
 
@@ -483,7 +483,12 @@ Thumbs.db
 
 # Environments
 .env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
 .venv
+.pytest_cache/
 
 # Chainlit and related files
 .chainlit/

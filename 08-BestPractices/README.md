@@ -83,7 +83,7 @@ features, test them separately:
 
 | If your application needs... | Check this behavior |
 | --- | --- |
-| Results or reusable responses | `resultType` is `"complete"` or `"input_required"`. Discovery, lists, and resource reads include cache hints: `ttlMs` describes how long a response can be reused, and `cacheScope` describes where it can be reused. |
+| Results or reusable responses | `resultType` is `"complete"` or `"input_required"`, or `"task"` when the Tasks extension was negotiated. Reject a value you don't recognize. Discovery, lists, and resource reads include cache hints: `ttlMs` describes how long a response can be reused, and `cacheScope` describes where it can be reused. |
 | Change notifications | Opt in with `subscriptions/listen`. A change notification is separate from progress updates for an individual request. |
 | More than one exchange to finish a request | A multi round-trip request (MRTR) continues with the same `requestState` and a new JSON-RPC ID. Before trusting that state, the server verifies its integrity, caller, originating request, and expiry. |
 | Long-running work | Use the optional Tasks extension instead of the experimental Tasks API from `2025-11-25`. A Task ID doesn't prevent duplicate writes. |
@@ -370,6 +370,20 @@ and effect-defining inputs, then reconcile authoritative state before another
 attempt. MRTR continuations likewise don't make side effects idempotent.
 Protect continuation integrity and enforce server-side single-use or
 deduplication when the application requires it.
+
+## Tool design companion lesson
+
+[Design tools a model can choose and a client can trust](./tool-design/README.md)
+goes deeper on structured results, JSON Schema 2020-12 limits, output-schema
+violations, tool-name rules, stable `tools/list` order, and pinning reviewed
+definitions so a changed description is refused before use. Its tests run
+offline with an in-process client:
+
+```powershell
+Push-Location 08-BestPractices\tool-design\solution\python
+python -m unittest test_tool_design -v
+Pop-Location
+```
 
 ## Reliability companion lesson
 

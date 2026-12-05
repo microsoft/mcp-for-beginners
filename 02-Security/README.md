@@ -136,8 +136,9 @@ additional context, see the [Microsoft Digital Defense Report](https://aka.ms/md
 > recorded issuer using exact string comparison, even if support wasn't
 > advertised. Reject a missing `iss` when metadata advertises
 > `authorization_response_iss_parameter_supported: true` (RFC 9207).
-> Bind credentials to their issuing authorization server. Prefer Client ID
-> Metadata Documents (CIMD) or pre-registration over deprecated DCR.
+> Bind credentials to their issuing authorization server. Register in this
+> order: existing pre-registration, then CIMD when the authorization server
+> advertises it, then deprecated DCR only as a compatibility fallback.
 > See [What's Changed in MCP: The 2026-07-28 Specification](../01-CoreConcepts/mcp-2026-07-28.md)
 > for the full list of authorization changes.
 
@@ -149,7 +150,7 @@ revision. Its pinned client fails rather than falling back to a legacy handshake
 
 | Boundary | Control |
 | --- | --- |
-| Every request | Include `_meta` with `io.modelcontextprotocol/protocolVersion`, `io.modelcontextprotocol/clientInfo`, and `io.modelcontextprotocol/clientCapabilities`. These are client assertions, not proof of identity. |
+| Every request | Include `_meta` with `io.modelcontextprotocol/protocolVersion` and `io.modelcontextprotocol/clientCapabilities` (required). Client identity, `io.modelcontextprotocol/clientInfo`, is a SHOULD: this course's samples send it as a convention and accept requests without it. All three are self-declared client assertions, not proof of identity; never authenticate or authorize a request based on them. The `identity-is-optional` step in the [3.17 wire transcript](../03-GettingStarted/17-stateless-core/wire-transcript.json) tests this. |
 | Streamable HTTP | Use one POST per request. Send `MCP-Protocol-Version`, `Mcp-Method`, and, for named operations, `Mcp-Name`. Reject header/body mismatches. Do not send `Mcp-Session-Id` or open a standalone GET stream. |
 | Discovery and responses | Use `server/discover`, not `initialize`. An unsupported version returns `-32022` and its supported versions. Normal results carry `resultType: "complete"`; cacheable results carry `ttlMs` and `cacheScope`. Keep identity-dependent results private. |
 | Authorization | Verify a bearer token on every request and enforce scopes for each operation. Never use `_meta`, a connection, or a handle as authentication. |
@@ -175,9 +176,42 @@ interpreting it; they don't automatically approve an input request.
 - Key client registrations and tokens by issuer. When discovery selects a
   different authorization server, obtain credentials for that issuer; don't
   reuse the old server's registration or refresh token.
-- Prefer pre-registration for existing relationships and CIMD otherwise.
-  A URL-shaped client ID isn't proof of trust. The authorization server must
-  validate the fetched document, its identity, and exact redirect URIs.
+- Discover authorization server metadata with RFC 8414's
+  `oauth-authorization-server` suffix. For an issuer with a path, try OAuth
+  path insertion, then OpenID Connect path insertion, then OpenID Connect
+  path appending. Reject metadata whose `issuer` doesn't exactly match the
+  issuer you used to build the URL. This check is separate from the RFC 9207
+  response check
+  ([SEP-2351](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery#authorization-server-metadata-discovery)).
+- Treat a scope challenge as authoritative for that operation. When you step
+  up, request the union of the scopes you previously requested and the
+  challenged scopes. Interactive clients should attempt step-up; machine
+  clients may stop. Track and limit retries so a challenge can't cause a loop
+  ([SEP-2350](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#scope-challenge-handling)).
+- Don't assume the authorization server issues refresh tokens. Advertise the
+  `refresh_token` grant, request `offline_access` only when the server
+  advertises it, and store any refresh token as a secret. A resource server
+  shouldn't request offline access in its metadata or challenge
+  ([SEP-2207](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#refresh-tokens)).
+- Choose a registration mechanism in the
+  [specification's priority order](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration),
+  which clients supporting every option SHOULD follow:
+  1. Use existing pre-registered client information for that authorization
+     server.
+  2. Otherwise, use CIMD if the authorization server metadata advertises
+     `client_id_metadata_document_supported`.
+  3. Otherwise, use DCR as a compatibility-only fallback if the metadata
+     advertises a `registration_endpoint`. DCR is deprecated.
+  4. Otherwise, ask the user for client information.
+
+  The [authorization sample](./samples/cimd-dcr-auth/README.md#registration-priority)
+  proves CIMD wins over DCR (`flow.test.ts`, "completes S256
+  authorization-code exchange and uses the resulting JWT over MCP") and keeps
+  a DCR fallback test for authorization servers without CIMD ("keeps client
+  registration and tokens issuer-keyed when the authorization server
+  changes"). A URL-shaped client ID isn't proof of trust. The authorization
+  server must validate the fetched document, its identity, and exact redirect
+  URIs.
 - Limit metadata and CIMD fetches with egress policy: validate resolved IPs,
   block private/link-local destinations outside explicit development allowlists,
   recheck redirects and DNS changes, and bound response sizes and timeouts.
@@ -185,6 +219,18 @@ interpreting it; they don't automatically approve an input request.
 - Validate HTTP `Host` and a present `Origin`; reject an invalid Origin with
   `403`. Bind local servers to loopback. Grant downstream APIs separate,
   audience-specific credentials; never pass through an MCP access token.
+
+### Three issuer checks
+
+Three different values are each called the issuer. Check each one exactly,
+with no normalization, at a different point in the flow. The
+[authorization sample](./samples/cimd-dcr-auth/README.md) tests all three:
+
+| Issuer value | Who checks it, and when | Sample test |
+| --- | --- | --- |
+| Authorization response `iss` parameter ([RFC 9207](https://www.rfc-editor.org/rfc/rfc9207)) | The client, on the redirect, before it sends the code to any token endpoint. A present `iss` must match the issuer recorded before redirecting. A missing one is rejected only when metadata advertises `authorization_response_iss_parameter_supported: true` ([authorization response validation](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#authorization-response-validation)). | [`flow.test.ts`](./samples/cimd-dcr-auth/test/flow.test.ts): "completes S256 authorization-code exchange and uses the resulting JWT over MCP" sends a wrong `iss` and then no `iss`, and asserts the token-request count doesn't change. "compares a present response issuer even without metadata advertisement" rejects a trailing-slash `iss` and accepts an absent one when support isn't advertised. |
+| Authorization server metadata `issuer` (RFC 8414) | The client, during discovery. It must match the issuer used to build the metadata URL. | [`oauth.test.ts`](./samples/cimd-dcr-auth/test/oauth.test.ts): "validates discovered metadata issuer and all advertised endpoints" |
+| Access token `iss` claim | The MCP server, on every request. It must match the authorization server the server trusts. | [`server.test.ts`](./samples/cimd-dcr-auth/test/server.test.ts): "publishes discovery, rejects invalid tokens, and challenges insufficient scope" returns `401` for a token from another issuer |
 
 ### Legacy notes
 
@@ -424,6 +470,8 @@ Prompt Shields automatically validates tool integrity or blocks every attack.
 ### State Handle Hijacking
 
 MCP `2026-07-28` is stateless and has no protocol-level sessions. A server that needs state across requests mints an explicit handle, such as a cart ID or workflow ID, and receives it back as an ordinary tool argument. **State handle hijacking** is an attack where an unauthorized party obtains or guesses such a handle and uses it to access or modify another user's state.
+
+A modern endpoint has no `Mcp-Session-Id` to steal, so "state-handle hijacking" is the term to use for it. "Session hijacking" applies only to a legacy Streamable HTTP endpoint (protocol `2025-11-25` or earlier) that still issues `Mcp-Session-Id`. For that case, follow [Session Hijacking in the 2025-11-25 security best practices](https://modelcontextprotocol.io/specification/2025-11-25/basic/security_best_practices#session-hijacking).
 
 #### **Attack Scenarios & Risks**
 

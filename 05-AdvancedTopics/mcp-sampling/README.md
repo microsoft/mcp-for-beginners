@@ -1,4 +1,4 @@
-# Model generation with a direct provider
+# Call a model directly
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 Use Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**, and
@@ -83,11 +83,20 @@ authorization.
 
 ## Human control
 
-Generation settings aren't consent. Require a separate approval before tools
-send messages, spend money, or modify data. For non-sensitive preferences, use
-the [multi-round-trip request (MRTR) example](../mcp-protocol-features/README.md):
-the server returns `resultType: "input_required"` with an input request, and
-the client retries with the user's answer.
+Generation settings aren't consent, and a model call isn't free. Keep three
+concerns apart:
+
+| Concern | Where it's taught |
+| --- | --- |
+| **Cost**: bound tokens, latency, concurrency, and provider spend | [Scaling: provider cost limits](../mcp-scaling/README.md) and the presets above |
+| **Consent**: approve before a tool sends messages, spends money, or modifies data | [Security practice: assess a tool request](../../02-Security/README.md#practice-assess-a-tool-request) |
+| **Missing input**: the server needs a non-sensitive value from the user | [3.18 multi round-trip requests](../../03-GettingStarted/18-multi-round-trip/README.md) |
+
+Use 3.18 only to gather missing input. The server returns
+`resultType: "input_required"` with an elicitation request, and the client
+retries the original call with the user's answer. That answer is input, not an
+approval to spend money, and it isn't MCP Sampling: this lesson calls the model
+provider itself.
 Use stderr or OpenTelemetry for operational logs; if maintaining protocol
 logging, honor the caller's per-request
 `io.modelcontextprotocol/logLevel` and emit no protocol log without it.

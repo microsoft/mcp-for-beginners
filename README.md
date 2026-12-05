@@ -8,9 +8,9 @@
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
 [![MCP Toplist](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
 
-[![GitHub watchers](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://GitHub.com/microsoft/mcp-for-beginners/watchers)
+[![GitHub watchers](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://github.com/microsoft/mcp-for-beginners)
 [![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-[![GitHub stars](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://GitHub.com/microsoft/mcp-for-beginners/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://github.com/microsoft/mcp-for-beginners)
 
 
 [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
@@ -63,9 +63,9 @@ Version `2026-07-28` removes the `initialize` handshake and the `Mcp-Session-Id`
 
 ## Current status
 
-As of December 3, 2026, the lessons and first-party samples in modules 00-12 target MCP `2026-07-28`. External servers, hosts, and providers that lessons mention might support other revisions.
+As of December 4, 2026, the lessons and first-party samples in modules 00-12 target MCP `2026-07-28`. External servers, hosts, and providers that lessons mention might support other revisions.
 
-- **Automated checks:** The [Sample validation workflow](https://github.com/microsoft/mcp-for-beginners/actions/runs/47148374840) ([definition](./.github/workflows/samples-ci.yml)) passed all 29 jobs on `main` at commit `5fea3b7`: one selection job and 28 sample-project jobs (Rust, Java, JavaScript and TypeScript, .NET, and Python). Some jobs are shared test suites that cover several samples.
+- **Automated checks:** The [Sample validation workflow](https://github.com/microsoft/mcp-for-beginners/actions/runs/47397302026) ([definition](./.github/workflows/samples-ci.yml)) passed all 37 jobs on `main` at commit `063e064`, including Rust, Java, JavaScript and TypeScript, .NET, and Python. Some jobs are shared test suites that cover several samples.
 - **What the checks don't prove:** They run offline builds and tests. They don't run every code snippet in the lessons, and they don't exercise live model or cloud providers, sign-in flows, or graphical tools. Check each lesson's prerequisites for steps that need your own accounts or resources.
 - **Details and history:** The [changelog](./changelog.md) lists curriculum changes by date. The [remediation report](./REMEDIATION_REPORT.md) records verification scope and remaining gaps, and the [audit report](./AUDIT_REPORT.md) is the historical December 2 baseline.
 - **Translations:** Only the English files are updated by hand. Translated copies are generated and might lag behind recent English changes.
@@ -106,20 +106,23 @@ Times are approximate planning estimates, not measured durations, and exclude se
 | 3.11 | Simple auth | A chapter showing you auth from the beginning and RBAC | [Guide](./03-GettingStarted/11-simple-auth/README.md) | Intermediate | 60–120 min |
 | 3.12 | MCP Hosts | Configure Claude Desktop, Cursor, Cline, and other MCP hosts | [Guide](./03-GettingStarted/12-mcp-hosts/README.md) | Beginner | 45–90 min |
 | 3.13 | MCP Inspector | Debug and test MCP servers with the Inspector tool | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) | Beginner | 30–45 min |
-| 3.14 | Sampling replacement note | Removed standalone demos; follow direct-provider clients and MRTR elicitation instead | [What replaced this](./03-GettingStarted/14-sampling/README.md) | Reference | 5 min |
+| 3.14 | Ask a user or a model (moved) | Kept for old bookmarks: ask a user in 3.18, ask a model in 5.6 or 3.3 | [Where to go now](./03-GettingStarted/14-sampling/README.md) | Reference | 5 min |
 | 3.15 | MCP Apps | Build MCP Apps | [Guide](./03-GettingStarted/15-mcp-apps/README.md) | Advanced | 60–120 min |
 | 3.16 | What is Foundry Toolbox? | **Optional – cloud required.** List the tools in a Microsoft Foundry toolbox with MCP Inspector and Python; needs Azure (paid resources) | [Guide](./03-GettingStarted/16-foundry-toolbox/README.md) | Intermediate | 30–45 min |
-| 3.17 | Stateless requests and explicit handles | Discovery, metadata, caller-bound baskets, and two replicas behind round-robin routing; Python, TypeScript, C# | [Guide](./03-GettingStarted/17-stateless-core/README.md) | Intermediate | 45–60 min |
-| 3.18 | Multi-round-trip user input | Elicitation, explicit consent, protected continuation state, and safe retries; Python, TypeScript, C# | [Guide](./03-GettingStarted/18-multi-round-trip/README.md) | Intermediate | 45–60 min |
+| 3.17 | Stateless requests and explicit handles | Discovery, metadata, caller-bound baskets, and two replicas behind round-robin routing; Python, TypeScript, C#, plus Java and Rust ports of the core exchange | [Guide](./03-GettingStarted/17-stateless-core/README.md) | Intermediate | 45–60 min |
+| 3.18 | Multi-round-trip user input | Elicitation, explicit consent, protected continuation state, and safe retries; URL mode asks in the browser without exposing credentials; Python, TypeScript, C#, plus a Java URL-mode parity client | [Guide](./03-GettingStarted/18-multi-round-trip/README.md) | Intermediate | 45–60 min |
+| 3.19 | Subscriptions and change events | Listen for changes, acknowledge, filter, re-listen after a dropped stream, and dedupe retries with an operation key; Python | [Guide](./03-GettingStarted/19-subscriptions/README.md) | Intermediate | 30–45 min |
+| 3.20 | Migrate a November peer | Probe old and new peers, fall back only when allowed and never on an authorization error, and prove which revision ran with a wire trace; Python lab with migration cards for Python, TypeScript, C#, Java, and Rust | [Guide](./03-GettingStarted/20-migrate-legacy-peer/README.md) | Advanced | 60–75 min |
 | 04 | Practical Implementation | SDKs, debugging, testing, reusable prompt templates | [Read more](./04-PracticalImplementation/README.md) | Intermediate | 60–120 min |
 | 4.1 | Pagination | Handle large result sets with cursor-based pagination | [Guide](./04-PracticalImplementation/pagination/README.md) | Intermediate | 45–90 min |
+| 4.2 | Caching | Cache a catalog without sharing a tenant's data: `ttlMs`, `cacheScope`, private caches per authorization context, and invalidation on change | [Guide](./04-PracticalImplementation/caching/README.md) | Intermediate | 30–45 min |
 | 05 | Advanced Topics in MCP | Multi-modal AI, scaling, enterprise use | [Read more](./05-AdvancedTopics/README.md) | Advanced | Navigation |
 | 5.1 | Azure Integration | MCP Integration with Azure | [Guide](./05-AdvancedTopics/mcp-integration/README.md) | Advanced | 60–120 min |
 | 5.2 | Multi-modality | Working with multiple modalities | [Guide](./05-AdvancedTopics/mcp-multi-modality/README.md) | Advanced | 60–120 min |
 | 5.3 | OAuth2 Demo | Implement OAuth2 authentication | [Guide](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | Intermediate | 60–120 min |
 | 5.4 | Explicit context | Use arguments, resource URIs, and server-minted handles; legacy Roots are deprecated in MCP `2026-07-28` | [Guide](./05-AdvancedTopics/mcp-root-contexts/README.md) | Advanced | 60–120 min |
 | 5.5 | Routing | MCP routing strategies | [Guide](./05-AdvancedTopics/mcp-routing/README.md) | Advanced | 60–120 min |
-| 5.6 | Direct provider generation | Generate with a model provider directly; legacy Sampling is deprecated in MCP `2026-07-28` | [Guide](./05-AdvancedTopics/mcp-sampling/README.md) | Advanced | 60–120 min |
+| 5.6 | Call a model directly | Generate with a model provider directly, with cost limits and separate consent; legacy Sampling is deprecated in MCP `2026-07-28` | [Guide](./05-AdvancedTopics/mcp-sampling/README.md) | Advanced | 60–120 min |
 | 5.7 | Scaling | Scale MCP implementations | [Guide](./05-AdvancedTopics/mcp-scaling/README.md) | Advanced | 60–120 min |
 | 5.8 | Security | Advanced security considerations | [Guide](./05-AdvancedTopics/mcp-security/README.md) | Advanced | 60–120 min |
 | 5.9 | Web Search | Implement web search capabilities | [Guide](./05-AdvancedTopics/web-search-mcp/README.md) | Advanced | 60–120 min |
@@ -132,11 +135,17 @@ Times are approximate planning estimates, not measured durations, and exclude se
 | 5.16 | Protocol Features | Progress notifications, cancellation, resource templates | [Guide](./05-AdvancedTopics/mcp-protocol-features/README.md) | Advanced | 60–120 min |
 | 5.17 | Adversarial Multi-Agent Reasoning | Two agents argue opposite sides using shared MCP tools, evaluated by a judge agent | [Guide](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Advanced | 60–120 min |
 | 5.18 | Hosted Agent with Foundry Toolbox | **Optional – cloud required.** Python or .NET hosted agent that uses a Foundry toolbox, with a caller-side approval check, version pinning and tool search; needs Azure (paid resources) | [Guide](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) | Advanced | 60–90 min |
+| 5.19 | Beta extensions | **Elective.** Compare Skills, Server Cards and Events by lifecycle stage; run a local poll-mode Events fixture | [Guide](./05-AdvancedTopics/mcp-beta-extensions/README.md) | Advanced | 45–60 min |
+| 5.20 | Tasks extension | Return a task, not a promise: opt in, poll, supply input, cancel, and resume after a restart (Beta extension); Python, C# | [Guide](./05-AdvancedTopics/mcp-tasks/README.md) | Advanced | 60–75 min |
+| 5.21 | Gateway policy | Authorize the request a gateway actually forwards: check routing and `Mcp-Param-*` headers against the body, authorize from the token, step up scopes, propagate W3C trace context, and retry lost writes safely; Python, TypeScript; optional APIM policy | [Guide](./05-AdvancedTopics/mcp-gateway-policy/README.md) | Advanced | 75–90 min |
+| 5.22 | Enterprise auth (elective) | Who issued this token, and for whom? Compare user delegation, client credentials (M2M) and the Enterprise-Managed Authorization ID-JAG exchange by issuer and audience, with local issuers only; Python, TypeScript | [Guide](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | Advanced | 60–90 min |
 | 06 | Community Contributions | How to contribute to the MCP ecosystem | [Guide](./06-CommunityContributions/README.md) | Intermediate | 20–40 min |
+| 6.1 | Discover is not the same as trust | Validate a registry listing, pin tool definitions, and keep discovery separate from permission | [Guide](./06-CommunityContributions/discover-vs-trust/README.md) | Intermediate | 45–60 min |
 | 07 | Insights from Early Adoption | Real-world implementation stories | [Guide](./07-LessonsfromEarlyAdoption/README.md) | Intermediate | 20–40 min |
 | 7.1 | Microsoft MCP servers | Explore Microsoft MCP server examples | [Guide](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | Intermediate | 20–40 min |
 | 08 | Best Practices for MCP | Performance, fault-tolerance, resilience | [Guide](./08-BestPractices/README.md) | Intermediate | 20–40 min |
 | 8.1 | Reliability sidecars | Explore reliability patterns | [Guide](./08-BestPractices/reliability-sidecars/README.md) | Intermediate | 60–120 min |
+| 8.2 | Tool design | Design tools a model can choose and a client can trust: structured results, schema limits, pinned definitions | [Guide](./08-BestPractices/tool-design/README.md) | Intermediate | 60–90 min |
 | 09 | MCP Case Studies | Practical implementation examples | [Guide](./09-CaseStudy/README.md) | Intermediate | 20–40 min |
 | 9.1 | Documentation MCP case study | Explore a documentation server scenario | [Guide](./09-CaseStudy/docs-mcp/README.md) | Intermediate | 45–90 min |
 | 10 | Hands-on Workshop | Building an MCP Server with Microsoft Foundry Toolkit | [Workshop](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) | Intermediate | Navigation |
@@ -156,6 +165,7 @@ Times are approximate planning estimates, not measured durations, and exclude se
 | 11.9 | Testing & Debugging | Testing strategies, debugging tools, and validation approaches | [Lab 08](./11-MCPServerHandsOnLabs/08-Testing/README.md) | Advanced | 45–90 min each |
 | 11.10 | VS Code Integration | Configuring VS Code MCP integration and AI Chat usage | [Lab 09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | Advanced | 45–90 min each |
 | 11.11 | Deployment Strategies | Docker deployment, Azure Container Apps, and scaling considerations | [Lab 10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | Advanced | 45–90 min each |
+| 11.11a | Two real replicas | **Elective.** Run the same call on two replica processes with a shared store, recycle one, retry safely, and correlate traces; optional budget-capped Azure template | [Guide](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | Advanced | 45–60 min |
 | 11.12 | Monitoring | Application Insights, logging, performance monitoring | [Lab 11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | Advanced | 45–90 min each |
 | 11.13 | Best Practices | Performance optimization, security hardening, and production tips | [Lab 12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | Advanced | 45–90 min each |
 | 12 | Tooling | Connect MCP servers to host applications | [Guide](./12-tooling/README.md) | Intermediate | 20–40 min |

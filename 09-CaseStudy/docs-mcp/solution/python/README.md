@@ -150,6 +150,11 @@ On **December 3, 2026**, a real SDK request to
 succeeded only with explicit legacy interoperability, negotiating **2025-06-18**.
 That is not evidence that the external service supports MCP 2026-07-28.
 
+The [December 5 wire observations](../../../../03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md)
+retain the modern discovery error and a separate legacy handshake/catalog
+listing. They again observed 2025-06-18, without calling any tool. These dated
+captures supplement, rather than replace, the December 3 observation.
+
 ```shell
 python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions best practices"
 python scenario2.py --server https://learn.microsoft.com/api/mcp --legacy-server --topic "Azure Functions" --weeks 2

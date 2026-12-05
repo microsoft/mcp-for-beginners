@@ -246,7 +246,7 @@ and CIMD or pre-registration. Retained protocol logging uses per-request
 - [Azure Monitor for AI Workloads](https://learn.microsoft.com/azure/azure-monitor/overview) - Comprehensive monitoring solutions
 - [AI Security Incident Response](https://learn.microsoft.com/security/compass/incident-response-playbooks) - AI-specific incident procedures
 - [SIEM for AI Systems](https://learn.microsoft.com/azure/sentinel/overview) - Security information and event management
-- [Threat Intelligence for AI](https://learn.microsoft.com/security/compass/security-operations-videos-and-decks#threat-intelligence) - AI threat intelligence sources
+- [Microsoft Sentinel threat intelligence](https://learn.microsoft.com/azure/sentinel/threat-intelligence-integration) - Integrate threat intelligence feeds into security monitoring
 
 ## 🔄 Continuous Improvement
 

@@ -404,7 +404,7 @@ MCP implementations must adhere to several critical security principles to ensur
 These are implementation responsibilities, not guarantees supplied merely by
 using MCP. For HTTP, validate `Origin`, bind local development listeners to
 loopback, and authenticate protected requests. See the
-[transport security requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security--endpoint).
+[transport security requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint).
 
 ## Code examples: key components
 
@@ -719,9 +719,14 @@ MCP communication uses structured **JSON-RPC 2.0** messages to facilitate clear 
 
 #### Request metadata and discovery
 
-- **Per-request metadata**: Every `2026-07-28` request is self-contained and
-  must carry protocol version and client capabilities in `_meta`; clients
-  should also include client identity. Identity metadata isn't authentication.
+- **Per-request metadata**: Every `2026-07-28` request is self-contained.
+  Protocol version and client capabilities in `_meta` are required. Client
+  identity (`clientInfo`) is a SHOULD: this course's samples send it as a
+  convention and accept requests without it. All three are self-declared
+  client assertions, not authentication; never authorize a request based on
+  them. The `identity-is-optional` step in the
+  [3.17 wire transcript](../03-GettingStarted/17-stateless-core/wire-transcript.json)
+  tests this.
 - **`server/discover` Request**: Retrieves supported protocol versions, server
   identity, capabilities, and extensions when the client needs them.
 - **Streamable HTTP headers**: HTTP requests include `MCP-Protocol-Version` and
@@ -784,7 +789,9 @@ All MCP messages follow JSON-RPC 2.0 format with:
 
 Successful result objects also require `resultType`: `"complete"` for a final
 result, or `"input_required"` for an MRTR interim result. Treat a missing
-`resultType` from an earlier-protocol server as `"complete"`. Protocol errors
+`resultType` as `"complete"` only from a server on an earlier protocol
+revision; a 2026-07-28 server MUST send it. A client MUST consider a
+`resultType` value it doesn't recognize invalid. Protocol errors
 use a JSON-RPC `error`; a tool execution failure can instead be a completed
 tool result with `isError: true`. Don't treat either as successful output.
 

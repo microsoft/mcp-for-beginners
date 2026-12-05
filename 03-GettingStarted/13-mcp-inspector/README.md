@@ -146,7 +146,7 @@ an exact screenshot of the current UI:
 │  └─────────────┘  └─────────────┘  └─────────────┘         │
 │                                                             │
 │  ┌───────────────────────────────────────────────────────┐ │
-│  │  📋 Message Log                                       │ │
+│  │  📋 Message Log (example ordering)                    │ │
 │  │  ─────────────────────────────────────────────────── │ │
 │  │  → server/discover                                    │ │
 │  │  ← supported versions and capabilities                │ │
@@ -283,26 +283,47 @@ Content-Type: application/json
 
 ## Message Log Analysis
 
-The message log shows MCP protocol messages. A `2026-07-28` exchange starts
-with discovery, not `initialize`. This abbreviated view omits mandatory
-request metadata and content for readability; use the complete
+The message log shows MCP protocol messages. `2026-07-28` has no
+`initialize` handshake, and no request has to come first. Every server MUST
+implement `server/discover`; a client MAY call it, or MAY send an ordinary
+request first, because each request carries its own version and capabilities
+in `_meta`.
+
+The two transcripts below are **examples of two valid orderings**, not a rule
+that Inspector or any other client follows. They're abbreviated: they omit
+mandatory request metadata and content for readability. Use the complete
 [manual HTTP example](../08-testing/README.md#manual-testing) for raw requests.
+
+**Example A: this client discovers first.**
 
 ```
 14:32:01 → {"jsonrpc":"2.0","id":1,"method":"server/discover",...}
 14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","supportedVersions":["2026-07-28"],...}}
-14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"tools":[...]}}
+14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list",...}
+14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","tools":[...],...}}
 14:32:05 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add",...}}
-14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"content":[...]}}
+14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"resultType":"complete","content":[...]}}
 ```
+
+**Example B: this client skips discovery.** `tools/list` is the first modern
+request, and it succeeds:
+
+```text
+14:40:10 → {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+14:40:10 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","tools":[...]}}
+```
+
+The `first-request-without-discovery` step in the shared
+[3.17 wire transcript](../17-stateless-core/wire-transcript.json) checks
+Example B against a real server. Run it with
+`python 03-GettingStarted/17-stateless-core/test_transcript.py -- python 03-GettingStarted/17-stateless-core/solution/python/server.py`.
 
 ### What to Look For
 
 - **Request/Response pairs**: Each `→` should have a matching `←`
 - **Error messages**: Look for `"error"` in responses
 - **Timing**: Large gaps might indicate performance issues
-- **Protocol version**: Ensure server and client agree on version
+- **Protocol version**: Each request's `_meta` declares a version from the server's `supportedVersions`; an unsupported version returns error `-32022`
 
 ---
 

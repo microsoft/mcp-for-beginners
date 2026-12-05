@@ -97,6 +97,8 @@ if __name__ == "__main__":
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", options.port))
             port = listener.getsockname()[1]
+            # Listen before announcing the URL so early connections queue instead of timing out.
+            listener.listen()
             app = LocalBoundary(server.streamable_http_app(stateless_http=True, json_response=True))
             print(json.dumps({"url": f"http://127.0.0.1:{port}/mcp"}), flush=True)
             uvicorn.Server(uvicorn.Config(app, log_level="error")).run(sockets=[listener])

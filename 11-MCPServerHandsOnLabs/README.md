@@ -33,7 +33,7 @@ This teaching sample isn't a production certification.
 | [07 Search](./07-Semantic-Search/README.md) | Embeddings, pgvector, semantic/hybrid search, optimization, recommendations | Provider adapter, ingestion, ranking and recommendation tools |
 | [08 Testing](./08-Testing/README.md) | Unit/integration tests, debugging, realistic load, monitoring, CI | Offline SDK/wire tests plus opt-in live RLS test |
 | [09 VS Code](./09-VS-Code/README.md) | Host settings, chat, debugging, prompts, workspace and multiple servers | Current stdio configuration and explicit request arguments |
-| [10 Deployment](./10-Deployment/README.md) | Multi-stage container, Container Apps, networking, PostgreSQL HA, CI/CD, scaling, monitoring | Stdio container and gated remote-deployment exercise |
+| [10 Deployment](./10-Deployment/README.md) | Multi-stage container, Container Apps, networking, PostgreSQL HA, CI/CD, scaling, monitoring | Stdio container and gated remote-deployment exercise; elective [two-replica lab](./10-Deployment/two-replicas/README.md) |
 | [11 Monitoring](./11-Monitoring/README.md) | Application Insights, logs, metrics, alerts, dashboards, runbooks | Local telemetry and optional cloud-observability exercises |
 | [12 Best practices](./12-Best-Practices/README.md) | Performance, hardening, scaling, operations, cost, community | Measurable capstone and production acceptance gates |
 

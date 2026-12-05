@@ -1,0 +1,31 @@
+[package]
+name = "stateless-basket"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[[bin]]
+name = "server"
+path = "src/cmd/server.rs"
+
+[[bin]]
+name = "client"
+path = "src/cmd/client.rs"
+
+[dependencies]
+axum = "0.8.4"
+base64 = "0.22"
+getrandom = "0.3"
+http = "1"
+reqwest = { version = "0.13", default-features = false }
+rmcp = { version = "=3.12.1", features = [
+    "server",
+    "client",
+    "transport-io",
+    "transport-child-process",
+    "transport-streamable-http-server",
+    "transport-streamable-http-client-reqwest",
+] }
+serde_json = "1"
+tokio = { version = "1.46.1", features = ["macros", "rt-multi-thread", "net", "process", "io-util", "time"] }

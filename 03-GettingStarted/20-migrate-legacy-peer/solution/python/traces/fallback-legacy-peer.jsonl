@@ -1,0 +1,12 @@
+{"seq": 1, "event": "probe", "version": "2026-07-28", "attempt": 1}
+{"seq": 2, "dir": "client->server", "message": {"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": {"name": "migration-lab", "version": "1.0.0"}, "io.modelcontextprotocol/clientCapabilities": {}}}}}
+{"seq": 3, "dir": "server->client", "message": {"jsonrpc": "2.0", "id": 1, "error": {"code": -32601, "message": "Method not found"}}}
+{"seq": 4, "event": "fallback", "reason": "server/discover failed with -32601 (Method not found)"}
+{"seq": 5, "dir": "client->server", "message": {"jsonrpc": "2.0", "id": 2, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "migration-lab", "version": "1.0.0"}}}}
+{"seq": 6, "dir": "server->client", "message": {"jsonrpc": "2.0", "id": 2, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}}, "serverInfo": {"name": "legacy-weather", "version": "1.4.0"}}}}
+{"seq": 7, "dir": "client->server", "message": {"jsonrpc": "2.0", "method": "notifications/initialized"}}
+{"seq": 8, "event": "negotiated", "era": "legacy", "version": "2025-11-25"}
+{"seq": 9, "dir": "client->server", "message": {"jsonrpc": "2.0", "id": 3, "method": "tools/list"}}
+{"seq": 10, "dir": "server->client", "message": {"jsonrpc": "2.0", "id": 3, "result": {"tools": [{"name": "get_forecast", "description": "Return a canned forecast for a city.", "inputSchema": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}, "outputSchema": {"type": "object", "properties": {"city": {"type": "string"}, "temperature_c": {"type": "number"}, "conditions": {"type": "string"}}, "required": ["city", "temperature_c", "conditions"]}}]}}}
+{"seq": 11, "dir": "client->server", "message": {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "get_forecast", "arguments": {"city": "Seattle"}}}}
+{"seq": 12, "dir": "server->client", "message": {"jsonrpc": "2.0", "id": 4, "result": {"content": [{"type": "text", "text": "{\"city\": \"Seattle\", \"temperature_c\": 21.5, \"conditions\": \"sunny\"}"}], "structuredContent": {"city": "Seattle", "temperature_c": 21.5, "conditions": "sunny"}, "isError": false}}}

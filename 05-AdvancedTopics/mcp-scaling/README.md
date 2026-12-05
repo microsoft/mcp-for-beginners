@@ -108,5 +108,5 @@ assuming that functional tests establish a throughput target.
 
 ## What's next
 
-**Previous:** [direct provider generation](../mcp-sampling/README.md) ·
+**Previous:** [call a model directly](../mcp-sampling/README.md) ·
 **Next:** [security](../mcp-security/README.md).
