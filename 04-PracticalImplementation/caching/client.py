@@ -39,6 +39,30 @@ async def text(client: Client, uri: str, **options: str) -> str:
     return result.contents[0].text
 
 
+async def full_catalog(client: Client) -> list[types.Resource]:
+    """Walk every page; only the cursor-less first page can come from the cache."""
+    page = await client.list_resources()
+    resources = list(page.resources)
+    while page.next_cursor is not None:
+        page = await client.list_resources(cursor=page.next_cursor)
+        resources.extend(page.resources)
+    return resources
+
+
+def catalog_prompt_prefix(resources: list[types.Resource]) -> str:
+    """Render the catalog for a model prompt, byte-identical whenever the catalog is.
+
+    Keep the server's order and leave out anything that changes per fetch, such
+    as a timestamp or a request ID, so a model provider's prompt cache can reuse
+    the prefix even after the MCP response cache misses.
+    """
+    entries = [
+        {"uri": str(resource.uri), "name": resource.name, "mimeType": resource.mime_type}
+        for resource in resources
+    ]
+    return "Catalog resources:\n" + json.dumps(entries, sort_keys=True, separators=(",", ":"))
+
+
 async def main() -> None:
     """Read each resource more than once and report what the server sent."""
     parameters = StdioServerParameters(
