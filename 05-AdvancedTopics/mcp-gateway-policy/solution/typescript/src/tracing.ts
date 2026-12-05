@@ -43,7 +43,7 @@ export function filterBaggage(value: unknown, allowed: ReadonlySet<string>): str
   if (typeof value !== "string") return undefined;
   const kept = value
     .split(",")
-    .map((member) => member.trim())
+    .map((member) => member.split(";")[0]!.trim())
     .filter((member) => member.includes("=") && allowed.has(member.split("=")[0]!.trim()));
   return kept.length > 0 ? kept.join(",") : undefined;
 }

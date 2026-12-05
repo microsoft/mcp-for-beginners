@@ -51,7 +51,7 @@ def filter_baggage(value: object, allowed: frozenset[str]) -> str | None:
         return None
     kept = []
     for member in value.split(","):
-        member = member.strip()
+        member = member.split(";", 1)[0].strip()
         key, separator, _ = member.partition("=")
         if separator and key.strip() in allowed:
             kept.append(member)
