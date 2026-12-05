@@ -173,6 +173,22 @@ Given the above file, you can test your own server to ensure capabilities are cr
 
 All major SDKs have similar testing sections so you can adjust to your chosen runtime.
 
+### Three tools, three questions
+
+A green result from one tool doesn't answer another tool's question:
+
+| Evidence | Question it answers | What it doesn't prove |
+| --- | --- | --- |
+| A successful call in Inspector 2.17.0 | Can this client reach this server and get a result once? | Which protocol revision ran, or how the server handles bad input |
+| A package restore | Did the pinned SDK version install? | That the code uses the modern API or negotiates `2026-07-28` |
+| A passing upstream conformance scenario | Does the server meet one named spec requirement? | That your tools are correct, or that scenarios you didn't run pass |
+
+This repository runs a pinned upstream conformance gate in CI. The
+[conformance gate guide](../../.github/conformance/README.md) names the exact
+package version, commit, and scenarios, and includes a deliberately broken
+server that must make the job fail. Use it as a model for your own CI: pin the
+suite, record which scenarios ran, and keep one negative fixture.
+
 ## Check your understanding
 
 Why test an invalid tool argument? It checks that invalid input produces an
