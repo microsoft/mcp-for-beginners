@@ -1,7 +1,10 @@
 // Count the requests that reach the catalog server for each caching scenario.
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { test, type TestContext } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
     Client, InMemoryResponseCacheStore, SdkErrorCode, StreamableHTTPClientTransport, type ReadResourceResult
 } from '@modelcontextprotocol/client';
@@ -194,4 +197,35 @@ test('canary: SDK 2.4.0 readResource() caches a result reached through input_req
     const seeded = await client.readResource(retry);
     assert.equal(text(seeded), 'Report for alice as csv (response 2)', 'the seeded json retry got the cached csv result');
     assert.equal(log.served('resources/read', REPORT_URI), 2);
+});
+
+test('stdio rejects an unsupported version after a supported request', { timeout: 10_000 }, async t => {
+    const server = spawn(process.execPath, [fileURLToPath(new URL('../src/server.js', import.meta.url))]);
+    const lines = createInterface({ input: server.stdout });
+    t.after(() => {
+        lines.close();
+        server.kill();
+    });
+    const replies = lines[Symbol.asyncIterator]();
+    async function read(id: number, version: string) {
+        server.stdin.write(JSON.stringify({
+            jsonrpc: '2.0', id, method: 'resources/read', params: {
+                uri: ITEM,
+                _meta: {
+                    'io.modelcontextprotocol/protocolVersion': version,
+                    'io.modelcontextprotocol/clientCapabilities': {},
+                    'io.modelcontextprotocol/clientInfo': { name: 'wire-learner', version: '1.0.0' }
+                }
+            }
+        }) + '\n');
+        const line = await replies.next();
+        assert.equal(line.done, false, 'server closed stdout without answering');
+        const reply = JSON.parse(line.value!);
+        assert.equal(reply.id, id);
+        return reply;
+    }
+
+    assert.equal((await read(1, SPEC)).result.contents[0].text, 'Item 001 (response 1)');
+    assert.equal((await read(2, '1900-01-01')).error?.code, -32022);
+    assert.equal((await read(3, SPEC)).result.contents[0].text, 'Item 001 (response 2)');
 });
