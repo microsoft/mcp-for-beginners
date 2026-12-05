@@ -11,11 +11,13 @@
 
 <!-- Separate callouts. -->
 
-> **Protocol note:** The rest of this course targets
-> [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28);
-> compatibility of the Foundry Toolbox endpoint with that revision hasn't been
-> tested yet, so this lesson makes no compatibility claim. Track progress in
-> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
+> This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Hosted endpoint caveat:** That target applies to this course's local code
+and tooling, not to the hosted Foundry Toolbox endpoint. This sample doesn't
+attest which MCP revision that endpoint speaks. Read the caveat in
+[lesson 5.18](../README.md) before you rely on any `2026-07-28` behavior, and
+track progress in [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
 ## What's here
 
