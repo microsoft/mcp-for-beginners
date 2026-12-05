@@ -4,6 +4,19 @@ This document serves as a record of all significant changes made to the Model Co
 
 ## December 5, 2026
 
+### Complete the client/server conformance gate
+
+- Added a loopback-only Python SDK driver for all 32 required upstream client
+  scenarios, without a failure baseline, and retained per-scenario wire records.
+- Added a negative client that must fail the exact missing-metadata check.
+  Runner tests reject missing evidence, unexpected passes and unrelated failures.
+- Fixed the canonical Python gateway buffering subscription replies and added
+  replica identity metadata. Four checks now pass, reducing its baseline from
+  34 to 30; the remaining gaps are explicit, not a clean conformance claim.
+- Updated the [gate documentation](./.github/conformance/README.md), testing
+  lesson, capability matrix and implementation report. This supersedes the
+  earlier server-only gate claim; the historical results remain in Git history.
+
 ### Retain dated remote interoperability evidence
 
 - Added [Microsoft Learn wire observations](./03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md):

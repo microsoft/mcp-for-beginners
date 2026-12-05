@@ -46,6 +46,14 @@ python -W error client.py --url http://127.0.0.1:8017/mcp
 Expect different replicas for creation and continuation, plus `Documents: guide`.
 Stop the server with Ctrl+C.
 
+The gateway forwards response chunks immediately, including subscription
+acknowledgements. Only `subscriptions/listen` has no read timeout; ordinary
+calls retain a five-second upstream timeout. It closes the upstream response
+when the downstream stream ends. See [lesson 3.19](../../../19-subscriptions/README.md)
+for change events and re-listening; this basket's catalog does not change.
+The explicit server version supplies the recommended response identity
+metadata. That identity never replaces the teaching credential.
+
 ## Verify
 
 ```powershell

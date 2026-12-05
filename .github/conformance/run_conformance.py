@@ -1,4 +1,4 @@
-"""Run the pinned upstream MCP conformance suite against a local server.
+"""Run the pinned upstream MCP conformance suite against a local server or client.
 
 The runner:
 1. checks that the pinned package still requires exactly the committed
@@ -28,6 +28,7 @@ import json
 import os
 import queue
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -40,6 +41,7 @@ REQUIREMENTS_REVISION = "2026-07-28"
 HERE = Path(__file__).resolve().parent
 SCENARIO_FILE = HERE / "required-server-scenarios.txt"
 RESULT_DIR_PATTERN = re.compile(r"^server-(?P<scenario>.+)-\d{4}-\d{2}-\d{2}T[\d-]+Z$")
+CLIENT_RESULT_DIR_PATTERN = re.compile(r"^(?P<scenario>.+)-\d{4}-\d{2}-\d{2}T[\d-]+Z$")
 
 
 class SetupError(Exception):
@@ -53,8 +55,8 @@ def npx_command(*args: str) -> list[str]:
     return [npx, "--yes", CONFORMANCE_PACKAGE, *args]
 
 
-def committed_scenarios() -> list[str]:
-    lines = SCENARIO_FILE.read_text(encoding="utf-8").splitlines()
+def committed_scenarios(role: str = "server") -> list[str]:
+    lines = (HERE / f"required-{role}-scenarios.txt").read_text(encoding="utf-8").splitlines()
     return [line.strip() for line in lines if line.strip() and not line.startswith("#")]
 
 
@@ -73,16 +75,16 @@ def read_baseline(path: Path) -> set[str]:
     return entries
 
 
-def required_scenarios_from_package(timeout: float) -> list[str]:
-    """Parse the server scenarios listed by `list --server --requirements`."""
+def required_scenarios_from_package(timeout: float, role: str = "server") -> list[str]:
+    """Parse one role's frozen requirements, not the informational scenarios."""
     output = subprocess.run(
-        npx_command("list", "--server", "--requirements", REQUIREMENTS_REVISION),
+        npx_command("list", f"--{role}", "--requirements", REQUIREMENTS_REVISION),
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, check=True,
     ).stdout
     scenarios: list[str] = []
     in_server_block = False
     for line in output.splitlines():
-        if line.startswith("Server scenarios"):
+        if line.startswith(f"{role.capitalize()} scenarios"):
             in_server_block = True
         elif in_server_block and line.strip().startswith("- "):
             scenarios.append(line.strip()[2:].strip())
@@ -125,13 +127,19 @@ def stop_server(process: subprocess.Popen[str]) -> None:
             process.wait(timeout=10)
 
 
-def collect_results(raw_dir: Path) -> dict[str, list[dict]]:
+def collect_results(raw_dir: Path, role: str = "server") -> dict[str, list[dict]]:
     results: dict[str, list[dict]] = {}
-    for checks_file in sorted(raw_dir.glob("server-*/checks.json")):
-        match = RESULT_DIR_PATTERN.match(checks_file.parent.name)
+    pattern = RESULT_DIR_PATTERN if role == "server" else CLIENT_RESULT_DIR_PATTERN
+    for checks_file in sorted(raw_dir.rglob("checks.json")):
+        match = pattern.match(checks_file.parent.relative_to(raw_dir).as_posix())
         if match:
             results[match["scenario"]] = json.loads(checks_file.read_text(encoding="utf-8"))
     return results
+
+
+def command_for_client(script: Path) -> str:
+    command = [sys.executable, str(script.resolve())]
+    return subprocess.list2cmdline(command) if os.name == "nt" else shlex.join(command)
 
 
 def summarize(name: str, checks: list[dict]) -> dict:
@@ -167,7 +175,10 @@ def stale_baseline_entries(baseline: set[str], results: dict[str, list[dict]]) -
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run the pinned MCP conformance requirement set.")
-    parser.add_argument("--server", type=Path, default=HERE / "fixture_server.py", help="Server script to test.")
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--server", type=Path, help="Server script to test; defaults to fixture_server.py.")
+    target.add_argument("--client", type=Path, help="Scenario-aware SDK client script to test.")
+    parser.add_argument("--scenario", help="One required scenario (for a targeted negative control).")
     parser.add_argument("--expect", choices=("pass", "fail"), default="pass")
     parser.add_argument("--expect-failed-check", action="append", default=[], metavar="SCENARIO:CHECK_ID",
                         help="With --expect fail: a required check that must fail (repeatable).")
@@ -182,6 +193,10 @@ def main() -> int:
         parser.error("--expect fail needs at least one --expect-failed-check")
     if options.expect == "fail" and options.expected_failures:
         parser.error("--expected-failures applies only to --expect pass")
+    if options.client and options.expected_failures:
+        parser.error("Client conformance has no expected-failure baseline")
+    role = "client" if options.client else "server"
+    script = options.client or options.server or HERE / "fixture_server.py"
     baseline = read_baseline(options.expected_failures.resolve()) if options.expected_failures else set()
 
     output_dir = options.output_dir.resolve()
@@ -192,26 +207,36 @@ def main() -> int:
     summary: dict = {
         "package": CONFORMANCE_PACKAGE,
         "requirements": REQUIREMENTS_REVISION,
-        "server": options.server.name,
+        "role": role,
+        role: script.name,
+        "selection": options.scenario or "all-required",
         "expect": options.expect,
         "expected_failures_file": options.expected_failures.name if options.expected_failures else None,
     }
     process = None
     server_log = (output_dir / "server.log").open("w", encoding="utf-8")
     try:
-        expected = committed_scenarios()
-        listed = required_scenarios_from_package(options.suite_timeout)
+        expected = committed_scenarios(role)
+        listed = required_scenarios_from_package(options.suite_timeout, role)
         if listed != expected:
             raise SetupError(
-                f"{CONFORMANCE_PACKAGE} requires {listed} but {SCENARIO_FILE.name} lists {expected}; "
+                f"{CONFORMANCE_PACKAGE} requires {listed} but required-{role}-scenarios.txt lists {expected}; "
                 "update the committed list and README together with the pin"
             )
-        process, url = start_server(options.server.resolve(), options.startup_timeout, server_log)
-        print(f"{options.server.name} is ready at {url}", flush=True)
-        command = npx_command(
-            "server", "--url", url, "--requirements", REQUIREMENTS_REVISION,
-            "--timeout", str(options.check_timeout_ms), "--output-dir", str(raw_dir),
-        )
+        if options.scenario:
+            if options.scenario not in expected:
+                raise SetupError(f"{options.scenario!r} is not a required {role} scenario")
+            expected = [options.scenario]
+        if role == "server":
+            process, url = start_server(script.resolve(), options.startup_timeout, server_log)
+            print(f"{script.name} is ready at {url}", flush=True)
+            target_args = ["server", "--url", url]
+        else:
+            target_args = ["client", "--command", command_for_client(script)]
+        selection = (["--scenario", options.scenario, "--spec-version", REQUIREMENTS_REVISION]
+                     if options.scenario else ["--requirements", REQUIREMENTS_REVISION])
+        command = npx_command(*target_args, *selection,
+                              "--timeout", str(options.check_timeout_ms), "--output-dir", str(raw_dir))
         if options.expected_failures:
             command += ["--expected-failures", str(options.expected_failures.resolve())]
         print("$ " + " ".join(command), flush=True)
@@ -231,9 +256,9 @@ def main() -> int:
             stop_server(process)
         server_log.close()
 
-    results = collect_results(raw_dir)
+    results = collect_results(raw_dir, role)
     scenarios = {name: summarize(name, results.get(name, [])) for name in expected}
-    missing = [name for name in expected if name not in results]
+    missing = [name for name in expected if not results.get(name)]
     failed_required = sorted({check for item in scenarios.values() for check in item["failed_checks"]})
     # Like the suite, baseline mode also treats SHOULD-level warnings as failures.
     flagged = sorted(set(failed_required) | (
@@ -243,6 +268,12 @@ def main() -> int:
     unexpected_failures = [check for check in flagged if not is_baselined(check, baseline)]
     stale = stale_baseline_entries(baseline, results)
     not_scored = {name: summarize(name, checks) for name, checks in results.items() if name not in expected}
+    unsupported = []
+    if role == "client":
+        for stderr_file in raw_dir.rglob("stderr.txt"):
+            match = CLIENT_RESULT_DIR_PATTERN.match(stderr_file.parent.relative_to(raw_dir).as_posix())
+            if match and "UNSUPPORTED informational scenario:" in stderr_file.read_text(encoding="utf-8"):
+                unsupported.append(match["scenario"])
 
     problems: list[str] = []
     if missing:
@@ -272,6 +303,7 @@ def main() -> int:
         stale_baseline_entries=stale,
         required_scenarios=scenarios,
         not_scored_scenarios=not_scored,
+        unsupported_informational_scenarios=sorted(unsupported),
     )
     (output_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
@@ -296,9 +328,9 @@ def main() -> int:
             print(f"UNEXPECTED: {problem}", file=sys.stderr)
         return 1
     if options.expect == "fail":
-        print(f"OK: {options.server.name} failed as expected")
+        print(f"OK: {script.name} failed as expected")
     else:
-        print(f"OK: {options.server.name} passed"
+        print(f"OK: {script.name} passed"
               + (f" with {len(known_failures)} baselined known failures" if known_failures else ""))
     return 0
 

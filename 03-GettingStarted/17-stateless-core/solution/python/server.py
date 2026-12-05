@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import Response, StreamingResponse
 import uvicorn
 
 VERSION = "2026-07-28"
@@ -45,7 +45,7 @@ class Store:
 
 
 def create_server(store: Store, replica: str) -> MCPServer:
-    server = MCPServer(f"Stateless basket {replica}")
+    server = MCPServer(f"Stateless basket {replica}", version="1.0.0")
 
     @server.tool()
     def create_basket() -> BasketResult:
@@ -149,15 +149,24 @@ async def serve_http(port: int) -> None:
                 next_replica = (next_replica + 1) % 2
                 headers = {k: v for k, v in request.headers.items()
                            if k not in {"host", "content-length", "connection"}}
-                reply = await http.request(
+                upstream_request = http.build_request(
                     request.method, f"http://127.0.0.1:{ports[index]}{request.url.path}",
                     headers=headers, content=await request.body(),
+                    timeout=httpx2.Timeout(5.0, read=None)
+                    if request.headers.get("mcp-method") == "subscriptions/listen" else 5.0,
                 )
-                await Response(
-                    reply.content, status_code=reply.status_code,
-                    headers={"content-type": reply.headers.get("content-type", "text/plain"),
-                             "x-replica": ("A", "B")[index]},
-                )(scope, receive, send)
+                reply = await http.send(upstream_request, stream=True)
+                response_headers = {
+                    key: value for key, value in reply.headers.items()
+                    if key not in {"connection", "content-length", "transfer-encoding", "keep-alive"}
+                }
+                response_headers["x-replica"] = ("A", "B")[index]
+                try:
+                    await StreamingResponse(
+                        reply.aiter_raw(), status_code=reply.status_code, headers=response_headers,
+                    )(scope, receive, send)
+                finally:
+                    await reply.aclose()
 
             actual = await start(LocalBoundary(gateway), port)
             print(json.dumps({"url": f"http://127.0.0.1:{actual}/mcp"}), flush=True)

@@ -5,7 +5,7 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 This folder runs the official
 [MCP conformance suite](https://github.com/modelcontextprotocol/conformance)
 in CI ([`conformance.yml`](../workflows/conformance.yml)) at a pinned version,
-against three servers:
+against a Python SDK client and three servers:
 
 1. **Canonical:** the lesson 3.17 Python stateless server,
    [`03-GettingStarted/17-stateless-core/solution/python/server.py`](../../03-GettingStarted/17-stateless-core/solution/python/server.py),
@@ -29,6 +29,11 @@ and
 [`18-multi-round-trip/test_protocol.py`](../../03-GettingStarted/18-multi-round-trip/test_protocol.py).
 Those keep running in the samples workflow.
 
+The separate **Client conformance** job runs all 32 frozen required client
+scenarios with [`client.py`](client.py), without a failure baseline. A negative
+client omits mandatory request metadata; the job requires the exact upstream
+failure rather than treating any crash as proof that the gate works.
+
 ## Pinned suite
 
 - **Package:**
@@ -44,7 +49,7 @@ Those keep running in the samples workflow.
   `sha512-eXtZFgmtZiU5SsvXty+RGXGnyIqEVm3GLU/HZmg1wMjtKOocPZZgD9HQKd30oJhio5UB0wFJmsc6r8u48Q+EYA==`.
   CI compares this value with `npm view` before it runs anything.
 - **Requirement set:** `--requirements 2026-07-28`, the frozen required
-  server scenarios for this revision.
+  server and client scenarios for this revision.
 - **License:** `package.json` declares MIT. The repository `LICENSE`
   describes a move from MIT to Apache-2.0 for new contributions, and GitHub
   reports `NOASSERTION`. CI only runs the tool with `npx`; nothing from it is
@@ -62,7 +67,7 @@ disagree.
 
 ## Required scenarios
 
-This command lists the 37 required scenarios:
+This command lists the 37 required server scenarios:
 
 ```bash
 npx --yes @modelcontextprotocol/conformance@0.2.0-alpha.12 \
@@ -72,6 +77,17 @@ npx --yes @modelcontextprotocol/conformance@0.2.0-alpha.12 \
 [`required-server-scenarios.txt`](required-server-scenarios.txt) holds the
 same list, and the runner stops with a setup error if the pinned package ever
 reports a different one.
+
+The [client requirement list](required-client-scenarios.txt) separately pins
+32 scenarios: tool calls, metadata, standard/custom headers, MRTR request
+state, safe schema handling and 25 OAuth cases. The runner verifies both
+lists against the installed package, rejects missing or empty results, and
+preserves nested names such as `auth/iss-wrong-issuer`.
+
+```bash
+npx --yes @modelcontextprotocol/conformance@0.2.0-alpha.12 \
+  list --client --requirements 2026-07-28
+```
 
 ### Stateless core (SEP-2575)
 
@@ -150,43 +166,36 @@ puts a loopback forwarder in front. The forwarder adds
 every other header (including `Host`, `Origin` and `MCP-Protocol-Version`)
 and streams replies back unchanged.
 
-Result: `Suite exit code: 0` with `34 known failures, 0 unexpected, 0 stale`.
+The December 5 repair reduces the earlier **34** known failures to **30**.
+The earlier baseline remains in Git history; this result supersedes its
+stream-buffering and missing-identity findings.
 Scenarios that pass with no baseline entry: `tools-list`,
 `tools-call-simple-text`, `tools-call-error`, `server-sse-multiple-streams`,
 `resources-list`, `sep-2164-resource-not-found`, `prompts-list`, `caching`,
 `input-required-result-unsupported-methods` and
-`input-required-result-ignore-extra-params`. In `server-stateless`, 22 checks
+`input-required-result-ignore-extra-params`. In `server-stateless`, 26 checks
 pass, including `_meta` validation, `server/discover`, the unsupported-version
 error and HTTP 400, header mismatch, 404 for removed methods and the error
 response id.
 
-The baseline has two groups.
+**Repaired:** the gateway now forwards response chunks immediately, with an
+unbounded read timeout only for `subscriptions/listen`. Acknowledgement,
+subscription-ID and filter checks pass. Giving each replica an explicit
+version fixes its recommended `_meta["io.modelcontextprotocol/serverInfo"]`.
+[`test_canonical.py`](test_canonical.py) exercises the real gateway with a
+listen stream and a separate tool-list call, and keeps credential denial.
+The old baseline correctly failed with four stale entries before removal.
 
-**Findings: real gaps in the lesson server against 2026-07-28.**
+**Remaining intentional boundary:** a localhost `Origin` is still refused
+with 403. `LocalBoundary` is deliberately for non-browser teaching clients;
+the harness expects a browser-positive case. The protection wasn't weakened.
 
-- `subscriptions/listen` never reaches the client
-  (`sep-2575-server-sends-subscription-ack`,
-  `sep-2575-server-tags-subscription-id`,
-  `sep-2575-server-honors-notification-filter`, plus two SHOULD-level
-  list-changed warnings). Each replica advertises `listChanged` and
-  `resources.subscribe` (SDK defaults) and serves the stream when called
-  directly. The lesson's round-robin gateway, however, buffers each upstream
-  reply using the default 5-second `httpx2` timeout, so the long-lived stream
-  ends in a read timeout. `server.log` shows the `httpcore2.ReadTimeout`.
-- No `_meta["io.modelcontextprotocol/serverInfo"]` on the discover result
-  (`sep-2575-server-identifies-in-result-meta`, SHOULD-level). The lesson
-  creates `MCPServer(...)` without a `version`; the fixture, which sets one,
-  passes.
-- A valid localhost `Origin` is refused with 403
-  (`dns-rebinding-protection:localhost-host-valid-accepted`). `LocalBoundary`
-  rejects every request that carries an `Origin` header, by design for
-  non-browser teaching clients, but the scenario expects a valid localhost
-  origin to be accepted.
-
-**Not implemented by the lesson server.** These scenarios call upstream
+**Remaining fixture coverage:** 29 entries call upstream
 `test_*` tools, `test://` resources and `test_*` prompts, completion, and
 SEP-2322 input-required tools by name. The lesson server is a two-tool basket
-demo, so those checks fail; the fixture implements them and passes.
+demo, so those checks fail; the fixture implements them and passes. Two
+list-change warnings also need mutation hooks absent from the static basket
+catalog. These 30 entries remain explicit gaps, not zero-failure certification.
 
 ### Fixture server
 
@@ -212,7 +221,40 @@ because the failing required checks are exactly:
 
 The runner also fails when the gate itself goes wrong. Running the broken
 server with `--expect pass` exits with `1`, and running the fixture against
-the canonical baseline exits with `1` because all 34 entries are stale.
+the canonical baseline exits with `1` because its entries are stale.
+
+### SDK client and negative client
+
+The new local run passes all **32 required scenarios: 402 successful checks,
+no failures and no warnings**, without an expected-failure baseline.
+The client is adapted from the MIT-licensed
+[Python SDK v2.3.0 driver](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/.github/actions/conformance/client.py).
+The original license is retained in the file.
+
+Every outbound HTTP request is restricted to loopback, proxy environment
+settings are ignored, and OAuth consent is simulated only against the local
+issuer. Tokens stay in memory. No browser, real credentials or managed service
+are used. Deprecated sampling/roots callbacks only exercise the harness's
+capability checks; they are not recommendations for new applications.
+
+Each scenario's `stdout.txt` retains JSON-RPC requests, response envelopes
+when returned as JSON, and MCP headers. Authorization headers and token
+responses are not recorded. Upstream `checks.json` retains the assertions.
+The negative client produces exactly
+`request-metadata:sep-2575-client-populates-meta`; the runner exits with `1`
+if that failure disappears, changes identity, or produces no results.
+
+**Pinned harness exception:** `json-schema-ref-no-deref` uses an older-lifecycle
+mock even in the July requirement set. Like the tagged SDK driver, this one
+scenario selects `legacy` explicitly and records that selection. Its pass
+proves no network `$ref` dereference, **not July wire support**. Other required
+scenarios use the SDK's modern automatic negotiation and retain the wire trace.
+
+Seven informational scenarios are explicitly **unsupported by this driver**:
+the six additional authorization-extension scenarios and
+`json-schema-2020-12-preservation` (added after release). Their upstream failures
+remain in the artifacts, separate from required failures; they aren't presented
+as passes or silently added to a baseline.
 
 ## Read the results with care
 
@@ -226,10 +268,9 @@ the canonical baseline exits with `1` because all 34 entries are stale.
   both `FAILURE` and SHOULD-level `WARNING` results as failures, and it fails
   when a listed check starts passing, so the baseline must shrink as the
   lesson improves.
-- **Client conformance is not covered.** The client scenarios drive a
-  scenario-aware client command (it receives the server URL and the
-  `MCP_CONFORMANCE_SCENARIO` variable). The lesson clients are fixed
-  demonstrations, so no client run is claimed.
+- **Client coverage is specific.** The scenario-aware Python SDK driver
+  receives the server URL and `MCP_CONFORMANCE_SCENARIO`; its results don't
+  certify every fixed demonstration client or another SDK language.
 - **SEP-2484 gates specification changes, not every sample.**
   [SEP-2484](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2484)
   requires conformance tests before a Standards Track SEP reaches Final
@@ -251,6 +292,15 @@ You need Node.js 26.14.0 (for `npx`) and Python 3.10 or later. CI uses
 
 ```bash
 python -m pip install -r .github/conformance/requirements.txt
+python -m unittest discover -s .github/conformance -p "test_*.py" -v
+python .github/conformance/run_conformance.py \
+  --client .github/conformance/client.py --check-timeout-ms 60000 \
+  --output-dir conformance-results/client
+python .github/conformance/run_conformance.py \
+  --client .github/conformance/broken_client.py --scenario request-metadata \
+  --expect fail \
+  --expect-failed-check request-metadata:sep-2575-client-populates-meta \
+  --output-dir conformance-results/client-negative
 python .github/conformance/run_conformance.py \
   --server .github/conformance/canonical_adapter.py \
   --expected-failures .github/conformance/canonical-expected-failures.yml \
@@ -290,11 +340,16 @@ Each `--output-dir` contains these files:
   `id`, `status` (`SUCCESS`, `FAILURE`, `WARNING`, `INFO` or `SKIPPED`),
   `errorMessage` and details.
 - `server.log`: standard error from the server under test.
+- Client runs additionally retain `raw/<scenario>-<timestamp>/stdout.txt`
+  (wire records) and `stderr.txt` (diagnostics). Auth scenarios use a nested
+  `raw/auth/` directory. `unsupported_informational_scenarios` in the summary
+  distinguishes deliberately unimplemented electives from required failures.
 
 The console prints one line per required scenario: `PASS`, `FAIL`, or
 `KNOWN-FAIL (n baselined)`. The workflow adds a results table to the job
 summary and uploads every output directory as the `conformance-results`
-artifact, even when a step fails.
+artifact, even when a step fails. The client job uploads its separate
+`client-conformance-results` artifact with the same retention behavior.
 
 ## Update the pin
 
@@ -303,8 +358,8 @@ Change these together in one pull request:
 1. `CONFORMANCE_PACKAGE` in `run_conformance.py`, and
    `CONFORMANCE_VERSION`, `CONFORMANCE_REVISION` and `CONFORMANCE_INTEGRITY`
    in `../workflows/conformance.yml`.
-2. `required-server-scenarios.txt`, from the `list` command in
+2. `required-server-scenarios.txt` and `required-client-scenarios.txt`, from the `list` command in
    [Required scenarios](#required-scenarios).
-3. `fixture_server.py`, if new scenarios need new fixture tools.
+3. `fixture_server.py` and `client.py`, if new scenarios need new fixture behavior.
 4. `canonical-expected-failures.yml`, after a canonical run.
 5. The "Pinned suite" and result sections of this README.

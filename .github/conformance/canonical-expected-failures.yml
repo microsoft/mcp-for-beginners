@@ -11,30 +11,24 @@
 # baselined entry is still a gap against the 2026-07-28 requirement set: the
 # lesson server does not claim full conformance.
 server:
-  # --- Findings in the lesson server (real gaps against 2026-07-28) ---
-  # The replicas advertise tools/prompts/resources listChanged and
-  # resources.subscribe (SDK defaults) and serve subscriptions/listen correctly,
-  # but the lesson's round-robin gateway buffers each upstream reply with the
-  # default 5 s client timeout, so the long-lived subscription stream never
-  # reaches the client.
-  - server-stateless:sep-2575-server-sends-subscription-ack
-  - server-stateless:sep-2575-server-tags-subscription-id
-  - server-stateless:sep-2575-server-honors-notification-filter
-  # Same cause, SHOULD-level (WARNING).
-  - server-stateless:sep-2575-server-sends-tools-list-changed-on-subscription
-  - server-stateless:sep-2575-server-sends-prompts-list-changed-on-subscription
-  # SHOULD-level (WARNING): MCPServer(...) is created without a version, so the
-  # discover result carries no _meta["io.modelcontextprotocol/serverInfo"].
-  - server-stateless:sep-2575-server-identifies-in-result-meta
+  # The 2026-12-05 gateway repair removes four observed failures: subscription
+  # acknowledgement, subscription IDs, notification filtering and serverInfo.
+  # Remaining entries are not a clean conformance pass.
+  #
+  # --- Intentional local teaching policy ---
   # LocalBoundary rejects every request that carries an Origin header (local
-  # non-browser clients only), so a valid localhost Origin receives 403.
+  # non-browser clients only), so even localhost Origin receives 403. Do not
+  # weaken this boundary just to satisfy the harness's browser-positive case.
   - dns-rebinding-protection:localhost-host-valid-accepted
 
   # --- Fixtures and optional features the lesson server does not have ---
   # These scenarios call upstream test_* tools, test:// resources or test_*
   # prompts by name. fixture_server.py implements them and passes; the lesson
-  # server is a two-tool basket demo and is not meant to. The two WARNING
-  # entries at the end come from the same missing fixture tool.
+  # server remains a two-tool basket demo. Its catalog is static: these two
+  # SHOULD-level probes cannot invoke test_trigger_tool_change or
+  # test_trigger_prompt_change. Streaming acknowledgements now work.
+  - server-stateless:sep-2575-server-sends-tools-list-changed-on-subscription
+  - server-stateless:sep-2575-server-sends-prompts-list-changed-on-subscription
   - server-stateless:sep-2575-server-rejects-undeclared-capability
   - server-stateless:sep-2575-missing-capability-http-400
   - completion-complete:completion-complete

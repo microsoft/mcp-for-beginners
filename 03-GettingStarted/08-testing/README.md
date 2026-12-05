@@ -16,6 +16,13 @@ Before you begin testing your MCP server, it's important to understand the avail
 
 This lesson covers how to select the right testing approach and the most effective testing tool.
 
+The [pinned upstream gate](../../.github/conformance/README.md) now exercises
+both roles: 37 required server scenarios and 32 required Python SDK client
+scenarios, with negative controls and retained wire evidence. A passing
+baseline-aware server job still reports its known failures; it isn't a clean
+conformance pass. The client gate has no failure baseline, and its documented
+legacy-mock exception is not July wire evidence.
+
 ## Learning Objectives
 
 By the end of this lesson, you will be able to:
