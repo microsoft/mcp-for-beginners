@@ -7,6 +7,17 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
+static bool IsAllowedOrigin(string? origin)
+{
+    if (origin is null) return true;
+    if (!Uri.TryCreate(origin, UriKind.Absolute, out var parsed)) return false;
+    return parsed.Scheme == Uri.UriSchemeHttp
+        && (parsed.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+            || parsed.Host.Equals("127.0.0.1", StringComparison.Ordinal))
+        && parsed.UserInfo.Length == 0
+        && origin.Equals(parsed.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase);
+}
+
 if (args.Contains("--client"))
 {
     await SampleClient.Run(args);
@@ -45,10 +56,11 @@ WebApplication CreateApp(int port, string replica, bool mcp)
     var app = builder.Build();
     app.Use(async (context, next) =>
     {
-        if (context.Request.Headers.ContainsKey("Origin"))
+        var origin = context.Request.Headers.TryGetValue("Origin", out var values) ? values.ToString() : null;
+        if (!IsAllowedOrigin(origin))
         {
             context.Response.StatusCode = 403;
-            await context.Response.WriteAsync("Local non-browser clients only");
+            await context.Response.WriteAsync("Use a loopback host and origin");
             return;
         }
         var caller = context.Request.Headers.Authorization.ToString() switch

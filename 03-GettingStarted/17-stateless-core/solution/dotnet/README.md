@@ -17,7 +17,7 @@ dotnet build --no-restore
 ```
 
 `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` are pinned to
-2.4.0, targeting `net10.0`. The SDK support floor is 2.0.0; this sample uses
+2.4.1, targeting `net10.0`. The SDK support floor is 2.0.0; this sample uses
 the newer repository target. Compilation treats warnings as errors.
 
 ## Run

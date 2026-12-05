@@ -1,0 +1,27 @@
+[
+  {
+    "request": "What's the status of order ORD-1003?",
+    "tool": "get_order_by_id",
+    "arguments": {"order_id": "ORD-1003"}
+  },
+  {
+    "request": "Has ORD-1002 shipped yet?",
+    "tool": "get_order_by_id",
+    "arguments": {"order_id": "ORD-1002"}
+  },
+  {
+    "request": "Show me the open orders for customer CUS-001.",
+    "tool": "search_orders_by_customer",
+    "arguments": {"customer": {"customer_id": "CUS-001"}, "status": "open"}
+  },
+  {
+    "request": "I'm ada@example.com. What have I ordered?",
+    "tool": "search_orders_by_customer",
+    "arguments": {"customer": {"email": "ada@example.com"}}
+  },
+  {
+    "request": "Show only the first two orders for CUS-001.",
+    "tool": "search_orders_by_customer",
+    "arguments": {"customer": {"customer_id": "CUS-001"}, "limit": 2}
+  }
+]

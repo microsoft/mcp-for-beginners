@@ -26,7 +26,7 @@ public static class ClientSmoke
                     new XElement("Nullable", "enable")),
                 new XElement("ItemGroup",
                     new XElement("PackageReference", new XAttribute("Include", "ModelContextProtocol"),
-                        new XAttribute("Version", "2.4.0")),
+                        new XAttribute("Version", "2.4.1")),
                     new XElement("Compile",
                         new XAttribute("Include", Path.Combine(root, "02-client/client_example_csharp.cs")),
                         new XAttribute("Link", "Program.cs")))).Save(project);

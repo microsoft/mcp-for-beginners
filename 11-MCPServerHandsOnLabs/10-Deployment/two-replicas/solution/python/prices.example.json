@@ -1,0 +1,14 @@
+{
+  "_how_to_use": "Copy to prices.json, then fill in each unit price from the official pricing page for your region, plan, and currency. Convert to the unit in each key: price per vCPU-second, per GiB-second, per million requests, per single store transaction (divide a per-10,000 price by 10,000), and per GB of logs. Leave a value null and the estimate shows that meter's quantity only.",
+  "_sources": [
+    "https://azure.microsoft.com/pricing/details/container-apps/",
+    "https://azure.microsoft.com/pricing/details/storage/files/",
+    "https://azure.microsoft.com/pricing/details/monitor/"
+  ],
+  "currency": null,
+  "vcpu_second": null,
+  "gib_second": null,
+  "million_requests": null,
+  "store_transaction": null,
+  "log_gb": null
+}

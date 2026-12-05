@@ -1,0 +1,279 @@
+{
+  "observed_at_utc": "2026-12-05T01:47:56.823829+00:00",
+  "endpoint": "https://learn.microsoft.com/api/mcp",
+  "client": {
+    "python": "3.13.14",
+    "mcp": "2.3.0",
+    "platform": "Windows"
+  },
+  "mode": "explicit-legacy",
+  "result": "observed",
+  "catalog_page": {
+    "tool_names": [
+      "microsoft_docs_search",
+      "microsoft_code_sample_search",
+      "microsoft_docs_fetch"
+    ],
+    "has_more_pages": false
+  },
+  "completed_at_utc": "2026-12-05T01:47:57.694084+00:00",
+  "proof": {
+    "era": "legacy",
+    "version": "2025-06-18",
+    "detail": "initialize negotiated 2025-06-18"
+  },
+  "records": [
+    {
+      "seq": 1,
+      "dir": "client->server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2025-11-25",
+          "capabilities": {},
+          "clientInfo": {
+            "name": "migration-lab",
+            "version": "1.0.0"
+          }
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "event": "http-status",
+      "method": "initialize",
+      "status": 200
+    },
+    {
+      "seq": 3,
+      "dir": "server->client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "protocolVersion": "2025-06-18",
+          "capabilities": {
+            "logging": {},
+            "prompts": {
+              "listChanged": true
+            },
+            "resources": {
+              "listChanged": true
+            },
+            "tools": {
+              "listChanged": true
+            }
+          },
+          "serverInfo": {
+            "name": "Microsoft Learn MCP Server",
+            "version": "1.0.0"
+          },
+          "instructions": "# Microsoft Learn MCP Server\r\n\r\nThis server gives structured access to official Microsoft and Azure documentation via three tools:\r\n\r\n## Tools\r\n\r\n### microsoft_docs_search\r\nSearch official documentation and return up to 10 concise, high-quality content chunks (max 500 tokens each), including title, URL, and excerpt.\r\n\r\n- Use first to get a quick, reliable overview\r\n- Ideal for grounding answers in Microsoft knowledge\r\n\r\n### microsoft_code_sample_search\r\nSearch for code snippets and examples in official Microsoft Learn documentation and return up to 20 relevant, high-quality code samples.\r\n\r\n- Use when you need to provide sample Microsoft/Azure related code in your answers.  \r\n- Ideal for generating code snippets or practical implementation examples.  \r\n- Optional parameter `language` can filter results. \r\n\r\n### microsoft_docs_fetch\r\nFetch and convert full Microsoft documentation pages to markdown.\r\n\r\n- Use after search when you need full content from a specific URL\r\n- Required for detailed tutorials, troubleshooting, prerequisites, code samples, or when search results are incomplete or outdated\r\n\r\n## Workflow\r\n\r\n1. Use `microsoft_docs_search` to find relevant documents.\r\n2. If you need code examples or practical snippets, use `microsoft_code_sample_search`.\r\n3. If deeper or complete information is needed, use `microsoft_docs_fetch`.\r\n\r\n**Search gives breadth. Code Sample Search gives practical examples. Fetch gives depth.**\r\n\r\nAll content comes from Microsoft Learn or official sources, returned in clean markdown format."
+        }
+      }
+    },
+    {
+      "seq": 4,
+      "dir": "client->server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "notifications/initialized"
+      }
+    },
+    {
+      "seq": 5,
+      "event": "explicit-legacy",
+      "version": "2025-06-18"
+    },
+    {
+      "seq": 6,
+      "dir": "client->server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/list"
+      }
+    },
+    {
+      "seq": 7,
+      "event": "http-status",
+      "method": null,
+      "status": 405
+    },
+    {
+      "seq": 8,
+      "event": "http-status",
+      "method": "notifications/initialized",
+      "status": 202
+    },
+    {
+      "seq": 9,
+      "event": "http-status",
+      "method": "tools/list",
+      "status": 200
+    },
+    {
+      "seq": 10,
+      "dir": "server->client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "tools": [
+            {
+              "name": "microsoft_docs_search",
+              "title": "Microsoft Docs Search",
+              "description": "Search official Microsoft/Azure documentation to find the most relevant and trustworthy content for a user's query. This tool returns up to 10 high-quality content chunks (each max 500 tokens), extracted from Microsoft Learn and other official sources. Each result includes the article title, URL, and a self-contained content excerpt optimized for fast retrieval and reasoning. Always use this tool to quickly ground your answers in accurate, first-party Microsoft/Azure knowledge.\n\n## Follow-up Pattern\nTo ensure completeness, use microsoft_docs_fetch when high-value pages are identified by search. The fetch tool complements search by providing the full detail. This is a required step for comprehensive results.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "description": "a query or topic about Microsoft/Azure products, services, platforms, developer tools, frameworks, or APIs",
+                    "type": "string",
+                    "default": null
+                  }
+                }
+              },
+              "outputSchema": {
+                "type": "object",
+                "properties": {
+                  "results": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "content": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "contentUrl": {
+                          "type": "string"
+                        },
+                        "content_omitted": {
+                          "type": "boolean"
+                        },
+                        "extensionData": {
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "annotations": {
+                "title": "Microsoft Docs Search",
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "readOnlyHint": true
+              }
+            },
+            {
+              "name": "microsoft_code_sample_search",
+              "title": "Microsoft Code Sample Search",
+              "description": "Search for code snippets and examples in official Microsoft Learn documentation. This tool retrieves relevant code samples from Microsoft documentation pages providing developers with practical implementation examples and best practices for Microsoft/Azure products and services related coding tasks. This tool will help you use the **LATEST OFFICIAL** code snippets to empower coding capabilities.\n\n## When to Use This Tool\n- When you are going to provide sample Microsoft/Azure related code snippets in your answers.\n- When you are **generating any Microsoft/Azure related code**.\n\n## Usage Pattern\nInput a descriptive query, or SDK/class/method name to retrieve related code samples. The optional parameter `language` can help to filter results.\n\nEligible values for `language` parameter include: csharp javascript typescript python powershell azurecli al sql java kusto cpp go rust ruby php",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "description": "a descriptive query, SDK name, method name or code snippet related to Microsoft/Azure products, services, platforms, developer tools, frameworks, APIs or SDKs",
+                    "type": "string"
+                  },
+                  "language": {
+                    "description": "Optional parameter specifying the programming language of code snippets to retrieve. Can significantly improve search quality if provided. Eligible values: csharp javascript typescript python powershell azurecli al sql java kusto cpp go rust ruby php",
+                    "type": "string",
+                    "default": null
+                  }
+                },
+                "required": [
+                  "query"
+                ]
+              },
+              "outputSchema": {
+                "type": "object",
+                "properties": {
+                  "results": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "description": {
+                          "type": "string"
+                        },
+                        "codeSnippet": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "link": {
+                          "type": "string"
+                        },
+                        "language": {
+                          "type": "string"
+                        },
+                        "content_omitted": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "annotations": {
+                "title": "Microsoft Code Sample Search",
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "readOnlyHint": true
+              }
+            },
+            {
+              "name": "microsoft_docs_fetch",
+              "title": "Microsoft Docs Fetch",
+              "description": "Fetch and convert a Microsoft Learn documentation webpage to markdown format. This tool retrieves the latest complete content of Microsoft documentation webpages including Azure, .NET, Microsoft 365, and other Microsoft technologies.\n\n## When to Use This Tool\n- When search results provide incomplete information or truncated content\n- When you need complete step-by-step procedures or tutorials\n- When you need troubleshooting sections, prerequisites, or detailed explanations\n- When search results reference a specific page that seems highly relevant\n- For comprehensive guides that require full context\n\n## Usage Pattern\nUse this tool AFTER microsoft_docs_search when you identify specific high-value pages that need complete content. The search tool gives you an overview; this tool gives you the complete picture.\n\n## URL Requirements\n- The URL must be a valid HTML documentation webpage from the microsoft.com domain\n- Binary files (PDF, DOCX, images, etc.) are not supported\n\n## Output Format\nmarkdown with headings, code blocks, tables, and links preserved.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "description": "URL of the Microsoft documentation page to read",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              },
+              "annotations": {
+                "title": "Microsoft Docs Fetch",
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "readOnlyHint": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "seq": 11,
+      "event": "http-status",
+      "method": null,
+      "status": 405
+    }
+  ]
+}

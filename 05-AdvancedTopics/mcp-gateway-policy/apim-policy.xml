@@ -1,0 +1,236 @@
+<!--
+  UNTESTED ELECTIVE: Azure API Management policy for the gateway-policy lab.
+
+  Nobody has applied this policy to an API Management instance, and the lab's
+  tests don't run it. It shows how the checks in solution/python/gateway.py and
+  solution/typescript/src/gateway.ts map onto APIM policies. Review it, replace
+  the {{named values}}, and test it in your own instance before you rely on it.
+  Follow ../mcp-oauth2-demo/apimoauth.md ("Configure the APIM boundary").
+
+  Apply it to a POST /mcp operation only. Serve the protected-resource metadata
+  document from a separate operation that doesn't require a token.
+
+  Named values to define:
+    mcp-resource-url          Public HTTPS URL of the MCP endpoint. It's the token audience.
+    mcp-metadata-url          Public HTTPS URL of the protected-resource metadata document.
+    mcp-issuer                The authorization server's issuer identifier.
+    mcp-issuer-openid-config  The provider's real OpenID configuration URL. Confirm it exists.
+
+  The C# policy expressions follow APIM's documented syntax, which isn't strict XML.
+  Keep the backend's own token, scope, and header validation enabled: APIM is one
+  layer, not the only one.
+-->
+<policies>
+    <inbound>
+        <base />
+        <!-- This endpoint serves non-browser hosts only, so any Origin is invalid (403). -->
+        <choose>
+            <when condition="@(context.Request.Headers.ContainsKey("Origin"))">
+                <return-response>
+                    <set-status code="403" reason="Forbidden" />
+                </return-response>
+            </when>
+            <when condition="@(!context.Request.Headers.GetValueOrDefault("Content-Type", "").StartsWith("application/json"))">
+                <return-response>
+                    <set-status code="415" reason="Unsupported Media Type" />
+                </return-response>
+            </when>
+        </choose>
+
+        <!-- 1. Who is calling? Signature, issuer, audience, and expiry. Identity comes only from this token. -->
+        <validate-jwt id="mcp-token" header-name="Authorization" require-scheme="Bearer" failed-validation-httpcode="401">
+            <openid-config url="{{mcp-issuer-openid-config}}" />
+            <audiences>
+                <audience>{{mcp-resource-url}}</audience>
+            </audiences>
+            <issuers>
+                <issuer>{{mcp-issuer}}</issuer>
+            </issuers>
+        </validate-jwt>
+
+        <!-- 2. Do the routing headers tell the truth about the body? preserveContent keeps the exact bytes for the backend. -->
+        <set-variable id="parse-body" name="rpc" value="@(context.Request.Body.As<JObject>(preserveContent: true))" />
+        <choose>
+            <when condition="@{
+                var rpc = (JObject)context.Variables["rpc"];
+                var id = rpc["id"];
+                var validId = id != null && (id.Type == JTokenType.String || id.Type == JTokenType.Integer);
+                return (string)rpc["jsonrpc"] != "2.0" || rpc["method"]?.Type != JTokenType.String || !validId;
+            }">
+                <return-response>
+                    <set-status code="400" reason="Bad Request" />
+                    <set-header name="Content-Type" exists-action="override">
+                        <value>application/json</value>
+                    </set-header>
+                    <set-body>{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Send one JSON-RPC request object"}}</set-body>
+                </return-response>
+            </when>
+            <when condition="@{
+                var version = context.Request.Headers.GetValueOrDefault("MCP-Protocol-Version", "");
+                return version != "" && version != "2026-07-28";
+            }">
+                <return-response>
+                    <set-status code="400" reason="Bad Request" />
+                    <set-header name="Content-Type" exists-action="override">
+                        <value>application/json</value>
+                    </set-header>
+                    <set-body>@(new JObject(
+                        new JProperty("jsonrpc", "2.0"),
+                        new JProperty("id", ((JObject)context.Variables["rpc"])["id"]),
+                        new JProperty("error", new JObject(
+                            new JProperty("code", -32022),
+                            new JProperty("message", "Unsupported protocol version"),
+                            new JProperty("data", new JObject(
+                                new JProperty("supported", new JArray("2026-07-28")),
+                                new JProperty("requested", context.Request.Headers.GetValueOrDefault("MCP-Protocol-Version", ""))))))).ToString())</set-body>
+                </return-response>
+            </when>
+        </choose>
+        <!-- An empty string means every routing header agrees with the body. -->
+        <set-variable name="header-error" value="@{
+            var headers = context.Request.Headers;
+            var rpc = (JObject)context.Variables["rpc"];
+            foreach (var header in new[] { "MCP-Protocol-Version", "Mcp-Method", "Mcp-Name", "Mcp-Param-Region" })
+            {
+                if (headers.ContainsKey(header) && headers[header].Length > 1) { return header + " header appears more than once"; }
+            }
+            if (headers.GetValueOrDefault("MCP-Protocol-Version", "") == "") { return "MCP-Protocol-Version header is required"; }
+            var method = (string)rpc["method"];
+            var sentMethod = headers.GetValueOrDefault("Mcp-Method", "");
+            if (sentMethod == "") { return "Mcp-Method header is required"; }
+            if (sentMethod != method) { return "Mcp-Method header doesn't match the body"; }
+            var parameters = rpc["params"] as JObject;
+            var sentinel = new Regex("^=\\?base64\\?([A-Za-z0-9+/]*={0,2})\\?=$");
+            var nameField = method == "resources/read" ? "uri" : (method == "tools/call" || method == "prompts/get") ? "name" : null;
+            var bodyName = (nameField == null || parameters == null) ? null : (string)parameters[nameField];
+            if (bodyName != null)
+            {
+                var sentName = headers.GetValueOrDefault("Mcp-Name", "").Trim();
+                if (sentName == "") { return "Mcp-Name header is required"; }
+                var match = sentinel.Match(sentName);
+                try
+                {
+                    if (match.Success) { sentName = Encoding.UTF8.GetString(Convert.FromBase64String(match.Groups[1].Value)); }
+                }
+                catch { return "Mcp-Name header carries an invalid Base64 value"; }
+                if (sentName != bodyName) { return "Mcp-Name header doesn't match the body"; }
+            }
+            // get_forecast and book_slot annotate region with x-mcp-header: Region.
+            var region = method == "tools/call" ? parameters?["arguments"]?["region"] : null;
+            if (region != null && region.Type == JTokenType.String)
+            {
+                var sentRegion = headers.GetValueOrDefault("Mcp-Param-Region", "");
+                if (sentRegion == "") { return "Mcp-Param-Region header is required"; }
+                var match = sentinel.Match(sentRegion);
+                try
+                {
+                    if (match.Success) { sentRegion = Encoding.UTF8.GetString(Convert.FromBase64String(match.Groups[1].Value)); }
+                }
+                catch { return "Mcp-Param-Region header carries an invalid Base64 value"; }
+                if (sentRegion != (string)region) { return "Mcp-Param-Region header doesn't match arguments.region"; }
+            }
+            return "";
+        }" />
+        <choose>
+            <when condition="@((string)context.Variables["header-error"] != "")">
+                <return-response>
+                    <set-status code="400" reason="Bad Request" />
+                    <set-header name="Content-Type" exists-action="override">
+                        <value>application/json</value>
+                    </set-header>
+                    <set-body>@(new JObject(
+                        new JProperty("jsonrpc", "2.0"),
+                        new JProperty("id", ((JObject)context.Variables["rpc"])["id"]),
+                        new JProperty("error", new JObject(
+                            new JProperty("code", -32020),
+                            new JProperty("message", (string)context.Variables["header-error"])))).ToString())</set-body>
+                </return-response>
+            </when>
+        </choose>
+
+        <!-- 3. May this caller do what the body asks? The body decides; headers never grant anything. -->
+        <set-variable name="required-scope" value="@{
+            var rpc = (JObject)context.Variables["rpc"];
+            var method = (string)rpc["method"];
+            if (method == "server/discover" || method == "tools/list") { return ""; }
+            if (method == "tools/call")
+            {
+                var tool = (string)rpc["params"]?["name"];
+                if (tool == "get_forecast") { return "forecast:read"; }
+                if (tool == "book_slot") { return "slots:book"; }
+            }
+            return "deny";
+        }" />
+        <choose>
+            <when condition="@((string)context.Variables["required-scope"] == "deny")">
+                <return-response>
+                    <set-status code="403" reason="Forbidden" />
+                    <set-header name="Content-Type" exists-action="override">
+                        <value>application/json</value>
+                    </set-header>
+                    <set-body>{"error":"access_denied","error_description":"No gateway policy allows this request"}</set-body>
+                </return-response>
+            </when>
+            <!-- Microsoft Entra ID puts delegated scopes in scp, not scope. Match your provider's claim. -->
+            <when condition="@{
+                var required = (string)context.Variables["required-scope"];
+                if (required == "") { return false; }
+                var token = context.Request.Headers.GetValueOrDefault("Authorization", "").Split(' ').Last().AsJwt();
+                var granted = new HashSet<string>(token.Claims.GetValueOrDefault("scope", "").Split(' '));
+                // A broader scope implies a narrower one.
+                if (granted.Contains("slots:admin")) { granted.Add("slots:book"); }
+                return !granted.Contains(required);
+            }">
+                <return-response>
+                    <set-status code="403" reason="Forbidden" />
+                    <set-header name="WWW-Authenticate" exists-action="override">
+                        <value>@("Bearer error=\"insufficient_scope\", scope=\"" + (string)context.Variables["required-scope"] + "\", resource_metadata=\"{{mcp-metadata-url}}\"")</value>
+                    </set-header>
+                </return-response>
+            </when>
+        </choose>
+
+        <!-- 4. Forward. APIM forwards most headers by default, so remove identity claims the backend must never trust. -->
+        <set-header name="X-Forwarded-User" exists-action="delete" />
+        <set-header name="X-User" exists-action="delete" />
+        <set-header name="Cookie" exists-action="delete" />
+        <!--
+          The same token, bound to this MCP resource, continues to its own MCP backend,
+          which validates it again. The backend must never relay it to another API: it
+          calls the forecast provider with its own credential. The body, including
+          _meta.traceparent, tracestate, and baggage, is forwarded unchanged.
+        -->
+    </inbound>
+    <backend>
+        <!-- Don't buffer: a POST response may be an event stream. -->
+        <forward-request timeout="120" buffer-response="false" />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+        <choose>
+            <when condition="@(context.LastError.Source == "validate-jwt")">
+                <return-response>
+                    <set-status code="401" reason="Unauthorized" />
+                    <!-- A request with no token gets no error code (RFC 6750 section 3.1). -->
+                    <set-header name="WWW-Authenticate" exists-action="override">
+                        <value>@(context.LastError.Reason == "TokenNotPresent"
+                            ? "Bearer scope=\"forecast:read\", resource_metadata=\"{{mcp-metadata-url}}\""
+                            : "Bearer error=\"invalid_token\", resource_metadata=\"{{mcp-metadata-url}}\"")</value>
+                    </set-header>
+                </return-response>
+            </when>
+            <when condition="@(context.LastError.PolicyId == "parse-body")">
+                <return-response>
+                    <set-status code="400" reason="Bad Request" />
+                    <set-header name="Content-Type" exists-action="override">
+                        <value>application/json</value>
+                    </set-header>
+                    <set-body>{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}</set-body>
+                </return-response>
+            </when>
+        </choose>
+    </on-error>
+</policies>

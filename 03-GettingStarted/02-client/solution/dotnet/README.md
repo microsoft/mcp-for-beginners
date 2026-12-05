@@ -1,6 +1,6 @@
 # .NET calculator client
 
-This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.0.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.1.
 
 Run a client that starts a local .NET calculator server.
 

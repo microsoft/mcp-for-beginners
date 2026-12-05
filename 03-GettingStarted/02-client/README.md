@@ -33,6 +33,23 @@ To write a client, you'll need to do the following:
 
 Now that we understand at high level what we're about to do, let's look at an example next.
 
+### Which request comes first?
+
+In `2026-07-28` there's no `initialize` handshake and no required first call.
+Each request carries its protocol version and client capabilities in `_meta`,
+so both of these are valid first requests:
+
+| First request | When a client chooses it | What the server returns |
+| --- | --- | --- |
+| `server/discover` | It wants the supported versions and server capabilities before doing anything else. | `supportedVersions`, capabilities and server information. |
+| `tools/list` (or any other ordinary request) | It already knows the version it wants. | The ordinary result, or `-32022` with the supported versions if the version is wrong. |
+
+Servers MUST implement `server/discover`; clients MAY call it. Several of the
+examples below discover first; that's a choice those clients make, not a
+protocol rule. The `first-request-without-discovery` step in the
+[3.17 wire transcript](../17-stateless-core/wire-transcript.json) proves the
+other ordering works against a real server.
+
 ### An example client
 
 Let's have a look at this example client:
@@ -400,14 +417,15 @@ System.out.println("Available Tools = " + toolsList);
 In the preceding code we've:
 
 - Called `client.tools().list()` to get the server's tools.
-- Use discovery to verify version support and retrieve capabilities; the protocol no longer defines `ping`.
-- The `ListToolsResult` contains information about all tools including their names, descriptions, and input schemas.
+- Received a `ListToolsResult` that contains information about all tools, including their names, descriptions, and input schemas.
 
-Great, now we've captures all the features. Now the question is when do we use them? Well, this client is pretty simple, simple in the sense that we will need to explicitly call the features when we want them. In the next chapter, we will create a more advanced client that has access to it's own large language model, LLM. For now though, let's see how we can invoke the features on the server:
+The protocol no longer defines `ping`. When you need to check version support or capabilities, call `server/discover`.
+
+Great, now we've captured all the features. Now the question is when do we use them? Well, this client is pretty simple, simple in the sense that we will need to explicitly call the features when we want them. In the next chapter, we will create a more advanced client that has access to its own large language model, LLM. For now though, let's see how we can invoke the features on the server:
 
 #### Rust
 
-In the main function, after initializing the client, we can initialize the server and list some of its features.
+In the `main` function, after you connect the client, read the server information and list some of its features. There's no `initialize` handshake; each request carries its own protocol metadata.
 
 ```rust
 let server_info = client.peer_info();

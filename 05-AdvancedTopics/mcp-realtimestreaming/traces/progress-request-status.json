@@ -1,0 +1,574 @@
+{
+  "pattern": "Tell me how this request is going",
+  "mechanism": "notifications/progress on the request's own response stream (core in 2026-07-28)",
+  "protocolVersion": "2026-07-28",
+  "sdk": "mcp==2.3.0",
+  "lab": "03-GettingStarted/19-subscriptions/solution/python",
+  "transport": "Official SDK in-memory JSON-RPC streams (the same message flow as stdio). On Streamable HTTP the progress notifications would travel on the tools/call POST's SSE response stream.",
+  "failure": "The reply to a progress-reporting call is lost after the work finished, and so is the reply to a keyed write. Nothing replays them: the client reconciles by reading, and retries the keyed write as a new request with a new ID.",
+  "masking": "None. Request IDs are the SDK's own.",
+  "events": [
+    {
+      "seq": 1,
+      "conn": "C",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": "listen-1",
+        "method": "subscriptions/listen",
+        "params": {
+          "notifications": {
+            "resourceSubscriptions": [
+              "board://tasks"
+            ]
+          },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "conn": "C",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "notifications/subscriptions/acknowledged",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/subscriptionId": "listen-1"
+          },
+          "notifications": {
+            "resourceSubscriptions": [
+              "board://tasks"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "seq": 3,
+      "conn": "C",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "import_tasks",
+          "arguments": {
+            "titles": [
+              "Plan",
+              "Build"
+            ]
+          },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {},
+            "progressToken": 1
+          }
+        }
+      }
+    },
+    {
+      "seq": 4,
+      "conn": "C",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "notifications/progress",
+        "params": {
+          "progressToken": 1,
+          "progress": 1,
+          "total": 2,
+          "message": "Imported Plan"
+        }
+      }
+    },
+    {
+      "seq": 5,
+      "conn": "C",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "notifications/progress",
+        "params": {
+          "progressToken": 1,
+          "progress": 2,
+          "total": 2,
+          "message": "Imported Build"
+        }
+      }
+    },
+    {
+      "seq": 6,
+      "conn": "C",
+      "from": "client-app",
+      "observed": "progress",
+      "progress": 1.0,
+      "total": 2.0,
+      "text": "Imported Plan"
+    },
+    {
+      "seq": 7,
+      "conn": "C",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "notifications/resources/updated",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/subscriptionId": "listen-1"
+          },
+          "uri": "board://tasks"
+        }
+      }
+    },
+    {
+      "seq": 8,
+      "conn": "C",
+      "from": "client-app",
+      "observed": "progress",
+      "progress": 2.0,
+      "total": 2.0,
+      "text": "Imported Build"
+    },
+    {
+      "seq": 9,
+      "conn": "C",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "text": "Imported 2 tasks",
+              "type": "text"
+            }
+          ],
+          "isError": false,
+          "resultType": "complete",
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "task-board",
+              "version": "1.0.0"
+            }
+          }
+        }
+      },
+      "dropped": true
+    },
+    {
+      "seq": 10,
+      "conn": "C",
+      "from": "client-app",
+      "observed": "MCPError",
+      "code": -32001,
+      "error": "Request 'tools/call' timed out"
+    },
+    {
+      "seq": 11,
+      "conn": "C",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "notifications/cancelled",
+        "params": {
+          "requestId": 1,
+          "reason": "timed out after 1s"
+        }
+      }
+    },
+    {
+      "seq": 12,
+      "conn": "C",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "resources/read",
+        "params": {
+          "uri": "board://tasks",
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      }
+    },
+    {
+      "seq": 13,
+      "conn": "C",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "cacheScope": "private",
+          "contents": [
+            {
+              "mimeType": "application/json",
+              "text": "{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}",
+              "uri": "board://tasks"
+            }
+          ],
+          "resultType": "complete",
+          "ttlMs": 60000,
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "task-board",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 14,
+      "conn": "C",
+      "from": "client-app",
+      "observed": "board read",
+      "revision": 2
+    },
+    {
+      "seq": 15,
+      "conn": "C",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/call",
+        "params": {
+          "name": "add_task",
+          "arguments": {
+            "title": "Ship",
+            "operation_key": "op-ship-0001"
+          },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      }
+    },
+    {
+      "seq": 16,
+      "conn": "C",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "notifications/resources/updated",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/subscriptionId": "listen-1"
+          },
+          "uri": "board://tasks"
+        }
+      }
+    },
+    {
+      "seq": 17,
+      "conn": "C",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "content": [
+            {
+              "text": "Added task 3: Ship",
+              "type": "text"
+            }
+          ],
+          "isError": false,
+          "resultType": "complete",
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "task-board",
+              "version": "1.0.0"
+            }
+          }
+        }
+      },
+      "dropped": true
+    },
+    {
+      "seq": 18,
+      "conn": "C",
+      "from": "client-app",
+      "observed": "MCPError",
+      "code": -32001,
+      "error": "Request 'tools/call' timed out"
+    },
+    {
+      "seq": 19,
+      "conn": "C",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "notifications/cancelled",
+        "params": {
+          "requestId": 3,
+          "reason": "timed out after 1s"
+        }
+      }
+    },
+    {
+      "seq": 20,
+      "conn": "C",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "tools/call",
+        "params": {
+          "name": "add_task",
+          "arguments": {
+            "title": "Ship",
+            "operation_key": "op-ship-0001"
+          },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      }
+    },
+    {
+      "seq": 21,
+      "conn": "C",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "content": [
+            {
+              "text": "Already applied: Added task 3: Ship",
+              "type": "text"
+            }
+          ],
+          "isError": false,
+          "resultType": "complete",
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "task-board",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 22,
+      "conn": "C",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "tools/list",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      }
+    },
+    {
+      "seq": 23,
+      "conn": "C",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "result": {
+          "cacheScope": "private",
+          "resultType": "complete",
+          "tools": [
+            {
+              "description": "Add a task to the shared board and notify subscribers. Send the same operation_key when you retry, so a retried call can't add the task twice.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "operation_key": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false
+              },
+              "name": "add_task"
+            },
+            {
+              "description": "Add up to 10 tasks, reporting progress to the caller after each one.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "titles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1,
+                    "maxItems": 10
+                  }
+                },
+                "required": [
+                  "titles"
+                ],
+                "additionalProperties": false
+              },
+              "name": "import_tasks"
+            },
+            {
+              "description": "Simulate a deployment: gracefully close every open subscription stream.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "name": "drain_subscriptions"
+            }
+          ],
+          "ttlMs": 0,
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "task-board",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 24,
+      "conn": "C",
+      "from": "client-app",
+      "observed": "tool result",
+      "text": "Already applied: Added task 3: Ship"
+    },
+    {
+      "seq": 25,
+      "conn": "C",
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "tools/call",
+        "params": {
+          "name": "drain_subscriptions",
+          "arguments": {},
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mcp",
+              "version": "0.1.0"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      }
+    },
+    {
+      "seq": 26,
+      "conn": "C",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "result": {
+          "content": [
+            {
+              "text": "Asked every open subscription stream to close gracefully",
+              "type": "text"
+            }
+          ],
+          "isError": false,
+          "resultType": "complete",
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "task-board",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    },
+    {
+      "seq": 27,
+      "conn": "C",
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": "listen-1",
+        "result": {
+          "_meta": {
+            "io.modelcontextprotocol/subscriptionId": "listen-1",
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "task-board",
+              "version": "1.0.0"
+            }
+          },
+          "resultType": "complete"
+        }
+      }
+    },
+    {
+      "seq": 28,
+      "conn": "C",
+      "from": "client-app",
+      "observed": "events before the graceful close",
+      "events": [
+        "ResourceUpdated"
+      ]
+    },
+    {
+      "seq": 29,
+      "conn": "C",
+      "from": "client-app",
+      "observed": "board state",
+      "tasks": [
+        "Plan",
+        "Build",
+        "Ship"
+      ]
+    }
+  ]
+}

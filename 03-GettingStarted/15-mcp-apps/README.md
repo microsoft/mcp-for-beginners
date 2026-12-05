@@ -203,6 +203,31 @@ app.connect();
 
 As you can see from the above, this is normal code for hooking up DOM elements to events. Worth calling out is the call to `callServerTool` that ends up calling a tool on the backend.
 
+## Hosts with and without MCP Apps support
+
+MCP Apps is an optional, stable extension named `io.modelcontextprotocol/ui`.
+A host that supports it advertises the extension in
+`io.modelcontextprotocol/clientCapabilities` on each request. The
+[extensions overview](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+says to treat an omitted extension as unsupported, and that a server offering
+UI-enhanced tools should still return meaningful text content for clients that
+don't support the UI extension.
+
+| Step | Host that advertises `io.modelcontextprotocol/ui` | Host without the extension |
+| --- | --- | --- |
+| Listing tools | Reads `_meta.ui.resourceUri` and may preload the `ui://` resource. | Sees an ordinary tool and has no use for the UI metadata. |
+| Calling a tool | Renders the UI resource, typically in a sandboxed iframe that applies `_meta.ui.csp`, and passes the result to it. | Shows only the tool's `content`, such as the time string from `get-time`. |
+| Follow-up actions | The app calls `callServerTool()` through the host. | The model or user calls tools directly. |
+| What the server can assume | Only that the extension was advertised. The host can still decide not to render. | Nothing about rendering. The text result must stand on its own. |
+
+Every tool in this lesson's sample returns a text result, so it still works in
+a host that can't render the interface. The sample's
+[server test](./code/typescript/my-app/server.test.mjs) uses a plain SDK client
+that doesn't advertise the UI extension, calls every tool, and checks the text
+in each result. As a practice, don't put information only in the interface, and
+don't treat support for protocol `2026-07-28` as support for MCP Apps; check the
+advertised extension instead.
+
 ## Dealing with user input
 
 So far, we've seen a component that has a button that when clicked calls a tool. Let's see if we can add more UI elements like an input field and see if we can send arguments to a tool. Let's implement an FAQ functionality. Here's how it should work:

@@ -1,0 +1,30 @@
+Vendored schemas for the discover-vs-trust lab
+==============================================
+
+Both files are copied byte for byte from their upstream commits. The gate code
+checks each file's SHA-256 before it loads the schema, so an edited copy fails
+loudly instead of validating against different rules. The repository's
+.gitattributes marks these files -text so Git never rewrites their LF line
+endings.
+
+server.schema.2025-12-11.json
+  Upstream:  https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/validators/schemas/2025-12-11.json
+  Tag:       v1.8.21
+  Commit:    7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99
+  $id:       https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json
+  SHA-256:   2e1e2dc758185bfc91023df4e5ace0e1c1bdb7b7b3d6614bb9ac6b9e9a9c2f68
+  License:   LICENSE-modelcontextprotocol-registry.txt, copied from the LICENSE
+             file at the same commit. The project is moving from MIT to
+             Apache-2.0 (code and specifications) and CC-BY-4.0 (other docs).
+  Note:      The copy served at the $id URL isn't byte-identical to this file,
+             so it has a different hash. That's why the lab pins a commit and a
+             hash instead of trusting whatever a URL returns today.
+
+server-card.schema.v1.json
+  Upstream:  https://github.com/modelcontextprotocol/ext-server-card/blob/28db12c9b4a379489d46e49bf1bd4a991f05c9b7/schema.json
+  Commit:    28db12c9b4a379489d46e49bf1bd4a991f05c9b7
+  SHA-256:   8d17e2236f975a55d06ec2e6ff38f888fe656d51550e0ee4714ead8c3f610128
+  License:   LICENSE-ext-server-card.txt (Apache-2.0), copied from the LICENSE
+             file at the same commit.
+  Stage:     Server Cards are a Beta MCP extension (SEP-2127). The schema can
+             change in a later commit.

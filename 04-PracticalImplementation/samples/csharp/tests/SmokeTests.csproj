@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.Testing" Version="13.6.5" />
-    <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
+    <PackageReference Include="ModelContextProtocol" Version="2.4.1" />
     <ProjectReference Include="..\src\AppHost\AppHost.csproj" />
     <Compile Include="..\..\..\..\03-GettingStarted\tests\dotnet\ProtocolSmoke.cs" Link="ProtocolSmoke.cs" />
     <Compile Include="..\src\Calculator\Tools\CalculatorTool.cs" Link="CalculatorTool.cs" />

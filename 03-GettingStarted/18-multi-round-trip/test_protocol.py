@@ -7,6 +7,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 from modern_wire import capture_http, check_client_envelopes, response_message, run_client, running, sample_command
+from readiness import serving
 
 COMMAND = sample_command(sys.argv)
 CAPABILITIES = {"elicitation": {"form": {}}}
@@ -23,7 +24,7 @@ class MultiRoundTripTests(unittest.TestCase):
                 self.assertIn(expected, run_client(COMMAND, answer=answer + "\n"))
 
     def test_sdk_client_echo_and_new_id(self):
-        with running(COMMAND, http=True) as wire, capture_http(wire.url) as (url, messages):
+        with serving(COMMAND) as wire, capture_http(wire.url) as (url, messages):
             self.assertIn("brief note about MCP", run_client(COMMAND, url=url, answer="brief\n"))
             check_client_envelopes(self, messages)
             calls = [(request, response) for request, _, response in messages if request["method"] == "tools/call"]
@@ -77,7 +78,7 @@ class MultiRoundTripTests(unittest.TestCase):
                     self.assertTrue(completed["result"]["isError"])
 
     def test_http_capability_gate_and_state_bindings(self):
-        with running(COMMAND, http=True) as wire:
+        with serving(COMMAND) as wire:
             self.assertEqual(wire.call("server/discover")["result"]["resultType"], "complete")
             gate = wire.call("tools/call", PARAMS)["error"]
             self.assertEqual(gate["code"], -32021)
@@ -108,7 +109,7 @@ class MultiRoundTripTests(unittest.TestCase):
             self.assertEqual(wire.status, 403)
 
     def test_expired_state(self):
-        with running(COMMAND, http=True, env={"SAMPLE_STATE_TTL_SECONDS": "1"}) as wire:
+        with serving(COMMAND, env={"SAMPLE_STATE_TTL_SECONDS": "1"}) as wire:
             self.assertEqual(wire.call("server/discover")["result"]["resultType"], "complete")
             pending = self.pending(wire)
             time.sleep(2.1)

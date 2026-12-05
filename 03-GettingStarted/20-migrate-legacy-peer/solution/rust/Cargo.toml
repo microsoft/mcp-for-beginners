@@ -1,0 +1,15 @@
+[package]
+name = "migrate-legacy-peer"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[dependencies]
+rmcp = { version = "=3.12.1", features = [
+    "client",
+    "transport-child-process",
+    "transport-streamable-http-client-reqwest",
+] }
+serde_json = "1"
+tokio = { version = "1.46.1", features = ["macros", "rt-multi-thread", "process", "io-util", "time"] }

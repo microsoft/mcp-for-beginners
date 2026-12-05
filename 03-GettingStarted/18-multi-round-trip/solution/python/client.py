@@ -10,6 +10,16 @@ from mcp import Client, StdioServerParameters
 from mcp.client.streamable_http import streamable_http_client
 from mcp.types import DiscoverResult, ElicitResult, InputRequiredResult
 
+# A 2026-07-28 client recognizes only the core values unless it negotiates an extension.
+KNOWN_RESULT_TYPES = {"complete", "input_required"}
+
+
+def known(result):
+    """Reject an unrecognized resultType instead of treating it as complete."""
+    if result.result_type not in KNOWN_RESULT_TYPES:
+        raise RuntimeError(f"Unrecognized resultType {result.result_type!r}; the result is invalid")
+    return result
+
 
 async def user_answer(context, params) -> ElicitResult:
     print(params.message)
@@ -31,7 +41,7 @@ async def main(url: str | None) -> None:
             discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
             client.session.adopt(discovery)
             arguments = {"topic": "MCP"}
-            pending = await client.session.call_tool("preview_note", arguments, allow_input_required=True)
+            pending = known(await client.session.call_tool("preview_note", arguments, allow_input_required=True))
             if not isinstance(pending, InputRequiredResult):
                 raise RuntimeError("Expected an input_required result")
             print("input_required: original request has ended")
@@ -40,10 +50,10 @@ async def main(url: str | None) -> None:
                 if request.method != "elicitation/create":
                     raise RuntimeError("Unsupported input request")
                 responses[key] = await user_answer(None, request.params)
-            result = await client.session.call_tool(
+            result = known(await client.session.call_tool(
                 "preview_note", arguments, input_responses=responses,
                 request_state=pending.request_state, allow_input_required=True,
-            )
+            ))
             if isinstance(result, InputRequiredResult):
                 raise RuntimeError("Another input round was requested; restart the exercise")
             print(f"complete: {result.content[0].text}")

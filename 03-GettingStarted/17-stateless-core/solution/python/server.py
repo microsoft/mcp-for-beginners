@@ -8,6 +8,7 @@ import secrets
 import socket
 import threading
 import time
+from urllib.parse import urlsplit
 
 import httpx2
 from mcp.server import MCPServer
@@ -15,7 +16,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import Response, StreamingResponse
 import uvicorn
 
 VERSION = "2026-07-28"
@@ -45,7 +46,7 @@ class Store:
 
 
 def create_server(store: Store, replica: str) -> MCPServer:
-    server = MCPServer(f"Stateless basket {replica}")
+    server = MCPServer(f"Stateless basket {replica}", version="1.0.0")
 
     @server.tool()
     def create_basket() -> BasketResult:
@@ -77,7 +78,7 @@ def create_server(store: Store, replica: str) -> MCPServer:
 
 
 class LocalBoundary:
-    """Reject browser origins and assign fixed local teaching identities."""
+    """Allow loopback origins and assign fixed local teaching identities."""
 
     def __init__(self, app):
         self.app = app
@@ -87,8 +88,11 @@ class LocalBoundary:
             await self.app(scope, receive, send)
             return
         request = Request(scope, receive)
-        if request.url.hostname not in {"127.0.0.1", "localhost"} or "origin" in request.headers:
-            await Response("Local non-browser clients only", status_code=403)(scope, receive, send)
+        origin = request.headers.get("origin")
+        if request.url.hostname not in {"127.0.0.1", "localhost"} or (
+            origin is not None and not is_local_origin(origin)
+        ):
+            await Response("Use a loopback host and origin", status_code=403)(scope, receive, send)
             return
         owner = TOKENS.get(request.headers.get("authorization", ""))
         if owner is None:
@@ -99,6 +103,23 @@ class LocalBoundary:
             await self.app(scope, receive, send)
         finally:
             CALLER.reset(token)
+
+
+def is_local_origin(origin: str) -> bool:
+    try:
+        parsed = urlsplit(origin)
+        _ = parsed.port
+    except ValueError:
+        return False
+    return (
+        parsed.scheme == "http"
+        and parsed.hostname in {"127.0.0.1", "localhost"}
+        and parsed.username is None
+        and parsed.password is None
+        and parsed.path == ""
+        and not parsed.query
+        and not parsed.fragment
+    )
 
 
 async def serve_http(port: int) -> None:
@@ -125,6 +146,12 @@ async def serve_http(port: int) -> None:
     security = TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
         allowed_hosts=["127.0.0.1:*", "localhost:*"],
+        allowed_origins=[
+            "http://127.0.0.1",
+            "http://127.0.0.1:*",
+            "http://localhost",
+            "http://localhost:*",
+        ],
     )
     try:
         ports = []
@@ -149,15 +176,24 @@ async def serve_http(port: int) -> None:
                 next_replica = (next_replica + 1) % 2
                 headers = {k: v for k, v in request.headers.items()
                            if k not in {"host", "content-length", "connection"}}
-                reply = await http.request(
+                upstream_request = http.build_request(
                     request.method, f"http://127.0.0.1:{ports[index]}{request.url.path}",
                     headers=headers, content=await request.body(),
+                    timeout=httpx2.Timeout(5.0, read=None)
+                    if request.headers.get("mcp-method") == "subscriptions/listen" else 5.0,
                 )
-                await Response(
-                    reply.content, status_code=reply.status_code,
-                    headers={"content-type": reply.headers.get("content-type", "text/plain"),
-                             "x-replica": ("A", "B")[index]},
-                )(scope, receive, send)
+                reply = await http.send(upstream_request, stream=True)
+                response_headers = {
+                    key: value for key, value in reply.headers.items()
+                    if key not in {"connection", "content-length", "transfer-encoding", "keep-alive"}
+                }
+                response_headers["x-replica"] = ("A", "B")[index]
+                try:
+                    await StreamingResponse(
+                        reply.aiter_raw(), status_code=reply.status_code, headers=response_headers,
+                    )(scope, receive, send)
+                finally:
+                    await reply.aclose()
 
             actual = await start(LocalBoundary(gateway), port)
             print(json.dumps({"url": f"http://127.0.0.1:{actual}/mcp"}), flush=True)

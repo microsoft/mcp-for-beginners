@@ -1,0 +1,195 @@
+{
+  "description": "One shared stdio transcript for the 3.17 basket server. Every language solution must produce responses that match these expectations.",
+  "protocolVersion": "2026-07-28",
+  "transport": "stdio",
+  "placeholders": {
+    "<string>": "Any non-empty string.",
+    "<capture:NAME>": "In an expectation: store this string as NAME. In a later request: substitute the stored value."
+  },
+  "matchers": {
+    "$names": "The array's items have exactly these name values, in any order.",
+    "$contains": "The array includes this value."
+  },
+  "steps": [
+    {
+      "name": "first-request-without-discovery",
+      "explain": "This client skips discovery. Servers MUST implement server/discover, but a client MAY send an ordinary request first.",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/list",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+            "io.modelcontextprotocol/clientInfo": {"name": "transcript-learner", "version": "1.0.0"}
+          }
+        }
+      },
+      "expect": {
+        "result": {
+          "resultType": "complete",
+          "tools": {"$names": ["add_document", "create_basket"]}
+        }
+      }
+    },
+    {
+      "name": "discovery",
+      "explain": "Discovery is a normal request that also carries the version and capabilities.",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "server/discover",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+            "io.modelcontextprotocol/clientInfo": {"name": "transcript-learner", "version": "1.0.0"}
+          }
+        }
+      },
+      "expect": {
+        "result": {
+          "resultType": "complete",
+          "supportedVersions": {"$contains": "2026-07-28"}
+        }
+      }
+    },
+    {
+      "name": "identity-is-optional",
+      "explain": "clientInfo is a SHOULD. Leaving it out is not, by itself, a reason to reject the request.",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/list",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      },
+      "expect": {
+        "result": {"resultType": "complete"}
+      }
+    },
+    {
+      "name": "create-handle",
+      "explain": "The server mints a handle. The client passes it back explicitly; there is no session.",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "tools/call",
+        "params": {
+          "name": "create_basket",
+          "arguments": {},
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+            "io.modelcontextprotocol/clientInfo": {"name": "transcript-learner", "version": "1.0.0"}
+          }
+        }
+      },
+      "expect": {
+        "result": {"resultType": "complete"},
+        "content": {"basket_id": "<capture:basket>"}
+      }
+    },
+    {
+      "name": "use-handle",
+      "explain": "The request carries everything it needs: the handle and the document key.",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "tools/call",
+        "params": {
+          "name": "add_document",
+          "arguments": {"basket_id": "<capture:basket>", "document": "guide"},
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+            "io.modelcontextprotocol/clientInfo": {"name": "transcript-learner", "version": "1.0.0"}
+          }
+        }
+      },
+      "expect": {
+        "result": {"resultType": "complete"},
+        "content": {"documents": ["guide"]}
+      }
+    },
+    {
+      "name": "retry-with-new-id",
+      "explain": "A retry after a lost response uses a new request ID. The idempotent tool does not add a duplicate.",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "tools/call",
+        "params": {
+          "name": "add_document",
+          "arguments": {"basket_id": "<capture:basket>", "document": "guide"},
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+            "io.modelcontextprotocol/clientInfo": {"name": "transcript-learner", "version": "1.0.0"}
+          }
+        }
+      },
+      "expect": {
+        "content": {"documents": ["guide"]}
+      }
+    },
+    {
+      "name": "tool-error-is-a-result",
+      "explain": "A rejected argument is a tool result with isError, not a JSON-RPC protocol error.",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "tools/call",
+        "params": {
+          "name": "add_document",
+          "arguments": {"basket_id": "<capture:basket>", "document": "../private.txt"},
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+            "io.modelcontextprotocol/clientInfo": {"name": "transcript-learner", "version": "1.0.0"}
+          }
+        }
+      },
+      "expect": {
+        "result": {"isError": true}
+      }
+    },
+    {
+      "name": "unsupported-version",
+      "explain": "An unknown version gets -32022 with the versions the server supports.",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "method": "server/discover",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "1900-01-01",
+            "io.modelcontextprotocol/clientCapabilities": {},
+            "io.modelcontextprotocol/clientInfo": {"name": "transcript-learner", "version": "1.0.0"}
+          }
+        }
+      },
+      "expect": {
+        "error": {"code": -32022, "data": {"supported": {"$contains": "2026-07-28"}}}
+      }
+    },
+    {
+      "name": "missing-envelope",
+      "explain": "A modern request without the required _meta fields is Invalid Params.",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "method": "tools/list",
+        "params": {}
+      },
+      "expect": {
+        "error": {"code": -32602}
+      }
+    }
+  ]
+}

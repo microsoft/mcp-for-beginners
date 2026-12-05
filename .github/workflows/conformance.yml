@@ -1,0 +1,208 @@
+name: MCP conformance
+
+# Runs the pinned upstream MCP conformance suite (2026-07-28 requirement set)
+# against the canonical lesson 3.17 Python stateless server, a full fixture
+# server, a scenario-aware SDK client, and negative fixtures that must fail.
+# See .github/conformance/README.md.
+
+on:
+  pull_request:
+    paths:
+      - ".github/conformance/**"
+      - ".github/workflows/conformance.yml"
+      - "03-GettingStarted/17-stateless-core/solution/python/**"
+  push:
+    branches: [main]
+    paths:
+      - ".github/conformance/**"
+      - ".github/workflows/conformance.yml"
+      - "03-GettingStarted/17-stateless-core/solution/python/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: conformance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CONFORMANCE_PACKAGE: "@modelcontextprotocol/conformance"
+  CONFORMANCE_VERSION: "0.2.0-alpha.12"
+  CONFORMANCE_REVISION: "c37eec888e1c6ff140af79987a40008548b7cc5f"
+  CONFORMANCE_INTEGRITY: "sha512-eXtZFgmtZiU5SsvXty+RGXGnyIqEVm3GLU/HZmg1wMjtKOocPZZgD9HQKd30oJhio5UB0wFJmsc6r8u48Q+EYA=="
+  CONFORMANCE_REQUIREMENTS: "2026-07-28"
+
+jobs:
+  client-conformance:
+    name: Client conformance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.17"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.14.0"
+      - name: Install client dependencies
+        run: python -m pip install -r .github/conformance/requirements.txt
+      - name: Check the pinned suite and client gate
+        shell: bash
+        run: |
+          grep -qF "CONFORMANCE_PACKAGE = \"${CONFORMANCE_PACKAGE}@${CONFORMANCE_VERSION}\"" \
+            .github/conformance/run_conformance.py
+          integrity="$(npm view "${CONFORMANCE_PACKAGE}@${CONFORMANCE_VERSION}" dist.integrity)"
+          if [[ "$integrity" != "$CONFORMANCE_INTEGRITY" ]]; then
+            echo "::error::Registry integrity does not match the pinned suite"
+            exit 1
+          fi
+          python -m unittest discover -s .github/conformance -p test_runner.py -v
+          {
+            echo "### Pinned client conformance"
+            echo ""
+            echo "- Package: \`${CONFORMANCE_PACKAGE}@${CONFORMANCE_VERSION}\`"
+            echo "- Revision: \`${CONFORMANCE_REVISION}\`"
+            echo "- Requirement set: \`${CONFORMANCE_REQUIREMENTS}\`"
+            echo "- Required client scenarios:"
+            grep -v '^#' .github/conformance/required-client-scenarios.txt | sed '/^$/d; s/^/  - `/; s/$/`/'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: SDK client (all required scenarios, no failure baseline)
+        run: >-
+          python .github/conformance/run_conformance.py
+          --client .github/conformance/client.py
+          --check-timeout-ms 60000
+          --output-dir conformance-results/client
+      - name: Negative client (must fail the missing-metadata check)
+        if: ${{ !cancelled() }}
+        run: >-
+          python .github/conformance/run_conformance.py
+          --client .github/conformance/broken_client.py
+          --scenario request-metadata
+          --expect fail
+          --expect-failed-check request-metadata:sep-2575-client-populates-meta
+          --output-dir conformance-results/client-negative
+      - name: Summarize client results
+        if: ${{ !cancelled() }}
+        shell: python
+        run: |
+          import json
+          import os
+          from pathlib import Path
+
+          lines = ["### Client results", "", "| Run | Status | Required scenarios | Failed checks |",
+                   "|---|---|---|---|"]
+          for name in ("client", "client-negative"):
+              path = Path("conformance-results", name, "summary.json")
+              if not path.exists():
+                  lines.append(f"| {name} | not run | | |")
+                  continue
+              data = json.loads(path.read_text(encoding="utf-8"))
+              lines.append(f"| {name} | {data['status']} | {len(data.get('required_scenarios', {}))} "
+                           f"| {len(data.get('failed_required_checks', []))} |")
+              if data.get("unsupported_informational_scenarios"):
+                  lines.append("\nUnsupported, not scored: "
+                               + ", ".join(data["unsupported_informational_scenarios"]) + "\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("\n".join(lines) + "\n")
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: client-conformance-results
+          path: conformance-results/
+          if-no-files-found: error
+
+  server-conformance:
+    name: Server conformance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.17"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.14.0"
+      - name: Install fixture dependencies
+        run: python -m pip install -r .github/conformance/requirements.txt
+      - name: Canonical gateway regressions
+        run: python -m unittest discover -s .github/conformance -p test_canonical.py -v
+      - name: Check the pinned suite
+        shell: bash
+        run: |
+          grep -qF "CONFORMANCE_PACKAGE = \"${CONFORMANCE_PACKAGE}@${CONFORMANCE_VERSION}\"" \
+            .github/conformance/run_conformance.py \
+            || { echo "::error::run_conformance.py does not pin ${CONFORMANCE_PACKAGE}@${CONFORMANCE_VERSION}"; exit 1; }
+          integrity="$(npm view "${CONFORMANCE_PACKAGE}@${CONFORMANCE_VERSION}" dist.integrity)"
+          if [[ "$integrity" != "$CONFORMANCE_INTEGRITY" ]]; then
+            echo "::error::Registry integrity $integrity does not match the pinned $CONFORMANCE_INTEGRITY"
+            exit 1
+          fi
+          {
+            echo "### Pinned conformance suite"
+            echo ""
+            echo "- Package: \`${CONFORMANCE_PACKAGE}@${CONFORMANCE_VERSION}\`"
+            echo "- Revision: [\`${CONFORMANCE_REVISION}\`](https://github.com/modelcontextprotocol/conformance/commit/${CONFORMANCE_REVISION})"
+            echo "- Requirement set: \`${CONFORMANCE_REQUIREMENTS}\`"
+            echo "- Required server scenarios:"
+            grep -v '^#' .github/conformance/required-server-scenarios.txt | sed '/^$/d; s/^/  - `/; s/$/`/'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Canonical lesson 3.17 server (known failures baselined per check)
+        id: canonical
+        run: >-
+          python .github/conformance/run_conformance.py
+          --server .github/conformance/canonical_adapter.py
+          --expected-failures .github/conformance/canonical-expected-failures.yml
+          --output-dir conformance-results/canonical
+      - name: Fixture server (must pass every required scenario)
+        id: fixture
+        if: ${{ !cancelled() }}
+        run: >-
+          python .github/conformance/run_conformance.py
+          --server .github/conformance/fixture_server.py
+          --expect pass
+          --output-dir conformance-results/fixture
+      - name: Negative fixture (must fail on exactly the version checks)
+        id: negative
+        if: ${{ !cancelled() }}
+        run: >-
+          python .github/conformance/run_conformance.py
+          --server .github/conformance/broken_server.py
+          --expect fail
+          --expect-failed-check server-stateless:sep-2575-server-unsupported-version-error
+          --expect-failed-check server-stateless:sep-2575-http-server-unsupported-version-400
+          --expect-failed-check server-stateless:sep-2575-http-server-header-mismatch-400
+          --output-dir conformance-results/negative
+      - name: Summarize results
+        if: ${{ !cancelled() }}
+        shell: python
+        run: |
+          import json
+          import os
+          import pathlib
+
+          lines = ["### Results", "", "| Run | Runner status | Suite exit code | Known failures | Problems |",
+                   "|---|---|---|---|---|"]
+          for name in ("canonical", "fixture", "negative"):
+              path = pathlib.Path("conformance-results", name, "summary.json")
+              if not path.exists():
+                  lines.append(f"| {name} | not run | | | |")
+                  continue
+              data = json.loads(path.read_text(encoding="utf-8"))
+              problems = "; ".join(data.get("problems", [])) or data.get("error") or "none"
+              lines.append(f"| {name} | {data.get('status')} | {data.get('suite_exit_code', '')} "
+                           f"| {len(data.get('known_failures', []))} | {problems} |")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("\n".join(lines) + "\n")
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: conformance-results
+          path: conformance-results/
+          if-no-files-found: error

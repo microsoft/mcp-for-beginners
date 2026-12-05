@@ -19,11 +19,19 @@ excluding cloud provisioning. **Prerequisite:**
 
 <!-- Separate callouts. -->
 
-> **Protocol note:** The rest of this course targets
-> [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28);
-> compatibility of the Foundry Toolbox endpoint with that revision hasn't been
-> tested yet, so this lesson makes no compatibility claim. Track progress in
-> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
+> This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Hosted endpoint caveat:** That target applies to this course's local code and
+tooling, not to Microsoft's hosted service. This lesson doesn't attest which MCP
+revision the hosted Foundry Toolbox endpoint speaks, and the course hasn't
+tested that endpoint against `2026-07-28`. The samples here call the toolbox
+through Microsoft's agent libraries, so they don't print a protocol version.
+Before you rely on any `2026-07-28` behavior, check the
+[Foundry Toolbox documentation](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+and run the
+[lesson 3.16 list script](../../03-GettingStarted/16-foundry-toolbox/README.md#step-3-list-tools-with-python),
+which prints the version your toolbox negotiates. Track progress in
+[#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
 ## What you'll learn
 

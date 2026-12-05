@@ -68,11 +68,15 @@ class Preferences(BaseModel):
     audience: Literal["beginner", "developer"]
 
 
-def create_server() -> MCPServer:
-    """Create an isolated stdio lesson server with no provider credentials."""
+def create_server(principal: str | None = None, store: ContextStore | None = None) -> MCPServer:
+    """Create an isolated stdio lesson server with no provider credentials.
+
+    Tests pass a shared ``store`` and different ``principal`` values to show
+    that one caller's handle is useless to another caller.
+    """
     server = MCPServer("Advanced lessons", version="1.0.0")
-    store = ContextStore()
-    principal = getpass.getuser()
+    store = store if store is not None else ContextStore()
+    principal = principal or getpass.getuser()
 
     @server.tool()
     def open_context(document: str) -> str:

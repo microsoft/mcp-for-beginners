@@ -68,7 +68,7 @@ then create a console project next to the example:
 dotnet build ../01-first-server/solution/dotnet/dotnet.csproj --configuration Debug
 dotnet new console -f net10.0 -o csharp-example
 cd csharp-example
-dotnet add package ModelContextProtocol --version 2.4.0
+dotnet add package ModelContextProtocol --version 2.4.1
 cp ../client_example_csharp.cs Program.cs
 dotnet run
 ```

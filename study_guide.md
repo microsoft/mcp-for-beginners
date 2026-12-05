@@ -180,8 +180,10 @@ incur charges; a deployment design isn't proof that an environment is ready.
 | 2 | [03.09 Deployment](./03-GettingStarted/09-deployment/README.md) | 60-120 min |
 | 3 | [04 Practical implementation](./04-PracticalImplementation/README.md) | 60-120 min |
 | 4 | [04 Pagination](./04-PracticalImplementation/pagination/README.md) | 45-90 min |
+| Optional practice | [04 Caching](./04-PracticalImplementation/caching/README.md) | 30-45 min |
 | 5 | [08 Best practices](./08-BestPractices/README.md) | 20-40 min |
 | Optional practice | [08 Reliability sidecars](./08-BestPractices/reliability-sidecars/README.md) | 60-120 min |
+| Optional practice | [08 Tool design](./08-BestPractices/tool-design/README.md) | 60-90 min |
 | 6 | [09 Case-study overview](./09-CaseStudy/README.md) | 20-40 min |
 
 Choose a case study after the core practice. These are alternatives, not a
@@ -218,17 +220,19 @@ lesson; direct provider generation isn't the deprecated MCP Sampling feature.
 | Lesson | Additional prerequisite or focus | Estimated time |
 | --- | --- | --- |
 | [03.10 Advanced server usage](./03-GettingStarted/10-advanced/README.md) | Tools, resources, and prompts | 60-120 min |
-| [03.14 Sampling replacement note](./03-GettingStarted/14-sampling/README.md) | Removed demos; links to direct-provider clients and MRTR elicitation | 5 min |
+| [03.14 Ask a user or a model (moved)](./03-GettingStarted/14-sampling/README.md) | Kept for old bookmarks; points to 3.18 (ask a user) and 5.6 or 3.3 (ask a model) | 5 min |
 | [03.15 MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | Compatible host with Apps support | 60-120 min |
 | [03.16 What is Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (optional – cloud required) | Azure subscription and a Foundry project with a toolbox (paid resources) | 30-45 min |
-| [03.17 Stateless requests and explicit handles](./03-GettingStarted/17-stateless-core/README.md) | First server/client lessons; Python, TypeScript, or C#; no cloud dependency | 45-60 min |
-| [03.18 Multi-round-trip user input](./03-GettingStarted/18-multi-round-trip/README.md) | Stateless requests; Python, TypeScript, or C#; non-sensitive local input | 45-60 min |
+| [03.17 Stateless requests and explicit handles](./03-GettingStarted/17-stateless-core/README.md) | First server/client lessons; Python, TypeScript, or C# (Java and Rust ports cover the core exchange only); no cloud dependency | 45-60 min |
+| [03.18 Multi-round-trip user input](./03-GettingStarted/18-multi-round-trip/README.md) | Stateless requests; Python, TypeScript, or C#; non-sensitive local input; URL mode in Python, with a Java URL-mode parity client | 45-60 min |
+| [03.19 Subscriptions and change events](./03-GettingStarted/19-subscriptions/README.md) | Stateless requests and the caching lab; Python only; no cloud dependency | 30-45 min |
+| [03.20 Migrate a November peer and prove which protocol ran](./03-GettingStarted/20-migrate-legacy-peer/README.md) | Stateless requests; Python lab, with migration cards for Python, TypeScript, C#, Java, and Rust; no cloud dependency | 60-75 min |
 | [05 Azure integration](./05-AdvancedTopics/mcp-integration/README.md) | Azure configuration for live work | 60-120 min |
 | [05 Multimodality](./05-AdvancedTopics/mcp-multi-modality/README.md) | Model/provider support for selected media | 60-120 min |
 | [05 OAuth deployment design appendix](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (optional) | [Local OAuth lesson](./05-AdvancedTopics/mcp-oauth2-demo/README.md) and [case studies](./09-CaseStudy/README.md) | 60-120 min |
 | [05 Explicit context](./05-AdvancedTopics/mcp-root-contexts/README.md) | Resource URIs and authorization | 60-120 min |
 | [05 Routing](./05-AdvancedTopics/mcp-routing/README.md) | Request handling and tool schemas | 60-120 min |
-| [05 Direct provider generation](./05-AdvancedTopics/mcp-sampling/README.md) | Explicit model-provider configuration | 60-120 min |
+| [05 Call a model directly](./05-AdvancedTopics/mcp-sampling/README.md) | Explicit model-provider configuration, cost limits, and consent | 60-120 min |
 | [05 Scaling](./05-AdvancedTopics/mcp-scaling/README.md) | Apply reliability and deployment lessons | 60-120 min |
 | [05 Security hardening](./05-AdvancedTopics/mcp-security/README.md) | Revisit Secure first | 60-120 min |
 | [05 Web-search tool sample](./05-AdvancedTopics/web-search-mcp/README.md) | SerpAPI credentials for live search | 60-120 min |
@@ -240,6 +244,10 @@ lesson; direct provider generation isn't the deprecated MCP Sampling feature.
 | [05 Protocol features](./05-AdvancedTopics/mcp-protocol-features/README.md) | Discovery, metadata, and errors | 60-120 min |
 | [05 Adversarial multi-agent reasoning](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Agent orchestration and bounded tool access | 60-120 min |
 | [05.18 Hosted agent with Foundry Toolbox](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (optional – cloud required) | Lesson 03.16; Azure subscription, a Foundry project with a toolbox, and a deployed model (paid resources); Python or .NET only | 60-90 min |
+| [05.19 Beta extensions: Skills, Server Cards, and Events](./05-AdvancedTopics/mcp-beta-extensions/README.md) (elective) | Protocol features; Python only; local poll-mode Events fixture | 45-60 min |
+| [05.20 Tasks extension: return a task, not a promise](./05-AdvancedTopics/mcp-tasks/README.md) | Protocol features; Python or C#; local task store | 60-75 min |
+| [05.21 Gateway policy: authorize the request a gateway actually forwards](./05-AdvancedTopics/mcp-gateway-policy/README.md) | Stateless requests and OAuth basics; Python or TypeScript; local issuer; optional APIM policy is not applied | 75-90 min |
+| [05.22 Enterprise auth: who issued this token, and for whom?](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | OAuth basics and the [security lesson](./02-Security/README.md); Python or TypeScript; local issuers only, no Entra or Okta tenant | 60-90 min |
 
 ### Learn from the community
 
@@ -250,6 +258,7 @@ of every listed integration.
 | Lesson | Estimated time |
 | --- | --- |
 | [06 Community contributions](./06-CommunityContributions/README.md) | 20-40 min |
+| [06 Discover is not the same as trust](./06-CommunityContributions/discover-vs-trust/README.md) | 45-60 min |
 | [07 Lessons from early adoption](./07-LessonsfromEarlyAdoption/README.md) | 20-40 min |
 | [07 Microsoft MCP server guide](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | 20-40 min |
 
@@ -289,6 +298,7 @@ not extra MCP primitives. Follow the labs in order; they build one application.
 | [11.08 Testing](./11-MCPServerHandsOnLabs/08-Testing/README.md) | 45-90 min |
 | [11.09 VS Code](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | 45-90 min |
 | [11.10 Deployment](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | 45-90 min |
+| [11.10 Elective: two real replicas](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | 45-60 min |
 | [11.11 Monitoring](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | 45-90 min |
 | [11.12 Best practices](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | 45-90 min |
 

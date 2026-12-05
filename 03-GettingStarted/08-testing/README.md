@@ -16,6 +16,13 @@ Before you begin testing your MCP server, it's important to understand the avail
 
 This lesson covers how to select the right testing approach and the most effective testing tool.
 
+The [pinned upstream gate](../../.github/conformance/README.md) now exercises
+both roles: 37 required server scenarios and 32 required Python SDK client
+scenarios, with negative controls and retained wire evidence. A passing
+baseline-aware server job still reports its known failures; it isn't a clean
+conformance pass. The client gate has no failure baseline, and its documented
+legacy-mock exception is not July wire evidence.
+
 ## Learning Objectives
 
 By the end of this lesson, you will be able to:
@@ -172,6 +179,22 @@ For more examples, see the [Python SDK list-method tests](https://github.com/mod
 Given the above file, you can test your own server to ensure capabilities are created as they should.
 
 All major SDKs have similar testing sections so you can adjust to your chosen runtime.
+
+### Three tools, three questions
+
+A green result from one tool doesn't answer another tool's question:
+
+| Evidence | Question it answers | What it doesn't prove |
+| --- | --- | --- |
+| A successful call in Inspector 2.17.0 | Can this client reach this server and get a result once? | Which protocol revision ran, or how the server handles bad input |
+| A package restore | Did the pinned SDK version install? | That the code uses the modern API or negotiates `2026-07-28` |
+| A passing upstream conformance scenario | Does the server meet one named spec requirement? | That your tools are correct, or that scenarios you didn't run pass |
+
+This repository runs a pinned upstream conformance gate in CI. The
+[conformance gate guide](../../.github/conformance/README.md) names the exact
+package version, commit, and scenarios, and includes a deliberately broken
+server that must make the job fail. Use it as a model for your own CI: pin the
+suite, record which scenarios ran, and keep one negative fixture.
 
 ## Check your understanding
 

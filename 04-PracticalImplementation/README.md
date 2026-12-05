@@ -53,12 +53,13 @@ directories. Setup and dependencies vary by language.
 
 | Sample | SDK target | Runtime target | Focus |
 | --- | --- | --- | --- |
-| [C#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.0` | .NET SDK `10.0.404` | HTTP server and local Aspire orchestration |
+| [C#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.1` | .NET SDK `10.0.404` | HTTP server and local Aspire orchestration |
 | [Java](samples/java/containerapp/README.md) | Java SDK `2.2.0`, Spring AI `2.1.0` | JDK `25.0.5.1+2`, Maven `3.9.16` | Spring integration and provider boundaries |
 | [JavaScript](samples/javascript/README.md) | Modular server/client `2.4.0` | Node.js `26.14.0` | Completion tool, resource template, events |
 | [TypeScript](samples/typescript/README.md) | Modular server/client `2.4.0` | Node.js `26.14.0` | Typed counterpart and shared protocol tests |
 | [Python](samples/python/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Tools, resources, prompts, complete client |
 | [Pagination](pagination/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Bounded catalog pages and validated cursors |
+| [Caching](caching/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | `ttlMs` and `cacheScope` hints, cache modes, shared stores |
 
 These are validation targets, not a promise that every external host or
 service supports this revision. SDK releases and protocol revisions are
@@ -114,8 +115,8 @@ including the result type and cache metadata, rather than only Inspector's
 formatted display.
 
 The Node shared suite installs both language variants, builds TypeScript,
-and runs once from JavaScript. The Python suite also launches both pagination
-programs. Follow their READMEs for exact commands.
+and runs once from JavaScript. The Python suite also launches the pagination
+and caching programs. Follow their READMEs for exact commands.
 
 Keep logs off stdout for stdio servers. Diagnose a failure before retrying;
 retrying a write without an application operation key and reconciliation can
@@ -218,8 +219,9 @@ the server returns no next cursor.
 ## Summary and next steps
 
 You've traced a local MCP operation and considered what changes at a network
-boundary. Continue with [pagination](pagination/README.md) for a focused
-optional exercise, then apply what you've learned in
+boundary. Continue with [pagination](pagination/README.md) and
+[caching](caching/README.md) for focused optional exercises, then apply what
+you've learned in
 [best practices](../08-BestPractices/README.md) and
 [case studies](../09-CaseStudy/README.md). For a deeper optional branch, see
 [advanced topics](../05-AdvancedTopics/README.md).

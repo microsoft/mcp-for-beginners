@@ -125,6 +125,15 @@ checks have been completed.
 Check your understanding: the supplied image speaks stdio and has no HTTP
 listener. A public ingress alone can't turn it into an authenticated MCP server.
 
+## Elective: run the same call on two real replicas
+
+[Run the same call on two real replicas](two-replicas/README.md) (45-60 min)
+starts two separate server processes behind a round-robin proxy with one
+shared store. You recycle a replica mid-sequence, retry safely with an
+operation key, follow one W3C trace across both replicas, and turn measured
+counts into cost inputs. The Azure Container Apps template is optional and
+budget-capped; the assessed checks run locally.
+
 ## What you learned
 
 Packaging, network serving, authentication, and cloud operations are different
