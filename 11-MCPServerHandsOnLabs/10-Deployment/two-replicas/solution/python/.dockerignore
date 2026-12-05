@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+*.sqlite3*
+*.log
+prices.json
+usage.json
