@@ -4,6 +4,64 @@ This document serves as a record of all significant changes made to the Model Co
 
 ## December 4, 2026
 
+### Close the production gaps in the decision brief
+
+- Added hands-on labs, each with local fixtures and negative tests:
+  - [Durable Tasks](./05-AdvancedTopics/mcp-tasks/README.md): opt-in,
+    persisted handles, `tasks/update` input, cancellation intent, and a
+    different caller denied.
+  - [Gateway policy](./05-AdvancedTopics/mcp-gateway-policy/README.md):
+    routing and `Mcp-Param-*` headers checked against the body, scope step-up,
+    and W3C trace context.
+  - [Enterprise auth elective](./05-AdvancedTopics/mcp-enterprise-auth/README.md):
+    user delegation, client credentials, and the EMA ID-JAG exchange, with
+    three distinct audiences.
+  - [Discover is not trust](./06-CommunityContributions/discover-vs-trust/README.md):
+    local `server.json` validation, Beta extensions labelled by stage, and a
+    Skills elective that compares a trusted skill with a changed one.
+  - [Migrate a November peer](./03-GettingStarted/20-migrate-legacy-peer/README.md):
+    old and new traces, a failure on silent downgrade, and a migration card
+    per language. Python, TypeScript, C#, Rust, and Java solutions drive the
+    same frozen peers with their own SDK, and each proves that a permission
+    error never selects the older revision.
+  - [Two real replicas](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md)
+    and [tool design](./08-BestPractices/tool-design/README.md).
+- Extended existing lessons:
+  - 3.18 gains a URL-mode consent flow.
+  - 3.19 gains application-level deduplication and a wire recorder.
+  - 5.4 now leads with explicit arguments, resource URIs, and authorization.
+  - 5.6 is retitled "Call a model directly".
+  - The 3.2 and 3.13 lifecycle sentences no longer claim a universal first
+    request.
+- Ported the stateless core lesson to Java and Rust, and the multi-round-trip
+  lesson to Java. All five languages now replay one shared wire transcript in
+  sample CI.
+- Found that TypeScript SDK 2.4.0's `serveStdio` stops checking the protocol
+  version after the first modern request. The TypeScript stateless core sample
+  adds a labelled per-request check that returns `-32022`, and the
+  [TypeScript migration card](./03-GettingStarted/20-migrate-legacy-peer/cards/typescript.md)
+  explains why.
+- Updated the C# samples and tests from `ModelContextProtocol` 2.4.0 to 2.4.1.
+- Added an upstream conformance workflow pinned to
+  `@modelcontextprotocol/conformance@0.2.0-alpha.12`. It runs the lesson 3.17
+  server against a recorded baseline of known failures, requires a fixture
+  server to pass every required scenario, and requires a deliberately broken
+  server to fail the version checks.
+- Updated `AGENTS.md`: the 00–12 scope, the dated SDK matrix, and the
+  distinction between Inspector, package restore, and conformance results.
+- Added TypeScript ports of the
+  [caching lab](./04-PracticalImplementation/caching/typescript/README.md),
+  the [gateway policy lab](./05-AdvancedTopics/mcp-gateway-policy/README.md),
+  and the core contract of the
+  [enterprise auth elective](./05-AdvancedTopics/mcp-enterprise-auth/solution/typescript/README.md).
+  Each runs in sample CI.
+- Added captured traces to [real-time streaming](./05-AdvancedTopics/mcp-realtimestreaming/README.md)
+  and [reliability sidecars](./08-BestPractices/reliability-sidecars/README.md):
+  "ask again later", "tell me when the catalog changes", and "tell me how this
+  request is going", side by side, with one failure trace each.
+- Added a [capability matrix](./03-GettingStarted/20-migrate-legacy-peer/capability-matrix.md)
+  that names the evidence, or an UNVERIFIED reason, for every language cell.
+
 ### Add subscriptions and caching labs
 
 - Added [lesson 3.19](./03-GettingStarted/19-subscriptions/README.md) in

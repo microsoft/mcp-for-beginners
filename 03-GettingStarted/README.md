@@ -36,12 +36,15 @@ Explore [Microsoft Foundry Toolkit](07-aitk/README.md) or
 [other MCP hosts](12-mcp-hosts/README.md) after you can run a local server.
 After the core journey, try [advanced server usage](10-advanced/README.md),
 [stateless requests and explicit handles](17-stateless-core/README.md),
-[multi-round-trip user input](18-multi-round-trip/README.md),
-[subscriptions and change events](19-subscriptions/README.md), or
+[multi-round-trip user input](18-multi-round-trip/README.md) (including
+URL mode: ask in the browser without exposing credentials),
+[subscriptions and change events](19-subscriptions/README.md),
+[migrate a November peer and prove which protocol ran](20-migrate-legacy-peer/README.md), or
 [MCP Apps](15-mcp-apps/README.md). These go beyond the beginner path.
 
 The standalone Sampling demos were removed. See
-[what replaced lesson 3.14](14-sampling/README.md) for direct-provider alternatives.
+[where lesson 3.14 moved](14-sampling/README.md): ask a user in 3.18, or call
+a model directly in 5.6.
 
 **Optional – cloud required:** [What is Foundry Toolbox?](16-foundry-toolbox/README.md)
 lists the tools in a Microsoft Foundry toolbox. It needs Azure (paid resources)

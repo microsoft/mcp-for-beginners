@@ -371,6 +371,20 @@ attempt. MRTR continuations likewise don't make side effects idempotent.
 Protect continuation integrity and enforce server-side single-use or
 deduplication when the application requires it.
 
+## Tool design companion lesson
+
+[Design tools a model can choose and a client can trust](./tool-design/README.md)
+goes deeper on structured results, JSON Schema 2020-12 limits, output-schema
+violations, tool-name rules, stable `tools/list` order, and pinning reviewed
+definitions so a changed description is refused before use. Its tests run
+offline with an in-process client:
+
+```powershell
+Push-Location 08-BestPractices\tool-design\solution\python
+python -m unittest test_tool_design -v
+Pop-Location
+```
+
 ## Reliability companion lesson
 
 [Safe retries for MCP tools: a reliability sidecar pattern][sidecar] includes

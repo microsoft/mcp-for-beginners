@@ -67,6 +67,7 @@
       "05-AdvancedTopics/mcp-foundry-agent-integration"
     ],
     "documentary": [
+      ".github/conformance",
       "05-AdvancedTopics",
       "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector",
       "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/inspector",
@@ -93,8 +94,23 @@
     "03-GettingStarted/17-stateless-core/test_protocol.py": [
       "03-GettingStarted/17-stateless-core"
     ],
+    "03-GettingStarted/17-stateless-core/test_transcript.py": [
+      "03-GettingStarted/17-stateless-core"
+    ],
+    "03-GettingStarted/17-stateless-core/wire-transcript.json": [
+      "03-GettingStarted/17-stateless-core"
+    ],
     "03-GettingStarted/18-multi-round-trip/test_protocol.py": [
       "03-GettingStarted/18-multi-round-trip"
+    ],
+    "03-GettingStarted/18-multi-round-trip/solution/python": [
+      "03-GettingStarted/18-multi-round-trip/solution/java"
+    ],
+    "03-GettingStarted/20-migrate-legacy-peer/solution/python": [
+      "03-GettingStarted/20-migrate-legacy-peer/solution/typescript",
+      "03-GettingStarted/20-migrate-legacy-peer/solution/csharp",
+      "03-GettingStarted/20-migrate-legacy-peer/solution/rust",
+      "03-GettingStarted/20-migrate-legacy-peer/solution/java"
     ],
     "03-GettingStarted/02-client/client_example_typescript.ts": [
       "03-GettingStarted/tests/javascript"
@@ -121,6 +137,18 @@
     ],
     "11-MCPServerHandsOnLabs": [
       "11-MCPServerHandsOnLabs/solution"
+    ],
+    "05-AdvancedTopics/mcp-tasks/solution/python": [
+      "05-AdvancedTopics/mcp-realtimestreaming/traces"
+    ],
+    "03-GettingStarted/19-subscriptions/solution/python": [
+      "05-AdvancedTopics/mcp-realtimestreaming/traces"
+    ],
+    "05-AdvancedTopics/mcp-realtimestreaming/README.md": [
+      "05-AdvancedTopics/mcp-realtimestreaming/traces"
+    ],
+    "08-BestPractices/reliability-sidecars/README.md": [
+      "05-AdvancedTopics/mcp-realtimestreaming/traces"
     ]
   },
   "suites": {
@@ -298,30 +326,167 @@
     }
   },
   "commands": {
+    "05-AdvancedTopics/mcp-beta-extensions/solution/python": {
+      "install": [["python", "-m", "pip", "install", "-r", "requirements.txt"]],
+      "build": [["python", "-m", "compileall", "-q", "server.py", "client.py", "test_events.py"]],
+      "test": [["python", "-W", "error", "-m", "unittest", "-v", "test_events"]]
+    },
+    "05-AdvancedTopics/mcp-tasks/solution/python": {
+      "install": [["python", "-m", "pip", "install", "-r", "requirements.txt"]],
+      "build": [["python", "-m", "compileall", "-q", "server.py", "client.py", "wire_trace.py", "test_tasks.py"]],
+      "test": [
+        ["python", "-W", "error", "-m", "unittest", "-v", "test_tasks"],
+        ["python", "-W", "error", "wire_trace.py", "--check"],
+        ["python", "-W", "error", "client.py"]
+      ]
+    },
+    "08-BestPractices/tool-design/solution/python": {
+      "install": [["python", "-m", "pip", "install", "-r", "requirements.txt"]],
+      "build": [["python", "-m", "compileall", "-q", "."]],
+      "test": [
+        ["python", "-W", "error", "-m", "unittest", "-v", "test_tool_design"],
+        ["python", "-W", "error", "pin_tools.py", "--check"],
+        ["python", "-W", "error", "demo.py"]
+      ]
+    },
+    "06-CommunityContributions/discover-vs-trust/solution/python": {
+      "install": [["python", "-m", "pip", "install", "-r", "requirements.txt"]],
+      "build": [["python", "-m", "compileall", "-q", "."]],
+      "test": [["python", "-W", "error", "-m", "unittest", "-v", "test_discover_vs_trust"]]
+    },
+    "11-MCPServerHandsOnLabs/10-Deployment/two-replicas/solution/python": {
+      "install": [["python", "-m", "pip", "install", "-r", "requirements.txt"]],
+      "build": [["python", "-m", "compileall", "-q", "."]],
+      "test": [
+        ["python", "-W", "error", "-m", "unittest", "-v", "test_two_replicas"],
+        ["python", "client.py", "--launch"]
+      ]
+    },
     "03-GettingStarted/19-subscriptions/solution/python": {
       "install": [["python", "-m", "pip", "install", "-r", "requirements.txt"]],
-      "build": [["python", "-m", "compileall", "-q", "server.py", "client.py", "test_subscriptions.py"]],
+      "build": [["python", "-m", "compileall", "-q", "server.py", "client.py", "wire_recorder.py", "test_subscriptions.py"]],
       "test": [["python", "-W", "error", "-m", "unittest", "-v", "test_subscriptions"]]
     },
     "03-GettingStarted/18-multi-round-trip/solution/python": {
       "install": [["python", "-m", "pip", "install", "-r", "requirements.txt"]],
-      "build": [["python", "-m", "compileall", "-q", "server.py", "client.py"]],
-      "test": [["python", "-W", "error", "../../test_protocol.py", "--", "python", "-W", "error", "server.py"]]
+      "build": [["python", "-m", "compileall", "-q", "server.py", "client.py", "url_server.py", "url_client.py", "test_url_mode.py", "test_result_type.py", "../../readiness.py"]],
+      "test": [
+        ["python", "-W", "error", "../../test_protocol.py", "--", "python", "-W", "error", "server.py"],
+        ["python", "-W", "error", "-m", "unittest", "-v", "test_url_mode", "test_result_type"]
+      ]
     },
     "03-GettingStarted/18-multi-round-trip/solution/dotnet": {
       "install": [["dotnet", "restore"]],
       "build": [["dotnet", "build", "--no-restore"]],
       "test": [["python", "-W", "error", "../../test_protocol.py", "--", "dotnet", "bin/Debug/net10.0/MultiRoundTrip.dll"]]
     },
+    "05-AdvancedTopics/mcp-tasks/solution/csharp": {
+      "install": [["dotnet", "restore"]],
+      "build": [["dotnet", "build", "--no-restore"]],
+      "test": [["dotnet", "run", "--no-build", "--", "--self-test"]]
+    },
     "03-GettingStarted/17-stateless-core/solution/python": {
       "install": [["python", "-m", "pip", "install", "-r", "requirements.txt"]],
-      "build": [["python", "-m", "compileall", "-q", "server.py", "client.py"]],
-      "test": [["python", "-W", "error", "../../test_protocol.py", "--", "python", "-W", "error", "server.py"]]
+      "build": [["python", "-m", "compileall", "-q", "server.py", "client.py", "../../test_transcript.py"]],
+      "test": [
+        ["python", "-W", "error", "../../test_protocol.py", "--", "python", "-W", "error", "server.py"],
+        ["python", "-W", "error", "../../test_transcript.py", "--", "python", "-W", "error", "server.py"]
+      ]
     },
     "03-GettingStarted/17-stateless-core/solution/dotnet": {
       "install": [["dotnet", "restore"]],
       "build": [["dotnet", "build", "--no-restore"]],
-      "test": [["python", "-W", "error", "../../test_protocol.py", "--", "dotnet", "bin/Debug/net10.0/Stateless.dll"]]
+      "test": [
+        ["python", "-W", "error", "../../test_protocol.py", "--", "dotnet", "bin/Debug/net10.0/Stateless.dll"],
+        ["python", "-W", "error", "../../test_transcript.py", "--", "dotnet", "bin/Debug/net10.0/Stateless.dll"]
+      ]
+    },
+    "03-GettingStarted/17-stateless-core/solution/rust": {
+      "install": [["cargo", "fetch", "--locked"]],
+      "build": [["cargo", "build", "--locked"]],
+      "test": [
+        ["cargo", "test", "--locked"],
+        ["python", "-W", "error", "../../test_protocol.py", "--", "target/debug/server"],
+        ["python", "-W", "error", "../../test_transcript.py", "--", "target/debug/server"]
+      ]
+    },
+    "03-GettingStarted/17-stateless-core/solution/java": {
+      "install": [["mvn", "-B", "-ntp", "dependency:go-offline"]],
+      "build": [["mvn", "-B", "-ntp", "clean", "package", "-DskipTests"]],
+      "test": [
+        ["mvn", "-B", "-ntp", "verify", "-DfailIfNoTests=true"],
+        ["python", "-W", "error", "../../test_protocol.py", "--", "java", "-jar", "target/server.jar"],
+        ["python", "-W", "error", "../../test_transcript.py", "--", "java", "-jar", "target/server.jar"]
+      ]
+    },
+    "03-GettingStarted/18-multi-round-trip/solution/java": {
+      "install": [
+        ["python", "-m", "pip", "install", "-r", "../python/requirements.txt"],
+        ["mvn", "-B", "-ntp", "dependency:go-offline"]
+      ],
+      "build": [["mvn", "-B", "-ntp", "clean", "package", "-DskipTests"]],
+      "test": [
+        ["mvn", "-B", "-ntp", "verify", "-DfailIfNoTests=true"],
+        ["python", "-W", "error", "parity_check.py"]
+      ]
+    },
+    "03-GettingStarted/20-migrate-legacy-peer/solution/python": {
+      "install": [["python", "-m", "pip", "install", "-r", "requirements.txt"]],
+      "build": [["python", "-m", "compileall", "-q", "."]],
+      "test": [["python", "-W", "error", "-m", "unittest", "-v", "test_migration"]]
+    },
+    "03-GettingStarted/20-migrate-legacy-peer/solution/typescript": {
+      "install": [["npm", "ci", "--no-audit", "--no-fund"]],
+      "build": [["npm", "run", "build"]],
+      "test": [["npm", "test"]]
+    },
+    "03-GettingStarted/20-migrate-legacy-peer/solution/csharp": {
+      "install": [["dotnet", "restore"]],
+      "build": [["dotnet", "build", "--no-restore"]],
+      "test": [["dotnet", "run", "--no-build"]]
+    },
+    "03-GettingStarted/20-migrate-legacy-peer/solution/rust": {
+      "install": [["cargo", "fetch", "--locked"]],
+      "build": [["cargo", "build", "--locked"]],
+      "test": [["cargo", "test", "--locked"]]
+    },
+    "03-GettingStarted/20-migrate-legacy-peer/solution/java": {
+      "install": [["mvn", "-B", "-ntp", "dependency:go-offline"]],
+      "build": [["mvn", "-B", "-ntp", "clean", "package", "-DskipTests"]],
+      "test": [["mvn", "-B", "-ntp", "verify", "-DfailIfNoTests=true"]]
+    },
+    "05-AdvancedTopics/mcp-gateway-policy/solution/python": {
+      "install": [["python", "-m", "pip", "install", "-r", "requirements.txt"]],
+      "build": [["python", "-m", "compileall", "-q", "."]],
+      "test": [["python", "-W", "error", "-m", "unittest", "-v", "test_gateway"]]
+    },
+    "05-AdvancedTopics/mcp-gateway-policy/solution/typescript": {
+      "install": [["npm", "ci", "--no-audit", "--no-fund"]],
+      "build": [["npm", "run", "build"]],
+      "test": [["npm", "test"]]
+    },
+    "04-PracticalImplementation/caching/typescript": {
+      "install": [["npm", "ci", "--no-audit", "--no-fund"]],
+      "build": [["npm", "run", "build"]],
+      "test": [["npm", "test"]]
+    },
+    "05-AdvancedTopics/mcp-realtimestreaming/traces": {
+      "install": [["python", "-m", "pip", "install", "-r", "requirements.txt"]],
+      "build": [["python", "-m", "compileall", "-q", "capture_traces.py", "test_traces.py"]],
+      "test": [
+        ["python", "-W", "error", "-m", "unittest", "-v", "test_traces"],
+        ["python", "-W", "error", "capture_traces.py", "--check"]
+      ]
+    },
+    "05-AdvancedTopics/mcp-enterprise-auth/solution/python": {
+      "install": [["python", "-m", "pip", "install", "-r", "requirements.txt"]],
+      "build": [["python", "-m", "compileall", "-q", "."]],
+      "test": [["python", "-W", "error", "-m", "unittest", "-v", "test_enterprise_auth"]]
+    },
+    "05-AdvancedTopics/mcp-enterprise-auth/solution/typescript": {
+      "install": [["npm", "ci", "--no-audit", "--no-fund"]],
+      "build": [["npm", "run", "build"]],
+      "test": [["npm", "test"]]
     },
     "02-Security/samples/cimd-dcr-auth": {
       "install": [

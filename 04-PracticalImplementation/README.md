@@ -53,7 +53,7 @@ directories. Setup and dependencies vary by language.
 
 | Sample | SDK target | Runtime target | Focus |
 | --- | --- | --- | --- |
-| [C#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.0` | .NET SDK `10.0.404` | HTTP server and local Aspire orchestration |
+| [C#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.1` | .NET SDK `10.0.404` | HTTP server and local Aspire orchestration |
 | [Java](samples/java/containerapp/README.md) | Java SDK `2.2.0`, Spring AI `2.1.0` | JDK `25.0.5.1+2`, Maven `3.9.16` | Spring integration and provider boundaries |
 | [JavaScript](samples/javascript/README.md) | Modular server/client `2.4.0` | Node.js `26.14.0` | Completion tool, resource template, events |
 | [TypeScript](samples/typescript/README.md) | Modular server/client `2.4.0` | Node.js `26.14.0` | Typed counterpart and shared protocol tests |

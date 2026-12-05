@@ -62,7 +62,7 @@ By the end of this lesson, you will be able to:
 | [5.3 MCP OAuth2 sample](./mcp-oauth2-demo/README.md) | OAuth2 demo | Local resource-bound authorization and real MCP tools; Azure deployment requires separate configuration and validation. |
 | [5.4 Explicit context](./mcp-root-contexts/README.md) | Explicit context | Pass context through arguments, resource URIs, and authorized server-minted handles |
 | [5.5 Routing](./mcp-routing/README.md) | Routing | Learn different types of routing |
-| [5.6 Direct provider generation](./mcp-sampling/README.md) | Direct provider generation | Replace deprecated Sampling with bounded, explicitly configured provider calls |
+| [5.6 Call a model directly](./mcp-sampling/README.md) | Call a model directly | Replace deprecated Sampling with bounded, explicitly configured provider calls |
 | [5.7 Scaling](./mcp-scaling/README.md) | Scaling | Learn about scaling |
 | [5.8 Security](./mcp-security/README.md) | Security | Secure your MCP Server |
 | [5.9 Web Search sample](./web-search-mcp/README.md) | Web Search MCP | Python MCP server and client integrating with SerpAPI for real-time web, news, product search, and Q&A. Demonstrates multi-tool orchestration, external API integration, and robust error handling. |
@@ -75,6 +75,10 @@ By the end of this lesson, you will be able to:
 | [5.16 Protocol Features Deep Dive](./mcp-protocol-features/README.md) | Protocol Features | Master advanced protocol features including progress notifications, request cancellation, resource templates, and error handling patterns. |
 | [5.17 Adversarial Multi-Agent Reasoning](./mcp-adversarial-agents/README.md) | Adversarial Agents | Use two agents with opposing positions, sharing a single MCP tool set, to catch hallucinations, surface edge cases, and produce better-calibrated outputs through structured debate. |
 | [5.18 Hosted Agent with Foundry Toolbox](./mcp-foundry-toolbox/README.md) | Foundry Toolbox | **Optional – cloud required.** Build a Python or .NET hosted agent that gets its tools from a Microsoft Foundry toolbox, ask the user before tools that need approval, pin toolbox versions, and use tool search. Needs Azure (paid resources). |
+| [5.19 Beta extensions](./mcp-beta-extensions/README.md) | Extensions | **Elective.** Compare Skills, Server Cards and Events by lifecycle stage and date, then run a local poll-mode Events fixture. None of these is mandatory core. |
+| [5.20 Tasks extension: return a task, not a promise](./mcp-tasks/README.md) | Extensions | Negotiate the Beta Tasks extension, return a durable task handle for a long tool call, then poll, supply input with `tasks/update`, cancel, and resume after a restart. Tasks stay unused without opt-in. |
+| [5.21 Gateway policy: authorize the request a gateway actually forwards](./mcp-gateway-policy/README.md) | Gateways | Check routing and `Mcp-Param-*` headers against the body, authorize from the token, step up scopes, propagate W3C trace context, and retry lost writes safely. Python and TypeScript, with an optional APIM policy. |
+| [5.22 Enterprise auth: who issued this token, and for whom?](./mcp-enterprise-auth/README.md) | Enterprise authorization (elective) | Compare user delegation, client credentials and the Enterprise-Managed Authorization ID-JAG exchange by issuer and audience, using local issuers only. Python, TypeScript. |
 ## Run and validate
 
 For the local Python examples, open PowerShell in `05-AdvancedTopics` and
