@@ -6,7 +6,8 @@ import subprocess
 import sys
 
 from mcp import Client, MCPError, StdioServerParameters
-from mcp.types import TextResourceContents
+from mcp.server.mcpserver import Context, MCPServer
+from mcp.types import LoggingMessageNotificationParams, TextResourceContents
 import pytest
 
 from conftest import MODULE, VERSION, discover, wire_request
@@ -106,3 +107,35 @@ def test_clients_run_from_another_directory(script, tmp_path):
         cwd=tmp_path, capture_output=True, text=True, timeout=30, check=True,
     )
     assert VERSION in result.stdout or "8" in result.stdout
+
+
+def _logging_server() -> MCPServer:
+    server = MCPServer("log-level-fixture")
+
+    @server.tool()
+    async def work(ctx: Context) -> str:
+        await ctx.info("info detail")
+        await ctx.warning("warning detail")
+        return "done"
+
+    return server
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("client_level,request_meta,expected", [
+    (None, None, []),
+    ("warning", None, ["warning"]),
+    ("warning", {"io.modelcontextprotocol/logLevel": "info"}, ["info", "warning"]),
+], ids=["absent-means-none", "level-and-above", "per-request-override"])
+async def test_log_messages_require_per_request_opt_in(client_level, request_meta, expected):
+    received = []
+
+    async def record(params: LoggingMessageNotificationParams) -> None:
+        received.append(params.level)
+
+    async with Client(
+        _logging_server(), mode=VERSION, logging_callback=record, log_level=client_level,
+    ) as client:
+        result = await client.call_tool("work", {}, meta=request_meta)
+        assert result.content[0].text == "done"
+    assert received == expected

@@ -55,6 +55,62 @@ In the exercise, you'll create a server, register a tool, and start it to
 handle requests. The TypeScript example also registers a greeting resource
 and a code-review prompt.
 
+### What one request and response look like
+
+The SDK builds the JSON-RPC envelope for you, but it helps to recognize it
+when you read logs or Inspector traces. Here's a `tools/call` request for the
+`add` tool you'll build, followed by its result. The shape matches the
+course's [shared wire transcript](../17-stateless-core/wire-transcript.json).
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "add",
+    "arguments": { "a": 5, "b": 3 },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "my-client", "version": "1.0.0" }
+    }
+  }
+}
+```
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "resultType": "complete",
+    "content": [{ "type": "text", "text": "8" }],
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "Demo", "version": "1.0.0" }
+    }
+  }
+}
+```
+
+| Field | What it means |
+| --- | --- |
+| `jsonrpc`, `id` | JSON-RPC 2.0 framing. The response repeats the request's `id` so the client can match them. A retry uses a new `id`. |
+| `method`, `params.name`, `params.arguments` | What to do: call the `add` tool with these arguments. |
+| `_meta` › `protocolVersion` | Required on every request. The server answers `-32022` if it doesn't support the version. |
+| `_meta` › `clientCapabilities` | Required on every request, even when empty. Servers MUST NOT infer capabilities from earlier requests. |
+| `_meta` › `clientInfo` | Optional. Clients SHOULD send it. It's self-reported and unverified, so servers SHOULD NOT use it for security decisions. Credentials travel in the transport, such as the HTTP `Authorization` header, never here. |
+| `result.resultType` | Required in 2026-07-28 results. `complete` means this is the final answer. |
+| `result.content` | The tool output. A failed tool call is still a result, with `isError: true`. |
+| `result._meta` › `serverInfo` | Optional. Servers SHOULD send it; it's self-reported, like `clientInfo`. |
+
+There's no `initialize` handshake before this request and no session ID: each
+request carries its own version and capabilities. Over HTTP, the same values
+are also mirrored in the `Mcp-Method`, `Mcp-Name`, and `MCP-Protocol-Version`
+headers, which you'll meet in [HTTP streaming](../06-http-streaming/README.md).
+For the full list of per-request fields, see
+[General fields: `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
+
 ## Testing and Debugging
 
 Before you begin testing your MCP server, it's important to understand the available tools and best practices for debugging. Effective testing ensures your server behaves as expected and helps you quickly identify and resolve issues. The following section outlines recommended approaches for validating your MCP implementation.
@@ -355,7 +411,7 @@ Create a file named *server.py* in your editor.
 Install the required NuGet packages (this lesson uses the .NET 10 SDK):
 
 ```sh
-dotnet add package ModelContextProtocol --version 2.4.0
+dotnet add package ModelContextProtocol --version 2.4.1
 dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 

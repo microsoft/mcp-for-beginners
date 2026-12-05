@@ -119,6 +119,23 @@ creates suggested model input; it isn't executable authorization policy.
 | Unknown method | JSON-RPC `-32601` |
 | Tool validation/provider failure | Tool result with `isError: true` |
 
+Over Streamable HTTP, the status code carries part of the answer:
+
+- An unsupported method, such as the removed `ping`, returns HTTP `404` with
+  `-32601`. That differs from a bare `404` from an endpoint that doesn't speak
+  MCP at all.
+- An accepted notification POST returns `202 Accepted` with no body. July core
+  defines no client notification an HTTP client needs to send; to cancel an
+  HTTP request, close its response.
+- When a call emits progress before it finishes, the server commits a
+  `text/event-stream` response. Servers SHOULD send `X-Accel-Buffering: no` so
+  proxies don't buffer it, and periodic SSE comments keep it alive. A call that
+  emits nothing returns plain JSON.
+
+`test_http_request_contract_and_boundary` and
+`test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json`
+in [tests/test_advanced.py](../tests/test_advanced.py) check each case.
+
 Raise the SDK's `ToolError` for expected tool failures; don't return an
 apparently successful string beginning with "Error". Don't expose provider
 URLs containing keys, tokens, or raw exception payloads.
