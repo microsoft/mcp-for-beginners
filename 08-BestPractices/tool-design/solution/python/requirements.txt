@@ -1,0 +1,4 @@
+mcp==2.3.0
+# Pinned so generated schemas, and therefore tool_pins.json, stay stable.
+pydantic==2.14.4
+jsonschema==4.26.0

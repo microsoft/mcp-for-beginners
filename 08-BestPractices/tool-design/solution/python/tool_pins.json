@@ -1,0 +1,8 @@
+{
+  "tools": {
+    "get_order_by_id": "dde4898bddcfad0d7c76523c3beff62480f41f9ea7f5aa9a4c8e495592d39e98",
+    "search_orders_by_customer": "bfafc659a512d9228dfdd37e659e4020d8586fd1d95364d48da4ae642375973e",
+    "count_open_orders": "b10d21184f884e5b376699f57853a9fbfe0b168ca0df60190a3cd42f3f7ee446",
+    "cancel_order": "8961a45297d02bb938ea20f8489c103d790a1ba4732f9fe445ea32375958c6db"
+  }
+}
