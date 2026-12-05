@@ -15,11 +15,34 @@ BOARD_TTL_MS = 60_000
 TOOLS = [
     types.Tool(
         name="add_task",
-        description="Add a task to the shared board and notify subscribers.",
+        description=(
+            "Add a task to the shared board and notify subscribers. Send the same "
+            "operation_key when you retry, so a retried call can't add the task twice."
+        ),
         input_schema={
             "type": "object",
-            "properties": {"title": {"type": "string", "minLength": 1}},
+            "properties": {
+                "title": {"type": "string", "minLength": 1},
+                "operation_key": {"type": "string", "minLength": 8, "maxLength": 128},
+            },
             "required": ["title"],
+            "additionalProperties": False,
+        },
+    ),
+    types.Tool(
+        name="import_tasks",
+        description="Add up to 10 tasks, reporting progress to the caller after each one.",
+        input_schema={
+            "type": "object",
+            "properties": {
+                "titles": {
+                    "type": "array",
+                    "items": {"type": "string", "minLength": 1},
+                    "minItems": 1,
+                    "maxItems": 10,
+                },
+            },
+            "required": ["titles"],
             "additionalProperties": False,
         },
     ),
@@ -33,10 +56,12 @@ TOOLS = [
 
 @dataclass
 class Board:
-    """The board's tasks, plus how many reads reached the server."""
+    """The board's tasks, how many reads reached the server, and applied operations."""
 
     tasks: list[str] = field(default_factory=list)
     reads: int = 0
+    # Maps an operation key to the outcome of the write it already applied.
+    applied: dict[str, str] = field(default_factory=dict)
 
 
 def build_server(board: Board) -> Server:
@@ -50,7 +75,7 @@ def build_server(board: Board) -> Server:
         return types.ListToolsResult(tools=TOOLS)
 
     async def call_tool(
-        _ctx: ServerRequestContext, params: types.CallToolRequestParams
+        ctx: ServerRequestContext, params: types.CallToolRequestParams
     ) -> types.CallToolResult:
         arguments = params.arguments or {}
         if params.name == "add_task":
@@ -60,10 +85,44 @@ def build_server(board: Board) -> Server:
                     content=[types.TextContent(type="text", text="title must be a non-empty string")],
                     is_error=True,
                 )
+            key = arguments.get("operation_key")
+            if key is not None and (not isinstance(key, str) or not 8 <= len(key) <= 128):
+                return types.CallToolResult(
+                    content=[types.TextContent(
+                        type="text", text="operation_key must be 8-128 characters",
+                    )],
+                    is_error=True,
+                )
+            if key in board.applied:
+                # A retry of a write that already happened: report it, don't repeat it.
+                message = f"Already applied: {board.applied[key]}"
+                return types.CallToolResult(content=[types.TextContent(type="text", text=message)])
             board.tasks.append(title.strip())
+            message = f"Added task {len(board.tasks)}: {title.strip()}"
+            if key is not None:
+                board.applied[key] = message
             # Every open stream whose filter includes the board receives this event.
             await bus.publish(ResourceUpdated(uri=BOARD_URI))
-            message = f"Added task {len(board.tasks)}: {title.strip()}"
+        elif params.name == "import_tasks":
+            titles = arguments.get("titles")
+            if (
+                not isinstance(titles, list)
+                or not 1 <= len(titles) <= 10
+                or not all(isinstance(t, str) and t.strip() for t in titles)
+            ):
+                return types.CallToolResult(
+                    content=[types.TextContent(
+                        type="text", text="titles must be 1-10 non-empty strings",
+                    )],
+                    is_error=True,
+                )
+            for done, title in enumerate(titles, start=1):
+                board.tasks.append(title.strip())
+                # Progress belongs to this call, so it travels with this request only.
+                await ctx.session.report_progress(done, len(titles), f"Imported {title.strip()}")
+            # One change event for the whole batch goes to matching listen streams.
+            await bus.publish(ResourceUpdated(uri=BOARD_URI))
+            message = f"Imported {len(titles)} tasks"
         elif params.name == "drain_subscriptions":
             # Each stream drains its buffered events, then sends its final result.
             listeners.close()

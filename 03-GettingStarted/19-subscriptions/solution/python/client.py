@@ -1,5 +1,10 @@
-"""Listen for board changes, survive a graceful close, then re-listen."""
+"""Listen for board changes, survive a graceful close, then re-listen.
 
+Pass ``--record trace.jsonl`` to run the server behind ``wire_recorder.py`` and
+keep a language-neutral JSONL trace of every message.
+"""
+
+import argparse
 import asyncio
 import json
 import sys
@@ -11,6 +16,7 @@ from mcp.client.subscriptions import SubscriptionLost
 SPEC = "2026-07-28"
 BOARD_URI = "board://tasks"
 EVENT_TIMEOUT_SECONDS = 5
+HERE = Path(__file__).resolve().parent
 
 
 async def board(client: Client, **options: str) -> dict:
@@ -19,11 +25,16 @@ async def board(client: Client, **options: str) -> dict:
     return json.loads(result.contents[0].text)
 
 
-async def main() -> None:
+async def main(record: Path | None = None) -> None:
     """Walk through one subscription lifecycle and print what happened."""
-    parameters = StdioServerParameters(
-        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))]
-    )
+    server = [str(HERE / "server.py")]
+    if record is None:
+        parameters = StdioServerParameters(command=sys.executable, args=server)
+    else:
+        parameters = StdioServerParameters(
+            command=sys.executable,
+            args=[str(HERE / "wire_recorder.py"), "--out", str(record), "--", sys.executable, *server],
+        )
     async with Client(parameters, mode=SPEC, raise_exceptions=True) as client:
         discovery = types.DiscoverResult.model_validate(
             await client.session.send_discover(SPEC)
@@ -43,6 +54,20 @@ async def main() -> None:
             report["event"] = {"type": type(event).__name__, "uri": event.uri}
             # The SDK evicted the cached board before handing over the event.
             report["board_after_event"] = await board(client)
+
+            # A second, separate request reports progress on its own stream.
+            progress: list[list[float | None]] = []
+
+            async def on_progress(done: float, total: float | None, _message: str | None) -> None:
+                progress.append([done, total])
+
+            await client.call_tool(
+                "import_tasks", {"titles": ["Edit", "Publish"]}, progress_callback=on_progress,
+            )
+            report["import_progress"] = progress
+            batch = await asyncio.wait_for(anext(stream), EVENT_TIMEOUT_SECONDS)
+            report["import_event"] = {"type": type(batch).__name__, "uri": batch.uri}
+            report["board_after_import"] = (await board(client))["revision"]
             await client.call_tool("drain_subscriptions", {})
             try:
                 report["events_after_close"] = [type(late).__name__ async for late in stream]
@@ -62,4 +87,6 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    parser = argparse.ArgumentParser(description="Walk through the subscription lifecycle.")
+    parser.add_argument("--record", type=Path, help="write a JSONL wire trace to this file")
+    asyncio.run(main(parser.parse_args().record))

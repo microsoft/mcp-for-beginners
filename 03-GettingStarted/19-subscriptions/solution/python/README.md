@@ -34,9 +34,23 @@ lifecycle, and prints a JSON report. Compare it with the
 python -W error -m unittest -v test_subscriptions
 ```
 
-Expect eight passing tests. Most connect directly to an in-process server.
+Expect 14 passing tests. Most connect directly to an in-process server.
 The transport-loss test instead runs the SDK's JSON-RPC dispatcher over memory
 streams, closes the server's output without a completion result, and opens a
 new connection. It checks `SubscriptionLost`, re-listening, a fresh snapshot
 after a missed change, no event replay, and delivery of new events.
-The documented-client test runs the stdio client as a subprocess.
+The retry tests route the server through `recording_relay` from
+`wire_recorder.py`, drop the first `add_task` reply, and retry with and without
+an `operation_key`. The documented-client test runs the stdio client as a
+subprocess with `--record`, then checks the recorded trace.
+
+## Record a wire trace
+
+```powershell
+python -W error client.py --record trace.jsonl
+python -W error wire_recorder.py --check trace.jsonl
+```
+
+To record any stdio server, in any language, put the recorder in front of its
+command: `python wire_recorder.py --out trace.jsonl -- <server command>`.
+See [Tell the listen stream from the call stream](../../README.md#tell-the-listen-stream-from-the-call-stream).

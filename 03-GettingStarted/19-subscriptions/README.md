@@ -19,6 +19,10 @@ phone was off, you check the doorstep once when it's back on.
   the SDK evicts the cached copy first.
 - Tell a graceful close from a dropped stream.
 - Listen again and refetch after any stream ends.
+- Tell the listen stream apart from a separate call that reports progress,
+  using a recorded wire trace.
+- Retry a write whose reply was lost without applying it twice, using an
+  application-level operation key.
 
 ## Prerequisites
 
@@ -88,13 +92,17 @@ starts the server as a subprocess, then:
 1. Reads the empty board.
 2. Listens for updates to `board://tasks`.
 3. Adds a task, waits for the event, and reads the board again.
-4. Calls `drain_subscriptions`, which makes the server gracefully close every
+4. Calls `import_tasks` with a progress callback while the listen stream stays
+   open. Progress arrives with the call; one change event arrives on the
+   listen stream.
+5. Calls `drain_subscriptions`, which makes the server gracefully close every
    open stream, as it might during a deployment.
-5. Adds a second task while nobody is listening.
-6. Listens again, then reads the board twice: once from its cache and once
+6. Adds another task while nobody is listening.
+7. Listens again, then reads the board twice: once from its cache and once
    with `cache_mode="refresh"`.
 
-Expected output, with whitespace condensed:
+Expected output, with whitespace condensed. A board's `revision` is its task
+count:
 
 ```json
 {
@@ -105,11 +113,17 @@ Expected output, with whitespace condensed:
   },
   "event": {"type": "ResourceUpdated", "uri": "board://tasks"},
   "board_after_event": {"revision": 1, "tasks": ["Draft the lesson"]},
+  "import_progress": [[1.0, 2.0], [2.0, 2.0]],
+  "import_event": {"type": "ResourceUpdated", "uri": "board://tasks"},
+  "board_after_import": 3,
   "events_after_close": [],
   "first_stream_end": "graceful",
   "second_listen": {"subscription_id": "listen-2"},
-  "cached_board_revision": 1,
-  "refetched_board": {"revision": 2, "tasks": ["Draft the lesson", "Review the lesson"]}
+  "cached_board_revision": 3,
+  "refetched_board": {
+    "revision": 4,
+    "tasks": ["Draft the lesson", "Edit", "Publish", "Review the lesson"]
+  }
 }
 ```
 
@@ -117,9 +131,102 @@ Expected output, with whitespace condensed:
 | --- | --- |
 | `honored` | The server agreed to the whole filter. Compare it with your request. |
 | `board_after_event` | The board's `ttlMs` is 60 seconds, yet the read returned fresh data. The SDK evicted the cached board before it handed you the event. |
+| `import_progress` | `[done, total]` pairs from `notifications/progress`. They belong to the `import_tasks` call, not to the subscription. |
+| `import_event` | The batch produced one change event on the listen stream. |
 | `first_stream_end` | The loop ended without an error, so the server closed the stream on purpose. |
-| `cached_board_revision` | The second task was added while nobody listened. No event arrived, so the cache still holds revision 1. |
+| `cached_board_revision` | The fourth task was added while nobody listened. No event arrived, so the cache still holds revision 3. |
 | `refetched_board` | Refetching after you listen again returns the change you missed. |
+
+## Tell the listen stream from the call stream
+
+A subscription and a progress-reporting call are separate requests, and each
+has its own messages. Don't confuse them:
+
+| You want to know | Ask with | Messages carry |
+| --- | --- | --- |
+| "Tell me when the board changes" | `subscriptions/listen` | `_meta["io.modelcontextprotocol/subscriptionId"]`, equal to the listen request's ID |
+| "Tell me how this request is going" | Any request with `_meta.progressToken` | `params.progressToken`, equal to the token that request sent |
+
+Record the real traffic to see it. `--record` runs the server behind
+[`wire_recorder.py`](solution/python/wire_recorder.py), a stdio proxy that
+writes one JSON object per message:
+
+```powershell
+python -W error client.py --record trace.jsonl
+python -W error wire_recorder.py --check trace.jsonl
+```
+
+This excerpt from a recorded run shows the two streams interleaved on one
+stdio connection, condensed to one line per message:
+
+```text
+client  id=listen-1  subscriptions/listen                      resourceSubscriptions=[board://tasks]
+server               notifications/subscriptions/acknowledged  subscriptionId=listen-1
+client  id=3         tools/call add_task
+server               notifications/resources/updated           subscriptionId=listen-1
+server  id=3         result
+client  id=6         tools/call import_tasks                   progressToken=6
+server               notifications/progress (1 of 2)           progressToken=6
+server               notifications/progress (2 of 2)           progressToken=6
+server               notifications/resources/updated           subscriptionId=listen-1
+server  id=6         result
+```
+
+The checker fails the trace if a request other than `server/discover` lacks
+protocol version `2026-07-28`, if the acknowledgment has no subscription ID, if
+an update isn't correlated with the listen request, if the progress-reporting
+call reuses the listen ID, if progress carries a subscription ID, or if the
+call never returns a result. The last line of a full trace is often an error
+for the open `listen-2` request, `-32000 Connection closed`: the client closed
+the connection without ending that listen first.
+
+The recorder works with any language. Put it in front of the server command
+your client launches:
+
+```powershell
+python wire_recorder.py --out trace.jsonl -- <your server command>
+```
+
+## Retry a lost write without duplicating it
+
+The 2026-07-28 transports don't resume a lost response. When a reply never
+arrives, the client can only send the request again, and a retry is a **new
+request with a new JSON-RPC ID**. The protocol can't tell the client whether
+the first attempt already ran. For a read that's harmless. For a write it can
+apply the change twice.
+
+`add_task` accepts an optional `operation_key` of 8 to 128 characters. The
+client creates one key for each change it intends and sends the same key on
+every retry of that change. The server records the outcome for each key. A
+repeat returns `Already applied: <original message>` and doesn't write or
+publish again.
+
+The tests simulate a lost reply: the recording relay drops the first
+`add_task` response, so the client times out after one second with
+`MCPError(-32001, "Request 'tools/call' timed out")`, and the SDK sends
+`notifications/cancelled`. The write already happened. The client then retries:
+
+| Retry | Board afterwards | Updates on the wire | Retry's reply |
+| --- | --- | --- | --- |
+| With `operation_key` | `["Ship"]` | 1 | `Already applied: Added task 1: Ship` |
+| Without a key | `["Ship", "Ship"]` | 2 | `Added task 2: Ship` |
+
+> [!NOTE]
+> The Python SDK merges identical events that you haven't read yet, so the
+> listen stream yielded one event in **both** runs, though the server sent two
+> without a key. Treat an event as a hint to refetch, not as a change log.
+> Count changes from the data or from the wire, never from yielded events.
+
+These are engineering practices, not protocol rules:
+
+- Retry timeouts and dropped connections with the same key. Don't silently
+  retry authentication or authorization failures. A tool result with
+  `isError: true` means the call ran; don't retry it blindly.
+- Cancellation is a request, not a guarantee. The server may finish the write
+  before it sees `notifications/cancelled`.
+- This board has one user, so its keys are board-wide. A real service scopes
+  keys to the caller and the tool, expires them after a retention window, and
+  stores each key in the same transaction as the write.
 
 ## Handle every way a stream ends
 
@@ -196,7 +303,7 @@ service so every replica sees every event.
 
 ## Verify the behavior
 
-From [`solution/python`](solution/python/README.md), run the eight tests in
+From [`solution/python`](solution/python/README.md), run the 14 tests in
 `test_subscriptions.py`. They use real SDK clients and verify that:
 
 - The acknowledgment carries a subscription ID and the requested filter.
@@ -209,8 +316,17 @@ From [`solution/python`](solution/python/README.md), run the eight tests in
 - A transport EOF raises `SubscriptionLost`. A new client and transport
   re-listen with a fresh ID, refresh the still-cached board, receive no replay
   of missed events, and receive subsequent updates normally.
-- `add_task` rejects a blank title.
-- The documented client prints the output shown earlier.
+- Progress from `import_tasks` carries the call's progress token and no
+  subscription ID, while its change event arrives on the listen stream.
+- A retry after a lost reply uses a new JSON-RPC ID. With an operation key the
+  board holds one task and the wire carries one update. Without a key the
+  board holds two tasks and the wire carries two updates.
+- The trace checker rejects an uncorrelated update, progress that carries a
+  subscription ID, and a request that declares `2025-11-25`.
+- `add_task` rejects a blank title and an operation key shorter than eight
+  characters; `import_tasks` rejects an empty batch.
+- The documented client prints the output shown earlier, and its recorded
+  stdio trace passes the checker.
 
 ## What this replaces
 
