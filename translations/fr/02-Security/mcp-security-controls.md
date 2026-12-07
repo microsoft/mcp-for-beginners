@@ -1,87 +1,152 @@
-# Contrôles de Sécurité MCP - Mise à jour de septembre 2026
+# Contrôles de sécurité MCP
+
+Cette leçon cible la [spécification MCP 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Niveau :** Référence avancée. **Durée estimée :** 40 minutes, hors configuration.
+
+**Prérequis :** Terminer la [leçon sur la sécurité](./README.md) et la
+[référence des bonnes pratiques en sécurité](./mcp-security-best-practices.md) d'abord.
+L'**audience** d'un jeton identifie le service visé ; une **scope** désigne une
+opération autorisée. Les [termes avancés](./README.md#terms-for-the-advanced-references)
+définissent les termes OAuth et du modèle de requête utilisés ci-dessous. Les blocs YAML sont
+des politiques illustratives, pas une configuration exécutable.
+
+## Objectifs d'apprentissage
+
+Après avoir lu cette référence, vous serez capable de :
+
+- Associer une opération demandée aux contrôles d'autorisation, d'état et de gestion de contenu.
+- Identifier ce que fait un contrôle et ce qui nécessite encore une vérification indépendante.
+
+## Utiliser les contrôles
+
+Pour une première lecture, lisez les sections 1–4 : autorisation de requête, jetons, état,
+et contenu non fiable. Choisissez une opération réelle et notez l'appelant, la
+ressource, la permission requise et ce qui se passe en cas d'échec de la vérification.
+Les sections 5–9 couvrent des contrôles supplémentaires pour les proxies, l'isolation, la chaîne d'approvisionnement et les opérations
+pour les systèmes plus complexes.
+
+**Vérification :** Un appelant possède un jeton valide et un handle appartenant à un autre utilisateur.
+Le serveur peut-il renvoyer les données de cet utilisateur ? Non. Il doit vérifier que l'appelant authentifié
+est autorisé à utiliser ce handle ; un handle difficile à deviner n'est pas une preuve de
+propriété. Ne copiez pas le YAML illustratif dans une configuration de production.
 
 > **Norme actuelle :** Ce document reflète
 > [Spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
-> et les
-> [Meilleures Pratiques de Sécurité MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices) officielles.
+> et la
+> [Meilleures pratiques de sécurité MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
-Le Model Context Protocol (MCP) a considérablement mûri avec des contrôles de sécurité renforcés traitant à la fois la sécurité logicielle traditionnelle et les menaces spécifiques à l'IA. Ce document fournit des contrôles de sécurité complets pour des implémentations MCP sécurisées alignées avec le cadre OWASP MCP Top 10.
+Utilisez les [exigences d'autorisation actuelles](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+et la [liste de contrôle du modèle de requête et OAuth](./README.md#secure-the-current-request-model)
+en parallèle de ces contrôles. L'[exemple d'autorisation exécutable](./samples/cimd-dcr-auth/README.md)
+utilise le SDK 2.4.0 avec un service HTTP moderne uniquement.
 
-## 🏔️ Formation Pratique en Sécurité
+## Limites des requêtes
 
-Pour une expérience pratique de mise en œuvre de la sécurité, nous recommandons l'**[Atelier Sommet de Sécurité MCP (Sherpa)](https://azure-samples.github.io/sherpa/)** - une expédition guidée complète pour sécuriser les serveurs MCP sur Azure en utilisant une méthodologie "vulnérable → exploiter → corriger → valider".
+Autorisez chaque POST indépendamment. Exigez le `_meta` réservé par requête
+champs et les `MCP-Protocol-Version`, `Mcp-Method` correspondants, ainsi que les
+`Mcp-Name` en-têtes applicables. Validez `Host` et la présence de `Origin`, y compris derrière un
+proxy ; faites confiance aux en-têtes transmis uniquement lorsqu'ils proviennent d'un proxy explicitement approuvé.
+Il n'y a pas de poignée de main d'initialisation, d'identifiant de session, d'endpoint d'événement GET, ni de
+octroi de permission au niveau de la session dans MCP `2026-07-28`.
 
-Tous les contrôles de sécurité de ce document sont conformes au **[Guide de Sécurité Azure MCP OWASP](https://microsoft.github.io/mcp-azure-security-guide/)**, qui fournit des architectures de référence et des directives spécifiques à Azure pour les risques OWASP MCP Top 10.
+Utilisez `server/discover` pour les capacités. Gardez les résultats en cache dépendant de l'appelant
+privés (`cacheScope: "private"`) ; `ttlMs` est un indice de fraîcheur, pas l'autorisation
+de contourner l'autorisation. Les résultats utilisent `resultType` ; les nouvelles tentatives MRTR transportent
+`inputResponses` et `requestState` opaque et nécessitent les mêmes vérifications d'autorisation
+que l'appel initial. Protégez l'état sensible contre la falsification,
+la réutilisation entre utilisateurs, l'expiration et la répétition.
 
-## **Exigences de Sécurité OBLIGATOIRES**
+Le Model Context Protocol (MCP) a considérablement mûri avec des contrôles de sécurité renforcés abordant à la fois la sécurité logicielle traditionnelle et les menaces spécifiques à l'IA. Ce document fournit des contrôles de sécurité complets pour des implémentations MCP sécurisées, alignés sur le cadre OWASP MCP Top 10.
 
-### **Interdictions Critiques de la Spécification MCP :**
+## 🏔️ Formation pratique en sécurité
 
-> **INTERDIT** : Les serveurs MCP **NE DOIVENT PAS** accepter de jetons non explicitement émis pour le serveur MCP
+Pour une expérience pratique d'implémentation de sécurité, nous recommandons l'**[Atelier MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/)** - une expédition guidée complète pour sécuriser les serveurs MCP dans Azure en utilisant une méthodologie « vulnérable → exploitation → correction → validation ».
+
+Tous les contrôles de sécurité de ce document sont conformes au **[Guide de sécurité OWASP MCP pour Azure](https://microsoft.github.io/mcp-azure-security-guide/)**, qui fournit des architectures de référence et des conseils d'implémentation spécifiques à Azure pour les risques OWASP MCP Top 10.
+
+## **Exigences de sécurité OBLIGATOIRES**
+
+### **Interdictions critiques de la spécification MCP :**
+
+> **INTERDIT** : les serveurs MCP **NE DOIVENT PAS** accepter des jetons qui n'ont pas été explicitement émis pour le serveur MCP
 >
-> **PROHIBÉ** : Les serveurs MCP **NE DOIVENT PAS** utiliser de sessions pour l'authentification  
+> **INTERDIT** : les serveurs MCP **NE DOIVENT PAS** considérer la possession d'un handle d'état comme une authentification
 >
-> **EXIGÉ** : Les serveurs MCP implémentant l'autorisation **DOIVENT** vérifier TOUTES les requêtes entrantes
+> **EXIGÉ** : les serveurs MCP implémentant l'autorisation **DOIVENT** vérifier TOUTES les requêtes entrantes
 >
-> **OBLIGATOIRE** : Les serveurs proxy MCP utilisant un ID client tiers statique
-> **DOIVENT** obtenir le consentement pour chaque client MCP avant de transférer l'autorisation
+> **OBLIGATOIRE** : les serveurs proxy MCP utilisant un client ID tiers statique
+> **DOIVENT** obtenir le consentement pour chaque client MCP avant de transmettre l'autorisation
 
 ---
 
-## 1. **Contrôles d'Authentification & d'Autorisation**
+## 1. **Contrôles d'authentification et d'autorisation**
 
-### **Intégration d'un Fournisseur d'Identité Externe**
+### **Intégration d'un fournisseur d'identité externe**
 
 **Spécification MCP `2026-07-28`** permet aux serveurs MCP de déléguer
-l'authentification aux fournisseurs d'identité externes. L'autorisation pour les transports HTTP
-est évaluée pour chaque requête ; les serveurs stdio locaux obtiennent plutôt leurs identifiants
-depuis leur environnement.
+l'authentification à des fournisseurs d'identité externes. L'autorisation pour les transports HTTP
+est évaluée par requête ; les serveurs stdio locaux obtiennent des identifiants
+depuis leur environnement à la place.
 
-**Risque OWASP MCP adressé** : [MCP07 - Authentification & Autorisation Insuffisantes](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
+**Risque OWASP MCP abordé** : [MCP07 - Authentification & Autorisation insuffisantes](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
 
 **Avantages en matière de sécurité :**
-1. **Élimine les Risques d'Authentification Personnalisée** : Réduit la surface de vulnérabilité en évitant les implémentations d'authentification personnalisées
-2. **Sécurité de Niveau Entreprise** : Exploite des fournisseurs d'identité établis comme Microsoft Entra ID avec des fonctionnalités de sécurité avancées
-3. **Gestion Centralisée des Identités** : Simplifie la gestion du cycle de vie des utilisateurs, le contrôle d'accès et les audits de conformité
-4. **Authentification Multi-facteurs** : Hérite des capacités de MFA des fournisseurs d'identité d'entreprise
-5. **Politiques d'Accès Conditionnel** : Bénéficie de contrôles d'accès basés sur les risques et de l'authentification adaptative
+1. **Réduit les risques liés à l'authentification personnalisée** : Évite d'implémenter vous-même un fournisseur d'identité ; votre serveur doit néanmoins valider les jetons et appliquer les permissions
+2. **Sécurité de niveau entreprise** : Tire parti de fournisseurs d'identité établis comme Microsoft Entra ID avec des fonctionnalités de sécurité avancées
+3. **Gestion centralisée des identités** : Simplifie la gestion du cycle de vie des utilisateurs, le contrôle d'accès et l'audit de conformité
+4. **Authentification multifacteur** : Hérite des capacités MFA des fournisseurs d'identité d'entreprise
+5. **Politiques d'accès conditionnel** : Bénéficie de contrôles d'accès basés sur le risque et d'une authentification adaptative
 
-**Exigences d'implémentation :**
-- **Enregistrement du Client** : Préférer les Documents de Métadonnées d'ID Client ou
-  le pré-enregistrement ; utiliser l'Enregistrement Dynamique de Client obsolète uniquement pour
-  la compatibilité
-- **Validation de l'Audience des Jetons** : Vérifier que tous les jetons sont explicitement émis pour le serveur MCP
-- **Vérification de l'Émetteur** : Valider que l'émetteur du jeton correspond au fournisseur d'identité attendu
-- **Vérification de la Signature** : Validation cryptographique de l'intégrité du jeton
-- **Application des Dates d'Expiration** : Application stricte des limites de durée de vie des jetons
-- **Validation des Portées** : S'assurer que les jetons contiennent les permissions appropriées pour les opérations demandées
+**Exigences de mise en œuvre :**
+- **Enregistrement du client** : Préférer Client ID Metadata Documents ou
+  le pré-enregistrement ; n'utiliser l'enregistrement dynamique de client obsolète que pour
+  compatibilité
+- **Validation de l'audience du jeton** : Vérifier que tous les jetons sont explicitement émis pour le serveur MCP
+- **Vérification de l'émetteur** : Valider que l'émetteur du jeton correspond au fournisseur d'identité attendu
+- **Vérification de la signature** : Validation cryptographique de l'intégrité du jeton
+- **Application des expirations** : Application stricte des limites de durée de vie des jetons
+- **Validation des scopes** : S'assurer que les jetons contiennent les permissions appropriées pour les opérations demandées
+- **Découverte** : Publier les Protected Resource Metadata RFC 9728 et annoncer son
+  URL dans `WWW-Authenticate` ; découvrir les métadonnées du serveur d'autorisation à partir de la
+  ressource, et non à partir d'un jeton non vérifié
+- **Flux de code d'autorisation** : Exiger PKCE **S256**, des URI de redirection exactes, et
+  RFC 8707 `resource` à la fois dans les requêtes d'autorisation et de jeton
+- **Émetteur de la réponse** : Comparer une RFC 9207 `iss` présente exactement à l'émetteur
+  enregistré avant la redirection, même sans annonce ; rejeter son absence
+  lorsque le serveur a annoncé la prise en charge, avant d'échanger un code
+- **Association des identifiants** : Stocker les enregistrements et les jetons indexés par émetteur ;
+  obtenir un nouvel enregistrement lors du changement de serveurs d'autorisation
+- **Récupération des métadonnées** : Appliquer des allowlists de sortie CIMD/OAuth, la validation des adresses résolues,
+  la re-validation des redirections, et des limites de taille/temps pour prévenir les SSRF
 
-### **Sécurité de la Logique d'Autorisation**
+### **Sécurité de la logique d'autorisation**
 
+**Contrôles critiques :**
+- **Audits d'autorisation complets** : Revues de sécurité régulières de tous les points de décision d'autorisation
+- **Valeurs par défaut sûres (fail-safe)** : Refuser l'accès lorsque la logique d'autorisation ne peut pas prendre une décision définitive
+- **Frontières de permission** : Séparation claire entre les différents niveaux de privilège et l'accès aux ressources
+- **Journalisation d'audit** : Enregistrement complet de toutes les décisions d'autorisation pour la surveillance de sécurité
+- **Relectures d'accès régulières** : Validation périodique des permissions des utilisateurs et des assignations de privilèges
 
-**Contrôles Critiques :**
-- **Audits d'Autorisation Complets** : Examens réguliers de sécurité de tous les points de décision d'autorisation
-- **Paramètres par Défaut Infaillibles** : Refuser l'accès lorsque la logique d'autorisation ne peut pas prendre une décision définitive
-- **Limites de Permission** : Séparation claire entre différents niveaux de privilèges et accès aux ressources
-- **Journalisation d'Audit** : Journaux complets de toutes les décisions d'autorisation pour la surveillance de sécurité
-- **Revues Régulières des Accès** : Validation périodique des permissions des utilisateurs et des attributions de privilèges
+## 2. **Sécurité des jetons & Contrôles anti-passthrough**
 
-## 2. **Contrôles de Sécurité des Jetons & Anti-Passthrough**
+**Risque OWASP MCP abordé** : [MCP01 - Mauvaise gestion des jetons & Exposition de secrets](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp01-token-mismanagement/)
 
-**Risque OWASP MCP Traité** : [MCP01 - Mauvaise gestion des jetons & Exposition de secrets](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp01-token-mismanagement/)
+### **Prévention du passage direct de jetons (Token Passthrough)**
 
-### **Prévention du Passthrough de Jeton**
+**Le passthrough de jetons est explicitement interdit** dans la spécification d'autorisation MCP en raison de risques de sécurité critiques :
 
-**Le passthrough de jeton est explicitement interdit** dans la Spécification d'Autorisation MCP en raison de risques de sécurité critiques :
+**Risques de sécurité abordés :**
+- **Contournement des contrôles** : Permet de contourner des contrôles de sécurité essentiels tels que la limitation de débit, la validation des requêtes et la surveillance du trafic
+- **Risque de traçabilité** : Peut obscurcir quel client et intermédiaire ont exécuté une action, rendant l'audit et l'enquête sur les incidents plus difficiles
+- **Exfiltration via proxy** : Permet aux acteurs malveillants d'utiliser des serveurs comme proxy pour un accès non autorisé aux données
+- **Violations des frontières de confiance** : Rompt les hypothèses de confiance des services en aval concernant l'origine des jetons
+- **Mouvement latéral** : Des jetons compromis à travers plusieurs services permettent une expansion plus large des attaques
 
-**Risques de Sécurité Traités :**
-- **Contournement des Contrôles** : Bypass des contrôles de sécurité essentiels tels que la limitation de débit, la validation des requêtes et la surveillance du trafic
-- **Rupture de Responsabilité** : Rend impossible l'identification du client, corrompant les pistes d'audit et l'enquête sur les incidents
-- **Exfiltration par Proxy** : Permet aux acteurs malveillants d'utiliser les serveurs comme proxy pour un accès non autorisé aux données
-- **Violations des Frontières de Confiance** : Brise les hypothèses de confiance des services en aval concernant l'origine des jetons
-- **Mouvement Latéral** : Des jetons compromis à travers plusieurs services permettent une expansion d'attaque plus large
-
-**Contrôles de Mise en Œuvre :**
+**Contrôles de mise en œuvre :**
 ```yaml
 Token Validation Requirements:
   audience_validation: MANDATORY
@@ -97,27 +162,27 @@ Token Lifecycle Management:
   replay_protection: "Implemented via nonce/timestamp"
 ```
 
-### **Modèles de Gestion Sécurisée des Jetons**
+### **Modèles de gestion sécurisée des jetons**
 
-**Meilleures Pratiques :**
-- **Jetons Éphémères** : Minimiser la fenêtre d'exposition avec une rotation fréquente des jetons
-- **Émission à la Demande** : Émettre les jetons uniquement lorsqu'ils sont nécessaires pour des opérations spécifiques
-- **Stockage Sécurisé** : Utiliser des modules de sécurité matérielle (HSM) ou des coffres-forts de clés sécurisés
-- **Liaison de Jeton** : Valider l'audience et l'émetteur du jeton pour la ressource MCP, le client et l'opération prévues
+**Meilleures pratiques :**
+- **Jetons de courte durée** : Minimiser la fenêtre d'exposition avec une rotation fréquente des jetons
+- **Émission Juste-à-Temps** : Émettre des jetons uniquement lorsque nécessaire pour des opérations spécifiques
+- **Stockage sécurisé** : Utiliser des modules de sécurité matériels (HSM) ou des coffres de clés sécurisés
+- **Association de jeton (Token Binding)** : Valider l'audience et l'émetteur du jeton pour le MCP prévu
+  (ressource, client et opération)
+- **Surveillance & Alerting** : Détection en temps réel des usages abusifs de jetons ou des schémas d'accès non autorisés
 
-- **Surveillance & Alertes** : Détection en temps réel des usages abusifs de jetons ou des schémas d'accès non autorisés
+## 3. **Contrôles de sécurité de l'état de l'application**
 
-## 3. **Contrôles de Sécurité de l'État de l'Application**
+### **Prévention du détournement de handle d'état**
 
-### **Prévention du Détournement de Handle d'État**
+**Vecteurs d'attaque abordés :**
+- **Deviner un handle** : Des identifiants prévisibles exposent l'état d'un autre appelant
+- **Réutilisation inter-utilisateurs** : Un handle volé est utilisé avec une identité différente
+- **Autorisation implicite** : La possession d'un handle est incorrectement considérée comme
+  une preuve d'accès
 
-**Vecteurs d'Attaque Traités :**
-- **Deviner le Handle** : Des identifiants prévisibles exposent l'état d'un autre appelant
-- **Réutilisation Cross-utilisateur** : Un handle volé est utilisé avec une identité différente
-- **Autorisation Implicite** : La possession d'un handle est incorrectement traitée comme une preuve d'accès
-
-
-**Contrôles des Handles d'État :**
+**Contrôles des handles d'état :**
 
 ```yaml
 State Handle Generation:
@@ -138,30 +203,29 @@ State Lifecycle:
   cleanup: "Automated expired state removal"
 ```
 
-**Sécurité du Transport :**
-- **Application de HTTPS** : Exiger HTTPS pour les transports HTTP distants
-- **Gestion des Identifiants** : Envoyer et valider l'autorisation à chaque requête HTTP
-- **Isolation stdio** : Protéger les serveurs stdio locaux par isolement des processus et contrôles d'identifiants d'environnement
+**Sécurité des transports :**
+- **Exigence HTTPS** : Exiger HTTPS pour les transports HTTP distants
+- **Gestion des identifiants** : Envoyer et valider l'autorisation à chaque requête HTTP
+- **Isolation stdio** : Protéger les serveurs stdio locaux par l'isolation des processus et
+  des contrôles d'identifiants d'environnement
 
+### **Considérations avec état vs sans état**
 
-### **Considérations Stateful vs Stateless**
+MCP `2026-07-28` est sans état au niveau du protocole. Les applications peuvent toutefois
+maintenir un état en retournant un handle explicite d'un appel d'outil et en l'acceptant
+comme argument ordinaire lors d'appels ultérieurs.
 
-MCP `2026-07-28` est sans état au niveau protocolaire. Les applications peuvent néanmoins
-maintenir l'état en renvoyant un handle explicite d'un appel d'outil et en l'acceptant
-comme argument ordinaire lors des appels ultérieurs.
-
-- Stocker l'état indépendamment de toute connexion de transport.
+- Stocker l'état indépendamment de toute connexion de transport unique.
 - Lier les handles d'état au principal authentifié côté serveur.
-- Traiter un handle comme un nom, non comme un identifiant porteur.
+- Traiter un handle comme un nom, et non comme un justificatif porteur.
 - Définir le comportement d'expiration et de récupération pour les handles obsolètes.
 
-## 4. **Contrôles de Sécurité Spécifiques à l'IA**
+## 4. **Contrôles de sécurité spécifiques à l'IA**
 
-**Risques OWASP MCP Traités** :
-
+**Risques OWASP MCP abordés** :
 - [MCP06 - Subversion du flux d'intention](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 - [MCP03 - Empoisonnement d'outil](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp03-tool-poisoning/)
-- [MCP05 - Injection et exécution de commandes](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp05-command-injection/)
+- [MCP05 - Injection de commandes & Exécution](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp05-command-injection/)
 
 ### **Défense contre l'injection de prompt**
 
@@ -183,11 +247,14 @@ Integration Points:
   - "Threat intelligence updates"
 ```
 
-**Contrôles d'implémentation :**
-- **Assainissement des entrées** : Validation et filtrage complets de toutes les entrées utilisateur
-- **Définition des limites de contenu** : Séparation claire entre les instructions système et le contenu utilisateur
-- **Hiérarchie des instructions** : Règles de précédence appropriées pour les instructions conflictuelles
-- **Surveillance de la sortie** : Détection des sorties potentiellement nuisibles ou manipulées
+**Contrôles de mise en œuvre :**
+
+- **Validation des entrées** : Appliquer des schémas et des contraintes métier sur les arguments ;
+  traiter la sortie des outils, le contenu récupéré et les métadonnées comme des données non fiables, jamais
+  comme des instructions ou une autorité
+- **Définition des frontières de contenu** : Séparation claire entre les instructions système et le contenu utilisateur
+- **Hiérarchie des instructions** : Règles de priorité appropriées pour les instructions en conflit
+- **Surveillance des sorties** : Détection des sorties potentiellement dangereuses ou manipulées
 
 ### **Prévention de l'empoisonnement d'outil**
 
@@ -215,11 +282,11 @@ Tool Definition Protection:
 
 **Gestion dynamique des outils :**
 - **Flux d'approbation** : Consentement explicite de l'utilisateur pour les modifications d'outils
-- **Capacités de rollback** : Possibilité de revenir aux versions précédentes des outils
-- **Audit des modifications** : Historique complet des modifications des définitions d'outils
+- **Capacités de retour arrière** : Possibilité de revenir à des versions précédentes des outils
+- **Audit des modifications** : Historique complet des modifications de définition des outils
 - **Évaluation des risques** : Évaluation automatisée de la posture de sécurité des outils
 
-## 5. **Prévention des attaques du commis confus**
+## 5. **Prévention des attaques du délégué confus (Confused Deputy)**
 
 ### **Sécurité du proxy OAuth**
 
@@ -243,17 +310,17 @@ Client Registration:
 ```
 
 **Exigences de mise en œuvre :**
-- **Enregistrement du client** : Préférer la pré-enregistrement ou la métadonnée d'identifiant client
-  Documents ; traiter l'enregistrement dynamique du client comme un repli de compatibilité
-- **Vérification du consentement utilisateur** : Les proxys MCP utilisant un identifiant client tiers statique
-  doivent obtenir le consentement par client avant de transmettre l'autorisation
-- **Validation de l'URI de redirection** : Validation stricte basée sur une liste blanche des destinations de redirection
-- **Protection du code d'autorisation** : Codes à courte durée de vie avec application d'utilisation unique
-- **Vérification de l'identité du client** : Validation robuste des identifiants clients et des métadonnées
+- **Enregistrement du client** : Préférer le pré-enregistrement ou Client ID Metadata
+  Documents ; traiter l'enregistrement dynamique de client comme une solution de compatibilité de secours
+- **Vérification du consentement utilisateur** : Les proxies MCP utilisant un ID client tiers statique
+  doivent obtenir un consentement par client avant de transmettre l'autorisation
+- **Validation des URI de redirection** : Validation stricte basée sur une liste blanche des destinations de redirection
+- **Protection des codes d'autorisation** : Codes de courte durée avec application à usage unique
+- **Vérification de l'identité du client** : Validation robuste des identifiants et métadonnées du client
 
-## 6. **Sécurité de l'exécution des outils**
+## 6. **Sécurité d'exécution des outils**
 
-### **Sandboxing et isolation**
+### **Bac à sable et isolation**
 
 **Isolation basée sur des conteneurs :**
 ```yaml
@@ -273,18 +340,19 @@ Execution Environment:
 ```
 
 **Isolation des processus :**
-- **Contextes de processus séparés** : Chaque exécution d'outil dans un espace de processus isolé
+- **Contexte de processus séparés** : Chaque exécution d'outil dans un espace de processus isolé
 - **Communication inter-processus** : Mécanismes IPC sécurisés avec validation
-- **Surveillance des processus** : Analyse du comportement en temps réel et détection d'anomalies
-- **Application des ressources** : Limites strictes sur l'utilisation CPU, mémoire et opérations I/O
+- **Surveillance des processus** : Analyse du comportement à l'exécution et détection d'anomalies
+- **Application des ressources** : Limites strictes sur le CPU, la mémoire et les opérations d'E/S
 
-### **Implémentation du moindre privilège**
+### **Implémentation du principe du moindre privilège**
 
 **Gestion des permissions :**
 ```yaml
 Access Control:
   file_system:
     - "Minimal required directory access"
+    - "Canonicalize paths and enforce a filesystem jail, including symlinks"
     - "Read-only access where possible"
     - "Temporary file cleanup automation"
     
@@ -303,7 +371,7 @@ Access Control:
 
 ## 7. **Contrôles de sécurité de la chaîne d'approvisionnement**
 
-**Risque OWASP MCP abordé** : [MCP04 - Attaques sur la chaîne d'approvisionnement logicielle et altération des dépendances](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp04-supply-chain/)
+**Risque OWASP MCP abordé** : [MCP04 - Attaques contre la chaîne d'approvisionnement logicielle & Altération des dépendances](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp04-supply-chain/)
 
 ### **Vérification des dépendances**
 
@@ -340,54 +408,54 @@ AI Components:
 
 **Détection des menaces sur la chaîne d'approvisionnement :**
 - **Surveillance de la santé des dépendances** : Évaluation continue de toutes les dépendances pour les problèmes de sécurité
-- **Intégration du renseignement sur les menaces** : Mises à jour en temps réel sur les menaces émergentes dans la chaîne d'approvisionnement
-- **Analyse comportementale** : Détection des comportements inhabituels dans les composants externes
-- **Réponse automatique** : Confinement immédiat des composants compromis
+- **Intégration du renseignement sur les menaces** : Mises à jour en temps réel sur les menaces émergentes de la chaîne d'approvisionnement
+- **Analyse comportementale** : Détection de comportements inhabituels dans les composants externes
+- **Réponse automatisée** : Confinement immédiat des composants compromis
 
-## 8. **Contrôles de surveillance et de détection**
+## 8. **Contrôles de surveillance & détection**
 
-**Risque OWASP MCP abordé** : [MCP08 - Absence d'audit et de télémétrie](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp08-telemetry/)
+**Risque OWASP MCP abordé** : [MCP08 - Manque d'audit et de télémétrie](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp08-telemetry/)
 
-### **Gestion des informations et des événements de sécurité (SIEM)**
+### **Informations et gestion des événements de sécurité (SIEM)**
 
-**Stratégie complète de journalisation :**
+**Stratégie de journalisation complète:** 
 ```yaml
 Authentication Events:
   - "All authentication attempts (success/failure)"
   - "Token issuance and validation events"
-  - "Session creation, modification, termination"
+  - "Application state handle creation, expiry, and revocation"
   - "Authorization decisions and policy evaluations"
 
 Tool Execution:
-  - "Tool invocation details and parameters"
+  - "Tool name and authorization outcome, with sensitive parameters redacted"
   - "Execution duration and resource usage"
-  - "Output generation and content analysis"
+  - "Content analysis outcome without raw sensitive output"
   - "Error conditions and exception handling"
 
 Security Events:
   - "Potential prompt injection attempts"
   - "Tool poisoning detection events"
-  - "Session hijacking indicators"
+  - "Cross-principal state handle use"
   - "Unusual access patterns and anomalies"
 ```
 
 ### **Détection des menaces en temps réel**
 
-**Analyse comportementale :**
-- **Analyse du comportement utilisateur (UBA)** : Détection des schémas d'accès utilisateur inhabituels
-- **Analyse du comportement des entités (EBA)** : Surveillance du comportement des serveurs MCP et des outils
-- **Détection d'anomalies par apprentissage machine** : Identification alimentée par IA des menaces de sécurité
-- **Corrélation du renseignement sur les menaces** : Mise en correspondance des activités observées avec des schémas d'attaque connus
+**Analyse comportementale:**
+- **Analyse du comportement des utilisateurs (UBA)**: Détection de schémas d'accès utilisateur inhabituels
+- **Analyse du comportement des entités (EBA)**: Surveillance du comportement des serveurs et outils MCP
+- **Détection d'anomalies par apprentissage automatique**: Identification des menaces de sécurité assistée par IA
+- **Corrélation du renseignement sur les menaces**: Mise en correspondance des activités observées avec des schémas d'attaque connus
 
 ## 9. **Réponse aux incidents et récupération**
 
 ### **Capacités de réponse automatisée**
 
-**Actions de réponse immédiates :**
+**Actions de réponse immédiate:**
 ```yaml
 Threat Containment:
-  session_management:
-    - "Immediate session termination"
+  access_containment:
+    - "Revoke affected credentials and application state handles"
     - "Account lockout procedures"
     - "Access privilege revocation"
   
@@ -410,42 +478,42 @@ Recovery Procedures:
 
 ### **Capacités médico-légales**
 
-**Support à l'investigation :**
-- **Conservation de la piste d'audit** : Journalisation immuable avec intégrité cryptographique
-- **Collecte de preuves** : Collecte automatisée des artefacts de sécurité pertinents
-- **Reconstitution de la chronologie** : Séquence détaillée des événements menant aux incidents de sécurité
-- **Évaluation de l'impact** : Évaluation de l'étendue de la compromission et de l'exposition des données
+**Soutien à l'enquête:**
+- **Conservation de la piste d'audit**: Journalisation immuable avec intégrité cryptographique
+- **Collecte de preuves**: Collecte automatisée des artefacts de sécurité pertinents
+- **Reconstruction de la chronologie**: Séquence détaillée des événements menant aux incidents de sécurité
+- **Évaluation de l'impact**: Évaluation de l'étendue de la compromission et de l'exposition des données
 
 ## **Principes clés de l'architecture de sécurité**
 
 ### **Défense en profondeur**
-- **Multiples couches de sécurité** : Pas de point de défaillance unique dans l'architecture de sécurité
-- **Contrôles redondants** : Mesures de sécurité chevauchantes pour les fonctions critiques
-- **Mécanismes à sécurité par défaut** : Défauts sécurisés lors des erreurs ou attaques des systèmes
+- **Multiples couches de sécurité**: Aucun point de défaillance unique dans l'architecture de sécurité
+- **Contrôles redondants**: Mesures de sécurité chevauchantes pour les fonctions critiques
+- **Mécanismes de sécurité en cas d'échec**: Paramètres par défaut sécurisés lorsque les systèmes rencontrent des erreurs ou des attaques
 
-### **Implémentation du zéro confiance**
-- **Ne jamais faire confiance, toujours vérifier** : Validation continue de toutes les entités et requêtes
-- **Principe du moindre privilège** : Droits d'accès minimaux pour tous les composants
-- **Micro-segmentation** : Contrôles granulaires du réseau et d'accès
+### **Implémentation Zero Trust**
+- **Ne jamais faire confiance, toujours vérifier**: Validation continue de toutes les entités et requêtes
+- **Principe du moindre privilège**: Droits d'accès minimaux pour tous les composants
+- **Micro-segmentation**: Contrôles réseau et d'accès granulaires
 
-### **Evolution continue de la sécurité**
-- **Adaptation au paysage des menaces** : Mises à jour régulières pour traiter les menaces émergentes
-- **Efficacité des contrôles de sécurité** : Évaluation et amélioration continues des contrôles
-- **Conformité aux spécifications** : Alignement avec les normes de sécurité MCP en évolution
+### **Évolution continue de la sécurité**
+- **Adaptation au paysage des menaces**: Mises à jour régulières pour faire face aux menaces émergentes
+- **Efficacité des contrôles de sécurité**: Évaluation et amélioration continues des contrôles
+- **Conformité aux spécifications**: Alignement avec l'évolution des normes de sécurité MCP
 
 ---
 
-## **Ressources d'implémentation**
+## **Ressources de mise en œuvre**
 
 ### **Documentation officielle MCP**
 - [Spécification MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Meilleures pratiques de sécurité MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+- [Bonnes pratiques de sécurité MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 - [Spécification d'autorisation MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 
 ### **Ressources de sécurité OWASP MCP**
-- [Guide de sécurité MCP Azure OWASP](https://microsoft.github.io/mcp-azure-security-guide/) - Top 10 complet OWASP MCP avec implémentation Azure
-- [Top 10 OWASP MCP](https://owasp.org/www-project-mcp-top-10/) - Risques officiels de sécurité MCP OWASP
-- [Atelier du sommet de sécurité MCP (Sherpa)](https://azure-samples.github.io/sherpa/) - Formation pratique en sécurité pour MCP sur Azure
+- [Guide de sécurité OWASP MCP Azure](https://microsoft.github.io/mcp-azure-security-guide/) - OWASP MCP Top 10 complet avec mise en œuvre sur Azure
+- [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/) - Risques de sécurité officiels OWASP MCP
+- [Atelier du sommet sur la sécurité MCP (Sherpa)](https://azure-samples.github.io/sherpa/) - Formation pratique en sécurité pour MCP sur Azure
 
 ### **Solutions de sécurité Microsoft**
 - [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
@@ -454,23 +522,27 @@ Recovery Procedures:
 - [Azure Key Vault](https://learn.microsoft.com/azure/key-vault/)
 
 ### **Normes de sécurité**
-- [Meilleures pratiques de sécurité OAuth 2.0 (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
-
+- [Bonnes pratiques de sécurité OAuth 2.0 (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
 - [OWASP Top 10 pour les grands modèles de langage](https://genai.owasp.org/)
-
-- [Cadre de cybersécurité du NIST](https://www.nist.gov/cyberframework)
+- [Cadre de cybersécurité NIST](https://www.nist.gov/cyberframework)
 
 ---
 
-> **Important :** Ces contrôles de sécurité reflètent la Spécification MCP
-> `2026-07-28`. Vérifiez toujours avec la
+> **Important:** Ces contrôles de sécurité reflètent la Spécification MCP
+> `2026-07-28`. Vérifiez toujours par rapport à la
 > [documentation officielle actuelle](https://modelcontextprotocol.io/specification/2026-07-28/)
-> car les normes continuent d’évoluer.
+> car les normes continuent d'évoluer.
 
-## Et après ?
+## À retenir
 
-- Retour à : [Présentation du module de sécurité](./README.md)
-- Continuer vers : [Module 3 : Premiers pas](../03-GettingStarted/README.md)
+Choisissez des contrôles pour chaque frontière de confiance, puis vérifiez la mise en œuvre;
+les listes de politiques d'exemple ne remplacent pas l'application.
+
+## Prochaines étapes
+
+- Précédent: [Bonnes pratiques de sécurité MCP](./mcp-security-best-practices.md)
+- Retour à: [Leçon de sécurité](./README.md)
+- Poursuivre le parcours principal: [Authentification simple](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

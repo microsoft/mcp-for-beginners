@@ -1,193 +1,288 @@
-# Meilleures Pratiques de Sécurité MCP 2025
+# Référence rapide sur la sécurité de MCP
 
-Ce guide complet décrit les meilleures pratiques essentielles de sécurité pour la mise en œuvre des systèmes Model Context Protocol (MCP) basées sur la dernière **Spécification MCP 2025-11-25** et les normes actuelles de l'industrie. Ces pratiques abordent à la fois les préoccupations traditionnelles de sécurité et les menaces spécifiques à l’IA uniques aux déploiements MCP.
+Cette leçon porte sur la [spécification MCP 2026-07-28][mcp-spec].
 
-## Exigences Critiques de Sécurité
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-### Contrôles de Sécurité Obligatoires (Exigences MUST)
+**Niveau:** Référence de niveau intermédiaire. **Durée estimée:** 30 minutes, sans compter la
+configuration.
 
-1. **Validation des Jetons** : Les serveurs MCP **NE DOIVENT PAS** accepter de jetons non explicitement émis pour le serveur MCP lui-même
-2. **Vérification de l'Autorisation** : Les serveurs MCP mettant en œuvre une autorisation **DOIVENT** vérifier TOUS les requêtes entrantes et **NE DOIVENT PAS** utiliser de sessions pour l’authentification  
-3. **Consentement Utilisateur** : Les serveurs proxy MCP utilisant des ID client statiques **DOIVENT** obtenir un consentement explicite de l’utilisateur pour chaque client enregistré dynamiquement
-4. **Identifiants de Session Sécurisés** : Les serveurs MCP **DOIVENT** utiliser des identifiants de session cryptographiquement sécurisés, non déterministes, générés avec des générateurs de nombres aléatoires sécurisés
+**Prérequis:** Suivez d’abord la [leçon sur la sécurité](./README.md) . L’
+audience **d’un jeton** identifie le service auquel il est destiné ; sa **portée**
+indique une opération autorisée. Consultez les [termes avancés](./README.md#terms-for-the-advanced-references)
+pour la terminologie OAuth et celle des requêtes.
 
-## Pratiques de Sécurité Fondamentales
+## Objectifs d’apprentissage
 
-### 1. Validation & Assainissement des Entrées
-- **Validation Complète des Entrées** : Valider et assainir toutes les entrées pour prévenir les attaques par injection, les problèmes d’ambassadeur confus, et les vulnérabilités d’injection de prompt
-- **Application stricte des Schémas de Paramètres** : Mettre en œuvre une validation stricte des schémas JSON pour tous les paramètres d’outils et les entrées API
-- **Filtrage de Contenu** : Utiliser Microsoft Prompt Shields et Azure Content Safety pour filtrer le contenu malveillant dans les prompts et réponses
-- **Assainissement des Sorties** : Valider et assainir toutes les sorties du modèle avant présentation aux utilisateurs ou systèmes en aval
+Après avoir lu cette référence, vous serez en mesure de :
 
-### 2. Excellence en Authentification & Autorisation  
-- **Fournisseurs d’Identité Externes** : Déléguer l’authentification à des fournisseurs d’identité établis (Microsoft Entra ID, fournisseurs OAuth 2.1) plutôt que d’implémenter une authentification personnalisée
-- **Permissions Granulaires** : Mettre en œuvre des permissions fines spécifiques aux outils suivant le principe du moindre privilège
-- **Gestion du Cycle de Vie des Jetons** : Utiliser des jetons d’accès à durée de vie courte avec rotation sécurisée et validation correcte de l’audience
-- **Authentification Multi-facteurs** : Exiger l’AMF pour tous les accès administratifs et opérations sensibles
+- Repérer les vérifications d’authentification, d’autorisation et de traitement des entrées pour un outil.
+- Expliquer pourquoi un identifiant d’état ou un filtre de contenu n’accorde pas de permission.
 
-### 3. Protocoles de Communication Sécurisés
-- **Sécurité de la Couche de Transport** : Utiliser HTTPS/TLS 1.3 pour toutes les communications MCP avec validation appropriée des certificats
-- **Chiffrement de Bout en Bout** : Mettre en œuvre des couches de chiffrement supplémentaires pour les données hautement sensibles en transit et au repos
-- **Gestion des Certificats** : Maintenir une gestion appropriée du cycle de vie des certificats avec processus de renouvellement automatisés
-- **Application de la Version du Protocole** : Utiliser la version actuelle du protocole MCP (2025-11-25) avec négociation correcte de la version
+## Comment utiliser cette référence
 
-### 4. Limitation Avancée du Débit & Protection des Ressources
-- **Limitation du Débit Multi-couches** : Mettre en place une limitation du débit au niveau utilisateur, session, outil, et ressource pour prévenir les abus
-- **Limitation Adaptative du Débit** : Utiliser une limitation du débit basée sur l’apprentissage machine qui s’adapte aux schémas d’usage et aux indicateurs de menace
-- **Gestion des Quotas de Ressources** : Définir des limites appropriées pour les ressources de calcul, l’utilisation mémoire, et le temps d’exécution
-- **Protection DDoS** : Déployer des systèmes complets de protection DDoS et d’analyse du trafic
+Pour une première revue, concentrez-vous sur les contrôles obligatoires, la validation des entrées,
+l’authentification et l’état de l’application. Les autres sections proposent des pistes facultatives
+pour les déploiements plus complexes ; elles ne constituent pas une liste de produits à installer.
+Par exemple, si un outil lit un fichier, vérifiez que l’appelant est autorisé à lire ce fichier
+et que le chemin résolu reste dans le répertoire autorisé.
 
-### 5. Journalisation Complète & Surveillance
-- **Journalisation Structurée d’Audit** : Mettre en œuvre des journaux détaillés et consultables pour toutes les opérations MCP, exécutions d’outils, et événements de sécurité
-- **Surveillance de Sécurité en Temps Réel** : Déployer des systèmes SIEM avec détection d’anomalies alimentée par IA pour les charges MCP
-- **Journalisation Conforme à la Vie Privée** : Enregistrer les événements de sécurité en respectant les exigences et réglementations de confidentialité des données
-- **Intégration de la Réponse aux Incidents** : Connecter les systèmes de journalisation aux workflows automatisés de réponse aux incidents
+**Vérification:** Un identifiant de fichier imprévisible suffit-il à autoriser la lecture ?
+Non. Vérifiez l’appelant et son accès à ce fichier précis à chaque requête.
+Consultez la [référence des contrôles](./mcp-security-controls.md) pour approfondir la revue.
 
-### 6. Pratiques Avancées de Stockage Sécurisé
-- **Modules de Sécurité Matérielle** : Utiliser un stockage des clés supporté par HSM (Azure Key Vault, AWS CloudHSM) pour les opérations cryptographiques critiques
-- **Gestion des Clés de Chiffrement** : Mettre en œuvre une rotation appropriée des clés, une ségrégation et des contrôles d’accès pour les clés de chiffrement
-- **Gestion des Secrets** : Stocker toutes les clés API, jetons, et identifiants dans des systèmes dédiés de gestion des secrets
-- **Classification des Données** : Classifier les données selon les niveaux de sensibilité et appliquer les mesures de protection adéquates
+Ce guide complet présente les bonnes pratiques essentielles de sécurité pour
+implémenter des systèmes Model Context Protocol (MCP) conformes à la
+**spécification MCP 2026-07-28** et aux normes actuelles du secteur. Ces
+pratiques répondent aux préoccupations de sécurité traditionnelles ainsi qu’aux menaces propres à l’IA,
+spécifiques aux déploiements MCP.
 
-### 7. Gestion Avancée des Jetons
-- **Prévention de la Transmission de Jetons** : Interdire explicitement les motifs de transmission de jetons qui contournent les contrôles de sécurité
-- **Validation de l’Audience** : Toujours vérifier que les revendications d’audience du jeton correspondent à l’identité prévue du serveur MCP
-- **Autorisation Basée sur les Réclamations** : Mettre en œuvre une autorisation fine basée sur les revendications de jeton et les attributs utilisateur
-- **Association des Jetons** : Associer les jetons à des sessions, utilisateurs, ou dispositifs spécifiques lorsque cela est approprié
+Consultez la [spécification `2026-07-28` MCP](https://modelcontextprotocol.io/specification/2026-07-28/),
+[exigences d’autorisation](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization),
+et les [recommandations officielles en matière de sécurité](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+comme sources des exigences du protocole.
 
-### 8. Gestion Sécurisée des Sessions
-- **Identifiants de Session Cryptographiques** : Générer des identifiants de session à l’aide de générateurs aléatoires cryptographiquement sécurisés (pas de séquences prévisibles)
-- **Association Spécifique à l’Utilisateur** : Associer les identifiants de session à des informations utilisateur spécifiques en utilisant des formats sécurisés tels que `<user_id>:<session_id>`
-- **Contrôles du Cycle de Vie des Sessions** : Mettre en œuvre une expiration, rotation, et invalidation appropriées des sessions
-- **En-têtes de Sécurité des Sessions** : Utiliser les en-têtes HTTP de sécurité appropriés pour la protection des sessions
+## Modèle actuel des requêtes
 
-### 9. Contrôles de Sécurité Spécifiques à l’IA
-- **Défense contre l’Injection de Prompt** : Déployer Microsoft Prompt Shields avec mise en évidence, délimiteurs, et techniques de datamarking
-- **Prévention de l’Empoisonnement d’Outils** : Valider les métadonnées des outils, surveiller les changements dynamiques, et vérifier l’intégrité des outils
-- **Validation des Sorties du Modèle** : Scanner les sorties modèles pour détection de fuites potentielles de données, contenu nuisible, ou violations des politiques de sécurité
-- **Protection de la Fenêtre de Contexte** : Mettre en œuvre des contrôles pour prévenir l’empoisonnement et les attaques de manipulation de la fenêtre de contexte
+Envoyez la version de protocole réservée, l’identité du client et ses capacités dans
+`_meta` à chaque requête. HTTP exige également `MCP-Protocol-Version`,
+`Mcp-Method`ainsi que `Mcp-Name` pour les opérations nommées. Utilisez `server/discover`;
+il n’y a ni négociation initiale ni session de protocole. Validez Host et Origin avant le traitement. Utilisez
+et des indications de cache privé pour les données dépendantes de l’appelant. `resultType` Appliquez MRTR pour les entrées supplémentaires, réautorisez chaque nouvelle tentative et associez les données protégées
 
-### 10. Sécurité de l’Exécution des Outils
-- **Exécution en Sandbox** : Exécuter les outils dans des environnements conteneurisés, isolés avec des limites sur les ressources
-- **Séparation des Privilèges** : Exécuter les outils avec les privilèges minimaux nécessaires et des comptes de service séparés
-- **Isolation Réseau** : Mettre en œuvre une segmentation réseau pour les environnements d’exécution des outils
-- **Surveillance de l’Exécution** : Surveiller l’exécution des outils pour détecter comportements anormaux, utilisation des ressources, et violations de sécurité
+à leur principal, à l’opération et à leur expiration. Considérez les sorties des outils et
+`requestState` le texte des ressources comme des données non fiables. Utilisez des arguments explicites et des
+identifiants liés au principal, et non une connexion, pour l’état de l’application. Consultez la
+liste de vérification complète du modèle de requête
+[et l’](./README.md#secure-the-current-request-model)
+exemple d’autorisation [.](./samples/cimd-dcr-auth/README.md).
 
-### 11. Validation Continue de la Sécurité
-- **Tests de Sécurité Automatisés** : Intégrer les tests de sécurité dans les pipelines CI/CD avec des outils comme GitHub Advanced Security
-- **Gestion des Vulnérabilités** : Scanner régulièrement toutes les dépendances, y compris modèles IA et services externes
-- **Tests de Pénétration** : Mener régulièrement des évaluations de sécurité ciblant spécifiquement les implémentations MCP
-- **Revues de Code de Sécurité** : Mettre en place des revues de sécurité obligatoires pour tous les changements de code liés à MCP
+## Exigences de sécurité critiques
 
-### 12. Sécurité de la Chaîne d’Approvisionnement pour l’IA
-- **Vérification des Composants** : Vérifier la provenance, l’intégrité et la sécurité de tous les composants IA (modèles, embeddings, API)
-- **Gestion des Dépendances** : Maintenir un inventaire à jour de tous les logiciels et dépendances IA avec suivi des vulnérabilités
-- **Dépôts de Confiance** : Utiliser des sources vérifiées et de confiance pour tous les modèles IA, bibliothèques, et outils
-- **Surveillance de la Chaîne d’Approvisionnement** : Surveiller en continu les compromissions chez les fournisseurs de services IA et dépôts de modèles
+### Contrôles de sécurité obligatoires (Exigences MUST)
 
-## Modèles de Sécurité Avancés
+1. **Validation des jetons**: Les serveurs MCP **NE DOIVENT PAS** accepter des jetons qui n’ont pas été explicitement émis pour le serveur MCP lui-même
+2. **Vérification de l’autorisation**: Les serveurs MCP qui implémentent l’autorisation **DOIVENT** vérifier TOUTES les requêtes entrantes
+3. **Consentement de l’utilisateur**: Les serveurs proxy MCP qui utilisent des identifiants de client tiers statiques **DOIVENT** obtenir le consentement explicite de chaque client MCP avant de transférer un flux d’autorisation
+4. **Sécurité des identifiants d’état**: Les serveurs MCP **NE DOIVENT PAS** considérer la possession d’un
+	identifiant d’état d’application comme une authentification et **DOIVENT** autoriser chaque
+	requête qui en utilise un
+
+## Pratiques de sécurité fondamentales
+
+### 1. Validation et assainissement des entrées
+- **Validation des entrées**: Validez les arguments des outils par rapport aux schémas et aux règles métier. Considérez le contenu récupéré comme non fiable ; la validation seule ne peut pas prévenir toutes les injections de prompt.
+- **Application des schémas de paramètres**: Mettez en œuvre une validation stricte des schémas JSON pour tous les paramètres d’outils et les entrées d’API
+- **Filtrage du contenu**: Utilisez des outils de détection comme Microsoft Prompt Shields et Azure Content Safety lorsque cela convient ; un résultat positif ne garantit pas que le contenu est sûr
+- **Assainissement des sorties**: Validez et assainissez toutes les sorties des modèles avant de les présenter aux utilisateurs ou aux systèmes en aval
+
+### 2. Excellence de l’authentification et de l’autorisation  
+- **Fournisseurs d’identité externes**: Déléguez l’authentification à des fournisseurs d’identité établis (Microsoft Entra ID, fournisseurs OAuth 2.1) plutôt que de créer votre propre système d’authentification
+- **Enregistrement des clients**: Privilégiez les documents de métadonnées d’identification du client ou le pré-enregistrement ; n’utilisez l’enregistrement dynamique des clients, obsolète, que pour des raisons de compatibilité
+- **Découverte OAuth**: Publiez les métadonnées de ressource RFC 9728 et un
+  `resource_metadata` défi. Incluez RFC 8707 `resource` dans les deux requêtes
+  d’autorisation et de jeton
+- **PKCE et validation des réponses**: Utilisez S256. Validez un paramètre RFC 9207 `iss`
+  présent par comparaison exacte avant l’échange de jetons, même en l’absence d’annonce ;
+  rejetez un paramètre `iss` manquant si la prise en charge a été annoncée
+- **Identifiants liés à l’émetteur**: Associez les enregistrements et les jetons à l’émetteur ;
+  procédez à un nouvel enregistrement lors d’un changement de serveur d’autorisation
+- **Récupération des métadonnées**: Appliquez la validation d’identité CIMD/des redirections et la protection contre les SSRF
+  aux adresses résolues, aux redirections, aux changements DNS, aux tailles et aux délais d’expiration
+- **Autorisations granulaires**: Mettez en œuvre des autorisations précises propres à chaque outil, conformément au principe du moindre privilège
+- **Gestion du cycle de vie des jetons**: Utilisez des jetons d’accès à courte durée de vie, avec une rotation sécurisée et une validation correcte de l’audience
+- **Authentification multifacteur**: Exigez la MFA pour l’accès administratif humain ; utilisez des identifiants non interactifs adaptés aux charges de travail de service
+
+### 3. Protocoles de communication sécurisés
+- **Sécurité de la couche transport**: Utilisez HTTPS avec une validation correcte des certificats
+	pour les communications MCP HTTP à distance ; utilisez l’isolation des processus et des identifiants d’environnement
+	pour les serveurs stdio locaux
+- **Chiffrement de bout en bout**: Mettez en œuvre des couches de chiffrement supplémentaires pour les données hautement sensibles en transit et au repos
+- **Gestion des certificats**: Assurez une gestion adéquate du cycle de vie des certificats grâce à des processus de renouvellement automatisés
+- **Application de la version du protocole**: Utilisez MCP `2026-07-28`, incluez les métadonnées de version requises
+	dans chaque requête et rejetez les versions non prises en charge
+
+### 4. Limitation avancée du débit et protection des ressources
+- **Limitation du débit multicouche**: Mettez en œuvre une limitation du débit par utilisateur, identifiant,
+  opération, outil et ressource afin de prévenir les abus
+- **Limitation adaptative du débit**: Utilisez une limitation du débit fondée sur l’apprentissage automatique, qui s’adapte aux habitudes d’utilisation et aux indicateurs de menace
+- **Gestion des quotas de ressources**: Définissez des limites appropriées pour les ressources de calcul, l’utilisation de la mémoire et la durée d’exécution
+- **Protection contre les attaques DDoS**: Déployez des systèmes complets de protection contre les attaques DDoS et d’analyse du trafic
+
+### 5. Journalisation et surveillance complètes
+- **Journalisation d’audit structurée**: Mettez en œuvre des journaux détaillés et consultables pour toutes les opérations MCP, les exécutions d’outils et les événements de sécurité
+- **Surveillance de sécurité en temps réel**: Déployez des systèmes SIEM avec détection des anomalies assistée par l’IA pour les charges de travail MCP
+- **Journalisation respectueuse de la vie privée**: Consignez les événements de sécurité tout en respectant les exigences et réglementations relatives à la confidentialité des données
+- **Intégration de la réponse aux incidents**: Reliez les systèmes de journalisation à des processus automatisés de réponse aux incidents
+
+### 6. Pratiques renforcées de stockage sécurisé
+- **Modules de sécurité matériels**: Utilisez un stockage de clés reposant sur un HSM (Azure Key Vault, AWS CloudHSM) pour les opérations cryptographiques critiques
+- **Gestion des clés de chiffrement**: Mettez en œuvre une rotation et une séparation adéquates des clés de chiffrement, ainsi que des contrôles d’accès à celles-ci
+- **Gestion des secrets**: Stockez toutes les clés API, tous les jetons et tous les identifiants dans des systèmes dédiés de gestion des secrets
+- **Classification des données**: Classez les données selon leur niveau de sensibilité et appliquez les mesures de protection appropriées
+
+### 7. Gestion avancée des jetons
+- **Prévention du transfert direct de jetons**: Interdisez explicitement les modèles de transfert direct de jetons qui contournent les contrôles de sécurité
+- **Validation de l’audience**: Vérifiez toujours que les revendications d’audience du jeton correspondent à l’identité du serveur MCP prévu
+- **Autorisation fondée sur les revendications**: Mettez en œuvre une autorisation granulaire fondée sur les revendications du jeton et les attributs de l’utilisateur
+- **Association des jetons**: Vérifiez que les jetons ciblent la ressource MCP prévue et
+	associez côté serveur les identifiants d’état de l’application au principal authentifié
+
+### 8. État sécurisé de l’application
+
+- **Identifiants d’état cryptographiques**: Générez des identifiants opaques et non déterministes
+	pour l’état qui persiste entre les requêtes
+- **Association propre à l’utilisateur**: Associez chaque identifiant côté serveur au principal
+	authentifié ; ne faites pas confiance à un ID utilisateur fourni par le client
+- **Contrôles du cycle de vie**: Faites expirer et révoquez les identifiants, et définissez la manière dont les appelants
+	peuvent récupérer un état périmé
+- **Autorisation à chaque requête**: Revérifiez l’autorisation chaque fois qu’un identifiant est
+	présenté ; un identifiant est un nom, pas un justificatif d’identité
+
+### 9. Contrôles de sécurité propres à l’IA
+- **Défense contre l’injection de prompt**: Déployez Microsoft Prompt Shields avec des techniques de mise en évidence, de délimitation et de marquage des données
+- **Prévention de l’empoisonnement des outils**: Validez les métadonnées des outils, surveillez les changements dynamiques et vérifiez leur intégrité
+- **Validation des sorties des modèles**: Analysez les sorties des modèles pour repérer d’éventuelles fuites de données, du contenu préjudiciable ou des violations des règles de sécurité
+- **Protection de la fenêtre de contexte**: Mettez en œuvre des contrôles pour prévenir l’empoisonnement de la fenêtre de contexte et les attaques par manipulation
+
+### 10. Sécurité de l’exécution des outils
+- **Exécution en bac à sable**: Exécutez les outils dans des environnements conteneurisés et isolés, avec des limites de ressources
+- **Enfermement du système de fichiers**: Canonicalisez les chemins et résolvez les liens symboliques avant d’appliquer les règles au
+  répertoire autorisé ; un paramètre de chemin ou un URI de ressource ne constitue pas une autorisation
+- **Séparation des privilèges**: Exécutez les outils avec le minimum de privilèges requis et des comptes de service distincts
+- **Isolement du réseau**: Mettez en œuvre une segmentation réseau pour les environnements d’exécution des outils
+- **Surveillance de l’exécution**: Surveillez l’exécution des outils pour repérer les comportements anormaux, l’utilisation des ressources et les violations de sécurité
+
+### 11. Validation continue de la sécurité
+- **Tests de sécurité automatisés**: Intégrez les tests de sécurité aux pipelines CI/et CD à l’aide d’outils tels que GitHub Advanced Security
+- **Gestion des vulnérabilités**: Analysez régulièrement toutes les dépendances, y compris les modèles d’IA et les services externes
+- **Tests d’intrusion**: Effectuez régulièrement des évaluations de sécurité ciblant spécifiquement les implémentations MCP
+- **Revues de code de sécurité**: Rendez obligatoires les revues de sécurité pour toutes les modifications de code liées à MCP
+
+### 12. Sécurité de la chaîne d’approvisionnement de l’IA
+- **Vérification des composants**: Vérifiez la provenance, l’intégrité et la sécurité de tous les composants d’IA (modèles, plongements, API)
+- **Gestion des dépendances**: Tenez à jour l’inventaire de toutes les dépendances logicielles et d’IA, avec suivi des vulnérabilités
+- **Dépôts de confiance**: Utilisez des sources vérifiées et fiables pour tous les modèles, bibliothèques et outils d’IA
+- **Surveillance de la chaîne d’approvisionnement**: Surveillez en continu les compromissions chez les fournisseurs de services d’IA et dans les dépôts de modèles
+
+## Modèles de sécurité avancés
+
+### Notes sur les fonctionnalités obsolètes
+
+[Roots, Sampling, Logging et DCR sont obsolètes, mais pas supprimés](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Privilégiez les arguments explicites, les API directes des fournisseurs de LLM, stderr/OpenTelemetry,
+ainsi que CIMD ou le pré-enregistrement. La journalisation du protocole conservée utilise par requête
+`_meta["io.modelcontextprotocol/logLevel"]`, et non `logging/setLevel`.
 
 ### Architecture Zero Trust pour MCP
-- **Ne jamais faire confiance, Toujours vérifier** : Mettre en œuvre une vérification continue pour tous les participants MCP
-- **Micro-segmentation** : Isoler les composants MCP avec des contrôles granulaire réseau et d’identité
-- **Accès Conditionnel** : Mettre en œuvre des contrôles d’accès basés sur le risque qui s’adaptent au contexte et comportement
-- **Évaluation Continue du Risque** : Évaluer dynamiquement la posture de sécurité en fonction des indicateurs de menace actuels
+- **Ne jamais faire confiance, toujours vérifier**: Mettez en œuvre une vérification continue pour tous les participants MCP
+- **Microsegmentation**: Isolez les composants MCP à l’aide de contrôles réseau et d’identité granulaires
+- **Accès conditionnel**: Mettez en œuvre des contrôles d’accès fondés sur le risque, qui s’adaptent au contexte et au comportement
+- **Évaluation continue des risques**: Évaluez dynamiquement la posture de sécurité en fonction des indicateurs de menace actuels
 
-### Mise en œuvre d’IA Respectueuse de la Vie Privée
-- **Minimisation des Données** : Exposer uniquement le minimum nécessaire de données pour chaque opération MCP
-- **Confidentialité Différentielle** : Mettre en œuvre des techniques préservant la vie privée pour le traitement des données sensibles
-- **Chiffrement Homomorphe** : Utiliser des techniques avancées de chiffrement pour le calcul sécurisé sur les données chiffrées
-- **Apprentissage Fédéré** : Mettre en œuvre des approches d’apprentissage distribuées qui préservent la localité et la confidentialité des données
+### Mise en œuvre de l’IA respectueuse de la vie privée
+- **Minimisation des données**: N’exposez que les données strictement nécessaires à chaque opération MCP
+- **Confidentialité différentielle**: Mettez en œuvre des techniques de protection de la vie privée pour le traitement des données sensibles
+- **Chiffrement homomorphe**: Utilisez des techniques de chiffrement avancées pour effectuer des calculs sécurisés sur des données chiffrées
+- **Apprentissage fédéré**: Mettez en œuvre des approches d’apprentissage distribué qui préservent la localité et la confidentialité des données
 
-### Réponse aux Incidents pour Systèmes IA
-- **Procédures d’Incident Spécifiques à l’IA** : Développer des procédures de réponse aux incidents adaptées aux menaces spécifiques à l’IA et MCP
-- **Réponse Automatisée** : Mettre en œuvre la contention et remédiation automatisées pour les incidents courants de sécurité IA  
-- **Capacités Médico-légales** : Maintenir une préparation médico-légale pour les compromissions de systèmes IA et violations de données
-- **Procédures de Récupération** : Établir des procédures pour la récupération suite à empoisonnement de modèle IA, attaques d’injection de prompt, et compromissions de service
+### Réponse aux incidents pour les systèmes d’IA
+- **Procédures de gestion des incidents propres à l’IA**: Élaborez des procédures de réponse aux incidents adaptées aux menaces propres à l’IA et à MCP
+- **Réponse automatisée**: Mettez en œuvre des mesures automatisées de confinement et de correction pour les incidents de sécurité courants liés à l’IA  
+- **Capacités d’analyse forensique**: Préparez-vous à mener des analyses forensiques en cas de compromission de systèmes d’IA et de violation de données
+- **Procédures de reprise**: Établissez des procédures de reprise après un empoisonnement de modèle d’IA, des attaques par injection de prompt ou la compromission de services
 
-## Ressources & Normes d’Implémentation
+## Ressources et normes de mise en œuvre
 
-### 🏔️ Formation Pratique à la Sécurité
-- **[Atelier MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/)** - Atelier pratique complet pour sécuriser les serveurs MCP dans Azure
-- **[Guide de Sécurité MCP Azure OWASP](https://microsoft.github.io/mcp-azure-security-guide/)** - Architecture de référence et guide d’implémentation du Top 10 OWASP MCP
+### 🏔️ Formation pratique à la sécurité
+- **[Atelier MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/)** - Atelier pratique complet sur la sécurisation des serveurs MCP dans Azure
+- **[Guide OWASP sur la sécurité MCP dans Azure](https://microsoft.github.io/mcp-azure-security-guide/)** - Architecture de référence et conseils de mise en œuvre de l’OWASP MCP Top 10
 
-### Documentation Officielle MCP
-- [Spécification MCP 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/) - Spécification actuelle du protocole MCP
-- [Meilleures Pratiques de Sécurité MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/security_best_practices) - Recommandations officielles de sécurité
-- [Spécification d’Autorisation MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) - Modèles d’authentification et d’autorisation
-- [Sécurité du Transport MCP](https://modelcontextprotocol.io/specification/2025-11-25/transports/) - Exigences de sécurité de la couche transport
+### Documentation officielle de MCP
+- [Spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - Spécification actuelle du protocole MCP
+- [Bonnes pratiques de sécurité MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices) - Recommandations officielles en matière de sécurité
+- [Spécification d’autorisation MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) - Modèles d’autorisation HTTP
+- [Transports MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/) - Exigences relatives aux transports
 
-### Solutions de Sécurité Microsoft
-- [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Protection avancée contre l’injection de prompts
-- [Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/) - Filtrage complet de contenu IA
-- [Microsoft Entra ID](https://learn.microsoft.com/entra/identity-platform/v2-oauth2-auth-code-flow) - Gestion d’identité et d’accès en entreprise
-- [Azure Key Vault](https://learn.microsoft.com/azure/key-vault/general/basic-concepts) - Gestion sécurisée des secrets et identifiants
-- [GitHub Advanced Security](https://github.com/security/advanced-security) - Analyse de sécurité de la chaîne d’approvisionnement et du code
+### Solutions de sécurité Microsoft
+- [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Protection avancée contre les injections de prompt
+- [Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/) - Filtrage complet du contenu d’IA
+- [Microsoft Entra ID](https://learn.microsoft.com/entra/identity-platform/v2-oauth2-auth-code-flow) - Gestion des identités et des accès en entreprise
+- [Azure Key Vault](https://learn.microsoft.com/azure/key-vault/general/basic-concepts) - Gestion sécurisée des secrets et des identifiants
+- [GitHub Advanced Security](https://github.com/security/advanced-security) - Analyse de sécurité du code et de la chaîne d’approvisionnement
 
-### Normes et Cadres de Sécurité
-- [Meilleures Pratiques de Sécurité OAuth 2.1](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-security-topics) - Recommandations actuelles de sécurité OAuth
-- [OWASP Top 10](https://owasp.org/www-project-top-ten/) - Risques de sécurité des applications web
-- [OWASP Top 10 pour LLMs](https://genai.owasp.org/download/43299/?tmstv=1731900559) - Risques spécifiques de sécurité IA
-- [Cadre de Gestion des Risques IA NIST](https://www.nist.gov/itl/ai-risk-management-framework) - Gestion complète des risques IA
+### Normes et cadres de sécurité
+- [Bonnes pratiques de sécurité OAuth 2.1](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-security-topics) - Recommandations actuelles de sécurité OAuth
+- [OWASP Top 10](https://owasp.org/www-project-top-ten/) - Risques liés à la sécurité des applications Web
+- [OWASP Top 10 pour les LLM](https://genai.owasp.org/download/43299/?tmstv=1731900559) - Risques de sécurité propres à l’IA
+- [Cadre de gestion des risques liés à l’IA du NIST](https://www.nist.gov/itl/ai-risk-management-framework) - Gestion complète des risques liés à l’IA
 - [ISO 27001:2022](https://www.iso.org/standard/27001) - Systèmes de management de la sécurité de l’information
 
-### Guides et Tutoriels d’Implémentation
-- [Azure API Management comme Passerelle Auth MCP](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Modèles d’authentification d’entreprise
-- [Microsoft Entra ID avec les Serveurs MCP](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Intégration des fournisseurs d’identité
-- [Implémentation du Stockage Sécurisé de Jetons](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Meilleures pratiques de gestion des jetons
-- [Chiffrement de Bout en Bout pour l’IA](https://learn.microsoft.com/azure/architecture/example-scenario/confidential/end-to-end-encryption) - Modèles avancés de chiffrement
+### Guides de mise en œuvre et tutoriels
+- [Azure API Management comme passerelle d’authentification MCP](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Modèles d’authentification d’entreprise
+- [Microsoft Entra ID avec les serveurs MCP](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Intégration du fournisseur d’identité
+- [Mise en œuvre du stockage sécurisé des jetons](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Bonnes pratiques de gestion des jetons
+- [IA confidentielle](https://learn.microsoft.com/azure/confidential-computing/confidential-ai) - Protéger les données et les modèles pendant leur utilisation grâce à l’informatique confidentielle
 
-### Ressources Avancées de Sécurité
-- [Cycle de Vie du Développement Sécurisé Microsoft](https://www.microsoft.com/sdl) - Pratiques de développement sécurisé
-- [Guide de l’Équipe Rouge IA](https://learn.microsoft.com/security/ai-red-team/) - Tests de sécurité spécifiques IA
-- [Modélisation des Menaces pour Systèmes IA](https://learn.microsoft.com/security/adoption/approach/threats-ai) - Méthodologie de modélisation des menaces IA
-- [Ingénierie de la Vie Privée pour l’IA](https://www.microsoft.com/security/blog/2021/07/13/microsofts-pet-project-privacy-enhancing-technologies-in-action/) - Techniques d’IA respectueuses de la confidentialité
+### Ressources avancées sur la sécurité
+- [Cycle de vie du développement de la sécurité Microsoft](https://www.microsoft.com/sdl) - Pratiques de développement sécurisé
+- [Guide de l’équipe rouge pour l’IA](https://learn.microsoft.com/security/ai-red-team/) - Tests de sécurité spécifiques à l’IA
+- [Modélisation des menaces pour les systèmes d’IA](https://learn.microsoft.com/en-us/security/engineering/threat-modeling-aiml) - Méthodologie de modélisation des menaces liées à l’IA
+- [Ingénierie de la confidentialité pour l’IA](https://www.microsoft.com/en-us/research/group/privacy-preserving-machine-learning-innovation/) - Techniques d’IA préservant la confidentialité
 
-### Conformité & Gouvernance
-- [Conformité GDPR pour l’IA](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Conformité à la vie privée dans les systèmes IA
-- [Cadre de Gouvernance IA](https://learn.microsoft.com/azure/architecture/guide/responsible-ai/responsible-ai-overview) - Mise en œuvre responsable de l’IA
-- [SOC 2 pour les Services IA](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Contrôles de sécurité pour fournisseurs de services IA
-- [Conformité HIPAA pour l’IA](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Exigences de conformité IA dans la santé
+### Conformité et gouvernance
+- [Conformité au RGPD pour l’IA](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Conformité en matière de confidentialité dans les systèmes d’IA
+- [Cadre de gouvernance de l’IA](https://learn.microsoft.com/azure/foundry/responsible-use-of-ai-overview) - Mise en œuvre d’une IA responsable
+- [SOC 2 pour les services d’IA](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Contrôles de sécurité pour les fournisseurs de services d’IA
+- [Conformité HIPAA pour l’IA](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Exigences de conformité pour l’IA dans le domaine de la santé
 
-### DevSecOps & Automatisation
-- [Pipeline DevSecOps pour l’IA](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Pipelines sécurisés de développement IA
-- [Tests de Sécurité Automatisés](https://learn.microsoft.com/security/engineering/devsecops) - Validation continue de la sécurité
-- [Sécurité de l’Infrastructure as Code](https://learn.microsoft.com/security/engineering/infrastructure-security) - Déploiement sécurisé de l’infrastructure
-- [Sécurité des Conteneurs pour l’IA](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Sécurisation de la containerisation des charges IA
+### DevSecOps et automatisation
+- [Pipeline DevSecOps pour l’IA](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Pipelines de développement sécurisé de l’IA
+- [Tests de sécurité automatisés](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Validation continue de la sécurité
+- [Sécurité de l’infrastructure en tant que code](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Déploiement sécurisé de l’infrastructure
+- [Sécurité des conteneurs pour l’IA](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Sécurité de la conteneurisation des charges de travail d’IA
 
-### Surveillance & Réponse aux Incidents  
-- [Azure Monitor pour Charges IA](https://learn.microsoft.com/azure/azure-monitor/overview) - Solutions complètes de surveillance
-- [Réponse aux Incidents de Sécurité IA](https://learn.microsoft.com/security/compass/incident-response-playbooks) - Procédures d’incident spécifiques à l’IA
-- [SIEM pour Systèmes IA](https://learn.microsoft.com/azure/sentinel/overview) - Gestion des informations et événements de sécurité
-- [Renseignement sur les Menaces pour l’IA](https://learn.microsoft.com/security/compass/security-operations-videos-and-decks#threat-intelligence) - Sources d’intelligence sur les menaces IA
+### Surveillance et réponse aux incidents  
+- [Azure Monitor pour les charges de travail d’IA](https://learn.microsoft.com/azure/azure-monitor/overview) - Solutions complètes de surveillance
+- [Réponse aux incidents de sécurité liés à l’IA](https://learn.microsoft.com/security/compass/incident-response-playbooks) - Procédures de gestion des incidents propres à l’IA
+- [SIEM pour les systèmes d’IA](https://learn.microsoft.com/azure/sentinel/overview) - Gestion des informations et des événements de sécurité
+- [Renseignements sur les menaces Microsoft Sentinel](https://learn.microsoft.com/azure/sentinel/threat-intelligence-integration) - Intégrer des flux de renseignements sur les menaces à la surveillance de la sécurité
 
-## 🔄 Amélioration Continue
+## 🔄 Amélioration continue
 
-### Rester à Jour avec les Normes Évolutives
-- **Mises à Jour de la Spécification MCP** : Surveiller les changements officiels de la spécification MCP et les avis de sécurité
-- **Renseignement sur les Menaces** : S’abonner aux flux de menaces de sécurité IA et bases de données de vulnérabilités  
-- **Engagement communautaire** : Participer aux discussions et groupes de travail de la communauté de sécurité MCP  
-- **Évaluation régulière** : Réaliser des évaluations trimestrielles de la posture de sécurité et mettre à jour les pratiques en conséquence
+### Restez à jour sur l’évolution des normes
+- **Mises à jour des spécifications MCP**: Surveillez les modifications officielles des spécifications MCP et les avis de sécurité
+- **Renseignements sur les menaces**: Abonnez-vous aux flux de menaces liées à la sécurité de l’IA et aux bases de données de vulnérabilités  
+- **Participation à la communauté**: Participez aux discussions et aux groupes de travail de la communauté sur la sécurité MCP
+- **Évaluations régulières**: Effectuez des évaluations trimestrielles de la posture de sécurité et mettez à jour les pratiques en conséquence
 
-### Contribution à la sécurité MCP
-- **Recherche en sécurité** : Contribuer à la recherche en sécurité MCP et aux programmes de divulgation des vulnérabilités  
-- **Partage des meilleures pratiques** : Partager les implémentations de sécurité et les leçons apprises avec la communauté  
-- **Développement des normes** : Participer au développement des spécifications MCP et à la création de standards de sécurité  
-- **Développement d’outils** : Développer et partager des outils et bibliothèques de sécurité pour l’écosystème MCP
+### Contribuer à la sécurité MCP
+- **Recherche en sécurité**: Contribuez à la recherche sur la sécurité MCP et aux programmes de divulgation des vulnérabilités
+- **Partage des bonnes pratiques**: Partagez avec la communauté vos mises en œuvre de sécurité et les enseignements tirés
+- **Élaboration de normes**: Participez à l’élaboration des spécifications MCP et à la création de normes de sécurité
+- **Développement d’outils**: Développez et partagez des outils et des bibliothèques de sécurité pour l’écosystème MCP
 
 ---
 
-*Ce document reflète les meilleures pratiques de sécurité MCP au 18 décembre 2025, basé sur la spécification MCP 2025-11-25. Les pratiques de sécurité doivent être régulièrement revues et mises à jour à mesure que le protocole et le paysage des menaces évoluent.*
+*Ce document présente les bonnes pratiques de sécurité MCP en vigueur au 9 septembre 2026,
+basées sur la spécification MCP `2026-07-28`. Les pratiques de sécurité doivent être régulièrement
+réévaluées à mesure que le protocole et le paysage des menaces évoluent.*
 
-## Quelle est la suite
+## À retenir
 
-- Lire : [MCP Security Best Practices 2025](./mcp-security-best-practices-2025.md)  
-- Retourner à : [Security Module Overview](./README.md)  
-- Continuer vers : [Module 3: Getting Started](../03-GettingStarted/README.md)
+Autorisez chaque opération de manière indépendante, considérez les contenus externes comme non fiables,
+et protégez l’état sans vous fier à la possession d’un identifiant.
+
+## Et ensuite
+
+- Précédent : [Leçon sur la sécurité](./README.md)
+- Étape suivante facultative : [Bonnes pratiques de sécurité MCP](./mcp-security-best-practices.md)
+- Retour à : [Vue d’ensemble du module de sécurité](./README.md)
+- Poursuivre le parcours principal : [Authentification simple](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Avertissement** :  
-Ce document a été traduit à l’aide du service de traduction automatisée [Co-op Translator](https://github.com/Azure/co-op-translator). Bien que nous nous efforçons d’assurer la précision, veuillez noter que les traductions automatiques peuvent contenir des erreurs ou des inexactitudes. Le document original dans sa langue d’origine doit être considéré comme la source faisant autorité. Pour les informations critiques, une traduction professionnelle réalisée par un humain est recommandée. Nous déclinons toute responsabilité en cas de malentendus ou d’interprétations erronées résultant de l’utilisation de cette traduction.
+**Avertissement** :
+Ce document a été traduit à l'aide du service de traduction automatique [Co-op Translator](https://github.com/Azure/co-op-translator). Bien que nous nous efforçions d'assurer l'exactitude, veuillez noter que les traductions automatisées peuvent contenir des erreurs ou des inexactitudes. Le document original dans sa langue native doit être considéré comme la source faisant autorité. Pour les informations critiques, il est recommandé de recourir à une traduction professionnelle réalisée par un humain. Nous ne saurions être tenus responsables des malentendus ou erreurs d'interprétation découlant de l'utilisation de cette traduction.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->
