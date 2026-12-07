@@ -8,9 +8,9 @@
 
 - **Programming Languages**: C#, Java, JavaScript, TypeScript, Python, Rust
 - **Frameworks & SDKs**: 
-  - MCP SDK (`@modelcontextprotocol/sdk`)
+  - Modular MCP SDK (`@modelcontextprotocol/server`, `@modelcontextprotocol/client`)
   - Spring Boot (Java)
-  - FastMCP (Python)
+  - MCP Python SDK 2.x (`MCPServer`, formerly FastMCP) for Python
   - LangChain4j (Java)
 - **Databases**: PostgreSQL with pgvector extension
 - **Cloud Platforms**: Azure (Container Apps, OpenAI, Content Safety, Application Insights)
@@ -19,11 +19,60 @@
 
 ### Architecture
 
-- **11 Core Modules (00-11)**: Sequential learning path from fundamentals to advanced topics
+- **13 curriculum modules (00-12)**: Sequential learning path from fundamentals to advanced topics
 - **Hands-on Labs**: Practical exercises with complete solution code in multiple languages
 - **Sample Projects**: Working MCP server and client implementations
 - **Translation System**: Automated GitHub Actions workflow for multi-language support
 - **Image Assets**: Centralized images directory with translated versions
+
+## Current MCP versions
+
+Checked on **2026-12-04 (UTC)** against the official sources below. These are
+migration targets, not a claim that every sample has already been migrated.
+The specification landing page and the complete published release history
+both identify **2026-07-28** as the latest stable revision. Do not target a
+draft or release candidate.
+
+| Component | Target version | Protocol support or runtime policy | Official source |
+|---|---|---|---|
+| MCP specification | `2026-07-28` | Current stable revision | [Specification](https://modelcontextprotocol.io/specification/2026-07-28), [releases](https://github.com/modelcontextprotocol/modelcontextprotocol/releases), [changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog) |
+| Python SDK (`mcp`) | `2.3.0` | Use the current `MCPServer` API and verify the target protocol | [Release](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) |
+| TypeScript/JavaScript SDK | `2.4.0` | Use the modular client, server, and core packages; do not use the legacy adapter for new samples | [Release](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| TypeScript/JavaScript Node adapter | `2.1.2` | Adapter releases have their own version sequence | [SDK package versions](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| C# SDK (`ModelContextProtocol`) | `2.4.1` | Verify modern discovery and per-request negotiation, not just package version; 2.4.1 (2026-12-04) fixes annotated-content serialization, writes null user-defined properties, and fixes double base64 in sampling; the Tasks extension is the separate `ModelContextProtocol.Extensions.Tasks` 2.4.1 package (exact-version dependency) | [Release](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.4.1) |
+| Java SDK | `2.2.0` | Use `io.modelcontextprotocol.modern`; the legacy API is not the target | [Release](https://github.com/modelcontextprotocol/java-sdk/releases/tag/v2.2.0) |
+| Spring AI | `2.1.0` | Select `MODERN` explicitly; a legacy default does not establish conformance | [Release](https://github.com/spring-projects/spring-ai/releases/tag/v2.1.0) |
+| Rust SDK (`rmcp`) | `3.12.1` | Verify target-protocol behavior after migrating the API | [Release](https://github.com/modelcontextprotocol/rust-sdk/releases/tag/rmcp-v3.12.1) |
+| Go SDK, if a replacement needs Go | `1.9.0` | Supports the target revision; do not add another language without a lesson-specific reason | [Release](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0) |
+| MCP Inspector | `2.17.0` | Use this stable release, not an older package-mirror default | [Release](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0) |
+| Upstream conformance suite | `0.2.0-alpha.12` (commit `c37eec888e1c6ff140af79987a40008548b7cc5f`) | Pinned in [`.github/workflows/conformance.yml`](../../.github/workflows/conformance.yml); expected failures are baselined in [`.github/conformance/canonical-expected-failures.yml`](../../.github/conformance/canonical-expected-failures.yml). A pre-release pin: the npm `latest` tag (`0.1.16`) predates `2026-07-28` and has no requirement set for it. Re-pin to a stable release when one covers `2026-07-28` | [Conformance repository](https://github.com/modelcontextprotocol/conformance) |
+| Node.js | `26.14.0` | Latest LTS release checked; use the same target in sample instructions and CI | [Release index](https://nodejs.org/dist/index.json) |
+| .NET SDK / runtime | `10.0.404` / `10.0.15` | Current active LTS channel; target `net10.0` | [Release metadata](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json) |
+| Java | `25.0.5.1+2` (Temurin) | Latest LTS Java family is 25 | [LTS families](https://api.adoptium.net/v3/info/available_releases), [release](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2) |
+| Python | `3.13.17` | Supported CPython release selected for reproducible sample validation; not a claim that 3.13 is the newest minor release | [Windows releases](https://www.python.org/downloads/windows/), [release](https://www.python.org/downloads/release/python-31317/) |
+| Rust | `1.100.1` | Current stable compiler checked | [Stable channel manifest](https://static.rust-lang.org/dist/channel-rust-stable.toml) |
+
+Each current lesson and sample README must state:
+
+> This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Use the [revision changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+as the migration checklist. An SDK upgrade alone is insufficient: exercise
+`server/discover`, request metadata, `resultType`, version errors, and each
+feature the sample exposes. Upgrade or replace samples rather than presenting
+legacy protocol behavior as current. Keep unavoidable blockers visible and
+mark unexecuted checks **UNVERIFIED** with their reason.
+
+A passing call in MCP Inspector, a successful package restore, and a passing
+upstream conformance scenario answer three different questions: "does this
+peer answer this call?", "do these packages resolve?", and "does this
+implementation meet this scenario's checks?". Don't present one as evidence
+for another.
+
+**Audit history:** Earlier dated audits and gap analyses remain in the history
+for traceability. When a newer audit or this table disagrees with an older
+one, the newer dated source supersedes it. Say so explicitly when you update a
+page that cites an older audit, rather than deleting the earlier record.
 
 ## Setup Commands
 
@@ -86,7 +135,7 @@ mvn spring-boot:run
   - TypeScript sample validation:
     `cd 03-GettingStarted/samples/typescript && npm ci && npm test && npm run build`
   - Python sample validation:
-    `cd 10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp && python -m pip install -e . && pytest -q`
+    `cd 03-GettingStarted/samples/python && python -m pip install -r requirements.txt "pytest>=9.2.0,<10" && python -m pytest -q`
   - Java sample validation:
     `cd 03-GettingStarted/samples/java/calculator && mvn -B -ntp test verify`
 - [x] **One realistic workflow that can become an MCP tool**:
@@ -159,25 +208,25 @@ To automate validation, configure a CI job that:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle>
 - [ ] Send `Mcp-Method` and `Mcp-Name` headers for raw HTTP requests:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http>
-- [ ] Audit hardcoded error codes (`missing resource` moved from `-32002` to `-32602`).
+- [ ] Return Invalid Params (`-32602`) for a missing resource.
 - [ ] Migrate deprecated Roots, Sampling, Logging, and Dynamic Client
   Registration:
   <https://modelcontextprotocol.io/specification/2026-07-28/deprecated>
-- [ ] Migrate off the experimental `2025-11-25` Tasks API:
+- [ ] Use the Tasks extension rather than the former experimental core API:
   <https://modelcontextprotocol.io/extensions/tasks>
 - [ ] Review authorization for OAuth and OpenID Connect hardening:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization>
 
 ### Documentation Structure
 
-- **Modules 00-11**: Core curriculum content in sequential order
+- **Modules 00-12**: Core curriculum content in sequential order (module 12 is `12-tooling`)
 - **translations/**: Language-specific versions (auto-generated, do not edit directly)
 - **translated_images/**: Localized image versions (auto-generated)
 - **images/**: Source images and diagrams
 
 ### Making Documentation Changes
 
-1. Edit only the English markdown files in the root module directories (00-11)
+1. Edit only the English markdown files in the root module directories (00-12)
 2. Update images in the `images/` directory if needed
 3. The co-op-translator GitHub Action will automatically generate translations
 4. Translations are regenerated on push to main branch
@@ -213,7 +262,7 @@ Since this is primarily a documentation repository, testing focuses on:
 3. **Markdown Linting**: Check formatting consistency
 
    ```bash
-   # Utiliza markdownlint si es necesario
+   # Use markdownlint if needed
    npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"
    ```
 
@@ -263,7 +312,7 @@ mvn verify
 - Follow PEP 8 style guidelines
 - Use type hints where appropriate
 - Include docstrings for functions and classes
-- Use modern Python features (3.8+)
+- Use modern Python features (3.10+, the minimum supported by the `mcp` SDK)
 
 #### Java
 - Follow Spring Boot conventions
@@ -349,12 +398,13 @@ Use clear, descriptive titles:
 
 ### Learning Path
 
-Follow modules in sequential order (00-11) for optimal learning:
+Follow modules in sequential order (00-12) for optimal learning:
 1. **00-02**: Fundamentals (Introduction, Core Concepts, Security)
 2. **03**: Getting Started with hands-on implementation
 3. **04-05**: Practical implementation and advanced topics
 4. **06-10**: Community, best practices, and real-world applications
 5. **11**: Comprehensive database integration labs (13 sequential labs)
+6. **12**: Tooling for MCP development
 
 ### Support Resources
 
@@ -376,7 +426,6 @@ A: Language support is managed through the co-op-translator workflow. Open an is
 A: Ensure you've followed the setup instructions in the specific sample's README. Check that you have the correct versions of dependencies installed.
 
 **Q: Images aren't displaying**
-
 A: Verify image paths are relative and use forward slashes. Images should be in the `images/` directory or `translated_images/` for localized versions.
 
 ### Performance Considerations

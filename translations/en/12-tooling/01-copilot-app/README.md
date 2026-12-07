@@ -1,127 +1,267 @@
-# Using MCP Servers in the GitHub Copilot App
+# Using MCP servers in the GitHub Copilot app
 
-By now you know how MCP works. You've built servers, defined tools and resources, and wired up clients. What we haven't done yet is flip the perspective: instead of you being the one building the server, what does it look like to be on the *consuming* side—as a user of an AI-powered app that supports MCP?
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[GitHub Copilot App](https://github.com/github/app) is a desktop app that can use MCP Servers. By connecting MCP servers to it, you unlock a new level: Copilot can now reach into your documentation, call your internal APIs, query your database, or talk to any service you've wrapped in a server. The app becomes the host; your MCP servers become its tools.
+**Previous:** [Module 12 overview](../README.md)
 
-This lesson walks you through that experience end-to-end—from finding the MCP settings panel to connecting a real documentation server and then wiring up a custom one of your own.
+**Level:** Intermediate. **Time:** 45–90 minutes, excluding installation,
+dependency downloads, and cloud provisioning.
 
-## Learning Objectives
+Connect a documentation server and a local calculator to the
+[GitHub Copilot app](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+The app is the **host**: its MCP client connects to each server and makes selected
+tools available to the agent. A **tool** is an operation a server offers, such
+as adding two numbers. A prompt alone doesn't prove a tool ran; inspect the
+tool call and its result.
 
-By the end of this lesson, you will be able to:
+The exercises use two ways to communicate, called **transports**. HTTP connects
+to a network endpoint, or URL. With **stdio**, the app starts a local server
+process and exchanges messages through its standard input and output.
 
-- Locate and navigate the MCP Servers panel in the Copilot App settings.
-- Connect a hosted documentation server and use it in a session.
-- Register a custom server and verify Copilot can invoke its tools.
-- Configure how a server is called by providing either environment variables or custom headers (if HTTP)
+## Learning objectives
 
-## The Copilot App as an MCP Host
+- Find and manage MCP servers in the app.
+- Connect a hosted documentation server and check its tool results.
+- Register a local stdio server with an executable and arguments.
+- Distinguish transport settings, authentication, and protocol compatibility.
 
-Here's the fundamental idea: **Copilot's agents are smart, but they only know what you tell them.** By default, an agent can read files in your workspace and run terminal commands, but it can't query your database, peek at your calendar, or call a custom API without help. That's where MCP servers come in. They act as bridges between Copilot and your systems—databases, version control, APIs, design tools—giving agents access to information and actions they need to complete work.
+## Before you start
 
-Let's start by finding those settings for managing your app's MCP Servers.
+You need the [GitHub Copilot app](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app),
+a signed-in account permitted to use it, and permission to add MCP servers.
+The Microsoft Learn exercise needs internet access. The calculator exercise
+needs a local session, a clone of this repository, and CPython 3.13.17.
+Cloud resources and API keys aren't needed.
 
-## Step 1: Finding the MCP Settings Panel
+For the local exercise, create a virtual environment and install the
+[calculator sample's dependencies](../../03-GettingStarted/samples/python/README.md).
+The app might not inherit your terminal's activated environment or working
+directory, so record the absolute paths to its Python executable and to
+`mcp_calculator_server.py`.
 
-Open the Copilot App and locate a cog icon on the bottom-left and click it.
+The steps follow the [app customization instructions](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+Screenshots show an older layout. The current app interface and its connection
+to these servers haven't been tested here, so labels and prompts may differ.
+If you're blocked by organization policy, ask your administrator.
 
-![Open MCP Settings](../../../../translated_images/en/cog.a524c8846b1eaf3a.webp)
+## Step 1: Find the MCP controls
 
-Make sure you select "MCP Servers" and you should now see your already configured servers at the top, a marketplace of popular servers at the bottom, and an "Add Server" button at the top like so:
+1. In the app sidebar, select **Customize**, then **MCP**.
+2. Browse the available servers or choose the option to add a custom server.
+3. To manage a server already installed, open **Installed**.
 
-![Setup window](../../../../translated_images/en/install.51b2d7538537a5d2.webp)
+Repository- and CLI-configured MCP servers are also available to the app,
+according to the official instructions. Check the configuration's scope before
+changing it: a personal installation and a repository-defined server aren't the
+same setting. Don't copy VS Code settings into the app or assume every client
+uses the same configuration schema.
 
-This is your control center. You add, remove, enable, and disable servers here. Changes take effect for new sessions; if you have a session open, you'll need to start a fresh one after changing this list.
+Review the server's publisher, source, requested access, and launch command
+before installation. A local server runs code on the machine that launches it.
+Only enable tools needed for the exercise and review tool permissions before
+allowing execution. Don't assume that adding a server grants unrestricted access
+or that every app version requires a restart; inspect its status and any reload
+instructions.
 
-## Step 2: Connecting a Documentation Server
+## Step 2: Connect Microsoft Learn
 
-Let's do something immediately useful. The Microsoft Docs MCP server gives Copilot access to official Microsoft documentation. This includes Azure, .NET, TypeScript, and more. Instead of the agent relying on its training data (which has a cutoff date), it can pull current docs at query time.
+The [Microsoft Learn MCP Server](https://learn.microsoft.com/en-us/training/support/mcp)
+searches official documentation and retrieves articles and code samples. Its
+published endpoint uses Streamable HTTP and requires no authentication.
+Streamable HTTP can return a response as a stream of events. Server-sent events
+(SSE) is the format used for such a stream; the older SSE transport is a
+separate option.
 
-Here's how to add it:
+1. In **Customize** > **MCP**, search for Microsoft Learn. If it's listed, select
+   it and review the installation prompts. If it isn't listed, add a custom
+   server using these values:
 
-1. In the popular servers grid, type  **learn** and select the server called "Microsoft Learn".
+   | Setting | Value |
+   | --- | --- |
+   | Name | `Microsoft Learn` |
+   | Transport | HTTP (Streamable HTTP), not the legacy SSE transport |
+   | URL | `https://learn.microsoft.com/api/mcp` |
+   | Authentication | None; don't add credentials |
 
-   ![Install docs server](../../../../translated_images/en/install-docs-server.03af2d457c3b8bf4.webp)
-
-   Once clicked, it presents you with a form where the name, transport type and URL is prefilled, all you have to do is click "Add Server".
-
-2. Click "Add Server", it should take a few seconds to connect to the server.
-
-   ![Add server](../../../../translated_images/en/edit-docs-server.dc8cf9efa2685331.webp)
-
-   Once added, it should show up in the top area as a configured server. Let's try it out next.
-
-3. Close the dialog and select Quick chat. 
-
-4. Type the below prompt to trigger a tool on the Microsoft Learn server.
+2. Confirm the endpoint and complete installation. In **Installed**, inspect
+   the connection status and any reported error.
+3. In a chat where the server is available, submit:
 
    ```text
-   What's the current recommended approach for handling Azure Blob Storage 
-   retries using the .NET SDK?
+   Use Microsoft Learn's microsoft_docs_search tool to find the current
+   guidance for Azure Blob Storage retries with the .NET SDK.
+   Include the documentation links returned by the tool.
    ```
 
-   ![Demo using a prompt](../../../../translated_images/en/demo.7924f7f30109eab9.webp)
+4. Inspect the tool invocation, its arguments, and returned documentation
+   links. An answer from the model without a tool result isn't evidence that
+   this connection worked. If the tool isn't available, inspect server status,
+   policy restrictions, and errors rather than treating the answer as success.
 
-You should see how it refers to the MCP Server we just added.
+The endpoint has returned results using the legacy `2025-03-26` revision.
+Its support for `2026-07-28` hasn't been established; a successful search
+doesn't establish which revision your app used.
 
-## Step 3: Connecting a Custom stdio Server
+Opening the endpoint in a browser isn't an MCP test. The Learn documentation
+notes that browser access may return HTTP 405. A failed connection also isn't a
+reason to disable TLS verification or add credentials to this public endpoint.
 
-The presets are convenient, but the real power is connecting your own servers. Let's say you've built a server (or been provided one) that exposes your internal API or company knowledge base. In this case, we will use an MCP Server we built that handles our company's inventory management.
+## Step 3: Connect your own stdio server
 
-1. Click the cog and select "MCP servers" again.
+Use the [Python calculator](../../03-GettingStarted/samples/python/README.md).
+It exposes `add`, `subtract`, `multiply`, and `divide`, and needs no API key
+or database.
 
-2. Select the "Add Server" button and "+ Add Custom server", and provide the following values:
+1. In a terminal, change to `03-GettingStarted/samples/python` in your clone,
+   activate the virtual environment described in the sample README, and run:
 
-   - Name: `Inventory Server`
-   - Select transport (on the right), **http**
+   ```powershell
+   python -m pip install pytest==9.2.0
+   python -m pytest -q test_calculator.py
+   ```
 
-   Select "Add Server" and it should appear in your list of configured servers.
+   The same commands work on macOS and Linux after activating the environment.
+   Expect `1 passed`. The test starts the calculator with Python's `-u` option
+   for unbuffered output. It checks the calculator over stdio, not its connection
+   to the app. Resolve any dependency or test failures before continuing.
+2. In **Customize** > **MCP**, add a custom server with the following settings.
+   Exact field names depend on the app version; the older screenshot below
+   calls the stdio transport **Local**.
 
-   ![Custom install values](../../../../translated_images/en/custom-install-values.f39398b2de8b981e.webp)
+   | Setting | Value |
+   | --- | --- |
+   | Name | `Calculator` |
+   | Transport | stdio (Local), not HTTP or legacy SSE |
+   | Command | Absolute path to your virtual environment's Python executable |
+   | Arguments | `-u`, then the absolute path to `mcp_calculator_server.py`, as two arguments |
+   | Environment variables | None required by this sample |
 
-4. To test it out, run a prompt like so:
+   For example, on Windows the command might be
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\.venv\Scripts\python.exe`
+   and the script argument might be
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\mcp_calculator_server.py`.
+   Replace both with your actual paths. If a path contains spaces, keep the
+   executable separate from its arguments. Enter `-u` before the script path,
+   and preserve the script path as one argument using the form's argument-entry
+   rules. This configures the app's server process separately from the test.
 
-    ```
-    list inventory
-    ```
+   ![Screenshot of an older custom-server form showing Local transport, command, arguments, and environment variables.](../../../../translated_images/en/config-stdio.7f605ca4d41a23a1.webp)
 
-   ![List inventory prompt](../../../../translated_images/en/demo-custom-server.01e9c145372df687.webp)
+   The screenshot's filesystem-server placeholders aren't values for this
+   calculator exercise. The host starts the stdio process; don't start a
+   separate HTTP listener or enter a URL. Outside Windows, select your virtual
+   environment's Python executable for that operating system.
 
-   You should now see a list of inventory items returned from your custom-built server.
+3. Save the configuration and inspect the server status and exposed tools.
+4. In a chat where the server is available, submit:
 
-Great, you should now have a good grasp of adding external as well as your own MCP servers to the Copilot App. Next, let's talk about handling secrets and environment variables.
+   ```text
+   Use the Calculator server's add tool with a=5 and b=3.
+   Show the tool result, not a mental calculation.
+   ```
 
-## Step 4: Advanced settings
+5. Confirm that the `add` invocation actually ran with those arguments and
+   returned `8`. Optionally repeat with `divide`, using `a=10` and `b=0`, to
+   inspect the tool error rather than interpreting it as a valid result.
 
-So far, you've seen how to add MCP Servers where you just provide a name and URL. But what if your server needs an API key or some other value? Well, depending on transport type, we can supply it with what it needs.
+For stdio, stdout carries MCP messages. Server diagnostics belong on stderr
+instead. A process waiting for MCP input in a terminal doesn't prove failure or
+success; use an MCP client to check discovery, listing, and invocation.
 
-- **http or SSE transport**: Here we can set headers as needed.
+The app-to-calculator connection and its error presentation haven't been
+tested here. The standalone test doesn't establish what revision your
+installed app will use.
 
-   For auth, you can specify an Authorization header, for example. The value can be a static string. If you use OAuth, you can instead give it an OAuth client ID.
+## Step 4: Configure authentication and environment variables
 
-   ![Config http](../../../../translated_images/en/config-http.b30537274d2c549a.webp)
+For an HTTP server that requires authentication, follow its provider's
+instructions. Prefer the host's supported OAuth sign-in flow when the provider
+requires OAuth, a protocol for granting limited access to a service. An OAuth
+client ID identifies a client; it isn't an access
+token and entering it alone doesn't complete authorization.
 
-- **stdio transport**: Environment variables can be set. 
+If a provider explicitly requires an API-key header, enter it only in the
+intended server configuration and confirm how the host stores it. Don't paste
+tokens into prompts, screenshots, source code, or shared configuration. Use
+HTTPS for remote endpoints; keep any development HTTP listener bound to
+loopback on the machine running the client.
 
-   Here you can specify any number of environment variables you need that should be passed into the server when you start it up.
+![Screenshot of an older HTTP-server form showing URL, headers, and an optional OAuth client ID field.](../../../../translated_images/en/config-http.b30537274d2c549a.webp)
 
-   ![Config stdio](../../../../translated_images/en/config-stdio.7f605ca4d41a23a1.webp)
+This older form illustrates transport-specific fields, not verified support
+for every provider's OAuth flow. Credential storage, OAuth registration,
+token refresh, and authenticated connections haven't been tested here.
+
+For stdio, supply required environment variables to the child process rather
+than putting secrets in its command arguments. Don't assume arbitrary variables
+from an interactive shell are inherited. The calculator requires no secrets.
+Review a server's permissions even when no credentials are required.
+
+## Check protocol compatibility separately
+
+The [MCP 2026-07-28 specification](https://modelcontextprotocol.io/specification/2026-07-28/)
+is the baseline, not a blanket claim about every host and external service.
+
+- [Versioning](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning):
+  each modern request carries protocol metadata; there is no `initialize`
+  handshake. Servers implement `server/discover`, which clients may use to
+  learn supported versions and capabilities.
+- [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http):
+  requests use POST, version and method headers, and matching request metadata.
+  `tools/call` also requires `Mcp-Name`. Protocol sessions and the old GET SSE
+  stream are removed. A request's response may still be an SSE stream.
+- [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio):
+  a local child process communicates over stdin and stdout. Selecting stdio
+  doesn't by itself select the modern protocol.
+
+The legacy **SSE** transport option isn't the same as an SSE response to a
+Streamable HTTP request. Use it only when intentionally connecting a legacy
+service with a compatible client. Record any legacy connection as legacy,
+not as evidence of modern compatibility.
+
+The calculator's standalone test checks modern discovery and calls; it doesn't
+prove which revision the app selected. For your own connection, record the host
+build, server version, transport, observed protocol revision, tool arguments,
+and result or error. SDK versions and a green connection indicator aren't wire
+evidence.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Microsoft Learn isn't listed | Add it as a custom HTTP server using the URL above; check your organization's policy and network access. |
+| The calculator won't start | Check the absolute Python and script paths, the selected stdio transport, and whether the dependencies are installed in that Python environment. Run the pytest command again. |
+| The calculator test times out on `server/discover` | Check your Python and SDK versions and repeat the test. The test starts the server with `-u`; if it still fails, record the error rather than assuming the connection works. |
+| The app's calculator connection times out | Check that `-u` precedes the script path in the app's server arguments. If the connection still fails, inspect the server status and error. |
+| The tool isn't available in chat | Check the server status and enabled tools in **Installed**, then review any permission prompt or error. Confirm the chat uses the environment where the server is available. |
+| A response has no tool call | Ask explicitly for the named tool and inspect the invocation. Don't treat an unaided answer as a successful connection. |
+| Division by zero returns an error | This is expected: the sample rejects a zero divisor. Try a nonzero divisor for a successful result. |
+
+Don't disable TLS verification or share credentials to work around an error.
 
 ## Summary
 
-The Copilot App treats MCP servers as first-class extensions of the agent's capabilities. You've seen the full journey in this lesson from adding MCP servers to using them in a session. You can now connect to public servers, internal APIs, and custom tools, giving your agents the ability to access the information and actions they need to complete tasks autonomously.
+You've learned how to configure a hosted HTTP server and a local stdio server,
+then distinguish a real tool invocation from an unverified answer. Keep
+authentication, tool permissions, and protocol compatibility as separate checks
+when connecting your own services.
 
-## 📚 Additional Resources
+As a final check, explain why a successful `add` result doesn't prove the app
+used `2026-07-28`: a compatible legacy connection could produce the same result.
+When finished, disable or remove the calculator server in **Customize** >
+**Installed** if you no longer need it.
 
-### Official docs
+Return to the [module overview](../README.md#finish-the-journey) to choose a
+next project or share what you learned.
 
-- [GitHub Copilot App](https://github.com/github/app)
-- [MCP Specification](https://modelcontextprotocol.io/specification/2025-03-26) - Model Context Protocol specification
+## Additional resources
 
-### Community
-- [MCP Community Discord](https://discord.com/invite/ByRwuEEgH4) - Live discussions
-- [GitHub Discussions](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/discussions) - Q&A and sharing
-- [Stack Overflow](https://stackoverflow.com/questions/tagged/model-context-protocol) - Technical questions
+- [Customize the GitHub Copilot app](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app)
+- [App repository configuration reference](https://docs.github.com/en/copilot/reference/github-copilot-app-reference/repository-configuration)
+  Uses `.github/github-app.yml` for app repository settings; don't assume it is
+  an MCP server configuration schema.
+- [Microsoft Learn MCP Server](https://learn.microsoft.com/en-us/training/support/mcp)
+- [MCP community communication channels](https://modelcontextprotocol.io/community/communication)
 
 ---
 

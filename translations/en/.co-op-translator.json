@@ -1123,141 +1123,171 @@
   },
   "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md": {
     "language_code": "en",
-    "original_hash": "75f0ae04edade024133a149363efda32",
+    "original_hash": "f55bfc64d04263b2e9d98a5a113dcba6",
     "source_file": "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md",
-    "translation_date": "2026-06-16T10:54:25+00:00"
+    "translation_date": "2026-12-07T02:06:06+00:00"
   },
   "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md": {
     "language_code": "en",
-    "original_hash": "f69527ffa970c25ade32a6e113f14203",
+    "original_hash": "80bd1a7192105b3904ae42224edc11ff",
     "source_file": "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md",
-    "translation_date": "2026-06-16T10:52:41+00:00"
+    "translation_date": "2026-12-07T02:06:07+00:00"
+  },
+  "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code/README.md": {
+    "language_code": "en",
+    "original_hash": "90d1f9439b1c0ce6760f8ec9c665132f",
+    "source_file": "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code/README.md",
+    "translation_date": "2026-12-07T02:06:08+00:00"
   },
   "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md": {
     "language_code": "en",
-    "original_hash": "8b635ed31e92b9248cd7b1ef219247e4",
+    "original_hash": "2eadd4c0f5575f61ea86aa528777299d",
     "source_file": "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md",
-    "translation_date": "2026-09-10T17:25:19+00:00"
+    "translation_date": "2026-12-07T02:06:07+00:00"
   },
   "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/README.md": {
     "language_code": "en",
-    "original_hash": "5c975bc898bb0c2ddf950c489822b0b8",
+    "original_hash": "9cadf634421022e0aea002c160a701a7",
     "source_file": "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/README.md",
-    "translation_date": "2026-06-16T10:54:47+00:00"
+    "translation_date": "2026-12-07T02:06:06+00:00"
   },
   "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md": {
     "language_code": "en",
-    "original_hash": "5a73d5bbfb1397f410c0e05a7c1ac075",
+    "original_hash": "711de003d1e23734e2ebb3080cc5e325",
     "source_file": "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md",
-    "translation_date": "2026-06-16T10:53:54+00:00"
+    "translation_date": "2026-12-07T02:06:07+00:00"
   },
   "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/README.md": {
     "language_code": "en",
-    "original_hash": "f2db2c0d33c96cd9139c3e5fab86ecf0",
+    "original_hash": "92d5f926057287d90dca3515be7412b9",
     "source_file": "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/README.md",
-    "translation_date": "2026-02-09T06:57:57+00:00"
+    "translation_date": "2026-12-07T02:06:07+00:00"
   },
   "11-MCPServerHandsOnLabs/00-Introduction/README.md": {
     "language_code": "en",
-    "original_hash": "a3b3d18134cb19085a7398da98a18c07",
+    "original_hash": "3ec71e24e39a129f61aa9f70f6d38369",
     "source_file": "11-MCPServerHandsOnLabs/00-Introduction/README.md",
-    "translation_date": "2026-09-10T17:08:01+00:00"
+    "translation_date": "2026-12-07T02:06:09+00:00"
   },
   "11-MCPServerHandsOnLabs/01-Architecture/README.md": {
     "language_code": "en",
-    "original_hash": "d72a1d9e9ad1a7cc8d40d05d546b5ca0",
+    "original_hash": "97d04474a5f18b370e58a9fec8b92218",
     "source_file": "11-MCPServerHandsOnLabs/01-Architecture/README.md",
-    "translation_date": "2025-09-30T23:10:45+00:00"
+    "translation_date": "2026-12-07T02:06:08+00:00"
   },
   "11-MCPServerHandsOnLabs/02-Security/README.md": {
     "language_code": "en",
-    "original_hash": "3b3c9c3f033e59a30c92b5895e0dc9fd",
+    "original_hash": "fa6491647062aa18bfe7c77bd79bbaee",
     "source_file": "11-MCPServerHandsOnLabs/02-Security/README.md",
-    "translation_date": "2025-09-30T23:13:52+00:00"
+    "translation_date": "2026-12-07T02:06:13+00:00"
   },
   "11-MCPServerHandsOnLabs/03-Setup/README.md": {
     "language_code": "en",
-    "original_hash": "6bf34b6f5c654afc0c2fff80906c7332",
+    "original_hash": "c2c7b9652c0c86a33b9606b7607e109b",
     "source_file": "11-MCPServerHandsOnLabs/03-Setup/README.md",
-    "translation_date": "2026-06-16T10:49:54+00:00"
+    "translation_date": "2026-12-07T02:06:08+00:00"
   },
   "11-MCPServerHandsOnLabs/04-Database/README.md": {
     "language_code": "en",
-    "original_hash": "9525f06ed164e10f29e0f6b055d4f3d3",
+    "original_hash": "f1d3e60393207c9bbee8a5866f3704ca",
     "source_file": "11-MCPServerHandsOnLabs/04-Database/README.md",
-    "translation_date": "2025-09-30T23:32:36+00:00"
+    "translation_date": "2026-12-07T02:06:11+00:00"
   },
   "11-MCPServerHandsOnLabs/05-MCP-Server/README.md": {
     "language_code": "en",
-    "original_hash": "240e365cc324d23a0033e5615b5feb5e",
+    "original_hash": "e96c7916b128e4cab3e7056da0417c57",
     "source_file": "11-MCPServerHandsOnLabs/05-MCP-Server/README.md",
-    "translation_date": "2025-09-30T23:00:53+00:00"
+    "translation_date": "2026-12-07T02:06:08+00:00"
   },
   "11-MCPServerHandsOnLabs/06-Tools/README.md": {
     "language_code": "en",
-    "original_hash": "5854af7b7c1cf4a5193eabdca60a4c19",
+    "original_hash": "64024998818322f725570c8e4c5d8e0a",
     "source_file": "11-MCPServerHandsOnLabs/06-Tools/README.md",
-    "translation_date": "2025-09-30T23:38:34+00:00"
+    "translation_date": "2026-12-07T02:06:08+00:00"
   },
   "11-MCPServerHandsOnLabs/07-Semantic-Search/README.md": {
     "language_code": "en",
-    "original_hash": "772b18b1ca4fb34af68e12eb2f2defda",
+    "original_hash": "ac5bffea14f0423c495718c18a73cb33",
     "source_file": "11-MCPServerHandsOnLabs/07-Semantic-Search/README.md",
-    "translation_date": "2025-09-30T23:35:23+00:00"
+    "translation_date": "2026-12-07T02:06:11+00:00"
   },
   "11-MCPServerHandsOnLabs/08-Testing/README.md": {
     "language_code": "en",
-    "original_hash": "ad02c1223d7861292651ffce2f52bb28",
+    "original_hash": "f3a1585fab19651da5842b19a6163fe5",
     "source_file": "11-MCPServerHandsOnLabs/08-Testing/README.md",
-    "translation_date": "2025-09-30T23:03:43+00:00"
+    "translation_date": "2026-12-07T02:06:10+00:00"
   },
   "11-MCPServerHandsOnLabs/09-VS-Code/README.md": {
     "language_code": "en",
-    "original_hash": "047c39b1d5e9e87f96a20a014e435a8b",
+    "original_hash": "786e65ed1aa4c40bfab932e0f5e13c3a",
     "source_file": "11-MCPServerHandsOnLabs/09-VS-Code/README.md",
-    "translation_date": "2026-09-10T17:08:38+00:00"
+    "translation_date": "2026-12-07T02:06:10+00:00"
   },
   "11-MCPServerHandsOnLabs/10-Deployment/README.md": {
     "language_code": "en",
-    "original_hash": "42c4bda55924cd1d6964c1a01fe65f28",
+    "original_hash": "4390574be11f255fdfd575a90a68a1aa",
     "source_file": "11-MCPServerHandsOnLabs/10-Deployment/README.md",
-    "translation_date": "2025-09-30T23:30:28+00:00"
+    "translation_date": "2026-12-07T02:06:10+00:00"
+  },
+  "11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md": {
+    "language_code": "en",
+    "original_hash": "9947f06f489e066360b8487ac1b3f216",
+    "source_file": "11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md",
+    "translation_date": "2026-12-07T02:06:39+00:00"
   },
   "11-MCPServerHandsOnLabs/11-Monitoring/README.md": {
     "language_code": "en",
-    "original_hash": "a603abf726c7d946f0b0f05a3a42d8ac",
+    "original_hash": "c1cd1e1906317ded8394d4510d2c64c6",
     "source_file": "11-MCPServerHandsOnLabs/11-Monitoring/README.md",
-    "translation_date": "2025-09-30T23:18:57+00:00"
+    "translation_date": "2026-12-07T02:06:09+00:00"
   },
   "11-MCPServerHandsOnLabs/12-Best-Practices/README.md": {
     "language_code": "en",
-    "original_hash": "a07570c61ac6c76c0ebf06f638856158",
+    "original_hash": "42320633de8e2ae6583b223c67cac532",
     "source_file": "11-MCPServerHandsOnLabs/12-Best-Practices/README.md",
-    "translation_date": "2026-06-24T22:19:44+00:00"
+    "translation_date": "2026-12-07T02:06:07+00:00"
   },
   "11-MCPServerHandsOnLabs/README.md": {
     "language_code": "en",
-    "original_hash": "4b5a200f5edd1a34f589ad5b52ee69e2",
+    "original_hash": "be2f76692158585749ec27884e4a6c40",
     "source_file": "11-MCPServerHandsOnLabs/README.md",
-    "translation_date": "2026-09-10T16:53:48+00:00"
+    "translation_date": "2026-12-07T02:06:08+00:00"
+  },
+  "11-MCPServerHandsOnLabs/solution/README.md": {
+    "language_code": "en",
+    "original_hash": "0f4b68ff247fbff63f91a12b276d47c5",
+    "source_file": "11-MCPServerHandsOnLabs/solution/README.md",
+    "translation_date": "2026-12-07T02:06:10+00:00"
+  },
+  "11-MCPServerHandsOnLabs/solution/VALIDATION.md": {
+    "language_code": "en",
+    "original_hash": "37d853d49c2208ba358e60b0b7e378e8",
+    "source_file": "11-MCPServerHandsOnLabs/solution/VALIDATION.md",
+    "translation_date": "2026-12-07T02:06:09+00:00"
   },
   "12-tooling/01-copilot-app/README.md": {
     "language_code": "en",
-    "original_hash": "c4ef331209eb90450423e7997a229c37",
+    "original_hash": "2a32f401fbacddeb56e074a38ccbe811",
     "source_file": "12-tooling/01-copilot-app/README.md",
-    "translation_date": "2026-06-24T22:30:54+00:00"
+    "translation_date": "2026-12-07T02:06:21+00:00"
   },
   "12-tooling/README.md": {
     "language_code": "en",
-    "original_hash": "8f53afc40fb39482a06e684785bb3497",
+    "original_hash": "bbbcb8fa116fad6b7ef0a2f4a4836f28",
     "source_file": "12-tooling/README.md",
-    "translation_date": "2026-09-10T17:07:11+00:00"
+    "translation_date": "2026-12-07T02:06:05+00:00"
   },
   "AGENTS.md": {
     "language_code": "en",
-    "original_hash": "e9496d9d2cd79880da2a0a2042131b79",
+    "original_hash": "60abefbf8019395bbaef53ae12a55d67",
     "source_file": "AGENTS.md",
-    "translation_date": "2026-09-10T16:52:15+00:00"
+    "translation_date": "2026-12-07T02:06:30+00:00"
+  },
+  "AUDIT_REPORT.md": {
+    "language_code": "en",
+    "original_hash": "71d9144a106885f5730f8bd8425d10a3",
+    "source_file": "AUDIT_REPORT.md",
+    "translation_date": "2026-12-07T02:07:06+00:00"
   },
   "CODE_OF_CONDUCT.md": {
     "language_code": "en",
@@ -1265,17 +1295,29 @@
     "source_file": "CODE_OF_CONDUCT.md",
     "translation_date": "2025-07-13T14:26:44+00:00"
   },
+  "CONTRIBUTING.md": {
+    "language_code": "en",
+    "original_hash": "25be8e10d9fe2273bef6095c63522998",
+    "source_file": "CONTRIBUTING.md",
+    "translation_date": "2026-12-07T02:06:05+00:00"
+  },
   "README.md": {
     "language_code": "en",
-    "original_hash": "5af4980b479f51b001558bef0f8c49a6",
+    "original_hash": "ffaab6b05ab236b82aa9a28126851038",
     "source_file": "README.md",
-    "translation_date": "2026-09-10T16:50:46+00:00"
+    "translation_date": "2026-12-07T02:06:51+00:00"
+  },
+  "REMEDIATION_REPORT.md": {
+    "language_code": "en",
+    "original_hash": "1ea2d868c7de8abf55cb24a6f7f8184c",
+    "source_file": "REMEDIATION_REPORT.md",
+    "translation_date": "2026-12-07T02:06:55+00:00"
   },
   "SECURITY.md": {
     "language_code": "en",
-    "original_hash": "57f14126c1c6add76b3aef3844dfe4e3",
+    "original_hash": "4e4b099322e98edf4402f977c91b03f5",
     "source_file": "SECURITY.md",
-    "translation_date": "2025-07-13T15:02:12+00:00"
+    "translation_date": "2026-12-07T02:06:05+00:00"
   },
   "SUPPORT.md": {
     "language_code": "en",
@@ -1285,14 +1327,26 @@
   },
   "changelog.md": {
     "language_code": "en",
-    "original_hash": "bbc797c73a66c734507547b01a874163",
+    "original_hash": "12346f40c2783840d5c88b2e18c95e51",
     "source_file": "changelog.md",
-    "translation_date": "2026-09-10T16:48:26+00:00"
+    "translation_date": "2026-12-07T02:07:28+00:00"
   },
   "study_guide.md": {
     "language_code": "en",
-    "original_hash": "6df551a873438f06bbe2b6ff8b780b92",
+    "original_hash": "1b116cc7920dab744b62c178eeea7ef3",
     "source_file": "study_guide.md",
-    "translation_date": "2026-09-10T16:53:04+00:00"
+    "translation_date": "2026-12-07T02:06:34+00:00"
+  },
+  "working/brief-implementation-report.md": {
+    "language_code": "en",
+    "original_hash": "5f7bde955d2622dbc1969d9d767cd4dd",
+    "source_file": "working/brief-implementation-report.md",
+    "translation_date": "2026-12-07T02:06:57+00:00"
+  },
+  "working/mcp-2026-07-28-migration.md": {
+    "language_code": "en",
+    "original_hash": "8be97ce961dc0992d22b503efb1bbde9",
+    "source_file": "working/mcp-2026-07-28-migration.md",
+    "translation_date": "2026-12-07T02:07:15+00:00"
   }
 }
