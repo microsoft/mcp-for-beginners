@@ -13,9 +13,9 @@
   },
   "01-CoreConcepts/README.md": {
     "language_code": "en",
-    "original_hash": "ff1407b7c42b729e940909b6adeefa3e",
+    "original_hash": "f69a1bfb40dbc8e6e4f6c503063001ea",
     "source_file": "01-CoreConcepts/README.md",
-    "translation_date": "2026-09-10T16:59:24+00:00"
+    "translation_date": "2026-12-07T02:44:09+00:00"
   },
   "01-CoreConcepts/mcp-2026-07-28.md": {
     "language_code": "en",
@@ -187,9 +187,9 @@
   },
   "03-GettingStarted/03-llm-client/solution/java/README.md": {
     "language_code": "en",
-    "original_hash": "6f27ab0791c36ade62f037d04da33586",
+    "original_hash": "4ae2862819e5452b02d755dcef679d3a",
     "source_file": "03-GettingStarted/03-llm-client/solution/java/README.md",
-    "translation_date": "2026-09-10T17:22:53+00:00"
+    "translation_date": "2026-12-07T02:41:36+00:00"
   },
   "03-GettingStarted/03-llm-client/solution/python/README.md": {
     "language_code": "en",
@@ -301,9 +301,9 @@
   },
   "03-GettingStarted/07-aitk/solution/README.md": {
     "language_code": "en",
-    "original_hash": "e9490aedc71f99bc774af57b207a7adb",
+    "original_hash": "3937e7b33e31e6f62bd617c6c4f05146",
     "source_file": "03-GettingStarted/07-aitk/solution/README.md",
-    "translation_date": "2025-07-13T21:44:15+00:00"
+    "translation_date": "2026-12-07T02:41:31+00:00"
   },
   "03-GettingStarted/08-testing/README.md": {
     "language_code": "en",
@@ -415,9 +415,9 @@
   },
   "03-GettingStarted/15-mcp-apps/README.md": {
     "language_code": "en",
-    "original_hash": "1cffea8068711496c655e78a8ef6be27",
+    "original_hash": "0441152eade2fb1438535ad82096cdc3",
     "source_file": "03-GettingStarted/15-mcp-apps/README.md",
-    "translation_date": "2026-04-11T19:22:55+00:00"
+    "translation_date": "2026-12-07T02:43:13+00:00"
   },
   "03-GettingStarted/15-mcp-apps/assignment/README.md": {
     "language_code": "en",
@@ -715,9 +715,9 @@
   },
   "04-PracticalImplementation/samples/java/containerapp/src/main/resources/static/images/sequence-diagram.md": {
     "language_code": "en",
-    "original_hash": "0eaf9f1f29c86311674013505e9202f3",
+    "original_hash": "5629b51f240385e42a03fe0196fb809e",
     "source_file": "04-PracticalImplementation/samples/java/containerapp/src/main/resources/static/images/sequence-diagram.md",
-    "translation_date": "2026-07-09T09:01:59+00:00"
+    "translation_date": "2026-12-07T02:16:25+00:00"
   },
   "04-PracticalImplementation/samples/javascript/README.md": {
     "language_code": "en",
@@ -739,9 +739,9 @@
   },
   "05-AdvancedTopics/README.md": {
     "language_code": "en",
-    "original_hash": "cc3231d2489c7ad5266e26ad9ad90eec",
+    "original_hash": "0cb2677e0298a55ed0288a17e8b06322",
     "source_file": "05-AdvancedTopics/README.md",
-    "translation_date": "2026-09-10T17:02:14+00:00"
+    "translation_date": "2026-12-07T02:43:36+00:00"
   },
   "05-AdvancedTopics/mcp-adversarial-agents/README.md": {
     "language_code": "en",
@@ -1105,9 +1105,9 @@
   },
   "09-CaseStudy/travelagentsample.md": {
     "language_code": "en",
-    "original_hash": "931353e1f351e3cc760ae28eed7bee01",
+    "original_hash": "c2236e4dd5cd2e02a0377bcf857d0972",
     "source_file": "09-CaseStudy/travelagentsample.md",
-    "translation_date": "2026-02-09T06:51:53+00:00"
+    "translation_date": "2026-12-07T02:41:45+00:00"
   },
   "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md": {
     "language_code": "en",
