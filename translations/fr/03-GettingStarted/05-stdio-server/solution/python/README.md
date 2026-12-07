@@ -1,128 +1,88 @@
-# Serveur MCP stdio - Solution Python
+# Serveur Python stdio de bas niveau
 
-> **⚠️ Important** : Cette solution a été mise à jour pour utiliser le **transport stdio** comme recommandé par la spécification MCP 2025-06-18. Le transport SSE original a été déprécié.
+Cette leçon cible [la spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Vue d'ensemble
+Découvrez un serveur qui traite les requêtes d’outils MCP via l’entrée et la sortie standard.
+L’hôte démarre le serveur en tant que sous-processus et échange des messages JSON-RPC
+(requêtes et réponses structurées) via ces flux.
 
-Cette solution Python montre comment construire un serveur MCP en utilisant le transport stdio actuel. Le transport stdio est plus simple, plus sécurisé et offre de meilleures performances que l'approche SSE dépréciée.
+## Ce que vous allez apprendre
+
+Utiliser des gestionnaires de bas niveau pour répertorier les outils et valider les appels.
 
 ## Prérequis
 
-- Python 3.8 ou version ultérieure
-- Il est recommandé d'installer `uv` pour la gestion des packages, voir [instructions](https://docs.astral.sh/uv/#highlights)
+Utilisez CPython **3.13.17** et **mcp==2.3.0**.
 
-## Instructions d'installation
+## Configuration et exécution
 
-### Étape 1 : Créer un environnement virtuel
+Depuis ce répertoire :
 
-```bash
-python -m venv venv
-```
-
-### Étape 2 : Activer l'environnement virtuel
-
-**Windows :**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux :**
-```bash
-source venv/bin/activate
-```
-
-### Étape 3 : Installer les dépendances
-
-```bash
-pip install mcp
-```
-
-## Lancer le serveur
-
-Le serveur stdio fonctionne différemment de l'ancien serveur SSE. Au lieu de démarrer un serveur web, il communique via stdin/stdout :
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**Important** : Le serveur semblera se figer - c'est normal ! Il attend des messages JSON-RPC via stdin.
+Sur macOS ou Linux, activez-le avec `source .venv/bin/activate`.
+Le serveur attend sur stdin. Connectez un hôte MCP récent à l’aide de l’exécutable Python de cet environnement
+et du chemin absolu vers `server.py`.
+Gardez les sorties de diagnostic sur stderr : stdout ne transporte que du JSON-RPC.
+Le serveur consigne les noms et les nombres fournis sur stderr. Utilisez des
+valeurs d’exemple non sensibles et examinez les journaux avant de les partager.
 
-## Tester le serveur
+## Ce que vous apprendrez
 
-### Méthode 1 : Utiliser l'inspecteur MCP (Recommandé)
+Le `Server` de bas niveau reçoit les gestionnaires `on_list_tools` et `on_call_tool`,
+et non les décorateurs hérités. Il expose `add`, `multiply`, `get_greeting` et
+`get_server_info`. Contrairement à `MCPServer`, le gestionnaire de bas niveau doit valider
+les arguments ; cet exemple valide chaque appel selon son schéma JSON annoncé.
+Le schéma décrit les noms et les types d’arguments attendus.
+Les arguments non valides et les outils inconnus produisent des résultats d’erreur explicites.
+Par exemple, appeler `add` avec `{"a": 5, "b": 3}` renvoie le texte `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+Exécutez les [tests Python partagés](../../../tests/python/README.md) depuis la
+racine du dépôt. Ils découvrent le véritable sous-processus, appellent chaque outil et
+vérifient les métadonnées de résultat modernes et les erreurs de version non prise en charge.
+
+Modèle source : [guide officiel du serveur de bas niveau](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Essayez le serveur
+
+Après avoir installé les dépendances de test partagées, exécutez ceci depuis la racine du dépôt
+dans le même environnement Python :
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-Cela permettra :
-1. De lancer votre serveur en tant que sous-processus
-2. D'ouvrir une interface web pour les tests
-3. De tester tous les outils du serveur de manière interactive
+Les tests sélectionnés devraient réussir. Ils démarrent leur propre sous-processus serveur, alors
+arrêtez le serveur dans le premier terminal lorsque vous avez terminé.
 
-### Méthode 2 : Test direct avec JSON-RPC
+## Dépannage
 
-Vous pouvez également tester en envoyant directement des messages JSON-RPC :
+Si les imports échouent, activez l’environnement qui contient l’exemple et les dépendances
+de test partagées. Si la découverte expire sous Windows, essayez de définir
+`PYTHONUNBUFFERED=1` dans le terminal de test avant de relancer la commande.
+Dans PowerShell, définissez-la avec `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Démarrez le serveur : `python server.py`
-2. Envoyez un message JSON-RPC (exemple) :
+## Vérifiez votre compréhension
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+Que doit faire ce gestionnaire de bas niveau avec les arguments des outils ? Les valider par rapport
+au schéma annoncé avant d’exécuter l’outil.
 
-3. Le serveur répondra avec les outils disponibles
+## Résumé
 
-### Outils disponibles
+Le serveur valide les entrées des outils et échange des messages MCP via stdio.
 
-Le serveur propose les outils suivants :
+## Étape suivante
 
-- **add(a, b)** : Additionne deux nombres
-- **multiply(a, b)** : Multiplie deux nombres  
-- **get_greeting(name)** : Génère un message de salutation personnalisé
-- **get_server_info()** : Fournit des informations sur le serveur
-
-### Tester avec Claude Desktop
-
-Pour utiliser ce serveur avec Claude Desktop, ajoutez cette configuration à votre fichier `claude_desktop_config.json` :
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## Principales différences avec SSE
-
-**Transport stdio (Actuel) :**
-- ✅ Configuration simplifiée - pas besoin de serveur web
-- ✅ Meilleure sécurité - pas de points de terminaison HTTP
-- ✅ Communication basée sur des sous-processus
-- ✅ JSON-RPC via stdin/stdout
-- ✅ Meilleures performances
-
-**Transport SSE (Déprécié) :**
-- ❌ Nécessitait la configuration d'un serveur HTTP
-- ❌ Requiert un framework web (Starlette/FastAPI)
-- ❌ Gestion plus complexe des routages et des sessions
-- ❌ Considérations de sécurité supplémentaires
-- ❌ Maintenant déprécié dans MCP 2025-06-18
-
-## Conseils pour le débogage
-
-- Utilisez `stderr` pour les journaux (jamais `stdout`)
-- Testez avec l'inspecteur pour un débogage visuel
-- Assurez-vous que tous les messages JSON sont délimités par des sauts de ligne
-- Vérifiez que le serveur démarre sans erreurs
-
-Cette solution suit la spécification MCP actuelle et illustre les meilleures pratiques pour l'implémentation du transport stdio.
+Continuez avec [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Avertissement** :  
-Ce document a été traduit à l'aide du service de traduction automatique [Co-op Translator](https://github.com/Azure/co-op-translator). Bien que nous nous efforcions d'assurer l'exactitude, veuillez noter que les traductions automatisées peuvent contenir des erreurs ou des inexactitudes. Le document original dans sa langue d'origine doit être considéré comme la source faisant autorité. Pour des informations critiques, il est recommandé de recourir à une traduction professionnelle réalisée par un humain. Nous déclinons toute responsabilité en cas de malentendus ou d'interprétations erronées résultant de l'utilisation de cette traduction.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Avertissement** :
+Ce document a été traduit à l'aide du service de traduction automatique [Co-op Translator](https://github.com/Azure/co-op-translator). Bien que nous nous efforçions d'assurer l'exactitude, veuillez noter que les traductions automatisées peuvent contenir des erreurs ou des inexactitudes. Le document original dans sa langue native doit être considéré comme la source faisant autorité. Pour les informations critiques, il est recommandé de recourir à une traduction professionnelle réalisée par un humain. Nous ne saurions être tenus responsables des malentendus ou erreurs d'interprétation découlant de l'utilisation de cette traduction.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

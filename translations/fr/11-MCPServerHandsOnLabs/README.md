@@ -1,160 +1,82 @@
-# 🚀 Serveur MCP avec PostgreSQL - Guide complet d'apprentissage
+# Ateliers sur les bases de données et la récupération MCP
 
-## 🧠 Vue d'ensemble du parcours d'intégration de base de données MCP
+Cette leçon cible la [spécification MCP du 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ce guide d'apprentissage complet vous enseigne comment construire des **serveurs Model Context Protocol (MCP)** prêts pour la production qui s'intègrent avec des bases de données via une mise en œuvre pratique d'analytique retail. Vous apprendrez des modèles de qualité entreprise incluant la **Sécurité au niveau des lignes (RLS)**, la **recherche sémantique**, l'**intégration Azure AI** et l'**accès multi-tenant aux données**.
+Ce parcours avancé facultatif fait suite au module 10 et applique les concepts MCP précédents
+à un scénario de vente au détail. Créez un serveur d’analytique de vente au détail en lecture seule avec PostgreSQL,
+la sécurité au niveau des lignes (RLS) et la récupération de produits à l’aide d’Azure OpenAI dans Microsoft
+Foundry. Utilisez **CPython 3.13.17**, **mcp 2.3.0** et, facultativement,
+**MCP Inspector 2.17.0**.
+Les [dépendances épinglées](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) et la
+[solution exécutable](./solution/README.md) font partie de ce programme.
+La génération augmentée par récupération (RAG) s’appuie sur les données récupérées pour ancrer la
+réponse d’un modèle. Une requête à plusieurs échanges (MRTR) permet à un serveur de demander au client
+les données manquantes avant de terminer une opération.
 
-Que vous soyez développeur backend, ingénieur IA ou architecte de données, ce guide offre un apprentissage structuré avec des exemples réels et des exercices pratiques vous guidant à travers le serveur MCP suivant https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.
+## Choisissez votre prochain atelier
 
-## 🔗 Ressources officielles MCP
+Ces 13 ateliers utilisent une seule application partagée ; il ne s’agit pas de serveurs distincts. Prévoyez
+45 à 90 minutes par atelier, sans compter la configuration, les téléchargements et le provisionnement du cloud.
+Les premiers ateliers expliquent la conception ; les suivants s’appuient sur la configuration et le travail sur la base de données.
+Les exercices sur le cloud et les hôtes sont facultatifs et nécessitent des services supplémentaires.
+Cet exemple pédagogique ne constitue pas une certification de production.
 
-- 📘 [Documentation MCP](https://modelcontextprotocol.io/) – Tutoriels détaillés et guides utilisateurs
-- 📜 [Spécification MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Architecture du protocole et références techniques
-- 🧑‍💻 [Dépôt GitHub MCP](https://github.com/modelcontextprotocol) – SDK open-source, outils et exemples de code
-- 🌐 [Communauté MCP](https://github.com/orgs/modelcontextprotocol/discussions) – Participez aux discussions et contribuez à la communauté
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Meilleures pratiques de sécurité et atténuations des risques
+| Leçon | Sujet principal | Source ou exercice |
+| --- | --- | --- |
+| [00 Introduction](./00-Introduction/README.md) | Avantages de MCP, besoins du commerce de détail, architecture, modèles d’entreprise, technologies | Cas d’affaires et limites de confiance |
+| [01 Architecture](./01-Architecture/README.md) | Couches, multilocation, regroupement, durée de vie des ressources, erreurs et compromis | `server.py`, `retail.py`, `schema.sql` |
+| [02 Sécurité](./02-Security/README.md) | RLS, identité Azure, autorisation, audit, tests et réponse aux menaces | Vérifications du principal, contexte local à la transaction, conception actuelle de l’autorisation HTTP |
+| [03 Configuration](./03-Setup/README.md) | Outils, provisionnement Azure, conteneurs, connectivité, dépannage, flux de travail | D’abord une configuration hors ligne ; services facultatifs contrôlés par l’opérateur |
+| [04 Base de données](./04-Database/README.md) | Schéma de vente au détail, pgvector, RLS, données synthétiques, performances, sauvegarde et récupération | `schema.sql`, `seed.sql`, vérification sur une vraie base de données |
+| [05 Serveur](./05-MCP-Server/README.md) | Serveur SDK, regroupement, introspection, exécution des requêtes, contexte, état de santé, tests locaux | `MCPServer` officiel, découverte, composition stdio |
+| [06 Outils](./06-Tools/README.md) | Validation, requêtes sûres, introspection, analytique, erreurs, optimisation | Cinq outils acheminés et sélection du magasin MRTR |
+| [07 Recherche](./07-Semantic-Search/README.md) | Intégrations, pgvector, recherche sémantique/hybride, optimisation, recommandations | Adaptateur de fournisseur, ingestion, classement et outils de recommandation |
+| [08 Tests](./08-Testing/README.md) | Tests unitaires/d’intégration, débogage, charge réaliste, surveillance, CI | Tests hors ligne du SDK/du protocole et test RLS réel facultatif |
+| [09 VS Code](./09-VS-Code/README.md) | Paramètres de l’hôte, discussion, débogage, invites, espace de travail et plusieurs serveurs | Configuration stdio actuelle et arguments de requête explicites |
+| [10 Déploiement](./10-Deployment/README.md) | Conteneur à plusieurs étapes, Container Apps, réseau, haute disponibilité PostgreSQL, CI/CD, mise à l’échelle, surveillance | Conteneur stdio et exercice de déploiement distant à accès contrôlé ; [atelier facultatif à deux réplicas](./10-Deployment/two-replicas/README.md) |
+| [11 Surveillance](./11-Monitoring/README.md) | Application Insights, journaux, métriques, alertes, tableaux de bord, guides d’exploitation | Télémétrie locale et exercices facultatifs d’observabilité cloud |
+| [12 Bonnes pratiques](./12-Best-Practices/README.md) | Performances, renforcement de la sécurité, mise à l’échelle, opérations, coûts, communauté | Projet de synthèse mesurable et critères d’acceptation de production |
 
+## Commencez ici
 
-## 🧭 Parcours d'intégration de base de données MCP
+**Parcours précédent :** [module 10](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
+Si vous avez déjà une expérience équivalente de l’exécution d’un serveur et d’un client MCP,
+poursuivez avec cette étape facultative. Une connaissance de Python, d’un terminal, des bases
+de SQL et des variables d’environnement est utile.
+Lisez [l’introduction](./00-Introduction/README.md), puis suivez les ateliers
+dans l’ordre. Commencez par les [tests hors ligne](./solution/README.md#run-without-external-services)
+avant de provisionner quoi que ce soit. Python et le téléchargement des dépendances sont requis ;
+Azure, PostgreSQL, Docker et VS Code ne sont pas requis pour les tests hors ligne.
 
-### 📚 Structure complète d'apprentissage pour https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
+L’application expose des opérations de lecture nommées et paramétrées plutôt que du SQL sans restriction
+écrit par le modèle. La leçon sur les requêtes sûres couvre également l’introspection et
+l’analytique sans laisser entendre qu’un filtre sur les mots-clés SQL constitue une limite de sécurité.
+La sélection du magasin est explicite à chaque appel ; si elle est absente, une requête à
+plusieurs échanges (MRTR) est utilisée, et non l’état de la connexion.
 
-| Lab | Sujet | Description | Lien |
-|--------|-------|-------------|------|
-| **Lab 1-3 : Fondations** | | | |
-| 00 | [Introduction à l'intégration de base de données MCP](./00-Introduction/README.md) | Vue d'ensemble de MCP avec intégration base de données et cas d'utilisation retail analytique | [Commencer ici](./00-Introduction/README.md) |
-| 01 | [Concepts d'architecture de base](./01-Architecture/README.md) | Compréhension de l'architecture serveur MCP, couches base de données et modèles de sécurité | [Apprendre](./01-Architecture/README.md) |
-| 02 | [Sécurité et multi-tenant](./02-Security/README.md) | Sécurité au niveau des lignes, authentification, et accès multi-tenant aux données | [Apprendre](./02-Security/README.md) |
-| 03 | [Configuration de l'environnement](./03-Setup/README.md) | Mise en place de l'environnement de développement, Docker, ressources Azure | [Configurer](./03-Setup/README.md) |
-| **Lab 4-6 : Construction du serveur MCP** | | | |
-| 04 | [Conception de base de données et schéma](./04-Database/README.md) | Configuration PostgreSQL, conception du schéma retail et données exemples | [Construire](./04-Database/README.md) |
-| 05 | [Implémentation du serveur MCP](./05-MCP-Server/README.md) | Construction du serveur FastMCP avec intégration base de données | [Construire](./05-MCP-Server/README.md) |
-| 06 | [Développement d'outils](./06-Tools/README.md) | Création d'outils de requête base de données et introspection de schéma | [Construire](./06-Tools/README.md) |
-| **Lab 7-9 : Fonctionnalités avancées** | | | |
-| 07 | [Intégration de recherche sémantique](./07-Semantic-Search/README.md) | Mise en œuvre des embeddings vectoriels avec Azure OpenAI et pgvector | [Avancer](./07-Semantic-Search/README.md) |
-| 08 | [Tests et débogage](./08-Testing/README.md) | Stratégies de test, outils de débogage et approches de validation | [Tester](./08-Testing/README.md) |
-| 09 | [Intégration VS Code](./09-VS-Code/README.md) | Configuration de l'intégration MCP dans VS Code et utilisation du chat AI | [Intégrer](./09-VS-Code/README.md) |
-| **Lab 10-12 : Production et bonnes pratiques** | | | |
-| 10 | [Stratégies de déploiement](./10-Deployment/README.md) | Déploiement Docker, Azure Container Apps, et considérations de scalabilité | [Déployer](./10-Deployment/README.md) |
-| 11 | [Surveillance et observabilité](./11-Monitoring/README.md) | Application Insights, journalisation, surveillance des performances | [Surveiller](./11-Monitoring/README.md) |
-| 12 | [Bonnes pratiques et optimisation](./12-Best-Practices/README.md) | Optimisation des performances, renforcement de la sécurité et astuces pour la production | [Optimiser](./12-Best-Practices/README.md) |
+## Choisissez les vérifications appropriées
 
-### 💻 Ce que vous construirez
+Les tests hors ligne exercent le **véritable SDK officiel**, la découverte, le protocole JSON-RPC via stdio,
+l’élément `resultType` requis, le rejet de versions, les cinq outils, MRTR, la validation des arguments,
+la journalisation des opérations sur stderr et les points d’injection des bases de données et des fournisseurs.
+Ils ne prouvent **pas** le fonctionnement de la RLS PostgreSQL, la qualité du classement pgvector, l’identité Azure,
+la disponibilité du déploiement Foundry, l’interopérabilité avec VS Code, la création de conteneurs
+ni le fonctionnement de l’infrastructure Azure.
 
-À la fin de ce parcours, vous aurez construit un **serveur MCP Zava Retail Analytics complet** comprenant :
+Le test de base de données réel s’exécute uniquement si `TEST_DATABASE_URL` désigne une base de données de laboratoire
+déjà provisionnée, contenant des données et jetable. Sans ce paramètre, pytest
+ignore le test réel ; utilisez une vraie base de données pour vérifier la RLS. La commande de test par défaut
+ne déploie pas de ressources cloud, ne démarre pas Docker et n’entraîne aucuns frais liés au cloud.
 
-- **Base de données retail multi-tables** avec commandes clients, produits et inventaire
-- **Sécurité au niveau des lignes** pour l'isolation des données par magasin
-- **Recherche sémantique de produits** utilisant les embeddings Azure OpenAI
-- **Intégration du chat AI dans VS Code** pour requêtes en langage naturel
-- **Déploiement prêt pour la production** avec Docker et Azure
-- **Surveillance complète** avec Application Insights
+## Références officielles
 
-## 🎯 Prérequis pour l'apprentissage
+- [Journal des révisions](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [SDK Python 2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)
+- [Autorisation](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Bonnes pratiques de sécurité](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+- [Communauté MCP](https://modelcontextprotocol.io/community/communication)
 
-Pour tirer le meilleur parti de ce parcours, vous devriez avoir :
-
-- **Expérience en programmation** : Familiarité avec Python (préféré) ou langages similaires
-- **Connaissances en base de données** : Compréhension basique du SQL et des bases relationnelles
-- **Concepts API** : Compréhension des API REST et concepts HTTP
-- **Outils de développement** : Expérience avec la ligne de commande, Git et éditeurs de code
-- **Bases du cloud** : (Optionnel) Connaissance basique d'Azure ou plateformes cloud similaires
-- **Familiarité Docker** : (Optionnel) Compréhension des concepts de conteneurisation
-
-### Outils requis
-
-- **Docker Desktop** - Pour faire tourner PostgreSQL et le serveur MCP
-- **Azure CLI** - Pour déploiement des ressources cloud
-- **VS Code** - Pour développement et intégration MCP
-- **Git** - Pour contrôle de version
-- **Python 3.8+** - Pour développement serveur MCP
-
-## 📚 Guide d'étude et ressources
-
-Ce parcours inclut des ressources complètes pour vous guider efficacement :
-
-### Guide d'étude
-
-Chaque lab comprend :
-- **Objectifs d'apprentissage clairs** - Ce que vous atteindrez
-- **Instructions pas à pas** - Guides détaillés de mise en œuvre
-- **Exemples de code** - Exemples fonctionnels avec explications
-- **Exercices** - Opportunités de pratique concrète
-- **Guides de dépannage** - Problèmes courants et solutions
-- **Ressources supplémentaires** - Lectures et explorations complémentaires
-
-### Vérification des prérequis
-
-Avant de commencer chaque lab, vous trouverez :
-- **Connaissances requises** - Ce que vous devez maîtriser au préalable
-- **Validation de configuration** - Comment vérifier votre environnement
-- **Estimation de temps** - Temps prévu pour compléter
-- **Résultats d'apprentissage** - Ce que vous saurez à la fin
-
-### Parcours d'apprentissage recommandés
-
-Choisissez votre parcours selon votre niveau d'expérience :
-
-#### 🟢 **Parcours débutant** (Nouveau en MCP)
-1. Assurez-vous d'avoir complété les labs 0-10 de [MCP pour débutants](https://aka.ms/mcp-for-beginners) d'abord
-2. Faites les labs 00-03 pour renforcer vos bases
-3. Suivez les labs 04-06 pour construire concrètement
-4. Essayez les labs 07-09 pour une utilisation pratique
-
-#### 🟡 **Parcours intermédiaire** (Quelques expériences MCP)
-1. Revoyez les labs 00-01 pour concepts liés à la base de données
-2. Concentrez-vous sur les labs 02-06 pour l'implémentation
-3. Approfondissez avec les labs 07-12 pour les fonctionnalités avancées
-
-#### 🔴 **Parcours avancé** (Expérimenté avec MCP)
-1. Parcourez rapidement les labs 00-03 pour le contexte
-2. Focalisez-vous sur les labs 04-09 pour l'intégration base de données
-3. Concentrez-vous sur les labs 10-12 pour le déploiement en production
-
-## 🛠️ Comment utiliser ce parcours d'apprentissage efficacement
-
-### Apprentissage séquentiel (recommandé)
-
-Parcourez les labs dans l'ordre pour une compréhension complète :
-
-1. **Lisez la vue d'ensemble** - Comprenez ce que vous allez apprendre
-2. **Vérifiez les prérequis** - Assurez-vous de posséder les connaissances requises
-3. **Suivez les guides pas à pas** - Implémentez au fur et à mesure
-4. **Complétez les exercices** - Renforcez votre compréhension
-5. **Revoyez les points clés** - Consolidez les résultats d'apprentissage
-
-### Apprentissage ciblé
-
-Si vous avez besoin de compétences spécifiques :
-
-- **Intégration base de données** : Concentrez-vous sur les labs 04-06
-- **Implémentation sécurité** : Privilégiez les labs 02, 08, 12
-- **IA / Recherche sémantique** : Approfondissez le lab 07
-- **Déploiement en production** : Étudiez les labs 10-12
-
-### Pratique concrète
-
-Chaque lab inclut :
-- **Exemples de code fonctionnels** - Copier, modifier et expérimenter
-- **Scénarios réels** - Cas d'utilisation pratiques d'analytique retail
-- **Complexité progressive** - Construction du simple au avancé
-- **Étapes de validation** - Vérifiez que votre implantation fonctionne
-
-## 🌟 Communauté et support
-
-### Obtenez de l'aide
-
-- **Discord Azure AI** : [Rejoignez pour support expert](https://discord.com/invite/ByRwuEEgH4)
-- **Dépôt GitHub et exemple d'implémentation** : [Exemples de déploiement et ressources](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/)
-- **Communauté MCP** : [Rejoignez les discussions MCP plus larges](https://github.com/orgs/modelcontextprotocol/discussions)
-
-## 🚀 Prêt à commencer ?
-
-Commencez votre parcours avec **[Lab 00 : Introduction à l'intégration de base de données MCP](./00-Introduction/README.md)**
-
----
-
-*Maîtrisez la construction de serveurs MCP prêts pour la production avec intégration base de données à travers cette expérience d'apprentissage complète et pratique.*
+Après le projet de synthèse, poursuivez avec le [module 12](../12-tooling/README.md).
 
 ---
 

@@ -1,113 +1,120 @@
-# Déploiement des serveurs MCP
+# Déploiement de serveurs MCP
 
-> [!NOTE]
-> Les exemples de configuration utilisant un point de terminaison `/sse` ciblent le transport HTTP+SSE hérité. Les serveurs distants MCP `2026-07-28` utilisent Streamable HTTP, normalement à un point de terminaison défini par le serveur tel que `/mcp`.
-> transport. MCP `2026-07-28` remote servers use Streamable HTTP, normally at a
-> server-defined endpoint such as `/mcp`.
+Cette leçon cible la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Le déploiement de votre serveur MCP permet à d'autres d'accéder à ses outils et ressources au-delà de votre environnement local. Plusieurs stratégies de déploiement sont à considérer, selon vos besoins en matière de scalabilité, de fiabilité et de facilité de gestion. Vous trouverez ci-dessous des conseils pour déployer des serveurs MCP localement, dans des conteneurs et dans le cloud.
+**Niveau :** Intermédiaire. **Estimation de planification :** 60–120 minutes, hors configuration
+et approvisionnement. **Prérequis :** [Tests](../08-testing/README.md) et l’étape de
+sécurité décrite dans [le parcours d’apprentissage](../README.md#your-learning-path).
 
-## Aperçu
+**Parcours :** [Précédent : Tests](../08-testing/README.md) |
+[Suivant : Mise en œuvre pratique](../../04-PracticalImplementation/README.md).
 
-Cette leçon explique comment déployer votre application serveur MCP.
+Empaquetez un serveur MCP récent avant de choisir une plateforme d’hébergement. Une
+simple mise à niveau du package ne suffit pas : les clients déployés doivent utiliser une découverte moderne et
+envoyer les métadonnées de requête et les en-têtes de routage HTTP à chaque appel.
 
 ## Objectifs d’apprentissage
 
-À la fin de cette leçon, vous serez capable de :
+- Choisissez entre un sous-processus local et un service réseau.
+- Empaquetez dans un conteneur un serveur actuel intégré au dépôt.
+- Identifiez les contrôles d’autorisation et de réseau nécessaires avant le déploiement dans le cloud.
 
-- Évaluer différentes approches de déploiement.
-- Déployer votre application.
+## Sous-processus locaux
 
-## Développement et déploiement local
+Un hôte stdio démarre lui-même le serveur. Construisez le
+[premier serveur TypeScript](../01-first-server/solution/typescript/README.md)
+avec Node.js 26.14.0 LTS :
+Exécutez ces commandes depuis `03-GettingStarted/01-first-server/solution/typescript` :
 
-Si votre serveur est destiné à être utilisé sur les machines des utilisateurs, vous pouvez suivre les étapes suivantes :
+```sh
+npm ci
+npm run build
+```
 
-1. **Télécharger le serveur**. Si vous n'avez pas écrit le serveur, téléchargez-le d'abord sur votre machine.
-1. **Démarrer le processus serveur** : Exécutez votre application serveur MCP
+Configurez l’hôte pour lancer `node` avec le chemin absolu vers `build/index.js`.
+Utilisez un hôte compatible avec `2026-07-28` ; les clients personnalisés doivent épingler cette révision.
+Ne placez pas les diagnostics de démarrage sur la sortie standard.
 
-Pour SSE (non nécessaire pour un serveur de type stdio)
+## Conteneurs HTTP locaux
 
-1. **Configurer le réseau** : Assurez-vous que le serveur est accessible via le port attendu
-1. **Connecter les clients** : Utilisez des URLs de connexion locales comme `http://localhost:3000`
+Utilisez la [calculatrice Java](../samples/java/calculator/README.md) présente dans le dépôt,
+qui implémente MCP moderne plutôt qu’un ancien serveur météo sans rapport.
+Son Dockerfile est basé sur Java 25 avec Maven 3.9.16.
 
-## Déploiement Cloud
+À partir de `03-GettingStarted/samples/java/calculator`, exécutez :
 
-Les serveurs MCP peuvent être déployés sur diverses plateformes cloud :
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
 
-- **Fonctions sans serveur** : Déployer des serveurs MCP légers en tant que fonctions serverless
-- **Services de conteneur** : Utiliser des services tels que Azure Container Apps, AWS ECS, ou Google Cloud Run
-- **Kubernetes** : Déployer et gérer des serveurs MCP dans des clusters Kubernetes pour une haute disponibilité
+La surcharge d’adresse permet au service de recevoir du trafic **à l’intérieur du conteneur**.
+Le port de l’hôte reste limité à la boucle locale. Ne modifiez pas la liaison du port de l’hôte pour la remplacer par
+`0.0.0.0` ni ne l’exposez à Internet : cette calculatrice locale n’est pas un
+service distant authentifié.
 
-### Exemple : Azure Container Apps
+Connect Inspector 2.17.0 :
 
-Azure Container Apps prend en charge le déploiement des serveurs MCP. C’est encore un travail en cours et il supporte actuellement les serveurs SSE.
+```sh
+npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
 
-Voici comment procéder :
+Le protocole HTTP Streamable moderne utilise des requêtes POST autonomes, et non `/sse`,
+`initialize`, des identifiants de session ou un flux autonome de notifications GET. Le SDK
+définit `MCP-Protocol-Version`, `Mcp-Method` et, pour les opérations nommées,
+`Mcp-Name`, de manière cohérente avec le corps JSON-RPC.
 
-1. Clonez un dépôt :
+## Déploiement dans le cloud
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+Les services de conteneurs, Kubernetes et les plateformes sans serveur adaptées peuvent héberger
+le même protocole. Avant d’exposer cet exemple local, mettez en œuvre et vérifiez :
 
-1. Exécutez-le localement pour tester :
+1. HTTPS et autorisation conformément aux
+   [exigences d’autorisation actuelles](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. Politiques exactes de confiance pour Host et Origin sur le point de terminaison déployé.
+1. Stockage des secrets, validation de l’audience des jetons et autorisation pour chaque opération.
+1. Limites des requêtes, annulation, délais d’expiration, sondes de santé et journalisation de stderr ou de télémétrie.
+1. Stockage partagé durable pour les handles d’application explicites, si nécessaire, avec
+   liaison à l’appelant, expiration et autorisation par opération.
 
-  ```sh
-  uv venv
-  uv sync
+N’utilisez pas les sessions de protocole comme identité ou autorisation. Configurez le
+client pour le point de terminaison `/mcp` déployé et vérifiez la découverte, chaque outil exposé,
+le rejet des en-têtes de routage et l’erreur de version non prise en charge `-32022`.
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
+**Limites de validation :** les tests locaux du protocole Java s’exécutent sans ressources cloud.
+La création d’images Docker, le provisionnement de la plateforme, l’accès public entrant et l’autorisation auprès du cloud en direct
+doivent toujours être vérifiés dans votre environnement.
+Aucun déploiement dans le cloud ni aucune création de ressources facturables ne font partie de cet exercice.
 
-  uv run fastapi dev main.py
-  ```
+## Dépannage
 
-1. Pour l’essayer localement, créez un fichier *mcp.json* dans un répertoire *.vscode* et ajoutez le contenu suivant :
+Si le conteneur local ne démarre pas, vérifiez la sortie de Docker et si le port
+8080 est déjà utilisé. Si Inspector ne peut pas se connecter, vérifiez que le conteneur
+est en cours d’exécution et que le port de l’hôte est lié à l’interface de bouclage.
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
+## Vérifiez votre compréhension
 
-  Une fois le serveur SSE démarré, vous pouvez cliquer sur l'icône de lecture dans le fichier JSON, vous devriez désormais voir les outils du serveur détectés par GitHub Copilot, voir l'icône Outil.
+1. Pourquoi l’exemple de conteneur lie-t-il le port de l’hôte à `127.0.0.1` ?
+2. Une session de protocole MCP est-elle un mécanisme d’authentification ?
 
-1. Pour déployer, exécutez la commande suivante :
+La liaison de bouclage limite l’accès depuis les autres hôtes. Les sessions de protocole ne sont pas
+un mécanisme d’authentification ; appliquez plutôt une autorisation à chaque opération.
 
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
+## Résumé
 
-Voilà, déployez-le localement ou sur Azure via ces étapes.
+Exécutez les serveurs locaux avec une exposition limitée et vérifiez les contrôles
+de transport et d’autorisation avant de déployer un serveur pour un accès à distance.
 
 ## Ressources supplémentaires
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Article Azure Container Apps](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Dépôt MCP Azure Container Apps](https://github.com/anthonychu/azure-container-apps-mcp-sample)
+- [Présentation d’Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview)
+- [Exigences de transport MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Bonnes pratiques de sécurité MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
+## Et ensuite
 
-## Et après
-
-- Suivant : [Sujets avancés sur les serveurs](../10-advanced/README.md)
+Poursuivez avec la [mise en œuvre pratique](../../04-PracticalImplementation/README.md).
+Pour approfondir de manière facultative, explorez les [sujets avancés sur les serveurs](../10-advanced/README.md).
 
 ---
 

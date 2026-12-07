@@ -1,191 +1,88 @@
-# Exécuter l'exemple
+# Gestionnaires d'outils de bas niveau
 
-## Installer les dépendances
+Cette leçon cible la [spécification MCP du 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Exécutez un serveur local avec un registre d'outils typé et des gestionnaires de requêtes de bas niveau.
+
+## Ce que vous allez apprendre
+
+Répertorier les outils et valider leurs arguments avant d'appeler un gestionnaire.
+
+## Prérequis
+
+Utilisez Node.js 26.14.0 LTS et le SDK modulaire 2.4.0. Cet exemple conserve un registre d'outils typé
+et installe des gestionnaires de méthodes chaîne de bas niveau pour `tools/list`
+et `tools/call` via `McpServer.server`. Zod valide les arguments avant
+l'exécution des rappels ; le SDK ajoute l'enveloppe moderne des requêtes et des réponses.
+Consultez d'abord la [leçon avancée sur les serveurs](../../README.md).
+
+## Installer, compiler et exécuter
+
+Depuis ce répertoire :
 
 ```sh
-npm install
-```
-
-## Construire le projet
-
-```sh
+npm ci
 npm run build
-```
-
-## Lancer le projet
-
-```sh
 npm start
 ```
 
-Vous devriez voir le texte :
+Le serveur écrit les diagnostics de démarrage sur stderr et attend du JSON-RPC sur
+stdin. L'absence de sortie sur stdout n'indique pas un échec. Arrêtez-le avec **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-Parfait, cela signifie qu'il démarre correctement.
-
-## Tester le serveur
-
-Testez les fonctionnalités avec la commande suivante :
+## Tester
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-Cela devrait lancer l'interface web de l'outil d'inspection.
+Le test compile l'exemple, vérifie les rappels arithmétiques et les schémas JSON,
+et appelle les deux outils via le client officiel du SDK, épinglé à `2026-07-28`.
 
-### Tester en mode CLI
+Avec Inspector 2.17.0 :
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Vous devriez voir la sortie suivante :
+La liste contient `add` et `subtract`, qui nécessitent chacun `a` et `b` numériques.
+L'appel renvoie un résultat textuel contenant la réponse du rappel `3`.
+Le résultat de l'outil inclut également les arguments fournis ; utilisez des valeurs
+non sensibles lorsque vous testez l'exemple.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+Utilisez `--tool-name add2` pour essayer un outil inconnu, ou `--tool-arg a=1 c=2`
+pour omettre `b` requis. Inspector peut rejeter les noms inconnus avant la répartition ;
+un appel direct renvoie le résultat `isError: true` du serveur. Les arguments
+non valides renvoient une erreur d'outil avec le diagnostic de Zod, et non un résultat
+arithmétique réussi.
 
-Exécuter un outil :
+Consultez la [suite de protocoles partagée](../../../tests/javascript/README.md) pour
+les vérifications brutes sur le fil et la solution de repli Inspector depuis la source officielle lorsqu'un registre
+ne contient pas la version épinglée.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## Dépannage
 
-Vous devriez voir une réponse similaire à :
+Si une commande ne trouve pas un fichier compilé ou un paquet, exécutez `npm ci` et
+`npm run build` dans ce répertoire avant de réessayer.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## Vérifiez votre compréhension
 
-Essayez de tester un outil qui n'existe pas, comme "add2", avec cette commande :
+Que se passe-t-il lorsqu'un appelant omet un argument obligatoire ? Le validateur signale
+une erreur d'outil au lieu de renvoyer un résultat arithmétique.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## Résumé
 
-Vous devriez maintenant voir ce message indiquant que votre validation fonctionne :
+Le registre décrit les outils et valide leurs arguments avant la répartition.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## Et ensuite
 
-Essayez également d'envoyer un paramètre `c` qui devrait être rejeté par le schéma, comme ceci :
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-Vous devriez maintenant voir une erreur "arguments invalides" :
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+Retournez à la [leçon avancée sur les serveurs](../../README.md).
 
 ---
 
-**Avertissement** :  
-Ce document a été traduit à l'aide du service de traduction automatique [Co-op Translator](https://github.com/Azure/co-op-translator). Bien que nous nous efforcions d'assurer l'exactitude, veuillez noter que les traductions automatisées peuvent contenir des erreurs ou des inexactitudes. Le document original dans sa langue d'origine doit être considéré comme la source faisant autorité. Pour des informations critiques, il est recommandé de recourir à une traduction humaine professionnelle. Nous ne sommes pas responsables des malentendus ou des interprétations erronées résultant de l'utilisation de cette traduction.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Avertissement** :
+Ce document a été traduit à l'aide du service de traduction automatique [Co-op Translator](https://github.com/Azure/co-op-translator). Bien que nous nous efforçions d'assurer l'exactitude, veuillez noter que les traductions automatisées peuvent contenir des erreurs ou des inexactitudes. Le document original dans sa langue native doit être considéré comme la source faisant autorité. Pour les informations critiques, il est recommandé de recourir à une traduction professionnelle réalisée par un humain. Nous ne saurions être tenus responsables des malentendus ou erreurs d'interprétation découlant de l'utilisation de cette traduction.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

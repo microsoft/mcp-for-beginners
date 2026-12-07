@@ -1,358 +1,334 @@
-# Protocole de Contexte de Modèle (MCP) pour Débutants - Guide d'Étude
+# Guide d’étude MCP pour débutants
 
-Ce guide d'étude fournit un aperçu de la structure et du contenu du dépôt pour le cursus « Protocole de Contexte de Modèle (MCP) pour Débutants ». Utilisez ce guide pour naviguer efficacement dans le dépôt et tirer le meilleur parti des ressources disponibles.
+Suivez cinq étapes, de la compréhension de MCP à la création, la sécurisation et l’utilisation
+de votre propre intégration. Commencez par le [README principal](./README.md), utilisez le
+plan des leçons ci-dessous pour organiser votre étude et gardez le
+[glossaire](./00-Introduction/glossary.md) à portée de main pour les termes inconnus.
 
-## Aperçu du Dépôt
+Cette leçon porte sur la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+La spécification et les points d’entrée du programme qui y sont associés ont été vérifiés le
+3 décembre 2026. La révision ciblée par une leçon ne garantit pas que chaque
+hôte ou service externe la prenne en charge ; consultez les notes de compatibilité de cette leçon.
 
-Le Protocole de Contexte de Modèle (MCP) est un cadre standardisé pour les interactions entre les modèles d'IA et les applications clientes. Initialement créé par Anthropic, le MCP est désormais maintenu par la communauté MCP élargie via l'organisation officielle GitHub. Ce dépôt propose un cursus complet avec des exemples de code pratiques en C#, Java, JavaScript, Python et TypeScript, conçu pour les développeurs IA, architectes systèmes et ingénieurs logiciels.
+## Choisissez votre parcours
 
-## Carte Visuelle du Cursus
+- **Vous découvrez MCP :** Commencez par [Comprendre](#stage-1-understand), puis terminez
+  [Créer](#stage-2-build), [Sécuriser](#stage-3-secure) et
+  [Appliquer](#stage-4-apply) avant de choisir un sujet pour [Aller plus loin](#stage-5-go-further).
+- **Parcours accéléré facultatif :** [00](./00-Introduction/README.md) ->
+  [01](./01-CoreConcepts/README.md) ->
+  [03.01](./03-GettingStarted/01-first-server/README.md) ->
+  [03.02](./03-GettingStarted/02-client/README.md) ->
+  [03.13](./03-GettingStarted/13-mcp-inspector/README.md) ->
+  [02](./02-Security/README.md).
+  **Durée estimée : 180 à 345 minutes (environ 3 à 6 heures), hors configuration.** Ce parcours
+  passe les leçons de création ; reprenez-les depuis [l’étape 2](#stage-2-build) avant
+  de vous fier aux clients LLM, aux intégrations d’hôtes ou aux transports distants.
+- **Vous avez déjà créé un serveur local :** Vérifiez les étapes clés Comprendre et Créer,
+  puis commencez par Sécuriser. Choisissez un langage, pas toutes les implémentations.
+- **Vous explorez sans accès au cloud :** Suivez Comprendre et les exercices locaux
+  de serveur/client dans Créer. Les exercices faisant appel à un fournisseur de modèle, à un fournisseur d’identité et au
+  déploiement ont des prérequis distincts ; ne configurez pas de services
+  uniquement pour lire le programme.
 
-```mermaid
-mindmap
-  root((MCP for Beginners))
-    00. Introduction
-      ::icon(fa fa-book)
-      (Protocol Overview)
-      (Standardization Benefits)
-      (Real-world Use Cases)
-      (AI Integration Fundamentals)
-    01. Core Concepts
-      ::icon(fa fa-puzzle-piece)
-      (Client-Server Architecture)
-      (Protocol Components)
-      (Messaging Patterns)
-      (Transport Mechanisms)
-      (Tasks - Experimental)
-      (Tool Annotations)
-    02. Security
-      ::icon(fa fa-shield)
-      (AI-Specific Threats)
-      (Best Practices 2025)
-      (Azure Content Safety)
-      (Auth & Authorization)
-      (Microsoft Prompt Shields)
-      (OWASP MCP Top 10)
-      (Sherpa Security Workshop)
-    03. Getting Started
-      ::icon(fa fa-rocket)
-      (First Server Implementation)
-      (Client Development)
-      (LLM Client Integration)
-      (VS Code Extensions)
-      (SSE Server Setup)
-      (HTTP Streaming)
-      (AI Toolkit Integration)
-      (Testing Frameworks)
-      (Advanced Server Usage)
-      (Simple Auth)
-      (Deployment Strategies)
-      (MCP Hosts Setup)
-      (MCP Inspector)
-    04. Practical Implementation
-      ::icon(fa fa-code)
-      (Multi-Language SDKs)
-      (Testing & Debugging)
-      (Prompt Templates)
-      (Sample Projects)
-      (Production Patterns)
-      (Pagination Strategies)
-    05. Advanced Topics
-      ::icon(fa fa-graduation-cap)
-      (Context Engineering)
-      (Foundry Agent Integration)
-      (Multi-modal AI Workflows)
-      (OAuth2 Authentication)
-      (Real-time Search)
-      (Streaming Protocols)
-      (Root Contexts)
-      (Routing Strategies)
-      (Sampling Techniques)
-      (Scaling Solutions)
-      (Security Hardening)
-      (Entra ID Integration)
-      (Web Search MCP)
-      (Protocol Features Deep Dive)
-      (Adversarial Multi-Agent Reasoning)
-      
-    06. Community
-      ::icon(fa fa-users)
-      (Code Contributions)
-      (Documentation)
-      (MCP Client Ecosystem)
-      (MCP Server Registry)
-      (Image Generation Tools)
-      (GitHub Collaboration)
-    07. Early Adoption
-      ::icon(fa fa-lightbulb)
-      (Production Deployments)
-      (Microsoft MCP Servers)
-      (Azure MCP Service)
-      (Enterprise Case Studies)
-      (Future Roadmap)
-    08. Best Practices
-      ::icon(fa fa-check)
-      (Performance Optimization)
-      (Fault Tolerance)
-      (System Resilience)
-      (Monitoring & Observability)
-    09. Case Studies
-      ::icon(fa fa-file-text)
-      (Azure API Management)
-      (AI Travel Agent)
-      (Azure DevOps Integration)
-      (Documentation MCP)
-      (GitHub MCP Registry)
-      (VS Code Integration)
-      (Real-world Implementations)
-    10. Hands-on Workshop
-      ::icon(fa fa-laptop)
-      (MCP Server Fundamentals)
-      (Advanced Development)
-      (AI Toolkit Integration)
-      (Production Deployment)
-      (4-Lab Structure)
-    11. Database Integration Labs
-      ::icon(fa fa-database)
-      (PostgreSQL Integration)
-      (Retail Analytics Use Case)
-      (Row Level Security)
-      (Semantic Search)
-      (Production Deployment)
-      (13-Lab Structure)
-      (Hands-on Learning)
-    12. Tooling
-      ::icon(fa fa-wrench)
-      (MCP in Copilot app)
-```
+## Avant de commencer
 
-## Structure du Dépôt
+Comprendre ne nécessite aucune expérience de MCP ni compte cloud. Pour Créer, sachez
+modifier un fichier et exécuter une commande de terminal dans l’un des langages pris en charge.
+Utilisez [Bien démarrer](./03-GettingStarted/README.md) pour préparer l’environnement d’exécution,
+le gestionnaire de paquets et l’éditeur de ce langage. Le README de chaque exemple fournit ses propres
+dépendances et commandes.
 
-Le dépôt est organisé en douze sections principales, chacune se concentrant sur différents aspects du MCP :
+Un [hôte](./00-Introduction/glossary.md#host) gère l’accès au modèle et les autorisations ;
+ses [clients](./00-Introduction/glossary.md#client) communiquent avec les
+[serveurs](./00-Introduction/glossary.md#server). Le modèle peut proposer un appel à un
+[outil](./00-Introduction/glossary.md#tool), mais il n’est pas le client MCP.
+Commencez avec une calculatrice locale avant de connecter de vraies données ou des outils capables d’écrire.
 
-1. **Introduction (00-Introduction/)**
-   - Aperçu du Protocole de Contexte de Modèle
-   - Pourquoi la standardisation est importante dans les pipelines d'IA
-   - Cas d'usage pratiques et bénéfices
+**Les niveaux décrivent les compétences requises :** Débutant signifie aucune expérience préalable de MCP ;
+intermédiaire signifie que vous pouvez créer et examiner un outil local ; avancé signifie que vous
+pouvez aussi le tester et expliquer ses limites d’autorisation.
 
-2. **Concepts de Base (01-CoreConcepts/)**
-   - Architecture client-serveur
-   - Composants clés du protocole
-   - Modèles de messagerie dans le MCP
-   - Spécification actuelle : [Quoi de neuf dans MCP : la spécification du 28-07-2026](./01-CoreConcepts/mcp-2026-07-28.md) — le cœur stateless du protocole, cadre Extensions, et dépréciations Roots/Sampling/Logging
+**Toutes les durées sont des estimations de planification, et non des durées mesurées.** Prévoyez
+20 à 40 minutes pour la lecture d’un concept ou d’une étude de cas, 45 à 90 minutes pour une leçon pratique ordinaire
+et 60 à 120 minutes pour une intégration avancée. Les exceptions
+sont indiquées ci-dessous. Les durées excluent l’installation de l’environnement d’exécution, les téléchargements, la configuration du cloud
+et le dépannage. Les index de navigation et les solutions dans d’autres langages
+ne sont pas des leçons supplémentaires chronométrées.
 
-3. **Sécurité (02-Security/)**
-   - Menaces de sécurité dans les systèmes basés sur MCP
-   - Meilleures pratiques pour sécuriser les implémentations
-   - Stratégies d'authentification et d'autorisation
-   - Exemple pratique d'[autorisation CIMD et DCR](./02-Security/samples/cimd-dcr-auth/README.md)
-   - **Documentation complète sur la Sécurité** :
-     - Meilleures pratiques de sécurité MCP
-     - Guide d'implémentation Azure Content Safety
-     - Contrôles et techniques de sécurité MCP
-     - Référence rapide des meilleures pratiques MCP
-   - **Sujets clés de sécurité** :
-     - Injection de prompt et attaques d'empoisonnement d'outils
-     - Détournement de session et problèmes de « député confus »
-     - Vulnérabilités de passage de jetons
-     - Permissions excessives et contrôle d'accès
-     - Sécurité de la chaîne d'approvisionnement pour les composants IA
-     - Intégration Microsoft Prompt Shields
+## Parcours d’apprentissage en cinq étapes
 
-4. **Prise en Main (03-GettingStarted/)**
-   - Configuration et paramétrage de l'environnement
-   - Création de serveurs et clients MCP basiques
-   - Intégration avec des applications existantes
-   - Sections incluses pour :
-     - Première implémentation serveur
-     - Développement client
-     - Intégration client LLM
-     - Intégration VS Code
-     - Serveur Server-Sent Events (SSE)
-     - Utilisation avancée du serveur
-     - Streaming HTTP
-     - Intégration AI Toolkit
-     - Stratégies de test
-     - Directives de déploiement
+| Étape | Objectif | Vous pouvez passer à la suite lorsque vous savez... |
+| --- | --- | --- |
+| [1. Comprendre](#stage-1-understand) | Expliquer le protocole et ses limites | Distinguer l’hôte, le client, le serveur, l’outil, la ressource et le prompt. |
+| [2. Créer](#stage-2-build) | Exécuter et examiner un serveur et un client locaux | Appeler un outil, examiner ses arguments et son résultat, et expliquer le transport. |
+| [3. Sécuriser](#stage-3-secure) | Protéger l’accès avant de partager une intégration | Distinguer l’authentification de l’autorisation et refuser une opération non autorisée. |
+| [4. Appliquer](#stage-4-apply) | Tester et utiliser l’intégration dans un scénario réel | Présenter un test réussi, expliquer un échec et justifier les contrôles de déploiement. |
+| [5. Aller plus loin](#stage-5-go-further) | Choisir une spécialisation ou contribuer | Terminer une branche choisie et documenter ses hypothèses et ses limites. |
 
-5. **Implémentation Pratique (04-PracticalImplementation/)**
-   - Utilisation des SDK dans différents langages de programmation
-   - Techniques de débogage, test et validation
-   - Conception de templates de prompt et workflows réutilisables
-   - Projets exemples avec exemples d'implémentation
+Chaque leçon a ci-dessous une seule **étape principale**. Les numéros de dossier restent stables :
+l’ordre d’apprentissage ne correspond pas simplement à l’ordre des répertoires. Les README des exemples et des solutions
+complémentaires font partie de la même étape que leur leçon parente. Les références et le
+glossaire peuvent être consultés à n’importe quelle étape.
 
-6. **Sujets Avancés (05-AdvancedTopics/)**
-   - Techniques d'ingénierie de contexte
-   - Intégration de l'agent Foundry
-   - Workflows IA multimodaux
-   - Démos d'authentification OAuth2
-   - Capacités de recherche en temps réel
-   - Streaming en temps réel
-   - Implémentation des contextes racines
-   - Stratégies de routage
-   - Techniques d'échantillonnage
-   - Approches de montée en charge
-   - Considérations de sécurité
-   - Intégration de la sécurité Entra ID
-   - Intégration de la recherche web
-   - Raisonnement multi-agent adversarial (modèles de débat)
+## Étape 1 : Comprendre
 
-7. **Contributions Communautaires (06-CommunityContributions/)**
-   - Comment contribuer au code et à la documentation
-   - Collaboration via GitHub
-   - Améliorations et retours pilotés par la communauté
-   - Utilisation de divers clients MCP (Claude Desktop, Cline, VSCode)
-   - Travail avec des serveurs MCP populaires incluant la génération d'images
+**Prérequis :** Aucune expérience de MCP. **Niveau :** Débutant.
+Lisez dans l’ordre ; utilisez le glossaire comme référence plutôt que comme exercice de mémorisation.
 
-8. **Leçons des Premiers Adoptants (07-LessonsfromEarlyAdoption/)**
-   - Implémentations réelles et histoires de succès
-   - Construction et déploiement de solutions basées MCP
-   - Tendances et feuille de route future
-   - **Guide des Serveurs MCP Microsoft** : Guide complet de 10 serveurs MCP Microsoft prêts pour la production incluant :
-     - Serveur MCP Microsoft Learn Docs
-     - Serveur MCP Azure (15+ connecteurs spécialisés)
-     - Serveur MCP GitHub
-     - Serveur MCP Azure DevOps
-     - Serveur MCP MarkItDown
-     - Serveur MCP SQL Server
-     - Serveur MCP Playwright
-     - Serveur MCP Dev Box
-     - Serveur MCP Microsoft Foundry
-     - Serveur MCP Microsoft 365 Agents Toolkit
+| Ordre | Leçon | Durée estimée |
+| --- | --- | --- |
+| 1 | [00 Introduction](./00-Introduction/README.md) | 20-40 min |
+| 2 | [01 Concepts fondamentaux](./01-CoreConcepts/README.md) | 20-40 min |
+| 3 | [La spécification 2026-07-28](./01-CoreConcepts/mcp-2026-07-28.md) | 20-40 min |
 
-9. **Meilleures Pratiques (08-BestPractices/)**
-   - Optimisation des performances et tuning
-   - Conception de systèmes MCP tolérants aux pannes
-   - Stratégies de test et résilience
+**Point de contrôle :** Décrivez comment un hôte utilise un client pour appeler un serveur, et donnez
+un exemple de [ressource](./00-Introduction/glossary.md#resource),
+de [prompt](./00-Introduction/glossary.md#prompt) et d’outil. Expliquez pourquoi la
+description d’un outil ne donne pas la permission de l’exécuter. Passez à Créer.
 
-10. **Études de Cas (09-CaseStudy/)**
-    - **Sept études de cas complètes** démontrant la polyvalence du MCP à travers divers scénarios :
-    - **Agents de Voyage IA Azure** : Orchestration multi-agent avec Azure OpenAI et Recherche IA
-    - **Intégration Azure DevOps** : Automatisation des processus workflows avec actualisation des données YouTube
-    - **Récupération Documentaire en Temps Réel** : Client console Python avec streaming HTTP
-    - **Générateur de Plan d'Étude Interactif** : application web Chainlit avec IA conversationnelle
-    - **Documentation In-Editor** : Intégration VS Code avec workflows GitHub Copilot
-    - **Gestion API Azure** : Intégration d'API entreprise avec création de serveur MCP
-    - **Registre MCP GitHub** : Développement d'écosystème et plateforme d'intégration agentique
-    - Exemples d'implémentation couvrant intégration entreprise, productivité développeur et développement d'écosystème
+## Étape 2 : Créer
 
-11. **Atelier Pratique (10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/)**
-    - Atelier pratique complet combinant MCP avec AI Toolkit
-    - Construction d'applications intelligentes reliant modèles IA et outils du monde réel
-    - Modules pratiques couvrant fondamentaux, développement serveur personnalisé et stratégies de déploiement en production
-    - **Structure du labo** :
-      - Labo 1 : Fondamentaux du Serveur MCP
-      - Labo 2 : Développement avancé serveur MCP
-      - Labo 3 : Intégration AI Toolkit
-      - Labo 4 : Déploiement et montée en charge en production
-    - Approche d'apprentissage basée sur des labs avec instructions pas-à-pas
+**Prérequis :** Point de contrôle Comprendre et un environnement de programmation configuré.
+**Niveau :** Débutant. Commencez par la
+[configuration de l’environnement](./03-GettingStarted/README.md), puis suivez l’ordre principal.
+Le client LLM nécessite la configuration du fournisseur décrite dans cette leçon ;
+ne placez pas d’identifiants dans les fichiers source.
 
-12. **Labs d'Intégration Base de Données Serveur MCP (11-MCPServerHandsOnLabs/)**
-    - **Parcours d'apprentissage complet en 13 labs** pour construire des serveurs MCP prêts pour la production avec intégration PostgreSQL
-    - **Implémentation réelle d'analytique retail** utilisant le cas d'usage Zava Retail
-    - **Schémas de qualité entreprise** incluant Row Level Security (RLS), recherche sémantique, et accès multi-tenant aux données
-    - **Structure complète du labo** :
-      - **Labs 00-03 : Fondations** - Introduction, Architecture, Sécurité, Configuration de l'environnement
-      - **Labs 04-06 : Construction du Serveur MCP** - Conception base de données, Implémentation serveur MCP, Développement d'outils
+| Ordre | Leçon | Durée estimée |
+| --- | --- | --- |
+| 1 | [03.01 Votre premier serveur](./03-GettingStarted/01-first-server/README.md) | 45-90 min |
+| 2 | [03.02 Client](./03-GettingStarted/02-client/README.md) | 45-90 min |
+| 3 | [03.03 Client avec un LLM](./03-GettingStarted/03-llm-client/README.md) | 45-90 min |
+| 4 | [03.04 Intégration à VS Code](./03-GettingStarted/04-vscode/README.md) | 45-90 min |
+| 5 | [03.05 Transport stdio](./03-GettingStarted/05-stdio-server/README.md) | 45-90 min |
+| 6 | [03.06 HTTP en continu](./03-GettingStarted/06-http-streaming/README.md) | 45-90 min |
+| 7 | [03.13 MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) | 30-45 min |
+| Facultatif | [03.07 Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | 45-90 min |
+| Facultatif | [03.12 Configurer les hôtes MCP](./03-GettingStarted/12-mcp-hosts/README.md) | 45-90 min |
+| Facultatif – cloud requis | [03.16 Qu’est-ce que Foundry Toolbox ?](./03-GettingStarted/16-foundry-toolbox/README.md) (Azure, ressources payantes) | 30-45 min |
 
-      - **Labs 07-09 : Fonctionnalités avancées** - Recherche sémantique, tests et débogage, intégration VS Code
-      - **Labs 10-12 : Production & Meilleures pratiques** - Déploiement, surveillance, optimisation
-    - **Technologies abordées** : framework FastMCP, PostgreSQL, Azure OpenAI, Azure Container Apps, Application Insights
-    - **Objectifs pédagogiques** : serveurs MCP prêts pour la production, modèles d’intégration de base de données, analyses alimentées par l’IA, sécurité d’entreprise
+Pour 03.02, les [exemples complets de clients](./03-GettingStarted/02-client/complete_examples.md)
+sont des ressources complémentaires facultatives, et non une autre étape principale chronométrée.
 
-13. **Outils (12-tooling/)**
-    - Apprenez à utiliser MCP dans l’application Copilot et autres outils
+Les leçons facultatives proposent des exercices avec d’autres hôtes/outils ; elles ne sont pas des prérequis
+pour toutes les leçons suivantes. Respectez les exigences indiquées en matière d’éditeur et de compte.
+Si vous n’avez pas de compte auprès d’un fournisseur de modèle, terminez d’abord les exercices locaux de serveur/client
+et de transport, puis revenez plus tard à l’exercice LLM.
 
-## Ressources supplémentaires
+**Point de contrôle :** Effectuez un appel à la calculatrice via votre client, examinez le résultat
+et expliquez la différence entre [stdio](./00-Introduction/glossary.md#stdio) et
+[HTTP en continu](./00-Introduction/glossary.md#streamable-http).
+Si cela vous est utile, exercez-vous dès maintenant aux vérifications locales de [03.08 Tests](./03-GettingStarted/08-testing/README.md) ;
+cette leçon fait partie de l’étape Appliquer. Gardez les exemples sans authentification en local,
+puis passez à Sécuriser avant d’utiliser des données sensibles ou de partager un serveur.
 
-Le dépôt inclut des ressources d’accompagnement :
+## Étape 3 : Sécuriser
 
-- **Dossier images** : Contient des diagrammes et illustrations utilisés tout au long du cursus
-- **Traductions** : Support multilingue avec traductions automatisées de la documentation
-- **Ressources officielles MCP** :
-  - [Documentation MCP](https://modelcontextprotocol.io/)
-  - [Spécification MCP](https://modelcontextprotocol.io/specification/2026-07-28/)
-  - [Dépôt GitHub MCP](https://github.com/modelcontextprotocol)
+**Prérequis :** Point de contrôle Créer. **Niveau :** Intermédiaire pour les exercices pratiques ;
+la présentation de la sécurité est accessible aux débutants. Les lectures complémentaires ont
+leur propre niveau indiqué ci-dessous.
+Lisez la présentation avant d’ajouter des identifiants à votre application.
 
-## Comment utiliser ce dépôt
+| Ordre | Leçon | Durée estimée |
+| --- | --- | --- |
+| 1 | [02 Présentation de la sécurité](./02-Security/README.md) | 20-40 min |
+| 2 | [03.11 Authentification simple](./03-GettingStarted/11-simple-auth/README.md) | 60-120 min |
+| 3 | [05 Autorisation OAuth](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | 60-120 min |
+| 4 | [05 Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md) | 60-120 min |
 
-1. **Apprentissage séquentiel** : Suivez les chapitres dans l’ordre (de 00 à 11) pour une expérience d’apprentissage structurée.
-2. **Focus sur un langage spécifique** : Si vous êtes intéressé par un langage de programmation particulier, explorez les répertoires d’exemples pour les implémentations dans votre langage préféré.
-3. **Mise en pratique** : Commencez par la section « Prise en main » pour configurer votre environnement et créer votre premier serveur et client MCP.
-4. **Exploration avancée** : Une fois les bases maîtrisées, plongez dans les sujets avancés pour approfondir vos connaissances.
-5. **Engagement communautaire** : Rejoignez la communauté MCP via les discussions GitHub et les canaux Discord pour connecter avec des experts et d’autres développeurs.
+L’exercice Entra nécessite la configuration du locataire/de l’application décrite dans son
+README. Étudiez la conception sans provisionner de ressources si vous n’y avez pas accès.
+L’authentification de base ou une démonstration autonome de
+[JWT](./00-Introduction/glossary.md#json-web-token-jwt) ne remplace pas
+le flux d’autorisation HTTP de MCP.
 
-## Clients et outils MCP
+Utilisez au besoin les lectures complémentaires suivantes ; elles font toutes partie de Sécuriser. Les listes de contrôle
+destinées aux entreprises sont des références facultatives, et non des prérequis pour un premier serveur local.
 
-Le cursus couvre divers clients et outils MCP :
+| Lecture ou exercice | Niveau | Durée estimée |
+| --- | --- | --- |
+| [Bonnes pratiques de sécurité](./02-Security/mcp-security-best-practices.md) | Intermédiaire à avancé | 30 min |
+| [Contrôles de sécurité](./02-Security/mcp-security-controls.md) | Avancé | 40 min |
+| [Référence rapide des bonnes pratiques](./02-Security/mcp-best-practices.md) | Intermédiaire | 30 min |
+| [Concepts d’Azure Content Safety](./02-Security/azure-content-safety.md) | Débutant à intermédiaire | 20 min |
+| [Mise en œuvre d’Azure Content Safety](./02-Security/azure-content-safety-implementation.md) (référence de conception) | Intermédiaire | 20 min |
+| [Comparaison entre CIMD et l’ancien DCR](./02-Security/samples/cimd-dcr-auth/README.md) | Avancé | 60-120 min |
 
-1. **Clients officiels** :
-   - Visual Studio Code 
-   - MCP dans Visual Studio Code
-   - Claude Desktop
-   - Claude dans VSCode 
-   - Claude API
+[CIMD](./00-Introduction/glossary.md#client-id-metadata-document-cimd) décrit les métadonnées
+du client ; [DCR](./00-Introduction/glossary.md#dynamic-client-registration-dcr)
+est l’alternative d’enregistrement obsolète.
 
-2. **Clients communautaires** :
-   - Cline (terminal)
-   - Cursor (éditeur de code)
-   - ChatMCP
-   - Windsurf
+**Point de contrôle :** Expliquez la différence entre [authentification](./00-Introduction/glossary.md#authentication)
+et [autorisation](./00-Introduction/glossary.md#authorization), identifiez
+le service auquel un jeton d’accès est destiné et démontrez le refus d’une requête
+non autorisée dans votre exercice local. Les leçons OAuth et Entra se trouvent
+ici, même si elles sont stockées dans le module 05. Reprenez-les avant la
+leçon sur le déploiement et toute intégration « Aller plus loin » dépendant d’une identité.
 
-3. **Outils de gestion MCP** :
-   - MCP CLI
-   - MCP Manager
-   - MCP Linker
-   - MCP Router
+## Étape 4 : Appliquer
 
-## Serveurs MCP populaires
+**Prérequis :** Point de contrôle Sécuriser. **Niveau :** Intermédiaire.
+Revenez au module 03 pour les tests et le déploiement, puis appliquez ces compétences dans
+le module 04, étudiez la fiabilité dans le module 08 et choisissez une étude de cas dans le module 09.
+Le déploiement nécessite les prérequis propres à la plateforme indiqués dans sa leçon et peut
+entraîner des frais ; une conception de déploiement ne prouve pas qu’un environnement est prêt.
 
-Le dépôt présente divers serveurs MCP, notamment :
+| Ordre | Leçon | Durée estimée |
+| --- | --- | --- |
+| 1 | [03.08 Tests](./03-GettingStarted/08-testing/README.md) | 45-90 min |
+| 2 | [03.09 Déploiement](./03-GettingStarted/09-deployment/README.md) | 60-120 min |
+| 3 | [04 Mise en œuvre pratique](./04-PracticalImplementation/README.md) | 60-120 min |
+| 4 | [04 Pagination](./04-PracticalImplementation/pagination/README.md) | 45-90 min |
+| Exercices facultatifs | [04 Mise en cache](./04-PracticalImplementation/caching/README.md) | 30-45 min |
+| 5 | [08 Bonnes pratiques](./08-BestPractices/README.md) | 20-40 min |
+| Exercices facultatifs | [08 Composants auxiliaires de fiabilité](./08-BestPractices/reliability-sidecars/README.md) | 60-120 min |
+| Exercices facultatifs | [08 Conception des outils](./08-BestPractices/tool-design/README.md) | 60-90 min |
+| 6 | [09 Présentation des études de cas](./09-CaseStudy/README.md) | 20-40 min |
 
-1. **Serveurs MCP officiels Microsoft** :
-   - Serveur MCP Microsoft Learn Docs
-   - Serveur MCP Azure (plus de 15 connecteurs spécialisés)
-   - Serveur MCP GitHub
-   - Serveur MCP Azure DevOps
-   - Serveur MCP MarkItDown
-   - Serveur MCP SQL Server
-   - Serveur MCP Playwright
-   - Serveur MCP Dev Box
-   - Serveur MCP Microsoft Foundry
-   - Serveur MCP Microsoft 365 Agents Toolkit
+Choisissez une étude de cas après les exercices principaux. Ce sont des options, et non une
+obligation de déployer tous les services mentionnés :
 
-2. **Serveurs de référence officiels** :
-   - Système de fichiers
-   - Fetch
-   - Mémoire
-   - Pensée séquentielle
+| Étude de cas | Durée estimée |
+| --- | --- |
+| [Agents de voyage](./09-CaseStudy/travelagentsample.md) | 20-40 min |
+| [Azure DevOps et YouTube](./09-CaseStudy/UpdateADOItemsFromYT.md) | 20-40 min |
+| [Récupération de documentation, plans d’étude et intégration à l’éditeur](./09-CaseStudy/docs-mcp/README.md) | 45-90 min |
+| [Azure API Management](./09-CaseStudy/apimsample.md) | 20-40 min |
+| [Registre MCP de GitHub](./09-CaseStudy/README.md#7-github-mcp-registry--accelerating-agentic-integration) | 20-40 min |
+| [Publication sur les réseaux sociaux](./09-CaseStudy/publora-social-publishing.md) | 20-40 min |
 
-3. **Génération d’images** :
-   - Azure OpenAI DALL-E 3
-   - Stable Diffusion WebUI
-   - Replicate
+**Point de contrôle :** Exécutez les vérifications pour l’exemple choisi, expliquez un échec attendu
+et identifiez les exigences en matière de services externes et d’autorisations.
+Avant de le partager, revenez à Sécuriser et répétez les tests après les changements de configuration
+. Continuez vers une branche Aller plus loin ; vous n’avez pas besoin de terminer chaque branche.
 
-4. **Outils de développement** :
-   - Git MCP
-   - Contrôle terminal
-   - Assistant de code
+## Étape 5 : Aller plus loin
 
-5. **Serveurs spécialisés** :
-   - Salesforce
-   - Microsoft Teams
-   - Jira & Confluence
+**Prérequis :** Appliquer les points de contrôle, ainsi que les prérequis des branches ci-dessous.
+Choisissez des sujets qui soutiennent votre objectif plutôt que de lire toutes les leçons avancées
+dans l’ordre des répertoires. L’[index des sujets avancés](./05-AdvancedTopics/README.md)
+et l’[index des exemples](./05-AdvancedTopics/samples/README.md) mettent en relation les lectures et
+leurs implémentations. OAuth et Entra restent dans la section Sécuriser.
 
-## Contribution
+### Étendre votre implémentation
 
+**Niveau :** Avancé. Utilisez votre serveur local testé comme point de départ.
+Les sujets reposant sur un fournisseur nécessitent les identifiants et les ressources indiqués dans chaque
+leçon ; la génération directe par un fournisseur n’est pas la fonctionnalité MCP Sampling obsolète.
 
-Ce dépôt accueille les contributions de la communauté. Consultez la section Contributions Communautaires pour des conseils sur la manière de contribuer efficacement à l'écosystème MCP.
+| Leçon | Prérequis ou objectif supplémentaire | Durée estimée |
+| --- | --- | --- |
+| [03.10 Utilisation avancée du serveur](./03-GettingStarted/10-advanced/README.md) | Outils, ressources et invites | 60-120 min |
+| [03.14 Demander à un utilisateur ou à un modèle (déplacé)](./03-GettingStarted/14-sampling/README.md) | Conservé pour les anciens favoris ; renvoie vers 3.18 (demander à un utilisateur) et 5.6 ou 3.3 (demander à un modèle) | 5 min |
+| [03.15 Applications MCP](./03-GettingStarted/15-mcp-apps/README.md) | Hôte compatible avec la prise en charge des applications | 60-120 min |
+| [03.16 Qu’est-ce que Foundry Toolbox ?](./03-GettingStarted/16-foundry-toolbox/README.md) (facultatif – cloud requis) | Abonnement Azure et projet Foundry avec une boîte à outils (ressources payantes) | 30-45 min |
+| [03.17 Requêtes sans état et handles explicites](./03-GettingStarted/17-stateless-core/README.md) | Premières leçons sur les serveurs/clients ; Python, TypeScript ou C# (les ports Java et Rust couvrent uniquement l’échange de base) ; aucune dépendance au cloud | 45-60 min |
+| [03.18 Saisie utilisateur en plusieurs allers-retours](./03-GettingStarted/18-multi-round-trip/README.md) | Requêtes sans état ; Python, TypeScript ou C# ; saisie locale non sensible ; mode URL en Python, avec un client Java équivalent en mode URL | 45-60 min |
+| [03.19 Abonnements et événements de modification](./03-GettingStarted/19-subscriptions/README.md) | Requêtes sans état et atelier de mise en cache ; Python uniquement ; aucune dépendance au cloud | 30-45 min |
+| [03.20 Migrer un pair de novembre et prouver quel protocole a été utilisé](./03-GettingStarted/20-migrate-legacy-peer/README.md) | Requêtes sans état ; atelier Python, avec des fiches de migration pour Python, TypeScript, C#, Java et Rust ; aucune dépendance au cloud | 60-75 min |
+| [05 Intégration Azure](./05-AdvancedTopics/mcp-integration/README.md) | Configuration Azure pour un travail réel | 60-120 min |
+| [05 Multimodalité](./05-AdvancedTopics/mcp-multi-modality/README.md) | Prise en charge des médias sélectionnés par le modèle/fournisseur | 60-120 min |
+| [05 Annexe sur la conception du déploiement OAuth](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (facultatif) | [Leçon OAuth locale](./05-AdvancedTopics/mcp-oauth2-demo/README.md) et [études de cas](./09-CaseStudy/README.md) | 60-120 min |
+| [05 Contexte explicite](./05-AdvancedTopics/mcp-root-contexts/README.md) | URI de ressources et autorisation | 60-120 min |
+| [05 Routage](./05-AdvancedTopics/mcp-routing/README.md) | Gestion des requêtes et schémas d’outils | 60-120 min |
+| [05 Appeler directement un modèle](./05-AdvancedTopics/mcp-sampling/README.md) | Configuration explicite du fournisseur de modèle, limites de coût et consentement | 60-120 min |
+| [05 Mise à l’échelle](./05-AdvancedTopics/mcp-scaling/README.md) | Appliquer les leçons sur la fiabilité et le déploiement | 60-120 min |
+| [05 Renforcement de la sécurité](./05-AdvancedTopics/mcp-security/README.md) | Revenir d’abord à la section Sécuriser | 60-120 min |
+| [05 Exemple d’outil de recherche sur le Web](./05-AdvancedTopics/web-search-mcp/README.md) | Identifiants SerpAPI pour la recherche en direct | 60-120 min |
+| [05 Diffusion en temps réel](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | HTTP diffusable et annulation | 60-120 min |
+| [05 Recherche en temps réel](./05-AdvancedTopics/mcp-realtimesearch/README.md) | Flux de recherche et gestion des résultats | 60-120 min |
+| [05 Intégration d’un agent Foundry](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | Configuration Foundry pour une intégration en direct | 60-120 min |
+| [05 Ingénierie du contexte](./05-AdvancedTopics/mcp-contextengineering/README.md) | Contexte explicite et résultats des outils | 60-120 min |
+| [05 Transports personnalisés](./05-AdvancedTopics/mcp-transport/README.md) | Transports standard et JSON-RPC | 60-120 min |
+| [05 Fonctionnalités du protocole](./05-AdvancedTopics/mcp-protocol-features/README.md) | Découverte, métadonnées et erreurs | 60-120 min |
+| [05 Raisonnement multi-agent contradictoire](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Orchestration des agents et accès limité aux outils | 60-120 min |
+| [05.18 Agent hébergé avec Foundry Toolbox](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (facultatif – cloud requis) | Leçon 03.16 ; abonnement Azure, projet Foundry avec une boîte à outils et modèle déployé (ressources payantes) ; Python ou .NET uniquement | 60-90 min |
+| [05.19 Extensions bêta : Skills, Server Cards et Events](./05-AdvancedTopics/mcp-beta-extensions/README.md) (au choix) | Fonctionnalités du protocole ; Python uniquement ; fixture locale Events en mode interrogation | 45-60 min |
+| [05.20 Extension Tasks : renvoyer une tâche, pas une promesse](./05-AdvancedTopics/mcp-tasks/README.md) | Fonctionnalités du protocole ; Python ou C# ; magasin de tâches local | 60-75 min |
+| [05.21 Politique de passerelle : autoriser la requête effectivement transmise par une passerelle](./05-AdvancedTopics/mcp-gateway-policy/README.md) | Requêtes sans état et bases d’OAuth ; Python ou TypeScript ; émetteur local ; la politique APIM facultative n’est pas appliquée | 75-90 min |
+| [05.22 Authentification d’entreprise : qui a émis ce jeton et pour qui ?](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | Bases d’OAuth et [leçon sur la sécurité](./02-Security/README.md) ; Python ou TypeScript ; émetteurs locaux uniquement, aucun tenant Entra ou Okta | 60-90 min |
 
-----
+### Apprendre de la communauté
 
-*Ce guide d'étude a été mis à jour pour la dernière fois le 9 septembre 2026. Il reflète la spécification MCP
-`2026-07-28`, la révision actuelle du protocole. Certains exemples pratiques restent explicitement versionnés à `2025-11-25` tandis que leurs SDK et outils
-adoptent les API du protocole sans état.*
+**Niveau :** Intermédiaire. Apportez une question concrète ou une petite modification à discuter.
+Lisez 06, puis 07 ; utilisez le guide des serveurs comme référence plutôt que comme approbation
+de chaque intégration répertoriée.
 
+| Leçon | Durée estimée |
+| --- | --- |
+| [06 Contributions à la communauté](./06-CommunityContributions/README.md) | 20-40 min |
+| [06 Découvrir ne signifie pas faire confiance](./06-CommunityContributions/discover-vs-trust/README.md) | 45-60 min |
+| [07 Leçons des premières adoptions](./07-LessonsfromEarlyAdoption/README.md) | 20-40 min |
+| [07 Guide des serveurs MCP Microsoft](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | 20-40 min |
+
+### Créer un flux de travail complet
+
+**Niveau :** Intermédiaire. Suivez les
+[prérequis du module 10](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+concernant Python, Git, l’éditeur et les exercices sélectionnés sur le navigateur/modèle.
+Effectuez ces ateliers dans l’ordre :
+
+| Atelier | Durée estimée |
+| --- | --- |
+| [10.1 Explorer les modèles et les agents](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | 45-90 min |
+| [10.2 Connecter un agent de navigateur](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | 45-90 min |
+| [10.3 Créer un serveur météo](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | 45-90 min |
+| [10.4 Automatiser un flux de travail de développement](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | 45-90 min |
+
+### Ajouter la récupération de données depuis une base de données
+
+**Niveau :** Avancé. Utilisez la
+[présentation de l’atelier sur les bases de données et le RAG](./11-MCPServerHandsOnLabs/README.md)
+pour choisir des exercices hors ligne ou un travail configuré avec PostgreSQL/Azure.
+Découvrez le [RAG](./00-Introduction/glossary.md#retrieval-augmented-generation-rag)
+et les [incorporations](./00-Introduction/glossary.md#embedding) en tant que concepts applicatifs,
+et non comme des primitives MCP supplémentaires. Suivez les ateliers dans l’ordre ; ils construisent une application.
+
+| Atelier | Durée estimée |
+| --- | --- |
+| [11.00 Introduction](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | 45-90 min |
+| [11.01 Architecture](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | 45-90 min |
+| [11.02 Sécurité](./11-MCPServerHandsOnLabs/02-Security/README.md) | 45-90 min |
+| [11.03 Configuration](./11-MCPServerHandsOnLabs/03-Setup/README.md) | 45-90 min |
+| [11.04 Base de données](./11-MCPServerHandsOnLabs/04-Database/README.md) | 45-90 min |
+| [11.05 Serveur MCP](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | 45-90 min |
+| [11.06 Outils](./11-MCPServerHandsOnLabs/06-Tools/README.md) | 45-90 min |
+| [11.07 Recherche sémantique](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | 45-90 min |
+| [11.08 Tests](./11-MCPServerHandsOnLabs/08-Testing/README.md) | 45-90 min |
+| [11.09 VS Code](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | 45-90 min |
+| [11.10 Déploiement](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | 45-90 min |
+| [11.10 Au choix : deux réplicas réels](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | 45-60 min |
+| [11.11 Surveillance](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | 45-90 min |
+| [11.12 Bonnes pratiques](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | 45-90 min |
+
+### Explorer un autre hôte
+
+**Niveau :** Intermédiaire. Utilisez la
+[présentation des outils](./12-tooling/README.md) et vérifiez la révision du protocole
+prise en charge par l’hôte et son modèle d’autorisations avant de connecter un serveur.
+
+| Leçon | Durée estimée |
+| --- | --- |
+| [12.01 MCP dans l’application GitHub Copilot](./12-tooling/01-copilot-app/README.md) | 45-90 min |
+
+**Point de contrôle :** Expliquez ce qu’apporte la branche sélectionnée, reproduisez son exercice
+local lorsqu’il est disponible, et distinguez les fixtures locales du comportement réel du fournisseur.
+Revenez aux tests et à la sécurité chaque fois que vous modifiez les transports,
+les identifiants, l’accès aux données ou les effets secondaires.
+
+## Continuer à apprendre
+
+Utilisez le [glossaire](./00-Introduction/glossary.md) pour les définitions,
+la [documentation officielle de MCP](https://modelcontextprotocol.io/) pour les recommandations
+sur le protocole, et l’[organisation GitHub MCP](https://github.com/modelcontextprotocol)
+pour le développement des SDK et des spécifications.
+
+Pour contribuer à une petite amélioration, suivez les
+[Contributions à la communauté](./06-CommunityContributions/README.md).
+Le cursus comprend des exemples spécifiques aux langages, des illustrations de code source et
+des traductions générées automatiquement ; utilisez la leçon en anglais et son fichier README d’exemple
+comme point de départ pour toute modification du code source.
 
 ---
 

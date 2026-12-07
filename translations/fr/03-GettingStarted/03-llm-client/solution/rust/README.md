@@ -1,37 +1,111 @@
 # Exécuter cet exemple
 
-Voici la solution Rust pour l'exemple de client LLM. Vous devez avoir une chaîne d'outils Rust installée ; voir le [guide d'installation officiel](https://www.rust-lang.org/tools/install).
+Cette leçon cible la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Le client appelle un modèle via le point d'entrée d'inférence des modèles GitHub (`https://models.github.ai/inference/chat`) et lit votre jeton d'accès personnel GitHub (PAT) depuis la variable d'environnement `OPENAI_API_KEY`.
+Cet exemple utilise le SDK Rust officiel `rmcp` 3.12.1.
+
+Exécutez un client qui connecte un modèle à un serveur de calculatrice local.
+
+## Ce que vous apprendrez
+
+Laissez un modèle sélectionner un outil et renvoyer le résultat de l'outil pour une réponse finale.
+
+## Prérequis
+
+Utilisez Rust 1.100.1 (édition 2024) ; consultez le [guide d'installation officiel](https://www.rust-lang.org/tools/install).
+Utilisez un clone complet du dépôt contenant le serveur Rust frère ainsi qu'un
+déploiement de modèle Microsoft Foundry. Exécutez les commandes depuis ce répertoire. Les requêtes au fournisseur
+peuvent entraîner des frais.
+L'invite arithmétique fixe et les définitions d'outils sont envoyées au fournisseur, tout comme
+le résultat de l'outil lorsque le modèle sélectionne un outil. Utilisez des exemples non sensibles
+si vous modifiez l'invite.
+
+Le client appelle un modèle Microsoft Foundry déployé via le point de terminaison
+Azure OpenAI v1.
 
 > [!NOTE]
-> D'autres solutions dans ce dépôt utilisent `GITHUB_TOKEN`. Pour Rust, définissez `OPENAI_API_KEY` avec la même valeur pour correspondre à la configuration du client OpenAI.
+> La valeur transmise à `model` est le nom de votre déploiement Foundry, pas nécessairement
+> le nom du modèle sous-jacent.
 
-## -0- Définissez votre jeton GitHub
+## -0- Configurer Microsoft Foundry
 
 ```bash
 # zsh/bash
-export OPENAI_API_KEY="{{YOUR_GITHUB_PAT}}"
+export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+export AZURE_OPENAI_API_KEY="<api-key>"
+export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
 ```
 
 ```powershell
 # PowerShell
-$env:OPENAI_API_KEY = "{{YOUR_GITHUB_PAT}}"
+$env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+$env:AZURE_OPENAI_API_KEY = "<api-key>"
+$env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
 ```
 
-## -1- Construisez l'exemple
+## -1- Compiler l'exemple
 
 ```bash
-cargo build
+cargo build --locked
 ```
 
-## -2- Exécutez l'exemple
+## -2- Exécuter l'exemple
 
 ```bash
-cargo run
+cargo run --locked
 ```
 
-Le client démarre le serveur MCP du calculateur, récupère sa liste d'outils et utilise le modèle (`openai/gpt-5-mini`) pour appeler l'outil `add`. Vous devriez voir une sortie indiquant l'appel de l'outil (par exemple, "Calling tool: add") et le résultat de cet appel.
+Le client démarre le serveur MCP de calculatrice depuis `01-first-server/solution/rust`
+lui-même (avec `cargo run`), récupère sa liste d'outils et demande au modèle déployé d'
+additionner deux nombres. Si le modèle sélectionne `add`, le client affiche le nom proposé
+et les arguments pour approbation. Saisissez `y` pour l'exécuter
+; toute autre réponse, ou une exécution sans terminal interactif, refuse l'
+appel. L'approbation ne garantit pas qu'un outil est sûr. Si l'appel est approuvé, le client
+renvoie le résultat au modèle et affiche la réponse finale. La formulation et le comportement du modèle
+peuvent varier. La sortie peut ressembler à :
+
+```text
+Approve tool call {"arguments":{"a":3,"b":2},"tool":"add"}? [y/N] y
+⚡ Calling tool: add
+🤖 The sum of 3 and 2 is 5.
+```
+
+La connexion MCP utilise `server/discover` sans poignée de main d'initialisation.
+Le SDK joint la version et les capacités du client à chaque requête.
+
+## -3- Tester sans identifiants cloud
+
+```bash
+cargo test --locked
+```
+
+Le test utilise un mock local du point de terminaison du modèle et le véritable serveur MCP Rust.
+Il vérifie qu'un outil sélectionné par le modèle est refusé lorsque l'entrée n'est pas interactive.
+L'assistant d'approbation est également testé avec des réponses approuvées, rejetées et vides.
+Il n'appelle pas Azure et ne nécessite pas de clé. Une exécution Foundry
+réelle nécessite votre propre déploiement et vos identifiants.
+
+## Ce que vous avez appris
+
+Convertir les schémas d'outils MCP en définitions de fonctions du modèle et renvoyer les résultats des outils au modèle.
+
+## Dépannage
+
+Si le serveur ne démarre pas, vérifiez que le clone complet comprend le serveur Rust
+frère. En cas d'erreurs du fournisseur, vérifiez le point de terminaison, le déploiement et la clé dans le
+même terminal, sans partager la clé.
+
+## Vérifiez votre compréhension
+
+Est-ce que `cargo test` contacte le modèle cloud ? Non. Il utilise un mock local du modèle.
+
+## Résumé
+
+Le client exécute l'outil sélectionné par le modèle et renvoie le résultat au modèle.
+
+## Étape suivante
+
+Continuez avec [utiliser un serveur dans VS Code](../../../04-vscode/README.md).
 
 ---
 

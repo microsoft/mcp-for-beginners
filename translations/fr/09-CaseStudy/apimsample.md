@@ -1,68 +1,103 @@
-# Étude de cas : Exposer une API REST dans API Management en tant que serveur MCP
+# Étude de cas : exposer une API REST dans API Management en tant que serveur MCP
 
-Azure API Management est un service qui fournit une passerelle au-dessus de vos points de terminaison API. Son fonctionnement consiste à ce qu'Azure API Management agit comme un proxy devant vos API et peut décider quoi faire avec les requêtes entrantes.
+Cette leçon s'appuie sur la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-En l'utilisant, vous ajoutez toute une série de fonctionnalités telles que :
+**Niveau :** intermédiaire. **Durée :** 20 à 40 minutes, hors configuration du compte et
+approvisionnement cloud. Terminez le [cas de la documentation](./docs-mcp/README.md)
+et consultez d'abord les informations sur la [sécurité](../02-Security/README.md). L'exercice
+sans frais ci-dessous ne nécessite que le scénario d'exemple ; la visite guidée
+facultative du portail nécessite un abonnement Azure, une instance API Management, une API REST
+importée, VS Code et l'accès à Copilot. Les ressources Azure peuvent entraîner des frais.
 
-- **Sécurité**, vous pouvez utiliser tout, des clés API, JWT à l'identité gérée.
-- **Limitation de débit**, une fonctionnalité intéressante est de pouvoir décider du nombre d'appels autorisés par unité de temps. Cela aide à garantir que tous les utilisateurs ont une excellente expérience et également que votre service n'est pas submergé de requêtes.
-- **Mise à l'échelle & Équilibrage de charge**. Vous pouvez configurer plusieurs points de terminaison pour répartir la charge et vous pouvez également décider comment "équilibrer la charge".
-- **Fonctionnalités IA comme le cache sémantique**, la limitation et la surveillance des jetons, et plus encore. Ce sont d'excellentes fonctionnalités qui améliorent la réactivité ainsi que vous aident à contrôler vos dépenses en jetons. [En savoir plus ici](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
+Un point de terminaison d'API est une adresse pour une opération. Une passerelle se place devant une
+API et applique aux requêtes les règles configurées. Un jeton Web JSON (JWT) peut transporter
+des revendications utilisées pour l'autorisation ; une limitation de débit plafonne le nombre de requêtes sur une période donnée.
+
+## Objectifs d'apprentissage
+
+- Expliquer comment une opération d'API devient un outil MCP via une passerelle.
+- Choisir une opération en lecture seule et déterminer ses besoins en matière d'accès et de limitation de débit.
+
+Azure API Management place une passerelle devant les API. Selon votre
+configuration, elle peut vérifier les informations d'identification, limiter le débit des requêtes et acheminer
+les requêtes vers des points de terminaison principaux. Elle propose également des
+[fonctionnalités de passerelle d'IA](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
 
 ## Pourquoi MCP + Azure API Management ?
 
-Le Model Context Protocol devient rapidement une norme pour les applications IA agentiques et la manière d'exposer les outils et données de manière cohérente. Azure API Management est un choix naturel lorsque vous avez besoin de "gérer" des API. Les serveurs MCP s'intègrent souvent à d'autres API pour résoudre des requêtes à un outil par exemple. Par conséquent, combiner Azure API Management et MCP a beaucoup de sens.
+Un outil MCP peut utiliser une opération d'API existante. API Management expose certaines
+opérations via un serveur MCP tout en appliquant les stratégies de passerelle que vous configurez.
 
-## Aperçu
+## Présentation
 
-Dans ce cas d'utilisation spécifique, nous allons apprendre à exposer les points de terminaison d'une API en tant que serveur MCP. Ce faisant, nous pouvons facilement intégrer ces points de terminaison dans une application agentique tout en profitant des fonctionnalités d'Azure API Management.
+Cette étude de cas explore comment exposer certaines opérations d'API en tant qu'outils MCP.
+
+Le flux de travail facultatif dans le portail suit les
+[instructions d'API Management](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+La prise en charge de la révision cible par votre déploiement doit être testée séparément.
+Pour vérifier la prise en charge de MCP 2026-07-28 pour le point de terminaison HTTP en continu,
+utilisez un client SDK moderne strict
+pour transmettre `server/discover`, inspecter `supportedVersions` et tester
+`tools/list` ainsi qu'un `tools/call` en lecture seule. Le
+[client de la documentation](./docs-mcp/solution/python/README.md) illustre cette
+frontière de découverte ; un déploiement APIM nécessite également sa propre configuration d'authentification.
 
 ## Fonctionnalités clés
 
-- Vous sélectionnez les méthodes du point de terminaison que vous souhaitez exposer en tant qu'outils.
-- Les fonctionnalités supplémentaires dépendent de ce que vous configurez dans la section politique de votre API. Ici, nous allons vous montrer comment ajouter une limitation de débit.
+- Choisir les opérations exposées en tant qu'outils.
+- Configurer des stratégies, comme une limitation de débit, pour ces opérations.
 
-## Pré-étape : importer une API
+## S'exercer sans déployer
 
-Si vous avez déjà une API dans Azure API Management, c'est parfait, vous pouvez alors sauter cette étape. Sinon, consultez ce lien, [importer une API dans Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
+Imaginez une API avec `GET /orders/{id}` et `DELETE /orders/{id}`. Choisissez l'opération
+`GET` en lecture seule comme premier outil. Notez l'ID de commande requis,
+l'autorisation requise pour l'appelant et ce qui devrait se passer si la commande est
+introuvable. Une limitation de débit protège la capacité, mais n'autorise pas l'accès ; n'exposez pas
+l'opération de suppression sans besoin métier explicite et approbation.
 
-## Exposer l'API en tant que serveur MCP
+## Facultatif : importer une API
+
+Si votre instance API Management ne contient aucune API, suivez les instructions
+[Importer et publier une API principale](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
+
+## Facultatif : exposer une API en tant que serveur MCP
 
 Pour exposer les points de terminaison de l'API, suivez ces étapes :
 
-1. Rendez-vous sur Azure Portal à l'adresse suivante <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp>
-Rendez-vous sur votre instance API Management.
+1. Accédez au portail Azure à l'adresse suivante <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
+Accédez à votre instance API Management.
 
-1. Dans le menu de gauche, sélectionnez APIs > MCP Servers > + Créer un nouveau serveur MCP.
+1. Dans le menu de gauche, sélectionnez APIs > MCP Servers > + Create new MCP Server.
 
 1. Dans API, sélectionnez une API REST à exposer en tant que serveur MCP.
 
-1. Sélectionnez une ou plusieurs opérations API à exposer en tant qu'outils. Vous pouvez sélectionner toutes les opérations ou uniquement certaines spécifiques.
+1. Sélectionnez une ou plusieurs opérations d'API à exposer en tant qu'outils. Vous pouvez sélectionner toutes les opérations ou uniquement certaines opérations.
 
-    ![Sélectionnez les méthodes à exposer](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
+    ![Sélectionner les méthodes à exposer](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
 
 
-1. Sélectionnez **Créer**.
+1. Sélectionnez **Create**.
 
-1. Allez dans le menu **APIs** puis **MCP Servers**, vous devriez voir ceci :
+1. Accédez aux options de menu **APIs** et **MCP Servers** ; vous devriez voir ce qui suit :
 
-    ![Voir le serveur MCP dans le panneau principal](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
+    ![Voir le serveur MCP dans le volet principal](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    Le serveur MCP est créé et les opérations API sont exposées en tant qu'outils. Le serveur MCP est listé dans le panneau MCP Servers. La colonne URL montre le point de terminaison du serveur MCP que vous pouvez appeler pour tester ou depuis une application cliente.
+    Le serveur MCP est créé et les opérations de l'API sont exposées en tant qu'outils. Le serveur MCP figure dans le volet MCP Servers. La colonne URL affiche le point de terminaison du serveur MCP que vous pouvez appeler pour effectuer des tests ou utiliser dans une application cliente.
 
-## Optionnel : Configurer les politiques
+## Facultatif : configurer des stratégies
 
-Azure API Management possède le concept central de politiques où vous définissez différentes règles pour vos points de terminaison, par exemple la limitation de débit ou le cache sémantique. Ces politiques sont écrites en XML.
+Les stratégies sont des règles XML appliquées aux requêtes. L'exemple suivant limite les appels
+en fonction de l'adresse IP du client. Une limitation de débit ne remplace pas l'authentification ou l'autorisation.
 
-Voici comment configurer une politique pour limiter le débit de votre serveur MCP :
+Voici comment configurer une stratégie de limitation de débit pour votre serveur MCP :
 
 1. Dans le portail, sous APIs, sélectionnez **MCP Servers**.
 
 1. Sélectionnez le serveur MCP que vous avez créé.
 
-1. Dans le menu à gauche, sous MCP, sélectionnez **Politiques**.
+1. Dans le menu de gauche, sous MCP, sélectionnez **Policies**.
 
-1. Dans l’éditeur de politiques, ajoutez ou modifiez les politiques que vous souhaitez appliquer aux outils du serveur MCP. Les politiques sont définies au format XML. Par exemple, vous pouvez ajouter une politique pour limiter les appels aux outils du serveur MCP (dans cet exemple, 5 appels toutes les 30 secondes par adresse IP client). Voici un XML qui impose cette limitation :
+1. Dans l'éditeur de stratégies, ajoutez ou modifiez les stratégies à appliquer aux outils du serveur MCP. Les stratégies sont définies au format XML. Par exemple, vous pouvez ajouter une stratégie pour limiter les appels aux outils du serveur MCP (dans cet exemple, 5 appels par période de 30 secondes et par adresse IP du client). Voici le code XML qui applique cette limitation de débit :
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -72,124 +107,136 @@ Voici comment configurer une politique pour limiter le débit de votre serveur M
     />
     ```
 
-    Voici une image de l’éditeur de politiques :
+    Voici une image de l'éditeur de stratégies :
 
-    ![Éditeur de politiques](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
+    ![Éditeur de stratégies](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
  
-## Essayez-le
+## Essayer
 
-Assurons-nous que notre serveur MCP fonctionne comme prévu.
+Vérifions que notre serveur MCP fonctionne comme prévu.
 
 > [!NOTE]
-> Azure API Management expose actuellement ce serveur via le point de terminaison HTTP Streamable `/mcp`.
-> L'ancien transport HTTP+SSE `/sse` est obsolète et
-> doit être utilisé uniquement avec des clients hérités.
+> Azure API Management expose actuellement ce serveur via le point de terminaison
+> HTTP en continu `/mcp`. Le transport HTTP+SSE `/sse`, plus ancien, est obsolète et
+> ne doit être utilisé qu'avec des clients hérités.
 
-Pour cela, nous allons utiliser Visual Studio Code, GitHub Copilot et son mode Agent. Nous ajouterons le serveur MCP à un fichier *mcp.json*. Ce faisant, Visual Studio Code agira comme un client avec des capacités agentiques et les utilisateurs finaux pourront taper une invite et interagir avec ce serveur.
+VS Code avec GitHub Copilot est l'application hôte ; elle crée un client MCP
+pour chaque serveur configuré. Pour une configuration native, utilisez **MCP: Add Server** et enregistrez
+le serveur dans **Copilot Global** ou, si cette option est proposée, dans un fichier `.mcp.json` à la racine de l'espace de travail.
+Ces emplacements natifs utilisent le schéma `mcpServers` :
 
-Voyons comment, pour ajouter le serveur MCP dans Visual Studio Code :
-
-1. Utilisez la commande MCP : **Ajouter un serveur depuis la palette de commandes**.
-
-1. Lorsqu'on vous le demande, sélectionnez le type de serveur : **HTTP (HTTP ou Server Sent Events)**.
-
-1. Entrez l’URL HTTP Streamable affichée pour le serveur MCP dans API Management.
-    Par exemple :
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`.
-
-1. Entrez un ID de serveur de votre choix. Cette valeur n’est pas importante mais elle vous aidera à vous souvenir de cette instance de serveur.
-
-1. Sélectionnez si vous voulez enregistrer la configuration dans les paramètres de votre espace de travail ou dans les paramètres utilisateur.
-
-  - **Paramètres de l’espace de travail** - La configuration du serveur est enregistrée dans un fichier .vscode/mcp.json uniquement disponible dans l’espace de travail actuel.
-
-    *mcp.json*
-
-    ```json
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp"
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
     }
-    ```
+  }
+}
+```
 
-  - **Paramètres utilisateur** - La configuration du serveur est ajoutée à votre fichier global *settings.json* et est disponible dans tous les espaces de travail. La configuration ressemble à ceci :
+N'utilisez pas `.vscode/mcp.json` pour une nouvelle configuration Copilot. Ce fichier géré par l'éditeur
+utilise le schéma `servers` pour le harness local obsolète. Consultez le
+[guide de configuration MCP de VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+pour connaître les emplacements actuels et les détails de compatibilité.
 
-    ![Paramètre utilisateur](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
+Si votre offre APIM nécessite une clé d'abonnement, configurez
+**Ocp-Apim-Subscription-Key**. Ce mécanisme d'accès spécifique à APIM n'est pas un
+jeton porteur OAuth. Fournissez la clé sans préfixe `Bearer` et ne la stockez pas
+dans un fichier de configuration partagé. La configuration native peut faire référence à une
+variable d'environnement :
 
-1. Vous devez également ajouter une configuration, un en-tête pour vous assurer qu’il s’authentifie correctement vers Azure API Management. Il utilise un en-tête appelé **Ocp-Apim-Subscription-Key**. 
-
-    - Voici comment vous pouvez l’ajouter aux paramètres :
-
-    ![Ajout de l’en-tête pour l’authentification](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png), cela provoquera l’affichage d’une invite vous demandant la valeur de la clé API que vous pouvez trouver dans Azure Portal pour votre instance Azure API Management.
-
-   - Pour l’ajouter dans *mcp.json* à la place, vous pouvez le faire comme ceci :
-
-    ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
-        }
     }
-    ```
+  }
+}
+```
+
+Définissez `APIM_KEY` dans l'environnement accessible à l'hôte Copilot. Pour un
+déploiement MCP protégé par OAuth, suivez les
+[recommandations de sécurité MCP d'APIM](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+et la [spécification d'autorisation MCP actuelle](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) ;
+une clé d'abonnement ne remplace pas l'autorisation de l'utilisateur.
+
+Les captures d'écran APIM liées montrent une configuration antérieure gérée par l'éditeur et peuvent ne pas
+correspondre à l'interface Copilot actuelle. Les étapes de l'interface VS Code et le point de terminaison distant n'ont pas
+été testés dans cette leçon.
 
 ### Utiliser le mode Agent
 
-Nous sommes maintenant configurés soit dans les paramètres soit dans *.vscode/mcp.json*. Essayons-le. 
+Après avoir ajouté le serveur via un emplacement Copilot natif, ouvrez le mode Agent
+et vérifiez si ses outils sont répertoriés. L'interface actuelle peut différer des
+captures d'écran liées, qui montrent un flux de configuration antérieur.
 
-Il devrait y avoir une icône Outils comme ceci, où les outils exposés par votre serveur sont listés :
+Une icône Outils devrait apparaître comme ci-dessous, avec la liste des outils exposés par votre serveur :
 
 ![Outils du serveur](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
 
-1. Cliquez sur l’icône outils et vous devriez voir une liste d’outils comme ceci :
+1. Cliquez sur l'icône des outils ; une liste d'outils semblable à celle-ci devrait s'afficher :
 
     ![Outils](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
 
-1. Entrez une invite dans le chat pour invoquer l’outil. Par exemple, si vous avez sélectionné un outil pour obtenir des informations sur une commande, vous pouvez demander à l’agent à propos d’une commande. Voici un exemple d’invite :
+1. Saisissez une invite dans la conversation pour appeler l'outil. Par exemple, si vous avez sélectionné un outil permettant d'obtenir des informations sur une commande, vous pouvez interroger l'agent au sujet d'une commande. Voici un exemple d'invite :
 
     ```text
     get information from order 2
     ```
 
-    Vous verrez maintenant une icône outils vous demandant de procéder à l’appel d’un outil. Sélectionnez pour continuer l’exécution de l’outil, vous devriez voir une sortie comme ceci :
+    Une icône d'outil vous sera alors présentée et vous invitera à lancer l'appel. Sélectionnez-la pour continuer l'exécution de l'outil ; vous devriez voir un résultat semblable à celui-ci :
 
-    ![Résultat de l’invite](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
+    ![Résultat de l'invite](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **ce que vous voyez ci-dessus dépend des outils que vous avez configurés, mais l’idée est que vous obteniez une réponse textuelle comme ci-dessus**
+    **ce que vous voyez ci-dessus dépend des outils que vous avez configurés, mais l'idée est d'obtenir une réponse textuelle comme celle présentée ci-dessus**
+
+## Vérifier et résoudre les problèmes
+
+Pour un outil de consultation de commande en lecture seule, attendez-vous à recevoir une réponse pour une commande que l'appelant est
+autorisé à consulter, ou une erreur explicite si elle n'existe pas. La réponse exacte
+dépend du système principal ; il n'est pas garanti que l'ID de commande d'exemple existe.
+Si le serveur n'apparaît pas dans VS Code, vérifiez l'URL et la configuration en vous référant au
+[guide de configuration MCP de VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Si une requête est rejetée, vérifiez l'abonnement APIM et la stratégie d'autorisation ;
+ne collez jamais de clés dans des fichiers suivis par le contrôle de code source. Si la découverte échoue, vérifiez
+la version de protocole prise en charge par la passerelle déployée au lieu de supposer qu'un point de terminaison
+HTTP est à jour.
+
+## Résumé
+
+La passerelle expose certaines opérations d'API en tant qu'outils et applique les stratégies
+configurées. La sélection, l'autorisation et la limitation de débit sont des décisions distinctes.
+Supprimez toutes les ressources créées pour cet exercice lorsqu'elles ne sont plus nécessaires, conformément
+aux politiques de nettoyage et de conservation de votre organisation.
 
 
 ## Références
 
-Voici comment en apprendre davantage :
+Voici comment en savoir plus :
 
 - [Tutoriel sur Azure API Management et MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
-- [Exemple Python : Sécuriser les serveurs MCP distants avec Azure API Management (expérimental)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
+- [Exemple Python : sécuriser des serveurs MCP distants à l'aide d'Azure API Management (expérimental)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
 
-- [Laboratoire d’autorisation client MCP](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
+- [Atelier sur l'autorisation des clients MCP](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
 
-- [Utilisez l’extension Azure API Management pour VS Code afin d’importer et gérer les API](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
+- [Utiliser l'extension Azure API Management pour VS Code afin d'importer et de gérer des API](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
 
-- [Enregistrer et découvrir les serveurs MCP distants dans Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
-- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) Excellent dépôt montrant de nombreuses capacités IA avec Azure API Management
-- [Ateliers AI Gateway](https://azure-samples.github.io/AI-Gateway/) Contient des ateliers utilisant Azure Portal, une excellente manière de commencer à évaluer les capacités IA.
+- [Inscrire et découvrir des serveurs MCP distants dans Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
+- [Passerelle d'IA](https://github.com/Azure-Samples/AI-Gateway) Excellent dépôt présentant de nombreuses fonctionnalités d'IA avec Azure API Management
+- [Ateliers sur les passerelles d'IA](https://azure-samples.github.io/AI-Gateway/)  Comprend des ateliers utilisant le portail Azure, un excellent moyen de commencer à évaluer les fonctionnalités d'IA.
 
-## Quelles sont les prochaines étapes
+## Étape suivante
 
+- Cas facultatif précédent : [Azure DevOps et YouTube](./UpdateADOItemsFromYT.md)
+- Prochain cas facultatif : [Publication sur les réseaux sociaux](./publora-social-publishing.md)
 - Retour à : [Aperçu des études de cas](./README.md)
-- Suivant : [Agents de voyage Azure AI](./travelagentsample.md)
 
 ---
 
