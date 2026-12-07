@@ -1,191 +1,88 @@
-# Ejecutar ejemplo
+# Manejadores de herramientas de bajo nivel
 
-## Instalar dependencias
+Esta lección está dirigida a [la especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Ejecuta un servidor local con un registro de herramientas tipado y manejadores de solicitudes de bajo nivel.
+
+## Qué aprenderás
+
+Enumera las herramientas y valida sus argumentos antes de invocar un manejador.
+
+## Requisitos previos
+
+Usa Node.js 26.14.0 LTS y el SDK modular 2.4.0. Este ejemplo mantiene un registro de herramientas tipado
+e instala manejadores de métodos de cadena de bajo nivel para `tools/list`
+y `tools/call` mediante `McpServer.server`. Zod valida los argumentos antes de que se ejecuten
+las devoluciones de llamada; el SDK añade el sobre moderno de solicitud y respuesta.
+Revisa primero [la lección sobre servidores avanzados](../../README.md).
+
+## Instalar, compilar y ejecutar
+
+Desde este directorio:
 
 ```sh
-npm install
-```
-
-## Compilarlo
-
-```sh
+npm ci
 npm run build
-```
-
-## Ejecutarlo
-
-```sh
 npm start
 ```
 
-Deberías ver el texto:
+El servidor escribe diagnósticos de inicio en stderr y espera JSON-RPC en
+stdin. Que no haya salida en stdout no significa que haya fallado. Deténlo con **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-¡Genial! Eso significa que está iniciando correctamente.
-
-## Probar el servidor
-
-Prueba las capacidades con el siguiente comando:
+## Probar
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-Esto debería iniciar la interfaz web de la herramienta de inspección.
+La prueba compila el ejemplo, comprueba las devoluciones de llamada aritméticas y los esquemas JSON,
+y llama a ambas herramientas mediante el cliente oficial del SDK fijado en `2026-07-28`.
 
-### Probar en modo CLI
+Con Inspector 2.17.0:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Deberías ver la siguiente salida:
+La lista contiene `add` y `subtract`, que requieren `a` y `b` numéricos.
+La llamada devuelve un resultado de texto que contiene la respuesta de la devolución de llamada `3`.
+El resultado de la herramienta también incluye los argumentos proporcionados; usa valores
+no confidenciales al probar el ejemplo.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+Usa `--tool-name add2` para probar una herramienta desconocida, o `--tool-arg a=1 c=2`
+para omitir `b` obligatorio. Inspector puede rechazar nombres desconocidos antes del envío;
+una llamada directa llega al resultado `isError: true` del servidor. Los argumentos no válidos
+devuelven un error de herramienta con el diagnóstico de Zod, no un resultado aritmético
+correcto.
 
-Ejecutar una herramienta:
+Consulta [el conjunto de pruebas de protocolo compartido](../../../tests/javascript/README.md) para
+ver las comprobaciones de la comunicación sin procesar y la alternativa de Inspector basada en la fuente oficial cuando un registro
+no contiene la versión fijada.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## Solución de problemas
 
-Deberías ver una respuesta similar a:
+Si un comando no encuentra un archivo compilado o un paquete, ejecuta `npm ci` y
+`npm run build` en este directorio antes de volver a intentarlo.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## Comprueba lo que has aprendido
 
-Intenta probar una herramienta que no existe, como "add2", con este comando:
+¿Qué ocurre cuando quien llama omite un argumento obligatorio? El validador informa
+de un error de herramienta en lugar de devolver un resultado aritmético.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## Resumen
 
-Ahora deberías ver este mensaje que muestra que tu validación funciona:
+El registro describe las herramientas y valida sus argumentos antes del envío.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## Qué sigue
 
-También intenta enviar un parámetro `c` que debería ser rechazado por el esquema, como este:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-Ahora deberías ver un error de "argumentos inválidos":
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+Vuelve a [la lección sobre servidores avanzados](../../README.md).
 
 ---
 
-**Descargo de responsabilidad**:  
-Este documento ha sido traducido utilizando el servicio de traducción automática [Co-op Translator](https://github.com/Azure/co-op-translator). Aunque nos esforzamos por lograr precisión, tenga en cuenta que las traducciones automáticas pueden contener errores o imprecisiones. El documento original en su idioma nativo debe considerarse la fuente autorizada. Para información crítica, se recomienda una traducción profesional realizada por humanos. No nos hacemos responsables de malentendidos o interpretaciones erróneas que surjan del uso de esta traducción.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Descargo de responsabilidad**:
+Este documento ha sido traducido utilizando el servicio de traducción automática [Co-op Translator](https://github.com/Azure/co-op-translator). Aunque nos esforzamos por la precisión, tenga en cuenta que las traducciones automatizadas pueden contener errores o inexactitudes. El documento original en su idioma nativo debe considerarse la fuente autorizada. Para información crítica, se recomienda una traducción profesional humana. No somos responsables de cualquier malentendido o interpretación errónea que surja del uso de esta traducción.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

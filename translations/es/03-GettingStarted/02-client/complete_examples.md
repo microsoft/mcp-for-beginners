@@ -1,162 +1,175 @@
-# Ejemplos Completos de Clientes MCP
+# Ejemplos de clientes MCP independientes
 
-Este directorio contiene ejemplos completos y funcionales de clientes MCP en diferentes lenguajes de programación. Cada cliente demuestra toda la funcionalidad descrita en el tutorial principal README.md.
+Esta lección está dirigida a la [especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Clientes Disponibles
+Estos ejemplos independientes complementan el [tutorial de cliente](./README.md).
+Elige un lenguaje para ver cómo un cliente descubre un servidor y llama a sus herramientas.
+No todos los ejemplos ofrecen las mismas operaciones.
+
+## Lo que aprenderás
+
+Identificar el transporte, iniciar un cliente e inspeccionar los resultados de sus herramientas.
+
+## Requisitos previos
+
+Completa las lecciones del [primer servidor](../01-first-server/README.md) y del
+[primer cliente](./README.md). Instala el entorno de ejecución del lenguaje y las
+dependencias indicadas para el ejemplo que elijas. Java se conecta a un servidor que ya está
+en ejecución; los demás ejemplos inician su servidor mediante la entrada y la
+salida estándar (stdio).
+
+## Clientes disponibles
 
 ### 1. Cliente Java (`client_example_java.java`)
 
-- **Transporte**: SSE (Eventos Enviados por el Servidor) sobre HTTP
-- **Servidor Objetivo**: `http://localhost:8080`
+- **Transporte**: HTTP transmisible
+- **Servidor de destino**: `http://127.0.0.1:8080/mcp`
 - **Características**:
-  - Establecimiento de conexión y ping
+  - Descubrimiento moderno y capacidades del servidor
   - Listado de herramientas
   - Operaciones de calculadora (sumar, restar, multiplicar, dividir, ayuda)
-  - Manejo de errores y extracción de resultados
+  - Imprime los resultados de las herramientas
 
 **Para ejecutar:**
 
-```bash
-# Ensure your MCP server is running on localhost:8080
-javac client_example_java.java
-java client_example_java
+El archivo declara `SDKClient` y utiliza la versión oficial y moderna 2.2.0 del SDK de Java.
+Inicia el primer servidor Java y luego compila esta copia independiente con Java 25
+y Maven 3.9.16 desde este directorio. Este ejemplo de PowerShell utiliza un directorio
+temporal de salida sin reemplazar el código fuente de la solución:
+
+```powershell
+mvn -B -ntp -f solution/java/pom.xml dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+$classpath = Get-Content solution/java/target/classpath.txt -Raw
+$output = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+New-Item $output -ItemType Directory | Out-Null
+Copy-Item client_example_java.java "$output/SDKClient.java"
+javac -cp $classpath -d $output "$output/SDKClient.java"
+java -cp "$output$([System.IO.Path]::PathSeparator)$classpath" com.microsoft.mcp.sample.client.SDKClient
 ```
+
+Elimina ese directorio temporal específico cuando hayas terminado.
+La salida incluye las herramientas disponibles y los resultados de las operaciones
+de calculadora y de la herramienta de ayuda.
 
 ### 2. Cliente C# (`client_example_csharp.cs`)
 
-- **Transporte**: Stdio (Entrada/Salida Estándar)
-- **Servidor Objetivo**: Servidor MCP local de .NET mediante dotnet run
+- **Transporte**: Stdio (entrada/salida estándar)
+- **Servidor de destino**: El primer servidor .NET compilado, iniciado con `dotnet`
 - **Características**:
-  - Inicio automático del servidor mediante transporte stdio
-  - Listado de herramientas y recursos
-  - Operaciones de calculadora
-  - Análisis de resultados en JSON
-  - Manejo de errores integral
+  - Inicio automático del servidor mediante el transporte stdio
+  - Listado de herramientas
+  - La herramienta `add` (el SDK de C# publica el método `Add` como `add`)
+  - Extracción de resultados de texto desde `CallToolResult`
 
-**Para ejecutar:**
+**Para ejecutar:** usa el SDK de .NET 10.0.404. Desde este directorio, compila el servidor
+y luego crea un proyecto de consola junto al ejemplo:
 
 ```bash
+dotnet build ../01-first-server/solution/dotnet/dotnet.csproj --configuration Debug
+dotnet new console -f net10.0 -o csharp-example
+cd csharp-example
+dotnet add package ModelContextProtocol --version 2.4.1
+cp ../client_example_csharp.cs Program.cs
 dotnet run
 ```
 
+La lista de herramientas y `Add 5 + 3 = Sum 8` aparecen en la salida.
+Elige un directorio `csharp-example` nuevo para no sobrescribir archivos existentes.
+
 ### 3. Cliente TypeScript (`client_example_typescript.ts`)
 
-- **Transporte**: Stdio (Entrada/Salida Estándar)
-- **Servidor Objetivo**: Servidor MCP local de Node.js
+- **Transporte**: Stdio (entrada/salida estándar)
+- **Servidor de destino**: El servidor TypeScript de `01-first-server/solution/typescript`
 - **Características**:
-  - Soporte completo del protocolo MCP
-  - Operaciones con herramientas, recursos y prompts
-  - Operaciones de calculadora
-  - Lectura de recursos y ejecución de prompts
-  - Manejo robusto de errores
+  - Listado de herramientas y la herramienta `add`
+  - Listado de plantillas de recursos y lectura de `greeting://World`
+  - Listado de prompts y el prompt `review-code`
+  - Cierra la conexión para que el proceso termine
 
-**Para ejecutar:**
+**Para ejecutar:** con Node.js 26.14.0, el cliente inicia el servidor con
+`node build/index.js`, así que ejecútalo desde el proyecto TypeScript del primer servidor.
+Comprueba que `src/client_example_typescript.ts` no exista antes de copiar:
 
 ```bash
-# First compile TypeScript (if needed)
+cd ../01-first-server/solution/typescript
+npm ci
+cp ../../../02-client/client_example_typescript.ts src/
 npm run build
-
-# Then run the client
-npm run client
-# or
-node client_example_typescript.js
+node build/client_example_typescript.js
 ```
+
+La salida incluye `Add 5 + 3 = 8`, un recurso de saludo y el prompt de revisión.
+La copia permanece en el directorio `src` del proyecto del primer servidor.
 
 ### 4. Cliente Python (`client_example_python.py`)
 
-- **Transporte**: Stdio (Entrada/Salida Estándar)  
-- **Servidor Objetivo**: Servidor MCP local de Python
+- **Transporte**: Stdio (entrada/salida estándar)  
+- **Servidor de destino**: El servidor Python de `01-first-server/solution/python`
 - **Características**:
-  - Patrón async/await para operaciones
-  - Descubrimiento de herramientas y recursos
-  - Pruebas de operaciones de calculadora
-  - Lectura de contenido de recursos
-  - Organización basada en clases
+  - Patrón async/await para las operaciones
+  - Descubrimiento de herramientas y las herramientas `add` y `subtract`
+  - Listado de plantillas de recursos y lectura de `greeting://World`
 
-**Para ejecutar:**
+**Para ejecutar:** desde este directorio, usa CPython 3.13.17 y un entorno virtual
+con el SDK MCP de Python instalado. Consulta la
+[guía del primer servidor de Python](../01-first-server/solution/python/README.md).
 
 ```bash
+python -m pip install "mcp==2.3.0"
 python client_example_python.py
 ```
 
-## Características Comunes en Todos los Clientes
+La salida enumera las herramientas, los resultados de la suma y la resta, y un saludo.
+La representación exacta de los resultados estructurados depende del SDK.
 
-Cada implementación de cliente demuestra:
+## Diferencias clave entre implementaciones
 
-1. **Gestión de Conexión**
-   - Establecimiento de conexión con el servidor MCP
-   - Manejo de errores de conexión
-   - Limpieza adecuada y gestión de recursos
+| Lenguaje | Transporte | Inicio del servidor | Ejecución | SDK |
+| --- | --- | --- | --- | --- |
+| Java | HTTP transmisible | Externo | Síncrona | SDK MCP de Java |
+| C# | Stdio | Automático | Async/await | SDK MCP de .NET |
+| TypeScript | Stdio | Automático | Async/await | SDK MCP de Node |
+| Python | Stdio | Automático | AsyncIO | SDK MCP de Python |
 
-2. **Descubrimiento del Servidor**
-   - Listado de herramientas disponibles
-   - Listado de recursos disponibles (cuando sea compatible)
-   - Listado de prompts disponibles (cuando sea compatible)
+## Comprueba lo aprendido
 
-3. **Invocación de Herramientas**
-   - Operaciones básicas de calculadora (sumar, restar, multiplicar, dividir)
-   - Comando de ayuda para información del servidor
-   - Paso adecuado de argumentos y manejo de resultados
+¿Qué ejemplo necesita que se inicie el servidor por separado? El cliente Java; los clientes
+stdio inician sus servidores.
 
-4. **Manejo de Errores**
-   - Errores de conexión
-   - Errores en la ejecución de herramientas
-   - Fallos controlados y retroalimentación al usuario
+## Resumen
 
-5. **Procesamiento de Resultados**
-   - Extracción de contenido de texto de las respuestas
-   - Formateo de salida para mejor legibilidad
-   - Manejo de diferentes formatos de respuesta
+Estos clientes muestran el descubrimiento y las llamadas a herramientas mediante HTTP o stdio.
 
-## Requisitos Previos
+## Qué sigue
 
-Antes de ejecutar estos clientes, asegúrate de tener:
+Continúa con la [lección sobre clientes LLM](../03-llm-client/README.md).
 
-1. **El servidor MCP correspondiente en ejecución** (desde `../01-first-server/`)
-2. **Dependencias necesarias instaladas** para el lenguaje elegido
-3. **Conectividad de red adecuada** (para transportes basados en HTTP)
+## Solución de problemas
 
-## Diferencias Clave Entre Implementaciones
+### Problemas habituales
 
-| Lenguaje   | Transporte | Inicio del Servidor | Modelo Async | Bibliotecas Clave       |
-|------------|-----------|---------------------|--------------|-------------------------|
-| Java       | SSE/HTTP  | Externo             | Sincrónico   | WebFlux, MCP SDK        |
-| C#         | Stdio     | Automático          | Async/Await  | .NET MCP SDK            |
-| TypeScript | Stdio     | Automático          | Async/Await  | Node MCP SDK            |
-| Python     | Stdio     | Automático          | AsyncIO      | Python MCP SDK          |
-| Rust       | Stdio     | Automático          | Async/Await  | Rust MCP SDK, Tokio     |
-
-## Próximos Pasos
-
-Después de explorar estos ejemplos de clientes:
-
-1. **Modifica los clientes** para agregar nuevas características u operaciones
-2. **Crea tu propio servidor** y pruébalo con estos clientes
-3. **Experimenta con diferentes transportes** (SSE vs. Stdio)
-4. **Construye una aplicación más compleja** que integre la funcionalidad MCP
-
-## Resolución de Problemas
-
-### Problemas Comunes
-
-1. **Conexión rechazada**: Asegúrate de que el servidor MCP esté ejecutándose en el puerto/ruta esperados
+1. **Conexión rechazada**: Para Java, comprueba el servidor y el punto de conexión.
 2. **Módulo no encontrado**: Instala el SDK MCP requerido para tu lenguaje
-3. **Permiso denegado**: Verifica los permisos de archivo para el transporte stdio
-4. **Herramienta no encontrada**: Confirma que el servidor implemente las herramientas esperadas
+3. **Permiso denegado**: Comprueba los permisos de archivo para el transporte stdio
+4. **Herramienta no encontrada**: Verifica que el servidor implemente las herramientas esperadas
 
-### Consejos de Depuración
+### Consejos para depurar
 
-1. **Habilita el registro detallado** en tu SDK MCP
-2. **Revisa los registros del servidor** para mensajes de error
-3. **Verifica los nombres y firmas de las herramientas** entre el cliente y el servidor
-4. **Prueba primero con MCP Inspector** para validar la funcionalidad del servidor
+1. **Activa el registro detallado** en tu SDK MCP
+2. **Comprueba los registros del servidor** para ver los mensajes de error
+3. **Verifica que los nombres y las firmas de las herramientas** coincidan entre el cliente y el servidor
+4. **Prueba primero con MCP Inspector** para validar el funcionamiento del servidor
 
-## Documentación Relacionada
+## Documentación relacionada
 
-- [Tutorial Principal de Clientes](./README.md)
-- [Ejemplos de Servidores MCP](../../../../03-GettingStarted/01-first-server)
-- [MCP con Integración LLM](../../../../03-GettingStarted/03-llm-client)
-- [Documentación Oficial de MCP](https://modelcontextprotocol.io/)
+- [Tutorial principal de cliente](./README.md)
+- [Ejemplos de servidores MCP](../01-first-server/README.md)
+- [MCP con integración de LLM](../03-llm-client/README.md)
+- [Documentación oficial de MCP](https://modelcontextprotocol.io/)
 
-**Descargo de responsabilidad**:  
-Este documento ha sido traducido utilizando el servicio de traducción automática [Co-op Translator](https://github.com/Azure/co-op-translator). Si bien nos esforzamos por lograr precisión, tenga en cuenta que las traducciones automáticas pueden contener errores o imprecisiones. El documento original en su idioma nativo debe considerarse como la fuente autorizada. Para información crítica, se recomienda una traducción profesional realizada por humanos. No nos hacemos responsables de malentendidos o interpretaciones erróneas que puedan surgir del uso de esta traducción.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Descargo de responsabilidad**:
+Este documento ha sido traducido utilizando el servicio de traducción automática [Co-op Translator](https://github.com/Azure/co-op-translator). Aunque nos esforzamos por la precisión, tenga en cuenta que las traducciones automatizadas pueden contener errores o inexactitudes. El documento original en su idioma nativo debe considerarse la fuente autorizada. Para información crítica, se recomienda una traducción profesional humana. No somos responsables de cualquier malentendido o interpretación errónea que surja del uso de esta traducción.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

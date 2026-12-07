@@ -1,128 +1,88 @@
-# Servidor MCP stdio - Solución en Python
+# Servidor Python de E/S estándar de bajo nivel
 
-> **⚠️ Importante**: Esta solución ha sido actualizada para usar el **transporte stdio** según lo recomendado por la Especificación MCP 2025-06-18. El transporte SSE original ha sido descontinuado.
+Esta lección está dirigida a la [especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Descripción general
+Explora un servidor que gestiona solicitudes de herramientas MCP a través de la entrada y salida estándar.
+El host inicia el servidor como un subproceso e intercambia mensajes JSON-RPC
+(solicitudes y respuestas estructuradas) a través de esos flujos.
 
-Esta solución en Python demuestra cómo construir un servidor MCP utilizando el transporte stdio actual. El transporte stdio es más simple, más seguro y ofrece un mejor rendimiento que el enfoque SSE descontinuado.
+## Lo que aprenderás
+
+Usa controladores de bajo nivel para enumerar herramientas y validar llamadas.
 
 ## Requisitos previos
 
-- Python 3.8 o posterior
-- Se recomienda instalar `uv` para la gestión de paquetes, consulta [instrucciones](https://docs.astral.sh/uv/#highlights)
+Usa CPython **3.13.17** y **mcp==2.3.0**.
 
-## Instrucciones de configuración
+## Configurar y ejecutar
 
-### Paso 1: Crear un entorno virtual
+Desde este directorio:
 
-```bash
-python -m venv venv
-```
-
-### Paso 2: Activar el entorno virtual
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### Paso 3: Instalar las dependencias
-
-```bash
-pip install mcp
-```
-
-## Ejecutar el servidor
-
-El servidor stdio funciona de manera diferente al antiguo servidor SSE. En lugar de iniciar un servidor web, se comunica a través de stdin/stdout:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**Importante**: El servidor parecerá estar bloqueado - ¡esto es normal! Está esperando mensajes JSON-RPC desde stdin.
+En macOS o Linux, activa el entorno con `source .venv/bin/activate`.
+El servidor espera en stdin. Conéctate con un host MCP moderno usando el ejecutable de
+Python de este entorno y la ruta absoluta a `server.py`.
+Mantén la salida de diagnóstico en stderr: stdout solo transporta JSON-RPC.
+El servidor registra en stderr los nombres y números proporcionados. Usa valores
+de ejemplo no confidenciales y revisa los registros antes de compartirlos.
 
-## Probar el servidor
+## Lo que aprenderás
 
-### Método 1: Usar el Inspector MCP (Recomendado)
+El `Server` de bajo nivel recibe los controladores `on_list_tools` y `on_call_tool`,
+no decoradores heredados. Expone `add`, `multiply`, `get_greeting` y
+`get_server_info`. A diferencia de `MCPServer`, el controlador de bajo nivel debe validar
+los argumentos; este ejemplo valida cada llamada según el esquema JSON anunciado.
+El esquema describe los nombres y tipos de argumentos esperados.
+Los argumentos no válidos y las herramientas desconocidas generan resultados de error explícitos.
+Por ejemplo, llamar a `add` con `{"a": 5, "b": 3}` devuelve el texto `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+Ejecuta las [pruebas compartidas de Python](../../../tests/python/README.md) desde la
+raíz del repositorio. Descubren el subproceso real, llaman a todas las herramientas y
+comprueban los metadatos modernos de resultados y los errores de versiones no compatibles.
+
+Patrón de código fuente: [guía oficial de servidores de bajo nivel](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Prueba el servidor
+
+Después de instalar los requisitos de prueba compartidos, ejecuta esto desde la raíz del
+repositorio en el mismo entorno de Python:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-Esto hará lo siguiente:
-1. Iniciar tu servidor como un subproceso
-2. Abrir una interfaz web para pruebas
-3. Permitir probar todas las herramientas del servidor de manera interactiva
+Las pruebas seleccionadas deberían pasar. Inician su propio subproceso del servidor, así que
+detén el servidor en la primera terminal cuando hayas terminado.
 
-### Método 2: Pruebas directas con JSON-RPC
+## Solución de problemas
 
-También puedes probar enviando mensajes JSON-RPC directamente:
+Si fallan las importaciones, activa el entorno que contiene el ejemplo y los
+requisitos de prueba compartidos. Si el descubrimiento agota el tiempo de espera en Windows, prueba a establecer
+`PYTHONUNBUFFERED=1` en la terminal de pruebas antes de volver a ejecutar el comando.
+En PowerShell, establécelo con `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Inicia el servidor: `python server.py`
-2. Envía un mensaje JSON-RPC (ejemplo):
+## Comprueba lo que has aprendido
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+¿Qué debe hacer este controlador de bajo nivel con los argumentos de las herramientas? Validarlos según
+el esquema anunciado antes de ejecutar la herramienta.
 
-3. El servidor responderá con las herramientas disponibles
+## Resumen
 
-### Herramientas disponibles
+El servidor valida las entradas de las herramientas e intercambia mensajes MCP a través de E/S estándar.
 
-El servidor proporciona estas herramientas:
+## Qué sigue
 
-- **add(a, b)**: Suma dos números
-- **multiply(a, b)**: Multiplica dos números  
-- **get_greeting(name)**: Genera un saludo personalizado
-- **get_server_info()**: Obtiene información sobre el servidor
-
-### Probar con Claude Desktop
-
-Para usar este servidor con Claude Desktop, agrega esta configuración a tu archivo `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## Diferencias clave con SSE
-
-**Transporte stdio (Actual):**
-- ✅ Configuración más simple - no se necesita servidor web
-- ✅ Mejor seguridad - sin puntos de acceso HTTP
-- ✅ Comunicación basada en subprocesos
-- ✅ JSON-RPC a través de stdin/stdout
-- ✅ Mejor rendimiento
-
-**Transporte SSE (Descontinuado):**
-- ❌ Requería configuración de servidor HTTP
-- ❌ Necesitaba un marco web (Starlette/FastAPI)
-- ❌ Gestión de rutas y sesiones más compleja
-- ❌ Consideraciones de seguridad adicionales
-- ❌ Ahora descontinuado en MCP 2025-06-18
-
-## Consejos para depuración
-
-- Usa `stderr` para registrar logs (nunca `stdout`)
-- Prueba con el Inspector para depuración visual
-- Asegúrate de que todos los mensajes JSON estén delimitados por saltos de línea
-- Verifica que el servidor se inicie sin errores
-
-Esta solución sigue la especificación actual de MCP y demuestra las mejores prácticas para la implementación del transporte stdio.
+Continúa con [HTTP transmisible](../../../06-http-streaming/README.md).
 
 ---
 
-**Descargo de responsabilidad**:  
-Este documento ha sido traducido utilizando el servicio de traducción automática [Co-op Translator](https://github.com/Azure/co-op-translator). Si bien nos esforzamos por garantizar la precisión, tenga en cuenta que las traducciones automatizadas pueden contener errores o imprecisiones. El documento original en su idioma nativo debe considerarse la fuente autorizada. Para información crítica, se recomienda una traducción profesional realizada por humanos. No nos hacemos responsables de malentendidos o interpretaciones erróneas que puedan surgir del uso de esta traducción.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Descargo de responsabilidad**:
+Este documento ha sido traducido utilizando el servicio de traducción automática [Co-op Translator](https://github.com/Azure/co-op-translator). Aunque nos esforzamos por la precisión, tenga en cuenta que las traducciones automatizadas pueden contener errores o inexactitudes. El documento original en su idioma nativo debe considerarse la fuente autorizada. Para información crítica, se recomienda una traducción profesional humana. No somos responsables de cualquier malentendido o interpretación errónea que surja del uso de esta traducción.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -4,9 +4,34 @@
 
 ## Visión general
 
-Los agentes son buenos redactando contenido y pobres en entregarlo. Un modelo puede escribir un anuncio de lanzamiento en segundos, y luego el trabajo se detiene: publicarlo significa una API por red, una aplicación OAuth por red, y un conjunto diferente de reglas de medios para cada una. La mayoría de los equipos resuelven esto copiando el texto manualmente en un navegador.
+Esta lección está dirigida a [la especificación MCP del 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Este estudio de caso analiza cómo se cierra ese último paso con un único servidor MCP remoto y — más útil para cualquiera que construya uno — las decisiones de diseño que un servidor con **capacidad de escritura** debe acertar. Leer datos es indulgente. Publicar no: una llamada incorrecta a la herramienta es visible para la audiencia y no puede deshacerse.
+**Nivel:** Intermedio. **Tiempo:** 20–40 minutos, sin incluir la configuración de la cuenta.
+Completa el [caso de documentación](./docs-mcp/README.md) y revisa
+[seguridad](../02-Security/README.md). Este es un ejercicio en papel; no
+requiere una cuenta de Publora ni acceso a una red social.
+
+Una herramienta *con capacidad de escritura* modifica datos o realiza una acción externa. Un borrador
+no es lo mismo que un control de aprobación obligatorio. *Idempotencia* significa que repetir
+la misma solicitud produce el efecto previsto una sola vez, según un contrato documentado.
+OAuth es una forma de que un usuario conceda a una aplicación acceso limitado sin
+compartir una contraseña. PKCE (Proof Key for Code Exchange) ayuda a proteger un código de
+autorización de OAuth contra la interceptación.
+
+## Objetivos de aprendizaje
+
+- Distinguir un borrador de un límite de aprobación impuesto por el servidor.
+- Identificar el comportamiento seguro cuando el resultado de una solicitud de publicación es incierto.
+
+Las capacidades del producto que se indican a continuación se atribuyen al
+[README de la revisión baa17aa7](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
+La instantánea del código fuente y el servicio alojado difieren. El protocolo alojado, la publicación,
+los reintentos y el comportamiento de las pruebas no se han verificado aquí; tampoco
+se confirma aquí que ninguna de las versiones sea una implementación de MCP 2026-07-28.
+
+Un agente podría redactar una publicación para varias redes, cada una con su propia API y
+reglas para los medios. Una herramienta de publicación puede realizar el siguiente paso, pero una llamada equivocada
+puede hacer público el contenido. Este caso se centra en las salvaguardas para esa acción de escritura.
 
 ## Escenario
 
@@ -22,16 +47,30 @@ De manera crucial, quieren que el agente *no pueda* publicar accidentalmente mie
 
 ## Herramientas Usadas
 
-- [Servidor MCP Publora](https://github.com/publora/mcp-server) — un servidor MCP remoto (`streamable-http`) que expone herramientas de publicación, programación, medios y análisis de LinkedIn. Registrado en el registro oficial de MCP como `com.publora/mcp-server`.
+- [Servidor MCP de Publora](https://github.com/publora/mcp-server) — el proveedor
+  documenta un servicio HTTP Streamable alojado con herramientas de publicación, programación,
+  contenido multimedia y cuentas. Su README actual indica que las analíticas de LinkedIn
+  están disponibles a través de su API REST, **no** mediante MCP alojado. Los listados de registros y
+  los nombres de las herramientas no son pruebas de conformidad con el protocolo ni de seguridad de autorización.
 
-## Flujo de Trabajo Paso a Paso
+## Flujo de trabajo conceptual
 
-1. **Conectar el servidor.** Los clientes que usan OAuth completan el flujo de código de autorización con PKCE contra la pantalla de consentimiento del servidor; los clientes que no, como CLI sin cabeza, usan una clave API de Publora en un encabezado. Ambos métodos son soportados, y cuál obtienes depende del cliente, no del servidor.
-2. **Listar conexiones.** El agente llama a `list_connections` y recibe las cuentas conectadas con sus identificadores.
-3. **Redactar.** El agente llama a `create_post` *sin* una hora programada. La publicación se almacena como borrador — nada se publica.
-4. **Adjuntar medios.** Se pasan URLs públicas de imágenes en la misma llamada; el servidor las descarga y valida.
-5. **Programar.** Después de que un humano aprueba, `update_post` establece el estado a programado con una hora ISO 8601.
-6. **Medir.** Para LinkedIn, `linkedin_post_stats` devuelve el compromiso una vez que la publicación está activa.
+La secuencia siguiente describe un flujo de trabajo previsto, no una ejecución
+alojada verificada. Comprueba los esquemas y permisos actuales de las herramientas antes de confiar en
+cualquier operación. Para esta lección, no conectes una cuenta ni publiques una entrada.
+
+1. **Conecta el servidor.** El proveedor documenta el inicio de sesión en el navegador para los
+   clientes OAuth compatibles y las claves API para otros entornos. La ejecución sin interfaz
+   no implica inherentemente que OAuth no sea compatible. Verifica las capacidades reales del cliente y
+   del servidor; evita incluir credenciales en la configuración confirmada.
+2. **Enumera las conexiones.** El agente llama a `list_connections` y recibe las cuentas conectadas con sus identificadores.
+3. **Crea un borrador.** El agente llama a `create_post` *sin* una hora programada. La publicación se guarda como borrador: no se publica nada.
+4. **Adjunta contenido multimedia.** Las URL públicas de imágenes se pasan en la misma llamada; el servidor las descarga y valida.
+5. **Programa.** Después de que una persona lo apruebe, `update_post` establece el estado como programado con una hora ISO 8601.
+6. **Mide.** Descubre las herramientas de estadísticas disponibles para tu red.
+   El proveedor documenta `post_stats` para las cuentas compatibles de Mastodon y Bluesky;
+   consulta la documentación de la API REST para las analíticas de LinkedIn en lugar de asumir
+   que la antigua herramienta MCP `linkedin_post_stats` aún existe en el servicio alojado.
 
 ## Ejemplo de Prompt
 
@@ -46,94 +85,136 @@ Once I approve, schedule it to LinkedIn and Bluesky for tomorrow at 09:00 UTC.
 
 ```mermaid
 flowchart TD
-    A[Solicitud del usuario en un cliente MCP] --> B[El cliente realiza OAuth con el servidor]
+    A[User prompt in an MCP client] --> B[Client authenticates with the server]
     B --> C[list_connections]
-    C --> D{¿Redes objetivo conectadas?}
-    D -- No --> E[El agente informa cuáles faltan]
-    D -- Yes --> F[create_post sin scheduledTime -> borrador]
-    F --> G[El humano revisa el borrador]
+    C --> D{Target networks connected?}
+    D -- No --> E[Agent reports which ones are missing]
+    D -- Yes --> F[create_post without scheduledTime -> draft]
+    F --> G[Human reviews the draft]
     G -- Approved --> H[update_post: status=scheduled]
-    G -- Rejected --> I[delete_post]
-    H --> J[El servidor publica en el tiempo programado]
-    J --> K[linkedin_post_stats para interacción]
+    G -- Rejected --> I[Stop without scheduling]
+    H --> J[Server publishes at the scheduled time]
+    J --> K[Use supported statistics tool or documented REST API]
 ```
 
 ## Implementación Técnica
 
-Las lecciones a continuación son la parte transferible de este estudio de caso.
+Las siguientes lecciones son requisitos de diseño que deben evaluarse en una
+integración con capacidad de escritura, no afirmaciones de que se haya verificado el comportamiento de un proveedor sin ejecutarlo.
 
 ### Descubrimiento abierto, ejecución autenticada
 
-`tools/list` se sirve sin credenciales; cada `tools/call` requiere un token
-y de otro modo devuelve `401` con un encabezado `WWW-Authenticate` que apunta a los
-metadatos del recurso protegido. El endpoint heredado del servidor también responde a un
-`initialize` no autenticado para clientes en versiones del protocolo anteriores al
-`2026-07-28`; los clientes actuales no usan ese apretón de manos.
+Una implementación puede hacer públicos los esquemas de herramientas y exigir autorización
+para ejecutarlas, o proteger ambas cosas. No des por sentado que Publora permite
+el uso anónimo de `tools/list`: la instantánea publicada del código fuente comprueba una clave de API antes de gestionar
+solicitudes MCP
+([fuente](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
-Esta división específica del servidor permite que registros, catálogos y clientes inspeccionen nombres,
-esquemas y anotaciones de herramientas sin un secreto mientras previene la ejecución anónima.
-El descubrimiento abierto es una elección de despliegue, no un requisito MCP; un
-despliegue protegido también puede requerir autorización para `tools/list`.
+Para una implementación del protocolo actual, usa metadatos por solicitud y
+`server/discover`, no un protocolo de enlace `initialize`. Para operaciones protegidas por OAuth,
+sigue los requisitos de la especificación actual sobre el desafío `401`, los metadatos de recursos protegidos
+y el descubrimiento del servidor de autorización. El descubrimiento abierto es una decisión de
+implementación, no un permiso para invocar una herramienta.
 
 ### Registro: registro dinámico del cliente, y qué lo reemplaza
 
-El servidor anuncia `/.well-known/oauth-protected-resource` y `/.well-known/oauth-authorization-server`, y soporta el flujo de código de autorización con PKCE (`S256`), tokens de refresco, y **registro dinámico de clientes**.
+El proveedor documenta el inicio de sesión OAuth del navegador, pero aquí no se han verificado los metadatos alojados, PKCE,
+el comportamiento de los tokens de actualización ni los mecanismos de registro.
+Inspeccione los metadatos reales del recurso protegido y el servidor de autorización asociado
+antes de seleccionar un flujo de registro.
 
-El registro dinámico eliminó el paso manual para clientes antiguos: sin él,
-cada cliente necesitaba un `client_id` preemitido por el proveedor.
-
-Considera esto como un comportamiento de compatibilidad más que como el diseño a copiar. La revisión de la especificación `2026-07-28` depreca el registro dinámico de clientes en favor de Documentos de Metadatos de ID de Cliente, donde el cliente aloja un documento de metadatos en una URL HTTPS estable y esa URL *es* el `client_id`. DCR sigue funcionando por ahora, pero un servidor que se construya hoy debe planear para CIMD y mantener DCR solo para clientes más antiguos.
+El registro dinámico de clientes (DCR) permite que un cliente se registre en un servidor
+de autorización. En MCP 2026-07-28, considéralo un comportamiento de compatibilidad obsoleto.
+La alternativa recomendada es un documento de metadatos del cliente (CIMD): el cliente
+aloja sus metadatos en una URL HTTPS que se usa como su `client_id`. También se admite
+el prerregistro. Los clientes validan el emisor de la respuesta de autorización, usan PKCE
+y solicitan tokens para el recurso previsto. Comprueba el servidor real antes de
+dar por sentado que admite CIMD.
 
 ### Las anotaciones de herramientas no son decoración
 
-Cada herramienta lleva un `title` y las indicaciones aplicables: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`.
+Para tu implementación, asigna a las herramientas títulos útiles e indicaciones pertinentes:
+`readOnlyHint`, `destructiveHint`, `idempotentHint` y `openWorldHint`.
 
-Dos razones para invertir en ellas. Primero, los clientes usan las indicaciones para decidir qué confirmar con el usuario — un cliente puede ejecutar automáticamente una consulta de solo lectura y detenerse para pedir aprobación antes de un borrado. La especificación es explícita en que las anotaciones son indicaciones no confiables, no un mecanismo de autorización: moldean lo que un cliente ofrece hacer, no detienen nada en el servidor, y un servidor aún debe hacer cumplir sus propias reglas. Segundo, los principales directorios de conectores ahora *las requieren* para la revisión; un servidor cuyas herramientas carecen de títulos e indicaciones será rechazado sin importar cuán bien funcione.
+Los clientes pueden usar estas sugerencias al presentar opciones de confirmación. Son
+sugerencias no confiables, no son mecanismos de autorización ni de exigencia de aprobación; un servidor debe hacer cumplir
+sus propias reglas. Consulta los requisitos de revisión actuales del directorio de cada conector
+en lugar de asumir una política universal.
 
 ### Hacer que los identificadores no se puedan inventar
 
-Los identificadores de la plataforma son cadenas opacas devueltas por `list_connections`, y la descripción del esquema dice explícitamente que deben copiarse literalmente y nunca adivinarse. El servidor rechaza cualquier otra cosa.
+Copia los identificadores de plataforma de `list_connections` en lugar de adivinarlos.
+En tu servidor, valida esos identificadores y su titularidad antes de modificar
+o publicar una publicación. Aquí no se ha verificado el comportamiento de rechazo del proveedor.
 
-Los modelos son adivinadores fluídos. Cualquier servidor con capacidad de escritura debe asumir que un identificador eventualmente será alucinada y hacer que ese camino falle de manera audible y temprana, en lugar de actuar sobre un valor que parece plausible.
+Rechaza los identificadores desconocidos o no autorizados en lugar de actuar basándote en un valor supuesto.
 
 ### Fallar antes de publicar, con un mensaje accionable
 
-Algunas redes rechazan publicaciones solo de texto y requieren imagen o video. Eso se valida cuando la publicación es programada, y el error nombra la plataforma y el requisito faltante.
+Algunas redes requieren contenido multimedia. Valide los requisitos específicos de cada plataforma antes de
+programar y devuelva un error que identifique el requisito faltante.
 
-Un agente puede recuperarse de "Instagram requiere medios — adjunta una imagen o video" sin otro viaje de ida y vuelta. No puede recuperarse de un `400` genérico.
+Por ejemplo, «Instagram requiere contenido multimedia: adjunta una imagen o un video» es más
+útil que un error genérico `400`.
 
 ### Hacer que los reintentos sean seguros
 
-Las dos herramientas que crean contenido, `create_post` y `update_post`, aceptan una clave de idempotencia: reutilizarla con una solicitud idéntica reproduce la respuesta original en vez de crear una segunda publicación. Los entornos de ejecución del agente reintentan en tiempos de espera; sin idempotencia, una respuesta lenta se convierte en una duplicación de publicación. Las otras herramientas de escritura — eliminaciones, pasos de medios, reacciones y comentarios de LinkedIn — no aceptan una, así que un reintento allí no es automáticamente seguro. Vale la pena saber cuáles de tus propias mutaciones están protegidas y cuáles no.
+No asumas que `create_post` o `update_post` aceptan o hacen cumplir una
+clave de idempotencia: su comportamiento alojado no se verificó. Descubre los
+esquemas actuales y lee el contrato de reintentos del proveedor. Si un tiempo de espera deja
+incierto el resultado de una publicación, inspecciona la publicación existente antes de reintentar en lugar de crear
+otra.
+
+Para un servidor que usted controla, acepte una clave de idempotencia, vincúlela a quien realiza la llamada y a la
+solicitud, rechace los usos conflictivos y reproduzca el resultado registrado en los reintentos idénticos.
+Pruebe las solicitudes duplicadas y simultáneas con un proveedor de publicación inyectado
+antes de confiar en esa garantía.
 
 ### Proveer una forma de probar que no publica nada
 
-El servidor acepta un destino reservado, `publora-playground`, que se valida y reconoce como un destino real y luego se descarta — nada llega a una cuenta activa. Se describe en el esquema de la herramienta misma, que cualquier cliente puede leer sin credenciales: el campo `platforms` de `create_post` lo documenta como "un destino de prueba de conexión que no requiere conexión real — la publicación se reconoce y se descarta, no se publica nada". Se invoca pasándolo como la única entrada: `platforms: ["publora-playground"]`.
+Usa un entorno aislado documentado por el proveedor o un publicador inyectado al probar
+rutas de escritura. Una cadena de destino inventada no es un límite de seguridad; no des por sentado que
+impide la publicación.
 
-Esto resultó ser uno de los detalles más útiles de toda la superficie. Los revisores de directorios de conectores, contribuyentes y CI pueden ejercitar la ruta completa de escritura de extremo a extremo sin riesgo para una audiencia real. Cualquier servidor MCP con acciones irreversibles se beneficia de un destino no operativo documentado.
+Para un servidor que controlas, aísla las credenciales y los destinos de prueba de
+producción, prueba la aprobación y el manejo de solicitudes duplicadas, y comprueba que el
+publicador no haya recibido ninguna solicitud de una cuenta real. No ejecutes pruebas de mutación solo
+para descubrir si existe una operación nula no documentada.
 
-## Resultados e Impacto
+## Practica y comprueba
 
-- El paso de publicación se trasladó del navegador a la misma conversación donde se escribe el contenido, y un hábito de comenzar por borradores mantiene un humano en el ciclo. Sé preciso en lo que eso es: un borrador es una convención, no un límite. La misma credencial puede programar o publicar, así que cualquiera que necesite una puerta de aprobación real debe hacerla cumplir fuera de la superficie de la herramienta — credenciales separadas, o una capa de política frente al servidor.
-- Las diferencias por red — requisitos de medios, subprocesos, controles de respuesta — se manejan una vez en el servidor en lugar de en cada agente que habla con él.
-- El mismo servidor respalda varios clientes MCP sin credenciales preemitidas.
-    Los clientes actuales pueden usar Documentos de Metadatos de ID de Cliente; DCR sigue siendo una opción
-    para clientes antiguos.
-- Las restricciones de diseño anteriores fueron moldeadas tanto por revisiones de directorios de conectores como por usuarios: anotaciones, OAuth y un destino seguro de prueba fueron requeridos por al menos uno de ellos.
+Usando el escenario anterior, redacta una propuesta de tres pasos: muestra el borrador y
+el destino a una persona, registra la aprobación y, luego, programa el contenido aprobado.
+Ahora supongamos que la llamada de programación agota el tiempo de espera. No envíes una segunda escritura a ciegas:
+primero inspecciona la publicación existente y el contrato de reintentos del proveedor. Un prompt
+por sí solo no hace cumplir la aprobación; una capa de políticas o credenciales separadas deben
+hacerla cumplir.
+
+Si falla una solicitud de descubrimiento de solo lectura, consulta la documentación de autenticación y
+protocolo del proveedor. No pruebes los permisos publicando en una cuenta real.
+Si no hay un entorno de pruebas documentado, mantén este ejercicio en teoría.
+
+## Resumen
+
+- El paso de publicación pasó del navegador a la misma conversación en la que se escribe el contenido, y el hábito de empezar con un borrador mantiene a una persona al tanto. Hay que ser precisos respecto a lo que eso significa: un borrador es una convención, no un límite. Las mismas credenciales pueden programar o publicar, así que quien necesite un control de aprobación real debe aplicarlo fuera de la herramienta: con credenciales separadas o una capa de políticas delante del servidor.
+- Las diferencias entre redes —requisitos de medios, hilos, controles de respuesta— se gestionan una sola vez en el servidor, en lugar de en cada agente que se comunica con él.
+- El proveedor documenta varias integraciones de cliente. Se debe comprobar
+  de forma independiente si una integración específica admite el descubrimiento
+  del protocolo actual o CIMD; ninguno de los dos se verificó aquí.
 
 ## Referencias
 
-- [Servidor MCP Publora (fuente)](https://github.com/publora/mcp-server)
-- [API y documentación MCP de Publora](https://docs.publora.com)
-- [Entrada en el Registro MCP: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
-- [Especificación MCP — Autorización](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [Especificación MCP — Anotaciones de herramientas](https://modelcontextprotocol.io/docs/concepts/tools)
+- [Servidor MCP de Publora (código fuente)](https://github.com/publora/mcp-server)
+- [Documentación de la API y MCP de Publora](https://docs.publora.com)
+- [Entrada del registro MCP: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
+- [Especificación de MCP — Autorización](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Especificación de MCP — Herramientas y anotaciones](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
 ## Qué Sigue
 
-- Toma un servidor MCP que estés construyendo y revisa las tres victorias más baratas aquí: anotaciones en cada herramienta, una clave de idempotencia en cada escritura, y un destino no operativo documentado.
-- Prueba la división de descubrimiento abierto: llama a `tools/list` contra un servidor remoto público sin credenciales, luego llama a una herramienta e inspecciona el reto `401`.
-- Considera qué significa "deshacer" para tu dominio. Publicar tiene borradores y eliminaciones; si tus acciones no tienen equivalente, la confirmación pertenece al diseño de la herramienta, no al prompt.
+- Caso opcional anterior: [API Management](./apimsample.md)
+- Volver a: [Vista general de casos prácticos](./README.md)
+- Después de los casos: [Temas avanzados](../05-AdvancedTopics/README.md)
 
 ---
 

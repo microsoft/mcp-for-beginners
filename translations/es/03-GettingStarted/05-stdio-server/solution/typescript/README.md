@@ -1,124 +1,74 @@
-# Servidor MCP stdio - Solución en TypeScript
+# Servidor stdio de TypeScript
 
-> **⚠️ Importante**: Esta solución ha sido actualizada para usar el **transporte stdio** según lo recomendado por la Especificación MCP 2025-06-18. El transporte SSE original ha sido descontinuado.
+Esta lección está dirigida a [la especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Descripción general
+Ejecuta un servidor MCP local que se comunica mediante la entrada y salida estándar.
+El host inicia el servidor como un subproceso e intercambia solicitudes y respuestas
+estructuradas de JSON-RPC a través de esos flujos.
 
-Esta solución en TypeScript demuestra cómo construir un servidor MCP utilizando el transporte stdio actual. El transporte stdio es más simple, más seguro y ofrece un mejor rendimiento que el enfoque SSE descontinuado.
+## Qué aprenderás
+
+Descubre y llama herramientas mediante el transporte stdio.
 
 ## Requisitos previos
 
-- Node.js 18+ o posterior
-- Administrador de paquetes npm o yarn
+Usa Node.js 26.14.0 LTS y el SDK modular 2.4.0.
+Esta muestra acompaña la [lección de stdio](../../README.md).
 
-## Instrucciones de configuración
+## Configuración y ejecución
 
-### Paso 1: Instalar las dependencias
+Desde este directorio:
 
-```bash
-npm install
-```
-
-### Paso 2: Construir el proyecto
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## Ejecutar el servidor
-
-El servidor stdio funciona de manera diferente al antiguo servidor SSE. En lugar de iniciar un servidor web, se comunica a través de stdin/stdout:
-
-```bash
-npm start
-```
-
-**Importante**: El servidor parecerá estar detenido - ¡esto es normal! Está esperando mensajes JSON-RPC desde stdin.
-
-## Probar el servidor
-
-### Método 1: Usar el MCP Inspector (Recomendado)
-
-```bash
 npm run inspector
 ```
 
-Esto hará lo siguiente:
-1. Iniciar tu servidor como un subproceso
-2. Abrir una interfaz web para pruebas
-3. Permitir probar todas las herramientas del servidor de manera interactiva
+Selecciona la era de protocolo moderna en Inspector. Para una comprobación solo con la CLI:
 
-### Método 2: Pruebas directas desde la línea de comandos
-
-También puedes probar lanzando el Inspector directamente:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Herramientas disponibles
+La lista de herramientas incluye `add`, `multiply`, `get_greeting` y `get_server_info`.
+Por ejemplo, `add` con `a` establecido en `2` y `b` establecido en `3` devuelve
+`2 + 3 = 5`.
 
-El servidor proporciona estas herramientas:
+Si el registro de paquetes no puede encontrar Inspector 2.17.0, usa las
+[instrucciones para compilar desde el código fuente](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+como alternativa solo con la CLI.
 
-- **add(a, b)**: Sumar dos números
-- **multiply(a, b)**: Multiplicar dos números  
-- **get_greeting(name)**: Generar un saludo personalizado
-- **get_server_info()**: Obtener información sobre el servidor
+Llama a `add(a,b)`, `multiply(a,b)`, `get_greeting(name)` y `get_server_info()`.
+`serveStdio(createServer)` gestiona el descubrimiento y los sobres de solicitud modernos
+(la información que acompaña a cada solicitud). El SDK agrega campos wire `resultType`
+y de caché para describir la integridad y reutilización de las respuestas; quienes llaman no
+inicializan una sesión MCP. Los diagnósticos de inicio se envían a stderr, nunca a stdout.
 
-### Pruebas con Claude Desktop
+`npm start` espera la entrada JSON-RPC y no abre un puerto HTTP. Un host
+normalmente inicia este proceso por sí mismo. Usa un host que admita el descubrimiento de `2026-07-28`
+y fija esa versión en lugar de dar por sentado el valor predeterminado de un SDK.
 
-Para usar este servidor con Claude Desktop, agrega esta configuración a tu archivo `claude_desktop_config.json`:
+## Solución de problemas
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+Si Inspector no puede iniciar el servidor, comprueba que `npm ci` y `npm run build`
+se hayan completado en este directorio antes de volver a intentarlo.
 
-## Estructura del proyecto
+## Comprueba lo que has aprendido
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+¿`npm start` abre un puerto HTTP? No. El servidor espera mensajes por stdio.
 
-## Diferencias clave con SSE
+## Resumen
 
-**Transporte stdio (Actual):**
-- ✅ Configuración más simple - no se necesita un servidor HTTP
-- ✅ Mejor seguridad - sin puntos de acceso HTTP
-- ✅ Comunicación basada en subprocesos
-- ✅ JSON-RPC a través de stdin/stdout
-- ✅ Mejor rendimiento
+Un host MCP inicia el servidor como un subproceso e intercambia mensajes por stdio.
 
-**Transporte SSE (Descontinuado):**
-- ❌ Requería configuración de servidor Express
-- ❌ Necesitaba enrutamiento complejo y gestión de sesiones
-- ❌ Más dependencias (Express, manejo de HTTP)
-- ❌ Consideraciones adicionales de seguridad
-- ❌ Ahora descontinuado en MCP 2025-06-18
+## Qué sigue
 
-## Consejos para el desarrollo
-
-- Usa `console.error()` para registrar mensajes (nunca `console.log()` ya que escribe en stdout)
-- Construye con `npm run build` antes de probar
-- Prueba con el Inspector para depuración visual
-- Asegúrate de que todos los mensajes JSON estén correctamente formateados
-- El servidor maneja automáticamente el cierre ordenado en SIGINT/SIGTERM
-
-Esta solución sigue la especificación actual de MCP y demuestra las mejores prácticas para la implementación del transporte stdio utilizando TypeScript.
+Continúa con [HTTP transmisible](../../../06-http-streaming/README.md).
 
 ---
 
-**Descargo de responsabilidad**:  
-Este documento ha sido traducido utilizando el servicio de traducción automática [Co-op Translator](https://github.com/Azure/co-op-translator). Aunque nos esforzamos por garantizar la precisión, tenga en cuenta que las traducciones automatizadas pueden contener errores o imprecisiones. El documento original en su idioma nativo debe considerarse como la fuente autorizada. Para información crítica, se recomienda una traducción profesional realizada por humanos. No nos hacemos responsables de malentendidos o interpretaciones erróneas que puedan surgir del uso de esta traducción.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Descargo de responsabilidad**:
+Este documento ha sido traducido utilizando el servicio de traducción automática [Co-op Translator](https://github.com/Azure/co-op-translator). Aunque nos esforzamos por la precisión, tenga en cuenta que las traducciones automatizadas pueden contener errores o inexactitudes. El documento original en su idioma nativo debe considerarse la fuente autorizada. Para información crítica, se recomienda una traducción profesional humana. No somos responsables de cualquier malentendido o interpretación errónea que surja del uso de esta traducción.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

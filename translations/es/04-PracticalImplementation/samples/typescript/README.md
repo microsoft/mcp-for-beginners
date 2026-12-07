@@ -1,83 +1,93 @@
-# Ejemplo
+# Servidor práctico en TypeScript
 
-Este es un ejemplo en Typescript para un servidor MCP
+Esta lección está dirigida a la [especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Aquí tienes un ejemplo de creación de herramienta:
+Usa Node.js `26.14.0`, `@modelcontextprotocol/server` `2.4.0` y Zod
+`4.6.7`. Esta es una opción de la
+[lección de implementación práctica](../../README.md), con una duración estimada de 60–120
+minutos, sin contar la configuración y las descargas. Debes conocer TypeScript básico y las herramientas MCP.
+Crearás y ejecutarás el servidor, probarás su herramienta tipada y su recurso, e
+identificarás qué respuestas son simuladas.
+El SDK es la biblioteca que se usa para crear el servidor. Una plantilla de recurso define
+direcciones con una parte variable, y la validación comprueba los tipos de los argumentos de la herramienta.
+Los eventos de supervisión son mensajes que emite el programa para registrar lo ocurrido.
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) demuestra el registro de herramientas tipadas, la validación,
+los eventos de supervisión y la plantilla de recurso `test://{query}`. Su autocompletado `demo-model`
+y los resultados de búsqueda son simulados; no se requieren credenciales de
+proveedores. Las opciones de autocompletado no constituyen una implementación real de generación
+de modelos ni de transmisión en flujo.
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## Instalar, compilar y ejecutar
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+Desde este directorio:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## Instalación
-
-Ejecuta el siguiente comando:
-
-```bash
-npm install
-```
-
-## Ejecución
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**Aviso legal**:  
-Este documento ha sido traducido utilizando el servicio de traducción automática [Co-op Translator](https://github.com/Azure/co-op-translator). Aunque nos esforzamos por la precisión, tenga en cuenta que las traducciones automáticas pueden contener errores o inexactitudes. El documento original en su idioma nativo debe considerarse la fuente autorizada. Para información crítica, se recomienda una traducción profesional realizada por humanos. No nos hacemos responsables de malentendidos o interpretaciones erróneas derivadas del uso de esta traducción.
+El servidor espera a un cliente a través de la entrada/salida estándar (stdio). Usa
+`serveStdio` para iniciar el protocolo actual y rechazar conexiones
+de versiones anteriores. Los registros se envían al error estándar (stderr), no a la salida estándar (stdout),
+que transporta los mensajes del protocolo.
+Pulsa Ctrl+C para detenerlo. Para probarlo sin Inspector, detenlo y ejecuta
+las pruebas compartidas de abajo; estas inician su propio servidor.
+
+## Probar ambas implementaciones de Node
+
+La suite compartida está en
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+Instala también su dependencia de cliente:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+La detección permite que un cliente conozca las funciones compatibles con el servidor. Las cuatro comprobaciones inician
+ambos servidores y cubren la detección, las operaciones de herramientas y recursos, los modelos no válidos
+y las versiones no compatibles. También inspeccionan los metadatos del
+resultado y de la caché: los metadatos de la caché describen si un resultado puede
+almacenarse y reutilizarse.
+Se esperan cuatro pruebas aprobadas y ningún fallo. Si falta una dependencia, comprueba
+que `npm ci` se haya completado correctamente en ambos directorios. Si falta la compilación, vuelve a ejecutar
+`npm run build` en este directorio.
+
+## Inspeccionar el servidor compilado
+
+Sigue primero la [configuración de Inspector CLI](../../README.md#inspector-cli-setup):
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+El ejemplo no tiene un agente de escucha HTTP ni una implementación de OAuth. OAuth es un
+marco de trabajo para conceder acceso a servicios. No expongas este transporte de subproceso
+como un servicio remoto sin autenticación.
+
+## Comprobar y continuar
+
+Busca el registro tipado de `completion` en [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+¿Qué devuelve sin ponerse en contacto con un modelo?
+
+El servidor usa el registro tipado de herramientas y valida las entradas. Sus resultados de
+autocompletado y de recursos son simulados; no se contacta con ningún proveedor. Vuelve al
+[ejercicio de la lección](../../README.md#exercise) o prueba la
+[paginación](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Descargo de responsabilidad**:
+Este documento ha sido traducido utilizando el servicio de traducción automática [Co-op Translator](https://github.com/Azure/co-op-translator). Aunque nos esforzamos por la precisión, tenga en cuenta que las traducciones automatizadas pueden contener errores o inexactitudes. El documento original en su idioma nativo debe considerarse la fuente autorizada. Para información crítica, se recomienda una traducción profesional humana. No somos responsables de cualquier malentendido o interpretación errónea que surja del uso de esta traducción.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->
