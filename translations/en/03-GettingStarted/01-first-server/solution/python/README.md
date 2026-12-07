@@ -1,113 +1,82 @@
-# Running this sample
+# First MCP server in Python
 
-It is recommended to install `uv`, but it's not mandatory. See [instructions](https://docs.astral.sh/uv/#highlights).
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Create a virtual environment
+Build a local server that offers arithmetic tools and a greeting resource.
+The server uses standard input and output (stdio) to exchange structured
+JSON-RPC messages with a client.
 
-```bash
-python -m venv venv
+## What you'll learn
+
+Start a stdio server and connect a client to its tools and resource.
+
+## Prerequisites
+
+Use CPython **3.13.17** and the official Python SDK **mcp==2.3.0**.
+
+## Set up and run
+
+From this directory, create and activate a virtual environment:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- Activate the virtual environment
+On macOS or Linux, activate with `source .venv/bin/activate` instead.
+The server waits for JSON-RPC on stdin; an idle terminal is expected.
+Press Ctrl+C to stop it. To try the example client, open a second terminal,
+activate the same virtual environment, and run from this directory:
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- Install the dependencies
+The client starts its own server, discovers it, calls `add` and `subtract`,
+and reads `greeting://World`. Its output includes results `8` and `6` and the
+greeting `Hello, World!`. It resolves the server path independently of your
+current directory. Stop the first server separately when you're done.
 
-```bash
-pip install "mcp[cli]"
-```
+## What you learn
 
-## -3- Run the sample
+`MCPServer` derives tool schemas from type hints and registers a dynamic
+resource template. A schema describes a tool's expected inputs; a resource
+template includes a variable, such as `{name}` in `greeting://{name}`. A type
+hint, such as `a: int`, declares the expected Python value type. The SDK handles
+discovery, request metadata (information accompanying a request), and errors.
+No custom protocol stream adapter or initialization handshake is needed.
 
-```bash
-mcp run server.py
-```
+From the repository root, follow the
+[shared Python test instructions](../../../tests/python/README.md).
+They exercise the actual stdio server, both tools, the resource template,
+invalid arguments, deterministic lists, cache hints, and unsupported versions.
 
-## -4- Test the sample
+Source pattern: [official SDK first steps](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-With the server running in one terminal, open another terminal and execute the following command:
+## Troubleshooting
 
-```bash
-mcp dev server.py
-```
+If the client can't import `mcp`, activate the environment where you installed
+the requirements. If the server appears idle, that's expected until a client
+sends a request over stdio.
 
-This will start a web server with a visual interface that allows you to test the sample.
+## Check your understanding
 
-Once the server is connected:
+Does the example client need the server you started in the first terminal?
+No. It starts its own server process.
 
-- Try listing tools and run `add` with arguments 2 and 4. You should see 6 as the result.
+## Summary
 
-- Navigate to resources and resource template, then call `get_greeting`. Enter a name, and you should see a greeting with the name you provided.
+The server provides arithmetic tools and a greeting resource over stdio.
 
-### Testing in CLI mode
+## What's next
 
-The inspector you launched is actually a Node.js application, and `mcp dev` is a wrapper for it.
-
-You can run it directly in CLI mode by executing the following command:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-This will display all the tools available on the server. You should see the following output:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-To invoke a tool, type:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-You should see the following output:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> Running the inspector in CLI mode is usually much faster than using the browser.
-> Learn more about the inspector [here](https://github.com/modelcontextprotocol/inspector).
+Continue with [your first client](../../../02-client/README.md).
 
 ---
 
-**Disclaimer**:  
-This document has been translated using the AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we aim for accuracy, please note that automated translations may include errors or inaccuracies. The original document in its native language should be regarded as the authoritative source. For critical information, professional human translation is advised. We are not responsible for any misunderstandings or misinterpretations resulting from the use of this translation.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

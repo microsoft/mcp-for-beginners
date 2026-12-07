@@ -1,47 +1,71 @@
-# Running this sample
+# Python MCP client
 
-You're recommended to install `uv` but it's not a must, see [instructions](https://docs.astral.sh/uv/#highlights)
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Create a virtual environment
+Run a client that starts and communicates with a local MCP server.
 
-```bash
-python -m venv venv
-```
+## What you'll learn
 
-## -1- Activate the virtual environment
+Discover server capabilities, read a resource, and call a tool.
 
-```bash
-venv\Scripts\activate
-```
+## Prerequisites
 
-## -2- Install the dependencies
+Use CPython **3.13.17** and **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## Set up and run
 
-## -3- Run the sample
+From this directory:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-You should see an output similar to:
+On macOS or Linux, activate with `source .venv/bin/activate`.
+The client launches `server.py` over stdio with `sys.executable`, discovers
+the server, lists tools and resources, reads `greeting://World`, and calls
+`add(1, 7)`. The tool result is `{"result": 8}`.
+Stdio means the processes exchange messages through standard input and output;
+`sys.executable` identifies the Python interpreter running the client.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## What you learn
+
+`Client(..., mode="2026-07-28")` prevents automatic fallback to a legacy
+handshake (an initial protocol-negotiation exchange). Pinned mode caches a
+synthetic discovery result: a value generated
+locally rather than received from the server. As a result,
+`session.discover()` can return without contacting the server. The client
+explicitly uses `send_discover("2026-07-28")`, validates `DiscoverResult`, and
+adopts the returned result for subsequent requests.
+Typed result objects expose `.tools`, `.resources`, and `.resource_templates`;
+they aren't bare lists.
+
+From the repository root, run the
+[shared Python tests](../../../tests/python/README.md).
+They also execute the client from a different working directory.
+
+Source pattern: [official SDK client transports](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Troubleshooting
+
+If the client can't import `mcp`, activate the environment where you installed
+the requirements. If discovery fails, check the error output and verify the
+client and server files are present in this solution directory.
+
+## Check your understanding
+
+Why does this client send an explicit discovery request? Pinned mode alone can
+return a cached synthetic result instead of contacting the server.
+
+## Summary
+
+The client starts a server, discovers its capabilities, and calls a tool.
+
+## What’s next
+
+Continue with the [LLM client lesson](../../../03-llm-client/README.md).
 
 ---
 

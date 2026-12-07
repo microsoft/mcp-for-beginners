@@ -1,22 +1,29 @@
-# MCP stdio Server Solutions
+# MCP stdio server solutions
 
-> **⚠️ Important**: These solutions have been updated to use the **stdio transport** as recommended by MCP Specification 2025-06-18. The original SSE (Server-Sent Events) transport has been deprecated.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Here are the complete solutions for building MCP servers using the stdio transport in each runtime:
+After the [stdio lesson](../README.md), choose a solution. Each guide explains
+its runtime prerequisites and how to run it. Stdio (standard input and output)
+connects a client to a local process. Use Streamable HTTP for a separately
+hosted server; legacy HTTP+SSE is deprecated.
 
-- [TypeScript](../../../../../03-GettingStarted/05-stdio-server/solution/typescript) - Complete stdio server implementation
-- [Python](../../../../../03-GettingStarted/05-stdio-server/solution/python) - Python stdio server with asyncio
-- [.NET](../../../../../03-GettingStarted/05-stdio-server/solution/dotnet) - .NET stdio server with dependency injection
+Choose a runtime:
 
-Each solution demonstrates:
-- Setting up stdio transport
-- Defining server tools
-- Proper JSON-RPC message handling
-- Integration with MCP clients like Claude
+- [TypeScript](./typescript/README.md)
+- [Python](./python/README.md)
+- [.NET](./dotnet/README.md)
 
-All solutions follow the current MCP specification and use the recommended stdio transport for optimal performance and security.
+The solutions demonstrate tools over stdio. Stdio avoids a local HTTP listener
+but doesn't replace safe tool implementation or authorization. Follow each
+guide's instructions for a client that supports the target protocol.
+
+## What's next
+
+Continue with [Streamable HTTP](../../06-http-streaming/README.md).
 
 ---
 
-**Disclaimer**:  
-This document has been translated using the AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please note that automated translations may contain errors or inaccuracies. The original document in its native language should be regarded as the authoritative source. For critical information, professional human translation is recommended. We are not responsible for any misunderstandings or misinterpretations resulting from the use of this translation.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

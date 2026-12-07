@@ -1,85 +1,94 @@
-# Run sample
+# Local JWT authorization
 
-## Install dependencies
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Run a local server that checks a signed teaching token and its scope.
+
+## What you'll learn
+
+Generate a token, call a protected tool, and explore a rejected scope.
+
+## Prerequisites
+
+Use Node.js 26.14.0 LTS. This local HS256 exercise teaches token validation and
+scope checks, not production OAuth. Don't expose it publicly or reuse its
+teaching tokens.
+Review the [authentication lesson](../../README.md) first.
+
+## Set up and run
+
+From this directory, install dependencies and build:
 
 ```sh
-npm install
-```
-
-## Build
-
-```sh
+npm ci
 npm run build
 ```
 
-## Generate tokens
+Generate a signing secret in PowerShell, then a short-lived token:
 
-```sh
+```powershell
+$env:JWT_SECRET = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 npm run generate
-```
-
-This creates a token in a file *.env*. The client will read from this file.
-
-## Run code
-
-Start the server with:
-
-```sh
 npm start
 ```
 
-Run the client, in a separate terminal with:
+The generator stores the token in the ignored `.env.token` file without
+printing it or changing `.env`. Generating another token replaces `.env.token`.
+Don't share the token or commit the file. Restrict access to the file using
+your operating system's permissions. The token expires after one hour.
+On POSIX systems, the generator sets owner-only permissions before writing,
+including when replacing an existing file. On Windows, configure the file's ACL
+yourself; POSIX mode bits don't provide Windows ACL protection.
+In a second terminal in this directory, run `npm run client`. The client reads
+this token and pins `2026-07-28`;
+the server verifies HS256, expiry, issuer, audience, user, and `User.Read` scope
+on every request. Set the same `JWT_SECRET` when restarting the server.
 
-```sh
-npm run client
-```
+The server binds to `127.0.0.1:8000/mcp`, rejects untrusted Host/Origin values,
+and does not maintain session transports. `process-files` receives its file
+list explicitly rather than persisting hidden per-session state. The client
+reports `Files processed: 3`: the example counts the supplied names; it doesn't
+read those files. In `src/server.ts`, change the required scope from `User.Read`
+to `User.Write`, rebuild, and restart to observe a `403`. Restore the original
+scope and rebuild when finished.
 
-In the server's terminal, you should see an output similar to:
+## Concepts
 
-```text
-User exists
-User has required scopes
-Middleware executed
-```
+A JSON Web Token (JWT) contains claims such as its issuer and audience.
+HS256 signs the token using a shared secret; a scope identifies a permission.
+This local exercise isn't an OAuth authorization server.
 
-and from the client terminal, you should see output similar to:
+## Troubleshooting
 
-```text
-Connected to MCP server with session ID: c1e50d7b-acff-4f11-8f96-5ae490ca1eaa
-Available tools: { tools: [ { name: 'process-files', inputSchema: [Object] } ] }
-Client disconnected.
-Exiting...
-```
+If the client or token-check script reports `Run npm run generate first`,
+run `npm run generate` from this directory to create `.env.token`, then retry.
 
-### Changing things
+If the client receives `401`, generate a new token with the same `JWT_SECRET`
+used by the running server. Check that the server is running if the connection
+is refused.
 
-Let's ensure we understand the scopes. Locate the file *server.ts* and this code:
+## Run the regression tests
 
-```typescript
- if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-```
+Run `npm test` from this directory for the token-generation and token-file
+regressions. The shared JavaScript validation suite also runs these tests.
+The POSIX permission test is skipped on Windows and doesn't validate Windows ACLs.
 
-This specifies that the passed token needs to have "User.Read". Let's change that to "User.Write". Now run `npm run build` and restart the server with `npm start`. You should now see authentication fail because we don't have this scope (we have User.Read and Admin.Write):
+## Check your understanding
 
-The client now says
+Does a valid signature alone grant access? No. This server also checks
+the token's claims and required scope.
 
-```text
-Error initializing client: Error: Error POSTing to endpoint (HTTP 403): Forbidden - insufficient scopes
-```
+## Summary
 
-and you can see in the server terminal that it says:
+The server checks a token's signature, claims, and required scope.
 
-```text
-User exists
-```
+## What's next
 
-and that it doesn't proceed beyond this point.
-
-You can either add the "User.Write" scope, run `npm run generate`, and rerun the client OR revert the server code back to its original state.
+Continue to [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Disclaimer**:  
-This document has been translated using the AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we aim for accuracy, please note that automated translations may contain errors or inaccuracies. The original document in its native language should be regarded as the authoritative source. For critical information, professional human translation is recommended. We are not responsible for any misunderstandings or misinterpretations resulting from the use of this translation.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

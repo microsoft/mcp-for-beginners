@@ -1,77 +1,98 @@
-# Run sample
+# Verify scoped OAuth access tokens
 
-## Create environment
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-```sh
-python -m venv venv
-source ./venv/bin/activate
+Run a local MCP server that accepts scoped tokens from a trusted issuer.
+
+## What you'll learn
+
+Verify a token's signature and claims and require a specific scope.
+
+## Prerequisites
+
+Use CPython **3.13.17**, **mcp==2.3.0**, and **PyJWT==2.15.1**.
+You need a trusted issuer that can issue an access token for this local resource.
+For JWT, RS256 and JWKS terminology, see the
+[JWT lab](../../code/jwt-lab/python/README.md).
+
+## Set up and run
+
+From this directory:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Install dependencies
+On macOS or Linux, use `source .venv/bin/activate` and
+`[ -e .env ] || cp .env.example .env`. The copy step preserves an existing
+`.env` file.
+Set `OAUTH_ISSUER`, `OAUTH_JWKS_URL`, and `MCP_RESOURCE` for your trusted
+authorization server and local endpoint. The resource must be
+`http://127.0.0.1:8000/mcp` for this launch command.
+Obtain an access token with that resource/audience and the exact scope
+`Admin.Write`; set `MCP_ACCESS_TOKEN`. The verifier requires `iss`, `aud`,
+`exp`, `iat`, `sub`, `client_id`, and a space-delimited `scope` string.
+Keep issuer configuration consistent with the token's exact issuer URL.
+Use HTTPS for the issuer and JWKS outside local development.
 
-```sh
-pip install "mcp[cli]" dotenv PyJWT requeests
-```
-
-## Generate token
-
-You need to generate a token that the client will use to communicate with the server.
-
-Run:
-
-```sh
-python util.py
-```
-
-## Run code
-
-Execute the code with:
-
-```sh
+```powershell
 python server.py
 ```
 
-In a separate terminal, type:
+In another terminal with the same environment, run `python client.py`.
+The result contains the current time with a `+00:00` UTC offset.
+Never commit `.env`. `util.py` verifies tokens; it no longer generates
+tokens or writes credentials to `.env`.
 
-```sh
-python client.py
-```
+## What you learn and verify
 
-In the server terminal, you should see something like:
+The server validates RS256 signatures through the configured JWKS URL,
+issuer, audience, expiry, identity claims, and exact scope membership.
+SDK `AuthSettings(validate_token_resource=True)` adds resource binding.
+The SDK provides RFC 9728 protected-resource metadata and 401 challenges;
+RFC 8707 binds issued tokens to this resource.
+The server doesn't forward access tokens to another service.
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
-User has required scope, proceeding...
-```
+The [basic stage](../../code/basic/python/README.md) shares this verifier but
+requires `mcp:read`; this stage demonstrates a different authorization policy.
+The [JWT lab](../../code/jwt-lab/python/README.md) explains signatures, not
+OAuth issuance. Neither stage replaces a real authorization server.
 
-In the client window, you should see text similar to:
+Run the [shared Python tests](../../../tests/python/README.md) from the
+repository root. They exercise a real HTTP listener and test-only JWKS
+issuer, malformed bearer headers, invalid signatures, issuer/audience/expiry
+failures, exact-scope checks, metadata, UTC timestamps, and Host/Origin checks.
+These offline tests don't establish external issuer integration or interactive
+login/PKCE; those require a separate configured authorization server.
 
-```text
-Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-10-06T17:37:39.847457",\n  "timezone": "UTC",\n  "timestamp": 1759772259.847457,\n  "formatted": "2025-10-06 17:37:39"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-10-06T17:37:39.847457', 'timezone': 'UTC', 'timestamp': 1759772259.847457, 'formatted': '2025-10-06 17:37:39'} isError=False
-```
+Source pattern: [official SDK authorization](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-This indicates everything is working correctly.
+## Check your understanding
 
-### Modify the information to see it fail
+Does this server issue tokens? No. It validates access tokens from a configured
+authorization server.
 
-Find this code in *server.py*:
+## Troubleshooting
 
-```python
- if not has_scope(has_header, "Admin.Write"):
-```
+If the client can't connect, check that the server is running on port 8000.
+For a 401 or 403, confirm the token's issuer, audience, expiry, and
+`Admin.Write` scope match the settings. Don't share the token or logs containing
+it.
 
-Change it so it says "User.Write". Your current token doesn't have this permission level, so if you restart the server and try to run the client again, you should see an error similar to the following in the server terminal:
+## Summary
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
--> Missing required scope!
-```
+The server validates issuer-provided tokens and enforces the required scope.
 
-You can either revert your server code or generate a new token that includes this additional scope—it's up to you.
+## What's next
+
+Continue to [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Disclaimer**:  
-This document has been translated using the AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we aim for accuracy, please note that automated translations may contain errors or inaccuracies. The original document in its native language should be regarded as the authoritative source. For critical information, professional human translation is recommended. We are not responsible for any misunderstandings or misinterpretations resulting from the use of this translation.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->
