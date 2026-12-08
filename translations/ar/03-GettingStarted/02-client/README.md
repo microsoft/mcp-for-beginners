@@ -1,141 +1,185 @@
 # إنشاء عميل
 
-العملاء هم تطبيقات أو نصوص مخصصة تتواصل مباشرة مع خادم MCP لطلب الموارد، الأدوات، والتنبيهات. بخلاف استخدام أداة المفتش التي توفر واجهة رسومية للتفاعل مع الخادم، فإن كتابة عميل خاص بك يتيح التفاعل البرمجي والآلي. يتيح ذلك للمطورين دمج قدرات MCP في سير عملهم الخاص، وأتمتة المهام، وبناء حلول مخصصة تلبي الاحتياجات المحددة.
+يستهدف هذا الدرس [مواصفات MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**المستوى:** مبتدئ. **الوقت التقديري للتخطيط:** 45–90 دقيقة، باستثناء الإعداد.
+**المتطلب السابق:** [خادمك الأول](../01-first-server/README.md).
+
+**المسار:** [السابق: الخادم الأول](../01-first-server/README.md) |
+[التالي: عميل مزوّد بنموذج لغوي كبير](../03-llm-client/README.md).
+
+العملاء تطبيقات أو نصوص برمجية مخصصة تتواصل مباشرةً مع خادم MCP لطلب الموارد والأدوات والمطالبات. وعلى عكس استخدام أداة الفحص، التي توفر واجهة رسومية للتفاعل مع الخادم، تتيح لك كتابة عميلك الخاص إجراء تفاعلات برمجية وآلية. وهذا يمكّن المطورين من دمج إمكانات MCP في سير عملهم، وأتمتة المهام، وإنشاء حلول مخصصة تلبي احتياجات محددة.
 
 ## نظرة عامة
 
-تقدم هذه الدرس مفهوم العملاء داخل نظام بروتوكول سياق النموذج (MCP). ستتعلم كيفية كتابة عميل خاص بك وربطه بخادم MCP.
+يقدم هذا الدرس مفهوم العملاء ضمن منظومة بروتوكول سياق النموذج (MCP). ستتعلم كيفية كتابة عميلك الخاص وجعله يتصل بخادم MCP.
 
 ## أهداف التعلم
 
 بحلول نهاية هذا الدرس، ستكون قادرًا على:
 
-- فهم ما يمكن أن يفعله العميل.
-- كتابة عميل خاص بك.
-- الاتصال باختبار العميل مع خادم MCP لضمان عمل الأخير كما هو متوقع.
+- فهم ما يمكن للعميل فعله.
+- كتابة عميلك الخاص.
+- توصيل العميل بخادم MCP واختباره للتأكد من أن الخادم يعمل كما هو متوقع.
 
-## ما الذي يتضمنه كتابة عميل؟
+## ما الذي تتطلبه كتابة عميل؟
 
-لكتابة عميل، ستحتاج إلى القيام بما يلي:
+لكتابة عميل، عليك القيام بما يلي:
 
-- **استيراد المكتبات الصحيحة**. ستستخدم نفس المكتبة كما في السابق، ولكن بمكونات مختلفة.
-- **إنشاء كائن عميل**. هذا يتطلب إنشاء مثيل للعميل وربطه بطريقة النقل المختارة.
-- **اختيار الموارد التي سيتم عرضها**. يأتي خادم MCP مزودًا بموارد وأدوات وتنبيهات، تحتاج إلى تحديد ما ستدرجه.
-- **دمج العميل في تطبيق المضيف**. بمجرد معرفة قدرات الخادم، تحتاج إلى دمج ذلك في تطبيق المضيف بحيث عند إدخال المستخدم تنبيه أو أمر آخر يتم استدعاء ميزة الخادم المقابلة.
+- **استيراد المكتبات الصحيحة**. ستستخدم المكتبة نفسها التي استخدمتها سابقًا، لكن ببنى مختلفة.
+- **إنشاء مثيل للعميل**. يتضمن ذلك إنشاء مثيل للعميل وتوصيله بطريقة النقل المختارة.
+- **تحديد الموارد التي تريد إدراجها**. يأتي خادم MCP مزودًا بموارد وأدوات ومطالبات، وعليك تحديد ما تريد إدراجه منها.
+- **دمج العميل في تطبيق مضيف**. بعد معرفة إمكانات الخادم، عليك دمجه في تطبيقك المضيف، حتى تُستدعى ميزة الخادم المقابلة عندما يُدخل المستخدم مطالبة أو أمرًا آخر.
 
-الآن بعد أن فهمنا على مستوى عالٍ ما سنقوم به، لنلق نظرة على مثال.
+والآن بعد أن فهمنا على مستوى عالٍ ما نحن على وشك القيام به، لنلقِ نظرة على مثال.
+
+### أي طلب يأتي أولًا؟
+
+في `2026-07-28`، لا توجد مصافحة `initialize` ولا استدعاء أول مطلوب.
+يحمل كل طلب إصدار البروتوكول وإمكانات العميل في `_meta`،
+لذا فكلا الطلبين التاليين صالح ليكون الطلب الأول:
+
+| الطلب الأول | متى يختاره العميل | ما الذي يعيده الخادم |
+| --- | --- | --- |
+| `server/discover` | عندما يريد معرفة الإصدارات المدعومة وإمكانات الخادم قبل القيام بأي شيء آخر. | `supportedVersions` والإمكانات ومعلومات الخادم. |
+| `tools/list` (أو أي طلب عادي آخر) | عندما يعرف بالفعل الإصدار الذي يريده. | النتيجة العادية، أو `-32022` مع الإصدارات المدعومة إذا كان الإصدار غير صحيح. |
+
+يجب على الخوادم تنفيذ `server/discover`؛ ويجوز للعملاء استدعاؤه. تستكشف عدة أمثلة
+أدناه الإمكانات أولًا؛ وهذا خيار تتخذه تلك العملاء، وليس
+قاعدة في البروتوكول. تثبت خطوة `first-request-without-discovery` في
+[نسخة التبادل على السلك 3.17](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) أن
+الترتيب الآخر يعمل مع خادم حقيقي.
 
 ### مثال على عميل
 
-لنلق نظرة على هذا المثال للعميل:
+لنلقِ نظرة على عميل المثال هذا:
 
 ### TypeScript
 
+يعمل هذا العميل الكامل من `solution/typescript` بعد `npm ci` و`npm run build`:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 
-// قائمة المطالبات
+// List prompts
 const prompts = await client.listPrompts();
 
-// الحصول على مطالبة
+// Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
 
-// قائمة الموارد
+console.log("Prompt: ", prompt.messages[0].content);
+
+// List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
 
-// قراءة مورد
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
+
+// Read a resource
 const resource = await client.readResource({
-  uri: "file:///example.txt"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
-// استدعاء أداة
+// Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
+
+console.log("Tool result: ", result);
+
+await client.close();
 ```
 
-في الكود السابق قمنا بـ:
-
-- استيراد المكتبات
-- إنشاء مثيل للعميل وربطه باستخدام stdio للنقل.
-- سرد التنبيهات والموارد والأدوات وتنفيذها جميعًا.
-
-ها هو لديك، عميل قادر على التحدث إلى خادم MCP.
-
-لنأخذ وقتنا في قسم التمرين التالي ونفصل كل جزء من الكود ونشرح ما يحدث.
+تعرض حلقة `for...in` في العميل المضمّن فهارس الموارد، لا أسماءها.
+ولن تعرض أي فهارس للموارد إذا لم يُدرج الخادم موارد ملموسة؛
+إذ تُدرج القوالب على نحو منفصل.
 
 ## تمرين: كتابة عميل
 
-كما ذُكر أعلاه، دعنا نأخذ وقتنا في شرح الكود، وبالطبع يمكنك كتابة الكود جنبًا إلى جنب إذا أردت.
+كما ذكرنا أعلاه، لنأخذ وقتنا في شرح الشيفرة، ويمكنك بالتأكيد كتابة الشيفرة معنا إن أردت.
+اختر لغة واحدة. تعتمد المقاطع التالية بعضها على بعض؛ وبالنسبة إلى Python،
+ضع مقاطع الإدراج والاستدعاء داخل الكتلة المتصلة `async with`
+قبل انتهائها. توفر الحلول المرتبطة ملفات كاملة.
 
 ### -1- استيراد المكتبات
 
-دعنا نستورد المكتبات التي نحتاجها، سنحتاج مراجع للعميل وبروتوكول النقل المختار لدينا، stdio. stdio هو بروتوكول للأشياء التي من المفترض أن تعمل على جهازك المحلي. SSE هو بروتوكول نقل آخر سنبينه في فصول لاحقة، لكنه خيار آخر. الآن، دعنا نستمر باستخدام stdio.
+استورد مكتبات العميل والنقل. باستخدام **stdio**، يشغّل العميل خادمًا
+محليًا ويتبادل الرسائل من خلال الإدخال والإخراج القياسيين.
+للخادم المستضاف بصورة منفصلة، راجع
+[Streamable HTTP](../06-http-streaming/README.md). طريقة النقل الأقدم HTTP+SSE
+مهملة؛ فلا تستخدمها في التطبيقات الجديدة.
 
 #### TypeScript
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 ```
 
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp import Client, StdioServerParameters
 ```
 
 #### .NET
 
 ```csharp
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 ```
 
 #### Java
 
-بالنسبة لـ Java، ستنشئ عميلًا يتصل بخادم MCP من التمرين السابق. باستخدام نفس هيكل مشروع Java Spring Boot من [البدء مع MCP Server](../../../../03-GettingStarted/01-first-server/solution/java)، أنشئ صف Java جديد يسمى `SDKClient` في مجلد `src/main/java/com/microsoft/mcp/sample/client/` وأضف الاستيرادات التالية:
+بالنسبة إلى Java، ستنشئ عميلًا يتصل بخادم MCP من التمرين السابق. باستخدام بنية مشروع Java Spring Boot نفسها التي استخدمناها في [البدء باستخدام خادم MCP](../../../../03-GettingStarted/01-first-server/solution/java)، أنشئ فئة Java جديدة باسم `SDKClient` في المجلد `src/main/java/com/microsoft/mcp/sample/client/` وأضف عمليات الاستيراد التالية:
 
 ```java
 import java.util.Map;
-import org.springframework.web.reactive.function.client.WebClient;
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
 ```
 
 #### Rust
 
-ستحتاج إلى إضافة التبعيات التالية إلى ملف `Cargo.toml` الخاص بك.
+ستحتاج إلى إضافة التبعيات التالية إلى ملف `Cargo.toml`.
 
 ```toml
 [package]
@@ -144,117 +188,84 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
-من هناك، يمكنك استيراد المكتبات اللازمة في كود العميل الخاص بك.
+بعد ذلك، يمكنك استيراد المكتبات اللازمة في شيفرة العميل.
 
 ```rust
 use rmcp::{
     RmcpError,
-    model::CallToolRequestParam,
-    service::ServiceExt,
+    model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use tokio::process::Command;
 ```
 
-لننتقل إلى جزء الإنشاء.
+لننتقل إلى إنشاء المثيل.
 
-### -2- إنشاء العميل والنقل
+### -2- إنشاء مثيل للعميل والنقل
 
-سنحتاج إلى إنشاء مثيل للنقل وأيضًا للعميل:
+سنحتاج إلى إنشاء مثيل للنقل وآخر لعميلنا:
 
 #### TypeScript
+
+ثبّت المراجعة صراحةً. ينفّذ `connect()` عملية `server/discover`؛ وإذا لم يوفّر الخادم هذا الإصدار، فسيفشل بدلًا من الرجوع إلى إصدار أقدم بصمت.
 
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
 
-في الكود السابق قمنا بـ:
-
-- إنشاء مثيل لنقل stdio. لاحظ كيف يحدد الأمر والمعاملات لكيفية إيجاد وإطلاق الخادم، وهذا شيء نحتاجه عند إنشاء العميل.
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- إنشاء مثيل للعميل بإعطائه اسمًا وإصدارًا.
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- ربط العميل بالنقل المختار.
-
-    ```typescript
-    await client.connect(transport);
-    ```
-
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# إنشاء معلمات الخادم لاتصال stdio
-server_params = StdioServerParameters(
-    command="mcp",  # قابل للتنفيذ
-    args=["run", "server.py"],  # وسائط سطر أوامر اختيارية
-    env=None,  # متغيرات بيئة اختيارية
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # تهيئة الاتصال
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-في الكود السابق قمنا بـ:
-
-- استيراد المكتبات المطلوبة
-- إنشاء كائن معلمات للخادم لاستخدامه لتشغيل الخادم حتى نتمكن من الاتصال به بالعميل.
-- تعريف طريقة `run` التي تستدعي `stdio_client` التي تبدأ جلسة عميل.
-- إنشاء نقطة دخول حيث نوفر طريقة `run` لـ `asyncio.run`.
+في هذا المثال، يحدد `StdioServerParameters` عملية الخادم.
+يوصل `main` العميل، ويرسل طلب استكشاف، ويتحقق من الاستجابة،
+ويعتمد الإمكانات التي أعلن عنها الخادم. وتشغّل نقطة الدخول `main`
+باستخدام `asyncio.run`.
 
 #### .NET
 
-```dotnet
-using Microsoft.Extensions.AI;
+```csharp
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -262,24 +273,30 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddUserSecrets<Program>();
 
-
-
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "dotnet",
-    Arguments = ["run", "--project", "path/to/file.csproj"],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
-في الكود السابق قمنا بـ:
+في الشيفرة السابقة، قمنا بما يلي:
 
-- استيراد المكتبات المطلوبة.
-- إنشاء نقل stdio وإنشاء عميل `mcpClient`. الأخير هو شيء سنستخدمه لسرد وتنفيذ الميزات على خادم MCP.
+- استوردنا المكتبات المطلوبة.
+- أنشأنا نقل stdio وأنشأنا عميلًا `mcpClient`. سنستخدم الأخير لإدراج الميزات المتاحة على خادم MCP واستدعائها.
 
-ملاحظة، في "المعاملات"، يمكنك الإشارة إلى *.csproj* أو إلى الملف التنفيذي.
+تشير الوسيطة إلى ملف DLL لخادم مُجمّع. أنشئ
+[مشروع الخادم](./solution/server/README.md) المجاور قبل تشغيل هذا العميل.
 
 #### Java
 
@@ -287,7 +304,7 @@ await using var mcpClient = await McpClient.CreateAsync(clientTransport);
 public class SDKClient {
     
     public static void main(String[] args) {
-        var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+        var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
         new SDKClient(transport).run();
     }
     
@@ -299,294 +316,222 @@ public class SDKClient {
 
     public void run() {
         var client = McpClient.sync(this.transport).build();
-        client.initialize();
+        System.out.println("Server = " + client.discover());
         
-        // منطق العميل الخاص بك يذهب هنا
+        // Your client logic goes here
     }
 }
 ```
 
-في الكود السابق قمنا بـ:
+في الشيفرة السابقة، قمنا بما يلي:
 
-- إنشاء طريقة رئيسية تضبط نقل SSE يشير إلى `http://localhost:8080` حيث سيعمل خادم MCP الخاص بنا.
-- إنشاء صف العميل الذي يأخذ النقل كمعامل منشئ.
-- في طريقة `run`، ننشئ عميل MCP متزامن باستخدام النقل ونهيئ الاتصال.
-- استخدمنا نقل SSE (Server-Sent Events) المناسب للاتصال القائم على HTTP مع خوادم MCP لـ Java Spring Boot.
+- أنشأنا طريقة main تُعدّ نقل Streamable HTTP يشير إلى `http://localhost:8080`؛ ويتصل هذا النقل بنقطة نهاية MCP الافتراضية للخادم، `/mcp`.
+- أنشأنا فئة عميل تأخذ النقل معاملًا في المُنشئ.
+- أنشأنا عميلًا متزامنًا من الحزمة `io.modelcontextprotocol.modern` في حزمة SDK الرسمية، واستكشفنا `2026-07-28`.
+- استخدمنا `HttpClientMcpTransport` لإجراء نقل Streamable HTTP لكل طلب، من دون تهيئة قديمة أو جلسات بروتوكول.
 
 #### Rust
 
-لاحظ أن عميل Rust هذا يفترض أن الخادم مشروع شقيق اسمه "calculator-server" في نفس الدليل. الكود أدناه سيبدأ الخادم ويتصل به.
+يشغّل عميل Rust المضمّن الخادم من `03-GettingStarted/01-first-server/solution/rust`. ويستخدم الاستكشاف مع `2026-07-28` باعتباره الإصدار المفضّل الوحيد.
 
 ```rust
-async fn main() -> Result<(), RmcpError> {
-    // افترض أن الخادم هو مشروع شقيق يُدعى "calculator-server" في نفس الدليل
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("failed to locate workspace root")
-        .join("calculator-server");
+        .join("../../../01-first-server/solution/rust");
 
-    let client = ()
-        .serve(
+    let client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // مطلوب: التهيئة
+    // Discovery has completed; later requests carry their own protocol context.
 
-    // مطلوب: سرد الأدوات
+    // TODO: List tools
 
-    // مطلوب: استدعاء أداة الإضافة بالمعاملات = {"a": 3, "b": 2}
+    // TODO: Call add tool with arguments = {"a": 3, "b": 2}
 
     client.cancel().await?;
     Ok(())
 }
 ```
 
-### -3- سرد ميزات الخادم
+### -3- إدراج ميزات الخادم
 
-لدينا الآن عميل يمكن الاتصال به إذا تم تشغيل البرنامج. ومع ذلك، فهو لا يعرض ميزاته فعليًا، فلنقم بذلك الآن:
+أصبح لدينا الآن عميل يمكنه الاتصال عند تشغيل البرنامج. لكنه لا يُدرج ميزاته فعليًا، فلنفعل ذلك الآن:
 
 #### TypeScript
 
+افحص الميزات التي أعلن عنها الخادم:
+
 ```typescript
-// قائمة المطالبات
-const prompts = await client.listPrompts();
-
-// قائمة الموارد
-const resources = await client.listResources();
-
-// قائمة الأدوات
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
 #### Python
 
 ```python
-# سرد الموارد المتاحة
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# سرد الأدوات المتاحة
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
-هنا نسرد الموارد المتاحة، `list_resources()` والأدوات `list_tools` ونطبعها.
+ندرج هنا الموارد المتاحة، `list_resources()` والأدوات، `list_tools`، ثم نطبعها.
 
 #### .NET
 
-```dotnet
-foreach (var tool in await client.ListToolsAsync())
+```csharp
+Console.WriteLine("Listing tools");
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
 {
-    Console.WriteLine($"{tool.Name} ({tool.Description})");
+    Console.WriteLine($"Connected to server with tools: {tool.Name}");
 }
 ```
 
-أعلاه مثال عن كيفية سرد الأدوات على الخادم. لكل أداة، نطبع اسمها.
+أعلاه مثال على كيفية إدراج الأدوات الموجودة على الخادم. ثم نطبع اسم كل أداة.
 
 #### Java
 
 ```java
-// قائمة وعرض الأدوات
-ListToolsResult toolsList = client.listTools();
+// List and demonstrate tools
+ListToolsResult toolsList = client.tools().list();
 System.out.println("Available Tools = " + toolsList);
-
-// يمكنك أيضًا استخدام أمر ping للخادم للتحقق من الاتصال
-client.ping();
 ```
 
-في الكود السابق قمنا بـ:
+في الشيفرة السابقة، قمنا بما يلي:
 
-- استدعاء `listTools()` للحصول على جميع الأدوات المتاحة من خادم MCP.
-- استخدام `ping()` للتحقق من أن الاتصال بالخادم يعمل.
-- يحتوي `ListToolsResult` على معلومات عن كل الأدوات بما في ذلك أسمائها، أوصافها، ومخططات الإدخال.
+- استدعينا `client.tools().list()` للحصول على أدوات الخادم.
+- تلقينا `ListToolsResult` يحتوي على معلومات عن جميع الأدوات، بما فيها أسماؤها وأوصافها ومخططات إدخالها.
 
-رائع، الآن لدينا جميع الميزات. الآن السؤال هو متى نستخدمها؟ حسنًا، هذا العميل بسيط جدًا، بسيط بمعنى أننا سنحتاج لاستدعاء الميزات صراحةً متى أردنا ذلك. في الفصل التالي، سننشئ عميلًا أكثر تقدمًا يملك وصولًا لنموذجه اللغوي الكبير الخاص، LLM. الآن، دعنا نرى كيف يمكننا استدعاء ميزات الخادم:
+لم يعد البروتوكول يعرّف `ping`. عند الحاجة إلى التحقق من دعم الإصدارات أو الإمكانات، استدعِ `server/discover`.
+
+رائع، لقد جمعنا الآن كل الميزات. والسؤال الآن: متى نستخدمها؟ حسنًا، هذا العميل بسيط جدًا؛ أي إننا سنحتاج إلى استدعاء الميزات صراحةً عندما نريد استخدامها. في الفصل التالي، سننشئ عميلًا أكثر تقدمًا لديه إمكانية الوصول إلى نموذج لغوي كبير خاص به (LLM). أما الآن، فلنرَ كيف يمكننا استدعاء الميزات على الخادم:
 
 #### Rust
 
-في الدالة الرئيسية، بعد تهيئة العميل، يمكننا تهيئة الخادم وسرد بعض ميزاته.
+في الدالة `main`، وبعد توصيل العميل، اقرأ معلومات الخادم وأدرج بعض ميزاته. لا توجد مصافحة `initialize`؛ إذ يحمل كل طلب بياناته الوصفية الخاصة بالبروتوكول.
 
 ```rust
-// تهيئة
 let server_info = client.peer_info();
 println!("Server info: {:?}", server_info);
 
-// قائمة الأدوات
+// List tools
 let tools = client.list_tools(Default::default()).await?;
 println!("Available tools: {:?}", tools);
 ```
 
 ### -4- استدعاء الميزات
 
-لاستدعاء الميزات نحتاج إلى التأكد من تحديد المعاملات الصحيحة وفي بعض الحالات اسم ما نحاول استدعاءه.
+لاستدعاء الميزات، علينا التأكد من تحديد الوسيطات الصحيحة، وفي بعض الحالات اسم ما نحاول استدعاءه.
 
 #### TypeScript
 
+اقرأ التحية، واحصل على مطالبة المراجعة، واستدعِ عملية الجمع:
+
 ```typescript
-
-// قراءة مورد
-const resource = await client.readResource({
-  uri: "file:///example.txt"
-});
-
-// استدعاء أداة
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// استدعاء موجه
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
-
-في الكود السابق قمنا بـ:
-
-- قراءة مورد، نستدعي المورد بواسطة `readResource()` مع تحديد `uri`. هذا ما قد يبدو عليه على جانب الخادم:
-
-    ```typescript
-    server.resource(
-        "readFile",
-        new ResourceTemplate("file://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    قيمة `uri` لدينا `file://example.txt` تتطابق مع `file://{name}` على الخادم. `example.txt` سيتم ربطها بـ `name`.
-
-- استدعاء أداة، نستدعيها بتحديد اسمها `name` ومعاملاتها `arguments` بهذا الشكل:
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- الحصول على تنبيه، لاستدعاء تنبيه، تستدعي `getPrompt()` مع `name` و `arguments`. يبدو كود الخادم كالتالي:
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    لذا يبدو كود العميل الناتج هكذا ليتطابق مع المعلن في الخادم:
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
 
 #### Python
 
 ```python
-# قراءة مورد
-print("READING RESOURCE")
-content, mime_type = await session.read_resource("greeting://hello")
+from mcp.types import TextResourceContents
 
-# استدعاء أداة
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
-في الكود السابق قمنا بـ:
+في الشيفرة السابقة، قمنا بما يلي:
 
-- استدعاء مورد يسمى `greeting` باستخدام `read_resource`.
-- استدعاء أداة اسمها `add` باستخدام `call_tool`.
+- استدعينا موردًا باسم `greeting` باستخدام `read_resource`.
+- استدعينا أداة باسم `add` باستخدام `call_tool`.
 
 #### .NET
 
-1. لنضيف بعض الكود لاستدعاء أداة:
+1. لنضف بعض الشيفرة لاستدعاء أداة:
 
   ```csharp
   var result = await mcpClient.CallToolAsync(
-      "Add",
+      "add",
       new Dictionary<string, object?>() { ["a"] = 1, ["b"] = 3  },
       cancellationToken:CancellationToken.None);
   ```
 
-1. لطباعة النتيجة، إليك بعض الكود للتعامل معها:
+1. لطباعة النتيجة، إليك بعض الشيفرة للتعامل معها:
 
   ```csharp
-  Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
-  // Sum 4
+  Console.WriteLine("Result: " + ((TextContentBlock)result.Content[0]).Text);
+  // Result: Sum 4
   ```
 
 #### Java
 
 ```java
-// استدعاء أدوات الحاسبة المختلفة
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+// Call various calculator tools
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 System.out.println("Add Result = " + resultAdd);
 
-CallToolResult resultSubtract = client.callTool(new CallToolRequest("subtract", Map.of("a", 10.0, "b", 4.0)));
+CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
 System.out.println("Subtract Result = " + resultSubtract);
 
-CallToolResult resultMultiply = client.callTool(new CallToolRequest("multiply", Map.of("a", 6.0, "b", 7.0)));
+CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
 System.out.println("Multiply Result = " + resultMultiply);
 
-CallToolResult resultDivide = client.callTool(new CallToolRequest("divide", Map.of("a", 20.0, "b", 4.0)));
+CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
 System.out.println("Divide Result = " + resultDivide);
 
-CallToolResult resultHelp = client.callTool(new CallToolRequest("help", Map.of()));
+CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
 System.out.println("Help = " + resultHelp);
 ```
 
-في الكود السابق قمنا بـ:
+في الشيفرة السابقة، قمنا بما يلي:
 
-- استدعاء أدوات حاسبة متعددة باستخدام طريقة `callTool()` مع كائنات `CallToolRequest`.
-- كل استدعاء أداة يحدد اسم الأداة و `Map` من المعاملات المطلوبة لتلك الأداة.
-- تتوقع أدوات الخادم أسماء معلمات محددة (مثل "a"، "b" للعمليات الرياضية).
-- تُعاد النتائج ككائنات `CallToolResult` تحتوي على الرد من الخادم.
+- استدعينا أدوات الحاسبة باستخدام الباني `client.tool(...).arguments(...).call()` في SDK الحديثة.
+- يحدد كل استدعاء للأداة اسم الأداة و`Map` للوسيطات التي تتطلبها الأداة.
+- تتوقع أدوات الخادم أسماء معلمات محددة (مثل "a" و"b" للعمليات الحسابية).
+- تُعاد النتائج على هيئة كائنات `CallToolResult` تحتوي على الاستجابة الواردة من الخادم.
 
 #### Rust
 
 ```rust
-// استدعاء أداة الجمع بالمعاملات = {"a": 3, "b": 2}
+// Call add tool with arguments = {"a": 3, "b": 2}
 let a = 3;
 let b = 2;
 let tool_result = client
-    .call_tool(CallToolRequestParam {
-        name: "add".into(),
-        arguments: serde_json::json!({ "a": a, "b": b }).as_object().cloned(),
-    })
+    .call_tool(
+        CallToolRequestParams::new("add").with_arguments(
+            serde_json::json!({ "a": a, "b": b })
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        ),
+    )
     .await?;
 println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 ```
@@ -597,19 +542,20 @@ println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 
 #### TypeScript
 
-أضف الإدخال التالي إلى قسم "scripts" الخاص بك في *package.json*:
-
-```json
-"client": "tsc && node build/client.js"
-```
+من `solution/typescript`، شغّل:
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
 
+يبدأ العميل تشغيل خادم `build/index.js` المجاور له؛ ولا حاجة إلى طرفية منفصلة للخادم.
+
 #### Python
 
-استدع العميل بالأمر التالي:
+من `solution/python`، اتبع
+[تعليمات الإعداد](./solution/python/README.md)، ثم شغّل:
 
 ```sh
 python client.py
@@ -617,34 +563,40 @@ python client.py
 
 #### .NET
 
+أنشئ [مشروع الخادم](./solution/server/README.md) المجاور، ثم شغّل
+العميل من `solution/dotnet`:
+
 ```sh
 dotnet run
 ```
 
 #### Java
 
-أولاً، تأكد من أن خادم MCP الخاص بك يعمل على `http://localhost:8080`. ثم شغل العميل:
+أولًا، تأكد من أن خادم MCP يعمل على `http://localhost:8080`. ثم شغّل العميل:
 
 ```bash
-# بناء مشروعك
+# Build you project
 ./mvnw clean compile
 
-# تشغيل العميل
+# Run the client
 ./mvnw exec:java -Dexec.mainClass="com.microsoft.mcp.sample.client.SDKClient"
 ```
 
-بدلاً من ذلك، يمكنك تشغيل مشروع العميل الكامل الموجود في مجلد الحل `03-GettingStarted\02-client\solution\java`:
+بدلاً من ذلك، يمكنك تشغيل مشروع العميل الكامل المتوفر في مجلد الحل `03-GettingStarted\02-client\solution\java`:
 
 ```bash
-# الانتقال إلى دليل الحل
+# Navigate to the solution directory
 cd 03-GettingStarted/02-client/solution/java
 
-# بناء وتشغيل ملف JAR
+# Build and run the JAR
 ./mvnw clean package
 java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
 #### Rust
+
+من `solution/rust`، اتبع
+[دليل إعداد Rust](./solution/rust/README.md)، ثم شغّل:
 
 ```bash
 cargo fmt
@@ -653,35 +605,38 @@ cargo run
 
 ## المهمة
 
-في هذه المهمة، ستستخدم ما تعلمته في إنشاء عميل لكن عليك إنشاء عميل خاص بك.
+في هذه المهمة، ستستخدم ما تعلمته عن إنشاء عميل، لكنك ستنشئ عميلًا خاصًا بك.
 
-إليك خادم يمكنك استخدامه ويجب أن تستدعيه عبر كود العميل الخاص بك، راجع إذا كان بإمكانك إضافة ميزات أخرى إلى الخادم لجعله أكثر إثارة.
+إليك خادمًا يمكنك استخدامه واستدعاؤه عبر شيفرة العميل. حاول إضافة مزيد من الميزات إلى الخادم لجعله أكثر تشويقًا.
 
 ### TypeScript
 
+استخدم الخادم الحالي هذا للمهمة. أضف أداة أخرى، ثم وسّع العميل المثبّت لاستدعائها:
+
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// إنشاء خادم MCP
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
-// إضافة أداة إضافة
-server.tool("add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// إضافة مورد ترحيب ديناميكي
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -690,43 +645,52 @@ server.resource(
   })
 );
 
-// بدء استقبال الرسائل على الإدخال القياسي وإرسال الرسائل على الإخراج القياسي
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 ### Python
 
 ```python
-# سيرفر.py
-from mcp.server.fastmcp import FastMCP
+# server.py
+from mcp.server import MCPServer
 
-# إنشاء خادم MCP
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# إضافة أداة الجمع
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
 
-# إضافة مورد ترحيب ديناميكي
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
 ### .NET
@@ -759,154 +723,118 @@ public static class CalculatorTool
 }
 ```
 
-راجع هذا المشروع لترى كيفية [إضافة تنبيهات وموارد](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs).
+اطلع على هذا المشروع لمعرفة كيفية [إضافة المطالبات والموارد](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs).
 
-أيضًا، اطلع على هذا الرابط لكيفية استدعاء [التنبيهات والموارد](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/src/ModelContextProtocol/Client/).
+وراجع هذا الرابط لمعرفة كيفية استدعاء [المطالبات والموارد](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
 ### Rust
 
-في [القسم السابق](../../../../03-GettingStarted/01-first-server)، تعلمت كيفية إنشاء خادم MCP بسيط باستخدام Rust. يمكنك الاستمرار في البناء عليه أو الاطلاع على هذا الرابط لمزيد من أمثلة خوادم MCP القائمة على Rust: [أمثلة خادم MCP](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
+في [القسم السابق](../../../../03-GettingStarted/01-first-server)، تعلمت كيفية إنشاء خادم MCP بسيط باستخدام Rust. يمكنك مواصلة البناء عليه أو مراجعة هذا الرابط للاطلاع على مزيد من أمثلة خوادم MCP المستندة إلى Rust: [أمثلة على خوادم MCP](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
 
 ## الحل
 
-يحتوي **مجلد الحل** على تطبيقات جاهزة للعمل للعملاء تظهر جميع المفاهيم التي تمت تغطيتها في هذا الدرس. كل حل يشمل كود العميل والخادم منظم في مشاريع منفصلة ومستقلة.
+يحتوي **مجلد الحل** على عملاء خاصين بكل لغة. يشغّل بعضها خادمًا
+محليًا، بينما يتصل عميل Java بخادم يعمل بصورة منفصلة.
+تختلف الإمكانات وخطوات الإعداد؛ فاتبع ملف README الخاص بلغتك.
 
-### 📁 هيكل الحل
+### 📁 بنية الحل
 
-يتم تنظيم دليل الحل حسب لغة البرمجة:
+اختر لغة من [فهرس الحلول](./solution/README.md). لكل حل
+ملفات مشروع ودليل إعداد خاص به. ويحتوي الدليل `solution/server`
+على خادم .NET إضافي.
 
-```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
-```
+### 🚀 ما يتضمنه كل حل
 
-### 🚀 ماذا يتضمن كل حل
-
-كل حل خاص بلغة يقدم:
-
-- **تنفيذ عميل كامل** بكل الميزات من الدرس
-- **هيكل مشروع فعال** مع التبعيات والإعداد الصحيح
-- **برامج بناء وتشغيل** لتسهيل الإعداد والتنفيذ
-- **وثائق README مفصلة** مع تعليمات خاصة باللغة
-- **أمثلة على معالجة الأخطاء** ومعالجة النتائج
+يتضمن كل حل خاص بلغة معينة مشروعًا أو نصًا برمجيًا وملف README
+يتضمن تعليمات الإعداد والتشغيل.
 
 ### 📖 استخدام الحلول
 
-1. **انتقل إلى مجلد اللغة المفضل لديك**:
+اتبع ملف README الخاص باللغة المحددة لتثبيت التبعيات وإنشاء العميل
+وتشغيله. **يتضمن ناتج مثال TypeScript** كائن مطالبة، وقالب تحية،
+ونص المورد، ونتيجة أداة. على سبيل المثال:
 
-   ```bash
-   cd solution/typescript/    # لـ TypeScript
-   cd solution/java/          # لـ Java
-   cd solution/python/        # لـ Python
-   cd solution/dotnet/        # لـ .NET
-   ```
+```text
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
+```
 
-2. **اتبع تعليمات README** في كل مجلد لـ:
-   - تثبيت التبعيات
-   - بناء المشروع
-   - تشغيل العميل
-
-3. **الناتج المتوقع** الذي يجب أن تراه:
-
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: file
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
-
-للتوثيقات الكاملة والتعليمات خطوة بخطوة، راجع: **[📖 توثيق الحل](./solution/README.md)**
+للاطلاع على الوثائق الكاملة والتعليمات خطوة بخطوة، راجع: **[📖 وثائق الحل](./solution/README.md)**
 
 ## 🎯 أمثلة كاملة
 
-قدمنا تطبيقات عميل كاملة وعاملة لكل لغات البرمجة التي تم تغطيتها في هذا الدرس. توضح هذه الأمثلة الوظائف الكاملة الموضحة أعلاه ويمكن استخدامها كنماذج مرجعية أو نقاط انطلاق لمشاريعك الخاصة.
+توضح هذه الأمثلة المستقلة عمليات مختلفة ينفذها العميل. وهي لا
+تنفذ جميعها الميزات نفسها أو تستخدم وسيلة النقل نفسها.
 
 ### الأمثلة الكاملة المتاحة
 
 | اللغة | الملف | الوصف |
 |----------|------|-------------|
-| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | عميل Java كامل باستخدام نقل SSE مع معالجة أخطاء شاملة |
-| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | عميل C# كامل باستخدام نقل stdio مع بدء تشغيل تلقائي للخادم |
-| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | عميل TypeScript كامل بدعم كامل لبروتوكول MCP |
-| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | عميل Python كامل يستخدم أنماط async/await |
-| **Rust** | [`client_example_rust.rs`](../../../../03-GettingStarted/02-client/client_example_rust.rs) | عميل Rust كامل يستخدم Tokio للعمليات غير المتزامنة |
+| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | عميل Java يستخدم Streamable HTTP |
+| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | عميل C# متكامل يستخدم نقل stdio مع بدء تشغيل الخادم تلقائيًا |
+| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | عميل TypeScript يوضح الأدوات وموردًا وموجّهًا |
+| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | عميل Python غير متزامن يتبع مؤشرات ترقيم الصفحات لسرد جميع الأدوات المتاحة |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | عميل Rust حديث يستخدم Tokio للعمليات غير المتزامنة |
 
-تتضمن كل الأمثلة الكاملة:
+**ما الذي حلّ محل هذا:** أُزيلت قائمة Rust المكررة لأنها استخدمت
+دورة الحياة القديمة ومسار خادم شقيق غير موجود. استخدم
+[حل Rust](./solution/rust/README.md) القابل للتشغيل، الذي يختار الاكتشاف الحديث.
+راجع [سجل التغييرات بتاريخ 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+للاطلاع على المصافحة التي أُزيلت.
 
-- ✅ **إقامة الاتصال** ومعالجة الأخطاء
-- ✅ **اكتشاف الخادم** (الأدوات، الموارد، التنبيهات حيثما ينطبق)
-- ✅ **عمليات الحاسبة** (الجمع، الطرح، الضرب، القسمة، المساعدة)
-- ✅ **معالجة النتائج** والإخراج المنسق
-- ✅ **معالجة أخطاء شاملة**
+### البدء باستخدام الأمثلة الكاملة
 
-- ✅ **شفرة نظيفة وموثقة** مع تعليقات خطوة بخطوة
-
-### البدء مع أمثلة كاملة
-
-1. **اختر اللغة المفضلة لديك** من الجدول أعلاه
+1. **اختر لغتك المفضلة** من الجدول أعلاه
 2. **راجع ملف المثال الكامل** لفهم التنفيذ الكامل
-3. **شغّل المثال** باتباع التعليمات في [`complete_examples.md`](./complete_examples.md)
-4. **عدل ووسع** المثال لحالتك الخاصة
+3. **شغّل المثال** باستخدام [`complete_examples.md`](./complete_examples.md)
+   أو دليل حل Rust
+4. **عدّل المثال ووسّعه** ليناسب حالة الاستخدام الخاصة بك
 
-لمزيد من التوثيق التفصيلي حول تشغيل وتخصيص هذه الأمثلة، انظر: **[📖 توثيق الأمثلة الكاملة](./complete_examples.md)**
+للاطلاع على وثائق مفصلة حول تشغيل هذه الأمثلة وتخصيصها، راجع: **[📖 وثائق الأمثلة الكاملة](./complete_examples.md)**
 
 ### 💡 الحل مقابل الأمثلة الكاملة
 
 | **مجلد الحل** | **الأمثلة الكاملة** |
 |--------------------|--------------------- |
-| هيكل المشروع الكامل مع ملفات البناء | تنفيذات ملف واحد |
-| جاهز للتشغيل مع التبعيات | أمثلة كود مركزة |
-| إعداد يشبه بيئة الإنتاج | مرجع تعليمي |
-| أدوات خاصة باللغة | مقارنة بين اللغات |
+| بنية مشروع كاملة مع ملفات البناء | تطبيقات في ملف واحد |
+| جاهزة للتشغيل مع التبعيات | أمثلة برمجية مركّزة |
+| مشروع خاص بلغة معينة | مرجع تعليمي |
+| أدوات خاصة بلغة معينة | مقارنة بين اللغات |
 
-كلا النهجين ذو قيمة - استخدم **مجلد الحل** للمشاريع الكاملة و**الأمثلة الكاملة** للتعلم والمرجعية.
+كلا النهجين قيّم - استخدم **مجلد الحل** للمشاريع الكاملة و**الأمثلة الكاملة** للتعلم والرجوع إليها.
 
-## النقاط الرئيسية
+## أهم النقاط
 
-النقاط الرئيسية لهذا الفصل حول العملاء هي:
+أهم النقاط حول العملاء في هذا الفصل هي ما يلي:
 
-- يمكن استخدامها لاكتشاف الميزات واستدعائها على الخادم.
-- يمكنها بدء خادم أثناء بدء تشغيلها (كما في هذا الفصل) ولكن يمكن للعملاء الاتصال بالخوادم الجارية أيضًا.
-- هي طريقة رائعة لاختبار قدرات الخادم إلى جانب بدائل مثل المفتش كما وُصف في الفصل السابق.
+- يمكن استخدامها لاكتشاف الميزات على الخادم واستدعائها على حد سواء.
+- يمكنها بدء تشغيل خادم عند بدء تشغيلها هي نفسها (كما في هذا الفصل)، لكن يمكن للعملاء أيضًا الاتصال بالخوادم قيد التشغيل.
+- إنها طريقة رائعة لاختبار إمكانات الخادم إلى جانب بدائل مثل Inspector، كما وُضح في الفصل السابق.
+
+## اختبر فهمك
+
+لماذا نسرد الأدوات قبل استدعاء إحداها؟ تخبر القائمة العميل بالأدوات
+المتاحة والمدخلات التي تتوقعها كل أداة.
 
 ## موارد إضافية
 
-- [بناء العملاء في MCP](https://modelcontextprotocol.io/quickstart/client)
+- [إنشاء العملاء في MCP](https://modelcontextprotocol.io/quickstart/client)
 
-## عينات
+## نماذج
 
-- [حاسبة جافا](../samples/java/calculator/README.md)
-- [حاسبة .NET](../../../../03-GettingStarted/samples/csharp)
-- [حاسبة جافاسكريبت](../samples/javascript/README.md)
-- [حاسبة تايبسكريبت](../samples/typescript/README.md)
-- [حاسبة بايثون](../../../../03-GettingStarted/samples/python)
-- [حاسبة راست](../../../../03-GettingStarted/samples/rust)
+- [آلة حاسبة Java](../samples/java/calculator/README.md)
+- [آلة حاسبة .NET](../../../../03-GettingStarted/samples/csharp)
+- [آلة حاسبة JavaScript](../samples/javascript/README.md)
+- [آلة حاسبة TypeScript](../samples/typescript/README.md)
+- [آلة حاسبة Python](../../../../03-GettingStarted/samples/python)
+- [آلة حاسبة Rust](../../../../03-GettingStarted/samples/rust)
 
 ## ما التالي
 
-- التالي: [إنشاء عميل مع LLM](../03-llm-client/README.md)
+- التالي: [إنشاء عميل باستخدام نموذج لغوي كبير](../03-llm-client/README.md)
+
 
 ---
 
