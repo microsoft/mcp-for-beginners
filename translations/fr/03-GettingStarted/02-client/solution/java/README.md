@@ -1,168 +1,94 @@
-# MCP Java Client - Démonstration Calculatrice
+# Client calculatrice MCP Java
 
-Ce projet montre comment créer un client Java qui se connecte à un serveur MCP (Model Context Protocol) et interagit avec lui. Dans cet exemple, nous allons nous connecter au serveur calculatrice du Chapitre 01 et effectuer diverses opérations mathématiques.
+Cette leçon cible la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Elle utilise le SDK Java MCP officiel 2.2.0, géré via Spring AI 2.1.0,
+sous Spring Boot 4.1.2.
+
+## Ce que vous allez apprendre
+
+- Découvrir un serveur et lister ses outils.
+- Appeler chaque outil de calculatrice avec les générateurs de requêtes typés du SDK.
+- Envoyer des requêtes HTTP indépendantes sans session ni négociation au démarrage.
 
 ## Prérequis
 
-Avant d’exécuter ce client, vous devez :
+- Java 25 LTS, par exemple Temurin 25.0.5.1+2.
+- Maven 3.9.16, ou le wrapper Maven inclus.
+- Le [serveur de calculatrice du chapitre 1](../../../01-first-server/solution/java/README.md)
+  en cours d'exécution sur `http://127.0.0.1:8080/mcp` avec `spring.ai.mcp.server.protocol=MODERN`.
+- Consultez la [première leçon sur les clients](../../README.md).
 
-1. **Démarrer le serveur Calculatrice** du Chapitre 01 :
-   - Rendez-vous dans le répertoire du serveur calculatrice : `03-GettingStarted/01-first-server/solution/java/`
-   - Construisez et lancez le serveur calculatrice :
-     ```cmd
-     cd ..\01-first-server\solution\java
-     .\mvnw clean install -DskipTests
-     java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
-     ```
-   - Le serveur doit être accessible à l’adresse `http://localhost:8080`
+## Construire et tester
 
-2. **Java 21 ou version supérieure** installé sur votre système  
-3. **Maven** (inclus via Maven Wrapper)
+Depuis ce répertoire :
 
-## Qu’est-ce que le SDKClient ?
-
-Le `SDKClient` est une application Java qui montre comment :
-- Se connecter à un serveur MCP en utilisant le transport Server-Sent Events (SSE)
-- Lister les outils disponibles sur le serveur
-- Appeler à distance différentes fonctions de la calculatrice
-- Gérer les réponses et afficher les résultats
-
-## Comment ça fonctionne
-
-Le client utilise le framework Spring AI MCP pour :
-
-1. **Établir la connexion** : crée un client WebFlux SSE pour se connecter au serveur calculatrice  
-2. **Initialiser le client** : configure le client MCP et établit la connexion  
-3. **Découvrir les outils** : liste toutes les opérations de la calculatrice disponibles  
-4. **Exécuter les opérations** : appelle différentes fonctions mathématiques avec des données d’exemple  
-5. **Afficher les résultats** : présente les résultats de chaque calcul
-
-## Structure du projet
-
-```
-src/
-└── main/
-    └── java/
-        └── com/
-            └── microsoft/
-                └── mcp/
-                    └── sample/
-                        └── client/
-                            └── SDKClient.java    # Main client implementation
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-## Dépendances principales
+Sur macOS ou Linux, utilisez `./mvnw clean verify`.
 
-Le projet utilise les dépendances clés suivantes :
+## Exécuter
 
-```xml
-<dependency>
-    <groupId>org.springframework.ai</groupId>
-    <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
-</dependency>
+Laissez le serveur de calculatrice en cours d'exécution dans un autre terminal :
+
+```powershell
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Cette dépendance fournit :  
-- `McpClient` - L’interface principale du client  
-- `WebFluxSseClientTransport` - Transport SSE pour la communication web  
-- Les schémas du protocole MCP ainsi que les types de requêtes/réponses
+Le client affiche la découverte, la liste des outils et les résultats de l'addition,
+de la soustraction, de la multiplication, de la division, de la puissance, de la racine carrée, du modulo,
+de la valeur absolue et de l'aide. Par exemple, l'addition renvoie `5.00 + 3.00 = 8.00`.
+Le séparateur décimal dépend de votre environnement local.
 
-## Compilation du projet
+## Fonctionnement des requêtes
 
-Compilez le projet en utilisant le wrapper Maven :
+`SDKClient.java` utilise les packages modernes du SDK officiel :
 
-```cmd
-.\mvnw clean install
-```
-
-## Exécution du client
-
-```cmd
-java -jar .\target\calculator-client-0.0.1-SNAPSHOT.jar
-```
-
-**Note** : Assurez-vous que le serveur calculatrice est bien lancé sur `http://localhost:8080` avant d’exécuter ces commandes.
-
-## Ce que fait le client
-
-Lorsque vous lancez le client, il va :
-
-1. **Se connecter** au serveur calculatrice à l’adresse `http://localhost:8080`  
-2. **Lister les outils** - Affiche toutes les opérations disponibles de la calculatrice  
-3. **Effectuer des calculs** :  
-   - Addition : 5 + 3 = 8  
-   - Soustraction : 10 - 4 = 6  
-   - Multiplication : 6 × 7 = 42  
-   - Division : 20 ÷ 4 = 5  
-   - Puissance : 2^8 = 256  
-   - Racine carrée : √16 = 4  
-   - Valeur absolue : |-5.5| = 5.5  
-   - Aide : Affiche les opérations disponibles
-
-## Résultat attendu
-
-```
-Available Tools = ListToolsResult[tools=[Tool[name=add, description=Add two numbers together, ...], ...]]
-Add Result = CallToolResult[content=[TextContent[text="5,00 + 3,00 = 8,00"]], isError=false]
-Subtract Result = CallToolResult[content=[TextContent[text="10,00 - 4,00 = 6,00"]], isError=false]
-Multiply Result = CallToolResult[content=[TextContent[text="6,00 * 7,00 = 42,00"]], isError=false]
-Divide Result = CallToolResult[content=[TextContent[text="20,00 / 4,00 = 5,00"]], isError=false]
-Power Result = CallToolResult[content=[TextContent[text="2,00 ^ 8,00 = 256,00"]], isError=false]
-Square Root Result = CallToolResult[content=[TextContent[text="√16,00 = 4,00"]], isError=false]
-Absolute Result = CallToolResult[content=[TextContent[text="|-5,50| = 5,50"]], isError=false]
-Help = CallToolResult[content=[TextContent[text="Basic Calculator MCP Service\n\nAvailable operations:\n1. add(a, b) - Adds two numbers\n2. subtract(a, b) - Subtracts the second number from the first\n..."]], isError=false]
-```
-
-**Note** : Vous pouvez voir des avertissements Maven concernant des threads persistants à la fin - c’est normal pour les applications réactives et cela ne signifie pas une erreur.
-
-## Comprendre le code
-
-### 1. Configuration du transport  
 ```java
-var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
-```  
-Cela crée un transport SSE (Server-Sent Events) qui se connecte au serveur calculatrice.
+var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
+```
 
-### 2. Création du client  
+Créez un client synchrone et découvrez le serveur :
+
 ```java
 var client = McpClient.sync(this.transport).build();
-client.initialize();
-```  
-Crée un client MCP synchrone et initialise la connexion.
+System.out.println("Server = " + client.discover());
+```
 
-### 3. Appel des outils  
+Appelez un outil :
+
 ```java
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
-```  
-Appelle l’outil "add" avec les paramètres a=5.0 et b=3.0.
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
+```
+
+Le SDK fournit les métadonnées de version et de capacité par requête, ainsi que les
+en-têtes HTTP `MCP-Protocol-Version`, `Mcp-Method` et `Mcp-Name`.
+Le serveur renvoie les résultats avec `resultType: "complete"` et les métadonnées de cache
+pour la découverte et les listes.
 
 ## Dépannage
 
-### Serveur non démarré  
-Si vous obtenez des erreurs de connexion, assurez-vous que le serveur calculatrice du Chapitre 01 est bien lancé :  
-```
-Error: Connection refused
-```  
-**Solution** : Démarrez d’abord le serveur calculatrice.
+Si la connexion est refusée, démarrez d'abord le serveur du chapitre 1. Si la découverte
+échoue, vérifiez qu'il utilise Spring AI 2.1.0 et `MODERN`, et non le transport hérité basé sur les sessions.
+Ce client ne démarre pas de serveur intégré.
 
-### Port déjà utilisé  
-Si le port 8080 est occupé :  
-```
-Error: Address already in use
-```  
-**Solution** : Arrêtez les autres applications utilisant le port 8080 ou modifiez le serveur pour utiliser un autre port.
+## Vérifiez votre compréhension
 
-### Erreurs de compilation  
-Si vous rencontrez des erreurs lors de la compilation :  
-```cmd
-.\mvnw clean install -DskipTests
-```
+Pourquoi démarrer le serveur de calculatrice séparément ? Ce client se connecte à son
+point de terminaison HTTP diffusable, au lieu de lancer un processus serveur.
 
-## Pour en savoir plus
+## Résumé
 
-- [Spring AI MCP Documentation](https://docs.spring.io/spring-ai/reference/api/mcp/)  
-- [Spécification Model Context Protocol](https://modelcontextprotocol.io/)  
-- [Documentation Spring WebFlux](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html)
+Le client découvre un serveur HTTP en cours d'exécution et appelle ses outils de calculatrice.
 
-**Avertissement** :  
-Ce document a été traduit à l’aide du service de traduction automatique [Co-op Translator](https://github.com/Azure/co-op-translator). Bien que nous nous efforcions d’assurer l’exactitude, veuillez noter que les traductions automatiques peuvent contenir des erreurs ou des inexactitudes. Le document original dans sa langue d’origine doit être considéré comme la source faisant foi. Pour les informations critiques, une traduction professionnelle réalisée par un humain est recommandée. Nous déclinons toute responsabilité en cas de malentendus ou de mauvaises interprétations résultant de l’utilisation de cette traduction.
+## Et ensuite
+
+Continuez avec la [leçon sur les clients LLM](../../../03-llm-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Avertissement** :
+Ce document a été traduit à l'aide du service de traduction automatique [Co-op Translator](https://github.com/Azure/co-op-translator). Bien que nous nous efforçions d'assurer l'exactitude, veuillez noter que les traductions automatisées peuvent contenir des erreurs ou des inexactitudes. Le document original dans sa langue native doit être considéré comme la source faisant autorité. Pour les informations critiques, il est recommandé de recourir à une traduction professionnelle réalisée par un humain. Nous ne saurions être tenus responsables des malentendus ou erreurs d'interprétation découlant de l'utilisation de cette traduction.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

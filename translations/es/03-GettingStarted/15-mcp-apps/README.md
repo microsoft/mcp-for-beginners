@@ -1,24 +1,46 @@
 # MCP Apps
 
-MCP Apps es un nuevo paradigma en MCP. La idea es que no solo respondes con datos desde una llamada a una herramienta, sino que también proporcionas información sobre cómo se debe interactuar con esta información. Eso significa que los resultados de las herramientas ahora pueden contener información de interfaz de usuario. ¿Por qué querríamos eso? Bueno, considera cómo haces las cosas hoy. Probablemente estés consumiendo los resultados de un MCP Server poniendo algún tipo de frontend delante, ese es código que necesitas escribir y mantener. A veces eso es lo que quieres, pero a veces sería genial si pudieras traer simplemente un fragmento de información que es autónomo y que lo tiene todo, desde datos hasta la interfaz de usuario.
+Esta lección está dirigida a la [especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Visión general
+**Nivel:** Avanzado; opcional. **Estimación de planificación:** 60–120 minutos, sin incluir
+la configuración. **Requisito previo:** Crear y probar un servidor en la
+[ruta de aprendizaje básica](../README.md#your-learning-path).
 
-Esta lección proporciona una guía práctica sobre MCP Apps, cómo comenzar con ellas y cómo integrarlas en tus aplicaciones web existentes. MCP Apps es una adición muy nueva al estándar MCP.
+**Ruta opcional:** Explora
+[la obtención de datos de MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md) o
+vuelve a [la ruta de aprendizaje](../README.md#your-learning-path).
+
+MCP Apps permite que un servidor proporcione una interfaz interactiva junto con el
+resultado de una herramienta. Un host compatible puede mostrar esa interfaz, para que el alumno pueda trabajar
+con el resultado sin crear un frontend independiente.
+
+## Descripción general
+
+Esta lección presenta la extensión MCP Apps y muestra cómo crear y
+probar una aplicación sencilla en un host compatible.
 
 ## Objetivos de aprendizaje
+
+Para obtener el ejemplo completo en TypeScript en `code/typescript/my-app`, ejecuta
+`npm ci` seguido de `npm test` desde ese directorio. La prueba compila la interfaz de usuario
+y usa un cliente oficial del SDK a través de stdio para llamar a todas las herramientas y leer todos los
+recursos. Los ejemplos usan el SDK modular 2.4.0, la extensión MCP Apps 2.0.4,
+y el protocolo `2026-07-28`.
 
 Al final de esta lección, podrás:
 
 - Explicar qué son MCP Apps.
 - Cuándo usar MCP Apps.
-- Construir e integrar tus propias MCP Apps.
+- Crear e integrar tus propias MCP Apps.
 
-## MCP Apps - cómo funciona
+## MCP Apps: cómo funciona
 
-La idea con MCP Apps es proporcionar una respuesta que esencialmente es un componente para renderizar. Dicho componente puede tener tanto aspectos visuales como interactividad, por ejemplo, clics de botón, entrada de usuario y más. Empecemos con el lado del servidor y nuestro MCP Server. Para crear un componente MCP App necesitas crear una herramienta pero también el recurso de la aplicación. Estas dos mitades están conectadas por un resourceUri.
+La idea de MCP Apps es proporcionar una respuesta que, en esencia, sea un componente que se pueda representar. Este componente puede tener tanto elementos visuales como interactividad, por ejemplo, clics en botones, entrada del usuario y mucho más. Empecemos por el lado del servidor y nuestro MCP Server. Para crear un componente de MCP App, debes crear una herramienta y también el recurso de la aplicación. Estas dos partes se conectan mediante un resourceUri. 
+Los fragmentos siguientes ilustran las distintas partes; consulta el
+[ejemplo completo](./code/typescript/README.md) para ver todas las importaciones, los registros de recursos
+y las instrucciones de inicio.
 
-Aquí tienes un ejemplo. Intentemos visualizar lo que está involucrado y qué partes hacen qué:
+Aquí tienes un ejemplo. Intentemos visualizar qué implica y qué hace cada parte:
 
 ```text
 server.ts -- responsible for registering tools and the component as a UI component
@@ -26,44 +48,45 @@ src/
   mcp-app.ts -- wiring up event handlers
 mcp-app.html -- the user interface
 ```
-  
-Esta visual describe la arquitectura para crear un componente y su lógica.
+
+Este diagrama describe la arquitectura para crear un componente y su lógica.
 
 ```mermaid
 flowchart LR
-  subgraph Backend[Backend: Servidor MCP]
-    T["Registrar herramientas: registerAppTool()"]
-    C["Registrar recurso de componente: registerAppResource()"]
+  subgraph Backend[Backend: MCP Server]
+    T["Register tools: registerAppTool()"]
+    C["Register component resource: registerAppResource()"]
     U[resourceUri]
     T --- U
     C --- U
   end
 
-  subgraph Parent[Página Web Principal]
-    H[Aplicación anfitriona]
-    IFRAME[Contenedor IFrame]
-    H -->|Inyectar UI de la aplicación MCP| IFRAME
+  subgraph Parent[Parent Web Page]
+    H[Host application]
+    IFRAME[IFrame container]
+    H -->|Inject MCP App UI| IFRAME
   end
 
-  subgraph Frontend[Frontend: Aplicación MCP dentro del IFrame]
-    UI["Interfaz de usuario: mcp-app.html"]
-    EH["Manejadores de eventos: src/mcp-app.ts"]
+  subgraph Frontend[Frontend: MCP App inside IFrame]
+    UI["User interface: mcp-app.html"]
+    EH["Event handlers: src/mcp-app.ts"]
     UI --> EH
   end
 
   IFRAME --> UI
-  EH -->|El clic dispara llamada a herramienta del servidor| T
-  T -->|Datos de resultado de herramienta| EH
-  EH -->|Enviar mensaje a la página principal| H
-```  
-Intentemos describir las responsabilidades siguientes para backend y frontend, respectivamente.
+  EH -->|Click triggers server tool call| T
+  T -->|Tool result data| EH
+  EH -->|Send message to parent page| H
+```
+
+Ahora describamos las responsabilidades del backend y del frontend, respectivamente.
 
 ### El backend
 
-Hay dos cosas que necesitamos lograr aquí:
+Aquí tenemos que hacer dos cosas:
 
-- Registrar las herramientas con las que queremos interactuar.  
-- Definir el componente.
+- Registrar las herramientas con las que queremos interactuar.
+- Definir el componente. 
 
 **Registrar la herramienta**
 
@@ -74,8 +97,8 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
-      _meta: { ui: { resourceUri } }, // Vincula esta herramienta a su recurso de interfaz de usuario
+      inputSchema: zod.object({}),
+      _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
       const time = new Date().toISOString();
@@ -84,17 +107,17 @@ registerAppTool(
   );
 
 ```
-  
-El código anterior describe el comportamiento, donde expone una herramienta llamada `get-time`. No toma entradas pero termina produciendo la hora actual. Tenemos la capacidad de definir un `inputSchema` para herramientas donde necesitemos aceptar entrada del usuario.
+
+El código anterior describe el comportamiento, en el que se expone una herramienta llamada `get-time`. No recibe ninguna entrada, pero termina generando la hora actual. Podemos definir un `inputSchema` para las herramientas en las que necesitamos aceptar datos del usuario. 
 
 **Registrar el componente**
 
-En el mismo archivo, también necesitamos registrar el componente:
+En el mismo archivo, también tenemos que registrar el componente:
 
 ```typescript
 const resourceUri = "ui://get-time/mcp-app.html";
 
-// Registrar el recurso, que devuelve el HTML/JavaScript empaquetado para la interfaz de usuario.
+// Register the resource, which returns the bundled HTML/JavaScript for the UI.
 registerAppResource(
   server,
   resourceUri,
@@ -111,19 +134,19 @@ registerAppResource(
   },
 );
 ```
-  
-Fíjate cómo mencionamos `resourceUri` para conectar el componente con sus herramientas. De interés también es el callback donde cargamos el archivo UI y devolvemos el componente.
+
+Observa que mencionamos `resourceUri` para conectar el componente con sus herramientas. También es interesante la función de retorno de llamada, donde cargamos el archivo de interfaz de usuario y devolvemos el componente.
 
 ### El frontend del componente
 
-Igual que el backend, hay dos piezas aquí:
+Al igual que en el backend, aquí hay dos partes:
 
-- Un frontend escrito en HTML puro.  
-- Código que maneja eventos y qué hacer, por ejemplo, llamar herramientas o enviar mensajes a la ventana padre.
+- Un frontend escrito en HTML puro.
+- Código que gestiona los eventos y lo que debe hacerse, por ejemplo, llamar a herramientas o enviar mensajes a la ventana principal.
 
 **Interfaz de usuario**
 
-Veamos la interfaz de usuario.
+Echemos un vistazo a la interfaz de usuario.
 
 ```html
 <!-- mcp-app.html -->
@@ -142,52 +165,77 @@ Veamos la interfaz de usuario.
   </body>
 </html>
 ```
-  
+
 **Conexión de eventos**
 
-La última pieza es la conexión de eventos. Eso significa que identificamos qué parte de nuestra UI necesita controladores de eventos y qué hacer si se activan eventos:
+La última parte es la conexión de eventos. Esto significa identificar qué partes de nuestra interfaz de usuario necesitan controladores de eventos y qué hacer cuando se producen eventos:
 
 ```typescript
 // mcp-app.ts
 
 import { App } from "@modelcontextprotocol/ext-apps";
 
-// Obtener referencias de elementos
+// Get element references
 const serverTimeEl = document.getElementById("server-time")!;
 const getTimeBtn = document.getElementById("get-time-btn")!;
 
-// Crear instancia de la aplicación
+// Create app instance
 const app = new App({ name: "Get Time App", version: "1.0.0" });
 
-// Manejar resultados de herramientas desde el servidor. Colocar antes de `app.connect()` para evitar
-// perder el resultado inicial de la herramienta.
+// Handle tool results from the server. Set before `app.connect()` to avoid
+// missing the initial tool result.
 app.ontoolresult = (result) => {
   const time = result.content?.find((c) => c.type === "text")?.text;
   serverTimeEl.textContent = time ?? "[ERROR]";
 };
 
-// Conectar clic del botón
+// Wire up button click
 getTimeBtn.addEventListener("click", async () => {
-  // `app.callServerTool()` permite que la interfaz de usuario solicite datos nuevos del servidor
+  // `app.callServerTool()` lets the UI request fresh data from the server
   const result = await app.callServerTool({ name: "get-time", arguments: {} });
   const time = result.content?.find((c) => c.type === "text")?.text;
   serverTimeEl.textContent = time ?? "[ERROR]";
 });
 
-// Conectar al host
+// Connect to host
 app.connect();
 ```
-  
-Como puedes ver arriba, este es código normal para enlazar elementos del DOM con eventos. Vale la pena destacar la llamada a `callServerTool` que termina llamando una herramienta en el backend.
 
-## Manejo de entrada de usuario
+Como puedes ver arriba, este es código normal para conectar elementos del DOM a eventos. Cabe destacar la llamada a `callServerTool`, que termina llamando a una herramienta en el backend.
 
-Hasta ahora, hemos visto un componente que tiene un botón que cuando se hace clic llama a una herramienta. Veamos si podemos añadir más elementos de UI como un campo de entrada y si podemos enviar argumentos a una herramienta. Implementemos una funcionalidad de FAQ. Así debería funcionar:
+## Hosts con y sin compatibilidad con MCP Apps
 
-- Debe haber un botón y un elemento de entrada donde el usuario escribe una palabra clave para buscar, por ejemplo "Shipping". Esto debe llamar a una herramienta en el backend que haga una búsqueda en los datos de FAQ.  
-- Una herramienta que soporte la búsqueda FAQ mencionada.
+MCP Apps es una extensión opcional y estable llamada `io.modelcontextprotocol/ui`.
+Un host que la admite anuncia la extensión en
+`io.modelcontextprotocol/clientCapabilities` en cada solicitud. La
+[descripción general de las extensiones](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+indica que una extensión omitida debe considerarse no compatible, y que un servidor que ofrezca
+herramientas con una interfaz de usuario mejorada debe seguir devolviendo contenido de texto significativo para los clientes que
+no admitan la extensión de interfaz de usuario.
 
-Primero añadamos el soporte necesario en el backend:
+| Paso | Host que anuncia `io.modelcontextprotocol/ui` | Host sin la extensión |
+| --- | --- | --- |
+| Mostrar las herramientas | Lee `_meta.ui.resourceUri` y puede precargar el recurso `ui://`. | Ve una herramienta normal y no tiene uso para los metadatos de la interfaz de usuario. |
+| Llamar a una herramienta | Representa el recurso de interfaz de usuario, normalmente en un iframe aislado que aplica `_meta.ui.csp`, y le pasa el resultado. | Muestra solo el `content` de la herramienta, como la cadena de hora de `get-time`. |
+| Acciones de seguimiento | La aplicación llama a `callServerTool()` a través del host. | El modelo o el usuario llaman a las herramientas directamente. |
+| Qué puede asumir el servidor | Solo que se anunció la extensión. El host puede decidir no representarla. | Nada sobre la representación. El resultado de texto debe ser suficiente por sí solo. |
+
+Todas las herramientas del ejemplo de esta lección devuelven un resultado de texto, así que siguen funcionando en
+un host que no puede representar la interfaz. La
+[prueba del servidor](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) del ejemplo usa un cliente sencillo del SDK
+que no anuncia la extensión de interfaz de usuario, llama a todas las herramientas y comprueba el texto
+de cada resultado. Como práctica recomendada, no incluyas información solo en la interfaz y
+no consideres que la compatibilidad con el protocolo `2026-07-28` implica compatibilidad con MCP Apps; comprueba la
+extensión anunciada.
+
+## Gestión de la entrada del usuario
+
+Hasta ahora, hemos visto un componente con un botón que, al hacer clic en él, llama a una herramienta. Veamos si podemos añadir más elementos de interfaz, como un campo de entrada, y enviar argumentos a una herramienta. Implementemos una función de preguntas frecuentes. Así es como debería funcionar:
+
+- Debe haber un botón y un elemento de entrada donde el usuario escriba una palabra clave para buscar, por ejemplo, «Envío». Esto debe llamar a una herramienta en el backend que busque en los datos de las preguntas frecuentes.
+- Una herramienta que admita la búsqueda mencionada en las preguntas frecuentes.
+
+Primero, añadamos la compatibilidad necesaria al backend:
 
 ```typescript
 const faq: { [key: string]: string } = {
@@ -195,6 +243,8 @@ const faq: { [key: string]: string } = {
     "return policy": "You can return any item within 30 days of purchase.",
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
+
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
 
 registerAppTool(
     server,
@@ -205,7 +255,7 @@ registerAppTool(
       inputSchema: zod.object({
         query: zod.string().default("shipping"),
       }),
-      _meta: { ui: { resourceUri: faqResourceUri } }, // Vincula esta herramienta con su recurso de interfaz de usuario
+      _meta: { ui: { resourceUri: faqResourceUri } }, // Links this tool to its UI resource
     },
     async ({ query }) => {
       const answer: string = faq[query.toLowerCase()] || "Sorry, I don't have an answer for that.";
@@ -213,33 +263,36 @@ registerAppTool(
     },
   );
 ```
-  
-Lo que vemos aquí es cómo populamos `inputSchema` y le damos un esquema `zod` así:
+
+Aquí vemos cómo rellenamos `inputSchema` y le damos un esquema `zod`, así:
 
 ```typescript
 inputSchema: zod.object({
   query: zod.string().default("shipping"),
 })
 ```
-  
-En el esquema anterior declaramos que tenemos un parámetro de entrada llamado `query` y que es opcional con un valor por defecto de "shipping".
 
-Bien, sigamos con *mcp-app.html* para ver qué interfaz de usuario necesitamos crear para esto:
+En el esquema anterior declaramos que tenemos un parámetro de entrada llamado `query` y que es opcional, con un valor predeterminado de «shipping». 
+
+Bien, pasemos a *mcp-app.html* para ver qué interfaz debemos crear:
 
 ```html
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
-  
-Genial, ahora tenemos un elemento de entrada y un botón. Pasemos a *mcp-app.ts* para conectar estos eventos:
+
+La etiqueta visible identifica la entrada. A continuación, conecta los eventos en
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -248,60 +301,58 @@ getFaqBtn.addEventListener("click", async () => {
   faqResponseEl.textContent = faq ?? "[ERROR]";
 });
 ```
-  
+
 En el código anterior:
 
-- Creamos referencias a los elementos interactivos de la UI.  
-- Manejamos un clic de botón para obtener el valor del elemento de entrada y también llamamos a `app.callServerTool()` con `name` y `arguments`, donde este último pasa `query` como valor.
+- Creamos referencias a los elementos interactivos de la interfaz de usuario.
+- Gestionamos el clic en un botón para extraer el valor del elemento de entrada y también llamamos a `app.callServerTool()` con `name` y `arguments`, donde este último pasa `query` como valor. 
 
-Lo que realmente sucede cuando llamas `callServerTool` es que envía un mensaje a la ventana padre y esa ventana termina llamando al MCP Server.
+Lo que ocurre en realidad cuando llamas a `callServerTool` es que se envía un mensaje a la ventana principal, y esa ventana termina llamando al MCP Server.
 
 ### Pruébalo
 
-Probando esto ahora deberíamos ver lo siguiente:
+Si lo pruebas, ahora deberías ver lo siguiente:
+Estas imágenes ilustran el ejemplo; las interfaces de los hosts pueden variar.
 
-![](../../../../translated_images/es/faq.f78abe6b2cc68c83.webp)
+![Campo de consulta de preguntas frecuentes con una respuesta de carga y el botón Obtener respuesta de preguntas frecuentes](../../../../translated_images/es/faq.f78abe6b2cc68c83.webp)
 
-y aquí lo probamos con un input como "warranty"
+y aquí probamos con una entrada como «warranty»
 
-![](../../../../translated_images/es/faq-input.3e276f1c3d7e061e.webp)
+![Consulta sobre la garantía que muestra una respuesta de garantía de un año y la hora del servidor](../../../../translated_images/es/faq-input.3e276f1c3d7e061e.webp)
 
-Para ejecutar este código, visita la [sección de código](./code/README.md)
+Para ejecutar este código, ve a la [sección de código](./code/README.md)
 
 ## Pruebas en Visual Studio Code
 
-Visual Studio Code tiene un gran soporte para MCP Apps y probablemente es una de las maneras más fáciles de probar tus MCP Apps. Para usar Visual Studio Code, añade una entrada de servidor en *mcp.json* así:
+Con el servidor de ejemplo en ejecución, selecciona **Copilot** como destino
+de la sesión de VS Code. Ejecuta **MCP: Add Server**, elige **HTTP** e introduce
+`http://127.0.0.1:3001/mcp`. Nombra el servidor y luego elige **Global** >
+**Copilot Global**. Revisa cualquier mensaje de confianza antes de aceptarlo. Consulta la
+[referencia de configuración](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+para conocer otros destinos de configuración.
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
-  
-Luego inicia el servidor, deberías poder comunicarte con tu MCP App a través de la ventana de chat siempre que tengas instalado GitHub Copilot.
+Pide al host que use `get-faq` e inspecciona los detalles de la llamada a la herramienta. La
+elección del modelo y la interfaz del host pueden variar:
 
-Puedes activarlo mediante un prompt, por ejemplo "#get-faq":
+![VS Code solicita permiso para ejecutar la herramienta Search FAQ.](../../../../translated_images/es/vscode-run.16cbab9436499f32.webp)
 
-![Visual Studio run prompt](../../../../translated_images/es/vscode-run.16cbab9436499f32.webp)
+Por ejemplo, el host puede mostrar la interfaz de preguntas frecuentes:
 
-y al igual que cuando lo ejecutaste en un navegador web, se renderiza igual así:
-
-![UI Visual Studio Code](../../../../translated_images/es/vscode-ui.f2771dcfce25ca0f.webp)
+![Interfaz de preguntas frecuentes en VS Code que muestra una respuesta sobre la garantía.](../../../../translated_images/es/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## Tarea
 
-Crea un juego de piedra, papel o tijera. Debe consistir en lo siguiente:
+Crea un juego de piedra, papel o tijera. Debe constar de lo siguiente:
 
-UI:
+Interfaz de usuario:
 
-- una lista desplegable con opciones  
-- un botón para enviar una elección  
-- una etiqueta mostrando quién eligió qué y quién ganó
+- una lista desplegable con opciones
+- un botón para enviar una elección
+- una etiqueta que indique quién eligió qué y quién ganó
 
 Servidor:
 
-- debe tener una herramienta de piedra, papel o tijera que tome "choice" como entrada. También debe generar una elección para la computadora y determinar al ganador
+- debe tener una herramienta de piedra, papel o tijera que acepte "choice" como entrada. También debe generar una elección de la computadora y determinar al ganador
 
 ## Solución
 
@@ -309,24 +360,30 @@ Servidor:
 
 ## Resumen
 
-Aprendimos sobre este nuevo paradigma MCP Apps. Es un nuevo paradigma que permite que los MCP Servers tengan una opinión no solo sobre los datos sino también sobre cómo se deben presentar estos datos.
+MCP Apps permite que un servidor ofrezca una interfaz junto con sus datos. Un host puede
+mostrar la interfaz en un iframe y transmitir sus mensajes al servidor.
+Las bibliotecas para JavaScript y React ayudan a gestionar esa comunicación.
 
-Además, aprendimos que estas MCP Apps se alojan dentro de un IFrame y para comunicarse con los MCP Servers deben enviar mensajes a la aplicación web padre. Hay varias bibliotecas tanto para JavaScript puro como para React y más que hacen esta comunicación más fácil.
-
-## Puntos clave
+## Conclusiones clave
 
 Esto es lo que aprendiste:
 
-- MCP Apps es un nuevo estándar que puede ser útil cuando quieres enviar tanto datos como funciones de UI.  
-- Este tipo de apps se ejecuta en un IFrame por razones de seguridad.
+- MCP Apps es un nuevo estándar que puede ser útil cuando quieres ofrecer tanto datos como funciones de interfaz de usuario.
+- Los hosts pueden aislar las interfaces de las aplicaciones en un iframe. El aislamiento por sí solo no
+  reemplaza la revisión de la aplicación, sus permisos y los controles de seguridad del host.
+
+## Comprueba tu comprensión
+
+¿Colocar una aplicación en un iframe basta por sí solo para que sea seguro confiar en ella? No. Revisa
+también la aplicación, los permisos, el manejo de mensajes y los controles de seguridad del host.
 
 ## Qué sigue
 
-- [Capítulo 4](../../04-PracticalImplementation/README.md)
+Vuelve a [la ruta de aprendizaje](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Descargo de responsabilidad**:  
-Este documento ha sido traducido utilizando el servicio de traducción automática [Co-op Translator](https://github.com/Azure/co-op-translator). Aunque nos esforzamos por la precisión, tenga en cuenta que las traducciones automáticas pueden contener errores o inexactitudes. El documento original en su idioma nativo debe considerarse la fuente autorizada. Para información crítica, se recomienda una traducción profesional humana. No nos hacemos responsables de malentendidos o interpretaciones erróneas derivadas del uso de esta traducción.
+**Descargo de responsabilidad**:
+Este documento ha sido traducido utilizando el servicio de traducción automática [Co-op Translator](https://github.com/Azure/co-op-translator). Aunque nos esforzamos por la precisión, tenga en cuenta que las traducciones automatizadas pueden contener errores o inexactitudes. El documento original en su idioma nativo debe considerarse la fuente autorizada. Para información crítica, se recomienda una traducción profesional humana. No somos responsables de cualquier malentendido o interpretación errónea que surja del uso de esta traducción.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

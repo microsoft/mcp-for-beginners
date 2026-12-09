@@ -1,149 +1,127 @@
-# Raíces MCP (Funcionalidad heredada)
+# Contexto explícito y manejadores emitidos por el servidor
 
-> [!WARNING]
-> Las raíces están obsoletas desde MCP `2026-07-28`. Permanece en esta revisión para 
-> compatibilidad y son elegibles para su eliminación en la primera revisión de especificación 
-> publicada en o después del 28 de julio de 2027. Las nuevas implementaciones deben pasar 
-> directorios o archivos mediante parámetros de herramientas, URIs de recursos o 
-> configuración del servidor.
+Esta lección se basa en la [especificación de MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+El ejemplo usa Python **3.13.17** y el SDK oficial `mcp` **2.3.0**.
 
-## Visión general
-
-Las raíces permiten a un cliente MCP indicarle a un servidor qué ubicaciones del sistema de archivos son relevantes
-para la solicitud actual. Una raíz contiene un URI `file://` obligatorio y un nombre legible opcional.
-
-
-sesiones de protocolo, ni un mecanismo de control de acceso. El protocolo no
-garantiza que un servidor se mantenga dentro de las raíces listadas.
-
+**Etapa 5 · Avanzado · Estimado: 60–120 minutos**, sin incluir la configuración, las descargas
+y el aprovisionamiento en la nube. Completa el [Módulo 09](../../09-CaseStudy/README.md)
+y prepara el [entorno de pruebas local](../README.md#run-and-validate).
+Un identificador es un identificador opaco que se utiliza para hacer referencia al estado almacenado en el servidor. OS significa
+sistema operativo.
 
 ## Objetivos de aprendizaje
 
-Al final de esta lección, podrás:
+- Pasa el contexto explícitamente mediante los argumentos de las herramientas y los URI de los recursos.
+- Distingue la selección de contexto del permiso para acceder a los datos.
+- Crea, usa, deja caducar y revoca un identificador de contexto opaco.
+- Diseña un estado entre llamadas sin sesiones de protocolo.
 
-- Explicar qué representan las raíces MCP y qué no representan.
-- Reconocer el flujo multi-interacción `roots/list` actual.
-- Aplicar controles de seguridad independientemente de las raíces.
-- Migrar nuevas implementaciones a alternativas soportadas.
+## Por qué esto reemplaza a Roots
 
-## Datos de raíces
+Una aplicación suele necesitar que varias llamadas hagan referencia al mismo documento. Eso
+no requiere que un cliente anuncie raíces del sistema de archivos ni que un servidor recuerde
+una conexión inicializada. Elige uno de estos tres patrones actuales:
 
-Un cliente devuelve cada raíz como un URI `file://` con un nombre de visualización opcional:
+| Requisito | Patrón |
+| --- | --- |
+| Contexto pequeño | Pasar un nombre de documento permitido como argumento |
+| Contenido direccionable | Leer `lesson://documents/weather` |
+| Estado entre llamadas | Pasar un identificador opaco generado por el servidor como argumento |
 
-```json
-{
-  "roots": [
-    {
-      "uri": "file:///home/user/projects/weather-service",
-      "name": "Weather Service"
-    }
-  ]
-}
+Ni un URI ni un identificador constituyen una decisión de autorización. Una ruta del sistema de archivos proporcionada
+no concede permiso para leer esa ruta.
+
+## Ejecutar el ejemplo
+
+Desde `05-AdvancedTopics`, instala los [requisitos fijados](../../../../05-AdvancedTopics/requirements.txt)
+en un entorno virtual y luego ejecuta:
+
+```powershell
+python samples\advanced_client.py
 ```
 
-Los clientes deben exponer solo ubicaciones aprobadas por el usuario. Los servidores deben tratar
-el resultado como una guía sobre archivos relevantes, no como prueba de autorización.
+El [servidor](../../../../05-AdvancedTopics/samples/advanced_server.py) utiliza una pequeña lista de documentos públicos permitidos
+en lugar de aceptar rutas arbitrarias del sistema de archivos. El
+[cliente](../../../../05-AdvancedTopics/samples/advanced_client.py) abre `weather`, pasa el identificador devuelto
+a `read_context` y lo cierra en un bloque `finally`. Utiliza
+`Client(..., mode="2026-07-28")`; no hay ningún protocolo de inicialización.
 
-## Flujo MCP 2026-07-28
+El `ContextStore` asocia cada identificador con el principal del sistema operativo local, lo expira
+después de 60 segundos y vuelve a comprobar la lista de documentos permitidos en cada lectura. La revocación
+elimina el identificador. Los identificadores desconocidos, expirados, de otro propietario y revocados producen
+el mismo error para que quienes llaman no puedan distinguir el identificador de otro usuario.
 
-Un cliente que soporta raíces declara la capacidad en cada solicitud:
+Este es un **ejemplo de contexto solo de stdio**. Su asociación con el usuario del SO es adecuada
+para un subproceso iniciado localmente, no para un servidor HTTP remoto compartido. Una versión desplegada
+debe obtener la identidad principal del middleware de autenticación validado,
+no de un argumento de herramienta, metadatos del cliente ni un encabezado de solicitud arbitrario.
+Almacene los identificadores en un backend compartido autorizado si varias réplicas los necesitan.
+Mantenga las comprobaciones de caducidad y autorización por operación incluso cuando el identificador sea
+criptográficamente impredecible.
 
-```json
-{
-  "_meta": {
-    "io.modelcontextprotocol/clientCapabilities": {
-      "roots": {}
-    }
-  }
-}
+## Demostrar que se deniega al llamante B el identificador de A
+
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` en
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) ejecuta dos clientes en proceso contra un único
+`ContextStore` compartido, con los principales `alice` y `bob`,
+y negocia `2026-07-28`. Alice abre un contexto y obtiene un identificador. Bob
+reutiliza ese identificador exacto y recibe el mismo error `Context unavailable` que
+un identificador falsificado, así que el error no revela que el identificador exista. La
+operación `close_context` de Bob también falla, y Alice aún puede leer después. Elimina la
+comprobación `entry.principal != principal` en `ContextStore.read` y esta prueba
+falla. Un identificador hace referencia a un estado; nunca autoriza a quien lo usa.
+
+## MRTR no es una sesión
+
+Cuando una herramienta necesite más información no sensible, devuelve un `InputRequiredResult`
+y permite que el cliente vuelva a intentar la operación original con `inputResponses`.
+La [lección sobre el protocolo](../mcp-protocol-features/README.md) pone en práctica ese flujo.
+Si usas `requestState`, vincula el estado protegido contra alteraciones con el principal,
+la operación, los parámetros y un vencimiento breve; aplica el uso único en el servidor cuando
+la operación lo requiera. Este ejemplo no necesita `requestState` porque la elección de audiencia
+solo afecta a un informe breve de solo lectura.
+
+## Ejercicio
+
+Ejecuta las pruebas de contexto y luego añade un tercer documento a la lista de permitidos del servidor.
+Verifica que un nombre desconocido, una cadena de recorrido, un propietario incorrecto, un identificador caducado
+y un identificador cerrado fallen. Explica dónde proporcionaría la autenticación la identidad en
+una implementación remota.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-Mientras procesa una solicitud del cliente, un servidor puede devolver un
-`InputRequiredResult` que contiene una solicitud de entrada `roots/list`:
+## Historia: cómo solía funcionar Roots
 
-```json
-{
-  "resultType": "input_required",
-  "inputRequests": {
-    "workspaceRoots": {
-      "method": "roots/list"
-    }
-  },
-  "requestState": "opaque-state-from-server"
-}
-```
+> [!NOTE]
+> Antes de `2026-07-28`, un servidor podía enviar una solicitud `roots/list` no solicitada
+> para averiguar qué directorios exponía el cliente. Roots está obsoleto en
+> `2026-07-28` y podrá eliminarse a partir del 2027-07-28; esa
+> fecha no garantiza su eliminación. Un servidor que aún necesite raíces por
+> compatibilidad las solicita dentro de un resultado `input_required` de MRTR, no como una
+> solicitud iniciada por el servidor. Las raíces nunca fueron un límite de control de acceso:
+> el cliente no las aplica, así que el servidor sigue autorizando cada ruta.
+> En su lugar, enseña a usar argumentos explícitos, URI de recursos y referencias generadas por el servidor,
+> como hace esta lección.
 
-El cliente recopila las raíces aprobadas y reintenta la solicitud original con las
-`inputResponses` correspondientes y el `requestState` sin cambios. Este patrón de múltiples interacciones
-mantiene el protocolo sin estado; no hay un apretón de manos `initialize` ni
-sesión a nivel de protocolo.
+## Comprobar y recapitular
 
-## Comportamiento heredado 2025-11-25
+¿La posesión de un identificador demuestra que quien llama puede leer un documento? No. El
+servidor debe verificar quién llama y el vencimiento en cada lectura. Este ejemplo local vincula
+los identificadores al usuario del sistema operativo; un servicio compartido necesita una entidad
+autenticada y almacenamiento compartido adecuado.
 
-En MCP `2025-11-25`, los clientes anunciaban raíces durante la inicialización. Un servidor
-podía emitir una solicitud directa `roots/list`, y un cliente podía enviar
-`notifications/roots/list_changed` cuando sus raíces cambiaban.
+## Referencias
 
-Ese ciclo de vida es un comportamiento heredado. No combines sus ejemplos de inicialización o
-notificación con una implementación `2026-07-28`.
+- [Funciones obsoletas y reemplazos](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [Ciclo de vida sin estado](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Solicitudes de múltiples viajes de ida y vuelta](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-## Reemplazos recomendados
+## Qué sigue
 
-### Parámetros de herramientas
-
-Haz explícito el directorio o archivo requerido en el esquema de la herramienta:
-
-```json
-{
-  "name": "analyze_project",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "projectDirectory": {
-        "type": "string",
-        "description": "Approved project directory to analyze"
-      }
-    },
-    "required": ["projectDirectory"]
-  }
-}
-```
-
-### URIs de recursos
-
-Usa Recursos MCP cuando el servidor pueda exponer los archivos relevantes mediante URIs
-estables. Esto mantiene el descubrimiento y recuperación explícitos.
-
-### Configuración del servidor
-
-Para despliegues fijos, configura los directorios permitidos al arrancar el servidor.
-Esto suele ser más claro que descubrirlos durante una llamada de herramienta.
-
-## Requisitos de seguridad
-
-Sea cual sea el reemplazo que elijas:
-
-- Obtén el consentimiento del usuario antes de exponer ubicaciones del sistema de archivos.
-- Canonicaliza y valida rutas para prevenir traversales.
-- Aplica autorización y sandboxing independientemente de los valores de raíz.
-- Verifica permisos al acceder a un archivo, no solo cuando se liste.
-- Evita devolver rutas sensibles en registros o mensajes de error.
-
-## Puntos clave
-
-- Las raíces describen ubicaciones relevantes del sistema de archivos; no almacenan el estado de la conversación.
-
-- Las raíces son una guía, no una frontera de control de acceso.
-- MCP `2026-07-28` lleva la capacidad por solicitud y usa
-  `InputRequiredResult` para `roots/list`.
-- Las nuevas implementaciones deben usar parámetros de herramientas, URIs de recursos o
-  configuración del servidor en su lugar.
-
-## Recursos adicionales
-
-- [Raíces en MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/client/roots)
-- [Registro de características obsoletas](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [Qué ha cambiado en MCP: La especificación 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+**Anterior:** [contenido multimodal](../mcp-multi-modality/README.md) ·
+**Siguiente:** [enrutamiento](../mcp-routing/README.md).
 
 ---
 

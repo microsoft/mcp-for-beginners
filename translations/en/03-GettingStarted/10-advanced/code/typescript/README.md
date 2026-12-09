@@ -1,191 +1,88 @@
-# Run sample
+# Low-level tool handlers
 
-## Install dependencies
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Run a local server with a typed tool registry and low-level request handlers.
+
+## What you'll learn
+
+List tools and validate their arguments before invoking a handler.
+
+## Prerequisites
+
+Use Node.js 26.14.0 LTS and modular SDK 2.4.0. This example keeps a typed
+tool registry and installs low-level string-method handlers for `tools/list`
+and `tools/call` through `McpServer.server`. Zod validates arguments before
+callbacks run; the SDK adds the modern request and response envelope.
+Review the [advanced server lesson](../../README.md) first.
+
+## Install, build, and run
+
+From this directory:
 
 ```sh
-npm install
-```
-
-## Build it
-
-```sh
+npm ci
 npm run build
-```
-
-## Run it
-
-```sh
 npm start
 ```
 
-You should see the text:
+The server writes startup diagnostics to stderr and waits for JSON-RPC on
+stdin. Silence on stdout isn't a failure. Stop it with **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-Great, that means it's starting up correctly.
-
-## Test the server
-
-Test the capabilities with the following command:
+## Test
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-This should start up the web interface of the inspector tool.
+The test builds the sample, checks arithmetic callbacks and JSON schemas,
+and calls both tools through the official SDK client pinned to `2026-07-28`.
 
-### Test in CLI mode
+With Inspector 2.17.0:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-You should see the following output:
+The list contains `add` and `subtract`, each requiring numeric `a` and `b`.
+The call returns a text result containing the callback's answer `3`.
+The tool result also includes the supplied arguments; use non-sensitive
+values when trying the example.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+Use `--tool-name add2` to try an unknown tool, or `--tool-arg a=1 c=2`
+to omit required `b`. Inspector can reject unknown names before dispatch;
+a direct call reaches the server's `isError: true` result. Invalid
+arguments return a tool error with the Zod diagnostic, not a successful
+arithmetic result.
 
-Run a tool:
+See the [shared protocol suite](../../../tests/javascript/README.md) for
+raw wire checks and the official-source Inspector fallback when a registry
+doesn't contain the pinned release.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## Troubleshooting
 
-You should see a response similar to:
+If a command can't find a built file or package, run `npm ci` and
+`npm run build` in this directory before retrying.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## Check your understanding
 
-Try testing a tool that doesn't exist, like "add2," with this command:
+What happens when a caller omits a required argument? The validator reports
+a tool error instead of returning an arithmetic result.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## Summary
 
-You should now see this message showing that your validation works:
+The registry describes tools and validates their arguments before dispatch.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## What's next
 
-Also, try sending in a parameter `c` that should be rejected by the schema, like so:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-You should now see an "invalid arguments" error:
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+Return to the [advanced server lesson](../../README.md).
 
 ---
 
-**Disclaimer**:  
-This document has been translated using the AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we aim for accuracy, please note that automated translations may contain errors or inaccuracies. The original document in its native language should be regarded as the authoritative source. For critical information, professional human translation is recommended. We are not responsible for any misunderstandings or misinterpretations resulting from the use of this translation.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

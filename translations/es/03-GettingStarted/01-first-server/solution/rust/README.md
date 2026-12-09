@@ -1,16 +1,125 @@
-# Ejecutar este ejemplo
+# Primer servidor en Rust
 
-## -1- Instala las dependencias y construye el proyecto
+Esta lección está dirigida a [la especificación MCP del 28-07-2026](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Este ejemplo usa el SDK oficial de Rust `rmcp` 3.12.1.
+
+Ejecuta un servidor local de Rust que expone una herramienta de suma.
+
+## Lo que aprenderás
+
+Inicia el servidor mediante stdio e inspecciona su herramienta.
+
+## Requisitos previos
+
+Usa Rust 1.100.1 (edición 2024); consulta [rustup](https://rustup.rs/). Los
+comandos de Inspector también requieren [Node.js](https://nodejs.org/).
+Ejecuta los comandos siguientes desde este directorio.
+Consulta la [lección del primer servidor](../../README.md).
+
+## -1- Instala las dependencias y compila el proyecto
 
 ```bash
-cargo build
+cargo build --locked
 ```
 
-## -3- Ejecuta el ejemplo
+## -2- Ejecuta el ejemplo
 
 ```bash
-cargo run
+cargo run --locked
 ```
 
-**Descargo de responsabilidad**:  
-Este documento ha sido traducido utilizando el servicio de traducción automática [Co-op Translator](https://github.com/Azure/co-op-translator). Aunque nos esforzamos por garantizar la precisión, tenga en cuenta que las traducciones automatizadas pueden contener errores o imprecisiones. El documento original en su idioma nativo debe considerarse como la fuente autorizada. Para información crítica, se recomienda una traducción profesional realizada por humanos. No nos hacemos responsables de malentendidos o interpretaciones erróneas que puedan surgir del uso de esta traducción.
+El servidor usa el transporte stdio y espera a un cliente en stdin. Cargo puede
+mostrar información de compilación. Pulsa `Ctrl+C` para detenerlo.
+
+## -3- Prueba el ejemplo
+
+Ejecuta las pruebas de aritmética, del cliente oficial del SDK y del protocolo sin procesar:
+
+```bash
+cargo test --locked
+```
+
+El cliente usa `server/discover` y luego envía la versión y las capacidades en cada
+`_meta` de la solicitud. No se necesita un protocolo de enlace de inicialización. Las pruebas también verifican
+`resultType`, las indicaciones de caché de la lista y el rechazo de una versión de protocolo no compatible.
+
+### Preparar MCP Inspector 2.17.0
+
+Los comandos siguientes usan la CLI compilada a partir del
+[código fuente oficial de Inspector 2.17.0](https://github.com/modelcontextprotocol/inspector/tree/2.17.0).
+Si el paquete npm correspondiente no está disponible en tu registro, compílalo desde el código fuente.
+En un directorio de herramientas separado, ejecuta:
+
+```bash
+git clone --branch 2.17.0 --depth 1 https://github.com/modelcontextprotocol/inspector.git
+cd inspector
+npm ci --ignore-scripts
+npm --prefix clients/cli ci
+npm --prefix clients/cli run build
+export INSPECTOR_CLI="$PWD/clients/cli/build/index.js"
+```
+
+En PowerShell, establece la ruta con
+`$env:INSPECTOR_CLI = (Resolve-Path .\clients\cli\build\index.js).Path` en lugar
+de `export`, usa `$env:INSPECTOR_CLI` en lugar de `"$INSPECTOR_CLI"` a continuación,
+y reemplaza cada `\` final por una comilla invertida.
+Vuelve al directorio del ejemplo de Rust antes de ejecutar los comandos de Inspector.
+Inspector filtra el entorno del servidor. Para una instalación de Rust
+local a la sesión, reenvía `RUSTUP_HOME`, `CARGO_HOME`, `RUSTUP_TOOLCHAIN` y
+`CARGO_TARGET_DIR` explícitamente con opciones `-e KEY=VALUE` repetidas antes de `--`.
+
+Inspector inicia su propia copia del servidor, así que no es necesario mantener en ejecución
+la del paso 2.
+
+Para listar las herramientas, ejecuta:
+
+```bash
+node "$INSPECTOR_CLI" --method tools/list --protocol-era modern \
+  -- cargo run --quiet --locked
+```
+
+Deberías ver la herramienta `add` con sus parámetros numéricos `a` y `b`.
+
+Para invocar la herramienta, ejecuta:
+
+```bash
+node "$INSPECTOR_CLI" --method tools/call --tool-name add --tool-arg a=1 b=2 \
+  --protocol-era modern -- cargo run --quiet --locked
+```
+
+El contenido de la herramienta devuelto debería incluir `3` e indicar que no hubo ningún error de la herramienta.
+
+Inspector muestra el contenido de la herramienta, no el sobre completo del mensaje en el cable. Las pruebas del
+protocolo sin procesar verifican `resultType: "complete"` por separado. La opción
+`--protocol-era modern` selecciona el protocolo basado en descubrimiento.
+
+## Lo que aprendiste
+
+Expón una herramienta de calculadora tipada mediante stdio y descúbrela con una
+solicitud MCP autocontenida.
+
+## Solución de problemas
+
+Si Inspector no puede iniciar el servidor, comprueba que Rust y Cargo estén instalados
+y que `cargo build --locked` se ejecute correctamente en este directorio.
+
+## Comprueba lo que entendiste
+
+¿Necesita Inspector que el servidor del paso 2 siga en ejecución? No. Los comandos de
+Inspector mostrados inician su propio servidor.
+
+## Resumen
+
+Inspector inicia el servidor y llama a su herramienta de suma mediante stdio.
+
+## Qué sigue
+
+Continúa con [tu primer cliente](../../../02-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Descargo de responsabilidad**:
+Este documento ha sido traducido utilizando el servicio de traducción automática [Co-op Translator](https://github.com/Azure/co-op-translator). Aunque nos esforzamos por la precisión, tenga en cuenta que las traducciones automatizadas pueden contener errores o inexactitudes. El documento original en su idioma nativo debe considerarse la fuente autorizada. Para información crítica, se recomienda una traducción profesional humana. No somos responsables de cualquier malentendido o interpretación errónea que surja del uso de esta traducción.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

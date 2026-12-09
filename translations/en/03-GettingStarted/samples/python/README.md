@@ -1,57 +1,77 @@
-# MCP Calculator Server (Python)
+# Python calculator MCP sample
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Use CPython **3.13.17** and **mcp==2.3.0**.
 
+This optional sample accompanies [your first server](../../01-first-server/README.md).
+It exposes four arithmetic tools over a local stdio connection; it doesn't
+require an AI service or an API key.
 
-A simple Model Context Protocol (MCP) server implementation in Python that provides basic calculator functionality.
+## What you'll learn
 
+Run a local calculator and identify how it reports an invalid division.
 
-## Installation
+## Prerequisites
 
-Install the required dependencies:
+Review the first-server lesson above and use CPython 3.13.17 with the MCP
+Python SDK.
 
-```bash
-pip install -r requirements.txt
-```
+## Set up and run
 
-Or install the MCP Python SDK directly:
+From this directory:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
-
-## Usage
-
-### Running the Server
-
-The server is designed to be used by MCP clients (like Claude Desktop). To start the server:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-**Note**: When run directly in a terminal, you'll see JSON-RPC validation errors. This is normal behavior - the server is waiting for properly formatted MCP client messages.
+On macOS or Linux, activate with `source .venv/bin/activate`.
+The server waits for JSON-RPC on stdin. Configure a modern MCP host with
+this environment's Python executable and the absolute script path.
+It's normal for the process to wait for a client rather than show a web page.
+Press Ctrl+C to stop it.
 
-### Testing the Functions
+## What you learn and verify
 
-To test that the calculator functions work correctly:
+The SDK generates schemas for `add`, `subtract`, `multiply`, and `divide`.
+Each schema describes the tool's expected inputs. Stdio means the client and
+server communicate through standard input and output.
+Division by zero produces `isError: true`; it isn't a success-shaped string.
+The sample uses SDK-native discovery and metadata, not custom stream
+wrappers that inject versions or rewrite error responses.
 
-```bash
-python test_calculator.py
+From the repository root:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
+
+See the [shared test matrix](../../tests/python/README.md) for wire coverage
+and limitations. `test_calculator.py` also runs independently with pytest.
 
 ## Troubleshooting
 
-### Import Errors
+If Python can't import `mcp`, activate the virtual environment and install
+`requirements.txt` from this sample directory. If `pytest` is missing, install
+the test requirements shown above. A host should start the server as a stdio
+subprocess rather than connect to an HTTP port.
 
-If you see `ModuleNotFoundError: No module named 'mcp'`, install the MCP Python SDK:
+Source pattern: [official SDK tools](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
+## Check your understanding
 
-### JSON-RPC Errors When Running Directly
+What happens when the divisor is zero? The tool returns an error result.
 
-Errors like "Invalid JSON: EOF while parsing a value" when running the server directly are expected. The server needs MCP client messages, not direct terminal input.
+## Summary
+
+The local server exposes four arithmetic tools and rejects division by zero.
+
+## What's next
+
+Continue with [your first client](../../02-client/README.md).
 
 ---
 

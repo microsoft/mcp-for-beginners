@@ -1,248 +1,236 @@
-# البدء مع MCP
+# البدء باستخدام MCP
 
-> [!NOTE]
-> مثال Java HTTP في هذا الدرس يستخدم النقل القديم HTTP+SSE
-> ويستهدف SDK متوافق مع MCP `2025-11-25`. بالنسبة للخوادم البعيدة الجديدة، استخدم
-> النقل Streamable HTTP `2026-07-28` وتحقق من الدعم في SDK الخاص بك.
+يستهدف هذا الدرس [مواصفة MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-مرحبًا بك في خطواتك الأولى مع بروتوكول سياق النموذج (MCP)! سواء كنت جديدًا على MCP أو ترغب في تعميق فهمك، سيرشدك هذا الدليل خلال عملية الإعداد والتطوير الأساسية. ستكتشف كيف يتيح MCP التكامل السلس بين نماذج الذكاء الاصطناعي والتطبيقات، وتتعلم كيف تجهز بيئتك بسرعة لبناء واختبار حلول مدعومة بـ MCP.
+**المستوى:** مبتدئ. **الوقت التقديري للتخطيط:** 45–90 دقيقة، دون احتساب الإعداد.
+**المتطلبات المسبقة:** [المفاهيم الأساسية](../../01-CoreConcepts/README.md) والبرمجة الأساسية
+بلغتك المختارة.
 
-> ملخص؛ إذا كنت تبني تطبيقات ذكاء اصطناعي، فأنت تعلم أنه يمكنك إضافة أدوات وموارد أخرى إلى النموذج اللغوي الكبير (LLM)، لجعل النموذج أكثر اطلاعًا. ومع ذلك، إذا وضعت تلك الأدوات والموارد على خادم، يمكن لأي عميل استخدام قدرات التطبيق والخادم سواء كان يحتوي على LLM أم لا.
+**المسار:** [السابق: المفاهيم الأساسية](../../01-CoreConcepts/README.md) |
+[التالي: إنشاء عميل](../02-client/README.md).
+
+مرحبًا بك في خطواتك الأولى مع بروتوكول سياق النموذج (MCP)! سواء كنت جديدًا على MCP أو تتطلع إلى تعميق فهمك، سيرشدك هذا الدليل خلال الإعداد الأساسي وعملية التطوير. ستكتشف كيف يتيح MCP التكامل السلس بين نماذج الذكاء الاصطناعي والتطبيقات، وستتعلم كيف تجهز بيئتك سريعًا لإنشاء حلول مدعومة بـ MCP واختبارها.
+
+> الخلاصة؛ إذا كنت تبني تطبيقات ذكاء اصطناعي، فأنت تعلم أنه يمكنك إضافة أدوات وموارد أخرى إلى نموذج اللغة الكبير (LLM)، لجعله أكثر معرفة. ومع ذلك، إذا وضعت تلك الأدوات والموارد على خادم، فيمكن لأي عميل استخدام إمكانات التطبيق والخادم، سواء أكان لديه نموذج LLM أم لا.
 
 ## نظرة عامة
 
-يقدم هذا الدرس إرشادات عملية حول إعداد بيئات MCP وبناء تطبيقات MCP الأولى الخاصة بك. ستتعلم كيفية إعداد الأدوات والأُطُر اللازمة، وبناء خوادم MCP الأساسية، وإنشاء تطبيقات مضيفة، واختبار تطبيقاتك.
+يرشدك هذا الدرس خلال بناء خادم MCP أساسي واختباره. يقدم
+الدرس التالي عميلًا يتصل به.
 
-بروتوكول سياق النموذج (MCP) هو بروتوكول مفتوح يقيِّم كيف توفر التطبيقات السياق لنماذج LLM. فكر في MCP كمنفذ USB-C لتطبيقات الذكاء الاصطناعي - يوفر طريقة موحدة لربط نماذج الذكاء الاصطناعي بمصادر بيانات وأدوات مختلفة.
+بروتوكول سياق النموذج (MCP) هو بروتوكول مفتوح يوحّد طريقة توفير التطبيقات للسياق لنماذج LLM. تخيّل MCP كمنفذ USB-C لتطبيقات الذكاء الاصطناعي، فهو يوفر طريقة موحدة لربط نماذج الذكاء الاصطناعي بمصادر البيانات والأدوات المختلفة.
 
 ## أهداف التعلم
 
-مع نهاية هذا الدرس، ستكون قادرًا على:
+بنهاية هذا الدرس، ستتمكن من:
 
-- إعداد بيئات تطوير لـ MCP في C#، Java، Python، TypeScript، وRust
-- بناء ونشر خوادم MCP الأساسية مع ميزات مخصصة (الموارد، المطالبات، والأدوات)
-- إنشاء تطبيقات مضيفة تتصل بخوادم MCP
-- اختبار وتصحيح تطبيقات MCP
+- إعداد بيئات التطوير لـ MCP باستخدام C# وJava وPython وTypeScript وRust
+- إنشاء خادم MCP محلي باستخدام أدوات وموارد خاصة باللغة
+- اختبار الخادم واستكشاف مشكلات الإعداد الشائعة وإصلاحها
 
-## إعداد بيئة MCP الخاصة بك
+## إعداد بيئة MCP
 
-قبل أن تبدأ العمل مع MCP، من المهم تجهيز بيئة التطوير وفهم سير العمل الأساسي. سيرشدك هذا القسم خلال خطوات الإعداد الأولية لضمان بداية سلسة مع MCP.
+قبل أن تبدأ العمل باستخدام MCP، من المهم تجهيز بيئة التطوير وفهم سير العمل الأساسي. سيرشدك هذا القسم خلال خطوات الإعداد الأولية لضمان بداية سلسة مع MCP.
 
-### المتطلبات الأساسية
+### المتطلبات المسبقة
 
-قبل الغوص في تطوير MCP، تأكد من أن لديك:
+قبل التعمق في تطوير MCP، تأكد من توفر ما يلي:
 
-- **بيئة تطوير**: للغة التي تختارها (C#، Java، Python، TypeScript، أو Rust)
-- **بيئة تطوير متكاملة/محرر**: مثل Visual Studio، Visual Studio Code، IntelliJ، Eclipse، PyCharm، أو أي محرر حديث للكود
-- **مديرو الحزم**: NuGet، Maven/Gradle، pip، npm/yarn، أو Cargo
-- **مفاتيح API**: لأي خدمات ذكاء اصطناعي تخطط لاستخدامها في تطبيقاتك المستضيفة
+- **بيئة التطوير**: للغة التي اخترتها (C# أو Java أو Python أو TypeScript أو Rust)
+- **بيئة التطوير المتكاملة/المحرر**: Visual Studio أو Visual Studio Code أو IntelliJ أو Eclipse أو PyCharm أو أي محرر شيفرة حديث
+- **مديرو الحزم**: NuGet أو Maven/Gradle أو pip أو npm/yarn أو Cargo
+- **مفاتيح API**: ليست مطلوبة للخادم المحلي. قد تتطلب الأمثلة التي تستدعي خدمة
+  ذكاء اصطناعي مفتاحًا؛ لا تضعه أبدًا في نظام التحكم بالمصدر.
 
-## هيكل خادم MCP الأساسي
+## البنية الأساسية لخادم MCP
 
-عادةً ما يتضمن خادم MCP:
+يتضمن خادم MCP عادةً ما يلي:
 
-- **إعدادات الخادم**: إعداد المنفذ، المصادقة، والإعدادات الأخرى
-- **الموارد**: البيانات والسياق المتاحة لنماذج LLM
+- **إعدادات الخادم**: إعداد المنفذ والمصادقة والإعدادات الأخرى
+- **الموارد**: البيانات والسياق المتاحان لنماذج LLM
 - **الأدوات**: الوظائف التي يمكن للنماذج استدعاؤها
-- **المطالبات**: قوالب لتوليد أو هيكلة النص
+- **المطالبات**: قوالب لإنشاء النصوص أو تنظيمها
 
-إليك مثال مبسط في TypeScript:
+في التمرين، ستنشئ خادمًا وتسجل أداة وتشغله
+لمعالجة الطلبات. ويسجل مثال TypeScript أيضًا موردًا للتحية
+ومطالبة لمراجعة الشيفرة.
 
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+### شكل الطلب والاستجابة
 
-// إنشاء خادم MCP
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
+تنشئ SDK غلاف JSON-RPC نيابةً عنك، لكن من المفيد التعرف عليه
+عند قراءة السجلات أو آثار Inspector. إليك طلب `tools/call` لأداة
+`add` التي ستنشئها، متبوعًا بنتيجته. يتطابق الشكل مع
+[النص المشترك لتبادل البيانات](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) في الدورة.
 
-// إضافة أداة جمع
-server.tool("add",
-  { a: z.number(), b: z.number() },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// إضافة مورد تحية ديناميكي
-server.resource(
-  "file",
-  // تتحكم معلمة 'list' في كيفية سرد المورد للملفات المتاحة. تعيينها إلى undefined يعطل السرد لهذا المورد.
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `File, ${path}!`
-    }]
-  })
-);
-
-// إضافة مورد ملف يقرأ محتويات الملف
-server.resource(
-  "file",
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => {
-    let text;
-    try {
-      text = await fs.readFile(path, "utf8");
-    } catch (err) {
-      text = `Error reading file: ${err.message}`;
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "add",
+    "arguments": { "a": 5, "b": 3 },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "my-client", "version": "1.0.0" }
     }
-    return {
-      contents: [{
-        uri: uri.href,
-        text
-      }]
-    };
   }
-);
-
-server.prompt(
-  "review-code",
-  { code: z.string() },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-// بدء استقبال الرسائل على stdin وإرسال الرسائل على stdout
-const transport = new StdioServerTransport();
-await server.connect(transport);
+}
 ```
 
-في الكود السابق قمنا بـ:
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "resultType": "complete",
+    "content": [{ "type": "text", "text": "8" }],
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "Demo", "version": "1.0.0" }
+    }
+  }
+}
+```
 
-- استيراد الأصناف اللازمة من SDK الخاص بـ MCP لـ TypeScript.
-- إنشاء وتكوين مثال جديد لخادم MCP.
-- تسجيل أداة مخصصة (`calculator`) مع دالة معالجة.
-- بدء الخادم للاستماع لطلبات MCP الواردة.
+| الحقل | معناه |
+| --- | --- |
+| `jsonrpc`, `id` | تأطير JSON-RPC 2.0. تكرر الاستجابة `id` للطلب كي يتمكن العميل من مطابقتهما. تستخدم إعادة المحاولة `id` جديدًا. |
+| `method`, `params.name`, `params.arguments` | الإجراء المطلوب: استدعاء أداة `add` بهذه الوسيطات. |
+| `_meta` › `protocolVersion` | مطلوب في كل طلب. يجيب الخادم بـ `-32022` إذا لم يكن يدعم الإصدار. |
+| `_meta` › `clientCapabilities` | مطلوب في كل طلب، حتى عندما يكون فارغًا. يجب ألا تستنتج الخوادم الإمكانات من الطلبات السابقة. |
+| `_meta` › `clientInfo` | اختياري. يُستحسن أن ترسله العملاء. يتم الإبلاغ عنه ذاتيًا دون التحقق منه، لذا يُستحسن ألا تستخدمه الخوادم في قرارات الأمان. تنتقل بيانات الاعتماد عبر وسيلة النقل، مثل ترويسة HTTP `Authorization`، وليس هنا مطلقًا. |
+| `result.resultType` | مطلوب في نتائج 2026-07-28. تعني `complete` أن هذه هي الإجابة النهائية. |
+| `result.content` | مخرجات الأداة. يظل استدعاء الأداة الفاشل نتيجة، مع `isError: true`. |
+| `result._meta` › `serverInfo` | اختياري. يُستحسن أن ترسله الخوادم؛ ويتم الإبلاغ عنه ذاتيًا، مثل `clientInfo`. |
 
-## الاختبار والتصحيح
+لا يوجد تفاوض `initialize` قبل هذا الطلب ولا معرّف جلسة: يحمل كل
+طلب إصداره وإمكاناته الخاصة. عبر HTTP، تُكرر القيم نفسها أيضًا في ترويسات
+`Mcp-Method` و`Mcp-Name` و`MCP-Protocol-Version`،
+التي ستتعرف عليها في [البث عبر HTTP](../06-http-streaming/README.md).
+للاطلاع على القائمة الكاملة للحقول الخاصة بكل طلب، انظر
+[الحقول العامة: `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
 
-قبل أن تبدأ في اختبار خادم MCP الخاص بك، من المهم فهم الأدوات المتاحة وأفضل الممارسات لتصحيح الأخطاء. يضمن الاختبار الفعّال أن الخادم يتصرف كما هو متوقع ويساعدك في تحديد وحل المشكلات بسرعة. يوضح القسم التالي الطرق الموصى بها للتحقق من تطبيق MCP الخاص بك.
+## الاختبار وتصحيح الأخطاء
 
-يوفر MCP أدوات تساعدك على اختبار وتصحيح خوادمك:
+قبل أن تبدأ اختبار خادم MCP، من المهم فهم الأدوات المتاحة وأفضل الممارسات لتصحيح الأخطاء. يضمن الاختبار الفعال أن يعمل الخادم كما هو متوقع ويساعدك على تحديد المشكلات وحلها بسرعة. يوضح القسم التالي الأساليب الموصى بها للتحقق من صحة تنفيذ MCP لديك.
 
-- **أداة المفتش (Inspector Tool)**، توفر واجهة رسومية تتيح لك الاتصال بالخادم واختبار أدواتك، ومطالباتك، ومواردك.
-- **curl**، يمكنك أيضًا الاتصال بالخادم باستخدام أداة سطر الأوامر مثل curl أو عملاء آخرين يمكنهم إنشاء وتشغيل أوامر HTTP.
+يوفر MCP أدوات تساعدك على اختبار خوادمك وتصحيح أخطائها:
+
+- **أداة Inspector**، تتيح لك هذه الواجهة الرسومية الاتصال بخادمك واختبار أدواتك ومطالباتك ومواردك.
+- **curl**، يمكنك أيضًا الاتصال بخادمك باستخدام أداة سطر أوامر مثل curl أو عملاء آخرين قادرين على إنشاء أوامر HTTP وتنفيذها.
 
 ### استخدام MCP Inspector
 
-أداة [MCP Inspector](https://github.com/modelcontextprotocol/inspector) هي أداة اختبار بصرية تساعدك على:
+[MCP Inspector](https://github.com/modelcontextprotocol/inspector) أداة اختبار مرئية تساعدك على:
 
-1. **اكتشاف قدرات الخادم**: اكتشاف الموارد، والأدوات، والمطالبات المتاحة تلقائيًا
-2. **اختبار تنفيذ الأدوات**: تجربة معلمات مختلفة ورؤية الردود في الوقت الحقيقي
-3. **عرض بيانات وصفية للخادم**: فحص معلومات الخادم، المخططات، والإعدادات
+1. **اكتشاف إمكانات الخادم**: الكشف تلقائيًا عن الموارد والأدوات والمطالبات المتاحة
+2. **اختبار تنفيذ الأدوات**: تجربة وسائط مختلفة ومشاهدة الاستجابات في الوقت الفعلي
+3. **عرض بيانات الخادم الوصفية**: فحص معلومات الخادم والمخططات والإعدادات
 
 ```bash
-# مثال على TypeScript، تثبيت وتشغيل MCP Inspector
-npx @modelcontextprotocol/inspector node build/index.js
+# ex TypeScript, installing and running MCP Inspector
+npx @modelcontextprotocol/inspector@2.17.0 node build/index.js
 ```
 
-عند تشغيل الأوامر أعلاه، سيشغل MCP Inspector واجهة ويب محلية في متصفحك. ستشاهد لوحة تعرض خوادم MCP المسجلة، وأدواتها المتاحة، ومواردها، ومطالباتها. تسمح لك الواجهة باختبار تنفيذ الأدوات تفاعليًا، وفحص بيانات وصفية للخادم، وعرض الردود في الوقت الحقيقي، مما يسهل التحقق من صحة وتنقيح تنفيذات خادم MCP الخاصة بك.
+شغّل هذا من [حل TypeScript](./solution/typescript/README.md) المبني.
+اختر حقبة البروتوكول الحديثة في Inspector، ثم اتصل بالخادم
+واعرض قائمة أدواته. إذا لم يتوفر الإصدار 2.17.0 في سجل npm لديك، فراجع
+[درس Inspector](../13-mcp-inspector/README.md#installation) للاطلاع على
+البديل ذي الإصدار الرسمي.
 
-إليك لقطة شاشة لما قد تبدو عليه:
+توضح لقطة الشاشة الأقدم هذه من Inspector 0.8.0 خادم stdio متصلًا:
+يظهر مؤشر **متصل** الأخضر. لا يُعد تخطيطها وعلامات تبويبها
+مرجعًا لـ Inspector 2.17.0.
 
-![اتصال خادم MCP Inspector](../../../../translated_images/ar/connected.73d1e042c24075d3.webp)
+![يعرض Inspector 0.8.0 خادم stdio متصلًا ومؤشرًا أخضر للاتصال.](../../../../translated_images/ar/connected.73d1e042c24075d3.webp)
 
-## المشكلات الشائعة في الإعداد والحلول
+## مشكلات الإعداد الشائعة وحلولها
 
 | المشكلة | الحل المحتمل |
 |-------|-------------------|
-| رفض الاتصال | تحقق مما إذا كان الخادم يعمل والمنفذ صحيح |
-| أخطاء تنفيذ الأداة | راجع التحقق من المعلمات ومعالجة الأخطاء |
-| فشل المصادقة | تحقق من مفاتيح API والصلاحيات |
-| أخطاء التحقق من المخطط | تأكد أن المعلمات تطابق المخطط المحدد |
-| عدم بدء الخادم | تحقق من تعارضات المنفذ أو الاعتمادات المفقودة |
-| أخطاء CORS | ضبط رؤوس CORS المناسبة للطلبات عبر المصادر |
-| مشاكل المصادقة | تحقق من صلاحية الرمز والصلاحيات |
+| رفض الاتصال | تحقق من تشغيل الخادم وصحة المنفذ |
+| أخطاء تنفيذ الأدوات | راجع التحقق من صحة الوسيطات ومعالجة الأخطاء |
+| إخفاقات المصادقة | تحقق من مفاتيح API والأذونات |
+| أخطاء التحقق من صحة المخطط | تأكد من مطابقة الوسيطات للمخطط المحدد |
+| عدم بدء الخادم | تحقق من تعارض المنافذ أو فقدان التبعيات |
+| أخطاء CORS | أعد إعداد ترويسات CORS المناسبة للطلبات عبر الأصول |
+| مشكلات المصادقة | تحقق من صلاحية الرمز المميز والأذونات |
 
 ## التطوير المحلي
 
-للتطوير والاختبار المحلي، يمكنك تشغيل خوادم MCP مباشرة على جهازك:
+في التطوير المحلي، يمكن للعميل تشغيل خادم كعملية فرعية
+وتبادل الرسائل عبر الإدخال والإخراج القياسيين (stdio). يشرح
+[حل TypeScript](./solution/typescript/README.md) كيفية إنشائه
+وتشغيله. فهو ينتظر رسائل MCP عبر stdin ولا يفتح منفذ HTTP؛
+فلا تحاول الاتصال به باستخدام عنوان URL لمتصفح.
 
-1. **بدء عملية الخادم**: شغل تطبيق خادم MCP الخاص بك
-2. **تكوين الشبكة**: تأكد من أن الخادم متاح على المنفذ المتوقع
-3. **الاتصال بالعملاء**: استخدم عناوين URL محلية مثل `http://localhost:3000`
+## بناء أول خادم MCP
 
-```bash
-# مثال: تشغيل خادم MCP بلغة TypeScript محليًا
-npm run start
-# الخادم يعمل على http://localhost:3000
-```
+تناولنا [المفاهيم الأساسية](../../01-CoreConcepts/README.md) في درس سابق، وحان الآن وقت تطبيق تلك المعرفة.
 
-## بناء خادم MCP الأول الخاص بك
+### ما الذي يمكن للخادم فعله
 
-لقد غطينا [المفاهيم الأساسية](../../01-CoreConcepts/README.md) في درس سابق، والآن حان الوقت لتطبيق هذه المعرفة عمليًا.
+قبل أن نبدأ كتابة الشيفرة، دعنا نتذكر ما الذي يمكن للخادم فعله:
 
-### ما يمكن أن يفعله الخادم
+يمكن لخادم MCP، على سبيل المثال:
 
-قبل أن نبدأ في كتابة الكود، دعونا نذكر أنفسنا بما يمكن أن يفعله الخادم:
+- الوصول إلى الملفات وقواعد البيانات المحلية
+- الاتصال بواجهات API البعيدة
+- إجراء العمليات الحسابية
+- التكامل مع الأدوات والخدمات الأخرى
+- توفير واجهة مستخدم للتفاعل
 
-يمكن لخادم MCP على سبيل المثال:
-
-- الوصول إلى الملفات المحلية وقواعد البيانات
-- الاتصال بواجهات برمجة التطبيقات البعيدة
-- إجراء حسابات
-- التكامل مع أدوات وخدمات أخرى
-- تقديم واجهة مستخدم للتفاعل
-
-عظيم، الآن بعد أن نعرف ما يمكننا فعله من أجله، لنبدأ الترميز.
+رائع، بعد أن عرفنا ما يمكننا أن نطلب منه، لنبدأ كتابة الشيفرة.
 
 ## تمرين: إنشاء خادم
 
-لإنشاء خادم، تحتاج إلى اتباع هذه الخطوات:
+اختر لغة واحدة واتبع قسمها في كل خطوة. لإنشاء خادم:
 
-- تثبيت SDK الخاص بـ MCP.
-- إنشاء مشروع وإعداد هيكل المشروع.
-- كتابة كود الخادم.
-- اختبار الخادم.
+- ثبّت MCP SDK.
+- أنشئ مشروعًا وأعد بنية المشروع.
+- اكتب شيفرة الخادم.
+- اختبر الخادم.
 
-### -1- إنشاء المشروع
+### -1- إنشاء مشروع
 
 #### TypeScript
 
+استخدم [حل TypeScript](solution/typescript/README.md) المضمّن في المستودع، أو أنشئ مشروع وحدة ES جديدًا:
+
 ```sh
-# إنشاء مجلد المشروع وتهيئة مشروع npm
-mkdir calculator-server
-cd calculator-server
+mkdir mcp-server
+cd mcp-server
 npm init -y
+npm pkg set type=module
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
 
 ```sh
-# إنشاء مجلد المشروع
+# Create project dir
 mkdir calculator-server
 cd calculator-server
-# افتح المجلد في فيجوال ستوديو كود - تجاوز هذا إذا كنت تستخدم بيئة تطوير متكاملة مختلفة
+# Open the folder in Visual Studio Code - Skip this if you are using a different IDE
 code .
 ```
 
 #### .NET
 
 ```sh
-dotnet new console -n McpCalculatorServer
+dotnet new console -n McpCalculatorServer --framework net10.0
 cd McpCalculatorServer
 ```
 
 #### Java
 
-بالنسبة لـ Java، أنشئ مشروع Spring Boot:
+بالنسبة إلى Java، أنشئ مشروع Spring Boot:
 
 ```bash
 curl https://start.spring.io/starter.zip \
   -d dependencies=web \
-  -d javaVersion=21 \
+  -d javaVersion=25 \
   -d type=maven-project \
   -d groupId=com.example \
   -d artifactId=calculator-server \
@@ -256,11 +244,9 @@ curl https://start.spring.io/starter.zip \
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# اختياري إزالة الاختبار غير المستخدم
-rm -rf src/test/java
 ```
 
-أضف التكوين الكامل التالي إلى ملف *pom.xml* الخاص بك:
+أضف الإعدادات الكاملة التالية إلى ملف *pom.xml*:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -273,7 +259,7 @@ rm -rf src/test/java
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.0</version>
+        <version>4.1.2</version>
         <relativePath />
     </parent>
 
@@ -286,9 +272,9 @@ rm -rf src/test/java
 
     <!-- Properties -->
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <java.version>25</java.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
     </properties>
 
     <!-- Spring AI BOM for version management -->
@@ -297,7 +283,7 @@ rm -rf src/test/java
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
+                <version>2.1.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -332,33 +318,36 @@ rm -rf src/test/java
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <!-- Repositories for Spring AI snapshots -->
-    <repositories>
-        <repository>
-            <id>spring-milestones</id>
-            <name>Spring Milestones</name>
-            <url>https://repo.spring.io/milestone</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>spring-snapshots</id>
-            <name>Spring Snapshots</name>
-            <url>https://repo.spring.io/snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-        </repository>
-    </repositories>
 </project>
 ```
+
+يستخدم المثال المضمّن في المستودع Spring Boot 4.1.2 وSpring AI 2.1.0 وMCP Java SDK
+2.2.0 وJava 25. لا حاجة إلى مستودعات اللقطات أو الإصدارات المرحلية.
+
+اختر البروتوكول الحديث المستقل ذاتيًا، الذي يُقدَّم عند `/mcp`، في
+*src/main/resources/application.properties*. لا تعتمد على قيمة افتراضية لوسيلة النقل
+ولا تستبدلها بوضع Streamable HTTP القديم القائم على الجلسات:
+
+```properties
+spring.application.name=calculator-server
+server.address=127.0.0.1
+
+# Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
+spring.ai.mcp.server.name=calculator-server
+spring.ai.mcp.server.version=1.0.0
+spring.ai.mcp.server.protocol=MODERN
+```
+
+لخادم HTTP المحلي، انسخ
+[`TransportSecurityConfig.java`](../../../../03-GettingStarted/01-first-server/solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+المضمّن في المستودع إلى مسار الحزمة نفسه في مشروعك. فهو يتحقق من ترويسات Host وOrigin
+للسماح بالوصول عبر واجهة الاسترجاع المحلية. هذا الخادم مثال محلي، وليس
+عملية نشر بعيدة مؤمّنة.
 
 #### Rust
 
@@ -370,39 +359,39 @@ cargo init
 
 ### -2- إضافة التبعيات
 
-الآن بعد إنشاء المشروع، دعنا نضيف التبعيات التالية:
+بعد إنشاء مشروعك، لنضف التبعيات:
 
 #### TypeScript
 
-```sh
-# إذا لم يتم التثبيت بالفعل، قم بتثبيت TypeScript عالميًا
-npm install typescript -g
+استخدم Node.js 26.14.0 LTS. ثبّت SDK المنفصلة، لا الحزمة الأحادية القديمة:
 
-# قم بتثبيت حزمة MCP SDK وZod للتحقق من صحة المخطط
-npm install @modelcontextprotocol/sdk zod
-npm install -D @types/node typescript
+```sh
+npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
+npm install --save-dev typescript @types/node
 ```
 
 #### Python
 
 ```sh
-# إنشاء بيئة افتراضية وتثبيت التبعيات
+# Create a virtual env and install dependencies
 python -m venv venv
 venv\Scripts\activate
-pip install "mcp[cli]"
+pip install "mcp[cli]>=2.3.0,<3"
 ```
+
+على macOS أو Linux، فعّل البيئة باستخدام `source venv/bin/activate`
+بدلًا من ذلك.
 
 #### Java
 
 ```bash
-cd calculator-server
 ./mvnw clean install -DskipTests
 ```
 
 #### Rust
 
 ```sh
-cargo add rmcp --features server,transport-io
+cargo add rmcp@3.12.1 --features server,transport-io
 cargo add serde
 cargo add tokio --features rt-multi-thread
 ```
@@ -411,113 +400,56 @@ cargo add tokio --features rt-multi-thread
 
 #### TypeScript
 
-افتح ملف *package.json* واستبدل المحتوى بالتالي لضمان قدرتك على بناء وتشغيل الخادم:
-
-```json
-{
-  "name": "calculator-server",
-  "version": "1.0.0",
-  "main": "index.js",
-  "type": "module",
-  "scripts": {
-    "build": "tsc",
-    "start": "npm run build && node ./build/index.js",
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "A simple calculator server using Model Context Protocol",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.16.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.14",
-    "typescript": "^5.8.3"
-  }
-}
-```
-
-أنشئ ملف *tsconfig.json* بالمحتوى التالي:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "outDir": "./build",
-    "rootDir": "./src",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"]
-}
-```
-
-أنشئ مجلدًا لكود المصدر الخاص بك:
-
-```sh
-mkdir src
-touch src/index.ts
-```
+تتضمن [حزمة الحل](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) ملف قفل قابلًا لإعادة الإنتاج ونصوص بناء. استخدم `tsconfig.json`، وأنشئ `src/index.ts`، وابنِ باستخدام `npm run build`.
 
 #### Python
 
-أنشئ ملف *server.py*
-
-```sh
-touch server.py
-```
+أنشئ ملفًا باسم *server.py* في المحرر.
 
 #### .NET
 
-قم بتثبيت الحزم المطلوبة من NuGet:
+ثبّت حزم NuGet المطلوبة (يستخدم هذا الدرس .NET 10 SDK):
 
 ```sh
-dotnet add package ModelContextProtocol --prerelease
-dotnet add package Microsoft.Extensions.Hosting
+dotnet add package ModelContextProtocol --version 2.4.1
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 
 #### Java
 
-بالنسبة لمشاريع Java Spring Boot، يتم إنشاء هيكل المشروع تلقائيًا.
+تُنشأ بنية المشروع تلقائيًا لمشاريع Java Spring Boot.
 
 #### Rust
 
-لـ Rust، يتم إنشاء ملف *src/main.rs* افتراضيًا عند تشغيل `cargo init`. افتح الملف واحذف الكود الافتراضي.
+بالنسبة إلى Rust، يُنشأ ملف *src/main.rs* افتراضيًا عند تشغيل `cargo init`. افتح الملف واحذف الشيفرة الافتراضية.
 
-### -4- إنشاء كود الخادم
+### -4- إنشاء شيفرة الخادم
 
 #### TypeScript
 
-أنشئ ملف *index.ts* وأضف الكود التالي:
+استورد الخادم الحديث ونقطة الدخول الخاصة بتقديم الخدمة. ضع التسجيلات في مصنع؛ إذ تضيف نقطة الدخول الخاصة بتقديم الخدمة آليات الاكتشاف والبيانات الوصفية لكل طلب وحقول النتائج على سلك الاتصال.
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
- 
-// إنشاء خادم MCP
-const server = new McpServer({
-  name: "Calculator MCP Server",
-  version: "1.0.0"
-});
-```
 
-الآن لديك خادم، لكنه لا يفعل الكثير، دعنا نصلح ذلك.
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" });
+  // Add the registrations from the next step here.
+  return server;
+}
+```
 
 #### Python
 
 ```python
-# سيرفر.بي واي
-from mcp.server.fastmcp import FastMCP
+# server.py
 
-# إنشاء خادم MCP
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
+
+# Create an MCP server
+mcp = MCPServer("Demo")
 ```
 
 #### .NET
@@ -547,7 +479,7 @@ await builder.Build().RunAsync();
 
 #### Java
 
-بالنسبة لـ Java، أنشئ مكونات الخادم الأساسية. أولاً، عدل فئة التطبيق الرئيسية:
+بالنسبة إلى Java، أنشئ مكونات الخادم الأساسية. أولًا، عدّل فئة التطبيق الرئيسية:
 
 *src/main/java/com/microsoft/mcp/sample/server/McpServerApplication.java*:
 
@@ -721,9 +653,13 @@ public class CalculatorService {
 }
 ```
 
-**مكونات اختيارية لخدمة جاهزة للإنتاج:**
+<details>
+<summary>مكونات Java التشخيصية الاختيارية</summary>
 
-أنشئ تكوين بدء التشغيل *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
+لا تؤمّن هذه الإضافات الخادم
+للإنتاج؛ إذ يتطلب النشر البعيد ضوابط إضافية.
+
+أنشئ إعداد بدء التشغيل *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.config;
@@ -740,7 +676,7 @@ public class StartupConfig {
         return args -> {
             System.out.println("\n" + "=".repeat(60));
             System.out.println("Calculator MCP Server is starting...");
-            System.out.println("SSE endpoint: http://localhost:8080/sse");
+            System.out.println("MCP endpoint (Streamable HTTP): http://localhost:8080/mcp");
             System.out.println("Health check: http://localhost:8080/actuator/health");
             System.out.println("=".repeat(60) + "\n");
         };
@@ -748,7 +684,7 @@ public class StartupConfig {
 }
 ```
 
-أنشئ متحكم صحة *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
+أنشئ وحدة تحكم للصحة *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.controller;
@@ -774,7 +710,7 @@ public class HealthController {
 }
 ```
 
-أنشئ معالج الاستثناءات *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
+أنشئ معالج استثناءات *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.exception;
@@ -804,14 +740,14 @@ public class GlobalExceptionHandler {
             this.message = message;
         }
 
-        // الدوال الحاصلة
+        // Getters
         public String getCode() { return code; }
         public String getMessage() { return message; }
     }
 }
 ```
 
-أنشئ لافتة مخصصة *src/main/resources/banner.txt*:
+أنشئ شعارًا مخصصًا *src/main/resources/banner.txt*:
 
 ```text
 _____      _            _       _             
@@ -829,12 +765,12 @@ Spring Boot MCP Application
 
 #### Rust
 
-أضف الكود التالي إلى أعلى ملف *src/main.rs*. هذا يستورد المكتبات والوحدات اللازمة لخادم MCP الخاص بك.
+أضف الشيفرة التالية إلى أعلى ملف *src/main.rs*. يستورد هذا المكتبات والوحدات اللازمة لخادم MCP.
 
 ```rust
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
     ServerHandler, ServiceExt,
@@ -842,7 +778,7 @@ use rmcp::{
 use std::error::Error;
 ```
 
-سيكون خادم الآلة الحاسبة بسيطًا يمكنه جمع رقمين معًا. دعنا ننشئ هيكلًا يمثل طلب الآلة الحاسبة.
+سيكون خادم الحاسبة بسيطًا، إذ يمكنه جمع عددين. لننشئ بنية لتمثيل طلب الحاسبة.
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -852,7 +788,7 @@ pub struct CalculatorRequest {
 }
 ```
 
-بعد ذلك، أنشئ هيكلًا يمثل خادم الآلة الحاسبة. هذا الهيكل سيحتوي على موجه الأدوات، الذي يستخدم لتسجيل الأدوات.
+بعد ذلك، أنشئ بنية لتمثيل خادم الحاسبة. ستحتوي هذه البنية على موجّه الأدوات، الذي يُستخدم لتسجيل الأدوات.
 
 ```rust
 #[derive(Debug, Clone)]
@@ -861,7 +797,7 @@ pub struct Calculator {
 }
 ```
 
-الآن، يمكننا تنفيذ هيكل `Calculator` لإنشاء نسخة جديدة من الخادم وتنفيذ معالج الخادم لتوفير معلومات الخادم.
+الآن، يمكننا تنفيذ البنية `Calculator` لإنشاء مثيل جديد من الخادم، وتنفيذ معالج الخادم لتوفير معلومات عنه.
 
 ```rust
 #[tool_router]
@@ -873,19 +809,21 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 ```
 
-أخيرًا، نحتاج إلى تنفيذ الدالة الرئيسية لبدء الخادم. ستقوم هذه الدالة بإنشاء نسخة من هيكل `Calculator` وتشغيلها عبر الإدخال/الإخراج القياسي.
+أخيرًا، نحتاج إلى تنفيذ الدالة الرئيسية لبدء الخادم. ستنشئ هذه الدالة مثيلًا من البنية `Calculator` وتقدّمه عبر الإدخال/الإخراج القياسي.
 
 ```rust
 #[tokio::main]
@@ -896,26 +834,29 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-تم إعداد الخادم الآن لتوفير معلومات أساسية عن نفسه. بعد ذلك، سنضيف أداة لأداء عملية الجمع.
+أصبح الخادم جاهزًا الآن لتقديم معلومات أساسية عن نفسه. بعد ذلك، سنضيف أداة لإجراء عملية الجمع.
 
-### -5- إضافة أداة وموارد
+### -5- إضافة أداة ومورد
 
-أضف أداة وموارد عن طريق إضافة الكود التالي:
+أضف أداة وموردًا بإضافة الشيفرة التالية:
 
 #### TypeScript
 
+سجّل أداة ذات مخطط كامل وقالب مورد داخل المصنع:
+
 ```typescript
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -925,50 +866,32 @@ server.resource(
 );
 ```
 
-تأخذ أداتك المعلمات `a` و `b` وتنفذ دالة تنتج استجابة بالشكل:
-
-```typescript
-{
-  contents: [{
-    type: "text", content: "some content"
-  }]
-}
-```
-
-يتم الوصول إلى المورد الخاص بك عبر السلسلة النصية "greeting" ويأخذ معلمة `name` وينتج استجابة مماثلة للأداة:
-
-```typescript
-{
-  uri: "<href>",
-  text: "a text"
-}
-```
+تحتوي نتائج الأدوات على `content`؛ وتحتوي نتائج الموارد على `contents`. تضيف حزمة SDK ‏`resultType: "complete"` عند حدّ الاتصال.
 
 #### Python
 
 ```python
-# أضف أداة جمع
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
-
-# أضف مورد تحية ديناميكي
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 ```
 
-في الكود السابق قمنا بـ:
+في الشيفرة السابقة، قمنا بما يلي:
 
-- تعريف أداة `add` التي تأخذ المعلمات `a` و `b`، كلاهما أعداد صحيحة.
-- إنشاء مورد يسمى `greeting` يأخذ المعلمة `name`.
+- تعريف أداة `add` التي تستقبل المعاملين `a` و`b`، وكلاهما عدد صحيح.
+- إنشاء مورد باسم `greeting` يستقبل المعامل `name`.
 
 #### .NET
 
-أضف هذا إلى ملف Program.cs الخاص بك:
+أضف هذا إلى ملف Program.cs:
 
 ```csharp
 [McpServerToolType]
@@ -981,11 +904,11 @@ public static class CalculatorTool
 
 #### Java
 
-تم إنشاء الأدوات بالفعل في الخطوة السابقة.
+أُنشئت الأدوات بالفعل في الخطوة السابقة.
 
 #### Rust
 
-أضف أداة جديدة داخل كتلة `impl Calculator`:
+أضف أداة جديدة داخل الكتلة `impl Calculator`:
 
 ```rust
 #[tool(description = "Adds a and b")]
@@ -997,45 +920,38 @@ async fn add(
 }
 ```
 
-### -6- الكود النهائي
+### -6- الشيفرة النهائية
 
-لنضف الكود الأخير الذي نحتاجه لكي يبدأ الخادم:
+لنضف آخر جزء من الشيفرة التي نحتاج إليها ليتمكن الخادم من البدء:
 
 #### TypeScript
 
-```typescript
-// ابدأ استقبال الرسائل على الإدخال القياسي وإرسال الرسائل على الإخراج القياسي
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
-
-إليك الكود الكامل:
+قدّم المصنع بدلًا من توصيل اتصال قديم يدويًا. أكمل `src/index.ts`:
 
 ```typescript
-// index.ts
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// إنشاء خادم MCP
+function createServer(): McpServer {
 const server = new McpServer({
-  name: "Calculator MCP Server",
+  name: "Demo",
   version: "1.0.0"
 });
 
-// إضافة أداة جمع
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// إضافة مورد تحية ديناميكي
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -1044,35 +960,55 @@ server.resource(
   })
 );
 
-// بدء تلقي الرسائل على stdin وإرسال الرسائل على stdout
-const transport = new StdioServerTransport();
-server.connect(transport);
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 #### Python
 
 ```python
-# خادم.py
-from mcp.server.fastmcp import FastMCP
+# server.py
+from mcp.server import MCPServer
 
-# إنشاء خادم MCP
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# إضافة أداة الجمع
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
+@mcp.tool()
+def subtract(a: int, b: int) -> int:
+    """Subtract two numbers"""
+    return a - b
 
-# إضافة مورد ترحيب ديناميكي
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
-# كتلة التنفيذ الرئيسية - هذا مطلوب لتشغيل الخادم
+
+# Main execution block - this is required to run the server
 if __name__ == "__main__":
     mcp.run()
 ```
@@ -1111,7 +1047,7 @@ public static class CalculatorTool
 
 #### Java
 
-يجب أن تبدو فئة التطبيق الرئيسية الكاملة الخاصة بك كما يلي:
+ينبغي أن يبدو صنف التطبيق الرئيسي كاملًا كما يلي:
 
 ```java
 // McpServerApplication.java
@@ -1140,17 +1076,22 @@ public class McpServerApplication {
 
 #### Rust
 
-يجب أن يبدو الكود النهائي لخادم Rust كما يلي:
+ينبغي أن تبدو الشيفرة النهائية لخادم Rust كما يلي:
 
 ```rust
 use rmcp::{
     ServerHandler, ServiceExt,
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
 };
 use std::error::Error;
+
+#[derive(Debug, Clone)]
+pub struct Calculator {
+    tool_router: ToolRouter<Self>,
+}
 
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 pub struct CalculatorRequest {
@@ -1158,9 +1099,10 @@ pub struct CalculatorRequest {
     pub b: f64,
 }
 
-#[derive(Debug, Clone)]
-pub struct Calculator {
-    tool_router: ToolRouter<Self>,
+impl Default for Calculator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[tool_router]
@@ -1170,7 +1112,7 @@ impl Calculator {
             tool_router: Self::tool_router(),
         }
     }
-    
+
     #[tool(description = "Adds a and b")]
     async fn add(
         &self,
@@ -1180,14 +1122,16 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 
@@ -1201,13 +1145,17 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
 ### -7- اختبار الخادم
 
-ابدأ الخادم بالأمر التالي:
+ابدأ الخادم باستخدام الأمر التالي:
 
 #### TypeScript
+
+أنشئ البناء قبل الاتصال بعميل:
 
 ```sh
 npm run build
 ```
+
+ينتظر `npm start` طلبات JSON-RPC على الإدخال القياسي. عادةً ما يشغّل العميل أو Inspector هذه العملية بنفسه.
 
 #### Python
 
@@ -1215,14 +1163,14 @@ npm run build
 mcp run server.py
 ```
 
-> لاستخدام MCP Inspector، استخدم `mcp dev server.py` الذي يشغل المفتش تلقائيًا ويوفر رمز جلسة الوكيل المطلوب. إذا استخدمت `mcp run server.py`، فستحتاج إلى بدء المفتش يدويًا وتكوين الاتصال.
+ينتظر الخادم اتصال عميل عبر الإدخال/الإخراج القياسي. أوقفه باستخدام Ctrl+C قبل بدء
+Inspector، الذي يشغّل عملية الخادم الخاصة به.
 
 #### .NET
 
-تأكد من أنك في دليل مشروعك:
+من مجلد المشروع:
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1235,121 +1183,122 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 #### Rust
 
-شغّل الأوامر التالية لتنسيق وتشغيل الخادم:
+شغّل الأوامر التالية لتنسيق الخادم وتشغيله:
 
 ```sh
 cargo fmt
 cargo run
 ```
 
-### -8- التشغيل باستخدام المفتش
+### -8- التشغيل باستخدام Inspector
 
-المفتش أداة رائعة يمكنها تشغيل خادمك وتتيح لك التفاعل معه لاختبار عمله. لنبدأ تشغيله:
+يُعد Inspector أداة رائعة يمكنها بدء تشغيل خادمك وتتيح لك التفاعل معه لاختبار عمله. لنبدأ تشغيله:
 
 > [!NOTE]
-> قد يبدو مختلفًا في حقل "الأمر" حيث يحتوي على الأمر لتشغيل الخادم ببيئة التشغيل الخاصة بك/
+> قد يبدو حقل "command" مختلفًا، لأنه يحتوي على الأمر اللازم لتشغيل خادم باستخدام بيئة التشغيل الخاصة بك/
 
 #### TypeScript
 
+شغّل Inspector 2.17.0 مع تفعيل الاكتشاف الحديث:
+
 ```sh
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-أو أضفه إلى *package.json* هكذا: `"inspector": "npx @modelcontextprotocol/inspector node build/index.js"` ثم شغل `npm run inspector`
+اختر أيضًا بروتوكول **modern** في واجهة Inspector. يجب على العميل تثبيت الإصدار `2026-07-28`؛ أما الإعداد الافتراضي لعميل SDK فهو legacy.
 
 #### Python
 
-Python تغلف أداة Node.js تسمى inspector. يمكن استدعاء هذه الأداة كما يلي:
+من المجلد الذي يحتوي على `server.py`، ابدأ تشغيل Inspector المثبّت بإصدار محدد:
 
 ```sh
-mcp dev server.py
+npx @modelcontextprotocol/inspector@2.17.0 mcp run server.py
 ```
 
-
-ومع ذلك، فهو لا ينفذ جميع الأساليب المتاحة على الأداة لذا يُوصى بتشغيل أداة Node.js مباشرة كما هو موضح أدناه:
-
-```sh
-npx @modelcontextprotocol/inspector mcp run server.py
-```
-
-إذا كنت تستخدم أداة أو بيئة تطوير متكاملة تسمح لك بتكوين الأوامر والوسيطات لتشغيل السكربتات،
-فتأكد من تعيين `python` في حقل `Command` و`server.py` كـ `Arguments`. هذا يضمن تشغيل السكربت بشكل صحيح.
+إذا كنت تستخدم أداة أو بيئة تطوير متكاملة تتيح لك ضبط الأوامر والوسائط لتشغيل البرامج النصية،
+فتأكد من تعيين `python` في الحقل `Command`، وتعيين `server.py` على `Arguments`. يضمن ذلك تشغيل البرنامج النصي على نحو صحيح.
 
 #### .NET
 
-تأكد من أنك في دليل مشروعك:
+من مجلد المشروع:
 
 ```sh
-cd McpCalculatorServer
-npx @modelcontextprotocol/inspector dotnet run
+npx @modelcontextprotocol/inspector@2.17.0 dotnet run
 ```
 
 #### Java
 
-تأكد من تشغيل خادم الحاسبة
-ثم شغل المفتش:
+تأكد من تشغيل خادم الحاسبة، ثم ابدأ تشغيل Inspector:
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.17.0
 ```
 
-في واجهة الويب للمفتش:
+في واجهة Inspector على الويب:
 
-1. اختر "SSE" كنوع النقل
-2. عين عنوان URL إلى: `http://localhost:8080/sse`
+1. اختر "Streamable HTTP" نوعًا للنقل
+2. عيّن عنوان URL إلى: `http://127.0.0.1:8080/mcp`
 3. انقر على "Connect"
 
-![Connect](../../../../translated_images/ar/tool.163d33e3ee307e20.webp)
+توضح لقطة الشاشة التالية الأقدم، من Inspector 0.10.2، نتيجة أداة. وهي
+تعرض وسيلة النقل HTTP+SSE المهملة، لا إعداد Java الحالي أعلاه.
 
-**أنت الآن متصل بالخادم**
-**تم إكمال قسم اختبار خادم Java الآن**
+![Inspector 0.10.2 يعرض نتيجة قسمة عبر HTTP+SSE القديم.](../../../../translated_images/ar/tool.163d33e3ee307e20.webp)
 
-القسم التالي هو حول التفاعل مع الخادم.
+بعد ذلك، تفاعل مع الخادم.
 
-يجب أن ترى واجهة المستخدم التالية:
+تعرض لقطتا الشاشة التاليتان Inspector 0.8.0 مع خادم stdio مختلف.
+وهما توضحان حالة الاتصال فقط، لا إعداد Java أو تخطيط Inspector
+الحالي.
 
-![Connect](../../../../translated_images/ar/connect.141db0b2bd05f096.webp)
+![Inspector 0.8.0 يعرض خادم stdio غير متصل وزر Connect.](../../../../translated_images/ar/connect.141db0b2bd05f096.webp)
 
-1. اتصل بالخادم عن طريق اختيار زر Connect
-  بمجرد اتصالك بالخادم، يجب أن ترى ما يلي:
+1. اتصل بالخادم. تعرض لقطة الشاشة الأقدم أدناه مؤشر
+   **Connected** الأخضر.
 
-  ![Connected](../../../../translated_images/ar/connected.73d1e042c24075d3.webp)
+   ![Inspector 0.8.0 يعرض خادم stdio متصلًا ومؤشر Connected أخضر.](../../../../translated_images/ar/connected.73d1e042c24075d3.webp)
 
-1. اختر "Tools" و "listTools"، يجب أن ترى "Add" تظهر، اختر "Add" واملأ قيم المعاملات.
+1. اختر **Tools**، واعرض قائمة الأدوات، واختر `add`، ثم أدخل قيم المعاملات.
 
-  يجب أن ترى الاستجابة التالية، أي نتيجة من أداة "add":
+   توضح لقطة شاشة stdio الأقدم أدناه نتيجة `add`:
 
-  ![Result of running add](../../../../translated_images/ar/ran-tool.a5a6ee878c1369ec.webp)
+   ![Inspector 0.8.0 يعرض مدخلي add بالقيمتين 7 و9 والنتيجة 16.](../../../../translated_images/ar/ran-tool.a5a6ee878c1369ec.webp)
 
-تهانينا، لقد تمكنت من إنشاء وتشغيل خادمك الأول!
+تهانينا، لقد أنشأت خادمك الأول وشغّلته بنجاح!
 
 #### Rust
 
-لتشغيل خادم Rust باستخدام MCP Inspector CLI، استخدم الأمر التالي:
+لتشغيل خادم Rust باستخدام واجهة سطر الأوامر الخاصة بـ MCP Inspector، استخدم الأمر التالي:
 
 ```sh
-npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.17.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-### SDKs الرسمية
+### حزم SDK الرسمية
 
-توفر MCP SDKs رسمية للغات متعددة:
+يوفر MCP حزم SDK رسمية لعدة لغات:
 
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - تتم صيانته بالتعاون مع مايكروسوفت
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - تتم صيانته بالتعاون مع Spring AI
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - التنفيذ الرسمي لـ TypeScript
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - التنفيذ الرسمي لـ Python
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - التنفيذ الرسمي لـ Kotlin
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - تتم صيانته بالتعاون مع Loopwork AI
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - التنفيذ الرسمي لـ Rust
+- [حزمة SDK لـ C#](https://github.com/modelcontextprotocol/csharp-sdk) - تُصان بالتعاون مع Microsoft
+- [حزمة SDK لـ Java](https://github.com/modelcontextprotocol/java-sdk) - تُصان بالتعاون مع Spring AI
+- [حزمة SDK لـ TypeScript](https://github.com/modelcontextprotocol/typescript-sdk) - التطبيق الرسمي للغة TypeScript
+- [حزمة SDK لـ Python](https://github.com/modelcontextprotocol/python-sdk) - التطبيق الرسمي للغة Python
+- [حزمة SDK لـ Kotlin](https://github.com/modelcontextprotocol/kotlin-sdk) - التطبيق الرسمي للغة Kotlin
+- [حزمة SDK لـ Swift](https://github.com/modelcontextprotocol/swift-sdk) - تُصان بالتعاون مع Loopwork AI
+- [حزمة SDK لـ Rust](https://github.com/modelcontextprotocol/rust-sdk) - التطبيق الرسمي للغة Rust
 
-## نقاط أساسية
+## أهم النقاط
 
-- إعداد بيئة تطوير MCP بسيط باستخدام SDKs الخاصة بكل لغة
-- بناء خوادم MCP يتضمن إنشاء وتسجيل أدوات مع مخططات واضحة
-- الاختبار وتصحيح الأخطاء ضروريان لتنفيذات MCP موثوقة
+- إعداد بيئة تطوير MCP أمر مباشر بفضل حزم SDK الخاصة بكل لغة
+- يتضمن إنشاء خوادم MCP إنشاء الأدوات وتسجيلها باستخدام مخططات واضحة
+- يُعد الاختبار وتصحيح الأخطاء ضروريين لتنفيذ MCP موثوق
 
-## عينات
+## اختبر فهمك
+
+ماذا يحدث عندما يستدعي العميل أداة على الخادم؟ يشغّل الخادم معالج الأداة
+ويعيد نتيجتها إلى العميل. يجب أن يتحقق المعالج الآمن من صحة
+مدخلاته.
+
+## أمثلة
 
 - [حاسبة Java](../samples/java/calculator/README.md)
 - [حاسبة .NET](../../../../03-GettingStarted/samples/csharp)
@@ -1358,14 +1307,14 @@ npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-n
 - [حاسبة Python](../../../../03-GettingStarted/samples/python)
 - [حاسبة Rust](../../../../03-GettingStarted/samples/rust)
 
-## التمرين
+## المهمة
 
-أنشئ خادم MCP بسيط باستخدام أداة من اختيارك:
+أنشئ خادم MCP بسيطًا باستخدام أداة من اختيارك:
 
-1. نفذ الأداة بلغة تفضلها (.NET أو Java أو Python أو TypeScript أو Rust).
-2. عرّف معلمات الإدخال وقيم الإرجاع.
-3. شغل أداة المفتش للتأكد من أن الخادم يعمل كما هو مقصود.
-4. اختبر التنفيذ مع مدخلات متنوعة.
+1. نفّذ الأداة باللغة التي تفضلها (.NET أو Java أو Python أو TypeScript أو Rust).
+2. حدّد معلمات الإدخال والقيم المرجعة.
+3. شغّل أداة Inspector للتأكد من أن الخادم يعمل كما هو متوقع.
+4. اختبر التنفيذ باستخدام مدخلات متنوعة.
 
 ## الحل
 
@@ -1373,13 +1322,12 @@ npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-n
 
 ## موارد إضافية
 
-- [بناء وكلاء باستخدام Model Context Protocol على Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [MCP عن بعد مع Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [وكيل .NET OpenAI MCP](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [إنشاء وكلاء باستخدام بروتوكول سياق النماذج على Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
 ## ما التالي
 
-التالي: [البدء مع عملاء MCP](../02-client/README.md)
+التالي: [بدء استخدام عملاء MCP](../02-client/README.md)
+
 
 ---
 

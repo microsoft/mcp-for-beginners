@@ -1,128 +1,88 @@
-# MCP stdio Server - Python Solution
+# Low-level Python stdio server
 
-> **⚠️ Important**: This solution has been updated to use the **stdio transport** as recommended by MCP Specification 2025-06-18. The original SSE transport has been deprecated.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Overview
+Explore a server that handles MCP tool requests over standard input and output.
+The host starts the server as a subprocess and exchanges JSON-RPC messages
+(structured requests and responses) through those streams.
 
-This Python solution demonstrates how to build an MCP server using the current stdio transport. The stdio transport is simpler, more secure, and provides better performance than the deprecated SSE approach.
+## What you'll learn
+
+Use low-level handlers to list tools and validate calls.
 
 ## Prerequisites
 
-- Python 3.8 or later
-- It is recommended to install `uv` for package management. See [instructions](https://docs.astral.sh/uv/#highlights)
+Use CPython **3.13.17** and **mcp==2.3.0**.
 
-## Setup Instructions
+## Set up and run
 
-### Step 1: Create a virtual environment
+From this directory:
 
-```bash
-python -m venv venv
-```
-
-### Step 2: Activate the virtual environment
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### Step 3: Install the dependencies
-
-```bash
-pip install mcp
-```
-
-## Running the Server
-
-The stdio server operates differently from the old SSE server. Instead of starting a web server, it communicates through stdin/stdout:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**Important**: The server will appear to hang - this is normal! It's waiting for JSON-RPC messages from stdin.
+On macOS or Linux, activate with `source .venv/bin/activate`.
+The server waits on stdin. Connect a modern MCP host using this environment's
+Python executable and the absolute path to `server.py`.
+Keep diagnostic output on stderr: stdout carries only JSON-RPC.
+The server logs supplied names and numbers to stderr. Use non-sensitive
+example values and review logs before sharing them.
 
-## Testing the Server
+## What you learn
 
-### Method 1: Using the MCP Inspector (Recommended)
+The low-level `Server` receives `on_list_tools` and `on_call_tool` handlers,
+not legacy decorators. It exposes `add`, `multiply`, `get_greeting`, and
+`get_server_info`. Unlike `MCPServer`, the low-level handler must validate
+arguments; this example validates each call against its advertised JSON Schema.
+The schema describes the expected argument names and types.
+Invalid arguments and unknown tools produce explicit error results.
+For example, calling `add` with `{"a": 5, "b": 3}` returns text `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+Run the [shared Python tests](../../../tests/python/README.md) from the
+repository root. They discover the real subprocess, call every tool, and
+check modern result metadata and unsupported-version errors.
+
+Source pattern: [official low-level server guide](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Try the server
+
+After installing the shared test requirements, run this from the repository
+root in the same Python environment:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-This will:
-1. Launch your server as a subprocess
-2. Open a web interface for testing
-3. Allow you to test all server tools interactively
+The selected tests should pass. They start their own server subprocess, so
+stop the server in the first terminal when you're finished.
 
-### Method 2: Direct JSON-RPC testing
+## Troubleshooting
 
-You can also test by sending JSON-RPC messages directly:
+If imports fail, activate the environment containing the sample and shared
+test requirements. If discovery times out on Windows, try setting
+`PYTHONUNBUFFERED=1` in the test terminal before rerunning the command.
+In PowerShell, set it with `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Start the server: `python server.py`
-2. Send a JSON-RPC message (example):
+## Check your understanding
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+What must this low-level handler do with tool arguments? Validate them against
+the advertised schema before running the tool.
 
-3. The server will respond with available tools
+## Summary
 
-### Available Tools
+The server validates tool inputs and exchanges MCP messages over stdio.
 
-The server provides these tools:
+## What's next
 
-- **add(a, b)**: Add two numbers together
-- **multiply(a, b)**: Multiply two numbers together  
-- **get_greeting(name)**: Generate a personalized greeting
-- **get_server_info()**: Get information about the server
-
-### Testing with Claude Desktop
-
-To use this server with Claude Desktop, add this configuration to your `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## Key Differences from SSE
-
-**stdio transport (Current):**
-- ✅ Simpler setup - no web server needed
-- ✅ Better security - no HTTP endpoints
-- ✅ Subprocess-based communication
-- ✅ JSON-RPC over stdin/stdout
-- ✅ Better performance
-
-**SSE transport (Deprecated):**
-- ❌ Required HTTP server setup
-- ❌ Needed web framework (Starlette/FastAPI)
-- ❌ More complex routing and session management
-- ❌ Additional security considerations
-- ❌ Now deprecated in MCP 2025-06-18
-
-## Debugging Tips
-
-- Use `stderr` for logging (never `stdout`)
-- Test with the Inspector for visual debugging
-- Ensure all JSON messages are newline-delimited
-- Check that the server starts without errors
-
-This solution follows the current MCP specification and demonstrates best practices for stdio transport implementation.
+Continue with [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Disclaimer**:  
-This document has been translated using the AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we aim for accuracy, please note that automated translations may include errors or inaccuracies. The original document in its native language should be regarded as the definitive source. For critical information, professional human translation is advised. We are not responsible for any misunderstandings or misinterpretations resulting from the use of this translation.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

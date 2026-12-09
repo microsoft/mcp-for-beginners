@@ -1,149 +1,127 @@
-# Racines MCP (Fonctionnalité Héritée)
+# Contexte explicite et handles générés par le serveur
 
-> [!WARNING]
-> Les racines sont dépréciées à partir de MCP `2026-07-28`. Elles restent dans cette révision pour
-> compatibilité et peuvent être supprimées dans la première révision de la spécification
-> publiée à partir du 28 juillet 2027. Les nouvelles implémentations doivent passer
-> des répertoires ou fichiers via des paramètres d’outil, des URI de ressource ou une
-> configuration serveur.
+Cette leçon porte sur la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+L’exemple utilise Python **3.13.17** et le SDK officiel `mcp` **2.3.0**.
 
-## Vue d'ensemble
+**Étape 5 · Avancé · Durée estimée : 60–120 minutes**, hors configuration, téléchargements
+et provisionnement cloud. Terminez le [Module 09](../../09-CaseStudy/README.md)
+et préparez l’[environnement de test local](../README.md#run-and-validate).
+Un handle est un identifiant opaque utilisé pour référencer un état conservé par le serveur. OS signifie
+système d’exploitation.
 
-Les racines permettent à un client MCP d’indiquer à un serveur quels emplacements du système de fichiers sont pertinents
-pour la requête en cours. Une racine contient un URI `file://` obligatoire et un nom optionnel
-lisible par un humain.
+## Objectifs d’apprentissage
 
-Les racines sont des indications informatives. Elles ne sont pas des conteneurs d’historique de conversation,
-des sessions de protocole, ni un mécanisme de contrôle d’accès. Le protocole n’impose pas
-qu’un serveur reste dans les racines listées.
+- Transmettez le contexte explicitement via les arguments de l’outil et les URI des ressources.
+- Distinguez la sélection du contexte de l’autorisation d’accéder aux données.
+- Créez, utilisez, faites expirer et révoquez un handle de contexte opaque.
+- Concevez un état inter-appels sans sessions de protocole.
 
-## Objectifs d'apprentissage
+## Pourquoi cela remplace Roots
 
-À la fin de cette leçon, vous serez capable de :
+Une application a souvent besoin que plusieurs appels fassent référence au même document. Cela
+ne nécessite pas qu’un client annonce des racines du système de fichiers ni qu’un serveur se souvienne
+d’une connexion initialisée. Choisissez l’un des trois modèles actuels :
 
-- Expliquer ce que représentent les Racines MCP et ce qu’elles ne représentent pas.
-- Reconnaître le flux multi-aller-retour actuel `roots/list`.
-- Appliquer des contrôles de sécurité indépendamment des Racines.
-- Migrer les nouvelles implémentations vers des alternatives prises en charge.
+| Exigence | Modèle |
+| --- | --- |
+| Contexte restreint | Transmettre un nom de document autorisé en argument |
+| Contenu adressable | Lire `lesson://documents/weather` |
+| État entre les appels | Transmettre un identifiant opaque généré par le serveur en argument |
 
-## Données des racines
+Ni un URI ni un descripteur ne constitue une décision d’autorisation. Un chemin de système de fichiers fourni
+n’accorde pas la permission de lire ce chemin.
 
-Un client renvoie chaque racine comme un URI `file://` avec un nom d’affichage optionnel :
+## Exécuter l’exemple
 
-```json
-{
-  "roots": [
-    {
-      "uri": "file:///home/user/projects/weather-service",
-      "name": "Weather Service"
-    }
-  ]
-}
+Depuis `05-AdvancedTopics`, installez les [exigences épinglées](../../../../05-AdvancedTopics/requirements.txt)
+dans un environnement virtuel, puis exécutez :
+
+```powershell
+python samples\advanced_client.py
 ```
 
-Les clients doivent exposer uniquement les emplacements approuvés par l’utilisateur. Les serveurs doivent considérer
-le résultat comme une indication des fichiers pertinents, non comme une preuve d’autorisation.
+Le [serveur](../../../../05-AdvancedTopics/samples/advanced_server.py) utilise une petite liste d’autorisation publique de documents
+au lieu d’accepter des chemins arbitraires du système de fichiers. Le
+[client](../../../../05-AdvancedTopics/samples/advanced_client.py) ouvre `weather`, transmet le handle retourné
+à `read_context` et le ferme dans un bloc `finally`. Il utilise
+`Client(..., mode="2026-07-28")` ; il n’y a pas de poignée de main d’initialisation.
 
-## Flux MCP 2026-07-28
+Le `ContextStore` associe chaque identifiant au principal du système d’exploitation local, l’expire
+après 60 secondes et revérifie la liste d’autorisation des documents à chaque lecture. La révocation
+supprime l’identifiant. Les identifiants inconnus, expirés, appartenant à un autre propriétaire ou révoqués produisent
+la même erreur afin que les appelants ne puissent pas distinguer l’identifiant d’un autre utilisateur.
 
-Un client qui prend en charge les Racines déclare cette capacité dans chaque requête :
+Ceci est un **exemple de contexte exclusivement stdio**. L’association à l’utilisateur du système d’exploitation convient
+à un sous-processus lancé localement, et non à un serveur HTTP distant partagé. Une version déployée
+doit obtenir le principal depuis un middleware d’authentification validé,
+et non depuis un argument d’outil, des métadonnées client ou un en-tête de requête arbitraire.
+Stockez les références dans un backend partagé autorisé si plusieurs réplicas en ont besoin.
+Conservez les vérifications d’expiration et d’autorisation pour chaque opération, même si la référence est
+cryptographiquement imprévisible.
 
-```json
-{
-  "_meta": {
-    "io.modelcontextprotocol/clientCapabilities": {
-      "roots": {}
-    }
-  }
-}
+## Prouver que le handle de l’appelant A est refusé à l’appelant B
+
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` dans
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) exécute deux clients en processus
+contre un seul `ContextStore` partagé, avec les principaux `alice` et `bob`,
+et négocie `2026-07-28`. Alice ouvre un contexte et obtient un handle. Bob
+rejoue exactement ce handle et reçoit la même erreur `Context unavailable` que
+pour un handle falsifié, de sorte que l’erreur ne révèle pas que le handle existe. Le
+`close_context` de Bob échoue également, et Alice peut toujours lire ensuite. Supprimez le
+contrôle `entry.principal != principal` dans `ContextStore.read` et ce test
+échoue. Un handle désigne un état ; il n’autorise jamais l’appelant.
+
+## MRTR n'est pas une session
+
+Lorsqu’un outil a besoin d’informations supplémentaires non sensibles, renvoyez un `InputRequiredResult`
+et laissez le client réessayer l’opération d’origine avec `inputResponses`.
+La [leçon sur le protocole](../mcp-protocol-features/README.md) met ce flux à l’épreuve.
+Si vous utilisez `requestState`, liez l’état protégé contre les altérations au principal,
+à l’opération, aux paramètres et à une expiration proche ; imposez une utilisation unique côté serveur lorsque
+l’opération l’exige. Cet exemple n’a pas besoin de `requestState`, car son
+choix d’audience n’a d’incidence que sur un bref en lecture seule.
+
+## Exercice
+
+Exécutez les tests de contexte, puis ajoutez un troisième document à la liste d’autorisation du serveur.
+Vérifiez qu’un nom inconnu, une chaîne de traversée de répertoires, un propriétaire incorrect, un handle expiré,
+et un handle fermé échouent. Expliquez à quel endroit l’authentification fournirait l’identité dans
+un déploiement distant.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-Lors du traitement d’une requête client, un serveur peut renvoyer un
-`InputRequiredResult` contenant une requête d’entrée `roots/list` :
+## Historique : comment Roots fonctionnait auparavant
 
-```json
-{
-  "resultType": "input_required",
-  "inputRequests": {
-    "workspaceRoots": {
-      "method": "roots/list"
-    }
-  },
-  "requestState": "opaque-state-from-server"
-}
-```
+> [!NOTE]
+> Avant `2026-07-28`, un serveur pouvait envoyer une requête `roots/list` non sollicitée
+> pour découvrir les répertoires exposés par le client. Roots est déprécié dans
+> `2026-07-28` et pourra être supprimé à partir du 2027-07-28 ; cette date ne constitue pas une promesse de suppression.
+> Un serveur qui a encore besoin de roots pour assurer la compatibilité
+> les demande dans un résultat MRTR `input_required`, et non par une
+> requête initiée par le serveur. Roots n'a jamais constitué une limite de contrôle d'accès : le
+> client ne les fait pas respecter, le serveur doit donc toujours autoriser chaque chemin.
+> Privilégiez plutôt les arguments explicites, les URI de ressources et les handles créés par le serveur,
+> comme dans cette leçon.
 
-Le client collecte les racines approuvées et retente la requête originale avec les
-`inputResponses` correspondantes et l’`requestState` inchangé. Ce schéma multi-aller-retour
-maintient le protocole sans état ; il n’y a pas de poignée de main `initialize` ni
-de session au niveau du protocole.
+## Vérification et récapitulatif
 
-## Comportement Hérité 2025-11-25
+La possession d’un descripteur prouve-t-elle que l’appelant peut lire un document ? Non. Le
+serveur doit vérifier l’identité de l’appelant et l’expiration à chaque lecture. Cet
+exemple local lie les descripteurs à l’utilisateur du système d’exploitation ; un service partagé nécessite un
+principal authentifié et un stockage partagé approprié.
 
-Dans MCP `2025-11-25`, les clients annonçaient les Racines durant l’initialisation. Un serveur
-pouvait émettre une requête directe `roots/list`, et un client pouvait envoyer
-des `notifications/roots/list_changed` lorsque ses racines changeaient.
+## Références
 
-Ce cycle de vie est un comportement hérité. Ne combinez pas ses exemples d’initialisation ou de
-notification avec une implémentation `2026-07-28`.
+- [Fonctionnalités obsolètes et remplacements](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [Cycle de vie sans état](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Requêtes à plusieurs allers-retours](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-## Remplacements Recommandés
+## Quelle est la suite
 
-### Paramètres d’outil
-
-Rendez explicites le répertoire ou le fichier requis dans le schéma de l’outil :
-
-```json
-{
-  "name": "analyze_project",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "projectDirectory": {
-        "type": "string",
-        "description": "Approved project directory to analyze"
-      }
-    },
-    "required": ["projectDirectory"]
-  }
-}
-```
-
-### URI de ressource
-
-Utilisez les ressources MCP lorsque le serveur peut exposer les fichiers pertinents via des URI stables.
-Cela rend la découverte et la récupération explicites.
-
-### Configuration serveur
-
-Pour les déploiements fixes, configurez les répertoires autorisés au démarrage du serveur.
-Cela est souvent plus clair que de les découvrir lors d’un appel d’outil.
-
-## Exigences de sécurité
-
-Quel que soit le remplacement choisi :
-
-- Obtenir le consentement de l’utilisateur avant d’exposer les emplacements du système de fichiers.
-- Canonicaliser et valider les chemins pour prévenir les traversées.
-- Appliquer l’autorisation et l’isolation indépendamment des valeurs des racines.
-- Vérifier les autorisations lors de l’accès à un fichier, pas seulement lorsqu’il est listé.
-- Éviter de retourner des chemins sensibles dans les journaux ou messages d’erreur.
-
-## Points clés
-
-- Les racines décrivent des emplacements pertinents du système de fichiers ; elles ne stockent pas l’état de la conversation.
-
-- Les racines sont une indication, pas une frontière de contrôle d’accès.
-- MCP `2026-07-28` transmet la capacité par requête et utilise
-  `InputRequiredResult` pour `roots/list`.
-- Les nouvelles implémentations doivent plutôt utiliser des paramètres d’outil, des URI de ressource ou une
-  configuration serveur.
-
-## Ressources supplémentaires
-
-- [Racines dans MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/client/roots)
-- [Registre des fonctionnalités dépréciées](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [Quoi de neuf dans MCP : la spécification 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+**Précédent :** [contenu multimodal](../mcp-multi-modality/README.md) ·
+**Suivant :** [routage](../mcp-routing/README.md).
 
 ---
 

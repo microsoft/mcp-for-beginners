@@ -1,465 +1,234 @@
-# Paginación y Conjuntos de Resultados Grandes en MCP
+# Paginación y conjuntos de resultados grandes
 
-Cuando su servidor MCP maneja grandes conjuntos de datos, ya sea listando miles de archivos, registros de base de datos o resultados de búsqueda, necesita paginación para gestionar la memoria de manera eficiente y proporcionar experiencias de usuario sensibles. Esta guía cubre cómo implementar y usar la paginación en MCP.
+Esta lección está dirigida a [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Por Qué la Paginación Importa
+**Nivel:** Intermedio. **Tiempo estimado:** 45–90 minutos, sin incluir la configuración
+y las descargas. Usa CPython `3.13.17` y el SDK oficial `mcp` `2.3.0`.
 
-Sin paginación, las respuestas grandes pueden causar:
+Antes de empezar, completa [implementación práctica](../README.md) o
+asegúrate de saber ejecutar un cliente y un servidor de Python mediante la entrada/salida estándar
+(`stdio`). Un cursor es un marcador proporcionado por el servidor para la página siguiente; un
+cursor opaco es aquel que el cliente trata como un valor sin interpretar.
 
-- **Agotamiento de memoria** - Cargar millones de registros a la vez
-- **Tiempos de respuesta lentos** - Los usuarios esperan mientras se carga toda la información
-- **Errores de tiempo de espera** - Las solicitudes exceden los límites de tiempo
-- **Mala performance de IA** - Los LLMs tienen dificultades con contexto masivo
+Aprende a devolver páginas acotadas, conservar un cursor opaco, mantener un orden estable
+y rechazar cursores no válidos. El
+[servidor](../../../../04-PracticalImplementation/pagination/server.py) y el [cliente](../../../../04-PracticalImplementation/pagination/client.py) ejecutables usan el SDK oficial.
 
-MCP utiliza **paginación basada en cursores** para una paginación confiable y consistente a través de conjuntos de resultados.
+## ¿Por qué paginar?
 
----
+Devolver una base de datos o un directorio entero puede agotar la memoria, retrasar la primera
+respuesta útil y superar el presupuesto de contexto o de solicitudes de un cliente. Obtén y
+procesa una página acotada cada vez.
 
-## Cómo Funciona la Paginación en MCP
-
-### El Concepto de Cursor
-
-Un **cursor** es una cadena opaca que marca su posición en un conjunto de resultados. Piénselo como un marcador de página en un libro largo.
+MCP admite la paginación mediante cursores en `tools/list`, `resources/list`,
+`prompts/list` y `resources/templates/list`. Una página contiene entradas y,
+si hay otra página, `nextCursor`. El cliente envía ese valor exacto como
+`cursor` en la siguiente solicitud. Si `nextCursor` está ausente o es null, finaliza el recorrido.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: tools/list (sin cursor)
-    Server-->>Client: tools [1-10], nextCursor: "abc123"
-    
-    Client->>Server: tools/list (cursor: "abc123")
-    Server-->>Client: tools [11-20], nextCursor: "def456"
-    
-    Client->>Server: tools/list (cursor: "def456")
-    Server-->>Client: tools [21-25], nextCursor: null (fin)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### Paginación en Métodos MCP
+## Ejecuta el ejemplo completo
 
-Estos métodos MCP soportan paginación:
+Desde este directorio, usa Python `3.13.17`:
 
-| Método | Retorna | Soporte de Cursor |
-|--------|---------|------------------|
-| `tools/list` | Definiciones de herramientas | ✅ |
-| `resources/list` | Definiciones de recursos | ✅ |
-| `prompts/list` | Definiciones de prompts | ✅ |
-| `resources/templates/list` | Plantillas de recursos | ✅ |
-
----
-
-## Implementación del Servidor
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# Conjunto de datos grande simulado
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # Decodificar cursor para obtener índice de inicio
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # Obtener página de resultados
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # Calcular siguiente cursor
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+El cliente inicia su propio subproceso e imprime los nombres de los doce elementos en JSON.
+El conjunto de pruebas cubre este catálogo, un caso de prueba con cursor vacío, el laboratorio de almacenamiento en caché
+y el ejemplo práctico de Python.
+Busca `"items": ["Item 001", ... "Item 012"]` y
+`"supported_versions"` que contengan `2026-07-28`. El JSON exacto se imprime en
+una sola línea. Para detenerlo antes, presiona Ctrl+C.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+Si PowerShell bloquea la activación, usa directamente el intérprete:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+luego `.\.venv\Scripts\python.exe client.py` y
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` después de
+la instalación. Si falla una importación, comprueba que el comando de instalación se haya ejecutado correctamente
+en el entorno activo.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Solución de problemas en Windows:** La detección puede agotar el tiempo de espera incluso con
+`PYTHONUNBUFFERED=1`. Si el cliente o las pruebas agotan el tiempo de espera mientras esperan
+`server/discover`, comprueba las versiones de Python y `mcp`, registra el error
+y no des por sentado que se recorrió el catálogo.
 
-// Conjunto de datos grande simulado
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+El catálogo es público, inmutable y deliberadamente pequeño: doce recursos
+servidos en páginas de cuatro. No demuestra el rendimiento de una base de datos ni
+la autorización. Ambos extremos son procesos locales de stdio, no servicios remotos.
 
-const PAGE_SIZE = 10;
+## Comprende la implementación
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // Decodificar cursor
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // Obtener página de resultados
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // Calcular siguiente cursor
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### Devoluciones de llamada del servidor
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) usa la devolución de llamada `on_list_resources` del SDK de bajo nivel
+porque necesita controlar la paginación explícitamente. Una devolución de llamada es una función que el
+SDK invoca cuando llega una solicitud. Esta devolución de llamada recibe parámetros de
+paginación y devuelve un `ListResourcesResult`. El SDK añade los detalles del servidor
+y las indicaciones de caché: privado significa que el resultado no es para una caché compartida,
+y una duración de cero significa que no debe reutilizarse como un resultado nuevo.
+
+El servidor reconoce únicamente los marcadores exactos que puede emitir para la versión
+del catálogo `v1`. Nunca convierte una entrada arbitraria en un desplazamiento de lista sin validar.
+Un cursor vacío, mal formado, fuera de rango u obsoleto devuelve `-32602`
+(`Invalid Params`), en lugar de reiniciar silenciosamente la primera página. Este
+servidor nunca emite `""`, así que aquí un cursor vacío simplemente es uno que no emitió.
+Otro servidor puede emitir `""` como un cursor real; consulta
+[Distinguir un cursor vacío de uno omitido](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` resuelve solo los URI presentes en el mismo catálogo; un elemento
+desconocido también devuelve `-32602`.
+
+La representación en cadena de estos marcadores no es una API para clientes. Los clientes
+no deben analizarlos, incrementarlos ni inventar sus propios marcadores.
+
+### Recorrido del cliente
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) selecciona el protocolo actual y envía
+`server/discover` para consultar qué admite el servidor. El SDK también mantiene un
+resultado de detección precargado cuando se selecciona una versión. Ese resultado local
+por sí solo no demuestra que el servidor haya recibido una solicitud, así que el cliente comprueba y
+usa la respuesta real.
+
+El recorrido entonces:
+
+1. Solicita la primera página sin cursor.
+2. Procesa las entradas devueltas y lee sus recursos.
+3. Devuelve `next_cursor` sin modificarlo.
+4. Se detiene solo cuando no existe un cursor siguiente. La comprobación es `cursor is None`, así que
+   un cursor de cadena vacía continúa el recorrido.
+5. Rechaza un cursor repetido en lugar de entrar en un bucle infinito.
+
+El asistente `iter_pages(client)` de [client.py](../../../../04-PracticalImplementation/pagination/client.py) implementa los pasos 1,
+3, 4 y 5, y genera una página cada vez.
+
+Esta pequeña demostración acumula los nombres de doce elementos para que el resultado sea legible.
+En conjuntos de datos grandes, procesa o genera cada página dentro del bucle en lugar de
+conservar todas las entradas. Limita también el número total de páginas, el tiempo transcurrido y las lecturas
+de recursos posteriores según el presupuesto de tu aplicación.
+
+## Distingue un cursor vacío de uno omitido
+
+Una solicitud sin `cursor` pide la primera página. Una solicitud con
+`cursor: ""` pide la página que el servidor haya indicado mediante la cadena vacía.
+Son solicitudes diferentes, así que trátalas de forma diferente.
+
+La [especificación de paginación](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+dice:
+
+- Los clientes **DEBEN** tratar los cursores como tokens opacos.
+- Una cadena vacía es un cursor válido y, por tanto, **NO DEBE** tratarse como el
+  final de los resultados.
+- Los clientes **DEBERÍAN** tratar un `nextCursor` ausente como el final de los resultados.
+- Los cursores no válidos **DEBERÍAN** producir un error con el código `-32602`.
+- Los clientes **NO DEBEN** suponer que el tamaño de página es fijo.
+
+La [especificación de almacenamiento en caché](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+añade que los servidores **DEBEN** aplicar el mismo `cacheScope` a todas las páginas de respuesta
+de una solicitud de lista determinada.
+
+Práctica: en Python, compara el cursor con `None`. Tanto `if not cursor` como
+`if cursor:` tratan `""` como «no hay más páginas», así que el recorrido se detiene antes de tiempo
+y descarta silenciosamente el resto de la lista. En TypeScript, compara con
+`undefined` en lugar de comprobar su valor de verdad.
+
+Las [pruebas de paginación](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) usan un pequeño
+servidor de prueba cuya primera `nextCursor` es `""`. Comprueban cada caso
+por separado:
+
+| Prueba | Solicitud | Qué demuestra |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | Sin cursor | El servidor devuelve la primera página, y su `nextCursor` es `""`, lo que significa que hay más resultados. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | El servidor devuelve la segunda página, no la primera. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | El recorrido no envía ningún cursor, luego `""` y después `page-3`, devuelve los cinco elementos, y todas las páginas tienen el mismo `ttlMs` y `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | Primera página en caché, luego `cursor: ""` | El cliente SDK almacenó en caché solo la página sin cursor. La solicitud `""` aun así llegó al servidor. |
+
+Para comprobar las pruebas por tu cuenta, cambia `if cursor is None` en `iter_pages` a
+`if not cursor` y ejecútalas. La prueba del recorrido falla porque solo se obtiene la primera
+página. Después, deshaz el cambio.
+
+## Elige una estrategia de cursor
+
+| Datos | Enfoque adecuado | Limitación importante |
+| --- | --- | --- |
+| Catálogo inmutable | Marcadores exactos con versión | Rechazar versiones obsoletas |
+| Tabla cambiante | Clave estable más desempate | Definir el comportamiento de inserciones y eliminaciones |
+| Informe de instantánea, fijado en un momento dado | ID de instantánea y última clave | Hacer caducar las instantáneas conservadas |
+| Consulta privada | Estado protegido y vinculado al usuario que llama | Volver a autorizar cada página |
+
+Cuando las filas comparten un valor de ordenación, un desempate es un valor único adicional,
+como un ID de elemento, que les proporciona un orden coherente.
+
+Opaco no significa cifrado ni imposible de adivinar. Un cursor no es autenticación
+ni permiso para leer un elemento. Base64 representa datos como texto y se decodifica fácilmente;
+no es cifrado. Base64 por sí solo no proporciona integridad ni
+confidencialidad. Para datos sensibles, vincula cualquier estado del cursor al usuario verificado,
+la consulta, el orden de clasificación, la versión del conjunto de datos y la caducidad. Rechaza los estados manipulados o
+caducados y evita incluir secretos en los cursores.
+
+En bases de datos, aplica la ordenación, el filtrado y los límites de página en el origen de datos.
+Cargar todas las filas y luego extraer una sección no resuelve la presión sobre la memoria.
+No supongas que el orden de iteración de un directorio es estable entre solicitudes de páginas.
+
+## Valida el comportamiento
+
+Las [pruebas de protocolo](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) usan clientes SDK
+y subprocesos reales. Verifican que:
+
+- Las tres páginas están acotadas, ordenadas, completas y no se superponen.
+- La última página no tiene cursor de continuación.
+- Una solicitud repetida de la primera página es determinista.
+- Los cursores no válidos y obsoletos fallan en lugar de devolver una página con apariencia de éxito.
+- Los recursos enumerados se pueden leer; los recursos desconocidos fallan.
+- Están presentes los tipos de resultado actuales y los campos de caché.
+
+Las [pruebas de paginación](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) comprueban
+por separado los cursores omitidos y los de cadena vacía, como se describe en
+[Distingue un cursor vacío de uno omitido](#tell-an-empty-cursor-from-an-omitted-one).
+Desde este directorio, ejecuta ambos archivos:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+Con la [configuración de Inspector CLI](../README.md#inspector-cli-setup), ejecuta:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // Inicializar conjunto de datos grande
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // Decodificar cursor
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // Obtener página de resultados
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // Calcular siguiente cursor
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+El comando de lista de Inspector puede seguir los cursores automáticamente y mostrar las doce
+entradas. Usa las pruebas del SDK para inspeccionar las páginas individuales de cuatro entradas.
 
-## Implementación del Cliente
+## Sigue aprendiendo
 
-### Cliente Python
+**Comprobación:** ¿Por qué debe un cliente devolver `nextCursor` sin modificarlo? El servidor
+es quien define el significado del marcador; construirlo o cambiarlo puede seleccionar la
+página equivocada o producir un error de cursor no válido.
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# Uso
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### Cliente TypeScript
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// Uso
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### Patrón de Carga Perezosa
-
-Para conjuntos de datos muy grandes, cargue páginas bajo demanda:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # Devolver desde el búfer si está disponible
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # Verificar si hemos agotado todas las páginas
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # Obtener la página siguiente
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# Uso - eficiente en memoria para grandes conjuntos de datos
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## Paginación para Recursos
-
-Los recursos a menudo necesitan paginación para directorios o conjuntos de datos grandes:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # Decodificar cursor (índice de archivo)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # Crear lista de recursos para esta página
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # Calcular el siguiente cursor
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## Estrategias de Diseño de Cursor
-
-### Estrategia 1: Basada en Índices (Simple)
-
-```python
-# El cursor es solo el índice
-cursor = "50"  # Comenzar en el ítem 50
-```
-
-**Pros:** Simple, sin estado
-**Contras:** Los resultados pueden cambiar si se agregan o eliminan elementos
-
-### Estrategia 2: Basada en ID (Estable)
-
-```python
-# El cursor es el último ID visto
-cursor = "item_abc123"  # Comenzar después de este elemento
-```
-
-**Pros:** Estable incluso si los elementos cambian
-**Contras:** Requiere IDs ordenadas
-
-### Estrategia 3: Estado Codificado (Compleja)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# El cursor contiene múltiples campos de estado
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**Pros:** Puede codificar estados complejos
-**Contras:** Más complejo, cadenas de cursor más grandes
-
----
-
-## Mejores Prácticas
-
-### 1. Elegir Tamaños de Página Apropiados
-
-```python
-# Considera el tamaño de los datos
-PAGE_SIZE_SMALL_ITEMS = 100   # Metadatos simples
-PAGE_SIZE_MEDIUM_ITEMS = 20   # Objetos más completos
-PAGE_SIZE_LARGE_ITEMS = 5     # Contenido complejo
-```
-
-### 2. Manejar Cursores Inválidos de Forma Elegante
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # Restablecer al inicio
-    except (ValueError, TypeError):
-        start_index = 0  # Cursor inválido, comenzar de nuevo
-    # ...
-```
-
-### 3. Incluir Conteo Total (Opcional)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # Algunas implementaciones incluyen total para el progreso de la interfaz de usuario
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. Probar Casos Límite
-
-```python
-async def test_pagination():
-    # Conjunto de resultados vacío
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # Página única
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # Cursor inválido
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # Debería devolver la primera página
-```
-
----
-
-## Errores Comunes
-
-### ❌ Devolver Todos los Resultados y Luego Paginarlos en el Cliente
-
-```python
-# MAL: Carga todo en la memoria
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # ¡1 millón de herramientas!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ Paginación en la Fuente de Datos
-
-```python
-# BUENO: Solo carga lo que es necesario
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## Qué Sigue
-
-- [Módulo 5.14 - Ingeniería de Contexto](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Módulo 8 - Mejores Prácticas](../../08-BestPractices/README.md)
-- [3.8 - Probando su Servidor MCP](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## Recursos Adicionales
-
-- [Especificación MCP - Paginación](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Paginación Basada en Cursores Explicada](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Pruebas de paginación del SDK de Python](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+Has recorrido tres páginas acotadas y aprendido que un cursor no es una
+concesión de autorización. Vuelve a [implementación práctica](../README.md) o
+continúa con [buenas prácticas](../../08-BestPractices/README.md) y
+[estudios de caso](../../09-CaseStudy/README.md). Para profundizar en la gestión del contexto,
+consulta la lección opcional sobre [ingeniería de contexto](../../05-AdvancedTopics/mcp-contextengineering/README.md).
 
 ---
 

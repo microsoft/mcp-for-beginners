@@ -1,47 +1,71 @@
-# Ejecutar esta muestra
+# Cliente MCP de Python
 
-Se recomienda instalar `uv` pero no es obligatorio, consulta [instrucciones](https://docs.astral.sh/uv/#highlights)
+Esta lección está dirigida a [la especificación de MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Crear un entorno virtual
+Ejecuta un cliente que inicia y se comunica con un servidor MCP local.
 
-```bash
-python -m venv venv
-```
+## Qué aprenderás
 
-## -1- Activar el entorno virtual
+Descubre las capacidades del servidor, lee un recurso y llama a una herramienta.
 
-```bash
-venv\Scripts\activate
-```
+## Requisitos previos
 
-## -2- Instalar las dependencias
+Usa CPython **3.13.17** y **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## Configurar y ejecutar
 
-## -3- Ejecutar la muestra
+Desde este directorio:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-Deberías ver una salida similar a:
+En macOS o Linux, actívalo con `source .venv/bin/activate`.
+El cliente inicia `server.py` mediante stdio con `sys.executable`, descubre
+el servidor, enumera las herramientas y los recursos, lee `greeting://World` y llama a
+`add(1, 7)`. El resultado de la herramienta es `{"result": 8}`.
+Stdio significa que los procesos intercambian mensajes mediante la entrada y la salida estándar;
+`sys.executable` identifica el intérprete de Python que ejecuta el cliente.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## Lo que aprenderás
+
+`Client(..., mode="2026-07-28")` impide la alternativa automática a un protocolo de enlace heredado
+(un intercambio inicial de negociación del protocolo). El modo fijado almacena en caché un
+resultado de descubrimiento sintético: un valor generado
+localmente en lugar de recibirlo del servidor. Como resultado,
+`session.discover()` puede devolver un resultado sin contactar con el servidor. El cliente
+usa explícitamente `send_discover("2026-07-28")`, valida `DiscoverResult` y
+adopta el resultado devuelto para las solicitudes posteriores.
+Los objetos de resultado tipados exponen `.tools`, `.resources` y `.resource_templates`;
+no son listas sin más.
+
+Desde la raíz del repositorio, ejecuta las
+[pruebas compartidas de Python](../../../tests/python/README.md).
+También ejecutan el cliente desde un directorio de trabajo diferente.
+
+Patrón de origen: [transportes de cliente del SDK oficial](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Solución de problemas
+
+Si el cliente no puede importar `mcp`, activa el entorno en el que instalaste
+los requisitos. Si falla la detección, comprueba el mensaje de error y verifica que los
+archivos del cliente y del servidor estén presentes en este directorio de la solución.
+
+## Comprueba tu comprensión
+
+¿Por qué este cliente envía una solicitud explícita de descubrimiento? El modo fijado por sí solo puede
+devolver un resultado sintético almacenado en caché en lugar de contactar con el servidor.
+
+## Resumen
+
+El cliente inicia un servidor, descubre sus capacidades y llama a una herramienta.
+
+## Qué sigue
+
+Continúa con la [lección del cliente LLM](../../../03-llm-client/README.md).
 
 ---
 

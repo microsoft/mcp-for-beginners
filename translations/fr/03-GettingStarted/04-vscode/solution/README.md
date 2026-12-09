@@ -1,31 +1,73 @@
-# Exécuter l'exemple
+# Exemple de configuration de VS Code
 
-Ici, nous supposons que vous avez déjà un code serveur fonctionnel. Veuillez localiser un serveur dans l'un des chapitres précédents.
+Cette leçon cible la [spécification MCP du 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Configurez mcp.json
+Configurez un serveur local pour Copilot dans VS Code, puis comparez avec l’ancien
+format de configuration géré par l’éditeur.
 
-Voici un fichier que vous utilisez comme référence, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json).
+## Ce que vous allez apprendre
 
-Modifiez l'entrée du serveur selon les besoins pour indiquer le chemin absolu vers votre serveur, y compris la commande complète nécessaire pour le lancer.
+Ajoutez un serveur stdio et vérifiez le résultat d’un appel d’outil.
 
-Dans l'exemple de fichier mentionné ci-dessus, l'entrée du serveur ressemble à ceci :
+## Prérequis
+
+Utilisez VS Code avec Copilot et le [serveur TypeScript initial](../../01-first-server/solution/typescript/README.md)
+construit dans un clone complet du dépôt.
+
+## Configuration actuelle de Copilot
+
+Construisez le [serveur TypeScript initial](../../01-first-server/solution/typescript/README.md).
+Dans une session Copilot, exécutez **MCP: Add Server**, choisissez **Command (stdio)**,
+puis saisissez `node` suivi du chemin absolu vers le fichier `build/index.js` construit.
+Nommez-le `hello-mcp` et choisissez **Global** > **Copilot Global**. Demandez à Copilot
+d’utiliser son outil `add` et vérifiez le résultat de l’outil. Consultez la [leçon](../README.md)
+pour connaître toutes les étapes.
+
+## Exemple de configuration héritée
+
+La configuration ci-dessous est un ancien exemple géré par l’éditeur pour le
+Local harness obsolète. Les entrées admissibles peuvent être transmises à Copilot, mais
+l’invite de saisie spécifique à Local dans l’exemple .NET ne le peut pas. Consultez la
+[référence de configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+avant de la réutiliser.
+
+### Ancien fichier mcp.json géré par l’éditeur
+
+Voici un fichier de référence, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json). Copiez-le dans un dossier `.vscode` de l’espace de travail que vous ouvrez dans VS Code.
+
+Modifiez l’entrée du serveur au besoin pour qu’elle pointe vers votre serveur, y compris la commande complète pour le lancer. Utilisez un chemin absolu ou `${workspaceFolder}` : un chemin relatif tel que `build/index.js` ne fonctionne que si l’espace de travail ouvert est le dossier même du serveur.
+
+Dans l’exemple de fichier mentionné ci-dessus, l’entrée du serveur ressemble à ceci. Elle suppose que vous avez ouvert ce dépôt comme espace de travail et lance le serveur TypeScript depuis [01-first-server](../../../../../03-GettingStarted/01-first-server/solution/typescript), alors construisez d’abord ce serveur :
+
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
+```
 
 <details>
 <summary>node.js</summary>
+
 ```json
-"hello-mcp": {
-    "command": "node",
-    "args": [
-        "build/index.js"
-    ]
+{
+    "servers": {
+        "hello-mcp": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
+            ]
+        }
+    }
 }
 ```
+
 </details>
 
 <details>
 <summary>.NET</summary>
 
-Vous devrez peut-être indiquer la racine du dépôt GitHub, que vous pouvez obtenir avec la commande `git rev-parse --show-toplevel`.
+Vous devrez peut-être saisir la racine du dépôt GitHub, qui peut être récupérée à partir de la commande `git rev-parse --show-toplevel`.
 
 ```jsonc
 {
@@ -52,25 +94,45 @@ Vous devrez peut-être indiquer la racine du dépôt GitHub, que vous pouvez obt
 
 </details>
 
-Cela correspond à l'exécution d'une commande comme : `node build/index.js`.
+L’entrée node.js correspond à l’exécution de `node <repository-root>/03-GettingStarted/01-first-server/solution/typescript/build/index.js`. L’entrée .NET fonctionne également avec `${workspaceFolder}` à la place de `${input:repository-root}` lorsque vous avez ouvert le dépôt comme espace de travail.
 
-- Modifiez cette entrée de serveur pour correspondre à l'emplacement de votre fichier serveur ou à ce qui est nécessaire pour démarrer votre serveur selon le runtime et l'emplacement que vous avez choisis.
+- Modifiez cette entrée du serveur en fonction de l’emplacement de votre fichier serveur ou des éléments nécessaires au démarrage de votre serveur, selon le runtime et l’emplacement du serveur que vous avez choisis.
 
-## Utiliser les fonctionnalités du serveur
+## Utiliser les fonctionnalités du serveur hérité
 
-- Cliquez sur l'icône `play`, une fois que vous avez ajouté *mcp.json* dans le dossier *./vscode*,
+- Cliquez sur l’icône `play` après avoir ajouté *mcp.json* au dossier *.vscode*,
 
-    Observez le changement de l'icône des outils qui augmente le nombre d'outils disponibles. L'icône des outils est située juste au-dessus du champ de chat dans GitHub Copilot.
+    Observez l’icône des outils : le nombre d’outils disponibles augmente. L’icône des outils se trouve juste au-dessus du champ de discussion dans GitHub Copilot.
 
-## Exécuter un outil
+## Exécuter un outil dans l’interface héritée
 
-- Tapez une invite dans votre fenêtre de chat correspondant à la description de votre outil. Par exemple, pour déclencher l'outil `add`, tapez quelque chose comme "add 3 to 20".
+- Saisissez dans la fenêtre de discussion une invite correspondant à la description de votre outil. Par exemple, pour déclencher l’outil `add`, saisissez quelque chose comme « ajoute 3 à 20 ».
 
-    Vous devriez voir un outil s'afficher au-dessus de la zone de texte du chat vous invitant à sélectionner l'outil à exécuter, comme dans ce visuel :
+    Vous devriez voir un outil affiché au-dessus de la zone de texte de discussion, vous invitant à le sélectionner pour l’exécuter, comme dans cet exemple :
 
-    ![VS Code indiquant qu'il veut exécuter un outil](../../../../../translated_images/fr/vscode-agent.d5a0e0b897331060.webp)
+    ![Ancienne interface de discussion demandant l’autorisation d’exécuter l’outil d’addition.](../../../../../translated_images/fr/vscode-agent.d5a0e0b897331060.webp)
 
-    Sélectionner l'outil devrait produire un résultat numérique affichant "23" si votre invite était comme nous l'avons mentionné précédemment.
+    La sélection de l’outil devrait produire un résultat numérique de « 23 » si votre invite était similaire à celle mentionnée précédemment.
+
+## Dépannage
+
+Si Copilot ne parvient pas à démarrer le serveur, vérifiez que celui-ci a été construit et que le
+chemin absolu configuré pointe vers `build/index.js`.
+
+## Vérifier votre compréhension
+
+À quoi `${workspaceFolder}` fait-il référence dans l’exemple géré par l’éditeur ? Il s’agit du
+dossier que vous avez ouvert dans VS Code ; le chemin du serveur doit donc être relatif à ce
+dossier. La configuration native de Copilot utilise un format différent.
+
+## Résumé
+
+La configuration actuelle de Copilot et l’ancienne configuration gérée par l’éditeur utilisent des formats différents
+pour enregistrer un serveur.
+
+## Et ensuite
+
+Poursuivez avec le [transport stdio](../../05-stdio-server/README.md).
 
 ---
 

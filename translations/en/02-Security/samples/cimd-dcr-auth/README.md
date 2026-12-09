@@ -1,4 +1,17 @@
-# CIMD and DCR Authorization Sample
+# CIMD authorization sample
+
+This lesson targets [MCP specification 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Optional advanced lab. Estimated time:** 60–120 minutes, excluding setup,
+downloads, provider configuration, and cloud provisioning. Complete the
+[security lesson](../../README.md), [simple authentication](../../../03-GettingStarted/11-simple-auth/README.md),
+and [OAuth lesson](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md) first.
+This lab requires a compatible external authorization provider and a public
+HTTPS endpoint; the local tests don't.
+The [advanced terms](../../README.md#terms-for-the-advanced-references)
+define JWT, PKCE, and related authorization concepts.
 
 This TypeScript sample compares two ways an OAuth client can obtain an identity
 before accessing a protected MCP server:
@@ -11,10 +24,17 @@ before accessing a protected MCP server:
   compatibility.
 
 The sample uses the stable MCP TypeScript SDK v2 and the stateless
-MCP `2026-07-28` request model. It works with an external OAuth 2.1/OpenID
+MCP `2026-07-28` request model. It's designed for an external OAuth 2.1/OpenID
 Connect authorization server such as Auth0. The MCP server is a resource
 server: it validates access tokens but does not authenticate users or issue
 tokens.
+
+**Target:** [MCP `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28/),
+TypeScript server/client/core **2.4.0**, Node adapter **2.1.2**, and Express
+adapter **2.0.2**. The server rejects legacy traffic; test clients pin the
+revision rather than enabling automatic legacy fallback. Follow the
+[authorization requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+and [security best practices](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
 ## Learning Objectives
 
@@ -47,7 +67,8 @@ flowchart LR
 
 The authorization server chooses and validates the registration mechanism.
 The MCP server sees only the resulting verified `client_id` claim. An HTTPS URL
-with a path identifies CIMD. An opaque ID is not enough to prove DCR because a
+with a path has the CIMD identifier shape; it doesn't prove the provider
+validated a metadata document. An opaque ID is not enough to prove DCR because a
 pre-registered client can also use an opaque ID; the optional
 `DCR_CLIENT_ID_PREFIX` setting supplies a provider-specific demo hint.
 
@@ -68,6 +89,7 @@ MCP clients that support every mechanism should use this order:
 ```text
 src/
   config.ts          Environment validation
+  app.ts             Protected HTTP application and modern-only handler
   dcr.ts             DCR compatibility request
   mcp.ts             MCP tools and scope checks
   oauth.ts           Authorization metadata and JWT verification
@@ -79,37 +101,78 @@ test/
   oauth.test.ts
   registration.test.ts
   server.test.ts
+  flow.test.ts       Local authorization-code/PKCE exchange through the SDK
+  fixture.ts         Isolated test issuer, keys, and resource server
+  inspector.test.ts  Optional real Inspector CLI integration
 ```
 
 ## Prerequisites
 
-- Node.js 20.6 or newer. The scripts use `--env-file` and `--import`.
+- Node.js **26.14.0 LTS** or newer. The scripts use `--env-file` and `--import`.
 - An OAuth 2.1/OpenID Connect authorization server that supports:
   - Authorization code flow with S256 PKCE.
   - OAuth Protected Resource Metadata and Resource Indicators.
   - JWT access tokens and a JWKS endpoint.
   - CIMD, plus DCR if you want to compare the legacy fallback.
-- MCP Inspector or another MCP `2026-07-28` client.
+- MCP Inspector **2.17.0** or another explicitly modern MCP `2026-07-28` client.
 - A public HTTPS URL for the CIMD document. A development tunnel is suitable
   for the lab; use a stable domain in production.
 
 ## Install and Test
 
+From the repository root, enter the sample directory:
+
 ```bash
-npm install
+cd 02-Security/samples/cimd-dcr-auth
+```
+
+In PowerShell, use `cd 02-Security\samples\cimd-dcr-auth` instead. Then run:
+
+```bash
+npm ci
 npm run build
 npm test
 ```
 
-The twelve tests use local keys and mock HTTP endpoints. They do not require an
-authorization server account. They verify:
+The tests use ephemeral local signing keys, a loopback test issuer, and the
+same HTTP application and JWT verifier used by `npm start`. They don't need an
+authorization server account. A successful run exits with no failed tests.
+The tests cover:
 
 - CIMD document shape and URL constraints.
 - Honest classification of URL and opaque client IDs.
 - DCR request and response handling.
 - Rejection of insecure non-loopback DCR endpoints.
 - JWT signature, issuer, audience, expiry, client ID, and scope validation.
-- An in-process MCP `2026-07-28` call to `registration-info`.
+- Discovery and both tools over real HTTP, with no handshake or session headers.
+- `resultType`, private cache hints, required HTTP headers, and `-32022` errors.
+- Host/Origin checks, Bearer parsing, token rejection, and HTTP `403` scope step-up.
+- S256 authorization-code exchange with RFC 8707 `resource` and issuer-keyed
+  credentials using the official SDK client. The fixture simulates user consent;
+  this isn't an interactive browser or real-provider sign-in test.
+- RFC 9207 checks before code exchange, including a present `iss` without
+  advertisement and a missing `iss` when support is advertised.
+- New registration after selecting a different authorization server.
+
+The fixture doesn't fetch a public CIMD URL or implement a production
+authorization server. Public HTTPS document hosting and your provider's consent,
+CIMD validation, refresh-token policy, and dashboard configuration still need
+manual verification.
+
+### Inspector integration
+
+Set `INSPECTOR_CLI` to the absolute path of an installed or source-built Inspector
+2.17.0 CLI entry point, then run:
+
+```powershell
+$env:INSPECTOR_CLI = "C:\path\to\inspector\clients\cli\build\index.js"
+npm run test:inspector
+```
+
+This starts isolated loopback services, runs the actual Inspector with
+`--transport http --protocol-era modern --connect-timeout 15000`, lists the
+tools, calls both tools with a verified test JWT, and shuts everything down.
+It doesn't use your saved OAuth state.
 
 ## Configure the Authorization Server
 
@@ -129,6 +192,9 @@ The exact control names vary by provider. Configure these capabilities:
    - `jwks_uri`
    - `client_id_metadata_document_supported: true`
    - `registration_endpoint` when DCR is enabled
+   - `code_challenge_methods_supported: ["S256"]`
+   - `authorization_response_iss_parameter_supported: true` when responses
+     include RFC 9207 `iss`
 
 ### Auth0 Example
 
@@ -196,6 +262,10 @@ curl http://127.0.0.1:3001/client-metadata.json
 curl http://127.0.0.1:3001/.well-known/oauth-protected-resource/mcp
 ```
 
+The health endpoint returns `{"status":"ok"}`; the metadata endpoints return
+JSON. Check the `client_id` in the client metadata and the resource identifier
+in the protected resource metadata against your configured URLs.
+
 The `client_id` returned by the public HTTPS metadata URL must be byte-for-byte
 identical to that URL. The authorization server must validate the document and
 its redirect URI before issuing a token.
@@ -210,10 +280,14 @@ its redirect URI before issuing a token.
 Start MCP Inspector:
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.17.0
 ```
 
 Use Streamable HTTP and connect to `http://127.0.0.1:3001/mcp`.
+Use Inspector 2.17.0 in **modern** protocol mode; don't select automatic
+legacy fallback. If the registry hasn't published 2.17.0, use the
+[official release source](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0)
+instead of substituting an older Inspector.
 
 ### CIMD (Preferred)
 
@@ -221,7 +295,8 @@ Use Streamable HTTP and connect to `http://127.0.0.1:3001/mcp`.
 2. Request `tool:greet` plus any identity scopes required by your provider.
 3. Complete sign-in and consent.
 4. Call `registration-info`. It reports `mechanism: "cimd"`.
-5. Call `greet` to verify scope enforcement.
+5. Call `greet` with `{"name":"Ada"}`. With `tool:greet`, its text result is
+   `Hello, Ada.` Without that scope, the server challenges the request instead.
 
 ### DCR (Compatibility Fallback)
 
@@ -244,6 +319,23 @@ npm run register:dcr
 The helper prints the returned client ID but never prints a client secret.
 Treat any returned secret as sensitive and store it in a proper secret store.
 
+## Troubleshooting
+
+- **Missing environment variable:** Check `.env` against `.env.example` and
+  restart the server. Don't share tokens or secrets when asking for help.
+- **Issuer or audience mismatch:** Compare the configured issuer exactly,
+  including the trailing slash, with provider metadata. The token audience
+  must match `MCP_SERVER_URL`, including `/mcp`.
+- **Insufficient scope:** Request `tool:greet` from the provider and obtain a
+  new token before calling `greet`.
+- **CIMD isn't fetched:** Verify that the public HTTPS metadata URL is
+  reachable by the provider and exactly matches its returned `client_id`.
+  Provider support and consent settings vary.
+- **Inspector package unavailable:** Use the official source release linked
+  above; the local test suite doesn't require Inspector.
+
+Stop the server with Ctrl+C and stop the development tunnel when finished.
+
 ## Tools
 
 | Tool | Required scope | Purpose |
@@ -259,12 +351,42 @@ Treat any returned secret as sensitive and store it in a proper secret store.
 - Never accept a token issued for a different resource.
 - Never pass the MCP token through to a downstream API.
 - Keep DCR credentials bound to the issuer that created them.
+- Key tokens and registrations by issuer; re-register when changing
+  authorization servers. Before exchanging a code, compare any present
+  `iss` exactly with the issuer recorded before redirecting, even if it wasn't
+  advertised. Reject a missing `iss` when metadata advertises support.
 - Validate CIMD redirect URIs with exact matching.
 - Apply SSRF controls when an authorization server fetches CIMD URLs.
+- Enforce resolved-address and redirect policy for OAuth/CIMD fetches, bounded
+  response sizes/timeouts, and restricted network egress. This local lab checks
+  configured endpoint schemes and issuer identity, not a general-purpose SSRF
+  policy for arbitrary public metadata.
 - Use HTTPS for authorization and metadata endpoints outside loopback
   development.
 - Do not infer DCR from an opaque client ID unless the provider documents a
   reliable identifier convention.
+
+## Current wire behavior
+
+Each request carries the reserved protocol version, client info, and capabilities
+in `_meta`. HTTP additionally requires `MCP-Protocol-Version`, `Mcp-Method`,
+and `Mcp-Name` for `tools/call`. The SDK supplies and validates these fields.
+Use `server/discover`, not `initialize`; GET and DELETE return `405`.
+The server validates `Host` and a present `Origin`, verifies each JWT, and
+challenges `greet` with `403 insufficient_scope` before invocation when needed.
+`registration-info` still works with a verified token lacking `tool:greet`.
+
+The SDK emits `resultType: "complete"` and defaults cacheable discovery/list
+results to `ttlMs: 0`, `cacheScope: "private"`. This sample advertises tools
+only: no resources, prompts, subscriptions, or MRTR interactions are implemented.
+For MRTR, explicit state handles, filesystem isolation, and per-request logging
+guidance, see the [module checklist](../../README.md#secure-the-current-request-model).
+
+### Legacy notes
+
+[Roots, Sampling, Logging, and DCR are deprecated, not removed](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+The optional DCR helper compares registration mechanisms; it doesn't enable
+legacy MCP protocol serving. Prefer CIMD or pre-registration for new clients.
 
 ## References
 
@@ -281,6 +403,18 @@ The side-by-side teaching approach was inspired by
 [Sambego/auth0-xmcp-cimd](https://github.com/Sambego/auth0-xmcp-cimd). This
 sample is an original, provider-neutral implementation built with the official
 MCP TypeScript SDK v2 for this curriculum.
+
+## What you learned
+
+The local server validates tokens on each request and requires `tool:greet`
+for `greet`. CIMD and DCR are ways to identify or register a client; neither
+replaces token validation or authorization by the resource server.
+
+## Continue your journey
+
+**Previous:** [Security lesson](../../README.md) and
+[OAuth lesson](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
+**Next:** [Microsoft Entra security](../../../05-AdvancedTopics/mcp-security-entra/README.md).
 
 ---
 

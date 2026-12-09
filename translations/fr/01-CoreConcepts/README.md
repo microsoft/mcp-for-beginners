@@ -1,717 +1,861 @@
-# Concepts de base MCP : Maîtriser le protocole de contexte de modèle pour l'intégration de l'IA
+# Concepts fondamentaux de MCP : hôtes, clients et serveurs
 
-[![Concepts de base MCP](../../../translated_images/fr/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
+**Précédent :** [Introduction à MCP](../00-Introduction/README.md) ·
+**Suivant :** [La révision du 2026-07-28](./mcp-2026-07-28.md)
 
-_(Cliquez sur l'image ci-dessus pour voir la vidéo de cette leçon)_
+Cette leçon porte sur la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Le [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol) est un cadre puissant et standardisé qui optimise la communication entre les grands modèles linguistiques (LLM) et les outils, applications et sources de données externes.  
-Ce guide vous expliquera les concepts fondamentaux du MCP. Vous apprendrez son architecture client-serveur, ses composants essentiels, les mécanismes de communication et les bonnes pratiques d'implémentation.
+[![Concepts fondamentaux de MCP](../../../translated_images/fr/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
 
-- **Consentement explicite de l'utilisateur** : Tout accès aux données et toute opération requièrent l'approbation explicite de l'utilisateur avant exécution. Les utilisateurs doivent comprendre clairement quelles données seront accessibles et quelles actions seront réalisées, avec un contrôle granulaire des autorisations.
+Sélectionnez l’image ci-dessus pour regarder la vidéo facultative de la leçon. Elle peut présenter une
+version antérieure du protocole ; utilisez cette leçon pour connaître le modèle de requête actuel.
 
-- **Protection de la confidentialité des données** : Les données utilisateur ne sont exposées qu'avec un consentement explicite et doivent être protégées par des contrôles d'accès robustes tout au long du cycle d'interaction. Les implémentations doivent empêcher toute transmission non autorisée et maintenir des limites strictes de confidentialité.
+Le [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol)
+fournit une méthode standard permettant aux applications de se connecter à des outils et
+des données externes. Un grand modèle de langage (LLM) peut suggérer l’utilisation d’un outil, mais
+c’est l’application qui décide d’envoyer ou non la requête et de ce qu’elle partage.
 
-- **Sécurité de l'exécution des outils** : Chaque invocation d'outil nécessite le consentement explicite de l'utilisateur avec une compréhension claire des fonctionnalités, paramètres et impacts potentiels de l'outil. Des barrières de sécurité robustes doivent empêcher toute exécution involontaire, non sécurisée ou malveillante des outils.
+**Prérequis :** Lisez l’[introduction](../00-Introduction/README.md). Aucun environnement de
+programmation, compte ou expérience préalable de MCP n’est nécessaire pour l’exercice
+conceptuel.
 
-- **Sécurité de la couche transport** : Tous les canaux de communication doivent utiliser des mécanismes adéquats de chiffrement et d'authentification. Les connexions distantes doivent implémenter des protocoles de transport sécurisés et une gestion appropriée des identifiants.
+**Durée estimée :** 20 à 40 minutes, hors installation et téléchargements. Lisez l’
+architecture, les primitives du serveur, le flux d’informations et les points à retenir, puis
+faites l’exercice. Les détails du protocole et le code propre à chaque langage constituent
+des références facultatives ; consultez-les après la première leçon sur les serveurs.
 
-#### Directives de mise en œuvre :
+## Termes à connaître
 
-- **Gestion des permissions** : Implémenter des systèmes de permissions fines qui permettent aux utilisateurs de contrôler quels serveurs, outils et ressources sont accessibles
-- **Authentification & Autorisation** : Utiliser des méthodes d'authentification sécurisées (OAuth, clés API) avec une gestion correcte des jetons et leur expiration  
-- **Validation des entrées** : Valider tous les paramètres et données selon des schémas définis pour prévenir les attaques par injection
-- **Journalisation d'audit** : Maintenir des journaux complets de toutes les opérations pour la surveillance de sécurité et la conformité
+- **Protocole :** règles convenues pour échanger des messages.
+- **Hôte :** l’application que vous utilisez. Son **client** envoie des messages MCP à un
+  **serveur**, un programme qui fournit des fonctionnalités.
+- **Transport :** la manière dont les messages circulent. Les entrées/sorties standard (stdio) relient
+  les processus locaux ; Streamable HTTP envoie les messages via HTTP.
+- **JSON-RPC :** format de requêtes et de réponses rédigées en JSON. Un
+  **schéma** décrit la forme et les contraintes des données, comme les entrées d’un outil.
+- **Capacité :** fonctionnalité prise en charge. La **découverte** permet à un client de savoir ce qu’un
+  serveur prend en charge ; un **URI** est un identifiant de ressource.
+- **Requête à plusieurs allers-retours (MRTR) :** requête pour laquelle le serveur renvoie un
+  résultat indiquant qu’une entrée est nécessaire, et le client peut réessayer avec l’entrée demandée.
 
-## Vue d'ensemble
+## Principaux objectifs d’apprentissage
 
-Cette leçon explore l'architecture fondamentale et les composants qui constituent l'écosystème du Model Context Protocol (MCP). Vous découvrirez l'architecture client-serveur, les composants clés et les mécanismes de communication qui alimentent les interactions MCP.
+À la fin de cette leçon, vous pourrez :
 
-## Objectifs clés d'apprentissage
+- Comprendre l’architecture client-serveur de MCP.
+- Identifier les rôles et les responsabilités des hôtes, des clients et des serveurs.
+- Analyser les fonctionnalités fondamentales qui font de MCP une couche d’intégration flexible.
+- Comprendre comment les informations circulent dans l’écosystème MCP.
+- Décrire une requête d’outil sûre et vérifier votre compréhension à l’aide d’un exemple.
 
-À la fin de cette leçon, vous serez capable de :
+## Architecture MCP : examen approfondi
 
-- Comprendre l'architecture client-serveur du MCP.
-- Identifier les rôles et responsabilités des hôtes, clients et serveurs.
-- Analyser les fonctionnalités principales qui font du MCP une couche d'intégration flexible.
-- Apprendre comment circule l'information dans l'écosystème MCP.
-- Obtenir des aperçus pratiques via des exemples de code en .NET, Java, Python et JavaScript.
+L’écosystème MCP repose sur un modèle client-serveur. Cette structure modulaire permet aux applications d’IA d’interagir efficacement avec des outils, des bases de données, des API et des ressources contextuelles. Décomposons cette architecture en ses composants fondamentaux.
 
-## Architecture MCP : un examen approfondi
-
-L'écosystème MCP repose sur un modèle client-serveur. Cette structure modulaire permet aux applications d'IA d'interagir efficacement avec des outils, bases de données, API et ressources contextuelles. Décomposons cette architecture en ses composants principaux.
-
-Au cœur de MCP se trouve une architecture client-serveur où une application hôte peut se connecter à plusieurs serveurs :
+À la base, MCP suit une architecture client-serveur dans laquelle une application hôte peut se connecter à plusieurs serveurs :
 
 ```mermaid
 flowchart LR
-    subgraph "Votre ordinateur"
-        Host["Hôte avec MCP (Visual Studio, VS Code, IDE, Outils)"]
-        S1["Serveur MCP A"]
-        S2["Serveur MCP B"]
-        S3["Serveur MCP C"]
-        Host <-->|"Protocole MCP"| S1
-        Host <-->|"Protocole MCP"| S2
-        Host <-->|"Protocole MCP"| S3
-        S1 <--> D1[("Local\Source de données A")]
-        S2 <--> D2[("Local\Source de données B")]
+    Model["Language model (local or remote)"]
+    subgraph "Host application"
+        Host["Orchestration, policy, and consent"]
+        C1["MCP client A"]
+        C2["MCP client B"]
+        C3["MCP client C"]
+        Host <--> C1
+        Host <--> C2
+        Host <--> C3
     end
-    subgraph "Internet"
-        S3 <-->|"APIs Web"| D3[("Services distants")]
-    end
+    Host <-->|"Model provider API"| Model
+    C1 <-->|"MCP"| S1["Local MCP server A"]
+    C2 <-->|"MCP"| S2["Local MCP server B"]
+    C3 <-->|"MCP"| S3["Remote MCP server C"]
+    S1 <--> D1[("Local data source A")]
+    S2 <--> D2[("Local data source B")]
+    S3 <-->|"Web API"| D3[("Remote service")]
 ```
 
-- **Hôtes MCP** : Programmes comme VSCode, Claude Desktop, IDE ou outils d'IA qui souhaitent accéder aux données via MCP
-- **Clients MCP** : Clients de protocole qui maintiennent des connexions 1:1 avec les serveurs
-- **Serveurs MCP** : Programmes légers qui exposent chacun des capacités spécifiques via le protocole standardisé Model Context Protocol
-- **Sources de données locales** : Fichiers, bases de données et services de votre ordinateur auxquels les serveurs MCP peuvent accéder de manière sécurisée
-- **Services distants** : Systèmes externes disponibles sur Internet auxquels les serveurs MCP peuvent se connecter via des API.
+- **Hôtes MCP** : programmes comme VSCode, Claude Desktop, les IDE ou les outils d’IA qui souhaitent accéder à des données via MCP
+- **Clients MCP** : composants du protocole qui maintiennent une relation logique unique
+  avec un serveur ; les requêtes MCP `2026-07-28` ne dépendent pas d’une connexion ou d’une
+  session persistante unique
+- **Serveurs MCP** : programmes légers qui exposent chacun des capacités spécifiques via le Model Context Protocol normalisé
+- **Sources de données locales** : les fichiers, bases de données et services de votre ordinateur auxquels les serveurs MCP peuvent accéder de manière sécurisée
+- **Services distants** : systèmes externes accessibles sur Internet auxquels les serveurs MCP peuvent se connecter par le biais d’API.
 
-Le protocole MCP est une norme évolutive utilisant un versionnage basé sur la date (format AAAA-MM-JJ). La version actuelle du protocole est **2025-11-25**. Vous pouvez voir les dernières mises à jour de la [spécification du protocole](https://modelcontextprotocol.io/specification/2025-11-25/)
+La spécification MCP est une norme en évolution qui utilise un versionnage basé sur les dates
+(format AAAA-MM-JJ). La version stable actuelle du protocole est **2026-07-28**
+(vérifié le 3 décembre 2026). Consultez la
+[spécification du protocole 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/).
 
-> **À venir :** un candidat à la sortie pour la prochaine version de spécification, **2026-07-28**, a été annoncé en mai 2026 et est prévu pour le 28 juillet 2026. Il rend le protocole sans état au niveau transport (en supprimant la poignée de main `initialize` et les IDs de session), formalise un cadre Extensions, et déprécie Roots, Sampling et Logging au profit de nouvelles approches. Voir [Quoi de neuf dans MCP : le candidat à la sortie 2026-07-28](./mcp-2026-07-28-release-candidate.md) pour une analyse complète.
+> **Version actuelle :** MCP `2026-07-28` rend le protocole sans état au niveau de la
+> couche transport en supprimant la négociation `initialize` et les identifiants de session
+> au niveau du protocole. Il formalise également un cadre d’extensions et rend obsolètes
+> Roots, Sampling et Logging au profit de nouvelles approches. Consultez
+> [Modifications apportées à MCP : la spécification 2026-07-28](./mcp-2026-07-28.md)
+> pour en savoir plus et obtenir des conseils de migration. Les exemples de code facultatifs ci-dessous
+> ciblent `2026-07-28` ; la leçon sur cette version indique la comparaison historique.
 
 ### 1. Hôtes
 
-Dans le Model Context Protocol (MCP), les **Hôtes** sont des applications d'IA qui servent d'interface principale par laquelle les utilisateurs interagissent avec le protocole. Les hôtes coordonnent et gèrent les connexions à plusieurs serveurs MCP en créant des clients MCP dédiés pour chaque connexion serveur. Exemples d’hôtes :
+Dans le Model Context Protocol (MCP), les **hôtes** sont des applications d’IA qui servent d’interface principale permettant aux utilisateurs d’interagir avec le protocole. Les hôtes coordonnent plusieurs serveurs MCP par l’intermédiaire de clients dédiés, à raison d’une relation logique de client par serveur. Voici quelques exemples d’hôtes :
 
-- **Applications d'IA** : Claude Desktop, Visual Studio Code, Claude Code
-- **Environnements de développement** : IDEs et éditeurs de code avec intégration MCP  
-- **Applications personnalisées** : Agents et outils d'IA conçus sur mesure
+- **Applications d’IA** : Claude Desktop, Visual Studio Code, Claude Code
+- **Environnements de développement** : IDE et éditeurs de code intégrant MCP  
+- **Applications personnalisées** : agents et outils d’IA conçus sur mesure
 
-Les **Hôtes** sont des applications qui coordonnent les interactions avec les modèles d'IA. Ils :
+Les **hôtes** sont des applications qui coordonnent les interactions avec les modèles d’IA. Ils :
 
-- **Orchestrent les modèles d'IA** : Exécutent ou interagissent avec les LLM pour générer des réponses et orchestrer les flux de travail IA
-- **Gèrent les connexions clients** : Créent et maintiennent un client MCP par connexion serveur MCP
-- **Contrôlent l'interface utilisateur** : Gèrent le flux de conversation, les interactions utilisateur et la présentation des réponses  
-- **Appliquent la sécurité** : Contrôlent les autorisations, contraintes de sécurité et authentification
-- **Gèrent le consentement utilisateur** : Administrent l'approbation utilisateur pour le partage de données et l'exécution d'outils
-
+- **Orchestrent les modèles d’IA** : exécutent des LLM ou interagissent avec eux pour générer des réponses et coordonner des flux de travail d’IA
+- **Gèrent les relations avec les clients** : créent et gèrent un client MCP pour chaque
+  serveur MCP utilisé par l’hôte
+- **Contrôlent l’interface utilisateur** : gèrent le déroulement des conversations, les interactions avec les utilisateurs et la présentation des réponses  
+- **Appliquent les mesures de sécurité** : contrôlent les autorisations, les contraintes de sécurité et l’authentification
+- **Gèrent le consentement des utilisateurs** : gèrent l’approbation des utilisateurs pour le partage de données et l’exécution d’outils
 
 ### 2. Clients
 
-Les **Clients** sont des composants essentiels qui maintiennent des connexions dédiées en tête-à-tête entre les hôtes et les serveurs MCP. Chaque client MCP est instancié par l'hôte pour se connecter à un serveur MCP spécifique, assurant des canaux de communication organisés et sécurisés. Plusieurs clients permettent aux hôtes de se connecter à plusieurs serveurs simultanément.
+Les **clients** sont des composants du protocole créés par un hôte pour des serveurs MCP
+particuliers. Il s’agit d’une relation logique un-à-un, et non d’une exigence de
+connexion réseau persistante. Dans MCP `2026-07-28`, chaque requête est
+autonome et peut être traitée par n’importe quelle instance du serveur.
 
-Les **Clients** sont des composants connecteurs au sein de l'application hôte. Ils :
+Les **clients** sont des composants connecteurs de l’application hôte. Ils :
 
-- **Communiquent via le protocole** : Envoient des requêtes JSON-RPC 2.0 aux serveurs avec des prompts et instructions
-- **Négocient les capacités** : Négocient les fonctionnalités et versions du protocole prises en charge avec les serveurs lors de l'initialisation
-- **Exécutent des outils** : Gèrent les requêtes d'exécution d'outils des modèles et traitent les réponses
-- **Gèrent les mises à jour en temps réel** : Traitent les notifications et mises à jour en temps réel des serveurs
-- **Traitement des réponses** : Traitent et formatent les réponses des serveurs pour affichage aux utilisateurs
+- **Communication du protocole** : envoient des requêtes JSON-RPC 2.0 telles que `tools/call`, `resources/read` et `prompts/get` ; le message de discussion d’un utilisateur n’est pas en soi une requête MCP
+- **Découverte des capacités** : utilisent `server/discover` pour connaître les versions du
+  protocole, les capacités et les extensions prises en charge par un serveur
+- **Exécution d’outils** : envoient les appels d’outils autorisés par l’hôte et renvoient leurs résultats à l’hôte
+- **Mises à jour en temps réel** : s’abonnent aux notifications de modification prises en charge avec `subscriptions/listen`
+- **Traitement des réponses** : décodent les résultats du protocole ; l’hôte décide de ce qui est transmis au modèle et à l’interface utilisateur
 
 ### 3. Serveurs
 
-Les **Serveurs** sont des programmes qui fournissent contexte, outils et capacités aux clients MCP. Ils peuvent s’exécuter localement (même machine que l’hôte) ou à distance (sur des plateformes externes), et sont responsables de traiter les requêtes client et d’offrir des réponses structurées. Les serveurs exposent des fonctionnalités spécifiques via le protocole standardisé Model Context Protocol.
+Les **serveurs** sont des programmes qui fournissent du contexte, des outils et des capacités aux clients MCP. Ils peuvent s’exécuter localement (sur la même machine que l’hôte) ou à distance (sur des plateformes externes), et sont chargés de traiter les requêtes des clients et de fournir des réponses structurées. Les serveurs exposent des fonctionnalités spécifiques via le Model Context Protocol normalisé.
 
-Les **Serveurs** sont des services qui fournissent contexte et capacités. Ils :
+Les **serveurs** sont des services qui fournissent du contexte et des capacités. Ils :
 
-- **Enregistrement des fonctionnalités** : Enregistrent et exposent les primitives disponibles (ressources, prompts, outils) aux clients
-- **Traitement des requêtes** : Reçoivent et exécutent les appels d’outils, requêtes de ressources et prompts des clients
-- **Fourniture de contexte** : Apportent des informations contextuelles et des données pour améliorer les réponses des modèles
-- **Gestion d'état** : Maintiennent l’état des sessions et gèrent les interactions avec état si nécessaire
+- **Enregistrement des fonctionnalités** : enregistrent et exposent aux clients les primitives disponibles (ressources, prompts, outils)
+- **Traitement des requêtes** : reçoivent et exécutent les appels d’outils, les requêtes de ressources et les requêtes de prompts envoyés par les clients
+- **Fourniture de contexte** : fournissent des informations contextuelles et des données pour améliorer les réponses du modèle
+- **Gestion de l’état** : maintiennent l’état de l’application à l’aide de descripteurs explicites transmis
+  dans les requêtes lorsque nécessaire ; MCP `2026-07-28` n’a pas de sessions au niveau du protocole
+- **Notifications en temps réel** : envoient des notifications de modification uniquement aux clients abonnés via `subscriptions/listen` ; la progression liée aux requêtes reste sur le flux de réponse de la requête d’origine
 
-- **Notifications en temps réel** : Envoyer des notifications concernant les modifications et mises à jour des capacités aux clients connectés
-
-Les serveurs peuvent être développés par n’importe qui pour étendre les capacités des modèles avec des fonctionnalités spécialisées, et ils supportent à la fois les scénarios de déploiement locaux et distants.
+N’importe qui peut développer des serveurs pour étendre les capacités des modèles avec des fonctionnalités spécialisées ; ils prennent en charge les déploiements locaux et distants.
 
 ### 4. Primitives du serveur
 
-Les serveurs dans le Model Context Protocol (MCP) fournissent trois **primitives** principales qui définissent les blocs fondamentaux pour des interactions riches entre clients, hôtes et modèles de langage. Ces primitives spécifient les types d’informations contextuelles et les actions disponibles via le protocole.
+Les serveurs du Model Context Protocol (MCP) fournissent trois **primitives** fondamentales qui constituent les éléments de base d’interactions riches entre les clients, les hôtes et les modèles de langage. Ces primitives définissent les types d’informations contextuelles et d’actions disponibles via le protocole.
 
-Les serveurs MCP peuvent exposer n’importe quelle combinaison des trois primitives principales suivantes :
+Les serveurs MCP peuvent exposer n’importe quelle combinaison des trois primitives fondamentales suivantes :
 
-#### Ressources 
+#### Ressources
 
-Les **ressources** sont des sources de données fournissant des informations contextuelles aux applications d’IA. Elles représentent du contenu statique ou dynamique qui peut améliorer la compréhension du modèle et la prise de décision :
+Les **ressources** sont des sources de données qui fournissent des informations contextuelles aux applications d’IA. Elles représentent du contenu statique ou dynamique susceptible d’améliorer la compréhension et la prise de décision du modèle :
 
-- **Données contextuelles** : Informations structurées et contexte pour la consommation par le modèle IA
-- **Bases de connaissances** : Répertoires de documents, articles, manuels et articles de recherche
-- **Sources de données locales** : Fichiers, bases de données et informations système locales  
-- **Données externes** : Réponses d’API, services web et données systèmes distantes
-- **Contenu dynamique** : Données en temps réel qui se mettent à jour selon des conditions externes
+- **Données contextuelles** : informations structurées et contexte destinés aux modèles d’IA
+- **Bases de connaissances** : dépôts de documents, articles, manuels et articles de recherche
+- **Sources de données locales** : fichiers, bases de données et informations du système local  
+- **Données externes** : réponses d’API, services Web et données de systèmes distants
+- **Contenu dynamique** : données en temps réel qui se mettent à jour selon les conditions externes
 
-Les ressources sont identifiées par des URI et supportent la découverte via les méthodes `resources/list` et la récupération via `resources/read` :
+Les ressources sont identifiées par des URI et peuvent être découvertes avec `resources/list` puis récupérées à l’aide des méthodes `resources/read` :
 
 ```text
-file://documents/project-spec.md
+file:///documents/project-spec.md
 database://production/users/schema
 api://weather/current
 ```
 
-#### Invites
+Ces URI sont des identifiants donnés à titre d’exemple et ne constituent pas des requêtes d’accès à ces systèmes.
+Les ressources paramétrées sont annoncées via `resources/templates/list`.
+L’hôte choisit le contenu des ressources à inclure dans le contexte du modèle.
 
-Les **prompts** sont des modèles réutilisables qui aident à structurer les interactions avec les modèles de langage. Ils fournissent des schémas d’interaction standardisés et des flux de travail modélisés :
+#### Prompts
 
-- **Interactions basées sur des modèles** : Messages préstructurés et amorces de conversation
-- **Modèles de flux de travail** : Séquences standardisées pour tâches et interactions courantes
-- **Exemples few-shot** : Modèles basés sur des exemples pour l’instruction du modèle
-- **Invites système** : Invites fondamentales définissant le comportement et le contexte du modèle
-- **Modèles dynamiques** : Invites paramétrées qui s’adaptent à des contextes spécifiques
+Les **prompts** sont des modèles réutilisables qui aident à structurer les interactions avec les modèles de langage. Ils fournissent des modèles d’interaction normalisés et des flux de travail préformatés :
 
-Les invites supportent la substitution de variables et peuvent être découvertes via `prompts/list` et récupérées avec `prompts/get` :
+- **Interactions basées sur des modèles** : messages préstructurés et amorces de conversation
+- **Modèles de flux de travail** : séquences normalisées pour les tâches et interactions courantes
+- **Exemples en few-shot** : modèles basés sur des exemples pour guider le modèle
+- **Instructions sélectionnées par l’hôte** : modèles que l’hôte peut inclure dans le contexte du modèle, et qui ne permettent pas à un serveur de remplacer les instructions système de l’hôte
+- **Modèles dynamiques** : prompts paramétrés qui s’adaptent à des contextes particuliers
+
+Les prompts prennent en charge la substitution de variables ; ils peuvent être découverts via `prompts/list` et récupérés avec `prompts/get` :
 
 ```markdown
 Generate a {{task_type}} for {{product}} targeting {{audience}} with the following requirements: {{requirements}}
 ```
 
+Il s’agit d’un texte de modèle donné à titre d’exemple, et non d’un message MCP sur le réseau ni d’une syntaxe
+d’interpolation obligatoire. Le serveur implémente la substitution des arguments ; l’utilisateur
+choisit généralement un prompt par l’intermédiaire de l’hôte.
+
 #### Outils
 
-Les **outils** sont des fonctions exécutables que les modèles IA peuvent invoquer pour effectuer des actions spécifiques. Ils représentent les « verbes » de l’écosystème MCP, permettant aux modèles d’interagir avec des systèmes externes :
+Les **outils** sont des fonctions exécutables dont un modèle peut proposer l’utilisation. L’hôte applique les règles et vérifie le consentement, puis son client MCP envoie l’appel au serveur. Les outils représentent les « verbes » de l’écosystème MCP :
 
-- **Fonctions exécutables** : Opérations distinctes que les modèles peuvent invoquer avec des paramètres spécifiques
-- **Intégration système externe** : Appels d’API, requêtes de bases de données, opérations sur fichiers, calculs
-- **Identité unique** : Chaque outil possède un nom, une description et un schéma de paramètres distincts
-- **Entrées/Sorties structurées** : Les outils acceptent des paramètres validés et renvoient des réponses structurées et typées
-- **Capacités d’action** : Permettent aux modèles d’effectuer des actions dans le monde réel et de récupérer des données en direct
+- **Fonctions exécutables** : opérations distinctes que les modèles peuvent appeler avec des paramètres spécifiques
+- **Intégration de systèmes externes** : appels d’API, requêtes de base de données, opérations sur des fichiers, calculs
+- **Identité unique** : chaque outil a un nom, une description et un schéma de paramètres distincts
+- **Entrées/sorties structurées** : les outils acceptent des paramètres validés et renvoient des réponses structurées et typées
+- **Capacités d’action** : permettent aux modèles d’effectuer des actions concrètes et de récupérer des données en direct
 
-Les outils sont définis avec JSON Schema pour la validation des paramètres, découverts via `tools/list` et exécutés via `tools/call`. Les outils peuvent également inclure des **icônes** comme métadonnées supplémentaires pour une meilleure présentation UI.
+Les outils sont définis avec JSON Schema pour valider les paramètres, découverts via `tools/list` et exécutés avec `tools/call`. Ils peuvent également inclure des **icônes** comme métadonnées supplémentaires pour améliorer leur présentation dans l’interface utilisateur.
 
-**Annotations des outils** : Les outils supportent des annotations comportementales (ex. `readOnlyHint`, `destructiveHint`) décrivant si un outil est en lecture seule ou destructeur, aidant les clients à prendre des décisions éclairées concernant l’exécution des outils.
+**Annotations des outils** : les outils prennent en charge des annotations de comportement (par exemple, `readOnlyHint`, `destructiveHint`) qui décrivent le comportement prévu. Ce sont des indications non fiables, et non des autorisations ou une preuve d’innocuité.
 
-Exemple de définition d’outil :
+Cette définition conceptuelle d’un outil constitue une donnée de protocole, et non un appel d’enregistrement du SDK :
 
-```typescript
-server.tool(
-  "search_products", 
-  {
-    query: z.string().describe("Search query for products"),
-    category: z.string().optional().describe("Product category filter"),
-    max_results: z.number().default(10).describe("Maximum results to return")
-  }, 
-  async (params) => {
-    // Exécuter la recherche et retourner des résultats structurés
-    return await productService.search(params);
+```json
+{
+  "name": "search_products",
+  "description": "Search the product catalog",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "minLength": 1 },
+      "category": { "type": "string" },
+      "max_results": { "type": "integer", "minimum": 1, "maximum": 100 }
+    },
+    "required": ["query"],
+    "additionalProperties": false
   }
-);
+}
 ```
 
-## Primitives clients
+Le serveur valide les arguments et applique, dans son implémentation, les valeurs par défaut des arguments omis ;
+une annotation `default` de JSON Schema ne renseigne pas les valeurs.
+Lors de l’adaptation d’outils MCP pour un fournisseur de modèles, préservez le
+`inputSchema` complet, y compris `$defs`, les références et les mots-clés de composition. Ne le
+reconstruisez pas à partir de `properties` et `required` uniquement. Si le fournisseur ne
+prend pas en charge une fonctionnalité du schéma, signalez cette limite plutôt que de supprimer
+silencieusement des contraintes. Conservez la validation côté serveur même si l’hôte valide également.
+Consultez les dernières [règles de schéma des outils](https://modelcontextprotocol.io/specification/2026-07-28/server/tools).
 
-Dans le Model Context Protocol (MCP), les **clients** peuvent exposer des primitives permettant aux serveurs de demander des capacités complémentaires à l’application hôte. Ces primitives côté client permettent des implémentations serveur plus riches et interactives qui peuvent accéder aux capacités du modèle IA et aux interactions utilisateur.
+## Primitives du client
+
+Dans le Model Context Protocol (MCP), les **clients** peuvent exposer des primitives permettant aux serveurs de demander des capacités supplémentaires à l’application hôte. Ces primitives côté client permettent de créer des implémentations de serveur plus riches et interactives, qui peuvent accéder aux capacités des modèles d’IA et aux interactions des utilisateurs.
 
 ### Échantillonnage
 
-> **Avis de dépréciation :** le candidat à la version `2026-07-28` marque l’échantillonnage comme déprécié au profit d’une intégration directe avec les API des fournisseurs LLM. Il reste fonctionnel dans la version `2025-11-25` et pour au moins un an après toute dépréciation, mais les nouvelles conceptions devraient privilégier le modèle de remplacement. Voir [Ce qui change dans MCP : le candidat à la version 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+> **Obsolète dans MCP `2026-07-28` :** l’échantillonnage reste disponible pour
+> des raisons de compatibilité, mais les nouvelles implémentations devraient s’intégrer directement à une API
+> de fournisseur de LLM. Il peut être supprimé dans la première révision de spécification
+> publiée le 28 juillet 2027 ou après cette date. Consultez
+> [Modifications apportées à MCP : la spécification 2026-07-28](./mcp-2026-07-28.md).
 
-L’**échantillonnage** permet aux serveurs de demander des complétions de modèle de langage à l’application IA cliente. Cette primitive permet aux serveurs d’accéder aux capacités LLM sans intégrer leurs propres dépendances de modèle :
+L’**échantillonnage** permet aux serveurs de demander des complétions de modèle de langage à l’application d’IA du client. Cette primitive permet aux serveurs d’accéder aux capacités d’un LLM sans intégrer leurs propres dépendances de modèle :
 
-- **Accès indépendant du modèle** : Les serveurs peuvent demander des complétions sans inclure les SDK LLM ni gérer l’accès au modèle
-- **IA initiée par le serveur** : Permet aux serveurs de générer automatiquement du contenu en utilisant le modèle IA du client
-- **Interactions LLM récursives** : Supporte des scénarios complexes où les serveurs ont besoin d’assistance IA pour le traitement
-- **Génération dynamique de contenu** : Permet aux serveurs de créer des réponses contextuelles avec le modèle de l’hôte
-- **Support d’appels d’outils** : Les serveurs peuvent inclure des paramètres `tools` et `toolChoice` pour permettre au modèle client d’invoquer des outils pendant l’échantillonnage
+- **Accès indépendant du modèle** : les serveurs peuvent demander des complétions sans intégrer de SDK LLM ni gérer l’accès aux modèles
+- **IA limitée à la requête** : un serveur peut demander une complétion lors du traitement d’une requête client prise en charge, sous réserve des règles de l’hôte
+- **Interactions LLM récursives** : prend en charge les scénarios complexes où les serveurs ont besoin de l’aide de l’IA pour le traitement
+- **Génération de contenu dynamique** : permet aux serveurs de créer des réponses contextuelles à l’aide du modèle de l’hôte
+- **Prise en charge de l’appel d’outils** : les serveurs peuvent inclure les paramètres `tools` et `toolChoice` afin que le modèle du client puisse appeler des outils pendant l’échantillonnage
 
-L’échantillonnage est initié via la méthode `sampling/complete`, où les serveurs envoient des requêtes de complétion aux clients.
+Dans cette révision, l’échantillonnage de compatibilité intègre `sampling/createMessage` dans
+un `InputRequiredResult` ; il ne s’agit pas d’un RPC indépendant du serveur vers le client.
 
-### Racines
+### Roots
 
-> **Avis de dépréciation :** le candidat à la version `2026-07-28` marque les racines comme dépréciées au profit des paramètres d’outils, des URI de ressources ou de la configuration serveur. Elles restent fonctionnelles dans la version `2025-11-25` et pour au moins un an après toute dépréciation. Voir [Ce qui change dans MCP : le candidat à la version 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+> **Obsolète dans MCP `2026-07-28` :** Roots reste disponible pour des raisons de
+> compatibilité, mais les nouvelles implémentations devraient transmettre les répertoires ou les fichiers via
+> paramètres d'outil, URI de ressources ou configuration du serveur. Les racines peuvent être
+> supprimées dans la première révision de la spécification publiée le ou après le 28
+> juillet 2027. Voir
+> [What's Changed in MCP: The 2026-07-28 Specification](./mcp-2026-07-28.md).
 
-Les **racines** fournissent un moyen standardisé pour les clients d’exposer les limites du système de fichiers aux serveurs, aidant ceux-ci à comprendre quels répertoires et fichiers ils peuvent accéder :
+**Les racines** fournissent aux clients un moyen standardisé d'identifier les
+emplacements du système de fichiers pertinents pour les serveurs :
 
-- **Limites du système de fichiers** : Définissent les limites où les serveurs peuvent opérer dans le système de fichiers
-- **Contrôle d’accès** : Aident les serveurs à comprendre quels répertoires et fichiers ils ont la permission d’accéder
-- **Mises à jour dynamiques** : Les clients peuvent notifier les serveurs lorsque la liste des racines change
-- **Identification basée sur URI** : Les racines utilisent des URI `file://` pour identifier les répertoires et fichiers accessibles
+- **Indications sur le système de fichiers** : identifient les répertoires et les fichiers pertinents pour la requête
+- **Autorisation distincte** : n'accordent pas d'accès et ne définissent pas de frontière de sécurité
+- **Capacité par requête** : les clients annoncent la prise en charge des racines dans les métadonnées de la requête
+- **Identification par URI** : les racines utilisent des URI `file://` pour identifier les répertoires et les fichiers accessibles
 
-Les racines sont découvertes via la méthode `roots/list`, les clients envoyant `notifications/roots/list_changed` lorsque les racines changent.
+Dans MCP `2026-07-28`, un serveur demande `roots/list` via un
+`InputRequiredResult` pendant le traitement d'une requête prise en charge du client. Le client
+renvoie les racines lorsqu'il réessaie cette requête initiale.
 
-### Sollicitation  
+### Sollicitation
 
-La **sollicitation** permet aux serveurs de demander des informations supplémentaires ou une confirmation aux utilisateurs via l’interface client :
+**La sollicitation** permet aux serveurs de demander des informations supplémentaires ou une confirmation aux utilisateurs par le biais de l'interface du client :
 
-- **Demandes de saisie utilisateur** : Les serveurs peuvent demander des informations complémentaires lorsque nécessaires à l’exécution d’outils
-- **Boîtes de dialogue de confirmation** : Solliciter l’approbation utilisateur pour des opérations sensibles ou impactantes
-- **Flux de travail interactifs** : Permet aux serveurs de créer des interactions utilisateur étape par étape
-- **Collecte dynamique de paramètres** : Rassembler les paramètres manquants ou optionnels pendant l’exécution d’outils
+- **Demandes de saisie utilisateur** : les serveurs peuvent demander des informations supplémentaires lorsqu'elles sont nécessaires à l'exécution d'un outil
+- **Boîtes de dialogue de confirmation** : demander l'approbation de l'utilisateur pour des opérations sensibles ou ayant des conséquences importantes
+- **Flux de travail interactifs** : permettre aux serveurs de créer des interactions utilisateur étape par étape
+- **Collecte dynamique de paramètres** : recueillir les paramètres manquants ou facultatifs pendant l'exécution d'un outil
 
-Les requêtes de sollicitation sont effectuées via la méthode `elicitation/request` pour collecter les saisies utilisateur via l’interface du client.
+La sollicitation utilise la méthode `elicitation/create` dans un
+`InputRequiredResult` pour recueillir les saisies de l'utilisateur par l'intermédiaire de l'interface du client.
+L'hôte doit annoncer la capacité de sollicitation pertinente. Il peut refuser
+ou annuler, et le serveur ne doit pas supposer qu'une nouvelle tentative aura lieu. La sollicitation par formulaire
+ne doit pas recueillir de mots de passe, de jetons ni d'autres identifiants sensibles.
 
-**Mode URL de sollicitation** : Les serveurs peuvent aussi demander des interactions utilisateur basées sur une URL, permettant aux serveurs de diriger les utilisateurs vers des pages web externes pour authentification, confirmation ou saisie de données.
+**Sollicitation en mode URL** : les serveurs peuvent demander une interaction Web hors bande.
+L'hôte présente la destination à l'utilisateur pour examen ; le fait de terminer cette interaction
+ne constitue pas en soi une autorisation d'effectuer une action d'outil sans rapport. Dans cette
+révision, le client prend connaissance du résultat en réessayant la requête initiale, et non
+par le biais de `notifications/elicitation/complete`.
 
 ### Journalisation
 
+> **Obsolète dans MCP `2026-07-28` :** la journalisation reste disponible pour
+> assurer la compatibilité, mais les nouvelles implémentations devraient utiliser `stderr` avec stdio et
+> OpenTelemetry pour une observabilité structurée. La journalisation peut être supprimée
+> dans la première révision de la spécification publiée le ou après le 28 juillet 2027. Voir
+> [What's Changed in MCP: The 2026-07-28 Specification](./mcp-2026-07-28.md).
 
-> **Avis de dépréciation :** le candidat à la sortie `2026-07-28` marque la journalisation comme dépréciée au profit de `stderr` pour les transports stdio et OpenTelemetry pour l'observabilité structurée. Elle continue à fonctionner dans la version `2025-11-25` et pendant au moins un an après toute dépréciation. Voir [Quoi de neuf dans MCP : Le candidat à la sortie 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+**La journalisation** permet aux serveurs d'envoyer aux clients des messages de journal structurés à des fins de débogage, de surveillance et de visibilité opérationnelle :
 
-**La journalisation** permet aux serveurs d’envoyer des messages de journal structurés aux clients pour le débogage, la surveillance et la visibilité opérationnelle :
+- **Aide au débogage** : permettre aux serveurs de fournir des journaux d'exécution détaillés pour le dépannage
+- **Surveillance opérationnelle** : envoyer aux clients des mises à jour d'état et des métriques de performance
+- **Rapport d'erreurs** : fournir un contexte détaillé sur les erreurs et des informations de diagnostic
+- **Pistes d'audit** : créer des journaux complets des opérations et décisions du serveur
 
-- **Support de débogage** : Permet aux serveurs de fournir des journaux d'exécution détaillés pour le dépannage
-- **Surveillance opérationnelle** : Envoie des mises à jour de statut et des métriques de performance aux clients
-- **Rapport d'erreurs** : Fournit un contexte détaillé des erreurs et des informations de diagnostic
-- **Pistes d’audit** : Crée des journaux complets des opérations et décisions du serveur
+La journalisation de compatibilité nécessite `io.modelcontextprotocol/logLevel` dans le
+`_meta` de la requête d'origine ; sans cela, le serveur ne doit pas émettre de
+`notifications/message`. `logging/setLevel` a été supprimé. N'écrivez jamais de journaux de diagnostic
+sur stdout d'un serveur stdio, réservé aux messages du protocole.
 
-Les messages de journalisation sont envoyés aux clients pour offrir une transparence sur les opérations du serveur et faciliter le débogage.
+## Flux d'informations dans MCP
 
-## Flux d'information dans MCP
+Le protocole de contexte des modèles (MCP) définit un flux d'informations structuré entre les hôtes, les clients, les serveurs et les modèles. Comprendre ce flux permet de clarifier la manière dont les requêtes des utilisateurs sont traitées et dont les outils et données externes sont intégrés aux réponses du modèle.
 
-Le Protocole de Contexte Modèle (MCP) définit un flux structuré d'informations entre hôtes, clients, serveurs et modèles. Comprendre ce flux aide à clarifier comment les requêtes utilisateur sont traitées et comment les outils externes et les données sont intégrés aux réponses du modèle.
+- **L'hôte crée un client**
+  L'hôte crée un client de protocole pour un serveur à l'aide de stdio ou de HTTP diffusible, les deux transports standard. Les transports personnalisés nécessitent un accord explicite ; WebSocket n'est pas un transport MCP standard.
 
-- **L’hôte initie la connexion**  
-  L'application hôte (comme un IDE ou une interface de chat) établit une connexion à un serveur MCP, généralement via STDIO, WebSocket ou un autre transport pris en charge.
+- **Découverte de la version et des capacités**
+  Le client peut appeler `server/discover` pour connaître les versions et les capacités prises en charge par le serveur. Chaque requête contient sa version et les capacités du client dans `_meta` ; aucune négociation d'initialisation n'établit de session.
 
-- **Négociation des capacités**  
-  Le client (intégré dans l'hôte) et le serveur échangent des informations sur leurs fonctionnalités, outils, ressources et versions de protocole prises en charge. Cela garantit que les deux parties comprennent les capacités disponibles pour la session.
+- **Requête de l'utilisateur**  
+  L'utilisateur interagit avec l'hôte (par exemple, en saisissant une invite ou une commande). L'hôte coordonne la conversation avec le modèle ; le client MCP ne remplace pas l'hôte et n'appelle pas le modèle en son nom.
 
-- **Requête utilisateur**  
-  L'utilisateur interagit avec l'hôte (par ex., saisit une invite ou une commande). L’hôte collecte cette saisie et la transmet au client pour traitement.
-
-- **Utilisation de ressources ou d’outils**  
-  - Le client peut demander un contexte ou des ressources supplémentaires au serveur (comme des fichiers, des entrées de base de données ou des articles de la base de connaissances) pour enrichir la compréhension du modèle.
-  - Si le modèle détermine qu'un outil est nécessaire (par ex., pour récupérer des données, effectuer un calcul ou appeler une API), le client envoie une requête d'invocation d'outil au serveur, précisant le nom de l’outil et ses paramètres.
+- **Utilisation de ressources ou d'outils**  
+  - Le client peut demander au serveur davantage de contexte ou de ressources (tels que des fichiers, des entrées de base de données ou des articles de base de connaissances) afin d'enrichir la compréhension du modèle.
+  - Si le modèle propose un outil (par exemple, pour récupérer des données ou effectuer un calcul), l'hôte vérifie les autorisations et toute approbation requise avant que son client n'envoie le nom et les arguments au serveur.
 
 - **Exécution par le serveur**  
-  Le serveur reçoit la demande de ressource ou d’outil, exécute les opérations nécessaires (par ex., exécuter une fonction, interroger une base de données ou récupérer un fichier), et renvoie les résultats au client sous un format structuré.
+  Le serveur reçoit la requête de ressource ou d'outil, exécute les opérations nécessaires (par exemple, exécuter une fonction, interroger une base de données ou récupérer un fichier) et renvoie les résultats au client dans un format structuré.
 
-- **Génération de réponse**  
-  Le client intègre les réponses du serveur (données de ressources, sorties d’outils, etc.) dans l’interaction en cours avec le modèle. Le modèle utilise ces informations pour générer une réponse complète et contextuellement pertinente.
+- **Génération de la réponse**  
+  Le client renvoie le résultat du protocole à l'hôte. L'hôte considère le contenu du serveur comme des données non fiables et décide de ce qu'il inclut dans l'interaction avec le modèle.
 
-- **Présentation du résultat**  
-  L’hôte reçoit la sortie finale du client et la présente à l'utilisateur, souvent en incluant à la fois le texte généré par le modèle et les résultats des exécutions d’outils ou des recherches de ressources.
+- **Présentation des résultats**  
+  L'hôte présente à l'utilisateur la réponse du modèle et les résultats pertinents des outils ou des ressources. MCP ne normalise ni l'API du fournisseur du modèle ni l'interface utilisateur de l'hôte.
 
-Ce flux permet à MCP de supporter des applications d'IA avancées, interactives et contextuellement conscientes en connectant de manière fluide les modèles avec des outils externes et des sources de données.
+Ce flux permet à MCP de prendre en charge des applications d'IA avancées, interactives et sensibles au contexte, en connectant harmonieusement les modèles à des outils et des sources de données externes.
 
-## Architecture & couches du protocole
+## Architecture et couches du protocole
 
 MCP se compose de deux couches architecturales distinctes qui fonctionnent ensemble pour fournir un cadre de communication complet :
 
-### Couche des données
+### Couche de données
 
-La **Couche des données** implémente le protocole central MCP en utilisant **JSON-RPC 2.0** comme base. Cette couche définit la structure des messages, la sémantique et les schémas d'interaction :
+La **couche de données** implémente le protocole MCP de base en s'appuyant sur **JSON-RPC 2.0**. Cette couche définit la structure des messages, leur sémantique et les modèles d'interaction :
 
-#### Composants principaux :
+#### Composants principaux
 
-- **Protocole JSON-RPC 2.0** : Toute la communication utilise un format de message JSON-RPC 2.0 standardisé pour les appels de méthode, réponses et notifications
-- **Gestion du cycle de vie** : Gère l'initialisation de la connexion, la négociation des capacités et la terminaison de session entre clients et serveurs
-- **Primitives serveur** : Permet aux serveurs de fournir des fonctionnalités de base via des outils, ressources et invites
-- **Primitives client** : Permet aux serveurs de demander des échantillons à partir de LLMs, de solliciter la saisie utilisateur, et d’envoyer des messages de journalisation
-- **Notifications en temps réel** : Supporte les notifications asynchrones pour des mises à jour dynamiques sans interrogation continue
+- **Protocole JSON-RPC 2.0** : toutes les communications utilisent un format de message JSON-RPC 2.0 standardisé pour les appels de méthode, les réponses et les notifications
+- **Gestion des versions et découverte** : déclare la version du protocole et les capacités du client par requête ; `server/discover` expose les capacités prises en charge par le serveur
+- **Primitives du serveur** : permettent aux serveurs de fournir les fonctionnalités de base par le biais d'outils, de ressources et d'invites
+- **Saisie client** : utilise MRTR pour la sollicitation utilisateur (demande d'informations supplémentaires) ; l'échantillonnage et les racines restent des fonctionnalités de compatibilité obsolètes
+- **Notifications** : distingue les abonnements facultatifs aux changements de la progression liée aux requêtes
 
-#### Fonctionnalités clés :
+#### Fonctionnalités clés
 
-- **Négociation de version du protocole** : Utilise une version basée sur une date (AAAA-MM-JJ) pour assurer la compatibilité
-- **Découverte des capacités** : Clients et serveurs échangent les fonctionnalités supportées lors de l'initialisation
-- **Sessions avec état** : Maintient l’état de connexion au travers de multiples interactions pour la continuité contextuelle
+- **Négociation de la version du protocole** : utilise une gestion des versions basée sur la date (AAAA-MM-JJ) pour assurer la compatibilité
+- **Découverte des capacités** : les clients peuvent découvrir les capacités du serveur et déclarer les leurs dans chaque requête
+- **État explicite de l'application** : l'état est adressé au moyen d'arguments ordinaires, tels qu'une référence de panier créée par le serveur, et non par des sessions de protocole cachées ; une référence ne remplace jamais l'autorisation
 
 ### Couche de transport
 
-La **Couche de transport** gère les canaux de communication, l’encadrement des messages et l’authentification entre les participants MCP :
+La **couche de transport** gère les canaux de communication, le cadrage des messages et l'authentification entre les participants MCP :
 
-#### Mécanismes de transport pris en charge :
+#### Mécanismes de transport pris en charge
 
 1. **Transport STDIO** :
-   - Utilise les flux standard d’entrée/sortie pour une communication directe entre processus
-   - Optimal pour les processus locaux sur la même machine sans surcharge réseau
-   - Couramment utilisé pour les implémentations de serveurs MCP locaux
+   - Utilise JSON délimité par des sauts de ligne sur l'entrée/sortie standard pour la communication directe entre processus
+   - Convient aux processus locaux sur la même machine, sans écouteur HTTP
+   - Couramment utilisé pour les implémentations locales de serveurs MCP
 
-2. **Transport HTTP Streamable** :
-   - Utilise HTTP POST pour les messages client-serveur  
-   - Événements envoyés par le serveur (SSE) optionnels pour le streaming serveur-client
-   - Permet la communication à distance entre serveurs via les réseaux
-   - Supporte l’authentification HTTP standard (jetons bearer, clés API, en-têtes personnalisés)
-   - MCP recommande OAuth pour une authentification sécurisée basée sur des jetons
+2. **Transport HTTP diffusible** :
+   - Utilise HTTP POST pour les messages du client au serveur  
+   - Renvoie soit du JSON, soit une réponse Server-Sent Events (SSE) limitée à une requête, c'est-à-dire un flux d'événements sur HTTP ; les clients HTTP doivent prendre en charge les deux
+   - Permet la communication avec des serveurs distants sur des réseaux
+   - Utilise la spécification d'autorisation OAuth de MCP pour les serveurs distants protégés
+   - Ne comporte aucun flux d'événements GET autonome ; les changements auxquels on s'est abonné utilisent un flux de réponse POST `subscriptions/listen`
 
-#### Abstraction du transport :
+#### Abstraction du transport
 
-La couche transport abstrait les détails de communication de la couche données, permettant d’utiliser le même format de message JSON-RPC 2.0 sur tous les mécanismes de transport. Cette abstraction permet aux applications de changer facilement entre serveurs locaux et distants.
+La couche de transport fait abstraction des détails de communication pour la couche de données, ce qui permet d'utiliser le même format de message JSON-RPC 2.0 avec tous les mécanismes de transport. Cette abstraction permet aux applications de passer sans difficulté des serveurs locaux aux serveurs distants.
 
 ### Considérations de sécurité
 
-Les implémentations MCP doivent adhérer à plusieurs principes de sécurité essentiels pour garantir des interactions sûres, fiables et sécurisées dans toutes les opérations du protocole :
+Les implémentations MCP doivent respecter plusieurs principes de sécurité essentiels afin de garantir des interactions sûres et fiables dans toutes les opérations du protocole :
 
-- **Consentement et contrôle utilisateur** : Les utilisateurs doivent donner un consentement explicite avant que toute donnée soit consultée ou opération réalisée. Ils doivent avoir un contrôle clair sur les données partagées et les actions autorisées, soutenu par des interfaces utilisateur intuitives pour revoir et approuver les activités.
+- **Consentement et contrôle de l'utilisateur** : les utilisateurs doivent donner leur consentement explicite avant tout accès aux données ou toute exécution d'opération. Ils doivent pouvoir contrôler clairement les données partagées et les actions autorisées, grâce à des interfaces utilisateur intuitives permettant d'examiner et d'approuver les activités.
 
-- **Confidentialité des données** : Les données utilisateur ne doivent être exposées qu’avec consentement explicite et doivent être protégées par des contrôles d’accès appropriés. Les implémentations MCP doivent prévenir toute transmission non autorisée de données et assurer que la confidentialité est maintenue durant toutes les interactions.
+- **Confidentialité des données** : les données utilisateur ne devraient être exposées qu'avec un consentement explicite et doivent être protégées par des contrôles d'accès appropriés. Les implémentations MCP doivent empêcher les transmissions de données non autorisées et garantir le respect de la confidentialité dans toutes les interactions.
 
-- **Sécurité des outils** : Avant d’invoquer un outil, un consentement explicite de l’utilisateur est requis. Les utilisateurs doivent comprendre clairement les fonctionnalités de chaque outil, et des limites de sécurité robustes doivent être appliquées pour empêcher toute exécution involontaire ou dangereuse d’outils.
+- **Sécurité des outils** : rendre visibles les outils disponibles et leurs appels, permettre aux utilisateurs de les refuser et demander confirmation pour les opérations sensibles ou lourdes de conséquences. MCP n'impose pas de boîte de dialogue de confirmation distincte pour chaque appel. L'autorisation côté serveur reste obligatoire même si un hôte a approuvé l'appel.
 
-En suivant ces principes de sécurité, MCP garantit la confiance, la confidentialité et la sécurité des utilisateurs à travers toutes les interactions du protocole tout en permettant des intégrations puissantes d’IA.
+Il s'agit de responsabilités liées à l'implémentation, et non de garanties fournies par le simple
+fait d'utiliser MCP. Pour HTTP, validez `Origin`, liez les écouteurs de développement locaux à
+l'interface de bouclage et authentifiez les requêtes protégées. Consultez les
+[exigences de sécurité du transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint).
 
 ## Exemples de code : composants clés
 
-Voici des exemples de code dans plusieurs langages de programmation populaires illustrant comment implémenter les composants clés d’un serveur MCP et des outils.
+Ces serveurs stdio complets exposent un outil `add`. L'arithmétique rend l'exemple
+déterministe : aucune API météo, aucun identifiant et aucun compte de fournisseur de modèles ne sont nécessaires.
+Chaque SDK gère le cadrage, la découverte, les métadonnées par requête et les enveloppes de résultats.
+Utilisez un client configuré pour MCP `2026-07-28`, et non un client uniquement compatible avec `initialize`.
+Il s'agit d'implémentations de référence, et non de prérequis pour l'exercice conceptuel.
+Pour une configuration guidée, suivez plutôt la
+[première leçon sur les serveurs](../03-GettingStarted/01-first-server/README.md) ;
+elle fournit l'environnement et le processus de test.
 
-### Exemple .NET : Création d’un serveur MCP simple avec outils
+### .NET : attributs et injection de dépendances
 
-Voici un exemple pratique en .NET montrant comment implémenter un serveur MCP simple avec des outils personnalisés. Cet exemple présente comment définir et enregistrer des outils, gérer les requêtes, et connecter le serveur en utilisant le Protocole de Contexte Modèle.
+Avec le SDK .NET 10, créez un projet console et ajoutez les packages épinglés :
+
+```shell
+dotnet new console -f net10.0 -n ConceptsServer
+cd ConceptsServer
+dotnet add package ModelContextProtocol --version 2.4.0
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
+```
+
+Remplacez `Program.cs` par :
 
 ```csharp
-using System;
-using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
-using ModelContextProtocol.Server.Transport;
-using ModelContextProtocol.Server.Tools;
+using System.ComponentModel;
 
-public class WeatherServer
-{
-    public static async Task Main(string[] args)
-    {
-        // Create an MCP server
-        var server = new McpServer(
-            name: "Weather MCP Server",
-            version: "1.0.0"
-        );
-        
-        // Register our custom weather tool
-        server.AddTool<string, WeatherData>("weatherTool", 
-            description: "Gets current weather for a location",
-            execute: async (location) => {
-                // Call weather API (simplified)
-                var weatherData = await GetWeatherDataAsync(location);
-                return weatherData;
-            });
-        
-        // Connect the server using stdio transport
-        var transport = new StdioServerTransport();
-        await server.ConnectAsync(transport);
-        
-        Console.WriteLine("Weather MCP Server started");
-        
-        // Keep the server running until process is terminated
-        await Task.Delay(-1);
-    }
-    
-    private static async Task<WeatherData> GetWeatherDataAsync(string location)
-    {
-        // This would normally call a weather API
-        // Simplified for demonstration
-        await Task.Delay(100); // Simulate API call
-        return new WeatherData { 
-            Temperature = 72.5,
-            Conditions = "Sunny",
-            Location = location
-        };
-    }
-}
+var builder = Host.CreateApplicationBuilder(args);
+builder.Logging.AddConsole(options =>
+    options.LogToStandardErrorThreshold = LogLevel.Trace);
+builder.Services
+    .AddMcpServer(options => options.ProtocolVersion = "2026-07-28")
+    .WithStdioServerTransport()
+    .WithTools<CalculatorTools>();
 
-public class WeatherData
+await builder.Build().RunAsync();
+
+[McpServerToolType]
+public sealed class CalculatorTools
 {
-    public double Temperature { get; set; }
-    public string Conditions { get; set; }
-    public string Location { get; set; }
+    [McpServerTool(Name = "add"), Description("Add two numbers.")]
+    public static double Add(double a, double b) => a + b;
 }
 ```
 
-### Exemple Java : composants serveur MCP
+Compilez avec `dotnet build`. Configurez votre client MCP pour lancer `dotnet` avec
+le chemin compilé de `ConceptsServer.dll` comme argument. Utilisez le fichier DLL compilé
+plutôt que `dotnet run` afin que la sortie de compilation ne puisse pas corrompre stdout.
+Les attributs décrivent l'outil ; l'hôte générique .NET l'enregistre et gère
+l'arrêt du processus serveur. Cette abstraction d'hébergement .NET n'est pas l'hôte IA
+décrit plus haut dans la leçon.
+La version explicite du protocole rejette l'initialisation héritée.
 
-Cet exemple montre le même serveur MCP et l’enregistrement des outils que l’exemple .NET ci-dessus, mais implémenté en Java.
+Sources : [démarrage rapide du SDK C# v2.4.0](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/samples/QuickstartWeatherServer/Program.cs)
+et [option de version du protocole](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/src/ModelContextProtocol.Core/Server/McpServerOptions.cs).
+
+### Java : fonctionnalités modernes du serveur
+
+Le SDK Java sépare le protocole moderne en
+`io.modelcontextprotocol.modern`. Une fonctionnalité d'outil fournit à la fois une opération de liste
+et une recherche par nom ; le transport sert le protocole sans négociation
+d'initialisation.
+
+Avec JDK 25 et Maven, créez un répertoire de projet vide et placez-y ce
+`pom.xml` :
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId>
+  <artifactId>concepts-server</artifactId>
+  <version>1.0.0</version>
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+      </plugin>
+    </plugins>
+  </build>
+  <dependencies>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp</artifactId>
+      <version>2.2.0</version>
+    </dependency>
+  </dependencies>
+</project>
+```
+
+Créez les répertoires `src/main/java` dans le projet, puis enregistrez ceci sous
+`src/main/java/AddServer.java` :
 
 ```java
-import io.modelcontextprotocol.server.McpServer;
-import io.modelcontextprotocol.server.McpToolDefinition;
-import io.modelcontextprotocol.server.transport.StdioServerTransport;
-import io.modelcontextprotocol.server.tool.ToolExecutionContext;
-import io.modelcontextprotocol.server.tool.ToolResponse;
+import io.modelcontextprotocol.json.McpJsonDefaults;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.Implementation;
+import io.modelcontextprotocol.modern.McpSchema.TextContent;
+import io.modelcontextprotocol.modern.McpSchema.Tool;
+import io.modelcontextprotocol.modern.server.McpRequestContext;
+import io.modelcontextprotocol.modern.server.McpServer;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
+import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
+import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
+import io.modelcontextprotocol.modern.server.feature.ToolsPage;
+import io.modelcontextprotocol.modern.server.transport.StdioMcpTransport;
+import java.util.List;
+import java.util.Map;
 
-public class WeatherMcpServer {
-    public static void main(String[] args) throws Exception {
-        // Créer un serveur MCP
-        McpServer server = McpServer.builder()
-            .name("Weather MCP Server")
-            .version("1.0.0")
-            .build();
-            
-        // Enregistrer un outil météo
-        server.registerTool(McpToolDefinition.builder("weatherTool")
-            .description("Gets current weather for a location")
-            .parameter("location", String.class)
-            .execute((ToolExecutionContext ctx) -> {
-                String location = ctx.getParameter("location", String.class);
-                
-                // Obtenir les données météo (simplifié)
-                WeatherData data = getWeatherData(location);
-                
-                // Retourner une réponse formatée
-                return ToolResponse.content(
-                    String.format("Temperature: %.1f°F, Conditions: %s, Location: %s", 
-                    data.getTemperature(), 
-                    data.getConditions(), 
-                    data.getLocation())
-                );
-            })
-            .build());
-        
-        // Connecter le serveur en utilisant le transport stdio
-        try (StdioServerTransport transport = new StdioServerTransport()) {
-            server.connect(transport);
-            System.out.println("Weather MCP Server started");
-            // Maintenir le serveur en fonctionnement jusqu'à la fin du processus
-            Thread.currentThread().join();
+public class AddServer {
+    public static void main(String[] args) {
+        var definition = Tool.builder("add", Map.of(
+                "type", "object",
+                "properties", Map.of("a", Map.of("type", "number"),
+                                     "b", Map.of("type", "number")),
+                "required", List.of("a", "b"),
+                "additionalProperties", false))
+                .description("Add two numbers.").build();
+        var add = McpSyncTool.of(definition, (context, request) -> {
+            double a = ((Number) request.arguments().get("a")).doubleValue();
+            double b = ((Number) request.arguments().get("b")).doubleValue();
+            return McpSyncResponse.result(CallToolResult.builder()
+                    .addContent(TextContent.builder(Double.toString(a + b)).build())
+                    .build());
+        });
+        var tools = new McpSyncToolRepository() {
+            public ToolsPage list(McpRequestContext context, String cursor) {
+                return ToolsPage.of(List.of(definition));
+            }
+            public McpSyncTool find(McpRequestContext context, String name) {
+                return "add".equals(name) ? add : null;
+            }
+        };
+        var server = McpServer.builder()
+                .serverInfo(Implementation.builder("Concepts", "1.0.0").build())
+                .supportedVersions(List.of("2026-07-28"))
+                .feature(ToolsFeature.ofSync(tools)).build();
+        var transport = new StdioMcpTransport(server, McpJsonDefaults.getMapper());
+        try {
+            transport.start().block();
+        } finally {
+            transport.closeGracefully().block();
+            server.closeGracefully();
         }
     }
-    
-    private static WeatherData getWeatherData(String location) {
-        // L'implémentation appellerait une API météo
-        // Simplifié à des fins d'exemple
-        return new WeatherData(72.5, "Sunny", location);
-    }
-}
-
-class WeatherData {
-    private double temperature;
-    private String conditions;
-    private String location;
-    
-    public WeatherData(double temperature, String conditions, String location) {
-        this.temperature = temperature;
-        this.conditions = conditions;
-        this.location = location;
-    }
-    
-    public double getTemperature() {
-        return temperature;
-    }
-    
-    public String getConditions() {
-        return conditions;
-    }
-    
-    public String getLocation() {
-        return location;
-    }
 }
 ```
 
-### Exemple Python : construction d’un serveur MCP
+Compilez la classe et copiez ses dépendances d'exécution :
 
-Cet exemple utilise fastmcp, veuillez donc vous assurer de l’installer d’abord :
-
-```python
-pip install fastmcp
+```shell
+mvn -B -ntp compile dependency:copy-dependencies
 ```
-Exemple de code :
+
+Configurez votre client pour lancer `java` avec les arguments `-cp`,
+`target/classes;target/dependency/*` et `AddServer`, en utilisant le répertoire du projet
+comme répertoire de travail. Sous Linux et macOS, utilisez `:` au lieu de
+`;` comme séparateur du chemin de classes. La fonctionnalité valide les arguments avant l'exécution du
+gestionnaire. Maintenez le processus en vie avec `start().block()` jusqu'à la fermeture de stdin.
+
+Pour un projet Java basé sur un framework et des instructions de compilation, utilisez la
+[solution Java de la première leçon sur les serveurs](../03-GettingStarted/01-first-server/solution/java/README.md).
+Sources : [exemple de serveur stdio moderne](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-test/src/test/java/io/modelcontextprotocol/modern/client/StdioTestServer.java)
+et [fonctionnalité d'outil validée](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/feature/ToolsFeature.java).
+
+### Python : annotations de type et décorateurs
+
+Utilisez Python 3.13.17 et le package officiel `mcp`, et non le package tiers
+distinct `fastmcp` :
+
+```shell
+python -m venv .venv
+python -m pip --python .venv install "mcp==2.3.0"
+```
+
+Exécutez la commande d'installation avec une version récente de pip prenant en charge `--python`, ou
+activez `.venv` et exécutez `python -m pip install "mcp==2.3.0"`.
+Enregistrez ceci sous `server.py` :
 
 ```python
-#!/usr/bin/env python3
-import asyncio
-from fastmcp import FastMCP
-from fastmcp.transports.stdio import serve_stdio
+from mcp.server import MCPServer
 
-# Créer un serveur FastMCP
-mcp = FastMCP(
-    name="Weather MCP Server",
-    version="1.0.0"
-)
+mcp = MCPServer("Concepts", version="1.0.0")
+
 
 @mcp.tool()
-def get_weather(location: str) -> dict:
-    """Gets current weather for a location."""
-    return {
-        "temperature": 72.5,
-        "conditions": "Sunny",
-        "location": location
-    }
+def add(a: float, b: float) -> float:
+    """Add two numbers."""
+    return a + b
 
-# Approche alternative utilisant une classe
-class WeatherTools:
-    @mcp.tool()
-    def forecast(self, location: str, days: int = 1) -> dict:
-        """Gets weather forecast for a location for the specified number of days."""
-        return {
-            "location": location,
-            "forecast": [
-                {"day": i+1, "temperature": 70 + i, "conditions": "Partly Cloudy"}
-                for i in range(days)
-            ]
-        }
 
-# Enregistrer les outils de la classe
-weather_tools = WeatherTools()
-
-# Démarrer le serveur
 if __name__ == "__main__":
-    asyncio.run(serve_stdio(mcp))
+    mcp.run(transport="stdio")
 ```
 
-### Exemple JavaScript : création d’un serveur MCP
+Configurez votre client pour lancer l'interpréteur Python de l'environnement virtuel
+avec le chemin absolu de `server.py`. Les annotations de type génèrent le schéma des arguments ;
+le décorateur enregistre la fonction. Ce serveur prend en charge les requêtes modernes ;
+le SDK prend également en charge les clients hérités. Configurez donc explicitement votre client pour
+`2026-07-28` lors de la vérification de cette leçon.
 
-Cet exemple montre la création d’un serveur MCP en JavaScript et comment enregistrer deux outils liés à la météo.
+Source : [serveur minimal du SDK Python v2.3.0](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs_src/index/tutorial001.py)
+et [implémentation du serveur](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/server.py).
+
+### JavaScript : schémas et fabrique de serveur
+
+Utilisez Node.js 26.14.0. Dans un répertoire vide, installez le package de serveur
+modulaire et Zod :
+
+```shell
+npm init -y
+npm install --save-exact @modelcontextprotocol/server@2.4.0 zod@4.6.7
+```
+
+Enregistrez ceci sous `server.mjs` (l'extension `.mjs` active les modules ES) :
 
 ```javascript
-// Utilisation du SDK officiel du protocole Model Context
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod"; // Pour la validation des paramètres
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-// Créer un serveur MCP
-const server = new McpServer({
-  name: "Weather MCP Server",
-  version: "1.0.0"
-});
-
-// Définir un outil météo
-server.tool(
-  "weatherTool",
-  {
-    location: z.string().describe("The location to get weather for")
-  },
-  async ({ location }) => {
-    // Cela appellerait normalement une API météo
-    // Simplifié pour la démonstration
-    const weatherData = await getWeatherData(location);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `Temperature: ${weatherData.temperature}°F, Conditions: ${weatherData.conditions}, Location: ${weatherData.location}` 
-        }
-      ]
-    };
-  }
-);
-
-// Définir un outil de prévisions
-server.tool(
-  "forecastTool",
-  {
-    location: z.string(),
-    days: z.number().default(3).describe("Number of days for forecast")
-  },
-  async ({ location, days }) => {
-    // Cela appellerait normalement une API météo
-    // Simplifié pour la démonstration
-    const forecast = await getForecastData(location, days);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `${days}-day forecast for ${location}: ${JSON.stringify(forecast)}` 
-        }
-      ]
-    };
-  }
-);
-
-// Fonctions d'aide
-async function getWeatherData(location) {
-  // Simuler un appel API
-  return {
-    temperature: 72.5,
-    conditions: "Sunny",
-    location: location
-  };
+function createServer() {
+  const server = new McpServer({ name: "Concepts", version: "1.0.0" });
+  server.registerTool(
+    "add",
+    {
+      description: "Add two numbers.",
+      inputSchema: z.object({ a: z.number(), b: z.number() })
+    },
+    ({ a, b }) => ({
+      content: [{ type: "text", text: String(a + b) }]
+    })
+  );
+  return server;
 }
 
-async function getForecastData(location, days) {
-  // Simuler un appel API
-  return Array.from({ length: days }, (_, i) => ({
-    day: i + 1,
-    temperature: 70 + Math.floor(Math.random() * 10),
-    conditions: i % 2 === 0 ? "Sunny" : "Partly Cloudy"
-  }));
-}
-
-// Connecter le serveur en utilisant le transport stdio
-const transport = new StdioServerTransport();
-server.connect(transport).catch(console.error);
-
-console.log("Weather MCP Server started");
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
-Cet exemple JavaScript illustre comment créer un serveur MCP avec le SDK du Protocole de Contexte Modèle. Il montre comment enregistrer deux outils nommés `weatherTool` et `forecastTool` et les rendre disponibles aux clients MCP via le `StdioServerTransport`.
+Configurez votre client pour lancer `node` avec le chemin absolu de `server.mjs`.
+`registerTool` associe un schéma validé à son implémentation.
+`serveStdio` sélectionne le comportement de service moderne ; connecter directement un serveur à
+`StdioServerTransport` constitue la méthode héritée dans ce SDK, même si une version est
+configurée. `legacy: "reject"` empêche tout repli accidentel.
+
+Sources : [exemples d'enregistrement du SDK TypeScript v2.4.0](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/mcp.examples.ts)
+et [point d'entrée stdio moderne](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/serveStdio.ts).
+
+### Essayez la même opération dans plusieurs langages
+
+Si vous avez déjà configuré un client moderne, envoyez `server/discover`, puis `tools/list`, et appelez `add`
+avec `{"a": 2, "b": 3}`. Le résultat devrait représenter `5`. Les SDK peuvent encapsuler un
+résultat primitif différemment ; examinez donc `content` et, le cas échéant,
+`structuredContent` plutôt que de supposer que tous les SDK renvoient un texte identique.
+Envoyez également un argument non numérique et vérifiez qu'il provoque un échec plutôt que de produire
+une somme valide. Examinez les versions prises en charge indiquées par la découverte et les
+métadonnées de la requête réelle : un processus en cours d'exécution ne prouve pas à lui seul quel protocole il utilise.
+
+Les quatre serveurs intégrés utilisent stdio et attendent une entrée du client ; en exécuter un
+dans un terminal ordinaire n'affiche pas de réponse de conversation. Réservez stdout exclusivement
+aux messages MCP et utilisez stderr pour les diagnostics. Si le client ne parvient pas à démarrer le
+serveur, vérifiez l'exécutable et le chemin absolu du script ou de la DLL, son répertoire de
+travail et la version installée du SDK. Si la découverte échoue, vérifiez que le
+client utilise `2026-07-28` plutôt que l'ancienne négociation d'initialisation.
+Examinez stderr du serveur plutôt que de supposer qu'un processus en cours d'exécution
+répond. Pour créer un client pas à pas, consultez la
+[leçon sur les clients](../03-GettingStarted/02-client/README.md).
 
 ## Sécurité et autorisation
 
-MCP inclut plusieurs concepts et mécanismes intégrés pour gérer la sécurité et l’autorisation tout au long du protocole :
+MCP comprend plusieurs concepts et mécanismes intégrés pour gérer la sécurité et l'autorisation dans l'ensemble du protocole :
 
-1. **Contrôle des permissions des outils** :  
-  Les clients peuvent spécifier quels outils un modèle est autorisé à utiliser durant une session. Cela garantit que seuls les outils explicitement autorisés sont accessibles, réduisant le risque d’opérations involontaires ou dangereuses. Les permissions peuvent être configurées dynamiquement selon les préférences des utilisateurs, les politiques organisationnelles ou le contexte de l’interaction.
+1. **Contrôle des autorisations des outils** :  
+  Les clients peuvent préciser les outils qu'un modèle peut utiliser pour chaque requête ou flux de travail.
+  Cela réduit l'exposition accidentelle au modèle, mais ne constitue pas un contrôle d'accès
+  côté serveur. Le serveur doit autoriser indépendamment l'appelant à chaque requête.
 
 2. **Authentification** :  
-  Les serveurs peuvent exiger une authentification avant de fournir l’accès aux outils, ressources ou opérations sensibles. Cela peut impliquer clés API, jetons OAuth ou autres schémas d’authentification. Une authentification appropriée garantit que seuls les clients et utilisateurs de confiance peuvent invoquer les capacités côté serveur.
+  Les serveurs distants protégés suivent la spécification d'autorisation OAuth de MCP.
+  Validez les jetons au porteur pour la ressource visée et distinguez
+  l'authentification (qui effectue l'appel) de l'autorisation (ce que cette personne peut faire).
 
 3. **Validation** :  
-  Une validation des paramètres est appliquée à toutes les invocations d’outils. Chaque outil définit les types, formats et contraintes attendus pour ses paramètres, et le serveur valide les requêtes entrantes en conséquence. Cela empêche des entrées mal formées ou malveillantes d’atteindre les implémentations d’outils et aide à préserver l’intégrité des opérations.
+  Chaque outil définit les types et les contraintes attendus, et le serveur doit valider
+  les arguments avant l'exécution. La validation du schéma ne suffit pas à empêcher les injections :
+  utilisez des requêtes de base de données paramétrées, des API de sous-processus sûres et des limites
+  de chemin explicites dans l'implémentation.
 
-4. **Limitation de débit** :  
-  Pour prévenir les abus et assurer une utilisation équitable des ressources serveur, les serveurs MCP peuvent appliquer des limites de débit pour les appels d’outils et l’accès aux ressources. Les limites peuvent être appliquées par utilisateur, par session ou globalement, aidant à se protéger contre les attaques par déni de service ou la consommation excessive de ressources.
+4. **Limitation du débit** :  
+  Pour éviter les abus et garantir une utilisation équitable des ressources du serveur, les serveurs MCP peuvent
+  limiter le débit des appels d'outils et de l'accès aux ressources. Les limites peuvent
+  s'appliquer par utilisateur, identifiant, opération ou globalement.
 
-En combinant ces mécanismes, MCP fournit une base sécurisée pour intégrer les modèles de langage avec des outils et sources de données externes, tout en offrant aux utilisateurs et développeurs un contrôle fin de l’accès et de l’utilisation.
+En combinant ces mécanismes, MCP fournit une base sécurisée pour intégrer les modèles de langage aux outils et aux sources de données externes, tout en donnant aux utilisateurs et aux développeurs un contrôle précis sur l'accès et l'utilisation.
 
-## Messages du protocole & flux de communication
+## Messages du protocole et flux de communication
 
-La communication MCP utilise des messages **JSON-RPC 2.0** structurés pour faciliter des interactions claires et fiables entre hôtes, clients et serveurs. Le protocole définit des schémas spécifiques de messages pour différents types d’opérations :
+Les communications MCP utilisent des messages **JSON-RPC 2.0** structurés pour faciliter des interactions claires et fiables entre les hôtes, les clients et les serveurs. Le protocole définit des modèles de messages spécifiques pour différents types d'opérations :
 
-### Types principaux de messages :
+### Types de messages principaux
 
-#### **Messages d’initialisation**
-- **Requête `initialize`** : Établit la connexion et négocie la version du protocole et les capacités
-- **Réponse `initialize`** : Confirme les fonctionnalités supportées et les informations du serveur  
-- **`notifications/initialized`** : Signale que l’initialisation est terminée et que la session est prête
+#### Métadonnées des requêtes et découverte
 
-#### **Messages de découverte**
+- **Métadonnées par requête** : Chaque requête `2026-07-28` est autonome.
+  La version du protocole et les capacités du client dans `_meta` sont obligatoires. L'identité
+  du client (`clientInfo`) est recommandée : les exemples de ce cours l'envoient par
+  convention et acceptent les requêtes qui ne la contiennent pas. Ces trois éléments sont des déclarations
+  du client, et non une authentification ; n'autorisez jamais une requête sur
+  leur seule base. L'étape `identity-is-optional` dans la
+  [transcription des échanges 3.17](../../../03-GettingStarted/17-stateless-core/wire-transcript.json)
+  teste ce comportement.
+- **Requête `server/discover`** : Récupère les versions de protocole prises en charge, l'identité
+  du serveur, ses capacités et ses extensions lorsque le client en a besoin.
+- **En-têtes HTTP en streaming** : Les requêtes HTTP incluent `MCP-Protocol-Version` et
+  `Mcp-Method` ; `tools/call`, `resources/read` et `prompts/get` incluent également
+  `Mcp-Name`, correspondant à `name` du corps ou à `uri` de la ressource. L'en-tête du protocole
+  doit correspondre aux métadonnées de version du corps.
+
+La négociation `initialize`/`notifications/initialized` et les identifiants de session au niveau du protocole appartiennent
+aux révisions antérieures du protocole et ne font pas partie de MCP `2026-07-28`.
+
+#### Messages de découverte
+
 - **Requête `tools/list`** : Découvre les outils disponibles sur le serveur
-- **Requête `resources/list`** : Liste les ressources disponibles (sources de données)
-- **Requête `prompts/list`** : Récupère les modèles d’invites disponibles
+- **Requête `resources/list`** : Répertorie les ressources disponibles (sources de données)
+- **Requête `prompts/list`** : Récupère les modèles de prompts disponibles
 
-#### **Messages d’exécution**  
+#### Messages d'exécution
+
 - **Requête `tools/call`** : Exécute un outil spécifique avec les paramètres fournis
-- **Requête `resources/read`** : Récupère le contenu d’une ressource spécifique
-- **Requête `prompts/get`** : Récupère un modèle d’invite avec des paramètres optionnels
+- **Requête `resources/read`** : Récupère le contenu d'une ressource spécifique
+- **Requête `prompts/get`** : Récupère un modèle de prompt avec des paramètres facultatifs
 
-#### **Messages côté client**
-- **Requête `sampling/complete`** : Le serveur demande une complétion LLM via le client
-- **`elicitation/request`** : Le serveur sollicite une saisie utilisateur via l’interface client
-- **Messages de journalisation** : Le serveur envoie des messages de journal structurés au client
+#### Requêtes de saisie côté client
 
-#### **Messages de notification**
-- **`notifications/tools/list_changed`** : Le serveur notifie le client des changements d’outils
-- **`notifications/resources/list_changed`** : Le serveur notifie le client des changements de ressources  
-- **`notifications/prompts/list_changed`** : Le serveur notifie le client des changements de modèles d’invites
+- **`elicitation/create`** : Le serveur demande une saisie utilisateur via l'interface
+  du client pendant le traitement d'une requête client.
+- **`sampling/createMessage`** : Requête obsolète du serveur pour une complétion LLM.
+- **`roots/list`** : Requête obsolète du serveur pour les racines du système de fichiers du client.
 
-### Structure des messages :
+Avec `2026-07-28`, les requêtes de saisie du serveur vers le client utilisent le modèle
+`InputRequiredResult` à plusieurs allers-retours plutôt qu'une session persistante.
+
+#### Messages de notification
+
+Les notifications de modification nécessitent une requête `subscriptions/listen` prise en charge avec
+le filtre d'abonnement correspondant et un accusé de réception. Elles ne sont pas diffusées
+à tous les clients connectés :
+
+- **`notifications/tools/list_changed`** : Le serveur informe le client des modifications des outils
+- **`notifications/resources/list_changed`** : Le serveur informe le client des modifications des ressources  
+- **`notifications/prompts/list_changed`** : Le serveur informe le client des modifications des prompts
+
+`notifications/progress` associé à une requête nécessite un jeton de progression fourni par le
+client et reste associé à sa requête d'origine, et non au
+flux d'abonnement aux modifications. Les résultats achevés et pouvant être mis en cache des opérations de découverte, de liste et
+de lecture de ressources nécessitent `ttlMs` et `cacheScope` ; utilisez la durée de fraîcheur annoncée
+et isolez les caches privés selon le contexte d'autorisation, et non simplement selon
+l'utilisateur. Ne mettez pas en cache les résultats intermédiaires MRTR ni les résultats de nouvelles tentatives contenant
+`inputResponses` ou `requestState`. Consultez
+[les abonnements](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+et [la mise en cache](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching).
+
+### Structure des messages
 
 Tous les messages MCP suivent le format JSON-RPC 2.0 avec :
-- **Messages de requête** : Incluent `id`, `method`, et des `params` optionnels
-- **Messages de réponse** : Incluent `id` et soit un `result` soit une `error`  
-- **Messages de notification** : Incluent `method` et des `params` optionnels (sans `id` ni réponse attendue)
 
-Cette communication structurée assure des interactions fiables, traçables et extensibles soutenant des scénarios avancés comme les mises à jour en temps réel, le chaînage d’outils, et la gestion robuste des erreurs.
+- **Messages de requête** : Incluent `id` et `method` ; les requêtes MCP modernes exigent également `params._meta`, même si JSON-RPC de base rend `params` facultatif
+- **Messages de réponse** : Incluent `id` et soit `result`, soit `error`  
+- **Messages de notification** : Incluent `method` et éventuellement `params` (aucun `id` ni aucune réponse attendue)
 
-### Tâches (Expérimental)
+Les objets de résultat réussi nécessitent également `resultType` : `"complete"` pour un résultat
+final ou `"input_required"` pour un résultat intermédiaire MRTR. Ne considérez un
+`resultType` absent comme `"complete"` que si le serveur utilise une révision antérieure
+du protocole ; un serveur 2026-07-28 DOIT l'envoyer. Un client DOIT considérer une
+valeur `resultType` qu'il ne reconnaît pas comme invalide. Les erreurs de protocole
+utilisent un `error` JSON-RPC ; un échec d'exécution d'outil peut à la place être un résultat
+d'outil achevé avec `isError: true`. Ne considérez aucun des deux comme un résultat réussi.
 
-> **Regard vers l'avenir :** Le candidat à la sortie `2026-07-28` fait sortir les Tâches de la spécification expérimentale du cœur vers une extension dédiée des Tâches avec un cycle de vie repensé (`tasks/get`, `tasks/update`, `tasks/cancel` ; `tasks/list` est supprimé). Si vous développez avec l’API expérimentale décrite ci-dessous, prévoyez une migration. Voir [Quoi de neuf dans MCP : Le candidat à la sortie 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+Cette communication structurée garantit des interactions fiables, traçables et extensibles, prenant en charge des scénarios avancés comme les mises à jour en temps réel, le chaînage d'outils et une gestion robuste des erreurs.
 
-Les **Tâches** sont une fonctionnalité expérimentale fournissant des enveloppes d'exécution durables permettant la récupération différée des résultats et le suivi du statut des requêtes MCP :
+### Extension Tasks
 
-- **Opérations de longue durée** : Suivre les calculs coûteux, automatisation de flux de travail, et traitement par lots
-- **Résultats différés** : Interroger le statut des tâches et récupérer les résultats à la fin des opérations
-- **Suivi du statut** : Surveiller la progression des tâches à travers des états de cycle de vie définis
-- **Opérations multi-étapes** : Prendre en charge des flux de travail complexes couvrant plusieurs interactions
+Dans MCP `2026-07-28`, Tasks est une extension officielle plutôt qu'une fonctionnalité
+expérimentale du protocole de base. Elle utilise un cycle de vie repensé pour `tasks/get`, `tasks/update` et
+`tasks/cancel` ; `tasks/list` a été supprimé. L'API expérimentale
+Tasks `2025-11-25` n'est pas rétrocompatible avec cette extension. Consultez
+[Les changements dans MCP : la spécification du 2026-07-28](./mcp-2026-07-28.md).
 
-Les Tâches enveloppent les requêtes MCP standard pour permettre des schémas d'exécution asynchrones pour les opérations ne pouvant pas être complétées immédiatement.
+**Tasks** fournit des mécanismes d'exécution durables pour la récupération différée des résultats et
+le suivi de l'état :
+
+- **Opérations de longue durée** : Suivre les calculs coûteux, l'automatisation des flux de travail et le traitement par lots
+- **Résultats différés** : Interroger l'état des tâches et récupérer les résultats lorsque les opérations sont terminées
+- **Suivi de l'état** : Surveiller la progression des tâches à travers les états définis du cycle de vie
+- **Opérations à plusieurs étapes** : Prendre en charge des flux de travail complexes couvrant plusieurs interactions
+
+Tasks encapsule les requêtes MCP standard pour permettre des modes d'exécution asynchrone pour les opérations qui ne peuvent pas se terminer immédiatement.
 
 ## Points clés à retenir
 
-- **Architecture** : MCP utilise une architecture client-serveur où les hôtes gèrent plusieurs connexions clients vers des serveurs
-- **Participants** : L’écosystème comprend les hôtes (applications IA), clients (connecteurs de protocole), et serveurs (fournisseurs de capacités)
-- **Mécanismes de transport** : La communication supporte STDIO (local) et HTTP Streamable avec SSE optionnel (distant)
-- **Primitives du cœur** : Les serveurs exposent outils (fonctions exécutables), ressources (sources de données), et invites (modèles)
-- **Primitives client** : Les serveurs peuvent demander l'échantillonnage (complétions LLM avec support des appels d’outils), solliciter des saisies (y compris mode URL), définir des racines (limites système de fichiers), et la journalisation depuis les clients
-- **Fonctionnalités expérimentales** : Les Tâches fournissent des enveloppes d’exécution durables pour les opérations longues
-- **Fondation du protocole** : Basé sur JSON-RPC 2.0 avec versionnement basé sur date (actuel : 2025-11-25)
-- **Capacités temps réel** : Supporte notifications pour mises à jour dynamiques et synchronisation en temps réel
-- **Sécurité en priorité** : Consentement explicite de l'utilisateur, protection de la confidentialité des données, et transport sécurisé sont des exigences fondamentales
+- **Architecture** : MCP utilise une architecture client-serveur dans laquelle les hôtes gèrent plusieurs connexions de clients aux serveurs
+- **Participants** : L'écosystème comprend des hôtes (applications d'IA), des clients (connecteurs de protocole) et des serveurs (fournisseurs de capacités)
+- **Mécanismes de transport** : La communication prend en charge stdio (local) et
+  HTTP en streaming (distant) ; `2026-07-28` supprime le flux d'événements GET autonome
+- **Primitives principales** : Les serveurs exposent des outils (fonctions exécutables), des ressources (sources de données) et des prompts (modèles)
+- **Primitives du client** : Elicitation permet la saisie utilisateur, tandis que Sampling et
+  Roots ne sont conservés que comme fonctionnalités de compatibilité obsolètes
+- **Extensions** : L'extension officielle Tasks fournit des mécanismes d'exécution
+  durables pour les opérations de longue durée
+- **Fondement du protocole** : Basé sur JSON-RPC 2.0 avec des versions fondées sur des dates
+  (actuelle : `2026-07-28`)
+- **Fonctionnalités en temps réel** : Prend en charge les abonnements volontaires aux modifications et les notifications de progression associées aux requêtes
+- **La sécurité avant tout** : Le consentement explicite de l'utilisateur, la protection des données et un transport sécurisé sont des exigences fondamentales
 
 ## Exercice
 
-Concevez un outil MCP simple qui serait utile dans votre domaine. Définissez :
-1. Quel serait le nom de l’outil
-2. Quels paramètres il accepterait
-3. Quelle sortie il retournerait
-4. Comment un modèle pourrait utiliser cet outil pour résoudre les problèmes des utilisateurs
+Entraînez-vous sans rien installer :
 
+1. Un utilisateur demande à un assistant d'additionner 2 et 3. Identifiez l'hôte, le client, le serveur,
+   l'outil, l'entrée et le résultat dans ce scénario.
+2. Nommez une action que l'hôte devrait entreprendre avant un appel d'outil ayant des conséquences importantes.
+3. Concevez un outil utile dans votre domaine. Indiquez son nom, ses paramètres d'entrée,
+   sa sortie attendue et une situation dans laquelle un modèle pourrait le suggérer.
+
+**Vérifiez votre travail :** L'application d'assistant est l'hôte, son composant MCP
+est le client et le programme de calculatrice est le serveur. Son outil `add`
+reçoit `2` et `3` et renvoie `5`. L'hôte devrait présenter l'action et demander
+confirmation lorsqu'elle est sensible ou lourde de conséquences ; le serveur doit
+toujours autoriser la requête. La réponse pour votre propre outil variera.
 
 ---
 
-## Quelles sont les prochaines étapes
+## Prochaines étapes
 
-Suivant : [Chapitre 2 : Sécurité](../02-Security/README.md)
-
-
-Curieux de savoir ce qui arrive après le `2025-11-25` ? Lisez [Ce qui change dans MCP : La Release Candidate du 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+Passez à [la révision du 2026-07-28](./mcp-2026-07-28.md) pour comprendre
+le modèle de requête actuel et reconnaître les exemples plus anciens. Créez ensuite un
+[premier serveur](../03-GettingStarted/01-first-server/README.md). La
+[leçon sur la sécurité](../02-Security/README.md) suit la séquence pratique
+d'introduction.
 
 ---
 

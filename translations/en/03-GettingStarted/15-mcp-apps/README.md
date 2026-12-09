@@ -1,12 +1,31 @@
 # MCP Apps
 
-MCP Apps is a new paradigm in MCP. The idea is that not only do you respond with data back from a tool call, you also provide information on how this information should be interacted with. That means tool results now can contain UI information. Why would we want that though? Well, consider how you do things today. You're likely consuming the results of an MCP Server by putting some type of frontend in front of it, that's code you need to write and maintain. Sometimes that's what you want, but sometimes it would be great if you could just bring in a snippet of information that is self-contained that has it all from data to user interface.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Advanced; optional. **Planning estimate:** 60–120 minutes, excluding
+setup. **Prerequisite:** Build and test a server in the
+[core learning path](../README.md#your-learning-path).
+
+**Optional path:** Explore
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md) or
+return to [the learning path](../README.md#your-learning-path).
+
+MCP Apps lets a server provide an interactive interface alongside a tool
+result. A compatible host can display that interface, so a learner can work
+with the result without building a separate frontend.
 
 ## Overview
 
-This lesson provides practical guidance on MCP Apps, how to get started with it and how to integrate it in your existing Web Apps. MCP Apps is a very new addition to the MCP Standard.
+This lesson introduces the MCP Apps extension and shows how to build and
+try a simple app in a compatible host.
 
 ## Learning Objectives
+
+For the complete TypeScript sample in `code/typescript/my-app`, run
+`npm ci` followed by `npm test` from that directory. The test builds the UI
+and uses an official SDK client over stdio to call every tool and read every
+resource. The samples use modular SDK 2.4.0, MCP Apps extension 2.0.4,
+and protocol `2026-07-28`.
 
 By the end of this lesson, you will be able to:
 
@@ -17,6 +36,9 @@ By the end of this lesson, you will be able to:
 ## MCP Apps - how does it work
 
 The idea with MCP Apps is to provide a response that essentially is a component to be rendered. Such a component can have both visuals and interactivity, e.g., button clicks, user input and more. Let's start with the server side and our MCP Server. To create an MCP App component you need to create a tool but also the application resource. These two halves are connected by a resourceUri. 
+The fragments below illustrate the pieces; use the
+[complete sample](./code/typescript/README.md) for all imports, resource
+registrations and startup instructions.
 
 Here's an example. Let's try to visualize what's involved and what parts does what:
 
@@ -56,6 +78,7 @@ flowchart LR
   T -->|Tool result data| EH
   EH -->|Send message to parent page| H
 ```
+
 Let's try to describe the responsibilities next for backend and frontend respectively.
 
 ### The backend
@@ -74,7 +97,7 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
+      inputSchema: zod.object({}),
       _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
@@ -180,6 +203,31 @@ app.connect();
 
 As you can see from the above, this is normal code for hooking up DOM elements to events. Worth calling out is the call to `callServerTool` that ends up calling a tool on the backend.
 
+## Hosts with and without MCP Apps support
+
+MCP Apps is an optional, stable extension named `io.modelcontextprotocol/ui`.
+A host that supports it advertises the extension in
+`io.modelcontextprotocol/clientCapabilities` on each request. The
+[extensions overview](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+says to treat an omitted extension as unsupported, and that a server offering
+UI-enhanced tools should still return meaningful text content for clients that
+don't support the UI extension.
+
+| Step | Host that advertises `io.modelcontextprotocol/ui` | Host without the extension |
+| --- | --- | --- |
+| Listing tools | Reads `_meta.ui.resourceUri` and may preload the `ui://` resource. | Sees an ordinary tool and has no use for the UI metadata. |
+| Calling a tool | Renders the UI resource, typically in a sandboxed iframe that applies `_meta.ui.csp`, and passes the result to it. | Shows only the tool's `content`, such as the time string from `get-time`. |
+| Follow-up actions | The app calls `callServerTool()` through the host. | The model or user calls tools directly. |
+| What the server can assume | Only that the extension was advertised. The host can still decide not to render. | Nothing about rendering. The text result must stand on its own. |
+
+Every tool in this lesson's sample returns a text result, so it still works in
+a host that can't render the interface. The sample's
+[server test](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) uses a plain SDK client
+that doesn't advertise the UI extension, calls every tool, and checks the text
+in each result. As a practice, don't put information only in the interface, and
+don't treat support for protocol `2026-07-28` as support for MCP Apps; check the
+advertised extension instead.
+
 ## Dealing with user input
 
 So far, we've seen a component that has a button that when clicked calls a tool. Let's see if we can add more UI elements like an input field and see if we can send arguments to a tool. Let's implement an FAQ functionality. Here's how it should work:
@@ -195,6 +243,8 @@ const faq: { [key: string]: string } = {
     "return policy": "You can return any item within 30 days of purchase.",
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
+
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
 
 registerAppTool(
     server,
@@ -230,16 +280,19 @@ Ok, let's move on to *mcp-app.html* to see what UI we need to create for this:
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
 
-Great, now we have an input element and button. Let's go to *mcp-app.ts* next to wire up these events:
+The visible label identifies the input. Next, wire up the events in
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -259,35 +312,33 @@ What actually happens when you call `callServerTool` is that it sends a message 
 ### Try it out
 
 Trying this out we should now see the following:
+These images illustrate the example; host interfaces can differ.
 
-![](../../../../translated_images/en/faq.f78abe6b2cc68c83.webp)
+![FAQ query field with a loading response and Get FAQ Response button](../../../../translated_images/en/faq.f78abe6b2cc68c83.webp)
 
 and here's where we try it with input like "warranty"
 
-![](../../../../translated_images/en/faq-input.3e276f1c3d7e061e.webp)
+![Warranty query showing a one-year warranty response and server time](../../../../translated_images/en/faq-input.3e276f1c3d7e061e.webp)
 
 To run this code, head over to [Code section](./code/README.md)
 
 ## Testing in Visual Studio Code
 
-Visual Studio Code has great support for MCP Apps and is probably one of the easiest ways of testing your MCP Apps. To use Visual Studio Code, add a server entry to *mcp.json* like so:
+With the sample server running, select **Copilot** as the VS Code session
+target. Run **MCP: Add Server**, choose **HTTP**, and enter
+`http://127.0.0.1:3001/mcp`. Name the server, then choose **Global** >
+**Copilot Global**. Review any trust prompts before accepting them. See the
+[configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+for other configuration destinations.
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
+Ask the host to use `get-faq` and inspect the tool-call details. The model's
+choice and the host interface can vary:
 
-Then start the server, you should be able to communicate with your MCP App through the Chat Window provided you have GitHub Copilot installed. 
+![VS Code requests permission to run the Search FAQ tool.](../../../../translated_images/en/vscode-run.16cbab9436499f32.webp)
 
-You can trigger it via a prompt, for example "#get-faq":
+For example, the host may render the FAQ interface:
 
-![Visual Studio run prompt](../../../../translated_images/en/vscode-run.16cbab9436499f32.webp)
-
-and just like when you ran it through a web browser, it renders the same way like so:
-
-![UI Visual Studio Code](../../../../translated_images/en/vscode-ui.f2771dcfce25ca0f.webp)
+![FAQ interface in VS Code showing a warranty response.](../../../../translated_images/en/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## Assignment
 
@@ -309,25 +360,30 @@ Server:
 
 ## Summary
 
-We learned about this new paradigm MCP Apps. It's a new paradigm that allows MCP Servers to have an opinion about not only the data but also how this data should be presented. 
-
-Additionally, we learned that these MCP Apps are hosted into an IFrame and to communicate with MCP Servers they would need to send messages to the parent web app. There are several libraries out there for both plain JavaScript and React and more that makes this communication easier. 
+MCP Apps lets a server offer an interface along with its data. A host can
+display the interface in an iframe and relay its messages to the server.
+Libraries for JavaScript and React help manage that communication.
 
 ## Key Takeaways
 
 Here's what you learned:
 
 - MCP Apps is a new standard that can be useful when you want to ship both data and UI features.
-- These types of apps run in an IFrame for security reasons.
+- Hosts can isolate app interfaces in an iframe. Isolation alone doesn't
+  replace reviewing the app, its permissions, and the host's security controls.
 
+## Check your understanding
+
+Does placing an app in an iframe by itself make it safe to trust? No. Review
+the app, permissions, message handling, and host security controls as well.
 
 ## What's Next
 
-- [Chapter 4](../../04-PracticalImplementation/README.md)
+Return to [the learning path](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
+**Disclaimer**:
 This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,22 +1,29 @@
-# Soluciones de Servidor MCP stdio
+# Soluciones de servidor MCP por stdio
 
-> **⚠️ Importante**: Estas soluciones han sido actualizadas para usar el **transporte stdio** según lo recomendado por la Especificación MCP 2025-06-18. El transporte original SSE (Server-Sent Events) ha sido descontinuado.
+Esta lección está dirigida a la [especificación de MCP del 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Aquí están las soluciones completas para construir servidores MCP utilizando el transporte stdio en cada entorno de ejecución:
+Después de la [lección sobre stdio](../README.md), elige una solución. Cada guía explica
+sus requisitos previos del entorno de ejecución y cómo ejecutarla. Stdio (entrada y salida estándar)
+conecta un cliente a un proceso local. Usa HTTP transmitible para un servidor alojado por separado;
+HTTP+SSE heredado está obsoleto.
 
-- [TypeScript](../../../../../03-GettingStarted/05-stdio-server/solution/typescript) - Implementación completa de servidor stdio
-- [Python](../../../../../03-GettingStarted/05-stdio-server/solution/python) - Servidor stdio en Python con asyncio
-- [.NET](../../../../../03-GettingStarted/05-stdio-server/solution/dotnet) - Servidor stdio en .NET con inyección de dependencias
+Elige un entorno de ejecución:
 
-Cada solución demuestra:
-- Configuración del transporte stdio
-- Definición de herramientas del servidor
-- Manejo adecuado de mensajes JSON-RPC
-- Integración con clientes MCP como Claude
+- [TypeScript](./typescript/README.md)
+- [Python](./python/README.md)
+- [.NET](./dotnet/README.md)
 
-Todas las soluciones siguen la especificación actual de MCP y utilizan el transporte stdio recomendado para un rendimiento y seguridad óptimos.
+Las soluciones muestran herramientas a través de stdio. Stdio evita un receptor HTTP local,
+pero no sustituye una implementación segura de herramientas ni la autorización. Sigue las
+instrucciones de cada guía para usar un cliente compatible con el protocolo de destino.
+
+## Qué sigue
+
+Continúa con [HTTP transmitible](../../06-http-streaming/README.md).
 
 ---
 
-**Descargo de responsabilidad**:  
-Este documento ha sido traducido utilizando el servicio de traducción automática [Co-op Translator](https://github.com/Azure/co-op-translator). Si bien nos esforzamos por garantizar la precisión, tenga en cuenta que las traducciones automatizadas pueden contener errores o imprecisiones. El documento original en su idioma nativo debe considerarse la fuente autorizada. Para información crítica, se recomienda una traducción profesional realizada por humanos. No nos hacemos responsables de malentendidos o interpretaciones erróneas que puedan surgir del uso de esta traducción.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Descargo de responsabilidad**:
+Este documento ha sido traducido utilizando el servicio de traducción automática [Co-op Translator](https://github.com/Azure/co-op-translator). Aunque nos esforzamos por la precisión, tenga en cuenta que las traducciones automatizadas pueden contener errores o inexactitudes. El documento original en su idioma nativo debe considerarse la fuente autorizada. Para información crítica, se recomienda una traducción profesional humana. No somos responsables de cualquier malentendido o interpretación errónea que surja del uso de esta traducción.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

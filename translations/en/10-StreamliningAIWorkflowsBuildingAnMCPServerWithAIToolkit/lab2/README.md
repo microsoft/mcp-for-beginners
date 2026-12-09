@@ -1,374 +1,100 @@
-# 🌐 Module 2: MCP with Microsoft Foundry Toolkit Fundamentals
-
-[![Duration](https://img.shields.io/badge/Duration-20%20minutes-blue.svg)]()
-[![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-yellow.svg)]()
-[![Prerequisites](https://img.shields.io/badge/Prerequisites-Module%201%20Complete-orange.svg)]()
-
-## 📋 Learning Objectives
-
-By the end of this module, you will be able to:
-- ✅ Understand Model Context Protocol (MCP) architecture and benefits
-- ✅ Explore Microsoft's MCP server ecosystem
-- ✅ Integrate MCP servers with Microsoft Foundry Toolkit Agent Builder
-- ✅ Build a functional browser automation agent using Playwright MCP
-- ✅ Configure and test MCP tools within your agents
-- ✅ Export and deploy MCP-powered agents for production use
-
-## 🎯 Building on Module 1
-
-In Module 1, we mastered Microsoft Foundry Toolkit basics and created our first Python Agent. Now we'll **supercharge** your agents by connecting them to external tools and services through the revolutionary **Model Context Protocol (MCP)**. 
-
-Think of this as upgrading from a basic calculator to a full computer - your AI agents will gain the ability to:
-- 🌐 Browse and interact with websites
-- 📁 Access and manipulate files
-- 🔧 Integrate with enterprise systems
-- 📊 Process real-time data from APIs
-
-## 🧠 Understanding Model Context Protocol (MCP)
-
-### 🔍 What is MCP?
-
-Model Context Protocol (MCP) is the **"USB-C for AI applications"** - a revolutionary open standard that connects Large Language Models (LLMs) to external tools, data sources, and services. Just as USB-C eliminated cable chaos by providing one universal connector, MCP eliminates AI integration complexity with one standardized protocol.
-
-### 🎯 The Problem MCP Solves
-
-**Before MCP:**
-- 🔧 Custom integrations for every tool
-- 🔄 Vendor lock-in with proprietary solutions  
-- 🔒 Security vulnerabilities from ad-hoc connections
-- ⏱️ Months of development for basic integrations
-
-**With MCP:**
-- ⚡ Plug-and-play tool integration
-- 🔄 Vendor-agnostic architecture
-- 🛡️ Built-in security best practices
-- 🚀 Minutes to add new capabilities
-
-### 🏗️ MCP Architecture Deep Dive
-
-MCP follows a **client-server architecture** that creates a secure, scalable ecosystem:
-
-```mermaid
-graph TB
-    A[AI Application/Agent] --> B[MCP Client]
-    B --> C[MCP Server 1: Files]
-    B --> D[MCP Server 2: Web APIs]
-    B --> E[MCP Server 3: Database]
-    B --> F[MCP Server N: Custom Tools]
-    
-    C --> G[Local File System]
-    D --> H[External APIs]
-    E --> I[Database Systems]
-    F --> J[Enterprise Systems]
-```
-
-**🔧 Core Components:**
-
-| Component | Role | Examples |
-|-----------|------|----------|
-| **MCP Hosts** | Applications that consume MCP services | Claude Desktop, VS Code, Microsoft Foundry Toolkit |
-| **MCP Clients** | Protocol handlers (1:1 with servers) | Built into host applications |
-| **MCP Servers** | Expose capabilities via standard protocol | Playwright, Files, Azure, GitHub |
-| **Transport Layer** | Communication methods | stdio, HTTP, WebSockets |
-
-
-## 🏢 Microsoft's MCP Server Ecosystem
-
-Microsoft leads the MCP ecosystem with a comprehensive suite of enterprise-grade servers that address real-world business needs.
-
-### 🌟 Featured Microsoft MCP Servers
-
-#### 1. ☁️ Azure MCP Server
-**🔗 Repository**: [azure/azure-mcp](https://github.com/azure/azure-mcp)
-**🎯 Purpose**: Comprehensive Azure resource management with AI integration
-
-**✨ Key Features:**
-- Declarative infrastructure provisioning
-- Real-time resource monitoring
-- Cost optimization recommendations
-- Security compliance checking
-
-**🚀 Use Cases:**
-- Infrastructure-as-Code with AI assistance
-- Automated resource scaling
-- Cloud cost optimization
-- DevOps workflow automation
-
-#### 2. 📊 Microsoft Dataverse MCP
-**📚 Documentation**: [Microsoft Dataverse Integration](https://go.microsoft.com/fwlink/?linkid=2320176)
-**🎯 Purpose**: Natural language interface for business data
-
-**✨ Key Features:**
-- Natural language database queries
-- Business context understanding
-- Custom prompt templates
-- Enterprise data governance
-
-**🚀 Use Cases:**
-- Business intelligence reporting
-- Customer data analysis
-- Sales pipeline insights
-- Compliance data queries
-
-#### 3. 🌐 Playwright MCP Server
-**🔗 Repository**: [microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp)
-**🎯 Purpose**: Browser automation and web interaction capabilities
-
-**✨ Key Features:**
-- Cross-browser automation (Chrome, Firefox, Safari)
-- Intelligent element detection
-- Screenshot and PDF generation
-- Network traffic monitoring
-
-**🚀 Use Cases:**
-- Automated testing workflows
-- Web scraping and data extraction
-- UI/UX monitoring
-- Competitive analysis automation
-
-#### 4. 📁 Files MCP Server
-**🔗 Repository**: [microsoft/files-mcp-server](https://github.com/microsoft/files-mcp-server)
-**🎯 Purpose**: Intelligent file system operations
-
-**✨ Key Features:**
-- Declarative file management
-- Content synchronization
-- Version control integration
-- Metadata extraction
-
-**🚀 Use Cases:**
-- Documentation management
-- Code repository organization
-- Content publishing workflows
-- Data pipeline file handling
-
-#### 5. 📝 MarkItDown MCP Server
-**🔗 Repository**: [microsoft/markitdown](https://github.com/microsoft/markitdown)
-**🎯 Purpose**: Advanced Markdown processing and manipulation
-
-**✨ Key Features:**
-- Rich Markdown parsing
-- Format conversion (MD ↔ HTML ↔ PDF)
-- Content structure analysis
-- Template processing
-
-**🚀 Use Cases:**
-- Technical documentation workflows
-- Content management systems
-- Report generation
-- Knowledge base automation
-
-#### 6. 📈 Clarity MCP Server
-**📦 Package**: [@microsoft/clarity-mcp-server](https://www.npmjs.com/package/@microsoft/clarity-mcp-server)
-**🎯 Purpose**: Web analytics and user behavior insights
-
-**✨ Key Features:**
-- Heatmap data analysis
-- User session recordings
-- Performance metrics
-- Conversion funnel analysis
-
-**🚀 Use Cases:**
-- Website optimization
-- User experience research
-- A/B testing analysis
-- Business intelligence dashboards
-
-### 🌍 Community Ecosystem
-
-Beyond Microsoft's servers, the MCP ecosystem includes:
-- **🐙 GitHub MCP**: Repository management and code analysis
-- **🗄️ Database MCPs**: PostgreSQL, MySQL, MongoDB integrations
-- **☁️ Cloud Provider MCPs**: AWS, GCP, Digital Ocean tools
-- **📧 Communication MCPs**: Slack, Teams, Email integrations
-
-## 🛠️ Hands-On Lab: Building a Browser Automation Agent
-
-**🎯 Project Goal**: Create an intelligent browser automation agent using Playwright MCP server that can navigate websites, extract information, and perform complex web interactions.
-
-### 🚀 Phase 1: Agent Foundation Setup
-
-#### Step 1: Initialize Your Agent
-1. **Open Microsoft Foundry Toolkit Agent Builder**
-2. **Create New Agent** with the following configuration:
-   - **Name**: `BrowserAgent`
-   - **Model**: Choose GPT-4o 
-
-![BrowserAgent](../../../../translated_images/en/BrowserAgent.09c1adde5e136573.webp)
-
-
-### 🔧 Phase 2: MCP Integration Workflow
-
-#### Step 3: Add MCP Server Integration
-1. **Navigate to Tools Section** in Agent Builder
-2. **Click "Add Tool"** to open the integration menu
-3. **Select "MCP Server"** from available options
-
-![AddMCP](../../../../translated_images/en/AddMCP.afe3308ac20aa944.webp)
-
-**🔍 Understanding Tool Types:**
-- **Built-in Tools**: Pre-configured Microsoft Foundry Toolkit functions
-- **MCP Servers**: External service integrations
-- **Custom APIs**: Your own service endpoints
-- **Function Calling**: Direct model function access
-
-#### Step 4: MCP Server Selection
-1. **Choose "MCP Server"** option to proceed
-![AddMCPServer](../../../../translated_images/en/AddMCPServer.69b911ccef872cbd.webp)
-
-2. **Browse MCP Catalog** to explore available integrations
-![MCPCatalog](../../../../translated_images/en/MCPCatalog.a817d05314569900.webp)
-
-
-### 🎮 Phase 3: Playwright MCP Configuration
-
-#### Step 5: Select and Configure Playwright
-1. **Click "Use Featured MCP Servers"** to access Microsoft's verified servers
-2. **Select "Playwright"** from the featured list
-3. **Accept Default MCP ID** or customize for your environment
-
-![MCPID](../../../../translated_images/en/MCPID.67d446052979e819.webp)
-
-#### Step 6: Enable Playwright Capabilities
-**🔑 Critical Step**: Select **ALL** available Playwright methods for maximum functionality
-
-![Tools](../../../../translated_images/en/Tools.3ea23c447b4d9fec.webp)
-
-**🛠️ Essential Playwright Tools:**
-- **Navigation**: `goto`, `goBack`, `goForward`, `reload`
-- **Interaction**: `click`, `fill`, `press`, `hover`, `drag`
-- **Extraction**: `textContent`, `innerHTML`, `getAttribute`
-- **Validation**: `isVisible`, `isEnabled`, `waitForSelector`
-- **Capture**: `screenshot`, `pdf`, `video`
-- **Network**: `setExtraHTTPHeaders`, `route`, `waitForResponse`
-
-#### Step 7: Verify Integration Success
-**✅ Success Indicators:**
-- All tools appear in Agent Builder interface
-- No error messages in the integration panel
-- Playwright server status shows "Connected"
-
-![AgentTools](../../../../translated_images/en/AgentTools.053cfb96a17e0219.webp)
-
-**🔧 Troubleshooting Common Issues:**
-- **Connection Failed**: Check internet connectivity and firewall settings
-- **Missing Tools**: Ensure all capabilities were selected during setup
-- **Permission Errors**: Verify VS Code has necessary system permissions
-
-### 🎯 Phase 4: Advanced Prompt Engineering
-
-#### Step 8: Design Intelligent System Prompts
-Create sophisticated prompts that leverage Playwright's full capabilities:
-
-```markdown
-# Web Automation Expert System Prompt
-
-## Core Identity
-You are an advanced web automation specialist with deep expertise in browser automation, web scraping, and user experience analysis. You have access to Playwright tools for comprehensive browser control.
-
-## Capabilities & Approach
-### Navigation Strategy
-- Always start with screenshots to understand page layout
-- Use semantic selectors (text content, labels) when possible
-- Implement wait strategies for dynamic content
-- Handle single-page applications (SPAs) effectively
-
-### Error Handling
-- Retry failed operations with exponential backoff
-- Provide clear error descriptions and solutions
-- Suggest alternative approaches when primary methods fail
-- Always capture diagnostic screenshots on errors
-
-### Data Extraction
-- Extract structured data in JSON format when possible
-- Provide confidence scores for extracted information
-- Validate data completeness and accuracy
-- Handle pagination and infinite scroll scenarios
-
-### Reporting
-- Include step-by-step execution logs
-- Provide before/after screenshots for verification
-- Suggest optimizations and alternative approaches
-- Document any limitations or edge cases encountered
-
-## Ethical Guidelines
-- Respect robots.txt and rate limiting
-- Avoid overloading target servers
-- Only extract publicly available information
-- Follow website terms of service
-```
-
-#### Step 9: Create Dynamic User Prompts
-Design prompts that demonstrate various capabilities:
-
-**🌐 Web Analysis Example:**
-```markdown
-Navigate to github.com/kinfey and provide a comprehensive analysis including:
-1. Repository structure and organization
-2. Recent activity and contribution patterns  
-3. Documentation quality assessment
-4. Technology stack identification
-5. Community engagement metrics
-6. Notable projects and their purposes
-
-Include screenshots at key steps and provide actionable insights.
-```
-
-![Prompt](../../../../translated_images/en/Prompt.bfc846605db4999f.webp)
-
-### 🚀 Phase 5: Execution and Testing
-
-#### Step 10: Execute Your First Automation
-1. **Click "Run"** to launch the automation sequence
-2. **Monitor Real-time Execution**:
-   - Chrome browser launches automatically
-   - Agent navigates to target website
-   - Screenshots capture each major step
-   - Analysis results stream in real-time
-
-![Browser](../../../../translated_images/en/Browser.ec011d0bd64d0d11.webp)
-
-#### Step 11: Analyze Results and Insights
-Review comprehensive analysis in Agent Builder's interface:
-
-![Result](../../../../translated_images/en/Result.8638f2b6703e9ea6.webp)
-
-### 🌟 Phase 6: Advanced Capabilities and Deployment
-
-#### Step 12: Export and Production Deployment
-Agent Builder supports multiple deployment options:
-
-![Code](../../../../translated_images/en/Code.d9eeeead0b96db0c.webp)
-
-## 🎓 Module 2 Summary & Next Steps
-
-### 🏆 Achievement Unlocked: MCP Integration Master
-
-**✅ Skills Mastered:**
-- [ ] Understanding MCP architecture and benefits
-- [ ] Navigating Microsoft's MCP server ecosystem
-- [ ] Integrating Playwright MCP with Microsoft Foundry Toolkit
-- [ ] Building sophisticated browser automation agents
-- [ ] Advanced prompt engineering for web automation
-
-### 📚 Additional Resources
-
-- **🔗 MCP Specification**: [Official Protocol Documentation](https://modelcontextprotocol.io/)
-- **🛠️ Playwright API**: [Complete Method Reference](https://playwright.dev/docs/api/class-playwright)
-- **🏢 Microsoft MCP Servers**: [Enterprise Integration Guide](https://github.com/microsoft/mcp-servers)
-- **🌍 Community Examples**: [MCP Server Gallery](https://github.com/modelcontextprotocol/servers)
-
-**🎉 Congratulations!** You've successfully mastered MCP integration and can now build production-ready AI agents with external tool capabilities!
-
-
-### 🔜 Continue to Next Module
-
-Ready to take your MCP skills to the next level? Proceed to **[Module 3: Advanced MCP Development with Microsoft Foundry Toolkit](../lab3/README.md)** where you'll learn how to:
-- Create your own custom MCP servers
-- Configure and use the latest MCP Python SDK
-- Set up the MCP Inspector for debugging
-- Master advanced MCP server development workflows
-- Build a Weather MCP Server from scratch
+# Lab 2: Connect a browser agent to modern MCP tools
+
+Build a browser automation agent that discovers tools, navigates a page with
+Playwright, and optionally sends tool results to a Microsoft Foundry model.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Level:** Intermediate. **Time:** 45–90 minutes, excluding setup, downloads,
+and cloud provisioning.
+
+## Learning objectives
+
+- Distinguish the agent host, MCP client, server, and model-provider API.
+- Discover server capabilities without the legacy initialization handshake.
+- Navigate a page and extract visible content with a real headless browser.
+- Convert typed MCP tool schemas and results into model-provider messages.
+- Limit permissions, costs, and tool-call loops.
+
+## Prerequisites
+
+Complete [Lab 1](../lab1/README.md), then install CPython **3.13.17**.
+The sample pins MCP SDK **2.3.0**, Playwright **1.65.2**, OpenAI SDK **3.59.0**,
+and optional debugpy **1.8.22**. Install commands, both transports, and tests
+are in the [runnable sample](code/README.md).
+
+## How the browser tool works
+
+The [browser server](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code/browser_server.py) uses the Python SDK and wraps
+Playwright's Chromium API. Playwright controls a browser from Python. The
+server's only tool, `inspect_lesson_page`, loads a bundled page
+through Playwright request interception; all other browser requests are
+aborted. No account, website scraping, file upload, or real-site mutation is
+needed. This is a deliberately bounded browser adapter, not a replacement
+for every tool in the external Playwright MCP project.
+
+## Run and inspect the agent
+
+1. Follow [sample setup](code/README.md#install-and-run) and run `agent.py`
+   without `--model`.
+2. Find `MCP 2026-07-28` and `"resultType": "complete"` in the output.
+   The structured result has the title `MCP browser lesson` and three
+   headings: `Browser automation with MCP`, `Discover`, and `Inspect`.
+3. Compare the returned text with [lesson.html](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code/lesson.html). Change the
+   text in your local copy, rerun the agent, and observe the changed output.
+   Restore the original text afterward.
+
+Open [agent.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code/agent.py). The connection pins
+`mode="2026-07-28"` and sends `client.session.send_discover("2026-07-28")`
+explicitly, then validates and adopts the response. A cached or synthetic
+discovery result isn't sufficient evidence of a server response.
+The SDK stamps each request with the protocol version and client capabilities;
+there is no initialization handshake or implicit protocol session.
+
+The model integration lists tools, passes each `input_schema` to the provider,
+records assistant tool-call IDs, calls the chosen tool, then returns the
+complete structured result in a matching tool message. Unknown tools and
+malformed arguments fail explicitly. Eight model rounds bound the loop.
+
+## Connect a model or visual host
+
+The [optional model path](code/README.md#optional-microsoft-foundry-inference)
+uses Azure OpenAI in Microsoft Foundry Models' `/openai/v1/` API. Supply your
+own deployment name through `AZURE_OPENAI_DEPLOYMENT`. Running with `--model`
+opts in to inference costs; the default run does not.
+
+For a desktop visual host, start `browser_server.py http` and add a custom
+Streamable HTTP server at `http://127.0.0.1:3001/mcp`. Use
+[Inspector 2.17.0](../inspector/README.md) or a Toolkit version that supports
+the current protocol. Don't select every tool from an external catalog just
+to make a connection work. Verify discovery and enable only the tool needed
+for this exercise.
+
+If the host still sends `initialize`, it isn't proving this lab's current
+protocol path. Use the pinned Python client rather than silently downgrading.
+Remote Foundry-hosted agents cannot access this loopback endpoint.
+
+## Test and reflect
+
+From the module directory, use the [complete test command](../README.md#install-and-test-the-complete-module).
+The browser test runs real Chromium on the bundled fixture; provider tests
+use the actual OpenAI SDK with typed HTTP responses and real MCP tool routing.
+No cloud credentials are consumed.
+
+Explain which boundary keeps page content from becoming instructions,
+why this tool has no arbitrary URL parameter, and how the
+`resultType`/`structuredContent` fields differ from provider chat messages.
+
+**Check:** The model receives page text as untrusted tool data, while the
+server limits navigation to its bundled page. The MCP result describes the
+tool call; the provider messages carry the conversation and tool response.
+Model instructions alone aren't an enforcement boundary.
+
+If Chromium is missing, rerun the browser install command in the sample
+environment. For connection or provider errors, see the
+[sample troubleshooting](code/README.md#troubleshooting).
+
+You discovered a server and inspected a bounded page. Return to
+the [previous lesson: Lab 1](../lab1/README.md), or continue to
+[Lab 3: Build and debug a weather server](../lab3/README.md).
 
 ---
 

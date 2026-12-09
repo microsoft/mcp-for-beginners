@@ -1,98 +1,180 @@
-# Exemple
+# Calculatrice C# sur HTTP
 
-L'exemple précédent montre comment utiliser un projet .NET local avec le type `stdio`. Et comment exécuter le serveur localement dans un conteneur. C'est une bonne solution dans de nombreuses situations. Cependant, il peut être utile d'avoir le serveur fonctionnant à distance, comme dans un environnement cloud. C'est là qu'intervient le type `http`.
+Cette leçon cible la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) avec le SDK C# officiel 2.4.1.
 
-En regardant la solution dans le dossier `04-PracticalImplementation`, cela peut sembler bien plus complexe que le précédent. Mais en réalité, ce n'est pas le cas. Si vous regardez de près le projet `src/Calculator`, vous verrez que c'est essentiellement le même code que dans l'exemple précédent. La seule différence est que nous utilisons une bibliothèque différente `ModelContextProtocol.AspNetCore` pour gérer les requêtes HTTP. Et nous changeons la méthode `IsPrime` pour la rendre privée, juste pour montrer que vous pouvez avoir des méthodes privées dans votre code. Le reste du code est le même qu'avant.
+Utilisez le [SDK .NET 10 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0)
+(runtime 10.0.15) et un clone complet du dépôt. Un SDK est un ensemble d’outils et de
+bibliothèques permettant de créer des logiciels. Le test automatisé partage un utilitaire avec
+le module 03, donc copier uniquement ce répertoire ne suffit pas.
 
-Les autres projets viennent de [Aspire](https://aspire.dev/get-started/what-is-aspire/). Avoir Aspire dans la solution améliore l'expérience du développeur pendant le développement et les tests et aide à l'observabilité. Ce n'est pas nécessaire pour exécuter le serveur, mais c'est une bonne pratique de l'avoir dans votre solution.
+Il s'agit d'une option dans la [leçon d'implémentation pratique](../../README.md),
+estimée à 60–120 minutes, hors configuration et téléchargements. Terminez d'abord la
+leçon du [premier serveur](../../../03-GettingStarted/01-first-server/README.md)
+et apprenez à exécuter un projet .NET.
+Vous exécuterez la calculatrice via HTTP, appellerez ses outils et identifierez les
+contrôles supplémentaires nécessaires à l'accès à distance.
+
+Contrairement à un serveur lancé via l'entrée/sortie standard (`stdio`), cet exemple
+écoute localement via HTTP. Un transport réseau ne rend pas à lui seul un serveur
+sûr à exposer à distance.
+
+Le projet `src/Calculator` réutilise les outils arithmétiques de l'exemple précédent
+et ajoute `next_five_prime_numbers`. Il utilise `ModelContextProtocol.AspNetCore`
+pour gérer les requêtes HTTP. Son utilitaire de vérification des nombres premiers est privé plutôt que
+exposé comme outil.
+
+Les projets [Aspire](https://aspire.dev/get-started/what-is-aspire/)
+orchestrent le serveur local et fournissent un tableau de bord. Aspire n'est pas nécessaire
+pour exécuter directement la calculatrice.
+
+La découverte permet à un client de savoir ce que le serveur prend en charge. Le SDK gère
+la découverte et les requêtes indépendantes : chaque requête transporte les détails du protocole et
+les en-têtes HTTP `Mcp-Method`/`Mcp-Name` requis. Un en-tête est une information
+jointe à une requête HTTP. Le protocole actuel n'établit pas de
+session au niveau de la connexion.
+
+## Compiler et tester sans Azure
+
+Depuis la racine du dépôt :
+
+```powershell
+dotnet build 04-PracticalImplementation/samples/csharp/Calculator.sln --configuration Debug
+if ($LASTEXITCODE -ne 0) { throw "Build failed" }
+dotnet run --project 04-PracticalImplementation/samples/csharp/tests/SmokeTests.csproj
+if ($LASTEXITCODE -ne 0) { throw "Smoke tests failed" }
+```
+
+Les tests vérifient les calculs arithmétiques et utilisent un client SDK officiel via HTTP en boucle locale,
+qui reste sur votre machine. Ils découvrent le serveur, répertorient et appellent chaque
+outil, et vérifient les erreurs et les en-têtes HTTP. Ils vérifient également les champs de cache, qui
+indiquent si un client peut réutiliser un résultat. Le serveur n'expose ni
+ressources ni invites.
+
+La suite lance `Calculator` directement, puis démarre l’AppHost Aspire et
+répète les vérifications via l’adresse HTTP qui lui a été attribuée.
+
+Si vous utilisez un SDK portable, définissez `DOTNET_HOST_PATH` sur son exécutable, `DOTNET_ROOT` sur son répertoire d’installation, puis ajoutez ce répertoire au début de `PATH` du processus en cours. Les processus enfants d’Aspire invoquent `dotnet` ; `DOTNET_ROOT` seul ne sélectionne pas l’exécutable du SDK. Ne modifiez pas `PATH` à l’échelle de la machine.
+
+Résumé attendu :
+
+```text
+PASS Aspire-managed calculator: dynamic endpoint and complete MCP HTTP checks.
+PASS Module 04: calculator units, standalone and Aspire HTTP MCP tools, protocol 2026-07-28.
+```
+
+Pour exécuter uniquement la calculatrice sans Aspire, utilisez cette commande depuis ce répertoire :
+
+```shell
+dotnet run --project src/Calculator --launch-profile http
+```
+
+L’adresse par défaut est `http://127.0.0.1:5058/mcp`. Le serveur n’accepte que
+les noms d’hôte et adresses locaux configurés. Un en-tête `Origin` identifie le
+schéma, l’hôte et le port de la page à l’origine d’une requête du navigateur. Une requête
+peut omettre `Origin` ; si elle le fournit, il doit correspondre au schéma et à
+l’adresse de la requête. Il s’agit d’une démo locale non authentifiée. Avant un déploiement distant, ajoutez
+une autorisation et
+une politique d’origine appropriée. Définissez `AllowedHosts` sur le nom d’hôte de votre déploiement
+plutôt que sur `*`.
+
+Gardez le terminal ouvert pendant les tests et appuyez sur Ctrl+C pour arrêter le serveur. Si
+le port est occupé, arrêtez l’autre processus ou configurez un autre
+port de bouclage, puis utilisez ce même port dans votre client. Si la compilation signale
+une erreur de SDK, consultez `dotnet --list-sdks` pour connaître le SDK requis.
 
 ## Démarrer le serveur localement
 
-1. Depuis VS Code (avec l'extension C# DevKit), naviguez jusqu'au répertoire `04-PracticalImplementation/samples/csharp`.
+1. Dans un terminal, accédez au répertoire `04-PracticalImplementation/samples/csharp`.
 1. Exécutez la commande suivante pour démarrer le serveur :
 
    ```bash
-    dotnet watch run --project ./src/AppHost
+   dotnet watch run --project ./src/AppHost --launch-profile http
    ```
 
-1. Lorsqu'un navigateur web ouvre le tableau de bord Aspire, notez l'URL `http`. Elle devrait ressembler à `http://localhost:5058/`.
+   Le profil `http` ne nécessite aucun certificat HTTPS. Pour utiliser plutôt le profil `https` par défaut, faites d’abord confiance au certificat de développement .NET avec `dotnet dev-certs https --trust`.
 
-   ![Aspire Dashboard](../../../../../translated_images/fr/dotnet-aspire-dashboard.0a7095710e9301e9.webp)
+1. Ouvrez le tableau de bord Aspire à l’aide du lien de connexion affiché dans le terminal.
+   Dans la liste **Resources**, notez l’URL du point de terminaison de `calc-mcp`. Le port
+   peut différer de celui du serveur autonome.
+
+   ![Capture d’écran du tableau de bord Aspire montrant la calculatrice en cours d’exécution et son point de terminaison.](../../../../../translated_images/fr/dotnet-aspire-dashboard.0a7095710e9301e9.webp)
 
 ## Tester le Streamable HTTP avec MCP Inspector
 
-Si vous avez Node.js 22.7.5 ou supérieur, vous pouvez utiliser MCP Inspector pour tester votre serveur.
+Utilisez [Node.js 26.14.0](https://nodejs.org/) et le
+[CLI Inspector compilé à partir des sources](../../README.md#inspector-cli-setup). Avec la
+calculatrice autonome en cours d’exécution, ouvrez un deuxième terminal PowerShell, définissez
+`INSPECTOR_CLI` comme décrit dans cette configuration, et exécutez :
 
-Démarrez le serveur et exécutez la commande suivante dans un terminal :
-
-```bash
-npx @modelcontextprotocol/inspector http://localhost:5058
+```powershell
+node $env:INSPECTOR_CLI "http://127.0.0.1:5058/mcp" --transport http --method tools/list --protocol-era modern --connect-timeout 15000 --format json
+node $env:INSPECTOR_CLI "http://127.0.0.1:5058/mcp" --transport http --method tools/call --tool-name next_five_prime_numbers --tool-arg startNumber=10 --protocol-era modern --connect-timeout 15000 --format json
 ```
 
-![MCP Inspector](../../../../../translated_images/fr/mcp-inspector.c223422b9b494fb4.webp)
+La liste contient cinq outils ; l’appel initial renvoie `[11,13,17,19,23]`.
+Utilisez le véritable point de terminaison du tableau de bord et ajoutez `/mcp` si vous testez Aspire
+à la place. Si la connexion échoue, vérifiez que le serveur est en cours d’exécution et que le
+port correspond.
 
-- Sélectionnez `Streamable HTTP` comme type de transport.
-- Dans le champ URL, saisissez l'URL du serveur notée précédemment, et ajoutez `/mcp`. Cela doit être en `http` (pas `https`), quelque chose comme `http://localhost:5058/mcp`.
-- cliquez sur le bouton Connect.
+## Tester avec GitHub Copilot Chat dans VS Code
 
-Un avantage de l'inspecteur est qu'il offre une bonne visibilité sur ce qui se passe.
+Une fois le serveur autonome en cours d’exécution, sélectionnez l’environnement Copilot dans VS Code.
+Exécutez **Chat : Ouvrir les personnalisations**, sélectionnez **Serveurs MCP**, puis **Ajouter un serveur**.
+Choisissez un serveur HTTP et saisissez `http://127.0.0.1:5058/mcp`. Choisissez la
+destination `.mcp.json` à la racine de l’espace de travail lorsqu’elle est proposée, ou **Global** >
+**Copilot Global** pour votre configuration personnelle.
 
-- Essayez de lister les outils disponibles
-- Essayez certains d'entre eux, cela devrait fonctionner comme avant.
+Vous pouvez également ajouter cette entrée à l’objet `mcpServers` à la racine de l’espace de travail
+`.mcp.json` ou à votre configuration utilisateur Copilot. Conservez toutes les entrées existantes ;
+consultez la [référence de configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+pour connaître l’emplacement des fichiers et la configuration :
 
-## Tester le serveur MCP avec GitHub Copilot Chat dans VS Code
-
-Pour utiliser le transport Streamable HTTP avec GitHub Copilot Chat, modifiez la configuration du serveur `calc-mcp` créé précédemment pour qu'elle ressemble à ceci :
-
-```jsonc
-// .vscode/mcp.json
+```json
 {
-  "servers": {
+  "mcpServers": {
     "calc-mcp": {
       "type": "http",
-      "url": "http://localhost:5058/mcp"
+      "url": "http://127.0.0.1:5058/mcp",
+      "tools": ["*"]
     }
   }
 }
 ```
 
-Faites quelques tests :
+L’ancien `.vscode/mcp.json` utilise le format `servers` géré par l’éditeur pour
+la compatibilité locale ; les définitions admissibles peuvent être transférées à Copilot, mais
+l’environnement d’exécution de Copilot ne lit pas directement ce fichier.
 
-- Demandez "3 nombres premiers après 6780". Notez comment Copilot utilisera les nouveaux outils `NextFivePrimeNumbers` et ne retournera que les 3 premiers nombres premiers.
-- Demandez "7 nombres premiers après 111", pour voir ce qui se passe.
-- Demandez "John a 24 sucettes et veut les distribuer à ses 3 enfants. Combien de sucettes chaque enfant aura-t-il ?", pour voir ce qui se passe.
+Dans le chat, demandez « 3 nombres premiers après 6780 » et approuvez l’appel d’outil si
+vous y êtes invité. Vérifiez les valeurs renvoyées : l’outil renvoie cinq nombres premiers, donc
+l’assistant doit sélectionner les trois premiers. Si l’outil n’est pas disponible, vérifiez
+que le serveur est en cours d’exécution et consultez son état dans **Serveurs MCP**.
+Ajouter une configuration ne confirme pas à elle seule qu’un appel d’outil fonctionne.
+Vous pouvez aussi demander sept nombres premiers après 111, ou demander comment partager 24 bonbons
+équitablement entre trois enfants, puis examiner quels outils l’assistant utilise.
 
-## Déployer le serveur sur Azure
+## Envisager un déploiement Azure
 
-Déployons le serveur sur Azure pour que plus de personnes puissent l'utiliser.
+Les tests locaux ne déploient pas sur Azure et n'effectuent pas d'appels actifs au cloud. Le déploiement
+peut entraîner des frais. Configurez l'autorisation avant de rendre cette démonstration publiquement
+accessible, et vérifiez séparément le comportement du cloud.
 
-Depuis un terminal, allez dans le dossier `04-PracticalImplementation/samples/csharp` et exécutez la commande suivante :
-
-```bash
-azd up
-```
-
-Une fois le déploiement terminé, vous devriez voir un message comme celui-ci :
-
-![Azd deployment success](../../../../../translated_images/fr/azd-deployment-success.bd42940493f1b834.webp)
-
-Prenez l'URL et utilisez-la dans MCP Inspector et dans GitHub Copilot Chat.
-
-```jsonc
-// .vscode/mcp.json
-{
-  "servers": {
-    "calc-mcp": {
-      "type": "http",
-      "url": "https://calc-mcp.gentleriver-3977fbcf.australiaeast.azurecontainerapps.io/mcp"
-    }
-  }
-}
-```
+Le `azure.yaml` inclus décrit un déploiement Azure Container Apps, mais
+l’exemple local ne fournit pas d’authentification ni d’autorisation à distance.
+Ne le publiez pas tel quel et n’utilisez pas une URL de déploiement d’exemple comme la vôtre. Suivez
+la [liste de vérification du déploiement à distance](../../README.md#secure-a-remote-deployment),
+configurez et vérifiez les contrôles d’accès, et prévoyez le nettoyage des ressources avant
+le provisionnement.
 
 ## Et après ?
 
-Nous avons essayé différents types de transports et outils de test. Nous avons également déployé votre serveur MCP sur Azure. Mais que faire si notre serveur doit accéder à des ressources privées ? Par exemple, une base de données ou une API privée ? Dans le chapitre suivant, nous verrons comment améliorer la sécurité de notre serveur.
+**Vérification :** Une adresse HTTP autorise-t-elle un appelant à utiliser ces outils ? Non.
+HTTP transporte les requêtes ; un serveur accessible à distance doit également
+authentifier les appelants et autoriser leurs opérations.
+
+Le serveur HTTP expose localement des outils arithmétiques ; HTTP seul ne les sécurise pas
+pour les utilisateurs distants. Revenez à l’[exercice de la leçon](../../README.md#exercise)
+ou poursuivez avec les [bonnes pratiques](../../../08-BestPractices/README.md).
 
 ---
 

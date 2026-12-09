@@ -1,8 +1,21 @@
 # Basic Calculator MCP Service
 
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) with the official C# SDK 2.4.1.
+
 This service provides basic calculator operations through the Model Context Protocol (MCP). It's designed as a simple example for beginners learning about MCP implementations.
 
 For more information, see [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
+
+## What you'll learn
+
+Connect a host to a local calculator and inspect a tool result.
+
+## Prerequisites and automated tests
+
+Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). From a full repository clone, follow [the .NET test instructions](../../tests/dotnet/README.md) to build the sample and run arithmetic unit tests and a strict `2026-07-28` stdio smoke test.
+Review the [first-server lesson](../../01-first-server/README.md).
+
+The SDK handles discovery, per-request metadata, and result envelopes. The smoke test calls every tool and verifies that division by zero returns a tool error.
 
 ## Features
 
@@ -14,11 +27,19 @@ This calculator service offers the following capabilities:
    - Multiplication of two numbers
    - Division of one number by another (with zero division check)
 
-## Using `stdio` Type
-  
 ## Configuration
 
-1. **Configure MCP Servers**:
+For a new Copilot session, follow the [VS Code lesson](../../04-vscode/README.md)
+to add a **Command (stdio)** server. Use `dotnet run --project` followed by
+the absolute path to `03-GettingStarted/samples/csharp/src/calculator.csproj`
+in your checkout. Quote the path if it contains spaces.
+
+The following editor-managed configuration is for the deprecated Local
+harness. Its input prompt cannot be forwarded to Copilot. See the
+[configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+before reusing it.
+
+1. **Configure a legacy MCP server**:
    - Open your workspace in VS Code.
    - Create a `.vscode/mcp.json` file in your workspace folder to configure MCP servers. Example configuration:
 
@@ -51,11 +72,11 @@ This calculator service offers the following capabilities:
 
 The service exposes the following API endpoints through the MCP protocol:
 
-- `add(a, b)`: Add two numbers together
-- `subtract(a, b)`: Subtract the second number from the first
-- `multiply(a, b)`: Multiply two numbers
-- `divide(a, b)`: Divide the first number by the second (with zero check)
-- isPrime(n): Check if a number is prime
+- `add(numberA, numberB)`: Add two numbers together
+- `subtract(numberA, numberB)`: Subtract the second number from the first
+- `multiply(numberA, numberB)`: Multiply two numbers
+- `divide(numberA, numberB)`: Divide the first number by the second (with zero check)
+- `is_prime(number)`: Check if a number is prime
 
 ## Test with Github Copilot Chat in VS Code
 
@@ -65,48 +86,79 @@ The service exposes the following API endpoints through the MCP protocol:
    - "Multiply 6 and 7"
    - "Divide 8 by 2"
    - "Is 37854 prime?"
-   - "What are the 3 prime numbers before and after 4242?"
-2. To make sure it's using the tools add #MyCalculator to the prompt. For example:
-   - "Add 5 and 3 #MyCalculator"
-   - "Subtract 10 from 4 #MyCalculator"
+2. Select the configured calculator server's tools in Copilot. Review the
+   tool-call details and result to confirm that the tool ran.
 
 
 ## Containerized Version
 
-The previous solution is great when you have the .NET SDK installed, and all the dependencies are in place. However, if you want to share the solution or run it in a different environment, you can use the containerized version.
+The previous solution is great when you have the .NET SDK installed, and all the dependencies are in place. However, if you would like to share the solution or run it in a different environment, you can use the containerized version.
 
 1. Start Docker and make sure it's running.
-1. From a terminal, navigate to the folder `03-GettingStarted\samples\csharp\src` 
-1. To build the Docker image for the calculator service, run the following command (replace `<YOUR-DOCKER-USERNAME>` with your Docker Hub username):
+1. From a terminal, navigate in the folder `03-GettingStarted\samples\csharp\src` 
+1. To build a local Docker image for the calculator service, run:
    ```bash
-   docker build -t <YOUR-DOCKER-USERNAME>/mcp-calculator .
+   docker build -t mcp-calculator .
    ``` 
-1. After the image is built, upload it to Docker Hub by running:
-   ```bash
-    docker push <YOUR-DOCKER-USERNAME>/mcp-calculator
-  ```
 
-## Use the Dockerized Version
+Publishing an image is optional and requires a registry and appropriate access.
+The local example doesn't require an upload.
 
-1. In the `.vscode/mcp.json` file, replace the server configuration with the following:
+## Use the Dockerized Version with legacy configuration
+
+The following `servers` and `envFile` example is editor-managed and isn't a
+native Copilot configuration. For a new Copilot session, add the command
+`docker run --rm -i mcp-calculator` using **MCP: Add Server** instead.
+
+1. In the `.vscode/mcp.json` file, replace the server configuration by the following:
    ```json
-    "mcp-calc": {
-      "command": "docker",
-      "args": [
-        "run",
-        "--rm",
-        "-i",
-        "<YOUR-DOCKER-USERNAME>/mcp-calc"
-      ],
-      "envFile": "",
-      "env": {}
+    {
+      "servers": {
+        "mcp-calculator": {
+          "command": "docker",
+          "args": [
+            "run",
+            "--rm",
+            "-i",
+            "mcp-calculator"
+          ],
+          "envFile": "",
+          "env": {}
+        }
+      }
     }
    ```
-   Looking at the configuration, you can see that the command is `docker` and the args are `run --rm -i <YOUR-DOCKER-USERNAME>/mcp-calc`. The `--rm` flag ensures the container is removed after it stops, and the `-i` flag allows interaction with the container's standard input. The last argument is the name of the image we just built and pushed to Docker Hub.
+   The `--rm` flag removes the container after it stops, and `-i` keeps
+   standard input open for MCP messages. The last argument is the local image.
 
 ## Test the Dockerized Version
 
-Start the MCP Server by clicking the small Start button above `"mcp-calc": {`, and just like before, you can ask the calculator service to do some math for you.
+In the legacy editor-managed configuration, start the server using its
+**Start** action. In a Copilot session, use the configured command instead.
+Then ask the calculator to perform an operation and inspect the tool result.
 
-**Disclaimer**:  
-This document has been translated using the AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
+## Troubleshooting
+
+If the server doesn't start, check the project path and the selected .NET SDK.
+For the container option, verify that Docker is running and the local image
+was built successfully.
+
+## Check your understanding
+
+Why does the Docker command use `-i`? It keeps standard input open for MCP
+messages.
+
+## Summary
+
+The local calculator exposes arithmetic and prime-checking tools over stdio.
+
+## What's next
+
+Continue with [your first client](../../02-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

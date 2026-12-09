@@ -1,9 +1,59 @@
-# MCP Security Best Practices - September 2026 Update
+# MCP security best practices
+
+This lesson targets [MCP specification 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Level:** Intermediate-to-advanced reference. **Estimated time:** 30 minutes,
+excluding setup.
+
+**Prerequisites:** Complete the [security lesson](./README.md) first. A
+**JWT** is a token format that carries claims; its audience names the intended
+service and its scope names allowed operations. The
+[advanced terms](./README.md#terms-for-the-advanced-references) explain MRTR,
+PKCE, and client registration.
+
+## Learning objectives
+
+After reading this reference, you will be able to:
+
+- Distinguish token validation, state ownership, and tool-content checks.
+- Choose which security checklist sections apply to a server review.
+
+## Choose a review path
+
+Start with token security, state handles, AI-specific threats, and permissions
+(sections 1–4). Sections 5–12 cover optional operational and enterprise
+practices. For each control, identify the component that enforces it and the
+evidence you would inspect; a checklist alone doesn't secure a server.
+
+**Check:** If a caller presents a valid token for a different server, should
+this server accept it? No. A token must be issued for this server and meet its
+authorization requirements, including any required scope.
 
 > **Important:** This document reflects
 > [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
 > and the official
 > [MCP Security Best Practices](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+
+Follow the [authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+and [current request-model checklist](./README.md#secure-the-current-request-model).
+Use the [runnable authorization sample](./samples/cimd-dcr-auth/README.md) to
+practice per-request JWT validation and operation-specific scopes.
+
+## Current protocol boundaries
+
+MCP `2026-07-28` is stateless: no `initialize`, protocol session headers, or
+standalone GET stream. Discover capabilities with `server/discover` and send
+the reserved `_meta` fields with every request. On HTTP, mirror version,
+method, and named operation in `MCP-Protocol-Version`, `Mcp-Method`, and
+`Mcp-Name`. Validate `Host` and a present `Origin`.
+
+Results carry `resultType`; keep caller-dependent cache hints private and
+reauthorize cached reads. Additional input uses MRTR, not independent
+server-initiated requests. Bind integrity-protected `requestState` to the
+caller, original operation, and expiry; reauthorize retries and enforce
+single-use when required.
 
 ## 🏔️ Hands-On Security Training
 
@@ -27,7 +77,7 @@ passthrough vulnerabilities.
 > 
 > **MUST**: MCP servers implementing authorization **MUST** verify ALL inbound requests
 >  
-> **MUST NOT**: MCP servers **MUST NOT** use sessions for authentication
+> **MUST NOT**: MCP servers **MUST NOT** treat possession of a state handle as authentication
 >
 > **MUST**: MCP proxy servers using a static third-party client ID **MUST**
 > obtain consent for each MCP client before forwarding authorization
@@ -41,6 +91,10 @@ passthrough vulnerabilities.
    - **External Identity Provider Integration**: Use established identity providers like Microsoft Entra ID rather than implementing custom authentication
    - **Token Audience Validation**: Always validate that tokens were explicitly issued for your MCP server - never accept upstream tokens
    - **Proper Token Lifecycle**: Implement secure token rotation, expiration policies, and prevent token replay attacks
+   - **Resource discovery**: Publish RFC 9728 metadata and a `resource_metadata`
+     challenge; include RFC 8707 `resource` in authorization and token requests
+   - **Issuer binding**: Store registrations and tokens keyed by issuer and
+     re-register with a newly selected authorization server
 
 **Protected Token Storage:**
    - Use Azure Key Vault or similar secure credential stores for all secrets
@@ -70,8 +124,9 @@ passthrough vulnerabilities.
 
 **Prompt Injection Defense:**
    - **Microsoft Prompt Shields**: Deploy AI Prompt Shields for advanced detection and filtering of malicious instructions
-   - **Input Sanitization**: Validate and sanitize all inputs to prevent injection attacks and confused deputy problems
-   - **Content Boundaries**: Use delimiter and datamarking systems to distinguish between trusted instructions and external content
+   - **Input validation**: Validate arguments and enforce authorization; input validation alone doesn't prevent every prompt injection or confused deputy attack
+   - **Content boundaries**: Treat tool output, resource text, and metadata as
+     untrusted data. Delimiters and classifiers aren't authorization controls
 
 **Tool Poisoning Prevention:**
    - **Tool Metadata Validation**: Implement integrity checks for tool definitions and monitor for unexpected changes
@@ -88,6 +143,8 @@ passthrough vulnerabilities.
 **Runtime Permission Controls:**
    - Apply resource limits to prevent resource exhaustion attacks
    - Use container isolation for tool execution environments  
+   - Jail filesystem access after canonicalization and symlink resolution;
+     explicit path arguments and resource URIs don't grant permission
    - Implement just-in-time access for administrative functions
 
 ## 5. **Content Safety & Monitoring**
@@ -117,18 +174,34 @@ passthrough vulnerabilities.
 ## 7. **OAuth Security & Confused Deputy Prevention**
 
 **OAuth 2.1 Implementation:**
-   - **PKCE Implementation**: Use Proof Key for Code Exchange (PKCE) for all authorization requests
-    - **Client Registration**: Prefer Client ID Metadata Documents or
-       pre-registration; use deprecated Dynamic Client Registration only as a
-       compatibility fallback
-    - **Explicit Consent**: MCP proxies using a static third-party client ID must
-       obtain consent for each MCP client before forwarding authorization
-   - **Redirect URI Validation**: Implement strict validation of redirect URIs and client identifiers
+
+- **PKCE**: Use the authorization code flow with **S256**
+- **Client registration**: Prefer Client ID Metadata Documents or
+  pre-registration; use deprecated Dynamic Client Registration only as a
+  compatibility fallback
+- **Explicit consent**: MCP proxies using a static third-party client ID must
+  obtain consent for each MCP client before forwarding authorization
+- **Redirect URI validation**: Require exact redirect URI and client ID checks
+- **Response issuer**: Compare a present RFC 9207 `iss` exactly with the
+  validated issuer recorded before redirecting, even if not advertised.
+  Reject a missing `iss` when support was advertised, before code exchange
+- **CIMD and discovery SSRF**: Validate metadata identity and redirect URIs.
+  Restrict egress, resolved IPs, redirects, DNS changes, response sizes, and
+  timeouts; don't assume an HTTPS URL is safe to fetch
+
+### Legacy notes
+
+[Roots, Sampling, Logging, and DCR are deprecated](https://modelcontextprotocol.io/specification/2026-07-28/deprecated),
+not removed from this revision. Prefer explicit path arguments with a jail,
+direct provider APIs, stderr/OpenTelemetry, and CIMD or pre-registration.
+If protocol logging is retained, set `io.modelcontextprotocol/logLevel` in
+each request's `_meta`; don't use a persistent logging-level setting.
 
 **Proxy Security:**
-   - Prevent authorization bypass through static client ID exploitation
-   - Implement proper consent workflows for third-party API access
-   - Monitor for authorization code theft and unauthorized API access
+
+- Prevent authorization bypass through static client ID exploitation
+- Implement proper consent workflows for third-party API access
+- Monitor for authorization code theft and unauthorized API access
 
 ## 8. **Incident Response & Recovery**
 
@@ -226,11 +299,17 @@ passthrough vulnerabilities.
 > and [official security documentation](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 > before implementation.
 
+## Takeaway
+
+Token validation, access decisions, state ownership checks, and content
+inspection protect different boundaries. None replaces the others.
+
 ## What's Next
 
-- Read: [MCP Security Controls](./mcp-security-controls.md)
+- Previous: [Security quick reference](./mcp-best-practices.md)
+- Optional next: [MCP Security Controls](./mcp-security-controls.md)
 - Return to: [Security Module Overview](./README.md)
-- Continue to: [Module 3: Getting Started](../03-GettingStarted/README.md)
+- Continue the core journey: [Simple authentication](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

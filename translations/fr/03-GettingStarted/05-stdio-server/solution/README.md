@@ -1,22 +1,29 @@
-# Solutions de Serveur MCP stdio
+# Solutions de serveurs stdio MCP
 
-> **⚠️ Important** : Ces solutions ont été mises à jour pour utiliser le **transport stdio** conformément aux recommandations de la spécification MCP du 18/06/2025. Le transport SSE (Server-Sent Events) original a été déprécié.
+Cette leçon porte sur la [spécification MCP du 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Voici les solutions complètes pour construire des serveurs MCP en utilisant le transport stdio dans chaque environnement d'exécution :
+Après la [leçon sur stdio](../README.md), choisissez une solution. Chaque guide explique
+ses prérequis d'exécution et comment la lancer. Stdio (entrée et sortie standard)
+connecte un client à un processus local. Utilisez Streamable HTTP pour un serveur
+hébergé séparément ; l'ancien HTTP+SSE est obsolète.
 
-- [TypeScript](../../../../../03-GettingStarted/05-stdio-server/solution/typescript) - Implémentation complète d'un serveur stdio
-- [Python](../../../../../03-GettingStarted/05-stdio-server/solution/python) - Serveur stdio Python avec asyncio
-- [.NET](../../../../../03-GettingStarted/05-stdio-server/solution/dotnet) - Serveur stdio .NET avec injection de dépendances
+Choisissez un environnement d'exécution :
 
-Chaque solution illustre :
-- La configuration du transport stdio
-- La définition des outils du serveur
-- Une gestion correcte des messages JSON-RPC
-- L'intégration avec des clients MCP comme Claude
+- [TypeScript](./typescript/README.md)
+- [Python](./python/README.md)
+- [.NET](./dotnet/README.md)
 
-Toutes les solutions respectent la spécification MCP actuelle et utilisent le transport stdio recommandé pour des performances et une sécurité optimales.
+Les solutions présentent des outils via stdio. Stdio évite d'écouter sur un port HTTP local,
+mais ne remplace ni une implémentation sûre des outils ni l'autorisation. Suivez les
+instructions de chaque guide pour un client compatible avec le protocole cible.
+
+## Et ensuite
+
+Continuez avec [Streamable HTTP](../../06-http-streaming/README.md).
 
 ---
 
-**Avertissement** :  
-Ce document a été traduit à l'aide du service de traduction automatique [Co-op Translator](https://github.com/Azure/co-op-translator). Bien que nous nous efforcions d'assurer l'exactitude, veuillez noter que les traductions automatisées peuvent contenir des erreurs ou des inexactitudes. Le document original dans sa langue d'origine doit être considéré comme la source faisant autorité. Pour des informations critiques, il est recommandé de recourir à une traduction humaine professionnelle. Nous déclinons toute responsabilité en cas de malentendus ou d'interprétations erronées résultant de l'utilisation de cette traduction.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Avertissement** :
+Ce document a été traduit à l'aide du service de traduction automatique [Co-op Translator](https://github.com/Azure/co-op-translator). Bien que nous nous efforçions d'assurer l'exactitude, veuillez noter que les traductions automatisées peuvent contenir des erreurs ou des inexactitudes. Le document original dans sa langue native doit être considéré comme la source faisant autorité. Pour les informations critiques, il est recommandé de recourir à une traduction professionnelle réalisée par un humain. Nous ne saurions être tenus responsables des malentendus ou erreurs d'interprétation découlant de l'utilisation de cette traduction.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,121 +1,125 @@
-# Model Context Protocol (MCP) Python Implementation
+# Python practical server and client
 
-This repository contains a Python implementation of the Model Context Protocol (MCP), showing how to build both a server and client application that communicate using the MCP standard.
+This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Overview
+Use CPython `3.13.17`, the official `mcp` SDK `2.3.0`, and pytest `9.2.0`.
+This is one option in the [practical implementation lesson](../../README.md):
+allow 60–120 minutes for the lesson, excluding setup and downloads. You
+should be comfortable running Python and understand tools and resources.
+You'll run the client, trace a tool call, and distinguish a prompt from a
+model response.
+An SDK is a library for building an MCP application. A resource template
+describes a family of resource addresses, such as `greeting://{name}`.
 
-The MCP implementation includes two main parts:
+[server.py](../../../../../04-PracticalImplementation/samples/python/server.py) exposes these features:
 
-1. **MCP Server (`server.py`)** - A server that provides:
-   - **Tools**: Functions that can be called remotely
-   - **Resources**: Data that can be accessed
-   - **Prompts**: Templates for generating prompts for language models
+| Kind | Name or URI | Purpose |
+| --- | --- | --- |
+| Tool | `completion` | Return a simulated response from `demo-model` |
+| Tool | `add` | Add two integers |
+| Resource | `models://` | Describe the local demonstration model |
+| Resource template | `greeting://{name}` | Return a personalized greeting |
+| Prompt | `review_code` | Construct a code-review prompt |
 
-2. **MCP Client (`client.py`)** - A client application that connects to the server and uses its features
+No model provider is contacted. Temperature and token parameters are
+illustrative inputs, not evidence of actual model generation or usage.
+Tokens are pieces of text used by a model; temperature normally influences
+how varied a model's responses are. Neither setting changes this simulation.
 
-## Features
+## Install and run
 
-This implementation showcases several key MCP features:
-
-### Tools
-- `completion` - Generates text completions from AI models (simulated)
-- `add` - Simple calculator that adds two numbers
-
-### Resources
-- `models://` - Returns information about available AI models
-- `greeting://{name}` - Returns a personalized greeting for a given name
-
-### Prompts
-- `review_code` - Generates a prompt for reviewing code
-
-## Installation
-
-To use this MCP implementation, install the required packages:
+From this directory, using the target Python interpreter:
 
 ```powershell
-pip install mcp-server mcp-client
-```
-
-## Running the Server and Client
-
-### Starting the Server
-
-Run the server in one terminal window:
-
-```powershell
-python server.py
-```
-
-The server can also be run in development mode using the MCP CLI:
-
-```powershell
-mcp dev server.py
-```
-
-Or installed in Claude Desktop (if available):
-
-```powershell
-mcp install server.py
-```
-
-### Running the Client
-
-Run the client in another terminal window:
-
-```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-test.txt
+$env:PYTHONUNBUFFERED = "1"
 python client.py
 ```
 
-This will connect to the server and demonstrate all available features.
+[client.py](../../../../../04-PracticalImplementation/samples/python/client.py) launches and closes its own server subprocess using the
+same Python interpreter. Don't start another server in a separate terminal.
+It prints JSON containing the discovered version, tool names, sum `12`,
+simulated completion, model description, greeting, and review prompt.
+For example, find `"sum": "12"` and `"greeting": "Hello, MCP Explorer!"`.
 
-### Client Usage
+If activation is blocked, run
+`.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt`,
+then `.\.venv\Scripts\python.exe client.py` without activating. Use that
+same interpreter for the tests below. If an import fails, check that the
+install succeeded for the interpreter running the client.
 
-The client (`client.py`) demonstrates all the MCP capabilities:
+**Windows limitation:** Discovery timed out during testing with Python
+`3.13.14` and `mcp` `2.3.0`. The setting above unbuffers the client, but the
+SDK doesn't forward `PYTHONUNBUFFERED` to the server subprocess. To unbuffer
+that process, explicitly configure `env={"PYTHONUNBUFFERED": "1"}` in
+`StdioServerParameters` or add `-u` before the server script in its Python
+arguments. Neither change is a verified fix for the pagination timeouts.
+
+To let another stdio client launch the server, configure `python server.py`.
+Starting that command directly waits for MCP messages over standard
+input/output (stdio). Server logs go to standard error (stderr), never
+standard output (stdout), which carries protocol messages. There is no remote
+listener or OAuth in this sample. OAuth is a framework for granting access to
+services.
+
+## Understand current-protocol discovery
+
+Discovery lets a client learn what the server supports. The client selects
+`mode="2026-07-28"` so it cannot silently use an older
+version. In SDK `2.3.0`, selecting a version also pre-fills a local discovery
+result. Calling `session.discover()` alone can return that saved result
+without asking the server. To check the actual server, the client sends
+`session.send_discover`, validates the response, checks the offered version,
+and then uses that response.
+
+Subsequent requests carry their protocol version and client metadata,
+information identifying the client. There is no `initialize` /
+`notifications/initialized` exchange in this modern flow.
+
+## Run the tests
 
 ```powershell
-python client.py
+python -m pytest -q tests
 ```
 
-This will connect to the server and test all features including tools, resources, and prompts. The output will show:
+The five checks launch real SDK servers, exercise every feature, reject
+unsupported models and malformed arguments, execute both documented clients,
+and verify raw stdio result metadata and unsupported-version errors.
+The suite also covers the
+[pagination server and client](../../pagination/README.md), including all
+pages, stale and invalid cursors, and missing resources.
 
-1. Calculator tool result (5 + 7 = 12)
-2. Completion tool response to "What is the meaning of life?"
-3. List of available AI models
-4. Personalized greeting for "MCP Explorer"
-5. Code review prompt template
+## Inspect the server
 
-## Implementation Details
+Follow the [Inspector CLI setup](../../README.md#inspector-cli-setup):
 
-The server is built using the `FastMCP` API, which offers high-level abstractions for defining MCP services. Here's a simplified example of how tools are defined:
-
-```python
-@mcp.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers together
-    
-    Args:
-        a: First number
-        b: Second number
-    
-    Returns:
-        The sum of the two numbers
-    """
-    logger.info(f"Adding {a} and {b}")
-    return a + b
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
 ```
 
-The client uses the MCP client library to connect to and call the server:
+Keep the virtual environment active so Inspector launches the same interpreter
+and installed SDK.
 
-```python
-async with stdio_client(server_params) as (reader, writer):
-    async with ClientSession(reader, writer) as session:
-        await session.initialize()
-        result = await session.call_tool("add", arguments={"a": 5, "b": 7})
-```
+## Check and continue
 
-## Learn More
+Find `add` in [server.py](../../../../../04-PracticalImplementation/samples/python/server.py) and its call in [client.py](../../../../../04-PracticalImplementation/samples/python/client.py).
+Why isn't `review_code` itself a code review? It returns a prompt; it doesn't
+call a model.
 
-For more information about MCP, visit: https://modelcontextprotocol.io/
+The client discovers the server and uses its tools, resources, and prompt.
+The completion response is simulated, not generated by a model. Return to
+the [lesson exercise](../../README.md#exercise) or try
+[pagination](../../pagination/README.md).
 
-**Disclaimer**:  
-This document has been translated using the AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

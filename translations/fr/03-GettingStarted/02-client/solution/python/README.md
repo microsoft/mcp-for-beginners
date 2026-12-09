@@ -1,47 +1,71 @@
-# Exécution de cet exemple
+# Client MCP en Python
 
-Il est recommandé d’installer `uv` mais ce n’est pas obligatoire, voir [instructions](https://docs.astral.sh/uv/#highlights)
+Cette leçon porte sur la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Créer un environnement virtuel
+Exécutez un client qui démarre et communique avec un serveur MCP local.
 
-```bash
-python -m venv venv
-```
+## Ce que vous apprendrez
 
-## -1- Activer l’environnement virtuel
+Découvrez les capacités du serveur, lisez une ressource et appelez un outil.
 
-```bash
-venv\Scripts\activate
-```
+## Prérequis
 
-## -2- Installer les dépendances
+Utilisez CPython **3.13.17** et **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## Configurer et exécuter
 
-## -3- Exécuter l’exemple
+Depuis ce répertoire :
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-Vous devriez voir une sortie similaire à :
+Sur macOS ou Linux, activez avec `source .venv/bin/activate`.
+Le client lance `server.py` via stdio avec `sys.executable`, découvre
+le serveur, répertorie les outils et les ressources, lit `greeting://World` et appelle
+`add(1, 7)`. Le résultat de l'outil est `{"result": 8}`.
+Stdio signifie que les processus échangent des messages via l'entrée et la sortie standard ;
+`sys.executable` désigne l'interpréteur Python qui exécute le client.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## Ce que vous apprendrez
+
+`Client(..., mode="2026-07-28")` empêche le repli automatique vers une ancienne
+négociation de connexion (un échange initial de négociation de protocole). Le mode épinglé met en cache un
+résultat de découverte synthétique : une valeur générée
+localement plutôt que reçue du serveur. Par conséquent,
+`session.discover()` peut renvoyer un résultat sans contacter le serveur. Le client
+utilise explicitement `send_discover("2026-07-28")`, valide `DiscoverResult` et
+adopte le résultat renvoyé pour les requêtes suivantes.
+Les objets de résultat typés exposent `.tools`, `.resources` et `.resource_templates` ;
+ce ne sont pas de simples listes.
+
+Depuis la racine du dépôt, exécutez les
+[tests Python partagés](../../../tests/python/README.md).
+Ils exécutent également le client depuis un répertoire de travail différent.
+
+Modèle source : [transports clients officiels du SDK](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Dépannage
+
+Si le client ne peut pas importer `mcp`, activez l’environnement dans lequel vous avez installé
+les dépendances. Si la découverte échoue, vérifiez la sortie d’erreur et assurez-vous que les
+fichiers client et serveur sont présents dans ce répertoire de solution.
+
+## Vérifiez votre compréhension
+
+Pourquoi ce client envoie-t-il une requête explicite de découverte ? Le mode épinglé seul peut
+renvoyer un résultat synthétique en cache au lieu de contacter le serveur.
+
+## Résumé
+
+Le client démarre un serveur, découvre ses capacités et appelle un outil.
+
+## Et ensuite
+
+Continuez avec la [leçon sur le client LLM](../../../03-llm-client/README.md).
 
 ---
 

@@ -1,307 +1,121 @@
-# التكامل المؤسسي
+# دمج MCP مع خدمات الذكاء الاصطناعي للمؤسسات
 
-عند بناء خوادم MCP في سياق المؤسسات، غالبًا ما تحتاج إلى التكامل مع منصات وخدمات الذكاء الاصطناعي القائمة. تغطي هذه الفقرة كيفية دمج MCP مع أنظمة المؤسسات مثل Azure OpenAI و Microsoft AI Foundry، مما يتيح قدرات ذكاء اصطناعي متقدمة وتنظيم الأدوات.
+يستهدف هذا الدرس [مواصفة MCP بتاريخ 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+استخدم Python **3.13.17**، `mcp` **2.3.0**، `openai` **3.44.0**،
+`azure-identity` **1.27.0**، `azure-ai-projects` **2.10.0**، و
+`azure-ai-ml` **1.35.2**، والمثبتة في [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## مقدمة
-
-في هذه الدرس، ستتعلم كيفية دمج بروتوكول سياق النموذج (MCP) مع أنظمة الذكاء الاصطناعي للمؤسسات، مع التركيز على Azure OpenAI و Microsoft AI Foundry. تتيح هذه التكاملات لك الاستفادة من نماذج وأدوات الذكاء الاصطناعي القوية مع الحفاظ على مرونة وقابلية توسيع MCP.
+**المرحلة 5 · متقدم · المدة التقديرية 60–120 دقيقة**، باستثناء الإعداد والتنزيلات
+وتوفير الموارد السحابية. أكمل [الوحدة 09](../../09-CaseStudy/README.md)
+قبل العودة إلى هذا الدرس. لإعداد بيئة الاختبار المحلية، اتبع
+[إعداد الوحدة](../README.md#run-and-validate).
+يمنح التحكم بالوصول المستند إلى الأدوار (RBAC) الأذونات من خلال الأدوار المعيّنة.
+توفر Microsoft Foundry خدمات لبناء تطبيقات الذكاء الاصطناعي. ويوفر
+Azure Machine Learning (Azure ML) خدمات لإدارة وظائف ونماذج تعلم الآلة.
 
 ## أهداف التعلم
 
-بنهاية هذا الدرس، ستتمكن من:
+- استدعاء نموذج Azure OpenAI/Foundry مُعدّ مسبقًا من أداة MCP.
+- ربط وكيل Microsoft Foundry بالأدوات عبر عميل MCP الرسمي.
+- إرسال مسار Azure ML أعدّه المشغّل، وإتاحة البيانات الوصفية للنموذج.
+- إبقاء بيانات اعتماد السحابة واختيار الموارد خارج المدخلات التي يتحكم فيها النموذج.
 
-- دمج MCP مع Azure OpenAI لاستخدام قدرات الذكاء الاصطناعي الخاصة به.
-- تنفيذ تنظيم أدوات MCP مع Azure OpenAI.
-- الجمع بين MCP و Microsoft AI Foundry لقدرات الوكلاء المتقدمة في الذكاء الاصطناعي.
-- الاستفادة من Azure Machine Learning (ML) لتنفيذ خطوط أنابيب التعلم الآلي وتسجيل النماذج كأدوات MCP.
+## اختيار مثال
 
-## تكامل Azure OpenAI
+تستخدم هذه الملفات المصدرية حزم SDK الحالية. وتستخدم اختباراتها موفّرات وهمية
+وعملاء MCP الرسميين:
 
-يقدم Azure OpenAI الوصول إلى نماذج ذكاء اصطناعي قوية مثل GPT-4 وغيرها. يتيح دمج MCP مع Azure OpenAI الاستفادة من هذه النماذج مع الحفاظ على مرونة تنظيم أدوات MCP.
+| التكامل | المصدر | الحد الفاصل |
+| --- | --- | --- |
+| إنشاء مباشر للنموذج | [generation_server.py](../../../../05-AdvancedTopics/samples/generation_server.py) | تستدعي أداة MCP نشرًا مُعدًا مسبقًا لواجهة Responses API |
+| تنسيق وكيل Foundry | [foundry_bridge.py](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) | يربط المضيف استدعاءات الدوال المعتمدة بـ MCP الحديث |
+| Azure Machine Learning | [ml_server.py](../../../../05-AdvancedTopics/samples/ml_server.py) | يتيح الخادم المحلي وظيفة خضعت للمراجعة وإصدارًا محددًا بدقة من نموذج مسجل |
 
-### التنفيذ بلغة C#
+ينقل MCP الطلبات والمخططات والنتائج. أما استدلال النموذج وحالة محادثة الوكيل
+وحوسبة تعلم الآلة، فتبقى خدمات خارج البروتوكول.
+لا يمنح الاستكشاف ولا التعليق التوضيحي للأداة إذنًا باستخدامها.
 
-في مقطع الشفرة هذا، نوضح كيفية دمج MCP مع Azure OpenAI باستخدام SDK الخاص بـ Azure OpenAI.
+## إعداد النموذج المباشر والوكيل
 
-```csharp
-// .NET Azure OpenAI Integration
-using Microsoft.Mcp.Client;
-using Azure.AI.OpenAI;
-using Microsoft.Extensions.Configuration;
-using System.Threading.Tasks;
+اتبع [إنشاء مباشر باستخدام الموفّر](../mcp-sampling/README.md) لاستخدام
+نقطة النهاية المتوافقة مع OpenAI، و[تكامل Foundry](../mcp-foundry-agent-integration/README.md)
+لنقطة نهاية المشروع. استخدم اسم النشر الفعلي من موردك،
+لا اسم نموذج منقولًا من درس تعليمي. أنواع نقاط النهاية غير قابلة للتبادل.
 
-namespace EnterpriseIntegration
-{
-    public class AzureOpenAiMcpClient
-    {
-        private readonly string _endpoint;
-        private readonly string _apiKey;
-        private readonly string _deploymentName;
-        
-        public AzureOpenAiMcpClient(IConfiguration config)
-        {
-            _endpoint = config["AzureOpenAI:Endpoint"];
-            _apiKey = config["AzureOpenAI:ApiKey"];
-            _deploymentName = config["AzureOpenAI:DeploymentName"];
-        }
-        
-        public async Task<string> GetCompletionWithToolsAsync(string prompt, params string[] allowedTools)
-        {
-            // Create OpenAI client
-            var client = new OpenAIClient(new Uri(_endpoint), new AzureKeyCredential(_apiKey));
-            
-            // Create completion options with tools
-            var completionOptions = new ChatCompletionsOptions
-            {
-                DeploymentName = _deploymentName,
-                Messages = { new ChatMessage(ChatRole.User, prompt) },
-                Temperature = 0.7f,
-                MaxTokens = 800
-            };
-            
-            // Add tool definitions
-            foreach (var tool in allowedTools)
-            {
-                completionOptions.Tools.Add(new ChatCompletionsFunctionToolDefinition
-                {
-                    Name = tool,
-                    // In a real implementation, you'd add the tool schema here
-                });
-            }
-            
-            // Get completion response
-            var response = await client.GetChatCompletionsAsync(completionOptions);
-            
-            // Handle tool calls in the response
-            foreach (var toolCall in response.Value.Choices[0].Message.ToolCalls)
-            {
-                // Implementation to handle Azure OpenAI tool calls with MCP
-                // ...
-            }
-            
-            return response.Value.Choices[0].Message.Content;
-        }
-    }
-}
+`DefaultAzureCredential` يستخدم هوية التطوير المصرح بها أو
+الهوية المُدارة الخاصة بالنشر. امنح كل خدمة الأدوار التي تحتاج إليها فقط.
+الرمز المميز لحامل الخدمة الخاصة بالنموذج ليس رمز وصول MCP؛ فلا تمرره
+إلى مورد آخر.
+
+## إعداد Azure ML
+
+لا يقبل مثال تعلم الآلة أي اشتراك أو نموذج أو مسار نظام ملفات أو
+وظيفة قابلة للتنفيذ اعتباطية ضمن وسيطات أداته. يحدد المشغّل ما يلي:
+
+| المتغير | القيمة |
+| --- | --- |
+| `AZURE_SUBSCRIPTION_ID` | الاشتراك الذي يحتوي على مساحة العمل |
+| `AZURE_RESOURCE_GROUP` | مجموعة موارد مساحة العمل |
+| `AZURE_ML_WORKSPACE` | مساحة العمل الحالية |
+| `AZURE_ML_JOB_FILE` | المسار المطلق إلى ملف YAML لوظيفة/مسار خضع للمراجعة |
+| `AZURE_ML_MODEL_NAME` | اسم النموذج المسجل الحالي |
+| `AZURE_ML_MODEL_VERSION` | الإصدار المحدد بدقة للنموذج المسجل |
+
+من `05-AdvancedTopics`، بعد تثبيت المتطلبات المحددة بدقة، وباستخدام هوية
+مصرح بها:
+
+```powershell
+python samples\ml_server.py
 ```
 
-في الشفرة السابقة قمنا بـ:
+اضبط مضيف MCP لتشغيل أمر stdio هذا. يقرأ `model_metadata`
+هوية النموذج المُعد وإصداره. ويستدعي `submit_pipeline`
+`MLClient.jobs.create_or_update` باستخدام الوظيفة التي حمّلها `load_job`؛ وتعيد الأداة
+اسم الإرسال ومعرّفه وحالته بدلًا من الادعاء باكتماله.
+يجب أن يشير ملف YAML الذي خضع للمراجعة إلى موارد الحوسبة والبيئات والمدخلات المصرح بها.
 
-- تكوين عميل Azure OpenAI مع نقطة النهاية، واسم النشر ومفتاح API.
-- إنشاء طريقة `GetCompletionWithToolsAsync` للحصول على استكمالات مع دعم الأدوات.
-- معالجة استدعاءات الأدوات في الاستجابة.
+**إرسال المسار له أثر جانبي وقد يترتب عليه رسوم.** اشترط
+موافقة المضيف وRBAC في Azure قبل التنفيذ. التعليقات التوضيحية الخاصة بالإجراءات التدميرية/غير القابلة للتكرار
+هي تلميحات وليست آلية إنفاذ. لا تعرض هذه العملية المحلية
+كخدمة بعيدة غير موثّقة، ولا تُعِد تلقائيًا محاولة إرسال
+غير مؤكدة. إن نشر نقطة نهاية جديدة لنموذج متصل بالإنترنت هو عمدًا
+مهمة للمشغّل، وليس أثرًا جانبيًا مخفيًا داخل استكشاف النموذج.
 
-نشجعك على تنفيذ منطق معالجة الأدوات الفعلي بناءً على إعداد MCP الخاص بخادمك.
+## التحقق والتطبيق
 
-## تكامل Microsoft Foundry
-
-توفر Microsoft Foundry منصة لبناء ونشر وكلاء الذكاء الاصطناعي. يتيح دمج MCP مع Microsoft Foundry الاستفادة من قدراتها مع الحفاظ على مرونة MCP.
-
-في الشفرة أدناه، نطور تكامل وكيل يعالج الطلبات ويتعامل مع استدعاءات الأدوات باستخدام MCP.
-
-### التنفيذ بلغة جافا
-
-```java
-// دمج وكيل Java AI Foundry
-package com.example.mcp.enterprise;
-
-import com.microsoft.aifoundry.AgentClient;
-import com.microsoft.aifoundry.AgentToolResponse;
-import com.microsoft.aifoundry.models.AgentRequest;
-import com.microsoft.aifoundry.models.AgentResponse;
-import com.mcp.client.McpClient;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-
-public class AIFoundryMcpBridge {
-    private final AgentClient agentClient;
-    private final McpClient mcpClient;
-    
-    public AIFoundryMcpBridge(String aiFoundryEndpoint, String mcpServerUrl) {
-        this.agentClient = new AgentClient(aiFoundryEndpoint);
-        this.mcpClient = new McpClient.Builder()
-            .setServerUrl(mcpServerUrl)
-            .build();
-    }
-    
-    public AgentResponse processAgentRequest(AgentRequest request) {
-        // معالجة طلب وكيل AI Foundry
-        AgentResponse initialResponse = agentClient.processRequest(request);
-        
-        // التحقق مما إذا طلب الوكيل استخدام الأدوات
-        if (initialResponse.getToolCalls() != null && !initialResponse.getToolCalls().isEmpty()) {
-            // لكل استدعاء أداة، توجهها إلى أداة MCP المناسبة
-            for (AgentToolCall toolCall : initialResponse.getToolCalls()) {
-                String toolName = toolCall.getName();
-                Map<String, Object> parameters = toolCall.getArguments();
-                
-                // تنفيذ الأداة باستخدام MCP
-                ToolResponse mcpResponse = mcpClient.executeTool(toolName, parameters);
-                
-                // إنشاء استجابة الأداة لـ AI Foundry
-                AgentToolResponse toolResponse = new AgentToolResponse(
-                    toolCall.getId(),
-                    mcpResponse.getResult()
-                );
-                
-                // إرسال استجابة الأداة مرة أخرى إلى الوكيل
-                initialResponse = agentClient.submitToolResponse(
-                    request.getConversationId(), 
-                    toolResponse
-                );
-            }
-        }
-        
-        return initialResponse;
-    }
-}
+```powershell
+python -m pytest tests\test_providers.py -q
 ```
 
-في الشفرة السابقة قمنا بـ:
+تستخدم الاختبارات أنواع نماذج حزم SDK الحالية ومحاكيات للعمليات المدفوعة/السحابية.
+ولا تختبر إنشاء المحتوى مباشرة عبر Foundry، أو إنشاء الوكلاء، أو إرسال وظائف Azure ML،
+أو الوصول إلى النماذج، أو النشر. اختبر هذه الجوانب باستخدام بيانات الاعتماد والموارد
+الموفّرة؛ فالسلوك المحاكى لا يثبت وجود أذونات فعلية أو
+توفر النموذج.
 
-- إنشاء فئة `AIFoundryMcpBridge` التي تدمج بين AI Foundry و MCP.
-- تنفيذ طريقة `processAgentRequest` التي تعالج طلب وكيل AI Foundry.
-- التعامل مع استدعاءات الأدوات عن طريق تنفيذها عبر عميل MCP وإرجاع النتائج إلى وكيل AI Foundry.
+اختر تكاملًا واحدًا وارسم حدود الهوية والموافقة والاحتفاظ بالبيانات
+والتكلفة فيه. اختبر فشل أحد الموفّرات ورفض إحدى العمليات قبل تنفيذ
+التطبيق المباشر. احتفظ بمعرّفات الوظائف المُعادة كي يتمكن المشغّل من فحص العمل أو
+إلغائه دون إرساله مرة أخرى.
 
-## دمج MCP مع Azure ML
+## التحقق والمراجعة
 
-يتيح دمج MCP مع Azure Machine Learning (ML) الاستفادة من قدرات التعلم الآلي القوية في Azure مع الحفاظ على مرونة MCP. يمكن استخدام هذا التكامل لتنفيذ خطوط أنابيب التعلم الآلي، وتسجيل النماذج كأدوات، وإدارة موارد الحوسبة.
+إذا أعاد `submit_pipeline` معرّف وظيفة، فهل اكتمل التدريب؟ لا. يؤكد المعرّف
+الإرسال لا الاكتمال؛ افحص حالة الوظيفة على حدة. يجب على المضيف الموافقة على
+الأثر الجانبي، وتبقى بيانات اعتماد السحابة منفصلة عن
+تفويض MCP.
 
-### التنفيذ بلغة بايثون
+## المراجع
 
-```python
-# تكامل بايثون مع Azure AI
-from mcp_client import McpClient
-from azure.ai.ml import MLClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.ml.entities import Environment, AmlCompute
-import os
-import asyncio
-
-class EnterpriseAiIntegration:
-    def __init__(self, mcp_server_url, subscription_id, resource_group, workspace_name):
-        # إعداد عميل MCP
-        self.mcp_client = McpClient(server_url=mcp_server_url)
-        
-        # إعداد عميل Azure ML
-        self.credential = DefaultAzureCredential()
-        self.ml_client = MLClient(
-            self.credential,
-            subscription_id,
-            resource_group,
-            workspace_name
-        )
-    
-    async def execute_ml_pipeline(self, pipeline_name, input_data):
-        """Executes an ML pipeline in Azure ML"""
-        # معالجة بيانات الإدخال أولاً باستخدام أدوات MCP
-        processed_data = await self.mcp_client.execute_tool(
-            "dataPreprocessor",
-            {
-                "data": input_data,
-                "operations": ["normalize", "clean", "transform"]
-            }
-        )
-        
-        # إرسال خط الأنابيب إلى Azure ML
-        pipeline_job = self.ml_client.jobs.create_or_update(
-            entity={
-                "name": pipeline_name,
-                "display_name": f"MCP-triggered {pipeline_name}",
-                "experiment_name": "mcp-integration",
-                "inputs": {
-                    "processed_data": processed_data.result
-                }
-            }
-        )
-        
-        # إرجاع معلومات الوظيفة
-        return {
-            "job_id": pipeline_job.id,
-            "status": pipeline_job.status,
-            "creation_time": pipeline_job.creation_context.created_at
-        }
-    
-    async def register_ml_model_as_tool(self, model_name, model_version="latest"):
-        """Registers an Azure ML model as an MCP tool"""
-        # الحصول على تفاصيل النموذج
-        if model_version == "latest":
-            model = self.ml_client.models.get(name=model_name, label="latest")
-        else:
-            model = self.ml_client.models.get(name=model_name, version=model_version)
-        
-        # إنشاء بيئة النشر
-        env = Environment(
-            name="mcp-model-env",
-            conda_file="./environments/inference-env.yml"
-        )
-        
-        # إعداد الحوسبة
-        compute = self.ml_client.compute.get("mcp-inference")
-        
-        # نشر النموذج كنقطة نهاية عبر الإنترنت
-        deployment = self.ml_client.online_deployments.create_or_update(
-            endpoint_name=f"mcp-{model_name}",
-            deployment={
-                "name": f"mcp-{model_name}-deployment",
-                "model": model.id,
-                "environment": env,
-                "compute": compute,
-                "scale_settings": {
-                    "scale_type": "auto",
-                    "min_instances": 1,
-                    "max_instances": 3
-                }
-            }
-        )
-        
-        # إنشاء مخطط أداة MCP بناءً على مخطط النموذج
-        tool_schema = {
-            "type": "object",
-            "properties": {},
-            "required": []
-        }
-        
-        # إضافة خصائص الإدخال بناءً على مخطط النموذج
-        for input_name, input_spec in model.signature.inputs.items():
-            tool_schema["properties"][input_name] = {
-                "type": self._map_ml_type_to_json_type(input_spec.type)
-            }
-            tool_schema["required"].append(input_name)
-        
-        # التسجيل كأداة MCP
-        # في تطبيق حقيقي، ستقوم بإنشاء أداة تستدعي نقطة النهاية
-        return {
-            "model_name": model_name,
-            "model_version": model.version,
-            "endpoint": deployment.endpoint_uri,
-            "tool_schema": tool_schema
-        }
-    
-    def _map_ml_type_to_json_type(self, ml_type):
-        """Maps ML data types to JSON schema types"""
-        mapping = {
-            "float": "number",
-            "int": "integer",
-            "bool": "boolean",
-            "str": "string",
-            "object": "object",
-            "array": "array"
-        }
-        return mapping.get(ml_type, "string")
-```
-
-في الشفرة السابقة قمنا بـ:
-
-- إنشاء فئة `EnterpriseAiIntegration` التي تدمج MCP مع Azure ML.
-- تنفيذ طريقة `execute_ml_pipeline` التي تعالج بيانات الإدخال باستخدام أدوات MCP وترسل خط أنابيب التعلم الآلي إلى Azure ML.
-- تنفيذ طريقة `register_ml_model_as_tool` التي تسجل نموذج Azure ML كأداة MCP، بما في ذلك إنشاء بيئة النشر والموارد الحوسبية اللازمة.
-- تعيين أنواع بيانات Azure ML إلى أنواع مخطط JSON لتسجيل الأداة.
-- استخدام البرمجة غير المتزامنة لمعالجة العمليات التي قد تستغرق وقتًا طويلًا مثل تنفيذ خطوط أنابيب التعلم الآلي وتسجيل النماذج.
+- [Azure ML SDK 1.35.2](https://learn.microsoft.com/python/api/overview/azure/ai-ml-readme)
+- [استدعاء الدوال في Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [دعم Azure OpenAI SDK](https://learn.microsoft.com/azure/foundry/openai/supported-languages)
 
 ## ما التالي
 
-- [5.2 تعدد الأنماط](../mcp-multi-modality/README.md)
+**السابق:** [دراسة حالة الوحدة 09](../../09-CaseStudy/README.md) ·
+**التالي:** [المحتوى متعدد الوسائط](../mcp-multi-modality/README.md).
+
 
 ---
 

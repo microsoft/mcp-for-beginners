@@ -1,77 +1,98 @@
-# Exécuter l'exemple
+# Vérifier des jetons d’accès OAuth à portée limitée
 
-## Créer l'environnement
+Cette leçon cible [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-```sh
-python -m venv venv
-source ./venv/bin/activate
+Exécutez un serveur MCP local qui accepte des jetons à portée limitée provenant d’un émetteur de confiance.
+
+## Ce que vous apprendrez
+
+Vérifier la signature et les revendications d’un jeton et exiger une portée spécifique.
+
+## Prérequis
+
+Utilisez CPython **3.13.17**, **mcp==2.3.0** et **PyJWT==2.15.1**.
+Vous avez besoin d’un émetteur de confiance capable d’émettre un jeton d’accès pour cette ressource locale.
+Pour la terminologie JWT, RS256 et JWKS, consultez le
+[laboratoire JWT](../../code/jwt-lab/python/README.md).
+
+## Configurer et exécuter
+
+Depuis ce répertoire :
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Installer les dépendances
+Sur macOS ou Linux, utilisez `source .venv/bin/activate` et
+`[ -e .env ] || cp .env.example .env`. L’étape de copie préserve un fichier
+`.env` existant.
+Définissez `OAUTH_ISSUER`, `OAUTH_JWKS_URL` et `MCP_RESOURCE` pour votre serveur d’autorisation
+de confiance et votre point de terminaison local. La ressource doit être
+`http://127.0.0.1:8000/mcp` pour cette commande de lancement.
+Obtenez un jeton d’accès avec cette ressource/audience et la portée exacte
+`Admin.Write` ; définissez `MCP_ACCESS_TOKEN`. Le vérificateur exige `iss`, `aud`,
+`exp`, `iat`, `sub`, `client_id` et une chaîne `scope` délimitée par des espaces.
+Gardez la configuration de l’émetteur cohérente avec l’URL exacte de l’émetteur du jeton.
+Utilisez HTTPS pour l’émetteur et JWKS en dehors du développement local.
 
-```sh
-pip install "mcp[cli]" dotenv PyJWT requeests
-```
-
-## Générer un jeton
-
-Vous devrez générer un jeton que le client utilisera pour communiquer avec le serveur.
-
-Appelez :
-
-```sh
-python util.py
-```
-
-## Exécuter le code
-
-Exécutez le code avec :
-
-```sh
+```powershell
 python server.py
 ```
 
-Dans un terminal séparé, tapez :
+Dans un autre terminal avec le même environnement, exécutez `python client.py`.
+Le résultat contient l’heure actuelle avec un décalage UTC de `+00:00`.
+Ne validez jamais `.env` dans le dépôt. `util.py` vérifie les jetons ; il ne génère plus
+de jetons ni n’écrit d’identifiants dans `.env`.
 
-```sh
-python client.py
-```
+## Ce que vous apprenez et vérifiez
 
-Dans le terminal du serveur, vous devriez voir quelque chose comme :
+Le serveur valide les signatures RS256 par l’intermédiaire de l’URL JWKS configurée,
+l’émetteur, l’audience, l’expiration, les revendications d’identité et l’appartenance exacte à la portée.
+Le SDK `AuthSettings(validate_token_resource=True)` ajoute la liaison à la ressource.
+Le SDK fournit les métadonnées de ressource protégée RFC 9728 et les défis 401 ;
+RFC 8707 lie les jetons émis à cette ressource.
+Le serveur ne transmet pas les jetons d’accès à un autre service.
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
-User has required scope, proceeding...
-```
+L’[étape de base](../../code/basic/python/README.md) partage ce vérificateur, mais
+exige `mcp:read` ; cette étape illustre une politique d’autorisation différente.
+Le [laboratoire JWT](../../code/jwt-lab/python/README.md) explique les signatures, et non
+l’émission OAuth. Aucune des deux étapes ne remplace un véritable serveur d’autorisation.
 
-Dans la fenêtre du client, vous devriez voir un texte similaire à :
+Exécutez les [tests Python partagés](../../../tests/python/README.md) depuis la racine du dépôt.
+Ils exercent un véritable écouteur HTTP et un émetteur JWKS réservé aux tests,
+les en-têtes bearer mal formés, les signatures invalides, les échecs d’émetteur, d’audience et
+d’expiration, les vérifications de portée exacte, les métadonnées, les horodatages UTC et les vérifications Host/Origin.
+Ces tests hors ligne ne valident pas l’intégration avec un émetteur externe ni la connexion interactive
+/PKCE ; ces fonctions nécessitent un serveur d’autorisation configuré séparément.
 
-```text
-Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-10-06T17:37:39.847457",\n  "timezone": "UTC",\n  "timestamp": 1759772259.847457,\n  "formatted": "2025-10-06 17:37:39"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-10-06T17:37:39.847457', 'timezone': 'UTC', 'timestamp': 1759772259.847457, 'formatted': '2025-10-06 17:37:39'} isError=False
-```
+Modèle source : [autorisation du SDK officiel](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-Cela signifie que tout fonctionne.
+## Vérifiez votre compréhension
 
-### Modifier les informations pour voir une erreur
+Ce serveur émet-il des jetons ? Non. Il valide les jetons d’accès d’un serveur
+d’autorisation configuré.
 
-Repérez ce code dans *server.py* :
+## Dépannage
 
-```python
- if not has_scope(has_header, "Admin.Write"):
-```
+Si le client ne peut pas se connecter, vérifiez que le serveur fonctionne sur le port 8000.
+En cas d’erreur 401 ou 403, vérifiez que l’émetteur, l’audience, l’expiration et la portée
+`Admin.Write` du jeton correspondent aux paramètres. Ne partagez pas le jeton ni les journaux qui le contiennent
+.
 
-Modifiez-le pour qu'il indique "User.Write". Votre jeton actuel n'a pas ce niveau de permission, donc si vous redémarrez le serveur et essayez de relancer le client, vous devriez voir une erreur similaire à la suivante dans le terminal du serveur :
+## Résumé
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
--> Missing required scope!
-```
+Le serveur valide les jetons fournis par l’émetteur et applique la portée requise.
 
-Vous pouvez soit revenir à votre code serveur précédent, soit générer un nouveau jeton contenant cette portée supplémentaire, à vous de choisir.
+## Étape suivante
+
+Poursuivez avec [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Avertissement** :  
-Ce document a été traduit à l'aide du service de traduction automatique [Co-op Translator](https://github.com/Azure/co-op-translator). Bien que nous nous efforcions d'assurer l'exactitude, veuillez noter que les traductions automatisées peuvent contenir des erreurs ou des inexactitudes. Le document original dans sa langue d'origine doit être considéré comme la source faisant autorité. Pour des informations critiques, il est recommandé de recourir à une traduction humaine professionnelle. Nous déclinons toute responsabilité en cas de malentendus ou d'interprétations erronées résultant de l'utilisation de cette traduction.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Avertissement** :
+Ce document a été traduit à l'aide du service de traduction automatique [Co-op Translator](https://github.com/Azure/co-op-translator). Bien que nous nous efforçions d'assurer l'exactitude, veuillez noter que les traductions automatisées peuvent contenir des erreurs ou des inexactitudes. Le document original dans sa langue native doit être considéré comme la source faisant autorité. Pour les informations critiques, il est recommandé de recourir à une traduction professionnelle réalisée par un humain. Nous ne saurions être tenus responsables des malentendus ou erreurs d'interprétation découlant de l'utilisation de cette traduction.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->
