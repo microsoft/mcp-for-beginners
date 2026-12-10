@@ -46,7 +46,7 @@ You'll need basic programming knowledge, [Git](https://git-scm.com/downloads), [
    npm run build
    ```
 
-3. Run `npm run inspector` as described in the sample. Select the modern protocol, connect, and invoke `add` with `1` and `2`; the result should be `3`. The [Inspector guide](./03-GettingStarted/13-mcp-inspector/README.md) explains the tool.
+3. Run `npm run inspector` as described in the sample. Use the patched Inspector 2.18.0 release, select the modern protocol, connect, and invoke `add` with `1` and `2`; the result should be `3`. The [Inspector guide](./03-GettingStarted/13-mcp-inspector/README.md) explains the tool and the 2.17.0 security advisory.
 
    If the Inspector package isn't available from your registry, follow the [source-build instructions](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md), then run this command from the sample directory, replacing `<inspector-cli-path>` with the built CLI path:
 
@@ -65,7 +65,7 @@ Version `2026-07-28` removes the `initialize` handshake and the `Mcp-Session-Id`
 
 As of December 4, 2026, the lessons and first-party samples in modules 00-12 target MCP `2026-07-28`. External servers, hosts, and providers that lessons mention might support other revisions.
 
-- **Automated checks:** The [Sample validation workflow](https://github.com/microsoft/mcp-for-beginners/actions/runs/47397302026) ([definition](./.github/workflows/samples-ci.yml)) passed all 37 jobs on `main` at commit `063e064`, including Rust, Java, JavaScript and TypeScript, .NET, and Python. Some jobs are shared test suites that cover several samples.
+- **Automated checks:** The [Sample validation workflow](https://github.com/microsoft/mcp-for-beginners/actions/runs/48531343374) ([definition](./.github/workflows/samples-ci.yml)) passed 60 jobs on `main` at commit `7977ad14`; one conditional job was skipped. It includes Rust, Java, JavaScript and TypeScript, .NET, and Python. Some jobs are shared test suites that cover several samples. Later changes are validated in their own pull requests.
 - **What the checks don't prove:** They run offline builds and tests. They don't run every code snippet in the lessons, and they don't exercise live model or cloud providers, sign-in flows, or graphical tools. Check each lesson's prerequisites for steps that need your own accounts or resources.
 - **Details and history:** The [changelog](./changelog.md) lists curriculum changes by date. The [remediation report](./REMEDIATION_REPORT.md) records verification scope and remaining gaps, and the [audit report](./AUDIT_REPORT.md) is the historical December 2 baseline.
 - **Translations:** Only the English files are updated by hand. Translated copies are generated and might lag behind recent English changes.
