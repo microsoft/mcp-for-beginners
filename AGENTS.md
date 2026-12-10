@@ -410,8 +410,7 @@ Follow modules in sequential order (00-12) for optimal learning:
 
 - **Documentation**: https://modelcontextprotocol.io/
 - **Specification**: https://modelcontextprotocol.io/specification/2026-07-28/
-- **Community**: https://github.com/orgs/modelcontextprotocol/discussions
-- **Discord**: Microsoft Foundry Discord server
+- **Community and discussion**: [Microsoft Foundry Discord](https://aka.ms/foundry/discord)
 - **Related Courses**: See README.md for other Microsoft learning paths
 
 ### Common Troubleshooting
