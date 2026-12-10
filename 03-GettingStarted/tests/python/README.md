@@ -65,7 +65,7 @@ server can ask its client for more input.
 | Sample root | Coverage |
 | --- | --- |
 | `01-first-server/solution/python` | Discovery, both tools and a template |
-| `02-client/solution/python` | Client launched outside its own directory |
+| `02-client/solution/python` | Client launched outside its own directory; optional code lookup over stdio |
 | `03-llm-client/solution/python` | Tool result returned to a simulated model |
 | `05-stdio-server/solution/python` | Four tools and invalid arguments |
 | `06-http-streaming/solution/python` | Progress, routing and HTTP headers |
