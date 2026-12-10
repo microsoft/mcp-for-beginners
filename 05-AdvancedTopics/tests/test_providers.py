@@ -27,12 +27,18 @@ def test_direct_generation_presets_and_provider_errors():
             create=AsyncMock(return_value=SimpleNamespace(status="completed", output_text="An explanation"))
         )
         async with Client(generation_server(provider, "deployment-from-environment"), mode="2026-07-28") as client:
-            result = await client.call_tool("generate", {"text": "MCP", "task": "extract"})
-            assert result.structured_content == {"result": "An explanation"}
-            args = provider.responses.create.call_args.kwargs
-            assert args["model"] == "deployment-from-environment"
-            assert args["temperature"] == 0
-            assert args["max_output_tokens"] == 256
+            for task, effort, output_limit in (
+                ("extract", "none", 256),
+                ("explain", "low", 512),
+                ("brainstorm", "medium", 768),
+            ):
+                result = await client.call_tool("generate", {"text": "MCP", "task": task})
+                assert result.structured_content == {"result": "An explanation"}
+                args = provider.responses.create.call_args.kwargs
+                assert args["model"] == "deployment-from-environment"
+                assert args["reasoning"] == {"effort": effort}
+                assert args["max_output_tokens"] == output_limit
+                assert "temperature" not in args
             assert (await client.call_tool("generate", {"text": "", "task": "extract"})).is_error
             provider.responses.create.return_value = SimpleNamespace(status="incomplete", output_text="")
             assert (await client.call_tool("generate", {"text": "MCP"})).is_error
@@ -54,7 +60,9 @@ def test_real_openai_sdk_with_async_entra_credential():
             assert request.headers["Authorization"] == "Bearer test-token-not-a-secret"
             body = json.loads(request.content)
             assert body["model"] == "configured-deployment"
+            assert body["reasoning"] == {"effort": "none"}
             assert body["max_output_tokens"] == 256
+            assert "temperature" not in body
             return httpx2.Response(200, json={
                 "id": "response-test", "object": "response", "created_at": 1,
                 "status": "completed", "model": "configured-deployment",

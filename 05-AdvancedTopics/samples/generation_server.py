@@ -10,9 +10,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 from openai import AsyncOpenAI
 
 PRESETS = {
-    "extract": {"temperature": 0.0, "max_output_tokens": 256},
-    "explain": {"temperature": 0.3, "max_output_tokens": 512},
-    "brainstorm": {"temperature": 0.8, "max_output_tokens": 768},
+    "extract": {"reasoning": {"effort": "none"}, "max_output_tokens": 256},
+    "explain": {"reasoning": {"effort": "low"}, "max_output_tokens": 512},
+    "brainstorm": {"reasoning": {"effort": "medium"}, "max_output_tokens": 768},
 }
 
 
