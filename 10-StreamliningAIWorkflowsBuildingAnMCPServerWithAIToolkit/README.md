@@ -38,7 +38,7 @@ reconstructing old Toolkit template files.
 ## Versions and prerequisites
 
 The reproducible baseline is CPython **3.13.17**, MCP Python SDK **2.3.0**,
-OpenAI Python SDK **3.59.0**, Playwright **1.65.2**, debugpy **1.8.22**,
+OpenAI Python SDK **3.62.2**, Playwright **1.65.2**, debugpy **1.8.22**,
 pytest **9.2.0**, and optional Inspector **2.17.0** with Node.js **26.14.0 LTS**.
 The model-provider and browser-library pins are tested available versions,
 not claims that they are the newest published packages.
@@ -93,6 +93,24 @@ These are source-run lessons, not installed Python distributions. If a
 package host is unavailable, use an approved mirror or resolve the TLS
 problem; don't disable certificate verification. See
 [Inspector setup](inspector/README.md) for its optional source-build path.
+
+### Changing dependencies
+
+Keep `pyproject.toml`, `uv.lock`, and `requirements.lock` in sync. After an
+intentional dependency change, use the documented uv version to regenerate
+both locks from this directory:
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+Update the version baseline above when needed. The Sample validation workflow
+checks that the manifest agrees with `uv.lock` and that the hash-checked
+requirements match a frozen export. It then tests both documented installation
+paths in separate clean environments, including the local HTTP client/server
+tests and the browser agent's default local-page flow. These checks do not
+verify optional live-model access, Azure sign-in, or external GitHub writes.
 
 ## Understand the connection
 
