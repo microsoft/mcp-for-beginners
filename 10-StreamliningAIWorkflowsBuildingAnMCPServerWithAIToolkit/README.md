@@ -94,6 +94,24 @@ package host is unavailable, use an approved mirror or resolve the TLS
 problem; don't disable certificate verification. See
 [Inspector setup](inspector/README.md) for its optional source-build path.
 
+### Changing dependencies
+
+Keep `pyproject.toml`, `uv.lock`, and `requirements.lock` in sync. After an
+intentional dependency change, use the documented uv version to regenerate
+both locks from this directory:
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+Update the version baseline above when needed. The Sample validation workflow
+checks that the manifest agrees with `uv.lock` and that the hash-checked
+requirements match a frozen export. It then tests both documented installation
+paths in separate clean environments, including the local HTTP client/server
+tests and the browser agent's default local-page flow. These checks do not
+verify optional live-model access, Azure sign-in, or external GitHub writes.
+
 ## Understand the connection
 
 In these examples, discovery lets a client learn the server's identity,
