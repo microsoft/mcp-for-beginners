@@ -2,7 +2,7 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
+Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.18.0**.
 The [provider and repository adapters](../solution/retail.py) and
 [ingestion command](../solution/ingest.py) are the runnable source for this stage.
 Allow 45–90 minutes, excluding setup and cloud provisioning. Complete

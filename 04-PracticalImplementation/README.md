@@ -128,23 +128,12 @@ listings, follow the [pagination exercise](pagination/README.md).
 
 ## Inspector CLI setup
 
-Inspector is an optional tool for sending requests to an MCP server. These
-commands build its command-line interface (CLI) from the official `2.17.0`
-source; the sample tests don't require it.
-
-In a separate tools directory, using Node.js `26.14.0`:
+Inspector is an optional tool for sending requests to an MCP server; the
+sample tests don't require it. Follow the [source-build instructions](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+to build Inspector `2.18.0`, then set the CLI path in PowerShell:
 
 ```powershell
-git clone https://github.com/modelcontextprotocol/inspector.git inspector-source
-Set-Location inspector-source
-git checkout --detach 2069a1a4d8c777360621f4c90c04017012bd5fae
-npm ci --ignore-scripts --no-audit --no-fund
-Push-Location clients\cli
-npm ci --ignore-scripts --no-audit --no-fund
-npm run build
-$env:INSPECTOR_CLI = (Resolve-Path .\build\index.js).Path
-node $env:INSPECTOR_CLI --version
-Pop-Location
+$env:INSPECTOR_CLI = $inspector
 ```
 
 Return to the chosen sample directory and run its documented CLI commands.

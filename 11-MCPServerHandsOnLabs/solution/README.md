@@ -2,7 +2,7 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Use **CPython 3.13.17**, **mcp 2.3.0**, and optional **Inspector 2.17.0**.
+Use **CPython 3.13.17**, **mcp 2.3.0**, and optional **Inspector 2.18.0**.
 This is the shared runnable app for
 [all 13 module 11 labs](../README.md). Begin with the
 [introduction](../00-Introduction/README.md), then use this guide for setup.

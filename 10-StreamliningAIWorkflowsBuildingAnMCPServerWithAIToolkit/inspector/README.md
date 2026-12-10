@@ -4,11 +4,11 @@ This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.
 
 MCP Inspector is an optional client for listing and calling a server's
 capabilities. Use it with [Labs 2–4](../README.md#learning-path) after
-installing the module's Python environment. You need Inspector **2.17.0**,
+installing the module's Python environment. You need Inspector **2.18.0**,
 Node.js **26.14.0 LTS**, Git, and access to the source repository and npm.
 Keep Inspector separate from the Python servers' runtime dependencies.
 This procedure uses the official source at the immutable revision
-`2069a1a4d8c777360621f4c90c04017012bd5fae`, tagged `2.17.0`.
+`20660ba5501e9a2637f46301782fdb4c595cad7e`, tagged `2.18.0`.
 
 This source build avoids depending on registry availability of the matching
 Inspector package. If a dependency review or install fails, resolve that
@@ -21,16 +21,16 @@ approaches the maximum-path limit, use a short checkout path instead:
 
 ```powershell
 node --version
-git clone --branch 2.17.0 --depth 1 `
+git clone --branch 2.18.0 --depth 1 `
     https://github.com/modelcontextprotocol/inspector.git .inspector
 $revision = git -C .inspector rev-parse HEAD
-if ($revision -ne "2069a1a4d8c777360621f4c90c04017012bd5fae") {
+if ($revision -ne "20660ba5501e9a2637f46301782fdb4c595cad7e") {
     throw "Unexpected Inspector source revision"
 }
 Push-Location .inspector
 $crossSpawn = "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/f408280b07671b1c24d22c7282259016da80403a"
 npm pkg set "overrides.cross-spawn=$crossSpawn" `
-    overrides.shell-quote=1.8.4 overrides.minimatch=11.0.9
+    overrides.shell-quote=1.8.4 overrides.minimatch=11.0.10
 if ($LASTEXITCODE -ne 0) { throw "Inspector overrides failed" }
 npm install --package-lock-only --ignore-scripts
 if ($LASTEXITCODE -ne 0) { throw "Inspector lock update failed" }
@@ -49,7 +49,7 @@ $inspector = (Resolve-Path .\.inspector\clients\cli\build\index.js).Path
 node $inspector --version
 ```
 
-Expect `2.17.0`. The source revision remains fixed. The explicit local
+Expect `2.18.0`. The source revision remains fixed. The explicit local
 dependency overrides retain the workshop's immutable official cross-spawn
 7.1.1 source pin and shell-quote pin, and update minimatch. The narrowly scoped
 lock update records their artifact integrity before `npm ci`; retain the
@@ -119,8 +119,8 @@ build scripts:
 ```powershell
 Push-Location .inspector
 Push-Location .\clients\web
-npm pkg set "overrides.cross-spawn=$crossSpawn" overrides.minimatch=11.0.9 `
-    overrides.glob=14.0.6 overrides.ws=8.23.0
+npm pkg set "overrides.cross-spawn=$crossSpawn" overrides.minimatch=11.0.10 `
+    overrides.glob=14.0.7 overrides.ws=8.23.0
 if ($LASTEXITCODE -ne 0) { throw "Inspector web overrides failed" }
 npm install --package-lock-only --ignore-scripts
 if ($LASTEXITCODE -ne 0) { throw "Inspector web lock update failed" }

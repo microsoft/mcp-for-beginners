@@ -7,7 +7,7 @@
     "client": "node build/client.js",
     "start": "node build/server.js",
     "build": "tsc",
-    "inspector": "npx @modelcontextprotocol/inspector@2.17.0"
+    "inspector": "npx @modelcontextprotocol/inspector@2.18.0"
   },
   "files": [
     "build"

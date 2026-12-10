@@ -39,7 +39,7 @@ reconstructing old Toolkit template files.
 
 The reproducible baseline is CPython **3.13.17**, MCP Python SDK **2.3.0**,
 OpenAI Python SDK **3.65.0**, Playwright **1.65.2**, debugpy **1.8.22**,
-pytest **9.2.0**, and optional Inspector **2.17.0** with Node.js **26.14.0 LTS**.
+pytest **9.2.0**, and optional Inspector **2.18.0** with Node.js **26.14.0 LTS**.
 The model-provider and browser-library pins are tested available versions,
 not claims that they are the newest published packages.
 

@@ -19,7 +19,7 @@ and cloud provisioning.
 Complete [Labs 1-3](../README.md#learning-path). Install CPython **3.13.17**
 and Git. Actual editor launch additionally requires VS Code or VS Code
 Insiders and explicit operator approval. Debugging uses optional debugpy
-**1.8.22** and [Inspector **2.17.0**](../inspector/README.md).
+**1.8.22** and [Inspector **2.18.0**](../inspector/README.md).
 No model subscription is required for the tests.
 
 ## Design the tools

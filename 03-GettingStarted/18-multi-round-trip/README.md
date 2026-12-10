@@ -122,8 +122,8 @@ expiry, and safe replay. A forwarding HTTP recorder checks the SDK client's
 fresh retry ID and exact state echo. Tests supply deterministic answers only
 to the test-launched client; the normal client waits for the user's choice.
 
-Inspector 2.17.0 in modern mode discovers each server and lists `preview_note`.
-The recorded Inspector check is **tool discovery**, not interactive MRTR
+Use Inspector 2.18.0 in modern mode to discover each server and list `preview_note`.
+The recorded Inspector 2.17.0 check covered **tool discovery**, not interactive MRTR
 completion; use the SDK client or tests for the full input exchange.
 
 HTTP tests start only after the server answers a real `server/discover`

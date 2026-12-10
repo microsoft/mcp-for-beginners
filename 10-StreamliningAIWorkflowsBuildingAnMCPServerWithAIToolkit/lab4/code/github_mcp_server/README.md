@@ -3,7 +3,7 @@
 Learn explicit authorization for Git cloning and editor launches.
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 Use CPython **3.13.17**, MCP SDK **2.3.0**, optional debugpy **1.8.22**,
-and optional Inspector **2.17.0**. These local teaching tools aren't an
+and optional Inspector **2.18.0**. These local teaching tools aren't an
 authenticated production service.
 
 This is the runnable companion to [Lab 4](../../README.md). The server exposes

@@ -112,7 +112,7 @@ gateway removes its incoming framing headers so `fetch` frames the next hop.
 
 ## Inspector and source provenance
 
-Use the language README's Inspector 2.17.0 commands. Select modern mode
+Use the language README's Inspector 2.18.0 commands. Select modern mode
 explicitly: Inspector's default is legacy. `tools/list` should show
 `create_basket` and `add_document`; `tools/call create_basket` returns a handle.
 An Inspector command starts a new STDIO process, so a handle doesn't survive

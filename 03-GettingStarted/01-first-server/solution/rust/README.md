@@ -44,26 +44,32 @@ The client uses `server/discover`, then sends version and capabilities in each
 request's `_meta`. No initialization handshake is needed. The tests also check
 `resultType`, list cache hints, and rejection of an unsupported protocol version.
 
-### Prepare MCP Inspector 2.17.0
+### Prepare MCP Inspector 2.18.0
 
 The commands below use the CLI built from the
-[official Inspector 2.17.0 source](https://github.com/modelcontextprotocol/inspector/tree/2.17.0).
+[official Inspector 2.18.0 source](https://github.com/modelcontextprotocol/inspector/tree/2.18.0).
 If the matching npm package isn't available in your registry, build from source.
 In a separate tools directory, run:
 
 ```bash
-git clone --branch 2.17.0 --depth 1 https://github.com/modelcontextprotocol/inspector.git
+set -e
+git clone --branch 2.18.0 --depth 1 https://github.com/modelcontextprotocol/inspector.git
 cd inspector
+test "$(git rev-parse HEAD)" = "20660ba5501e9a2637f46301782fdb4c595cad7e"
+cross_spawn="https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/f408280b07671b1c24d22c7282259016da80403a"
+npm pkg set "overrides.cross-spawn=$cross_spawn" \
+  overrides.shell-quote=1.8.4 overrides.minimatch=11.0.10
+npm install --package-lock-only --ignore-scripts
 npm ci --ignore-scripts
-npm --prefix clients/cli ci
+npm audit --audit-level=low
+npm --prefix clients/cli ci --ignore-scripts
 npm --prefix clients/cli run build
 export INSPECTOR_CLI="$PWD/clients/cli/build/index.js"
 ```
 
-In PowerShell, set the path with
-`$env:INSPECTOR_CLI = (Resolve-Path .\clients\cli\build\index.js).Path` instead
-of `export`, use `$env:INSPECTOR_CLI` in place of `"$INSPECTOR_CLI"` below,
-and replace each trailing `\` with a backtick.
+In PowerShell, use the [source-build guide](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli),
+then set `$env:INSPECTOR_CLI = $inspector`. Use `$env:INSPECTOR_CLI` in place
+of `"$INSPECTOR_CLI"` below, and replace each trailing `\` with a backtick.
 Return to the Rust sample directory before running the Inspector commands.
 Inspector filters the server's environment. For a session-local Rust
 installation, forward `RUSTUP_HOME`, `CARGO_HOME`, `RUSTUP_TOOLCHAIN`, and

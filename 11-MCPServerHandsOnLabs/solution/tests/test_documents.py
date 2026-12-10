@@ -22,7 +22,7 @@ def test_all_thirteen_lessons_have_target_objectives_and_source_links():
     for path in lessons:
         text = path.read_text(encoding="utf-8")
         assert "https://modelcontextprotocol.io/specification/2026-07-28" in text, path
-        assert "3.13.17" in text and "2.3.0" in text and "2.17.0" in text, path
+        assert "3.13.17" in text and "2.3.0" in text and "2.18.0" in text, path
         assert "## Learning objectives" in text and "## What you learned" in text, path
         assert "../solution/" in text, path
 

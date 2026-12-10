@@ -2,7 +2,7 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
+Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.18.0**.
 Complete the [shared solution](../solution/README.md) before the capstone.
 Allow 45–90 minutes, excluding setup and provisioning. Review the preceding
 labs first. The live retrieval, database, packaging, and cloud tasks require

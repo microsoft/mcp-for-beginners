@@ -10,7 +10,7 @@ import { startFixture } from "./fixture.js";
 
 test("Inspector lists and calls every tool against the JWT-protected HTTP endpoint", async (context) => {
   const cli = process.env.INSPECTOR_CLI;
-  assert(cli, "Set INSPECTOR_CLI to the installed Inspector 2.17.0 CLI entry point");
+  assert(cli, "Set INSPECTOR_CLI to the installed Inspector 2.18.0 CLI entry point");
   const fixture = await startFixture();
   context.after(() => fixture.close());
   const directory = await mkdtemp(join(tmpdir(), "mcp-auth-inspector-"));

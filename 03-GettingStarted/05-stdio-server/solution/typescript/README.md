@@ -28,14 +28,14 @@ npm run inspector
 Select the modern protocol era in Inspector. For a CLI-only check:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
 The tool list includes `add`, `multiply`, `get_greeting`, and `get_server_info`.
 For example, `add` with `a` set to `2` and `b` set to `3` returns
 `2 + 3 = 5`.
 
-If your package registry can't find Inspector 2.17.0, use the
+If your package registry can't find Inspector 2.18.0, use the
 [source-build instructions](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
 for a CLI-only alternative.
 

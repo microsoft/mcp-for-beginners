@@ -96,7 +96,7 @@ Tests cover arithmetic, division by zero, and an official SDK client that
 discovers the server, lists tools in deterministic order, and calls every tool.
 Division by zero is a tool error (`isError: true`), not a successful text result.
 
-Prepare the source-built Inspector 2.17.0 CLI using the
+Prepare the source-built Inspector 2.18.0 CLI using the
 [first server instructions](../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2170).
 To inspect a tool call, run in modern protocol mode:
 

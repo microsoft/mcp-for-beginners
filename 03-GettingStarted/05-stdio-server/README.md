@@ -205,7 +205,7 @@ The server will start and wait for input from stdin. It communicates using JSON-
 
 You can test your server using the MCP Inspector:
 
-1. Start Inspector: `npx @modelcontextprotocol/inspector@2.17.0 python server.py`
+1. Start Inspector: `npx @modelcontextprotocol/inspector@2.18.0 python server.py`
 2. Select the **modern** protocol era and connect to your server
 3. Test the tools you've created
 
@@ -217,7 +217,7 @@ The MCP Inspector is a valuable tool for debugging and testing MCP servers. Here
 
 1. **Run the Inspector**:
    ```bash
-   npx @modelcontextprotocol/inspector@2.17.0 python server.py
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
 2. **Select modern protocol mode and connect**, then test your server:
@@ -226,7 +226,7 @@ The MCP Inspector is a valuable tool for debugging and testing MCP servers. Here
    - Monitor JSON-RPC messages
    - Debug connection issues
 
-If your npm registry doesn't provide Inspector 2.17.0, see the
+If your npm registry doesn't provide Inspector 2.18.0, see the
 [CLI source-build alternative](../13-mcp-inspector/README.md#installation).
 
 ### Using VS Code
@@ -382,14 +382,14 @@ Now that you've built your stdio server, let's test it to make sure it works cor
 
 ### Prerequisites
 
-1. Have Node.js and npm available for Inspector 2.17.0.
+1. Have Node.js and npm available for Inspector 2.18.0.
 2. Save your server code as `server.py`.
 
 ### Testing with the Inspector
 
 1. **Start the Inspector with your server**:
    ```bash
-   npx @modelcontextprotocol/inspector@2.17.0 python server.py
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
 2. **Open the web interface**, select modern protocol mode, and connect.
