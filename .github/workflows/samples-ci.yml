@@ -50,6 +50,56 @@ jobs:
           path: sample-selection.json
           if-no-files-found: error
 
+  module10-frozen-installs:
+    needs: select
+    if: contains(fromJSON(needs.select.outputs.matrix).include.*.path, '10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit')
+    name: Module 10 frozen install / ${{ matrix.installer }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        installer: [uv, pip]
+    defaults:
+      run:
+        working-directory: 10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit
+    env:
+      UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/module10-uv
+      UV_PYTHON_DOWNLOADS: never
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.17"
+      - name: Install documented uv version
+        run: python -m pip install uv==0.13.10
+      - name: Check manifest and uv.lock agree without rewriting the lock
+        run: uv lock --check --python "$(command -v python)"
+      - name: Check requirements.lock matches the frozen export
+        run: |
+          uv export --frozen --extra dev --no-emit-project --no-header --no-annotate \
+            --output-file "$RUNNER_TEMP/module10-requirements.lock"
+          python ../.github/scripts/check_requirements_export.py \
+            requirements.lock "$RUNNER_TEMP/module10-requirements.lock"
+      - name: Install and test the documented uv path
+        if: matrix.installer == 'uv'
+        run: |
+          uv sync --frozen --extra dev --python "$(command -v python)"
+          uv run --frozen python -m playwright install --with-deps chromium
+          uv run --frozen python -m pytest -q tests
+          uv run --frozen python lab2/code/agent.py
+      - name: Install and test the documented hash-checked pip path
+        if: matrix.installer == 'pip'
+        run: |
+          python -m venv "$RUNNER_TEMP/module10-pip"
+          python="$RUNNER_TEMP/module10-pip/bin/python"
+          "$python" -m pip install --require-hashes -r requirements.lock
+          "$python" -m playwright install --with-deps chromium
+          "$python" -m pytest -q tests
+          "$python" lab2/code/agent.py
+
   samples:
     needs: select
     if: needs.select.outputs.has_samples == 'true'
