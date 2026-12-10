@@ -64,7 +64,6 @@ jobs:
       run:
         working-directory: 10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit
     env:
-      UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/module10-uv
       UV_PYTHON_DOWNLOADS: never
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -85,6 +84,8 @@ jobs:
             requirements.lock "$RUNNER_TEMP/module10-requirements.lock"
       - name: Install and test the documented uv path
         if: matrix.installer == 'uv'
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/module10-uv
         run: |
           uv sync --frozen --extra dev --python "$(command -v python)"
           uv run --frozen python -m playwright install --with-deps chromium
