@@ -5,6 +5,16 @@ on:
   push:
     branches: [main, leestott-mcp-validation-audit]
   workflow_dispatch:
+    inputs:
+      target_pr:
+        description: Approved Module 10 Dependabot PR to validate
+        type: choice
+        options: ["none", "1375", "1376"]
+        default: "none"
+      target_sha:
+        description: Expected immutable PR head
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -14,7 +24,57 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  dependabot-locked-e2e:
+    if: inputs.target_pr != '' && inputs.target_pr != 'none'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: 10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/pull/${{ inputs.target_pr }}/head
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13.17"
+      - name: Verify the approved revision
+        env:
+          EXPECTED_SHA: ${{ inputs.target_sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - name: Regenerate and check frozen locks
+        run: |
+          python -m pip install uv==0.13.10
+          uv lock --python "$(command -v python)"
+          uv export --frozen --extra dev --no-emit-project -o requirements.lock
+          uv lock --check --python "$(command -v python)"
+      - name: Validate the clean uv installation end to end
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/mcp10-uv
+          UV_PYTHON_DOWNLOADS: never
+        run: |
+          uv sync --frozen --extra dev --python "$(command -v python)"
+          uv run --frozen python -m playwright install --with-deps --only-shell chromium
+          uv run --frozen python -m pytest -q tests
+          uv run --frozen python lab2/code/agent.py
+      - name: Validate the clean hash-checked pip installation end to end
+        run: |
+          python -m venv "$RUNNER_TEMP/mcp10-pip"
+          python="$RUNNER_TEMP/mcp10-pip/bin/python"
+          "$python" -m pip install --require-hashes -r requirements.lock
+          "$python" -m pip check
+          "$python" -m pytest -q tests
+          "$python" lab2/code/agent.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: validated-locks-${{ inputs.target_pr }}-${{ inputs.target_sha }}
+          path: |
+            10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/uv.lock
+            10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/requirements.lock
+          if-no-files-found: error
   select:
+    if: inputs.target_pr == '' || inputs.target_pr == 'none'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
