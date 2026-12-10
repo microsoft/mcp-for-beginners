@@ -21,6 +21,8 @@ This document serves as a record of all significant changes made to the Model Co
 - Updated OpenAI, httpx2, and Azure Identity dependencies in affected samples.
   Module 10 now checks lockfile consistency and validates frozen `uv` and
   hash-checked `pip` installations in CI.
+- Pinned Module 11's `httpx2` to `2.17.1`, compatible with its documented
+  Python 3.13 runtime, and added `aiohttp`, required by async Azure Identity.
 - Repaired the [C# client lesson's](./03-GettingStarted/02-client/README.md)
   links to the official prompt and resource examples.
 

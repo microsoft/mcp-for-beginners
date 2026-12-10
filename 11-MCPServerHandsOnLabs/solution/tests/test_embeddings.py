@@ -6,8 +6,15 @@ from unittest.mock import AsyncMock
 import httpx2 as httpx
 import pytest
 from azure.core.exceptions import ClientAuthenticationError
+from azure.identity.aio import DefaultAzureCredential
 
 from retail import DIMENSIONS, FoundryEmbedder, Settings, UnavailableError
+
+
+@pytest.mark.anyio
+async def test_default_async_credential_initializes_with_declared_dependencies():
+    async with DefaultAzureCredential():
+        pass
 
 
 @pytest.mark.anyio
