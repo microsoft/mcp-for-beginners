@@ -29,7 +29,7 @@ cargo run --locked
 
 The server listens on `http://127.0.0.1:8000` and serves MCP over Streamable HTTP
 at `/mcp`. Prepare the source-built Inspector 2.18.0 CLI as described in the
-[first server instructions](../../../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2170),
+[first server instructions](../../../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2180),
 then test it in modern protocol mode:
 
 ```bash

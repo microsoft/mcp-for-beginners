@@ -97,7 +97,7 @@ discovers the server, lists tools in deterministic order, and calls every tool.
 Division by zero is a tool error (`isError: true`), not a successful text result.
 
 Prepare the source-built Inspector 2.18.0 CLI using the
-[first server instructions](../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2170).
+[first server instructions](../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2180).
 To inspect a tool call, run in modern protocol mode:
 
 ```bash
