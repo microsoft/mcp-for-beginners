@@ -2,7 +2,7 @@ httpx==0.29.0
 python-dotenv==1.2.4
 pydantic==2.14.4
 mcp==2.3.0
-openai==3.62.2
+openai==3.65.0
 azure-identity==1.27.1
 azure-ai-projects==2.11.0
 azure-ai-ml==1.35.2
