@@ -53,7 +53,9 @@ When finished, remove only the disposable folder you created.
 - The tool parses Python syntax without executing the file. It reports direct
   name calls, not a complete or verified call graph: aliases, methods,
   dynamic calls, imports, and runtime behavior require separate analysis.
-  It reads at most 64 KiB and rejects a symlinked `example.py`.
+  Calls in function decorators and defaults are attributed to the enclosing
+  function, or to module scope if there isn't one. It reads at most 64 KiB
+  and rejects a symlinked `example.py`.
 
 Run the [shared Module 03 Python tests](../../../../tests/python/README.md)
 to exercise discovery, calls, and error handling. As a community example,

@@ -65,6 +65,65 @@ async def test_discovery_lookup_and_invalid_input(lookup_repo):
         assert (await client.call_tool("find_symbol", {"symbol": "parse_config"})).is_error
 
 
+@pytest.mark.anyio
+@pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"])
+async def test_lookup_preserves_python_line_numbers(lookup_repo, newline):
+    source = newline.join([
+        "# comment with \u2028 and \f separators",
+        "def parse_config():",
+        "    pass",
+        "parse_config()",
+    ])
+    (lookup_repo / "example.py").write_bytes(source.encode("utf-8"))
+    parameters = StdioServerParameters(
+        command=sys.executable,
+        args=[str(SAMPLE / "server.py")],
+        env={"LOOKUP_REPO": str(lookup_repo)},
+    )
+    async with Client(parameters, mode=VERSION, cache=None, read_timeout_seconds=20) as client:
+        await discover(client)
+        result = await client.call_tool("find_symbol", {"symbol": "parse_config"})
+        assert not result.is_error
+        assert result.structured_content["definitions"] == [
+            {"line": 2, "source": "def parse_config():"}
+        ]
+        assert result.structured_content["calls"] == [
+            {"line": 4, "caller": None, "source": "parse_config()"}
+        ]
+
+
+@pytest.mark.anyio
+async def test_definition_expressions_use_enclosing_function(lookup_repo):
+    (lookup_repo / "example.py").write_text(
+        "def outer():\n"
+        "    @parse_config()\n"
+        "    def inner(value=parse_config()):\n"
+        "        return parse_config()\n"
+        "    @parse_config()\n"
+        "    async def later(value=parse_config()):\n"
+        "        return parse_config()\n"
+        "@parse_config()\n"
+        "def top(value=parse_config()):\n"
+        "    return parse_config()\n",
+        encoding="utf-8",
+    )
+    parameters = StdioServerParameters(
+        command=sys.executable,
+        args=[str(SAMPLE / "server.py")],
+        env={"LOOKUP_REPO": str(lookup_repo)},
+    )
+    async with Client(parameters, mode=VERSION, cache=None, read_timeout_seconds=20) as client:
+        await discover(client)
+        result = await client.call_tool("find_symbol", {"symbol": "parse_config"})
+        assert not result.is_error
+        calls = sorted(result.structured_content["calls"], key=lambda call: call["line"])
+        assert [(call["line"], call["caller"]) for call in calls] == [
+            (2, "outer"), (3, "outer"), (4, "inner"),
+            (5, "outer"), (6, "outer"), (7, "later"),
+            (8, None), (9, None), (10, "top"),
+        ]
+
+
 def test_unsupported_protocol_is_rejected(lookup_repo):
     result = subprocess.run(
         [sys.executable, str(SAMPLE / "server.py")],

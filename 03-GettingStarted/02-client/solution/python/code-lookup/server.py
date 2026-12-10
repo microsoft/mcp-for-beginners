@@ -49,7 +49,7 @@ def find_symbol(symbol: str) -> LookupResult:
         raise ValueError("example.py exceeds the 64 KiB limit")
     text = content.decode("utf-8")
     tree = ast.parse(text, filename="example.py")
-    lines = text.splitlines()
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     definitions = []
     calls = []
 
@@ -60,9 +60,18 @@ def find_symbol(symbol: str) -> LookupResult:
         def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
             if node.name == symbol:
                 definitions.append({"line": node.lineno, "source": lines[node.lineno - 1]})
-            self.functions.append(node.name)
-            self.generic_visit(node)
-            self.functions.pop()
+            for field, value in ast.iter_fields(node):
+                if field == "body":
+                    self.functions.append(node.name)
+                    for statement in value:
+                        self.visit(statement)
+                    self.functions.pop()
+                elif isinstance(value, list):
+                    for child in value:
+                        if isinstance(child, ast.AST):
+                            self.visit(child)
+                elif isinstance(value, ast.AST):
+                    self.visit(value)
 
         visit_AsyncFunctionDef = visit_FunctionDef
 
