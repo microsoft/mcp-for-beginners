@@ -25,23 +25,26 @@ tool through the official MCP SDK. It calls a configured Microsoft Foundry
 model deployment through the OpenAI-compatible Responses API. MCP transports
 the tool request and result; it doesn't choose or run the model.
 
-| Task | Temperature | Maximum output tokens |
+| Task | Reasoning effort | Maximum output tokens |
 | --- | --- | --- |
-| `extract` | 0.0 | 256 |
-| `explain` | 0.3 | 512 |
-| `brainstorm` | 0.8 | 768 |
+| `extract` | `none` | 256 |
+| `explain` | `low` | 512 |
+| `brainstorm` | `medium` | 768 |
 
 These are application presets, not MCP fields or universally supported model
-parameters. Select a deployment that supports `temperature` and the Responses
-API. Unsupported parameters must fail visibly; don't silently retry against
-another model or remove controls. For reasoning models with different
-controls, implement a separately tested provider policy.
+parameters. This sample uses GPT-5 reasoning effort through the Responses API;
+select a deployment that supports both. Higher effort can increase latency and
+reasoning-token use. The `max_output_tokens` limit includes reasoning and
+visible output, so a response can be incomplete if the budget is too small.
+Unsupported parameters must fail visibly; don't silently retry against another
+model or remove controls.
 
-Temperature zero reduces variation but **doesn't guarantee deterministic
-output**. Provider version changes, infrastructure, and nondeterministic
-operations can change responses. Pin a deployment version when supported,
-record evaluation inputs and provider identifiers, and compare quality
-metrics rather than promising byte-for-byte reproduction.
+Reasoning effort controls how much the model reasons; it is not a randomness
+control and **doesn't guarantee deterministic output**. Provider version
+changes, infrastructure, and nondeterministic operations can change responses.
+Pin a deployment version when supported, record evaluation inputs and provider
+identifiers, and compare quality metrics rather than promising byte-for-byte
+reproduction.
 
 ## Run with your deployment
 
@@ -105,7 +108,7 @@ logging, honor the caller's per-request
 
 Add a tested preset for summarization with a smaller output budget. Evaluate
 it on the same inputs as `explain`, measure latency and answer quality, and
-record the deployment version. Explain why a lower temperature isn't a
+record the deployment version. Explain why changing reasoning effort isn't a
 correctness or determinism guarantee.
 
 ## Legacy note
@@ -117,8 +120,8 @@ sampling capability to the example.
 
 ## Check and recap
 
-Does setting temperature to zero guarantee the same answer every time? No.
-The deployment and provider can still produce variation. MCP carries the
+Does setting reasoning effort to `none` guarantee the same answer every time?
+No. The deployment and provider can still produce variation. MCP carries the
 tool request; the configured provider performs generation and must enforce
 its own access and cost controls.
 
