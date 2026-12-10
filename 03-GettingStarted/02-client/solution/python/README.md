@@ -46,6 +46,10 @@ From the repository root, run the
 [shared Python tests](../../../tests/python/README.md).
 They also execute the client from a different working directory.
 
+For an optional local code-lookup exercise, see
+[code lookup over stdio](./code-lookup/README.md). It explores the difference
+between selecting a folder, process permissions, and model data exposure.
+
 Source pattern: [official SDK client transports](https://py.sdk.modelcontextprotocol.io/client/transports/).
 
 ## Troubleshooting

@@ -50,6 +50,10 @@ protocol rule. The `first-request-without-discovery` step in the
 [3.17 wire transcript](../17-stateless-core/wire-transcript.json) proves the
 other ordering works against a real server.
 
+For optional practice with local code and process permissions, try the
+[Python stdio code-lookup exercise](./solution/python/code-lookup/README.md).
+It uses a disposable repository and doesn't require a model or cloud account.
+
 ### An example client
 
 Let's have a look at this example client:

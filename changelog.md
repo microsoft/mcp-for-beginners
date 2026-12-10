@@ -6,6 +6,9 @@ This document serves as a record of all significant changes made to the Model Co
 
 ### Refresh tooling, model examples, and dependencies
 
+- Added an optional [local code-lookup exercise](./03-GettingStarted/02-client/solution/python/code-lookup/README.md)
+  using a disposable repository and a Python stdio client and server. It
+  explains process permissions, local caches, and model data exposure.
 - Updated current Inspector guidance and runnable commands to patched
   [Inspector 2.18.0](./03-GettingStarted/13-mcp-inspector/README.md).
   The earlier 2.17.0 release is affected by an
