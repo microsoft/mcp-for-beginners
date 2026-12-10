@@ -116,6 +116,11 @@ for every later lesson. Use their listed editor and account requirements.
 If you don't have a model-provider account, complete the local server/client
 and transport work first and return to the LLM exercise later.
 
+For Inspector, use the patched 2.18.0 release and select the modern protocol.
+If your registry doesn't have that version, the
+[Inspector guide](./03-GettingStarted/13-mcp-inspector/README.md) links to a
+source-built CLI alternative. Don't substitute the affected 2.17.0 release.
+
 **Checkpoint:** Make a calculator call through your client, inspect the result,
 and explain [stdio](./00-Introduction/glossary.md#stdio) versus
 [Streamable HTTP](./00-Introduction/glossary.md#streamable-http).
@@ -216,6 +221,9 @@ their implementations. OAuth and Entra remain assigned to Secure.
 **Level:** Advanced. Use your tested local server as a starting point.
 Provider-backed topics require the credentials and resources named in each
 lesson; direct provider generation isn't the deprecated MCP Sampling feature.
+For the direct generation exercise, choose a supported deployment compatible
+with the Responses API and reasoning-effort settings. Check the lesson's
+prerequisites and costs; local tests don't require a cloud account.
 
 | Lesson | Additional prerequisite or focus | Estimated time |
 | --- | --- | --- |

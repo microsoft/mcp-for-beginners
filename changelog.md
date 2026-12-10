@@ -2,6 +2,25 @@
 
 This document serves as a record of all significant changes made to the Model Context Protocol (MCP) for Beginners curriculum. Changes are documented in reverse chronological order (newest changes first).
 
+## December 10, 2026
+
+### Refresh tooling, model examples, and dependencies
+
+- Updated current Inspector guidance and runnable commands to patched
+  [Inspector 2.18.0](./03-GettingStarted/13-mcp-inspector/README.md).
+  The earlier 2.17.0 release is affected by an
+  [upstream advisory](https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-2mr9-588x-f57x).
+  Historical validation records retain the versions they tested.
+- Replaced the deprecated-model examples in the Foundry Toolbox configuration
+  and [direct generation lesson](./05-AdvancedTopics/mcp-sampling/README.md)
+  with `gpt-5.6-sol`. The generation sample uses Responses API reasoning
+  effort instead of temperature and explains output-token limits.
+- Updated OpenAI, httpx2, and Azure Identity dependencies in affected samples.
+  Module 10 now checks lockfile consistency and validates frozen `uv` and
+  hash-checked `pip` installations in CI.
+- Repaired the [C# client lesson's](./03-GettingStarted/02-client/README.md)
+  links to the official prompt and resource examples.
+
 ## December 5, 2026
 
 ### Address public-readiness findings

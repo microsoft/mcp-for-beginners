@@ -1,8 +1,8 @@
 # Call a model directly
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
-Use Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**, and
-`azure-identity` **1.27.0**, pinned in [requirements.txt](../requirements.txt).
+Use Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.65.0**, and
+`azure-identity` **1.27.1**, pinned in [requirements.txt](../requirements.txt).
 
 **Stage 5 · Advanced · Estimated 60–120 minutes**, excluding setup, downloads,
 and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
