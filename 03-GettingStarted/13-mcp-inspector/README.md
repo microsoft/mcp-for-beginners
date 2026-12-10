@@ -39,7 +39,10 @@ When building MCP servers, you'll often encounter these challenges:
 
 ## Installation
 
-These commands require Inspector 2.17.0 to be available from your npm registry.
+Inspector 2.17.0 is affected by an [upstream security advisory](https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-2mr9-588x-f57x).
+Use the patched 2.18.0 release instead.
+
+These commands require Inspector 2.18.0 to be available from your npm registry.
 If the registry can't find that version, use the
 [source-build instructions](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
 for a CLI-only alternative instead of substituting an older version.
@@ -47,13 +50,13 @@ for a CLI-only alternative instead of substituting an older version.
 ### Option 1: Run with npx (Recommended for Quick Testing)
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
 ### Option 2: Install Globally
 
 ```bash
-npm install -g @modelcontextprotocol/inspector@2.17.0
+npm install -g @modelcontextprotocol/inspector@2.18.0
 mcp-inspector
 ```
 
@@ -61,7 +64,7 @@ mcp-inspector
 
 ```bash
 cd your-mcp-server-project
-npm install --save-dev @modelcontextprotocol/inspector@2.17.0
+npm install --save-dev @modelcontextprotocol/inspector@2.18.0
 ```
 
 Add to `package.json`:
@@ -98,13 +101,13 @@ appropriate to your environment rather than putting secrets in arguments.
 
 ```bash
 # Python server
-npx @modelcontextprotocol/inspector@2.17.0 python -m your_server_module
+npx @modelcontextprotocol/inspector@2.18.0 python -m your_server_module
 
 # Node.js server
-npx @modelcontextprotocol/inspector@2.17.0 node ./build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node ./build/index.js
 
 # With a non-sensitive environment variable for the server (-e is repeatable)
-npx @modelcontextprotocol/inspector@2.17.0 -e LOG_LEVEL=info python server.py
+npx @modelcontextprotocol/inspector@2.18.0 -e LOG_LEVEL=info python server.py
 ```
 
 Command arguments can appear in process listings and shell history. Don't
@@ -122,10 +125,10 @@ For servers running as HTTP services:
 2. Launch Inspector and connect:
    ```bash
    # Streamable HTTP server
-   npx @modelcontextprotocol/inspector@2.17.0 --transport http --server-url http://localhost:8080/mcp
+   npx @modelcontextprotocol/inspector@2.18.0 --transport http --server-url http://localhost:8080/mcp
 
    # Legacy HTTP+SSE server (only exposes /sse)
-   npx @modelcontextprotocol/inspector@2.17.0 --transport sse --server-url http://localhost:8080/sse
+   npx @modelcontextprotocol/inspector@2.18.0 --transport sse --server-url http://localhost:8080/sse
    ```
 
 ---
@@ -359,7 +362,7 @@ Add to `.vscode/launch.json`:
       "request": "launch",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
-        "@modelcontextprotocol/inspector@2.17.0",
+        "@modelcontextprotocol/inspector@2.18.0",
         "node",
         "${workspaceFolder}/build/index.js"
       ],
@@ -387,7 +390,7 @@ Add to `.vscode/tasks.json`:
     {
       "label": "Start MCP Inspector",
       "type": "shell",
-      "command": "npx @modelcontextprotocol/inspector@2.17.0 node ${workspaceFolder}/build/index.js",
+      "command": "npx @modelcontextprotocol/inspector@2.18.0 node ${workspaceFolder}/build/index.js",
       "options": {
         "env": {
           "MCP_INSPECTOR_API_TOKEN": "${env:MCP_INSPECTOR_API_TOKEN}",
@@ -496,13 +499,13 @@ command line, where other processes or shell history may expose them.
 
 ```bash
 # Web UI, preconfigured for an SSE server
-npx @modelcontextprotocol/inspector@2.17.0 \
+npx @modelcontextprotocol/inspector@2.18.0 \
   --transport sse \
   --server-url http://localhost:8080/sse \
   --header "Authorization: Bearer your-token"
 
 # CLI mode against a Streamable HTTP server
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://localhost:8080/mcp \
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://localhost:8080/mcp \
   --transport http \
   --header "Authorization: Bearer your-token" \
   --protocol-era modern \
@@ -512,7 +515,7 @@ npx @modelcontextprotocol/inspector@2.17.0 --cli http://localhost:8080/mcp \
 ### Stack Traces for Inspector Errors
 
 ```bash
-MCP_DEBUG=1 npx @modelcontextprotocol/inspector@2.17.0 python server.py
+MCP_DEBUG=1 npx @modelcontextprotocol/inspector@2.18.0 python server.py
 ```
 
 `MCP_DEBUG` (or `DEBUG`) makes the Inspector print full stack traces when it fails. To see what your server is doing, look at its stderr output, which the Inspector shows in the web UI, and the messages in the history panel.

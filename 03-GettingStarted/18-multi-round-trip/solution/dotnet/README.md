@@ -49,7 +49,7 @@ The interaction is the same. Stop the server with Ctrl+C.
 
 ```powershell
 python -W error ..\..\test_protocol.py -- dotnet bin\Debug\net10.0\MultiRoundTrip.dll
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/list dotnet bin\Debug\net10.0\MultiRoundTrip.dll
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/list dotnet bin\Debug\net10.0\MultiRoundTrip.dll
 ```
 
 Expect five passing tests and the `preview_note` tool. Tests launch and stop

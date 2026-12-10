@@ -3,7 +3,7 @@
 Learn typed tools, resources, and prompts.
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 Use CPython **3.13.17**, MCP SDK **2.3.0**, optional debugpy **1.8.22**,
-and optional Inspector **2.17.0**. Weather data is a deterministic fixture,
+and optional Inspector **2.18.0**. Weather data is a deterministic fixture,
 not a live forecast; no external weather account is needed.
 
 This is the runnable companion to [Lab 3](../../README.md). A tool executes

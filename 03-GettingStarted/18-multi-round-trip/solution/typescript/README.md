@@ -52,7 +52,7 @@ The interaction is the same. Stop the server with Ctrl+C.
 
 ```powershell
 npm test
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/list node build\server.js
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/list node build\server.js
 ```
 
 Expect five passing tests and the `preview_note` tool. Tests launch and stop

@@ -63,7 +63,7 @@ opts in to inference costs; the default run does not.
 
 For a desktop visual host, start `browser_server.py http` and add a custom
 Streamable HTTP server at `http://127.0.0.1:3001/mcp`. Use
-[Inspector 2.17.0](../inspector/README.md) or a Toolkit version that supports
+[Inspector 2.18.0](../inspector/README.md) or a Toolkit version that supports
 the current protocol. Don't select every tool from an external catalog just
 to make a connection work. Verify discovery and enable only the tool needed
 for this exercise.

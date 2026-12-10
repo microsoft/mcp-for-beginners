@@ -62,7 +62,7 @@ Once the server is connected:
 The inspector you ran is a Node.js app. You can also launch it in CLI mode by running the following command:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli node ./build/index.js --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/list
 ```
 
 This lists the server's tools. The output includes an `add` tool with numeric
@@ -97,7 +97,7 @@ This lists the server's tools. The output includes an `add` tool with numeric
 To invoke a tool type:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli node ./build/index.js --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
 The returned text includes `3`, similar to the following; additional metadata
@@ -117,7 +117,7 @@ may appear:
 To read the greeting resource type:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli node ./build/index.js --protocol-era modern --method resources/read --uri greeting://Alice
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method resources/read --uri greeting://Alice
 ```
 
 The returned content includes a greeting, similar to the following; additional
@@ -139,7 +139,7 @@ metadata may appear:
 
 ## Troubleshooting
 
-If your npm registry can't find Inspector 2.17.0, use the
+If your npm registry can't find Inspector 2.18.0, use the
 [source-build instructions](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
 to build its CLI instead. The source-built CLI is separate from the web UI.
 

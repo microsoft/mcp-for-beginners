@@ -53,10 +53,10 @@ The host port remains loopback-only. Don't change the host port binding to
 `0.0.0.0` or publish it to the internet: this local calculator isn't an
 authenticated remote service.
 
-Connect Inspector 2.17.0:
+Connect Inspector 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
 ```
 
 Modern Streamable HTTP uses self-contained POST requests, not `/sse`,

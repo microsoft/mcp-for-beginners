@@ -64,9 +64,9 @@ use `target/debug/server`.
 cargo test --locked
 python -W error ..\..\test_protocol.py -- target\debug\server
 python -W error ..\..\test_transcript.py -- target\debug\server
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern `
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern `
   --transport stdio --method tools/list target\debug\server
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern `
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern `
   --transport stdio --method tools/call --tool-name create_basket `
   target\debug\server
 ```

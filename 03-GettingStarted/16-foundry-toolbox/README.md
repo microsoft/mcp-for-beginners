@@ -228,7 +228,7 @@ prints the result.
 PowerShell:
 
 ```powershell
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli `
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli `
   --transport http --server-url "$env:TOOLBOX_ENDPOINT" `
   --header "Authorization: Bearer $env:TOKEN" `
   --method tools/list --format json
@@ -237,7 +237,7 @@ npx --yes @modelcontextprotocol/inspector@2.17.0 --cli `
 bash:
 
 ```bash
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli \
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli \
   --transport http --server-url "$TOOLBOX_ENDPOINT" \
   --header "Authorization: Bearer $TOKEN" \
   --method tools/list --format json

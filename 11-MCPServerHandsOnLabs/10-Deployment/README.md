@@ -2,7 +2,7 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
+Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.18.0**.
 This stage packages the [shared local app](../solution/README.md), then
 defines a separate remote-deployment acceptance exercise.
 Allow 45–90 minutes, excluding setup and provisioning. Read

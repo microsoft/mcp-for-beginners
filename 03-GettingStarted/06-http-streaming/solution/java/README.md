@@ -80,7 +80,7 @@ No credentials or external services are needed.
 With the server running, inspect the tool from the command line:
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 `
+npx @modelcontextprotocol/inspector@2.18.0 `
   --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
   --connect-timeout 15000 --method tools/call --tool-name calculate `
   --tool-arg a=7 b=5 op=mul

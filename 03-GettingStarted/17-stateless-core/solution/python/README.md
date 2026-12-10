@@ -58,8 +58,8 @@ metadata. That identity never replaces the teaching credential.
 
 ```powershell
 python -W error ..\..\test_protocol.py -- python -W error server.py
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/list python server.py
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/call --tool-name create_basket python server.py
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/list python server.py
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/call --tool-name create_basket python server.py
 ```
 
 Expect five passing tests and two listed tools. The tests launch and stop their

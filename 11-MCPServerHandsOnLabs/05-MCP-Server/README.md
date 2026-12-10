@@ -2,7 +2,7 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
+Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.18.0**.
 The [shared source](../solution/server.py) uses the official SDK's
 high-level `MCPServer` class.
 Allow 45–90 minutes, excluding setup. Complete [lab 04](../04-Database/README.md)

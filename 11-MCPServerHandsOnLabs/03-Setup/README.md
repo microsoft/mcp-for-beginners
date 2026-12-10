@@ -2,7 +2,7 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
+Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.18.0**.
 The [solution setup](../solution/README.md) is the authoritative runbook.
 Allow 45–90 minutes for the lab, excluding downloads and cloud provisioning.
 Read [security](../02-Security/README.md) first and have Python, Git, and an

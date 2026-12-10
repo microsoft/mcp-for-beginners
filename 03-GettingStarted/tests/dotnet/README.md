@@ -115,7 +115,7 @@ No credentials or chargeable services are required.
 ## Inspector CLI checks
 
 To inspect an individual result yourself, use Node.js 26.14.0 LTS and
-[Inspector 2.17.0](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0).
+[Inspector 2.18.0](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0).
 This optional step is separate from the SDK tests.
 
 Pass `--protocol-era modern` to test this lesson's protocol. Launch a

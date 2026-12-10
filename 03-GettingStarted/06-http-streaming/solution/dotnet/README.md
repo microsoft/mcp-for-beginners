@@ -10,7 +10,7 @@ Discover and call an HTTP server's addition tool.
 
 ## Prerequisites
 
-Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) and [Node.js 26.14.0 LTS](https://nodejs.org/) (for Inspector 2.17.0).
+Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) and [Node.js 26.14.0 LTS](https://nodejs.org/) (for Inspector 2.18.0).
 Run the commands below from this directory.
 Review the [Streamable HTTP lesson](../../README.md).
 
@@ -42,7 +42,7 @@ Start a separate terminal before you run the below (ensure the server is still r
 With the server running in one terminal, open another terminal and run the following command:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 http://127.0.0.1:3001/mcp
+npx @modelcontextprotocol/inspector@2.18.0 http://127.0.0.1:3001/mcp
 ```
 
 This should start a web server with a visual interface allowing you to test the sample.
@@ -61,7 +61,7 @@ Once the server is connected:
 You can launch it directly in CLI mode by running the following command:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/list --protocol-era modern
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/list --protocol-era modern
 ```
 
 The list should include `add_numbers` with integer inputs `a` and `b`. Full
@@ -70,7 +70,7 @@ responses also include `resultType`, `ttlMs`, and `cacheScope`.
 To invoke a tool type:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/call --tool-name add_numbers --tool-arg a=1 b=2 --protocol-era modern
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/call --tool-name add_numbers --tool-arg a=1 b=2 --protocol-era modern
 ```
 
 The tool result should contain `3`.

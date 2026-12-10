@@ -93,7 +93,7 @@ Expect `Created on A; continued on B` (or `B` then `A`) and
 mvn -B -ntp clean verify
 python -W error ..\..\test_protocol.py -- java -jar target\server.jar
 python -W error ..\..\test_transcript.py -- java -jar target\server.jar
-$inspector = "@modelcontextprotocol/inspector@2.17.0"
+$inspector = "@modelcontextprotocol/inspector@2.18.0"
 npx --yes $inspector --cli --protocol-era modern --transport stdio `
   --method tools/list java -jar target\server.jar
 npx --yes $inspector --cli --protocol-era modern --transport stdio `

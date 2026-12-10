@@ -3,7 +3,7 @@
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 Use CPython **3.13.17**, the official Python SDK **mcp 2.3.0**, and optional
-Inspector **2.17.0**. Start with the [shared solution](../solution/README.md).
+Inspector **2.18.0**. Start with the [shared solution](../solution/README.md).
 This advanced lab takes 45–90 minutes, excluding setup and downloads. Before
 starting, complete [module 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
 or gain equivalent MCP client/server experience. Basic Python and SQL help.

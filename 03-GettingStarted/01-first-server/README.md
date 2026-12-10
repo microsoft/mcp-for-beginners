@@ -130,18 +130,18 @@ The [MCP Inspector](https://github.com/modelcontextprotocol/inspector) is a visu
 
 ```bash
 # ex TypeScript, installing and running MCP Inspector
-npx @modelcontextprotocol/inspector@2.17.0 node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
 Run this from the built [TypeScript solution](./solution/typescript/README.md).
 Select the modern protocol era in Inspector, then connect to the server and
-list its tools. If version 2.17.0 isn't available from your npm registry, see
+list its tools. If version 2.18.0 isn't available from your npm registry, see
 the [Inspector lesson](../13-mcp-inspector/README.md#installation) for the
 official-release alternative.
 
 This older Inspector 0.8.0 screenshot illustrates a connected stdio server:
 the green **Connected** indicator is visible. Its layout and tabs aren't a
-reference for Inspector 2.17.0.
+reference for Inspector 2.18.0.
 
 ![Inspector 0.8.0 showing a connected stdio server and a green Connected indicator.](./assets/connected.png)
 
@@ -1199,10 +1199,10 @@ The inspector is a great tool that can start up your server and lets you interac
 
 #### TypeScript
 
-Run Inspector 2.17.0 with modern discovery enabled:
+Run Inspector 2.18.0 with modern discovery enabled:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
 Select protocol era **modern** in the Inspector UI too. A client must pin `2026-07-28`; the SDK client default is legacy.
@@ -1212,7 +1212,7 @@ Select protocol era **modern** in the Inspector UI too. A client must pin `2026-
 From the directory containing `server.py`, start the pinned Inspector:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 mcp run server.py
+npx @modelcontextprotocol/inspector@2.18.0 mcp run server.py
 ```
 
 If you're using a tool or IDE that allows you to configure commands and arguments for running scripts, 
@@ -1223,7 +1223,7 @@ make sure to set `python` in the `Command` field and `server.py` as `Arguments`.
 From the project directory:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 dotnet run
+npx @modelcontextprotocol/inspector@2.18.0 dotnet run
 ```
 
 #### Java
@@ -1231,7 +1231,7 @@ npx @modelcontextprotocol/inspector@2.17.0 dotnet run
 Ensure your calculator server is running, then start Inspector:
 
 ```cmd
-npx @modelcontextprotocol/inspector@2.17.0
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
 In the inspector web interface:
@@ -1271,7 +1271,7 @@ Congrats, you've managed to create and run your first server!
 To run the Rust server with the MCP Inspector CLI, use the following command:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
 ### Official SDKs

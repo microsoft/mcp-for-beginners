@@ -54,7 +54,7 @@ Build the [TypeScript first server](../01-first-server/solution/typescript/READM
 and run the following command from its directory:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
 The command starts Inspector and the selected local server. Follow the
@@ -69,10 +69,10 @@ the current interface may differ.
 You can also run this tool in CLI mode in which case you add `--cli` attribute. Here's an example of running the tool in "CLI" mode which lists all the tools on the server:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-If your npm registry can't find Inspector 2.17.0, use the
+If your npm registry can't find Inspector 2.18.0, use the
 [source-build instructions](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
 for a CLI-only alternative.
 
@@ -186,7 +186,7 @@ A green result from one tool doesn't answer another tool's question:
 
 | Evidence | Question it answers | What it doesn't prove |
 | --- | --- | --- |
-| A successful call in Inspector 2.17.0 | Can this client reach this server and get a result once? | Which protocol revision ran, or how the server handles bad input |
+| A successful call in Inspector 2.18.0 | Can this client reach this server and get a result once? | Which protocol revision ran, or how the server handles bad input |
 | A package restore | Did the pinned SDK version install? | That the code uses the modern API or negotiates `2026-07-28` |
 | A passing upstream conformance scenario | Does the server meet one named spec requirement? | That your tools are correct, or that scenarios you didn't run pass |
 

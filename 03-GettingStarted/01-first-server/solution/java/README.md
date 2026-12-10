@@ -100,7 +100,7 @@ The MCP Inspector is a helpful tool for interacting with MCP services. To use it
 
 1. **Install and run MCP Inspector** in a new terminal window:
    ```bash
-   npx @modelcontextprotocol/inspector@2.17.0
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
 2. **Access the web UI** by clicking the URL displayed by the app (typically http://localhost:6274)
@@ -125,7 +125,7 @@ deprecated HTTP+SSE transport, not the current connection settings above.
 With the server running, you can also test it from the command line:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --format json --method tools/call --tool-name add --tool-arg a=5 b=3
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --format json --method tools/call --tool-name add --tool-arg a=5 b=3
 ```
 
 The `add` result text is `5.00 + 3.00 = 8.00`. Other fields in the

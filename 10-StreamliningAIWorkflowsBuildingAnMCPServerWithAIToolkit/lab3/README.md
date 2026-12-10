@@ -17,7 +17,7 @@ and cloud provisioning.
 ## Prerequisites
 
 Complete [Lab 2](../lab2/README.md). Use CPython **3.13.17**, optional
-debugpy **1.8.22**, and optional Inspector **2.17.0** with Node.js **26.14.0 LTS**.
+debugpy **1.8.22**, and optional Inspector **2.18.0** with Node.js **26.14.0 LTS**.
 All install/run commands are in the [weather sample README](code/weather_mcp/README.md).
 
 ## Examine the server
