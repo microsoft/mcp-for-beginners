@@ -1,107 +1,89 @@
 # 고급 서버 사용법
 
-MCP SDK에는 일반 서버와 로우 레벨 서버라는 두 가지 유형의 서버가 노출되어 있습니다. 일반적으로는 정규 서버를 사용하여 기능을 추가합니다. 그러나 다음과 같은 경우에는 로우 레벨 서버에 의존하고자 할 수 있습니다:
+이 강의는 [MCP 사양 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- 더 나은 아키텍처. 정규 서버와 로우 레벨 서버 모두로 깔끔한 아키텍처를 만들 수 있지만, 로우 레벨 서버가 약간 더 쉽다고 주장할 수 있습니다.
-- 기능 가용성. 일부 고급 기능은 로우 레벨 서버에서만 사용할 수 있습니다.
-    이후 챕터에서 다루는 Elicitation과 MCP `2026-07-28`에서 더 이상 사용되지 않는 레거시 Sampling 기능이 이에 해당합니다.
+**수준:** 고급; 선택 사항. **예상 소요 시간:** 60~120분, 제외
+설정 시간. **선수 조건:** 다음에서 서버를 빌드하고 테스트하기
+[핵심 학습 경로](../README.md#your-learning-path).
 
+**선택 경로:** 에서 [학습 경로](../README.md#your-learning-path);
+그런 다음 돌아오거나 살펴보세요
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-## 정규 서버 대 로우 레벨 서버
+## 학습 내용
 
-다음은 정규 서버로 MCP 서버를 생성하는 모습입니다.
+상위 수준 등록과 저수준 핸들러를 비교하고 도구
+인수를 Pydantic 또는 Zod로 검증합니다.
+
+아래 코드 조각은 구현의 개별 부분을 보여 줍니다.
+완전한 설정 및 실행 가능한 예제를 보려면
+[Python 또는 TypeScript 가이드](./code/README.md).
+
+MCP SDK에는 서로 다른 두 가지 서버 유형, 즉 일반 서버와 저수준 서버가 있습니다. 일반적으로는 기능을 추가할 때 일반 서버를 사용합니다. 하지만 다음과 같은 경우에는 저수준 서버를 사용하는 편이 좋습니다:
+
+- 더 나은 아키텍처. 일반 서버와 저수준 서버를 함께 사용해 깔끔한 아키텍처를 만들 수도 있지만, 저수준 서버를 사용하면 조금 더 쉽다고 볼 수 있습니다.
+- 프로토콜 제어. 저수준 서버는 형식이 지정된 요청 핸들러를
+  직접 노출합니다. 클라이언트가 소유한 모델 호출에는
+  [직접 제공자 LLM 클라이언트](../03-llm-client/README.md)를 사용하고, 더 이상 사용되지 않는
+  Sampling은 사용하지 마세요. 민감하지 않은 사용자 입력에는
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## 일반 서버와 저수준 서버 비교
+
+일반 서버를 사용해 MCP 서버를 생성하는 방법은 다음과 같습니다
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# 덧셈 도구 추가
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// 추가 도구를 추가하세요
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-요점은 서버가 가지길 원하는 각 도구, 리소스 또는 프롬프트를 명시적으로 추가한다는 것입니다. 전혀 문제될 게 없습니다.  
+요점은 서버에 추가하려는 각 도구, 리소스 또는 프롬프트를 명시적으로 추가한다는 것입니다. 물론 이것도 괜찮습니다.  
 
-### 로우 레벨 서버 접근법
+### 저수준 서버 접근 방식
 
-그러나 로우 레벨 서버 접근법을 사용할 때는 이를 다르게 생각해야 합니다. 각 도구, 리소스 또는 프롬프트에 대해 각각 두 개의 핸들러를 만듭니다. 예를 들어 도구는 다음과 같은 두 개의 함수만 가집니다:
+저수준 접근 방식에서는 프로토콜 메서드를 직접 처리합니다. 이 예제의
+도구에는 두 개의 핸들러를 정의합니다:
 
-- 모든 도구 나열하기. 한 함수가 모든 도구 나열 시도를 처리합니다.
-- 도구 호출 처리. 이 경우도 호출 요청 처리 함수가 하나뿐입니다.
+- 모든 도구 목록 조회. 도구 목록을 조회하려는 모든 요청을 하나의 함수가 처리합니다.
+- 모든 도구 호출 처리. 여기서도 도구 호출을 처리하는 함수는 하나뿐입니다
 
-그럼 작업량이 줄어들 것 같지 않나요? 도구를 등록하는 대신, 모든 도구를 나열할 때 목록에 포함되도록 하고, 도구 호출 요청이 들어왔을 때 호출되도록 하면 됩니다.
+그러면 작업이 더 적을 것 같죠? 도구를 등록하는 대신, 모든 도구를 나열할 때 해당 도구가 목록에 포함되도록 하고 도구 호출 요청이 들어올 때 호출되도록 하면 되니까요. 
 
-이제 코드가 어떻게 보이는지 살펴보겠습니다:
+코드가 어떻게 바뀌었는지 살펴보겠습니다:
 
-**Python**
+**Python:** SDK 2.x에서는 (`mcp>=2.3.0,<3`)비동기 핸들러를
+`Server` 생성자에 전달합니다. 각 핸들러는 요청 컨텍스트와 형식이 지정된 매개변수를 받고
+완전한 결과 객체를 반환합니다. 연습에서는
+[목록 조회 핸들러](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+을 보여 줍니다. [TypeScript의 목록 조회 핸들러](#-3--handle-tool-listing) 도 같은
+연습에 나옵니다.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // 등록된 도구 목록을 반환합니다
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-이제 기능 목록을 반환하는 함수가 있습니다. 도구 목록의 각 항목은 반환 타입에 맞춰 `name`, `description`, `inputSchema` 등의 필드를 가집니다. 덕분에 도구와 기능 정의를 다른 곳에 두고, 도구를 모두 tools 폴더에 만들 수 있으며, 기능들도 각각의 폴더에 배치할 수 있습니다. 그래서 프로젝트가 다음과 같이 정리될 수 있습니다:
+이 핸들러는 도구 정의를 반환합니다. 각 도구에는 이름과 입력
+스키마가 있으며, Python 연습에는 설명도 포함되어 있습니다. 정의는
+예를 들어 다음과 같이 별도의 폴더에 둘 수 있습니다:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-훌륭합니다. 깔끔한 아키텍처를 만들 수 있습니다.
+좋습니다. 아키텍처를 꽤 깔끔하게 구성할 수 있겠네요.
 
-도구 호출은 어떨까요? 같은 아이디어인가요, 어떤 도구든 호출하는 하나의 핸들러가 있나요? 네, 맞습니다. 다음은 이에 대한 코드입니다:
+도구 호출은 어떨까요? 도구 종류에 관계없이 하나의 핸들러가 호출을 처리하는 것도 같은 개념일까요? 네, 맞습니다. 코드는 다음과 같습니다:
 
-**Python**
+**Python:** 연습의 [호출 핸들러](#-4--handle-calling-a-tool) 를 참조하세요.
+이 핸들러는 이름이 지정된 도구를 선택하고 인수를 검증한 다음 도구 결과를 반환합니다.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools는 도구 이름을 키로 갖는 사전입니다
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+다음 [TypeScript 예제](#-3--handle-tool-listing) 에는 두 핸들러가 모두 포함되어 있습니다. 이 예제는
+이름이 지정된 도구를 찾아 인수를 검증하고 콜백을 호출합니다.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## 검증을 통한 접근 방식 개선
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+도구 핸들러는 전달받은 인수도 검증해야 합니다. 이 예제에서는 Python이
+Pydantic을, TypeScript가 Zod를 사용합니다. 방법은 다음과 같습니다:
+
+- 기능을 만드는 로직을 (도구, 리소스 또는 프롬프트) 전용 폴더로 옮깁니다.
+- 예를 들어 도구 호출을 요청하는 수신 요청을 검증하는 방법을 추가합니다.
+
+### 기능 만들기
+
+기능마다 필요한 필드가 다릅니다. [도구 연습](#-2--creating-a-tool)
+에서는 `add` 도구와 해당 입력 스키마를 정의합니다. Python 핸들러는
+Pydantic으로 인수를 검증하며, 검증 오류는
+호출 핸들러를 통해 클라이언트에 보고됩니다.
 
 **TypeScript**
 
 ```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO 도구를 호출합니다,
+// tools/tool.ts
+import { z } from 'zod';
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { MathInputSchema } from "./schema.js";
 
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-위 코드를 보면 호출할 도구와 어떤 인수로 호출할지 파싱한 다음 도구를 호출해야 함을 알 수 있습니다.
-
-## 검증을 통한 접근법 개선
-
-지금까지 도구, 리소스, 프롬프트 추가를 각 기능 유형별 두 개 핸들러로 대체할 수 있다는 것을 보았습니다. 그 외에 우리가 해야 할 일은 무엇일까요? 도구 호출 시 인수가 올바른지 검증하는 방법을 추가해야 합니다. 각 런타임마다 이 문제에 대한 해법이 있는데, 예를 들어 파이썬은 Pydantic, 타입스크립트는 Zod를 사용합니다. 아이디어는 다음과 같습니다:
-
-- 기능(도구, 리소스, 프롬프트) 생성 로직을 전용 폴더로 옮깁니다.
-- 도구 호출 요청과 같은 들어오는 요청을 검증하는 방법을 추가합니다.
-
-### 기능 생성하기
-
-기능을 생성하려면 해당 기능 전용 파일을 만들고 필수 필드가 포함되도록 해야 합니다. 도구, 리소스, 프롬프트 사이에 필드는 약간 차이가 있습니다.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Pydantic 모델을 사용하여 입력값을 검증합니다
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: Pydantic을 추가하여 AddInputModel을 만들고 인수를 검증할 수 있도록 합니다
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
 ```
 
-다음과 같은 작업을 수행하는 모습을 볼 수 있습니다:
+다음 [TypeScript 호출 핸들러](#-3--handle-tool-listing) 는 콜백을 호출하기 전에 수신된
+인수를 도구의 Zod 스키마로 파싱합니다. 이렇게 하면
+검증 및 도구 로직이 서버의 요청 핸들러와 분리됩니다.
 
-- Pydantic의 `AddInputModel` 스키마를 <em>schema.py</em>에 필드 `a`와 `b`로 생성합니다.
-- 들어오는 요청을 `AddInputModel` 타입으로 파싱을 시도합니다. 매개변수가 일치하지 않으면 오류가 납니다.
-
-   ```python
-   # add.py
-    try:
-        # Pydantic 모델을 사용하여 입력값 검증
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-이 파싱 로직을 도구 호출 안에 두거나 핸들러 함수 안에 둘 수도 있습니다.
-
-**TypeScript**
-
-```typescript
-// 서버.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-무시
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// 스키마.ts
-import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// 추가.ts
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
-```
-
-- 모든 도구 호출을 처리하는 핸들러에서, 들어오는 요청을 도구가 정의한 스키마로 파싱해 봅니다:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    파싱이 성공하면 실제 도구를 호출합니다:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-이 접근법은 매우 좋은 아키텍처를 만듭니다. 각 기능이 위치를 분명히 하여 *server.ts* 파일은 매우 작고 요청 핸들러 연결만 하며, 각 기능은 tools/, resources/, prompts/ 폴더 안에 각각 있습니다.
-
-좋습니다. 다음으로 이것을 구현해 봅시다.
-
-## 연습: 로우 레벨 서버 만들기
+## 연습: 저수준 서버 만들기
 
 이 연습에서는 다음을 수행합니다:
 
-1. 도구 나열과 호출을 처리하는 로우 레벨 서버를 만듭니다.
+1. 도구 목록 조회와 도구 호출을 처리하는 저수준 서버를 만듭니다.
 1. 확장 가능한 아키텍처를 구현합니다.
-1. 도구 호출이 올바르게 검증되도록 검증 기능을 추가합니다.
+1. 도구 호출이 올바르게 검증되도록 검증을 추가합니다.
 
 ### -1- 아키텍처 만들기
 
-먼저 해결해야 할 것은, 기능이 추가됨에 따라 쉽게 확장 가능한 아키텍처입니다. 다음과 같이 생겼습니다:
+먼저 해결해야 할 것은 기능을 더 추가해도 확장할 수 있는 아키텍처입니다. 구조는 다음과 같습니다:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-이제 tools 폴더에 새로운 도구를 쉽게 추가할 수 있는 아키텍처를 설정했습니다. 리소스와 프롬프트 하위 디렉토리도 같은 방식으로 추가할 수 있습니다.
+이제 tools 폴더에 새 도구를 쉽게 추가할 수 있는 아키텍처를 설정했습니다. 이를 참고해 리소스와 프롬프트용 하위 디렉터리도 추가해 보세요.
 
-### -2- 도구 생성하기
+### -2- 도구 만들기
 
-도구를 만드는 모습은 다음과 같습니다. 먼저 도구 전용 *tool* 하위 디렉터리에 생성해야 합니다:
+이제 도구를 만드는 방법을 살펴보겠습니다. 먼저 도구를 해당 <em>도구</em> 하위 디렉터리에 다음과 같이 만들어야 합니다:
 
 **Python**
 
@@ -354,60 +187,55 @@ client.ts
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Pydantic 모델을 사용하여 입력값 검증
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: Pydantic 추가, AddInputModel 생성 및 args 검증 가능하게 만들기
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-여기에선 Pydantic으로 이름, 설명, 입력 스키마 정의와, 도구 호출 시 실행될 핸들러가 정의되어 있습니다. 마지막으로 `tool_add`라는 사전으로 이 속성들을 노출합니다.
+이 `add` 딕셔너리에는 이름, 설명, 입력 스키마, 핸들러가 포함됩니다.
 
-또한 도구 입력 스키마 정의용 *schema.py* 파일도 있습니다:
+또한 *schema.py* 도구에서 사용할 입력 스키마를 정의하는 파일도 있습니다:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-*__init__.py* 파일도 채워서 tools 디렉터리가 모듈로 인식되도록 해야 하며, 모듈 내 코드를 노출하도록 다음과 같이 작성합니다:
+또한 *__init__.py* 를 채워 tools 디렉터리가 모듈로 취급되도록 해야 합니다. 그리고 다음과 같이 내부 모듈을 노출해야 합니다:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-도구가 더 늘어나면 이 파일도 계속 추가해 나가면 됩니다.
+도구를 추가할 때 이 파일에 계속 추가하면 됩니다.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-여기서는 다음과 같은 속성을 가진 딕셔너리를 만듭니다:
+여기서는 다음 속성으로 구성된 딕셔너리를 만듭니다:
 
-- name, 도구 이름입니다.
-- rawSchema, Zod 스키마로 도구 호출 요청을 검증하는 데 사용됩니다.
-- inputSchema, 핸들러에서 사용되는 스키마입니다.
-- callback, 도구를 실제 호출하는 함수입니다.
+- name: 도구의 이름입니다.
+- rawSchema: 수신된 도구 호출 요청을 검증하는 데 사용할 Zod 스키마입니다.
+- inputSchema: 클라이언트가 도구 목록을 조회할 때 표시되는 JSON 스키마입니다.
+- callback: 도구를 호출하는 데 사용됩니다.
 
-`Tool`이라는 유형 변환기가 있어, 이 딕셔너리를 MCP 서버 핸들러가 받아들일 수 있는 타입으로 바꿉니다:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-그리고 현재 하나의 스키마만 가진 <em>schema.ts</em>는 각 도구별 입력 스키마를 저장하며, 도구가 늘어나면 항목도 추가합니다:
+다음 `schema.ts` 파일에서 입력 스키마를 정의합니다:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-이제 도구 목록을 다루는 부분을 처리해 봅시다.
+다음 `index.ts` 파일에서 서버용 도구를 모읍니다:
 
-### -3- 도구 목록 처리
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-도구 목록을 처리하기 위한 요청 핸들러를 설정해야 합니다. 서버 파일에 추가할 내용은 다음과 같습니다:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+좋습니다. 이제 도구 목록 조회를 처리하는 방법을 살펴보겠습니다.
+
+### -3- 도구 목록 조회 처리
+
+다음으로 도구 목록 조회를 처리하려면 요청 핸들러를 설정해야 합니다. 서버 파일에 다음을 추가하면 됩니다:
 
 **Python**
 
 ```python
-# 간결함을 위해 코드 생략됨
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-여기서는 `@server.list_tools` 데코레이터와 구현 함수 `handle_list_tools`를 추가합니다. 이후 함수에서 도구 목록을 만들어야 하며, 각 도구는 이름, 설명, inputSchema를 가져야 합니다.  
+여기서 함수를 구현한 다음 `handle_list_tools` 나중에 서버에 `on_list_tools=handle_list_tools`로 전달합니다. 이 함수에서는 도구 목록을 만들어야 합니다. 각 도구에는 이름, 설명, 입력 스키마가 있어야 한다는 점에 유의하세요 (`input_schema` Python에서는, `inputSchema` 전송 시). `convert_to_json` Pydantic 모델을 JSON 스키마로 변환합니다. 구현은 [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) 에서 확인할 수 있습니다.   
 
 **TypeScript**
 
-도구 목록 요청을 처리하려면, 서버의 `setRequestHandler`에 맞는 스키마(`ListToolsRequestSchema`)와 함께 호출해야 합니다.
+다음과 함께 `setRequestHandler` 메서드 문자열을 사용해 `"tools/list"` 목록 조회 핸들러를 설치합니다:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// 간결함을 위해 코드 생략
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // 등록된 도구 목록을 반환합니다
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-이제 도구 목록 나열 문제는 해결했으니 다음은 도구 호출을 살펴봅시다.
+좋습니다. 이제 도구 목록 조회를 구현했으니, 다음으로 도구 호출 방법을 살펴보겠습니다.
 
 ### -4- 도구 호출 처리
 
-도구를 호출하려면, 이번에는 어떤 기능을 어떤 인수로 호출할지 명시하는 요청을 처리하는 핸들러를 구성해야 합니다.
+도구를 호출하려면 또 다른 요청 핸들러를 설정해야 합니다. 이번에는 어떤 기능을 어떤 인수로 호출할지 지정하는 요청을 처리합니다.
 
 **Python**
 
-`@server.call_tool` 데코레이터를 쓰고, `handle_call_tool`과 같은 함수로 구현합시다. 함수 내부에서 도구 이름과 인수를 꺼내 도구에 맞는 인수인지 검증해야 합니다. 인수 검증을 이 함수에서 하거나 도구 내부에서 할 수 있습니다.
+다음과 같은 함수를 구현해 `handle_call_tool` 서버에 `on_call_tool=handle_call_tool`로 전달합니다. 이 함수에서는 도구 이름과 인수를 파싱하고 해당 도구에 유효한 인수인지 확인해야 합니다. 이 함수 안에서 인수를 검증하거나 실제 도구 쪽으로 넘겨 검증할 수 있습니다.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools는 도구 이름을 키로 하는 딕셔너리입니다
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # 도구를 호출합니다
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-처리 과정은 다음과 같습니다:
+작동 방식은 다음과 같습니다:
 
-- 도구 이름은 이미 입력 매개변수 `name`으로 있으며, 인수는 `arguments` 사전 형태입니다.
+- 도구 이름과 인수는 요청 매개변수에서 가져오며, `params.name` 그리고 `params.arguments`.
 
-- 도구 호출은 `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`로 실행합니다. 인수 검증은 `handler` 속성에 지정된 함수 내에서 이뤄지며, 실패 시 예외가 발생합니다.
+- 도구는 `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`로 호출됩니다. 인수 검증은 함수가 가리키는 `handler` 속성에서 이루어지며, 검증에 실패하면 예외가 발생합니다. 
 
-이렇게 해서 저수준 서버를 사용한 도구 목록화 및 호출 방식을 완벽하게 이해했습니다.
+이제 저수준 서버를 사용해 도구를 나열하고 호출하는 방법을 모두 살펴봤습니다.
 
-[전체 예제](./code/README.md)를 참고하세요
+여기에서 [전체 예제](./code/README.md) 를 확인하세요
 
 ## 과제
 
-도구, 리소스, 프롬프트를 여러 개 추가하면서, tools 디렉터리에 파일만 추가하면 된다는 점을 체감해 보세요.
+tools 디렉터리에 도구를 추가하고 인덱스에도 등록하세요. 리소스나 프롬프트의 경우에는
+해당 핸들러와 등록도 추가하세요.
 
-*해답은 제공되지 않습니다*
+다음을 [완전한 예제](./code/README.md) 의 시작점으로 사용하세요.
 
 ## 요약
 
-이번 장에서는 저수준 서버 접근법이 어떻게 작동하는지, 이를 통해 확장 가능한 깔끔한 아키텍처를 만들 수 있음을 보았습니다. 또한 검증을 다루면서 입력 검증 스키마 생성을 위해 검증 라이브러리를 사용하는 법도 배웠습니다.
+이 장에서는 저수준 서버 접근 방식이 어떻게 작동하는지, 그리고 이를 통해 계속 확장할 수 있는 깔끔한 아키텍처를 어떻게 만들 수 있는지 살펴봤습니다. 또한 검증에 관해 논의하고 입력 검증 스키마를 만들 때 검증 라이브러리를 사용하는 방법도 알아봤습니다.
 
-## 다음은 무엇인가요
+## 이해도 확인
 
-- 다음: [간단한 인증](../11-simple-auth/README.md)
+저수준 핸들러에서 인수를 검증해야 하는 이유는 무엇인가요? 호출자가 잘못된 입력을 보낼 수 있으므로,
+핸들러는 입력이 표시된 스키마와 일치한다고 가정하지 말고 잘못된 입력을 거부해야 합니다.
+
+## 다음 단계
+
+다음으로 돌아가거나 [학습 경로](../README.md#your-learning-path) 를 살펴보거나
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

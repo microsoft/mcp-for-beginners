@@ -1,717 +1,861 @@
-# MCP コアコンセプト: AI統合のためのモデルコンテキストプロトコルの習得
+# MCPの基本概念：ホスト、クライアント、サーバー
 
-[![MCP コアコンセプト](../../../translated_images/ja/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
+**前へ:** [MCPの概要](../00-Introduction/README.md) ·
+**次へ:** [2026-07-28改訂版](./mcp-2026-07-28.md)
 
-_(このレッスンのビデオを見るには上の画像をクリックしてください)_
+このレッスンの対象 [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[Model Context Protocol (MCP)](https://github.com/modelcontextprotocol) は、大規模言語モデル（LLM）と外部ツール、アプリケーション、データソース間の通信を最適化する強力で標準化されたフレームワークです。
-このガイドでは、MCPのコアコンセプトを紹介します。クライアント・サーバーアーキテクチャ、重要なコンポーネント、通信の仕組み、実装のベストプラクティスを学びます。
+[![MCPの基本概念](../../../translated_images/ja/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
 
-- <strong>明確なユーザー同意</strong>: すべてのデータアクセスおよび操作は、実行前に明示的なユーザー承認が必要です。ユーザーはアクセスされるデータおよび実行されるアクションを明確に理解し、権限や許可を細かく制御できます。
+上の画像を選択すると、任意のレッスン動画を視聴できます。動画には
+以前のプロトコル改訂版が含まれている場合があります。現在のリクエストモデルについては、このレッスンを参照してください。
 
-- <strong>データプライバシーの保護</strong>: ユーザーデータは明確な同意のある場合にのみ公開され、インタラクション全体を通じて堅牢なアクセス制御によって保護されなければなりません。実装は不正なデータ送信を防止し、厳格なプライバシー境界を維持します。
+この [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol)
+は、アプリケーションが外部ツールや
+データに接続するための標準的な方法を提供します。大規模言語モデル (LLM) はツールの使用を提案する場合がありますが、リクエストを送信するかどうか、何を共有するかは
+アプリケーションが決定します。
 
-- <strong>ツール実行の安全性</strong>: すべてのツール呼び出しには、ツールの機能、パラメーター、および潜在的影響を明確に理解した上での明示的なユーザー同意が必要です。強固なセキュリティ境界により、意図しない、危険または悪意のあるツール実行を防ぎます。
+**前提条件:** 「 [概要](../00-Introduction/README.md)」をお読みください。
+プログラミング環境、アカウント、またはMCPの事前経験は、
+この概念演習に必要ありません。
 
-- <strong>トランスポート層のセキュリティ</strong>: すべての通信チャネルは適切な暗号化および認証メカニズムを用いなければなりません。リモート接続は安全なトランスポートプロトコルと適切な資格情報管理を実装する必要があります。
+**所要時間:** セットアップとダウンロードを除き、20～40分です。
+アーキテクチャ、サーバープリミティブ、情報フロー、重要なポイントを読み、
+演習を完了してください。プロトコルの詳細と言語別コードは
+参考資料として任意で参照できます。最初のサーバーレッスンの後に確認してください。
 
-#### 実装ガイドライン:
+## 知っておきたい用語
 
-- <strong>権限管理</strong>: ユーザーがアクセス可能なサーバー、ツール、およびリソースを制御できる細粒度の権限システムを実装すること
-- <strong>認証と認可</strong>: 安全な認証方法（OAuth、APIキー）を使用し、適切なトークン管理と有効期限を設けること
-- <strong>入力検証</strong>: 定義されたスキーマに従い、すべてのパラメーターやデータ入力を検証し、インジェクション攻撃を防ぐこと
-- <strong>監査ログ</strong>: セキュリティ監視とコンプライアンスのために、すべての操作の包括的なログを保持すること
+- **プロトコル:** メッセージを交換するための合意されたルール。
+- **ホスト:** 使用するアプリケーションです。その <strong>クライアント</strong> がMCPメッセージを
+  <strong>サーバー</strong>, に送信します。サーバーは機能を提供するプログラムです。
+- **トランスポート:** メッセージの伝送方法です。標準入力/出力 (stdio) は
+  ローカルプロセスを接続し、Streamable HTTPはHTTP経由でメッセージを送信します。
+- **JSON-RPC:** JSONで記述されたリクエストとレスポンスの形式です。
+  <strong>スキーマ</strong> は、ツール入力などのデータの構造と制約を記述します。
+- **機能:** サポートされている機能です。 <strong>ディスカバリー</strong> により、クライアントは
+  サーバーがサポートする機能を把握できます。 **URI** はリソースの識別子です。
+- **複数ラウンドトリップリクエスト (MRTR):** サーバーが
+  入力が必要な結果を返し、クライアントが要求された入力を添えて再試行できるリクエストです。
 
-## 概要
+## 主な学習目標
 
-このレッスンでは、Model Context Protocol (MCP) エコシステムの基本的なアーキテクチャと構成要素について探ります。クライアント・サーバーアーキテクチャ、主要コンポーネント、MCPインタラクションを支える通信メカニズムについて学びます。
+このレッスンを終えると、次のことができるようになります。
 
-## 主要な学習目標
+- MCPのクライアント・サーバーアーキテクチャを理解する。
+- ホスト、クライアント、サーバーの役割と責任を特定する。
+- 柔軟な統合レイヤーとしてMCPを成り立たせる主要な機能を分析する。
+- MCPエコシステム内での情報の流れを学ぶ。
+- 安全なツールリクエストについて説明し、例を使って理解度を確認する。
 
-このレッスンの終了時には、以下を理解できます:
+## MCPアーキテクチャを詳しく見る
 
-- MCPのクライアント・サーバーアーキテクチャを理解する
-- ホスト、クライアント、およびサーバーの役割と責任を特定する
-- MCPを柔軟な統合レイヤーにするコア機能を分析する
-- MCPエコシステム内の情報の流れを学ぶ
-- .NET、Java、Python、JavaScriptのコード例を通じて実践的な洞察を得る
+MCPエコシステムはクライアント・サーバーモデルを基盤としています。このモジュール構造により、AIアプリケーションはツール、データベース、API、コンテキストリソースと効率的にやり取りできます。このアーキテクチャを主要な構成要素に分けて見ていきましょう。
 
-## MCPアーキテクチャ: 詳細な解説
-
-MCPエコシステムはクライアント・サーバー方式に基づいて構築されています。このモジュラー構造により、AIアプリケーションはツール、データベース、API、およびコンテキストリソースと効率よく連携できます。このアーキテクチャを主要コンポーネントに分解してみましょう。
-
-MCPのコアはクライアント・サーバーアーキテクチャに従い、ホストアプリケーションは複数のサーバーに接続できます:
+MCPの中核となるのは、ホストアプリケーションが複数のサーバーに接続できるクライアント・サーバーアーキテクチャです。
 
 ```mermaid
 flowchart LR
-    subgraph "あなたのコンピューター"
-        Host["MCPをホスト（Visual Studio、VS Code、IDE、ツール）"]
-        S1["MCPサーバーA"]
-        S2["MCPサーバーB"]
-        S3["MCPサーバーC"]
-        Host <-->|"MCPプロトコル"| S1
-        Host <-->|"MCPプロトコル"| S2
-        Host <-->|"MCPプロトコル"| S3
-        S1 <--> D1[("ローカル\DataソースA")]
-        S2 <--> D2[("ローカル\DataソースB")]
+    Model["Language model (local or remote)"]
+    subgraph "Host application"
+        Host["Orchestration, policy, and consent"]
+        C1["MCP client A"]
+        C2["MCP client B"]
+        C3["MCP client C"]
+        Host <--> C1
+        Host <--> C2
+        Host <--> C3
     end
-    subgraph "インターネット"
-        S3 <-->|"Web API"| D3[("リモート\サービス")]
-    end
+    Host <-->|"Model provider API"| Model
+    C1 <-->|"MCP"| S1["Local MCP server A"]
+    C2 <-->|"MCP"| S2["Local MCP server B"]
+    C3 <-->|"MCP"| S3["Remote MCP server C"]
+    S1 <--> D1[("Local data source A")]
+    S2 <--> D2[("Local data source B")]
+    S3 <-->|"Web API"| D3[("Remote service")]
 ```
 
-- **MCPホスト**: VSCode、Claude Desktop、IDE、またはMCPを通じてデータにアクセスしたいAIツールなどのプログラム
-- **MCPクライアント**: サーバーと1対1の接続を維持するプロトコルクライアント
-- **MCPサーバー**: 標準化されたModel Context Protocolを通じて特定の機能を公開する軽量プログラム
-- <strong>ローカルデータソース</strong>: MCPサーバーが安全にアクセスできるユーザーのコンピュータのファイル、データベース、およびサービス
-- <strong>リモートサービス</strong>: MCPサーバーがAPIを通じて接続できるインターネット上の外部システム
+- **MCPホスト**: VSCode、Claude Desktop、IDE、AIツールなど、MCP経由でデータにアクセスするプログラム
+- **MCPクライアント**: 1つの論理的な関係を維持するプロトコルコンポーネント
+  サーバーとの間で維持します。MCPの `2026-07-28` リクエストは単一の永続的な
+  接続やセッションに依存しません
+- **MCPサーバー**: 標準化されたModel Context Protocolを通じて、それぞれ特定の機能を公開する軽量なプログラム
+- <strong>ローカルデータソース</strong>: MCPサーバーが安全にアクセスできる、コンピューター上のファイル、データベース、サービス
+- <strong>リモートサービス</strong>: インターネット経由で利用でき、MCPサーバーがAPIを介して接続できる外部システム。
 
-MCPプロトコルは日付ベースのバージョニング（YYYY-MM-DD形式）を用いる進化中の標準です。現在のプロトコルバージョンは<strong>2025-11-25</strong>です。最新の更新情報は[プロトコル仕様](https://modelcontextprotocol.io/specification/2025-11-25/)でご覧いただけます。
+MCP仕様は、日付ベースのバージョン管理を採用した進化中の標準です
+(YYYY-MM-DD形式)。現在の安定版プロトコルバージョンは **2026-07-28**
+(2026年12月3日確認)です。
+[2026-07-28プロトコル仕様](https://modelcontextprotocol.io/specification/2026-07-28/).
 
-> **今後の展望:** 次期仕様バージョンのリリース候補<strong>2026-07-28</strong>が2026年5月に発表され、2026年7月28日に公開予定です。これはトランスポート層をステートレスにし（`initialize`ハンドシェイクとセッションIDを削除）、Extensionsフレームワークを正式化し、新しいパターンに置き換えるためにRoots、Sampling、Loggingを非推奨にします。詳細は[2026-07-28リリース候補でのMCPの変更点](./mcp-2026-07-28-release-candidate.md)をご覧ください。
+> **現行リリース:** MCP `2026-07-28` は
+> ハンドシェイクとプロトコルレベルの `initialize` セッションIDを削除することで、トランスポート層をステートレスにします。また、Extensionsフレームワークを正式化し、Roots、Sampling、Loggingを非推奨として、より新しいパターンを推奨します。詳細は
+> を参照してください。
+> 「
+> [MCPの変更点：2026-07-28仕様](./mcp-2026-07-28.md)
+> 」では、解説と移行の指針を示しています。以下の任意のコード例は
+> を対象としており `2026-07-28`、リリースレッスンでは比較対象としてその過去のバージョンを示しています。
 
 ### 1. ホスト
 
-Model Context Protocol (MCP) において、<strong>ホスト</strong>はユーザーがプロトコルとやり取りするための主要なインターフェースとして機能するAIアプリケーションです。ホストは複数のMCPサーバーへの接続を管理し、サーバーごとに専用のMCPクライアントを作成します。ホストの例は以下の通りです:
+Model Context Protocol (MCP), <strong>におけるホスト</strong> とは、ユーザーがプロトコルを通じてやり取りする際の主要なインターフェースとなるAIアプリケーションです。ホストは、サーバーごとに1つの論理的なクライアント関係を持つ専用クライアントを通じて、複数のMCPサーバーを調整します。ホストの例：
 
 - **AIアプリケーション**: Claude Desktop、Visual Studio Code、Claude Code
-- <strong>開発環境</strong>: MCP統合を備えたIDEやコードエディタ  
-- <strong>カスタムアプリケーション</strong>: 目的に特化したAIエージェントやツール
+- <strong>開発環境</strong>: MCP統合機能を備えたIDEやコードエディター  
+- <strong>カスタムアプリケーション</strong>: 目的に合わせて構築されたAIエージェントやツール
 
-<strong>ホスト</strong>はAIモデルとのインタラクションを調整するアプリケーションです。彼らは:
+<strong>ホスト</strong> は、AIモデルとのやり取りを調整するアプリケーションです。主な役割は次のとおりです。
 
-- **AIモデルの調整**: LLMを実行または操作して応答を生成し、AIワークフローを調整する
-- <strong>クライアント接続の管理</strong>: MCPサーバーごとに1つのMCPクライアントを作成し管理する
-- <strong>ユーザーインターフェースの制御</strong>: 会話の流れ、ユーザーの操作、および応答の表示を処理する  
-- <strong>セキュリティの強制</strong>: 権限、セキュリティ制約、認証を制御する
-- <strong>ユーザー同意の管理</strong>: データ共有およびツール実行のためのユーザー承認を管理する
-
+- **AIモデルのオーケストレーション**: 応答を生成するためにLLMを実行または利用し、AIワークフローを調整する
+- <strong>クライアント関係の管理</strong>: 使用するMCP
+  サーバーごとに1つのMCPクライアントを作成・管理する
+- <strong>ユーザーインターフェースの制御</strong>: 会話の流れ、ユーザーとのやり取り、応答の表示を処理する  
+- <strong>セキュリティの適用</strong>: 権限、セキュリティ制約、認証を制御する
+- <strong>ユーザーの同意の処理</strong>: データ共有やツール実行に対するユーザーの承認を管理する
 
 ### 2. クライアント
 
-<strong>クライアント</strong>はホストとMCPサーバー間で専用の1対1接続を維持する重要なコンポーネントです。各MCPクライアントは特定のMCPサーバーに接続するためにホストによってインスタンス化され、秩序立った安全な通信チャネルを確保します。複数のクライアントにより、ホストは複数のサーバーに同時接続可能です。
+<strong>クライアント</strong> とは、特定のMCPサーバー向けにホストが作成するプロトコルコンポーネントです。
+これは永続的なネットワーク接続を必須とするものではなく、論理的な1対1の関係です。MCP
+では `2026-07-28`各リクエストは
+自己完結しており、どのサーバーインスタンスでも処理できます。
 
-<strong>クライアント</strong>はホストアプリケーション内のコネクターコンポーネントです。彼らは:
+<strong>クライアント</strong> は、ホストアプリケーション内の接続コンポーネントです。主な役割は次のとおりです。
 
-- <strong>プロトコル通信</strong>: JSON-RPC 2.0 リクエストをサーバーに送信し、プロンプトや指示を伝える
-- <strong>機能交渉</strong>: 初期化時にサーバーとサポートされる機能やプロトコルバージョンを交渉する
-- <strong>ツール実行</strong>: モデルからのツール実行リクエストを管理し、応答を処理する
-- <strong>リアルタイム更新</strong>: サーバーからの通知やリアルタイムの更新を処理する
-- <strong>応答処理</strong>: ユーザー表示用にサーバーの応答を処理および整形する
+- <strong>プロトコル通信</strong>: 次のようなJSON-RPC 2.0リクエストを送信する `tools/call`, `resources/read`、および `prompts/get`。ユーザーのチャットメッセージ自体はMCPリクエストではありません
+- <strong>機能のディスカバリー</strong>: を使用して `server/discover` サーバーがサポートする
+  プロトコルバージョン、機能、拡張機能を把握する
+- <strong>ツールの実行</strong>: ホストによって承認されたツール呼び出しを送信し、その結果をホストに返す
+- <strong>リアルタイム更新</strong>: サポートされている変更通知をオプトインする `subscriptions/listen`
+- <strong>応答の処理</strong>: プロトコルの結果をデコードする。モデルやユーザーインターフェースに何を渡すかはホストが決定する
 
 ### 3. サーバー
 
-<strong>サーバー</strong>はMCPクライアントにコンテキスト、ツール、および機能を提供するプログラムです。ローカル（ホストと同一マシン）またはリモート（外部プラットフォーム）で実行され、クライアントからのリクエストを処理し構造化された応答を提供します。サーバーは標準化されたModel Context Protocolを通じて特定の機能を公開します。
+<strong>サーバー</strong> とは、MCPクライアントにコンテキスト、ツール、機能を提供するプログラムです。ローカルで実行することも (ホストと同じマシン上) 、リモートで実行することもできます (外部プラットフォーム上)。サーバーはクライアントのリクエストを処理し、構造化された応答を提供します。標準化されたModel Context Protocolを通じて、特定の機能を公開します。
 
-<strong>サーバー</strong>はコンテキストおよび機能を提供するサービスです。彼らは:
+<strong>サーバー</strong> はコンテキストや機能を提供するサービスです。主な役割は次のとおりです。
 
-- <strong>機能登録</strong>: 利用可能なプリミティブ（リソース、プロンプト、ツール）をクライアントに登録して公開する
-- <strong>リクエスト処理</strong>: クライアントからのツール呼び出し、リソースリクエスト、およびプロンプトリクエストを受信・実行する
-- <strong>コンテキスト提供</strong>: モデルの応答を向上させるためにコンテキスト情報やデータを提供する
-- <strong>状態管理</strong>: セッション状態を維持し、必要に応じて状態保持のインタラクションを処理する
+- <strong>機能の登録</strong>: 利用可能なプリミティブを登録して公開する (リソース、プロンプト、ツール) をクライアントに提供する
+- <strong>リクエストの処理</strong>: クライアントからのツール呼び出し、リソースリクエスト、プロンプトリクエストを受信して実行する
+- <strong>コンテキストの提供</strong>: モデルの応答を充実させるため、コンテキスト情報やデータを提供する
+- <strong>状態管理</strong>: 必要に応じて、リクエストで渡される明示的なハンドルを使ってアプリケーションの状態を維持する
+  。MCPには `2026-07-28` プロトコルレベルのセッションはありません
+- <strong>リアルタイム通知</strong>: を通じてオプトインしたクライアントにのみ変更通知を送信する `subscriptions/listen`。リクエストに関連する進行状況は、元のリクエストの応答ストリーム上にとどまる
 
-- <strong>リアルタイム通知</strong>: 機能の変更や更新について接続されたクライアントに通知を送信
-
-サーバーは誰でも開発でき、専門的な機能でモデルの能力を拡張でき、ローカルおよびリモートの両方の展開シナリオをサポートします。
+サーバーは誰でも開発でき、専門的な機能でモデルの能力を拡張できます。また、ローカルとリモートの両方のデプロイに対応しています。
 
 ### 4. サーバープリミティブ
 
-Model Context Protocol（MCP）のサーバーは、クライアント、ホスト、言語モデル間の豊富なインタラクションの基本構成要素を定義する3つの主要な<strong>プリミティブ</strong>を提供します。これらのプリミティブは、プロトコルを通じて利用可能なコンテキスト情報とアクションの種類を指定します。
+Model Context Protocol (MCP) におけるサーバーは、3つの主要な <strong>プリミティブ</strong> を提供します。これらは、クライアント、ホスト、言語モデル間の豊かなやり取りを実現する基本要素です。プリミティブは、プロトコルを通じて利用可能なコンテキスト情報やアクションの種類を定義します。
 
-MCPサーバーは以下の3つの主要プリミティブのいずれか、またはそれらの組み合わせを公開できます：
+MCPサーバーは、次の3つの主要なプリミティブを任意に組み合わせて公開できます。
 
 #### リソース
 
-<strong>リソース</strong>は、AIアプリケーションにコンテキスト情報を提供するデータソースです。これらは、モデルの理解と意思決定を強化できる静的または動的なコンテンツを表します：
+<strong>リソース</strong> とは、AIアプリケーションにコンテキスト情報を提供するデータソースです。モデルの理解や意思決定を強化する静的または動的なコンテンツを表します。
 
-- <strong>コンテキストデータ</strong>: AIモデル消費のための構造化された情報とコンテキスト
-- <strong>知識ベース</strong>: ドキュメントリポジトリ、記事、マニュアル、研究論文
+- <strong>コンテキストデータ</strong>: AIモデルが利用するための構造化された情報やコンテキスト
+- <strong>ナレッジベース</strong>: ドキュメントリポジトリ、記事、マニュアル、研究論文
 - <strong>ローカルデータソース</strong>: ファイル、データベース、ローカルシステム情報  
-- <strong>外部データ</strong>: APIレスポンス、ウェブサービス、リモートシステムデータ
-- <strong>動的コンテンツ</strong>: 外部の条件に基づいて更新されるリアルタイムデータ
+- <strong>外部データ</strong>: API応答、Webサービス、リモートシステムのデータ
+- <strong>動的コンテンツ</strong>: 外部条件に応じて更新されるリアルタイムデータ
 
-リソースはURIで識別され、`resources/list`による検出および`resources/read`による取得をサポートします：
+リソースはURIで識別され、ディスカバリーには `resources/list` 、取得には `resources/read` メソッドが使われます。
 
 ```text
-file://documents/project-spec.md
+file:///documents/project-spec.md
 database://production/users/schema
 api://weather/current
 ```
 
+これらのURIは例示用の識別子であり、該当システムへのアクセスリクエストではありません。
+パラメーター付きリソースは、次を通じて通知されます `resources/templates/list`.
+モデルのコンテキストに含めるリソースコンテンツは、ホストが選択します。
+
 #### プロンプト
 
-<strong>プロンプト</strong>は、言語モデルとのインタラクションを構造化するのに役立つ再利用可能なテンプレートです。標準化されたインタラクションパターンとテンプレート化されたワークフローを提供します：
+<strong>プロンプト</strong> とは、言語モデルとのやり取りを構成する再利用可能なテンプレートです。標準化された対話パターンやテンプレート化されたワークフローを提供します。
 
-- <strong>テンプレートベースのインタラクション</strong>: 事前構築されたメッセージや会話の開始文
-- <strong>ワークフローテンプレート</strong>: 一般的なタスクやインタラクションの標準化されたシーケンス
-- <strong>少数ショット例</strong>: モデルへの指示用の例に基づくテンプレート
-- <strong>システムプロンプト</strong>: モデルの動作とコンテキストを定義する基盤的プロンプト
-- <strong>動的テンプレート</strong>: 特定のコンテキストに適応するパラメータ化されたプロンプト
+- <strong>テンプレートベースのやり取り</strong>: 事前に構成されたメッセージや会話のきっかけ
+- <strong>ワークフローテンプレート</strong>: 一般的なタスクややり取りのために標準化された手順
+- <strong>少数ショット例</strong>: モデルへの指示に使う例ベースのテンプレート
+- <strong>ホストが選択する指示</strong>: ホストがモデルのコンテキストに含めるテンプレートです。サーバーがホストのシステム指示を上書きする手段ではありません
+- <strong>動的テンプレート</strong>: 特定のコンテキストに合わせて調整されるパラメーター付きプロンプト
 
-プロンプトは変数置換をサポートし、`prompts/list`で検出、`prompts/get`で取得できます：
+プロンプトは変数置換に対応しており、次を通じてディスカバリーできます `prompts/list` また、次を使って取得できます `prompts/get`:
 
 ```markdown
 Generate a {{task_type}} for {{product}} targeting {{audience}} with the following requirements: {{requirements}}
 ```
 
+これは説明用のテンプレートテキストであり、MCPのワイヤーメッセージでも必須の
+補間構文でもありません。引数の置換はサーバーが実装し、
+通常、ユーザーはホストを通じてプロンプトを選択します。
+
 #### ツール
 
-<strong>ツール</strong>は、AIモデルが特定のアクションを実行するために呼び出せる実行可能な関数です。MCPエコシステムの「動詞」を表し、モデルが外部システムと連携できるようにします：
+<strong>ツール</strong> とは、モデルが使用を提案できる実行可能な関数です。ホストがポリシーと同意を確認した後、MCPクライアントが呼び出しをサーバーに送信します。ツールはMCPエコシステムにおける「動詞」を表します。
 
-- <strong>実行可能な関数</strong>: モデルが特定のパラメータで呼び出せる個別の操作
-- <strong>外部システム統合</strong>: API呼び出し、データベースクエリ、ファイル操作、計算
-- <strong>固有の識別子</strong>: 各ツールには固有の名前、説明、パラメータスキーマがある
-- <strong>構造化された入出力</strong>: ツールは検証済みパラメータを受け取り、構造化かつ型付きの応答を返す
-- <strong>アクション機能</strong>: モデルが現実世界のアクションを実行し、ライブデータを取得できるようにする
+- <strong>実行可能な関数</strong>: モデルが特定のパラメーターを指定して呼び出せる個別の操作
+- <strong>外部システムとの統合</strong>: API呼び出し、データベースクエリ、ファイル操作、計算
+- <strong>一意の識別情報</strong>: 各ツールには固有の名前、説明、パラメータースキーマがあります
+- **構造化/I/O**: ツールは検証済みのパラメーターを受け取り、型付きの構造化された応答を返します
+- <strong>アクション機能</strong>: モデルが現実世界でアクションを実行し、最新データを取得できるようにします
 
-ツールはパラメータ検証のためにJSON Schemaで定義され、`tools/list`で検出、`tools/call`で実行されます。ツールにはUI表示向上のための<strong>アイコン</strong>という追加メタデータも含めることができます。
+ツールのパラメーター検証にはJSON Schemaを使用し、次を通じてディスカバリーします `tools/list` また、次を介して実行します `tools/call`。ツールには追加のメタデータとして <strong>アイコン</strong> を含め、UIでの表示を改善することもできます。
 
-<strong>ツール注釈</strong>: ツールは読み取り専用であるか破壊的であるかを示す動作注釈（例: `readOnlyHint`, `destructiveHint`）をサポートし、クライアントがツールの実行に関して適切な判断を下せるようにします。
+<strong>ツールのアノテーション</strong>: ツールは動作に関するアノテーションをサポートします (例： `readOnlyHint`, `destructiveHint`) 意図された動作を説明するものです。これは信頼できないヒントであり、権限の付与でも安全性の証明でもありません。
 
-ツール定義の例：
+この概念的なツール定義はプロトコルデータであり、SDKの登録呼び出しではありません。
 
-```typescript
-server.tool(
-  "search_products", 
-  {
-    query: z.string().describe("Search query for products"),
-    category: z.string().optional().describe("Product category filter"),
-    max_results: z.number().default(10).describe("Maximum results to return")
-  }, 
-  async (params) => {
-    // 検索を実行し、構造化された結果を返す
-    return await productService.search(params);
+```json
+{
+  "name": "search_products",
+  "description": "Search the product catalog",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "minLength": 1 },
+      "category": { "type": "string" },
+      "max_results": { "type": "integer", "minimum": 1, "maximum": 100 }
+    },
+    "required": ["query"],
+    "additionalProperties": false
   }
-);
+}
 ```
+
+サーバーは引数を検証し、省略された引数のデフォルト値を
+実装内で適用します。JSON Schemaの `default` アノテーションは値を補いません。
+MCPツールをモデルプロバイダー向けに変換する際は、
+`inputSchema`を含む完全な `$defs`参照や合成キーワードも保持してください。
+と `properties` だけからスキーマを `required`再構築してはいけません。プロバイダーが
+スキーマ機能をサポートしていない場合は、制約を黙って破棄せず、その制限を報告してください。ホストも検証する場合でも、サーバー側の検証を維持してください。
+詳しくは
+最後にある [ツールスキーマのルール](https://modelcontextprotocol.io/specification/2026-07-28/server/tools).
 
 ## クライアントプリミティブ
 
-Model Context Protocol（MCP）において、<strong>クライアント</strong>はホストアプリケーションに追加機能の要求を可能にするプリミティブを公開できます。これらのクライアント側プリミティブにより、AIモデルの機能やユーザーインタラクションにアクセスできる、より豊かでインタラクティブなサーバーの実装が可能となります。
+Model Context Protocol (MCP), **では、クライアント** が、ホストアプリケーションに追加機能を要求するためのプリミティブを公開できます。これらのクライアント側プリミティブにより、AIモデルの機能やユーザーとのやり取りにアクセスできる、より豊かで対話的なサーバーを実装できます。
 
-### サンプリング
+### Sampling
 
-> **廃止通知:** `2026-07-28`のリリース候補で、サンプリングはLLMプロバイダーAPIとの直接統合を優先する形で廃止予定となりました。`2025-11-25`では引き続き動作し、廃止から少なくとも1年間は使用可能ですが、新しい設計では代替パターンを推奨します。[What's Changing in MCP: The 2026-07-28 Release Candidate](./mcp-2026-07-28-release-candidate.md)を参照してください。
+> **MCPで非推奨 `2026-07-28`:** 互換性のためにSamplingは引き続き利用できますが、
+> 新しい実装ではLLMプロバイダーAPIを直接統合してください。
+> 2027年7月28日以降にリリースされる最初の仕様改訂で、削除対象となる可能性があります。詳しくは
+> を参照してください。
+> [「MCPの変更点：2026-07-28仕様」](./mcp-2026-07-28.md).
 
-<strong>サンプリング</strong>は、サーバーがクライアントのAIアプリケーションから言語モデルの補完を要求できるプリミティブです。このプリミティブにより、サーバーは自身のモデル依存を埋め込まずにLLM機能にアクセスできます：
+**Sampling** を使うと、サーバーはクライアントのAIアプリケーションに言語モデルの補完を要求できます。このプリミティブにより、サーバーは独自のモデル依存関係を組み込まずにLLM機能を利用できます。
 
-- <strong>モデル非依存のアクセス</strong>: サーバーはLLM SDKを含めずに補完を要求可能
-- **サーバー主導のAI**: クライアントのAIモデルを用いてサーバーが自律的にコンテンツ生成
-- **再帰的なLLMインタラクション**: 複雑な処理でAI支援が必要な場面をサポート
-- <strong>動的コンテンツ生成</strong>: ホストのモデルを使ったコンテキスト応答の生成を可能に
-- <strong>ツール呼び出しサポート</strong>: サーバーはサンプリング中にツールを呼び出すための`tools`と`toolChoice`パラメータを含められる
+- <strong>モデルに依存しないアクセス</strong>: サーバーはLLM SDKを組み込んだりモデルアクセスを管理したりせずに、補完を要求できます
+- **リクエストスコープのAI**: ホストのポリシーに従い、サーバーはサポート対象のクライアントリクエストの処理中に補完を要求できます
+- **再帰的なLLMのやり取り**: サーバーが処理のためにAIの支援を必要とする複雑なシナリオをサポートします
+- <strong>動的コンテンツの生成</strong>: ホストのモデルを使ってサーバーがコンテキストに応じた応答を作成できます
+- <strong>ツール呼び出しのサポート</strong>: サーバーは `tools` と `toolChoice` のパラメーターを含めることで、Sampling中にクライアントのモデルがツールを呼び出せるようにできます
 
-サンプリングは`sampling/complete`メソッドを通じて開始され、サーバーはクライアントに補完リクエストを送信します。
+この改訂版では、互換性のためのSamplingは `sampling/createMessage` を
+内に埋め込みます `InputRequiredResult`。独立したサーバーからクライアントへのRPCではありません。
 
-### ルーツ
+### Roots
 
-> **廃止通知:** `2026-07-28`のリリース候補で、ルーツはツールパラメータ、リソースURI、サーバー構成に置き換えられ廃止されます。`2025-11-25`では引き続き動作し、廃止から少なくとも1年間は使えます。[What's Changing in MCP: The 2026-07-28 Release Candidate](./mcp-2026-07-28-release-candidate.md)を参照してください。
+> **MCPで非推奨 `2026-07-28`:** 互換性のためにRootsは引き続き利用できますが、
+> 新しい実装ではディレクトリやファイルを次の方法で渡してください
+> ツールパラメーター、リソースURI、またはサーバー構成。ルートは、
+> 2027年7月28日以降に公開される最初の仕様改訂で削除対象となります。
+> 詳細は
+> [MCPの変更点：2026-07-28仕様](./mcp-2026-07-28.md).
 
-<strong>ルーツ</strong>は、クライアントがサーバーにファイルシステムの境界を標準的に公開する方法を提供し、サーバーはアクセス可能なディレクトリやファイルを理解できるようにします：
+<strong>ルート</strong> は、クライアントがサーバーに関連するファイルシステム上の
+場所を特定するための標準化された方法を提供します。
 
-- <strong>ファイルシステムの境界</strong>: サーバーが操作可能なファイルシステムの範囲を定義
-- <strong>アクセス制御</strong>: サーバーがアクセス許可のあるディレクトリやファイルを理解
-- <strong>動的更新</strong>: ルートのリスト変更時にクライアントがサーバーに通知可能
-- **URIベースの識別**: ルーツは`file://` URIを用いてアクセス可能なディレクトリとファイルを識別
+- <strong>ファイルシステムのヒント</strong>: リクエストに関連するディレクトリやファイルを特定する
+- <strong>認可とは別</strong>: アクセス権を付与したり、セキュリティ境界を強制したりするものではありません
+- <strong>リクエストごとの機能</strong>: クライアントはリクエストメタデータでRootsのサポートを通知します
+- **URIによる識別**: ルートは `file://` URIを使ってアクセス可能なディレクトリやファイルを識別します
 
-ルーツは`roots/list`メソッドで検出され、ルートの変更時はクライアントが`notifications/roots/list_changed`を送信します。
+MCPでは `2026-07-28`サーバーが `roots/list` を通じて、
+`InputRequiredResult` サポート対象のクライアントリクエストを処理している間にリクエストします。クライアントは
+元のリクエストを再試行する際にルートを返します。
 
-### 聞き出し（エリシテーション）  
+### 情報提供要求
 
-<strong>聞き出し</strong>は、サーバーがクライアントのインターフェースを通じてユーザーから追加情報や確認を求めることを可能にします：
+<strong>情報提供要求</strong> を使うと、サーバーはクライアントのインターフェースを通じて、ユーザーに追加情報や確認を求めることができます。
 
-- <strong>ユーザー入力要求</strong>: ツール実行に必要な追加情報をサーバーが求める
-- <strong>確認ダイアログ</strong>: 敏感または影響の大きい操作に関するユーザー承認を要求
-- <strong>インタラクティブワークフロー</strong>: ステップバイステップのユーザーインタラクションをサーバーが作成可能
-- <strong>動的パラメータ収集</strong>: ツール実行中に欠落またはオプションのパラメータを収集
+- <strong>ユーザー入力の要求</strong>: ツール実行に必要な場合、サーバーは追加情報を求めることができます
+- <strong>確認ダイアログ</strong>: 機密性の高い操作や影響の大きい操作について、ユーザーの承認を求める
+- <strong>対話型ワークフロー</strong>: サーバーが段階的なユーザー操作を作成できるようにする
+- <strong>パラメーターの動的収集</strong>: ツール実行中に不足しているパラメーターや任意のパラメーターを収集する
 
-聞き出し要求は`elicitation/request`メソッドを使い、クライアントのインターフェースを通じてユーザー入力を収集します。
+情報提供要求では `elicitation/create` メソッドを
+`InputRequiredResult` 使い、クライアントのインターフェースを通じてユーザー入力を収集します。
+ホストは関連する情報提供要求機能を通知する必要があります。要求を拒否
+またはキャンセルすることもでき、サーバーは再試行されると想定してはなりません。フォームによる情報提供要求で
+パスワード、トークン、その他の機密認証情報を収集してはなりません。
 
-**URLモードの聞き出し**: サーバーはURLベースのユーザーインタラクションも要求でき、認証、確認、データ入力のため外部ウェブページにユーザーを誘導可能です。
+**URLモードの情報提供要求**: サーバーは、帯域外のウェブ操作を要求できます。
+ホストはユーザーが確認できるように遷移先を提示します。その操作を完了しても、
+無関係なツール操作を実行する権限が与えられたことにはなりません。この
+改訂では、クライアントは元のリクエストを再試行することで結果を把握します。
+経由ではありません `notifications/elicitation/complete`.
 
 ### ロギング
 
+> **MCPで非推奨 `2026-07-28`:** ロギングは引き続き利用できますが、
+> 互換性のために残されています。新規実装では、stdioと `stderr` での
+> 構造化されたオブザーバビリティにはOpenTelemetryを使用してください。ロギングは、
+> 2027年7月28日以降に公開される最初の仕様改訂で削除対象となります。詳細は
+> [MCPの変更点：2026-07-28仕様](./mcp-2026-07-28.md).
 
-> **廃止通知:** `2026-07-28` リリース候補では、stdioトランスポートに対しては `stderr` を、構造化された可観測性のためにOpenTelemetryを推奨し、Loggingは非推奨とされます。`2025-11-25` 及び廃止後少なくとも1年間は引き続き動作します。詳細は [What's Changing in MCP: The 2026-07-28 Release Candidate](./mcp-2026-07-28-release-candidate.md) を参照してください。
+<strong>ロギング</strong> を使うと、サーバーはデバッグ、監視、運用状況の可視化のために、構造化されたログメッセージをクライアントに送信できます。
 
-**Logging** は、デバッグ、監視、および運用の可視化のためにサーバーが構造化ログメッセージをクライアントに送信することを可能にします：
+- <strong>デバッグのサポート</strong>: トラブルシューティング用に詳細な実行ログをサーバーから提供できるようにする
+- <strong>運用監視</strong>: ステータスの更新やパフォーマンス指標をクライアントに送信する
+- <strong>エラー報告</strong>: エラーの詳細なコンテキストと診断情報を提供する
+- <strong>監査証跡</strong>: サーバーの操作や判断を包括的に記録する
 
-- <strong>デバッグサポート</strong>: トラブルシューティングのためにサーバーが詳細な実行ログを提供できるようにする
-- <strong>運用監視</strong>: クライアントにステータス更新やパフォーマンス指標を送信する
-- <strong>エラー報告</strong>: 詳細なエラーコンテキストと診断情報を提供する
-- <strong>監査記録</strong>: サーバーの操作と意思決定の包括的なログを作成する
-
-ロギングメッセージはサーバーの操作の透明性を提供し、デバッグを容易にするためにクライアントに送信されます。
+互換性のためのロギングには、 `io.modelcontextprotocol/logLevel` 内の
+発生元リクエストにおける `_meta`が必要です。これがない場合、サーバーは
+`notifications/message`. `logging/setLevel` は削除されました。診断
+ログをstdioサーバーのstdoutに書き込まないでください。stdoutはプロトコルメッセージ専用です。
 
 ## MCPにおける情報の流れ
 
-Model Context Protocol (MCP) は、ホスト、クライアント、サーバー、およびモデル間の情報の構造化された流れを定義します。この流れを理解することで、ユーザーのリクエストがどのように処理され、外部ツールやデータがモデルの応答にどのように統合されるかが明確になります。
+Model Context Protocol（ (）) は、ホスト、クライアント、サーバー、モデル間の構造化された情報の流れを定義します。この流れを理解すると、ユーザーリクエストがどのように処理され、外部のツールやデータがモデルの応答にどのように組み込まれるのかが明確になります。
 
-- <strong>ホストが接続を開始</strong>  
-  IDEやチャットインターフェイスなどのホストアプリケーションが、通常STDIO、WebSocket、または他のサポートされるトランスポート経由でMCPサーバーへの接続を確立します。
+- <strong>ホストがクライアントを作成</strong>
+  ホストは、標準トランスポートであるstdioまたはStreamable HTTPを使って、サーバー用のプロトコルクライアントを作成します。カスタムトランスポートには明示的な合意が必要です。WebSocketは標準のMCPトランスポートではありません。
 
-- <strong>機能交渉</strong>  
-  ホストに内蔵されたクライアントとサーバーが、それぞれがサポートする機能、ツール、リソース、プロトコルバージョンについて情報を交換します。これにより両者がセッションで利用可能な機能を理解します。
+- <strong>バージョンと機能の検出</strong>
+  クライアントは `server/discover` を呼び出して、サーバーがサポートするバージョンと機能を確認できます。すべてのリクエストにはバージョンとクライアント機能が `_meta`に含まれます。初期化ハンドシェイクによってセッションが確立されることはありません。
 
-- <strong>ユーザーからのリクエスト</strong>  
-  ユーザーがホストと対話（例：プロンプトやコマンドの入力）し、ホストはこの入力を収集しクライアントへ渡します。
+- <strong>ユーザーリクエスト</strong>  
+  ユーザーはホストを操作します (（たとえば、プロンプトやコマンドを入力します）)。ホストがモデルとの会話を調整します。MCPクライアントがホストに取って代わったり、ホストに代わってモデルを呼び出したりすることはありません。
 
-- <strong>リソースやツールの利用</strong>  
-  - クライアントはモデルの理解を深めるためにサーバーから追加のコンテキストやリソース（ファイル、データベースのエントリ、ナレッジベースの記事など）を要求することがあります。
-  - モデルがツールの使用を必要と判断した場合（例：データの取得、計算の実行、API呼び出し）、クライアントはツール名とパラメータを指定してサーバーへツール呼び出しリクエストを送信します。
+- <strong>リソースまたはツールの使用</strong>  
+  - クライアントは、サーバーに追加のコンテキストやリソースを要求できます (（ファイル、データベースのエントリ、ナレッジベースの記事など）) 。これにより、モデルの理解を深めます。
+  - モデルがツールの使用を提案した場合 (（データの取得や計算の実行など）)、クライアントが名前と引数をサーバーに送信する前に、ホストが権限と必要な承認を確認します。
 
-- <strong>サーバーの実行</strong>  
-  サーバーはリソースやツールリクエストを受け取り、必要な操作（関数の実行、データベースへの問い合わせ、ファイルの取得など）を行い、結果を構造化された形式でクライアントに返します。
+- <strong>サーバーでの実行</strong>  
+  サーバーはリソースまたはツールのリクエストを受け取り、必要な処理を実行します (（関数の実行、データベースへのクエリ、ファイルの取得など）)。そして、結果を構造化された形式でクライアントに返します。
 
-- <strong>応答生成</strong>  
-  クライアントはサーバーの応答（リソースデータやツールの出力など）を継続中のモデル対話に統合します。モデルはこれらの情報を使って包括的かつ文脈に即した応答を生成します。
+- <strong>応答の生成</strong>  
+  クライアントはプロトコルの結果をホストに返します。ホストはサーバーのコンテンツを信頼できないデータとして扱い、モデルとのやり取りに何を含めるかを判断します。
 
 - <strong>結果の提示</strong>  
-  ホストがクライアントから最終出力を受け取り、ユーザーに提示します。通常、モデル生成テキストとツールの実行結果やリソースの検索結果が含まれます。
+  ホストはモデルの応答と関連するツールまたはリソースの結果をユーザーに提示します。MCPはモデルプロバイダーのAPIやホストのユーザーインターフェースを標準化しません。
 
-この流れにより、MCPはモデルと外部ツールやデータソースをシームレスに連携させ、高度でインタラクティブなコンテキスト認識AIアプリケーションを支援します。
+この情報の流れにより、MCPはモデルを外部のツールやデータソースにシームレスに接続し、高度で対話的かつコンテキストを認識するAIアプリケーションを支援します。
 
 ## プロトコルのアーキテクチャとレイヤー
 
-MCPは、完全な通信フレームワークを提供するために連携する2つの明確なアーキテクチャレイヤーで構成されています：
+MCPは、連携して完全な通信フレームワークを提供する、2つの異なるアーキテクチャレイヤーで構成されています。
 
 ### データレイヤー
 
-<strong>データレイヤー</strong> は、**JSON-RPC 2.0** を基盤としてMCPコアプロトコルを実装します。このレイヤーはメッセージ構造、意味論、相互作用パターンを定義します：
+「 <strong>データレイヤー</strong> 」は、MCPのコアプロトコルを **JSON-RPC 2.0** を基盤として実装します。このレイヤーでは、メッセージ構造、意味、やり取りのパターンを定義します。
 
-#### コアコンポーネント：
+#### 主な構成要素
 
-- **JSON-RPC 2.0 プロトコル**: すべての通信は標準化されたJSON-RPC 2.0メッセージフォーマット（メソッド呼び出し、応答、通知）を使用
-- <strong>ライフサイクル管理</strong>: クライアントとサーバー間の接続初期化、機能交渉、セッション終了を処理
-- <strong>サーバーのプリミティブ</strong>: サーバーがツール、リソース、プロンプトを通じてコア機能を提供可能にする
-- <strong>クライアントのプリミティブ</strong>: サーバーがLLMからのサンプリング要求、ユーザー入力の誘発、ログメッセージ送信を可能にする
-- <strong>リアルタイム通知</strong>: ポーリング不要の非同期通知をサポート
+- **JSON-RPC 2.0プロトコル**: すべての通信で、メソッド呼び出し、応答、通知に標準化されたJSON-RPC 2.0メッセージ形式を使用します
+- <strong>バージョン管理と検出</strong>: リクエストごとにプロトコルバージョンとクライアント機能を宣言し、 `server/discover` サーバーのサポート状況を公開します
+- <strong>サーバープリミティブ</strong>: ツール、リソース、プロンプトを通じて、サーバーがコア機能を提供できるようにします
+- <strong>クライアント入力</strong>: ユーザーへの情報提供要求にはMRTRを使用します (追加情報の要求)に使用します。SamplingとRootsは、互換性のための機能として引き続き非推奨です
+- <strong>通知</strong>: オプトインの変更通知サブスクリプションと、リクエストに関連する進捗通知を分離します
 
-#### 主な特徴：
+#### 主な機能
 
-- <strong>プロトコルバージョン交渉</strong>: 日付ベースのバージョニング（YYYY-MM-DD）で互換性を保証
-- <strong>機能検出</strong>: 初期化時にクライアントとサーバーがサポートする機能情報を交換
-- <strong>ステートフルセッション</strong>: 複数の対話間で接続状態を維持してコンテキストの連続性を確保
+- <strong>プロトコルバージョンのネゴシエーション</strong>: 日付ベースのバージョン管理を使用します (YYYY-MM-DD) ことで互換性を確保します
+- <strong>機能の検出</strong>: クライアントはサーバーの機能を検出し、各リクエストで自身の機能を宣言できます
+- <strong>明示的なアプリケーション状態</strong>: 状態は、隠れたプロトコルセッションではなく、サーバーが発行したバスケットハンドルなどの通常の引数で指定します。ハンドルが認可の代わりになることはありません
 
 ### トランスポートレイヤー
 
-<strong>トランスポートレイヤー</strong> は、MCP参加者間の通信チャネル、メッセージフレーミング、認証を管理します：
+「 <strong>トランスポートレイヤー</strong> 」は、MCP参加者間の通信チャネル、メッセージのフレーミング、認証を管理します。
 
-#### サポートされるトランスポート機構：
+#### サポートされるトランスポート方式
 
 1. **STDIOトランスポート**:
-   - プロセス間の直接通信に標準入出力ストリームを使用
-   - ネットワークオーバーヘッドなしで同じマシンのローカルプロセスに最適
-   - ローカルMCPサーバー実装で一般的に使用
+   - 標準入力と/標準出力を使い、改行区切りのJSON-RPCで直接プロセス間通信を行います
+   - HTTPリスナーを使わず、同じマシン上のローカルプロセスでの利用に適しています
+   - ローカルMCPサーバーの実装で一般的に使用されます
 
-2. **ストリーミング可能なHTTPトランスポート**:
-   - クライアントからサーバーへのメッセージにはHTTP POSTを使用  
-   - サーバーからクライアントへのストリーミングにはオプションでServer-Sent Events (SSE)
-   - ネットワークを越えたリモートサーバー通信を実現
-   - 標準HTTP認証（ベアラートークン、APIキー、カスタムヘッダー）をサポート
-   - MCPは安全なトークン認証にOAuthを推奨
+2. **Streamable HTTPトランスポート**:
+   - クライアントからサーバーへのメッセージにHTTP POSTを使用します  
+   - JSONまたはリクエスト単位のServer-Sent Events（ (SSE) ）応答のいずれかを返します。これはHTTP経由のイベントストリームであり、HTTPクライアントはどちらにも対応する必要があります
+   - ネットワークを介したリモートサーバーとの通信を可能にします
+   - 保護されたリモートサーバーには、MCPのOAuth認可仕様を使用します
+   - 単独のGETイベントストリームはありません。オプトインされた変更通知にはPOSTの `subscriptions/listen` 応答ストリームを使用します
 
-#### トランスポートの抽象化：
+#### トランスポートの抽象化
 
-トランスポートレイヤーはデータレイヤーから通信の詳細を抽象化し、すべてのトランスポート機構で同一のJSON-RPC 2.0メッセージフォーマットを可能にします。これにより、アプリケーションがローカルとリモートサーバー間をシームレスに切り替えられます。
+トランスポートレイヤーは通信の詳細をデータレイヤーから抽象化するため、すべてのトランスポート方式で同じJSON-RPC 2.0メッセージ形式を使用できます。この抽象化により、アプリケーションはローカルサーバーとリモートサーバーをシームレスに切り替えられます。
 
-### セキュリティ考慮事項
+### セキュリティに関する考慮事項
 
-MCPの実装は、すべてのプロトコル操作において安全で信頼できるやり取りを保証するためにいくつかの重要なセキュリティ原則を遵守しなければなりません：
+MCPの実装は、すべてのプロトコル操作にわたって安全で信頼できるやり取りを実現するため、いくつかの重要なセキュリティ原則を遵守する必要があります。
 
-- <strong>ユーザーの同意と制御</strong>: データアクセスや操作の前に明示的な同意を得る必要があります。共有されるデータや許可されるアクションをユーザーが明確に制御でき、活動の確認と承認のための直感的なユーザーインターフェイスが提供されるべきです。
+- <strong>ユーザーの同意と制御</strong>: データへのアクセスや操作の実行前に、ユーザーから明示的な同意を得る必要があります。直感的なユーザーインターフェースで活動内容を確認、承認できるようにし、共有するデータと許可する操作をユーザーが明確に制御できるようにしてください。
 
-- <strong>データプライバシー</strong>: ユーザーデータは明示的な同意がある場合にのみ公開され、適切なアクセス制御により保護されるべきです。MCP実装は無許可のデータ送信を防止し、すべてのやり取りを通じてプライバシーを維持する必要があります。
+- <strong>データのプライバシー</strong>: ユーザーデータは明示的な同意がある場合にのみ公開し、適切なアクセス制御によって保護する必要があります。MCPの実装では、不正なデータ送信を防ぎ、すべてのやり取りを通じてプライバシーが保たれるようにしてください。
 
-- <strong>ツールの安全性</strong>: ツール呼び出しの前に明示的なユーザー同意が必要です。ユーザーは各ツールの機能を明確に理解し、意図しないまたは安全でないツール実行を防止するための堅牢なセキュリティ境界が適用されなければなりません。
+- <strong>ツールの安全性</strong>: 利用可能なツールとその呼び出しを見えるようにし、ユーザーが拒否できる状態を保ち、機密性の高い操作や重大な結果を伴う操作について確認してください。MCPはすべての呼び出しに個別の確認ダイアログを義務付けているわけではありません。ホストが呼び出しを承認した場合でも、サーバー側の認可は引き続き必要です。
 
-これらのセキュリティ原則を従うことで、MCPはすべてのプロトコル相互作用においてユーザーの信頼、プライバシー、安全性を維持しながら強力なAI統合を可能にします。
+これらは実装上の責任であり、単に
+MCPを使用することで保証されるものではありません。HTTPでは、 `Origin`を検証し、ローカル開発用リスナーを
+ループバックにバインドし、保護対象のリクエストを認証してください。詳しくは
+[トランスポートのセキュリティ要件](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint).
 
-## コード例：主要コンポーネント
+## コード例：主要な構成要素
 
-以下に、主要なMCPサーバーコンポーネントやツールを実装する方法を示す人気のプログラミング言語のコード例を示します。
+以下の完全なstdioサーバーは、 `add` ツールを公開します。算術処理を使うことで、例を
+決定論的にしています。天気API、認証情報、モデルプロバイダーのアカウントは不要です。
+各SDKがフレーミング、検出、リクエストごとのメタデータ、結果のエンベロープを処理します。
+MCP向けに構成されたクライアントを使用してください `2026-07-28`。 `initialize`専用クライアントではありません。
+これらは参考実装であり、概念の
+演習に必須ではありません。手順に沿ってセットアップするには、代わりに
+[最初のサーバーのレッスン](../03-GettingStarted/01-first-server/README.md) を実行してください。
+環境とテスト手順が用意されています。
 
-### .NET例：ツール付き簡単なMCPサーバーの作成
+### .NET：属性と依存性注入
 
-これは、カスタムツールで簡単なMCPサーバーを実装する実用的な.NETコード例です。この例はツールの定義と登録、リクエスト処理、Model Context Protocolを使ったサーバーの接続方法を示しています。
+.NET SDK 10を使い、コンソールプロジェクトを作成して、バージョンを固定したパッケージを追加します。
+
+```shell
+dotnet new console -f net10.0 -n ConceptsServer
+cd ConceptsServer
+dotnet add package ModelContextProtocol --version 2.4.0
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
+```
+
+を `Program.cs` に置き換えます。
 
 ```csharp
-using System;
-using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
-using ModelContextProtocol.Server.Transport;
-using ModelContextProtocol.Server.Tools;
+using System.ComponentModel;
 
-public class WeatherServer
-{
-    public static async Task Main(string[] args)
-    {
-        // Create an MCP server
-        var server = new McpServer(
-            name: "Weather MCP Server",
-            version: "1.0.0"
-        );
-        
-        // Register our custom weather tool
-        server.AddTool<string, WeatherData>("weatherTool", 
-            description: "Gets current weather for a location",
-            execute: async (location) => {
-                // Call weather API (simplified)
-                var weatherData = await GetWeatherDataAsync(location);
-                return weatherData;
-            });
-        
-        // Connect the server using stdio transport
-        var transport = new StdioServerTransport();
-        await server.ConnectAsync(transport);
-        
-        Console.WriteLine("Weather MCP Server started");
-        
-        // Keep the server running until process is terminated
-        await Task.Delay(-1);
-    }
-    
-    private static async Task<WeatherData> GetWeatherDataAsync(string location)
-    {
-        // This would normally call a weather API
-        // Simplified for demonstration
-        await Task.Delay(100); // Simulate API call
-        return new WeatherData { 
-            Temperature = 72.5,
-            Conditions = "Sunny",
-            Location = location
-        };
-    }
-}
+var builder = Host.CreateApplicationBuilder(args);
+builder.Logging.AddConsole(options =>
+    options.LogToStandardErrorThreshold = LogLevel.Trace);
+builder.Services
+    .AddMcpServer(options => options.ProtocolVersion = "2026-07-28")
+    .WithStdioServerTransport()
+    .WithTools<CalculatorTools>();
 
-public class WeatherData
+await builder.Build().RunAsync();
+
+[McpServerToolType]
+public sealed class CalculatorTools
 {
-    public double Temperature { get; set; }
-    public string Conditions { get; set; }
-    public string Location { get; set; }
+    [McpServerTool(Name = "add"), Description("Add two numbers.")]
+    public static double Add(double a, double b) => a + b;
 }
 ```
 
-### Java例：MCPサーバーコンポーネント
+を使ってビルドします。MCPクライアントが `dotnet build`を起動するように構成し、 `dotnet` と
+コンパイル済みの `ConceptsServer.dll` を引数に指定します。コンパイル済みDLLを使用し、
+ではなく `dotnet run` を使うことで、ビルド出力がstdoutを汚染しないようにします。
+属性でツールを記述します。.NETの汎用ホストがツールを登録し、
+サーバープロセスの終了処理を担います。.NETのこのホスティング抽象化は、レッスンの前半で説明したAIホストではありません。
+このレッスンで前述したAIホストとは異なります。
+明示的なプロトコルバージョンにより、レガシーな初期化は拒否されます。
 
-これは上記の.NET例と同じMCPサーバーおよびツール登録の例ですが、Javaで実装されています。
+出典： [C# SDK v2.4.0クイックスタート](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/samples/QuickstartWeatherServer/Program.cs)
+および [プロトコルバージョンオプション](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/src/ModelContextProtocol.Core/Server/McpServerOptions.cs).
+
+### Java：最新のサーバー機能
+
+Java SDKでは、最新のプロトコルを
+`io.modelcontextprotocol.modern`に分けています。ツール機能は、一覧取得操作
+と名前による検索の両方を提供します。トランスポートは、初期化
+ハンドシェイクなしでプロトコルを提供します。
+
+JDK 25とMavenを使い、空のプロジェクトディレクトリを作成して、次のファイルを
+`pom.xml` その中に配置します。
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId>
+  <artifactId>concepts-server</artifactId>
+  <version>1.0.0</version>
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+      </plugin>
+    </plugins>
+  </build>
+  <dependencies>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp</artifactId>
+      <version>2.2.0</version>
+    </dependency>
+  </dependencies>
+</project>
+```
+
+を作成し、 `src/main/java` プロジェクト内にディレクトリを作成して、これを
+`src/main/java/AddServer.java`:
 
 ```java
-import io.modelcontextprotocol.server.McpServer;
-import io.modelcontextprotocol.server.McpToolDefinition;
-import io.modelcontextprotocol.server.transport.StdioServerTransport;
-import io.modelcontextprotocol.server.tool.ToolExecutionContext;
-import io.modelcontextprotocol.server.tool.ToolResponse;
+import io.modelcontextprotocol.json.McpJsonDefaults;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.Implementation;
+import io.modelcontextprotocol.modern.McpSchema.TextContent;
+import io.modelcontextprotocol.modern.McpSchema.Tool;
+import io.modelcontextprotocol.modern.server.McpRequestContext;
+import io.modelcontextprotocol.modern.server.McpServer;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
+import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
+import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
+import io.modelcontextprotocol.modern.server.feature.ToolsPage;
+import io.modelcontextprotocol.modern.server.transport.StdioMcpTransport;
+import java.util.List;
+import java.util.Map;
 
-public class WeatherMcpServer {
-    public static void main(String[] args) throws Exception {
-        // MCPサーバーを作成する
-        McpServer server = McpServer.builder()
-            .name("Weather MCP Server")
-            .version("1.0.0")
-            .build();
-            
-        // 天気ツールを登録する
-        server.registerTool(McpToolDefinition.builder("weatherTool")
-            .description("Gets current weather for a location")
-            .parameter("location", String.class)
-            .execute((ToolExecutionContext ctx) -> {
-                String location = ctx.getParameter("location", String.class);
-                
-                // 天気データを取得する（簡略化）
-                WeatherData data = getWeatherData(location);
-                
-                // フォーマットされた応答を返す
-                return ToolResponse.content(
-                    String.format("Temperature: %.1f°F, Conditions: %s, Location: %s", 
-                    data.getTemperature(), 
-                    data.getConditions(), 
-                    data.getLocation())
-                );
-            })
-            .build());
-        
-        // stdioトランスポートを使用してサーバーに接続する
-        try (StdioServerTransport transport = new StdioServerTransport()) {
-            server.connect(transport);
-            System.out.println("Weather MCP Server started");
-            // プロセスが終了するまでサーバーを実行し続ける
-            Thread.currentThread().join();
+public class AddServer {
+    public static void main(String[] args) {
+        var definition = Tool.builder("add", Map.of(
+                "type", "object",
+                "properties", Map.of("a", Map.of("type", "number"),
+                                     "b", Map.of("type", "number")),
+                "required", List.of("a", "b"),
+                "additionalProperties", false))
+                .description("Add two numbers.").build();
+        var add = McpSyncTool.of(definition, (context, request) -> {
+            double a = ((Number) request.arguments().get("a")).doubleValue();
+            double b = ((Number) request.arguments().get("b")).doubleValue();
+            return McpSyncResponse.result(CallToolResult.builder()
+                    .addContent(TextContent.builder(Double.toString(a + b)).build())
+                    .build());
+        });
+        var tools = new McpSyncToolRepository() {
+            public ToolsPage list(McpRequestContext context, String cursor) {
+                return ToolsPage.of(List.of(definition));
+            }
+            public McpSyncTool find(McpRequestContext context, String name) {
+                return "add".equals(name) ? add : null;
+            }
+        };
+        var server = McpServer.builder()
+                .serverInfo(Implementation.builder("Concepts", "1.0.0").build())
+                .supportedVersions(List.of("2026-07-28"))
+                .feature(ToolsFeature.ofSync(tools)).build();
+        var transport = new StdioMcpTransport(server, McpJsonDefaults.getMapper());
+        try {
+            transport.start().block();
+        } finally {
+            transport.closeGracefully().block();
+            server.closeGracefully();
         }
     }
-    
-    private static WeatherData getWeatherData(String location) {
-        // 実装では天気APIを呼び出す
-        // 例示のために簡略化されている
-        return new WeatherData(72.5, "Sunny", location);
-    }
-}
-
-class WeatherData {
-    private double temperature;
-    private String conditions;
-    private String location;
-    
-    public WeatherData(double temperature, String conditions, String location) {
-        this.temperature = temperature;
-        this.conditions = conditions;
-        this.location = location;
-    }
-    
-    public double getTemperature() {
-        return temperature;
-    }
-    
-    public String getConditions() {
-        return conditions;
-    }
-    
-    public String getLocation() {
-        return location;
-    }
 }
 ```
 
-### Python例：MCPサーバーの構築
+として保存します。
 
-この例は fastmcp を使用しているので、最初にインストールしてください：
-
-```python
-pip install fastmcp
+```shell
+mvn -B -ntp compile dependency:copy-dependencies
 ```
-コードサンプル：
+
+クラスをビルドし、実行時依存関係をコピーします。 `java` に `-cp`,
+`target/classes;target/dependency/*`と `AddServer`を引数として指定するようにクライアントを構成し、プロジェクトの
+ディレクトリを作業ディレクトリにします。LinuxとmacOSでは、クラスパスの区切り文字に `:` ではなく
+`;` を使用します。この機能はハンドラーの実行前に引数を検証します。
+を使って、 `start().block()` stdinが閉じるまでプロセスを実行し続けてください。
+
+Javaプロジェクトをフレームワークベースで作成し、ビルド手順も確認するには、
+[最初のサーバーのJavaソリューション](../03-GettingStarted/01-first-server/solution/java/README.md).
+出典： [最新のstdioサーバーフィクスチャ](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-test/src/test/java/io/modelcontextprotocol/modern/client/StdioTestServer.java)
+および [検証済みのツール機能](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/feature/ToolsFeature.java).
+
+### Python：型ヒントとデコレーター
+
+Python 3.13.17と公式の `mcp` パッケージを使用してください。別の
+サードパーティ製の `fastmcp` パッケージではありません。
+
+```shell
+python -m venv .venv
+python -m pip --python .venv install "mcp==2.3.0"
+```
+
+をサポートする新しいpipを使ってインストールコマンドを実行するか、 `--python`または
+を有効にして、 `.venv` を実行します。 `python -m pip install "mcp==2.3.0"`.
+これを `server.py`:
 
 ```python
-#!/usr/bin/env python3
-import asyncio
-from fastmcp import FastMCP
-from fastmcp.transports.stdio import serve_stdio
+from mcp.server import MCPServer
 
-# FastMCPサーバーを作成する
-mcp = FastMCP(
-    name="Weather MCP Server",
-    version="1.0.0"
-)
+mcp = MCPServer("Concepts", version="1.0.0")
+
 
 @mcp.tool()
-def get_weather(location: str) -> dict:
-    """Gets current weather for a location."""
-    return {
-        "temperature": 72.5,
-        "conditions": "Sunny",
-        "location": location
-    }
+def add(a: float, b: float) -> float:
+    """Add two numbers."""
+    return a + b
 
-# クラスを使った別の方法
-class WeatherTools:
-    @mcp.tool()
-    def forecast(self, location: str, days: int = 1) -> dict:
-        """Gets weather forecast for a location for the specified number of days."""
-        return {
-            "location": location,
-            "forecast": [
-                {"day": i+1, "temperature": 70 + i, "conditions": "Partly Cloudy"}
-                for i in range(days)
-            ]
-        }
 
-# クラスツールを登録する
-weather_tools = WeatherTools()
-
-# サーバーを起動する
 if __name__ == "__main__":
-    asyncio.run(serve_stdio(mcp))
+    mcp.run(transport="stdio")
 ```
 
-### JavaScript例：MCPサーバーの作成
+として保存します。クライアントが仮想環境のPythonインタープリターを起動するように構成し、
+絶対パスを指定してください。型ヒントによって引数スキーマが生成され、 `server.py` デコレーターによって関数が登録されます。このサーバーは最新のリクエストをサポートします。
+SDKはレガシークライアントもサポートしているため、このレッスンで確認するときは、
+を使用するようクライアントを明示的に構成してください。
+`2026-07-28` を指定します。
 
-この例はJavaScriptでし2つの天気関連ツールを登録するMCPサーバーの作成方法を示しています。
+出典： [Python SDK v2.3.0の最小サーバー](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs_src/index/tutorial001.py)
+および [サーバー実装](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/server.py).
+
+### JavaScript：スキーマとサーバーファクトリー
+
+Node.js 26.14.0を使用します。空のディレクトリで、モジュール式サーバー
+パッケージとZodをインストールします。
+
+```shell
+npm init -y
+npm install --save-exact @modelcontextprotocol/server@2.4.0 zod@4.6.7
+```
+
+これを `server.mjs` (として保存します。 `.mjs` 拡張子を付けるとESモジュールが有効になります。):
 
 ```javascript
-// 公式のモデルコンテキストプロトコルSDKを使用
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod"; // パラメータ検証用
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-// MCPサーバーを作成
-const server = new McpServer({
-  name: "Weather MCP Server",
-  version: "1.0.0"
-});
-
-// 天気ツールを定義
-server.tool(
-  "weatherTool",
-  {
-    location: z.string().describe("The location to get weather for")
-  },
-  async ({ location }) => {
-    // 通常は天気APIを呼び出す
-    // デモのため簡略化
-    const weatherData = await getWeatherData(location);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `Temperature: ${weatherData.temperature}°F, Conditions: ${weatherData.conditions}, Location: ${weatherData.location}` 
-        }
-      ]
-    };
-  }
-);
-
-// 予報ツールを定義
-server.tool(
-  "forecastTool",
-  {
-    location: z.string(),
-    days: z.number().default(3).describe("Number of days for forecast")
-  },
-  async ({ location, days }) => {
-    // 通常は天気APIを呼び出す
-    // デモのため簡略化
-    const forecast = await getForecastData(location, days);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `${days}-day forecast for ${location}: ${JSON.stringify(forecast)}` 
-        }
-      ]
-    };
-  }
-);
-
-// ヘルパー関数
-async function getWeatherData(location) {
-  // API呼び出しをシミュレート
-  return {
-    temperature: 72.5,
-    conditions: "Sunny",
-    location: location
-  };
+function createServer() {
+  const server = new McpServer({ name: "Concepts", version: "1.0.0" });
+  server.registerTool(
+    "add",
+    {
+      description: "Add two numbers.",
+      inputSchema: z.object({ a: z.number(), b: z.number() })
+    },
+    ({ a, b }) => ({
+      content: [{ type: "text", text: String(a + b) }]
+    })
+  );
+  return server;
 }
 
-async function getForecastData(location, days) {
-  // API呼び出しをシミュレート
-  return Array.from({ length: days }, (_, i) => ({
-    day: i + 1,
-    temperature: 70 + Math.floor(Math.random() * 10),
-    conditions: i % 2 === 0 ? "Sunny" : "Partly Cloudy"
-  }));
-}
-
-// stdioトランスポートでサーバーを接続
-const transport = new StdioServerTransport();
-server.connect(transport).catch(console.error);
-
-console.log("Weather MCP Server started");
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
-このJavaScript例は Model Context Protocol SDKを使い、`weatherTool` と `forecastTool` の2つのツールを登録し、`StdioServerTransport` を通じてMCPクライアントに提供する方法を実演しています。
+を起動するようにクライアントを構成し、 `node` 絶対 `server.mjs` パスを指定します。
+`registerTool` 検証済みスキーマとその実装を関連付けます。
+`serveStdio` 最新のサーバー動作を選択します。サーバーを直接
+`StdioServerTransport` に接続するのは、このSDKではレガシーな方法です。バージョンを
+に設定している場合でも同様です。 `legacy: "reject"` によって意図しないフォールバックを防ぎます。
+
+出典： [TypeScript SDK v2.4.0 の登録例](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/mcp.examples.ts)
+および [最新の stdio エントリーポイント](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/serveStdio.ts).
+
+### 言語をまたいで同じ操作を試す
+
+最新のクライアントをすでに設定している場合は、を送信し `server/discover`次に `tools/list`を呼び出します `add`
+を指定して `{"a": 2, "b": 3}`。結果は次を表すはずです `5`。SDKによって
+プリミティブな結果の扱いが異なる場合があるため、を確認し、存在する場合は `content` も
+`structuredContent` 確認してください。すべてのSDKが同一のテキストを返すと仮定しないでください。
+また、数値以外の引数も渡し、成功した合計を返すのではなく失敗することを確認してください。
+ディスカバリーでサポートされているバージョンと実際のリクエストメタデータを調べてください。
+プロセスが実行中というだけでは、どのプロトコルを提供しているかは分かりません。
+
+4つのインラインサーバーはすべて stdio を使用し、クライアント入力を待ちます。通常のターミナルで実行しても、チャットの応答は表示されません。
+標準出力はMCPメッセージ専用にし、診断情報には標準エラー出力を使用してください。
+クライアントがサーバーを起動できない場合は、実行ファイルとスクリプトまたはDLLの絶対パス、作業ディレクトリ、インストールされているSDKのバージョンを確認してください。
+ディスカバリーに失敗する場合は、
+古い初期化ハンドシェイクではなく
+を使用していることを確認してください。 `2026-07-28` サーバーが応答していると決めつけず、標準エラー出力を確認してください。ガイド付きのクライアントについては、
+クライアントレッスン
+を参照してください
+[。](../03-GettingStarted/02-client/README.md).
 
 ## セキュリティと認可
 
-MCPは、プロトコル全体でのセキュリティと認可の管理のため、複数の組み込みコンセプトとメカニズムを含みます：
+MCPには、プロトコル全体でセキュリティと認可を管理するための、組み込みの概念や仕組みがいくつかあります。
 
-1. <strong>ツール権限管理</strong>:  
-  クライアントはセッション中にモデルが使用可能なツールを指定できます。これにより明示的に許可されたツールのみがアクセス可能となり、意図しないまたは安全でない操作のリスクを減少させます。権限はユーザーの好み、組織ポリシー、対話の文脈に応じて動的に設定できます。
+1. <strong>ツールの権限制御</strong>:  
+  クライアントは、リクエストやワークフローごとに、モデルが使用できるツールを指定できます。
+  これによりモデルへの意図しない情報公開を減らせますが、サーバー側のアクセス制御にはなりません。
+  サーバーは各リクエストで呼び出し元を個別に認可する必要があります。
 
 2. <strong>認証</strong>:  
-  サーバーはツール、リソース、または機密操作へのアクセス前に認証を要求できます。APIキー、OAuthトークン、その他の認証方式が含まれます。適切な認証により、信頼されたクライアントとユーザーのみがサーバー側機能を呼び出せます。
+  保護されたリモートサーバーは、MCP OAuth認可仕様に従います。
+  対象リソースに対するベアラートークンを検証し、
+  認証 (誰が呼び出しているか) と認可 (何を実行できるか).
 
-3. <strong>検証</strong>:  
-  すべてのツール呼び出しにパラメーター検証が義務付けられています。各ツールは期待される型、フォーマット、制約を定義し、サーバーは受信リクエストをそれに従って検証します。これにより、不正なあるいは悪意のある入力がツールの実装に到達するのを防ぎ、操作の完全性を維持します。
+3. **を区別してください。**:  
+  各ツールは想定される型と制約を定義し、サーバーは実行前に引数を検証する必要があります。
+  スキーマ検証だけではインジェクションを防げません。
+  実装では、パラメーター化されたデータベースクエリ、安全なサブプロセスAPI、明示的なパス境界を使用してください。
+  」
 
 4. <strong>レート制限</strong>:  
-  悪用防止とサーバー資源の公平使用を確保するため、MCPサーバーはツール呼び出しやリソースアクセスに対してレート制限を実装できます。レート制限はユーザー単位、セッション単位、あるいはグローバルで適用可能で、サービス拒否攻撃や過剰な資源消費を防ぎます。
+  不正利用を防ぎ、サーバーリソースを公平に利用できるようにするため、MCPサーバーはツール呼び出しやリソースアクセスにレート制限を実装できます。
+  レート制限は、ユーザー、認証情報、操作ごと、または全体に適用できます。
+  」
 
-これらのメカニズムを組み合わせることで、MCPは言語モデルと外部ツールやデータソースの統合に安全な基盤を提供し、ユーザーと開発者に細かいアクセスと使用管理を可能にします。
+これらの仕組みを組み合わせることで、MCPは言語モデルを外部のツールやデータソースと統合するための安全な基盤を提供し、ユーザーと開発者にアクセスと利用のきめ細かな制御を可能にします。
 
-## プロトコルメッセージと通信の流れ
+## プロトコルメッセージと通信フロー
 
-MCP通信は構造化された **JSON-RPC 2.0** メッセージを使い、ホスト、クライアント、サーバー間の明確で信頼できる相互作用を促進します。プロトコルは異なる操作タイプに対して特定のメッセージパターンを定義しています：
+MCPの通信では、構造化された **JSON-RPC 2.0** メッセージを使用して、ホスト、クライアント、サーバー間の明確で信頼性の高いやり取りを実現します。プロトコルでは、操作の種類ごとに特定のメッセージパターンを定義しています。
 
-### コアメッセージタイプ：
+### コアメッセージの種類
 
-#### <strong>初期化メッセージ</strong>
-- **`initialize` リクエスト**: 接続確立とプロトコルバージョン・機能の交渉  
-- **`initialize` 応答**: サポートされる機能とサーバー情報の確認  
-- **`notifications/initialized`**: 初期化完了とセッション準備完了の通知
+#### リクエストのメタデータとディスカバリー
 
-#### <strong>ディスカバリーメッセージ</strong>
-- **`tools/list` リクエスト**: サーバーの利用可能なツールを取得  
-- **`resources/list` リクエスト**: 利用可能なリソース（データソース）の一覧取得  
-- **`prompts/list` リクエスト**: 利用可能なプロンプトテンプレートの取得
+- <strong>リクエストごとのメタデータ</strong>: すべての `2026-07-28` リクエストは自己完結しています。
+  内のプロトコルバージョンとクライアント機能は `_meta` 必須です。クライアントの
+  識別情報 (`clientInfo`) はSHOULDです。このコースのサンプルでは慣例として送信し、これがなくてもリクエストを受け入れます。これら3つはいずれも自己申告された
+  クライアントの主張であり、認証ではありません。
+  これらを根拠にリクエストを認可してはいけません。
+  の `identity-is-optional` ステップでは
+  [3.17のワイヤートランスクリプト](../../../03-GettingStarted/17-stateless-core/wire-transcript.json)
+  をテストします。
+- **`server/discover` リクエスト**: クライアントが必要とする場合に、サポート対象のプロトコルバージョン、サーバーの
+  識別情報、機能、拡張機能を取得します。
+- **Streamable HTTPのヘッダー**: HTTPリクエストには `MCP-Protocol-Version` と
+  `Mcp-Method`; `tools/call`, `resources/read`が含まれ、さらに `prompts/get` も含まれます。これは本文の
+  `Mcp-Name`またはリソースの `name` と一致します。 `uri`プロトコルヘッダーは
+  本文のバージョンメタデータと一致する必要があります。
 
-#### <strong>実行メッセージ</strong>  
-- **`tools/call` リクエスト**: 特定ツールのパラメータ指定による実行  
-- **`resources/read` リクエスト**: 特定リソースからの内容取得  
-- **`prompts/get` リクエスト**: オプション付きでプロンプトテンプレートを取得
+」 `initialize`/`notifications/initialized` ハンドシェイクとプロトコルレベルのセッションIDは
+以前のプロトコル改訂版に属し、MCPの一部ではありません `2026-07-28`.
 
-#### <strong>クライアント側メッセージ</strong>
-- **`sampling/complete` リクエスト**: サーバーがクライアントからのLLM完了リクエストを生成  
-- **`elicitation/request`**: サーバーがクライアントインターフェイスを通してユーザー入力を要求  
-- <strong>ロギングメッセージ</strong>: サーバーが構造化ログメッセージをクライアントに送信
+#### ディスカバリーメッセージ
 
-#### <strong>通知メッセージ</strong>
-- **`notifications/tools/list_changed`**: サーバーがツールの変更をクライアントに通知  
-- **`notifications/resources/list_changed`**: サーバーがリソースの変更をクライアントに通知  
-- **`notifications/prompts/list_changed`**: サーバーがプロンプトの変更をクライアントに通知
+- **`tools/list` リクエスト**: サーバーで利用可能なツールを検出します
+- **`resources/list` リクエスト**: 利用可能なリソースを一覧表示します (データソース)
+- **`prompts/list` リクエスト**: 利用可能なプロンプトテンプレートを取得します
 
-### メッセージ構造：
+#### 実行メッセージ
 
-すべてのMCPメッセージはJSON-RPC 2.0形式に従い：
-- <strong>リクエストメッセージ</strong>: `id`、`method`、および任意の `params` を含む  
-- <strong>レスポンスメッセージ</strong>: `id` と `result` または `error` を含む  
-- <strong>通知メッセージ</strong>: `method` と任意の `params` を含み（`id` や応答は不要）
+- **`tools/call` リクエスト**: 指定されたパラメーターで特定のツールを実行します
+- **`resources/read` リクエスト**: 特定のリソースからコンテンツを取得します
+- **`prompts/get` リクエスト**: 任意のパラメーターを指定してプロンプトテンプレートを取得します
 
-この構造化された通信により、リアルタイム更新、ツール連鎖、堅牢なエラー処理など高度なシナリオをサポートする信頼性が高く追跡可能なやり取りが実現します。
+#### クライアント側の入力リクエスト
 
-### タスク（実験的）
+- **`elicitation/create`**: サーバーがクライアントを通じてユーザー入力を要求します
+  クライアントリクエストの処理中に使用するインターフェースです。
+- **`sampling/createMessage`**: LLM補完のための非推奨のサーバーリクエストです。
+- **`roots/list`**: クライアントのファイルシステムルートを取得するための、非推奨のサーバーリクエストです。
 
-> **今後に注目:** `2026-07-28` リリース候補では、タスクは実験的なコア仕様から卒業し、`tasks/get`、`tasks/update`、`tasks/cancel` を含む専用のタスク拡張に移行し、`tasks/list` は削除されます。以下の実験的APIを基に構築する場合は移行を計画してください。詳細は [What's Changing in MCP: The 2026-07-28 Release Candidate](./mcp-2026-07-28-release-candidate.md) を参照してください。
+」では `2026-07-28`、サーバーからクライアントへの入力リクエストには、
+`InputRequiredResult` 永続的なセッションに依存しない
 
-<strong>タスク</strong> は、MCPリクエストに対して耐久性のある実行ラッパーを提供し、結果の延期取得やステータストラッキングを可能にする実験的機能です：
+#### 通知メッセージ
 
-- <strong>長時間実行操作</strong>: 高コストの計算、ワークフロー自動化、バッチ処理を追跡  
-- <strong>延期結果</strong>: タスクの状態をポーリングし、操作完了時に結果を取得  
-- <strong>ステータストラッキング</strong>: 定義済みのライフサイクル状態を通して進捗を監視  
-- <strong>多段操作</strong>: 複数の対話にわたる複雑なワークフローをサポート
+変更通知には、サポート対象の `subscriptions/listen` リクエストと
+対応するオプトインフィルター、および確認応答が必要です。すべての接続クライアントに
+ブロードキャストされるわけではありません。
 
-タスクは即時に完了しない操作のための非同期実行パターンを可能にする標準MCPリクエストのラッピングです。
+- **`notifications/tools/list_changed`**: サーバーがツールの変更をクライアントに通知します
+- **`notifications/resources/list_changed`**: サーバーがリソースの変更をクライアントに通知します  
+- **`notifications/prompts/list_changed`**: サーバーがプロンプトの変更をクライアントに通知します
 
-## 重要な要点
+リクエストスコープの `notifications/progress` には、クライアントからの進捗トークンが必要であり
+、変更サブスクリプションのストリームではなく、元のリクエストに関連付けられたままです。
+キャッシュ可能なディスカバリー、一覧表示、リソース読み取りの完了結果には
+が必要です `ttlMs` および `cacheScope`。公開されている
+鮮度を守り、単にユーザー単位ではなく認可コンテキストごとにプライベートキャッシュを分離してください。
+MRTRの中間結果や、
+`inputResponses` または `requestState`を含む再試行の結果はキャッシュしないでください。
+[サブスクリプション](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+と [キャッシュ](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching).
 
-- <strong>アーキテクチャ</strong>: MCPはクライアント-サーバーアーキテクチャを採用し、ホストは複数のクライアント接続をサーバーへ管理  
-- <strong>参加者</strong>: エコシステムはホスト（AIアプリ）、クライアント（プロトコルコネクター）、サーバー（機能提供者）を含む  
-- <strong>トランスポート機構</strong>: 通信はSTDIO（ローカル）とストリーミング可能なHTTP（オプションでSSE付き、リモート）をサポート  
-- <strong>コアプリミティブ</strong>: サーバーはツール（実行可能関数）、リソース（データソース）、プロンプト（テンプレート）を公開  
-- <strong>クライアントプリミティブ</strong>: サーバーはLLM完了でのツール呼び出しサポート、ユーザー入力（URLモード含む）、ルート（ファイルシステム境界）、ロギングをクライアントに要求可能  
-- <strong>実験的機能</strong>: タスクは長時間実行操作のための耐久実行ラッパーを提供  
-- <strong>プロトコルの基礎</strong>: JSON-RPC 2.0に日付ベースのバージョニングを適用（現行：2025-11-25）  
-- <strong>リアルタイム機能</strong>: 動的更新やリアルタイム同期のための通知をサポート  
-- <strong>セキュリティ優先</strong>: 明示的なユーザー同意、データプライバシー保護、安全なトランスポートが必須要件
+### メッセージ構造
+
+すべてのMCPメッセージは、次の要素を含むJSON-RPC 2.0形式に従います。
+
+- <strong>リクエストメッセージ</strong>: を含みます `id` および `method`最新のMCPリクエストでは、さらに `params._meta`も必須です。基本のJSON-RPCでは `params` 任意ですが、必須となります
+- <strong>レスポンスメッセージ</strong>: を含みます `id` と、次のいずれかを含みます `result` または `error`  
+- <strong>通知メッセージ</strong>: を含みます `method` および任意の `params` (なし `id` または応答が期待されます)
+
+成功した結果オブジェクトにも `resultType`: `"complete"` 最終
+結果の場合、または `"input_required"` MRTRの中間結果の場合が必要です。欠落した
+`resultType` は、 `"complete"` 以前のプロトコル改訂版のサーバーからの場合に限り
+として扱います。2026-07-28のサーバーは必ずこれを送信しなければなりません。クライアントは、認識できない
+`resultType` 値を無効と判断しなければなりません。プロトコルエラーには
+JSON-RPCの `error`が使用されます。一方、ツール実行の失敗は、完了した
+ツール結果と `isError: true`で示される場合があります。どちらも成功した出力として扱わないでください。
+
+この構造化された通信により、信頼性と追跡可能性、拡張性を備えたやり取りが実現し、リアルタイム更新、ツールの連鎖、堅牢なエラー処理などの高度なシナリオを支えます。
+
+### Tasks拡張機能
+
+MCP `2026-07-28`では、Tasksは実験的な
+コア機能ではなく、公式の拡張機能です。再設計された `tasks/get`, `tasks/update`を使用し、
+`tasks/cancel` ライフサイクルを備えています。 `tasks/list` は削除されました。実験的な
+`2025-11-25` Tasks APIには、この拡張機能との後方互換性はありません。
+[「MCPの変更点：2026-07-28仕様」](./mcp-2026-07-28.md).
+
+**Tasksは** 結果の遅延取得と
+状態追跡のための、永続的な実行ラッパーを提供します。
+
+- <strong>長時間実行される操作</strong>: 負荷の高い計算、ワークフローの自動化、バッチ処理を追跡します
+- <strong>遅延結果</strong>: タスクの状態をポーリングし、操作の完了後に結果を取得します
+- <strong>状態追跡</strong>: 定義されたライフサイクル状態を通じてタスクの進捗を監視します
+- <strong>複数ステップの操作</strong>: 複数のやり取りにまたがる複雑なワークフローをサポートします
+
+Tasksは標準的なMCPリクエストをラップし、すぐには完了できない操作の非同期実行パターンを可能にします。
+
+## 要点
+
+- <strong>アーキテクチャ</strong>: MCPはクライアント・サーバーアーキテクチャを採用し、ホストがサーバーへの複数のクライアント接続を管理します
+- <strong>参加者</strong>: エコシステムにはホスト (AIアプリケーション)、クライアント (プロトコルコネクター)、サーバー (機能プロバイダー)
+- <strong>トランスポートの仕組み</strong>: 通信はstdio (ローカル) およびStreamable
+  HTTP (リモート); `2026-07-28` をサポートし、単独のGETイベントストリームは廃止されています
+- <strong>コアプリミティブ</strong>: サーバーはツール (実行可能な関数)、リソース (データソース)、プロンプト (テンプレート)
+- <strong>を公開します</strong>: クライアントプリミティブ
+  Elicitationはユーザー入力をサポートします。一方、SamplingとRootsは非推奨の互換機能としてのみ保持されています
+- <strong>拡張機能</strong>: 公式のTasks拡張機能は、長時間実行される操作のための永続的な実行
+  ラッパーを提供します
+- <strong>プロトコルの基盤</strong>: 日付ベースのバージョニングを使用し、JSON-RPC 2.0上に構築されています
+  (現在： `2026-07-28`)
+- <strong>リアルタイム機能</strong>: オプトイン方式の変更サブスクリプションと、リクエストスコープの進捗通知をサポートします
+- <strong>セキュリティ優先</strong>: 明示的なユーザー同意、データプライバシーの保護、安全なトランスポートが中核要件です
 
 ## 演習
 
-あなたの領域で役立つシンプルなMCPツールを設計してください。次を定義してください：
-1. ツールの名前  
-2. 受け付けるパラメータ  
-3. 出力内容  
-4. モデルがこのツールを使ってユーザーの問題を解決する方法
+何もインストールせずに練習しましょう。
 
+1. ユーザーがアシスタントに2と3の加算を依頼しました。このシナリオにおけるホスト、クライアント、サーバー、
+   ツール、入力、結果を特定してください。
+2. 重要なツール呼び出しの前に、ホストが行うべきことを1つ挙げてください。
+3. 自分の分野で役立つツールを設計してください。名前、入力パラメーター、
+   期待される出力、モデルがそのツールを提案しそうな状況を書いてください。
+
+**回答を確認する:** アシスタントアプリケーションがホストで、そのMCPコンポーネント
+がクライアント、計算プログラムがサーバーです。その `add` ツールは
+を受け取り、 `2` と `3` を返します `5`。ホストは、機微な操作や重大な操作の場合、その内容を表示して確認を求める必要があります。
+サーバーもリクエストを認可しなければなりません。
+独自のツールの回答はさまざまです。
 
 ---
 
-## 次に進むには
+## 次のステップ
 
-次へ: [第2章：セキュリティ](../02-Security/README.md)
-
-
-`2025-11-25`の後に何が来るのか気になりますか？[MCPの変更点：2026-07-28リリース候補版](./mcp-2026-07-28-release-candidate.md)をお読みください。
+続けて [2026-07-28改訂版](./mcp-2026-07-28.md) を読み、
+現在のリクエストモデルを理解し、古い例を見分けましょう。その後、
+[最初のサーバー](../03-GettingStarted/01-first-server/README.md)を作成します。
+[セキュリティレッスン](../02-Security/README.md) は、導入のハンズオン
+学習順序の次に続きます。
 
 ---
 

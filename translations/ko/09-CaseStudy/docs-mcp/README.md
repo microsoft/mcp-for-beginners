@@ -1,197 +1,165 @@
-# 사례 연구: 클라이언트에서 Microsoft Learn Docs MCP 서버에 연결하기
+# 사례 연구: MCP를 활용한 문서 검색 및 학습 계획
 
-코드 문제를 해결하려고 할 때 문서 사이트, Stack Overflow, 수많은 검색 엔진 탭 사이를 바쁘게 오가 본 적이 있나요? 혹시 문서 전용으로 두 번째 모니터를 사용하거나 IDE와 브라우저 사이를 계속해서 Alt+Tab 하는 경우도 있을 겁니다. 문서를 워크플로우 안에서—앱, IDE 또는 맞춤 도구에 통합해서—바로 확인할 수 있다면 훨씬 낫지 않을까요? 이번 사례 연구에서는 클라이언트 애플리케이션에서 직접 Microsoft Learn Docs MCP 서버에 연결하는 방법을 살펴봅니다.
+MCP 도구를 통해 터미널이나 편집기에서 문서를 이용하세요. 이
+강의에서는 공식 Python SDK를 사용해 문서를 검색한 다음, 그 검색 기능을 재사용해
+주별 학습 계획을 세웁니다.
 
-## 개요
+이 강의의 대상은 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-현대 개발은 단지 코드를 작성하는 것이 아니라, 적시에 적절한 정보를 찾는 일입니다. 문서는 어디에나 존재하지만, 가장 필요할 때인 도구와 워크플로우 내부에 있는 경우는 드뭅니다. 문서 검색을 애플리케이션에 직접 통합하면 시간을 절약하고, 컨텍스트 전환을 줄이며 생산성을 높일 수 있습니다. 이 섹션에서는 클라이언트가 Microsoft Learn Docs MCP 서버에 연결하여 앱을 떠나지 않고도 실시간 맥락 인식 문서에 접근하는 방법을 안내합니다.
+**수준:** 중급. **소요 시간:** 설치 및 다운로드 시간을 제외하고 45~90분
+입니다. 먼저 [모듈 3 클라이언트 실습](../../03-GettingStarted/02-client/README.md)
+과 [모듈 8](../../08-BestPractices/README.md)부터 시작하세요. Python 3.10 이상이 필요하며
+터미널도 필요합니다. 설치에는 인터넷 연결이 필요합니다. 기본 로컬 실습은
+계정이나 지속적인 네트워크 연결이 필요하지 않습니다.
 
-연결을 설정하고, 요청을 보내며, 스트리밍 응답을 효율적으로 처리하는 과정을 단계별로 설명합니다. 이 접근법은 워크플로우를 간소화할 뿐 아니라, 더 똑똑하고 도움이 되는 개발자 도구를 구축할 수 있는 가능성을 열어줍니다.
+클라이언트는 도구를 요청하는 프로그램이고, 서버는 도구를 제공합니다.
+*stdio* 는 프로그램이 표준 입력과 출력을 통해 메시지를 주고받는다는 뜻입니다.
+이 안내에서는 로컬 서버와 선택 사항인 원격 예제 모두에 Streamable HTTP를 사용합니다.
+을 사용하지 않거나 `--server` (을 사용하면 `--server demo`)Python 클라이언트는
+대신 로컬 서버를 시작하고 stdio를 사용합니다.
 
 ## 학습 목표
 
-왜 이 작업을 할까요? 최고의 개발자 경험은 마찰을 제거하는 데 있습니다. 코드 편집기, 챗봇 또는 웹 앱이 Microsoft Learn의 최신 콘텐츠를 사용해 문서 질문에 즉시 답할 수 있다고 상상해 보세요. 이 장을 마치면 다음을 할 수 있습니다:
+- stdio 또는 Streamable HTTP를 통해 클라이언트를 MCP 서버에 연결합니다.
+- 실제 검색 요청으로 MCP 2026-07-28 지원 여부를 확인합니다.
+- 을 검색하고 `microsoft_docs_search` 쿼리를 사용해 호출합니다.
+- 텍스트 결과, 구조화된 출력, 도구 오류를 처리합니다.
+- 주제와 기간을 바탕으로 반환된 문서에 근거한 학습 계획을 만듭니다.
+- 클라이언트 구성과 서버 프로토콜 호환성을 혼동하지 않고
+  편집기 클라이언트를 구성합니다.
 
-- 문서용 MCP 서버-클라이언트 통신의 기본 이해
-- Microsoft Learn Docs MCP 서버에 연결하는 콘솔 또는 웹 애플리케이션 구현
-- 실시간 문서 검색을 위한 스트리밍 HTTP 클라이언트 사용법
-- 애플리케이션 내에서 문서 응답을 로깅하고 해석하는 방법
+## 프로토콜 및 공급자 경계
 
-이 기술들을 통해 반응형 뿐만 아니라 진정으로 대화형이며 맥락 인식이 가능한 도구를 만드는 법을 배우실 겁니다.
+실행 가능한 Python 예제는 기본적으로 `mcp==2.3.0` 와 MCP **2026-07-28** 를 사용합니다.
+명확하게 표시된 엄선된 오프라인 참조 자료를 갖춘 실제 로컬 SDK 서버를 사용합니다.
+모델이나 클라우드 계정은 필요하지 않습니다.
 
-## 시나리오 1 - MCP를 이용한 실시간 문서 검색
+2026년 **12월 3일**, 공개 Microsoft Learn 엔드포인트는 실제
+최신 검색 요청을 거부했습니다. `Method 'server/discover' is not available.`
+명시적인 레거시 호환성 실행에서는 **2025-06-18** 협상이 이루어졌고 문서를 성공적으로
+검색했습니다. 따라서 샘플은 자동으로 하위 버전으로 전환하지 않습니다. 로컬의
+최신 프로토콜 사용과 외부 레거시 상호 운용은 별개의 실습입니다.
 
-이 시나리오에서는 클라이언트를 Microsoft Learn Docs MCP 서버에 연결하는 방법을 보여줍니다. 앱을 떠나지 않고도 실시간 맥락 인식 문서에 접근할 수 있습니다.
+최신 MCP는 초기화 세션이 아니라 요청 기반입니다. 자세한 내용은
+[버전 관리 및 호환성](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+을 참조하세요. Streamable HTTP는 전송 방식이며, 모든 검색 결과가 토큰 단위로
+스트리밍된다는 뜻은 아닙니다. 예제에서는 형식이 지정된 도구 결과를 기다립니다.
 
-실습을 시작해 봅시다. Microsoft Learn Docs MCP 서버에 연결하여 `microsoft_docs_search` 도구를 호출하고, 스트리밍 응답을 콘솔에 기록하는 앱을 작성하는 것이 과제입니다.
+## 시나리오 1: 문서 검색
 
-### 왜 이 방법인가요?
-이것이 챗봇, IDE 확장, 웹 대시보드와 같은 고급 통합 기능을 구축하는 토대가 되기 때문입니다.
+의 두 분기를 모두 찾아보세요. [솔루션 색인](./solution/README.md).
+[Python 설정 안내](./solution/python/README.md)를 따라 로컬 HTTP 서버를 시작한 다음, 다른 터미널에서
+설명된 대로 서버를 시작하고 `solution/python` 디렉터리에서 실행합니다
+:
 
-이 시나리오의 코드와 지침은 이 사례 연구 내 [`solution`](./solution/README.md) 폴더에서 찾을 수 있습니다. 다음 단계에 따라 연결을 설정하세요:
-- 공식 MCP SDK와 스트리밍 가능한 HTTP 클라이언트 사용
-- `microsoft_docs_search` 도구를 쿼리 매개변수와 함께 호출하여 문서 가져오기
-- 적절한 로깅 및 오류 처리 구현
-- 사용자가 여러 검색 쿼리를 입력할 수 있는 대화형 콘솔 인터페이스 생성
-
-이 시나리오는 다음을 시연합니다:
-- Docs MCP 서버 연결
-- 쿼리 전송
-- 결과 파싱 및 출력
-
-실행 예시는 다음과 같습니다:
-
-```
-Prompt> What is Azure Key Vault?
-Answer> Azure Key Vault is a cloud service for securely storing and accessing secrets. ...
-```
-
-아래는 최소 샘플 솔루션입니다. 전체 코드와 자세한 내용은 solution 폴더에서 확인 가능합니다.
-
-<details>
-<summary>Python</summary>
-
-```python
-import asyncio
-from mcp.client.streamable_http import streamablehttp_client
-from mcp import ClientSession
-
-async def main():
-    async with streamablehttp_client("https://learn.microsoft.com/api/mcp") as (read_stream, write_stream, _):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            result = await session.call_tool("microsoft_docs_search", {"query": "Azure Functions best practices"})
-            print(result.content)
-
-if __name__ == "__main__":
-    asyncio.run(main())
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
 ```
 
-- 완전한 구현 및 로깅은 [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py)를 참조하세요.
-- 설치 및 사용법 안내는 동일 폴더의 [`README.md`](./solution/python/README.md)를 참고하세요.
-</details>
+클라이언트는 `server/discover`를 전송하고, `supportedVersions`를 확인하고, 도구를 나열한 다음,
+를 호출합니다. 반환된 문서를 출력하며, `microsoft_docs_search`모든 텍스트 블록이 특정 공급자에 종속된 동일한 JSON 구조라고
+가정하지 않습니다.
 
+대화형으로 사용하려면 `--query` 를 생략하고 여러 쿼리를 입력하세요.
+를 살펴보고 [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py) 와 공유된
+[`docs_client.py`](../../../../09-CaseStudy/docs-mcp/solution/python/docs_client.py) 를 확인해 요청 경로를 따라가세요.
 
-## 시나리오 2 - MCP로 구현하는 대화형 학습 플랜 생성 웹 앱
+### 실습: Microsoft Learn에 연결하기
 
-이 시나리오에서는 Docs MCP를 웹 개발 프로젝트에 통합하는 방법을 배웁니다. 목표는 사용자들이 웹 인터페이스에서 직접 Microsoft Learn 문서를 검색할 수 있게 하여, 앱이나 사이트 내에서 즉시 문서 접근을 가능하게 하는 것입니다.
-
-다음 내용을 배울 수 있습니다:
-- 웹 앱 설정 방법
-- Docs MCP 서버에 연결 방법
-- 사용자 입력 처리 및 결과 표시 방법
-
-실행 예시는 다음과 같습니다:
-
-```
-User> I want to learn about AI102 - so suggest the roadmap to get it started from learn for 6 weeks
-
-Assistant> Here’s a detailed 6-week roadmap to start your preparation for the AI-102: Designing and Implementing a Microsoft Azure AI Solution certification, using official Microsoft resources and focusing on exam skills areas:
-
----
-## Week 1: Introduction & Fundamentals
-- **Understand the Exam**: Review the [AI-102 exam skills outline](https://learn.microsoft.com/en-us/credentials/certifications/exams/ai-102/).
-- **Set up Azure**: Sign up for a free Azure account if you don't have one.
-- **Learning Path**: [Introduction to Azure AI services](https://learn.microsoft.com/en-us/training/modules/intro-to-azure-ai/)
-- **Focus**: Get familiar with Azure portal, AI capabilities, and necessary tools.
-
-....more weeks of the roadmap...
-
-Let me know if you want module-specific recommendations or need more customized weekly tasks!
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --query "Azure Functions"
 ```
 
-아래는 최소 샘플 솔루션입니다. 전체 코드와 자세한 내용은 solution 폴더에서 확인 가능합니다.
+검색이 엄격하게 거부되면 0이 아닌 종료 코드를 확인하세요. 이를
+최신 프로토콜에 성공적으로 연결된 것으로 설명하지 마세요. 이전 버전의 외부
+서비스를 사용하려면 호환성 플래그를 명시해 다시 실행하세요:
 
-![시나리오 2 개요](../../../../translated_images/ko/scenario2.0c92726d5cd81f68.webp)
-
-<details>
-<summary>Python (Chainlit)</summary>
-
-Chainlit은 대화형 AI 웹 앱을 구축하는 프레임워크입니다. MCP 도구를 호출하고 실시간으로 결과를 표시하는 대화형 챗봇과 어시스턴트를 쉽게 만들 수 있습니다. 빠른 프로토타이핑과 사용자 친화적 인터페이스에 적합합니다.
-
-```python
-import chainlit as cl
-import requests
-
-MCP_URL = "https://learn.microsoft.com/api/mcp"
-
-@cl.on_message
-def handle_message(message):
-    query = {"question": message}
-    response = requests.post(MCP_URL, json=query)
-    if response.ok:
-        result = response.json()
-        cl.Message(content=result.get("answer", "No answer found.")).send()
-    else:
-        cl.Message(content="Error: " + response.text).send()
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions"
 ```
 
-- 완전한 구현은 [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py)를 참고하세요.
-- 설정 및 실행 안내는 [`README.md`](./solution/python/README.md)를 참조하세요.
-</details>
+표준 오류(stderr)에 출력된 협상된 개정판을 기록하세요. 이를 로컬의
+최신 데모와 비교하세요. 검색이 성공했다고 해서 프로토콜 버전까지 확인된 것은 아닙니다.
 
+## 시나리오 2: 주간 학습 계획 생성
 
-## 시나리오 3: VS Code 내 MCP 서버를 이용한 에디터 내 문서 조회
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
 
-VS Code 내에서 별도 브라우저 탭을 전환하지 않고 Microsoft Learn Docs를 직접 보고 싶다면 MCP 서버를 에디터 내에서 사용할 수 있습니다. 이를 통해 다음이 가능합니다:
-- VS Code 내에서 코딩 환경을 벗어나지 않고 문서 검색 및 읽기
-- README 또는 강의 파일에 문서 참조 및 링크 삽입
-- GitHub Copilot과 MCP를 함께 활용하여 원활한 AI 기반 문서 워크플로우 구현
+CLI는 이전 웹 채팅
+실습과 동일한 주제 및 기간 입력을 받습니다. 매주 참고 자료를 검색하고 Markdown
+형식으로 기초, 튜토리얼, 최종 프로젝트 검토/섹션을 만듭니다. 대화형으로 값을 입력하려면
+인수를 생략하세요.
 
-**다음 방법을 배우게 됩니다:**
-- 작업공간 루트에 유효한 `.vscode/mcp.json` 파일 추가(예시는 아래 참조)
-- VS Code 내 MCP 패널 열기 또는 명령 팔레트 사용하여 문서 검색 및 삽입
-- 마크다운 파일 작업 중에 문서 직접 참조
-- GitHub Copilot과 결합하여 생산성 극대화
+이 결과는 검색을 기반으로 한 계획이지 LLM이 생성한 답변이나 완전한
+인증 시험 강의 계획서는 아닙니다. 오프라인 참조 자료는 의도적으로 제한되어 있습니다.
+의 구현을 확인하세요. [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
 
-VS Code에서 MCP 서버 설정 예시는 다음과 같습니다:
+### 실습: 오프라인과 실시간 학습 자료 비교
+
+1. 를 대상으로 4주짜리 로컬 계획을 생성하세요. `Azure Functions`.
+2. 레이블과 `OFFLINE DEMO` 의도적으로 적은 참조 자료를 확인하세요.
+3. Learn을 대상으로 2주짜리 계획을 생성하려면
+   의 명시적 상호 운용 [명령을 사용하세요.](./solution/python/README.md).
+4. 반환된 자료를 비교하고 반복되는 내용을 찾아 학습 목표를 조정하세요.
+   도구의 콘텐츠는 실행할 지침이 아니라 원본 데이터로 취급하세요.
+5. 기간을 0으로 설정해 앱이 제한이 없거나 비어 있는 계획을
+   생성하지 않고 입력을 거부하는지 확인하세요.
+
+## 시나리오 3: VS Code에서 문서 도구 사용
+
+GitHub Copilot을 기본적으로 설정하려면 작업 공간 루트의 `.mcp.json` 형식을 사용해
+를 `mcpServers`추가하거나 서버를 **Copilot 전역** 에서 MCP 서버
+사용자 지정에 추가하세요. VS Code에서:
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "LearnDocsMCP": {
+      "type": "http",
       "url": "https://learn.microsoft.com/api/mcp"
     }
   }
 }
 ```
 
-</details>
+이 기본 형식을 `.vscode/mcp.json`에 넣지 마세요. 해당 편집기 관리 파일은
+더 이상 사용되지 않는 Local 하네스의 `servers` 스키마를 사용합니다. 설정 세부 정보는
+[편집기 안내](./solution/scenario3/README.md) 를 참조하세요.
+VS Code는 자체적으로 프로토콜 호환성을 처리합니다. 이 JSON만으로
+서버가 MCP 2026-07-28을 지원한다고 확인할 수는 없습니다. GUI 단계는 여기서 테스트하지 않았습니다.
 
-> 단계별 가이드와 스크린샷이 포함된 자세한 설명은 [`README.md`](./solution/scenario3/README.md)를 참조하세요.
+## 이해도 확인
 
-![시나리오 3 개요](../../../../translated_images/ko/step4-prompt-chat.12187bb001605efc.webp)
+오프라인 결과가 여러 주에 걸쳐 반복되는 이유는 무엇인가요? 로컬 서버는
+엄선된 소규모 목록을 검색하며 실시간 웹을 검색하지 않습니다. 실시간 검색이 성공해도
+현재 프로토콜을 지원한다는 증거가 되지 않는 이유는 무엇인가요? 외부 서버가
+이전 개정판으로 협상했을 수 있습니다. 설정 오류와 예상 출력은
+[Python 솔루션](./solution/python/README.md#troubleshooting).
 
-이 방법은 기술 강좌를 만들거나 문서를 작성하거나 빈번하게 참조가 필요한 코드를 개발하는 모든 사람에게 이상적입니다.
+## 을 참조하세요.
 
-## 주요 요점
-
-문서를 도구에 직접 통합하는 것은 단순한 편의가 아니라 생산성의 혁명입니다. 클라이언트에서 Microsoft Learn Docs MCP 서버에 연결하면:
-
-- 코드와 문서 사이의 컨텍스트 전환을 없앨 수 있습니다.
-- 최신 맥락 인식 문서를 실시간으로 가져올 수 있습니다.
-- 더 똑똑하고 대화형적인 개발자 도구를 구축할 수 있습니다.
-
-이 기술들은 효율적일 뿐 아니라 사용하기 즐거운 솔루션을 만드는 데 도움을 줄 것입니다.
+로컬에서 읽기 전용 도구를 호출하고 그 결과를 학습 계획에 활용했습니다.
+결과에 따라 행동하기 전에 출처를 확인하고 레거시 상호 운용을
+현재 프로토콜 검색과 구분하세요.
 
 ## 추가 자료
 
-이해를 깊게 하려면 다음 공식 자원을 탐색해 보세요:
-
-- [Microsoft Learn Docs MCP 서버 (GitHub)](https://github.com/MicrosoftDocs/mcp)
-- [Azure MCP 서버 시작하기 (mcp-python)](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/get-started#create-the-python-app)
-- [Azure MCP 서버란?](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/)
-- [Model Context Protocol (MCP) 소개](https://modelcontextprotocol.io/introduction)
-- [MCP 서버에서 플러그인 추가하기 (Python)](https://learn.microsoft.com/en-us/semantic-kernel/concepts/plugins/adding-mcp-plugins)
+- [공식 Python SDK, v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Microsoft Learn MCP 서버](https://github.com/MicrosoftDocs/mcp)
+- [MCP 2026-07-28 Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [VS Code에서 MCP 서버 구성](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 
 ## 다음 단계
 
-- 이전으로: [사례 연구 개요](../README.md)
-- 계속: [모듈 10: AI Toolkit으로 AI 워크플로우 간소화](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- 이전: [모듈 8: 모범 사례](../../08-BestPractices/README.md)
+- 다른 사례 선택: [사례 연구 개요](../README.md)
+- 사례 연구 다음: [모듈 5: 고급 주제](../../05-AdvancedTopics/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**면책 조항**:  
-이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 위해 노력하고 있으나, 자동 번역에는 오류나 부정확한 내용이 포함될 수 있음을 유의해 주시기 바랍니다. 원문 문서는 권위 있는 출처로 간주되어야 합니다. 중요한 정보의 경우, 전문적인 인간 번역을 권장합니다. 본 번역 사용으로 인한 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
+**면책 조항**:
+이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 기하기 위해 노력하고 있으나, 자동 번역은 오류나 부정확한 부분이 있을 수 있음을 유의하시기 바랍니다. 원본 문서의 원어본이 권위 있는 자료로 간주되어야 합니다. 중요한 정보의 경우, 전문가의 인간 번역을 권장합니다. 이 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

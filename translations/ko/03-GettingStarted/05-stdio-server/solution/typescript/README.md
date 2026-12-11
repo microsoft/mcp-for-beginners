@@ -1,124 +1,74 @@
-# MCP stdio 서버 - TypeScript 솔루션
+# TypeScript stdio 서버
 
-> **⚠️ 중요**: 이 솔루션은 MCP 사양 2025-06-18에서 권장하는 **stdio 전송**을 사용하도록 업데이트되었습니다. 기존의 SSE 전송은 더 이상 사용되지 않습니다.
+이 강의는 [MCP 사양 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 개요
+표준 입력과 출력을 통해 통신하는 로컬 MCP 서버를 실행합니다.
+호스트는 서버를 하위 프로세스로 시작하고 구조화된 JSON-RPC
+요청과 응답을 해당 스트림을 통해 주고받습니다.
 
-이 TypeScript 솔루션은 현재 stdio 전송을 사용하여 MCP 서버를 구축하는 방법을 보여줍니다. stdio 전송은 더 간단하고, 더 안전하며, 사용이 중단된 SSE 방식보다 성능이 뛰어납니다.
+## 학습 내용
+
+stdio 전송을 사용해 도구를 검색하고 호출합니다.
 
 ## 사전 요구 사항
 
-- Node.js 18 이상
-- npm 또는 yarn 패키지 관리자
+Node.js 26.14.0 LTS와 모듈형 SDK 2.4.0을 사용합니다.
+이 샘플은 다음 강의와 함께 제공됩니다. [stdio 강의](../../README.md).
 
-## 설정 지침
+## 설정 및 실행
 
-### 1단계: 의존성 설치
+이 디렉터리에서 다음을 실행합니다.
 
-```bash
-npm install
-```
-
-### 2단계: 프로젝트 빌드
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## 서버 실행
-
-stdio 서버는 이전 SSE 서버와 다르게 작동합니다. 웹 서버를 시작하는 대신 stdin/stdout을 통해 통신합니다:
-
-```bash
-npm start
-```
-
-**중요**: 서버가 멈춘 것처럼 보일 수 있습니다 - 이는 정상입니다! 서버는 stdin에서 JSON-RPC 메시지를 기다리고 있습니다.
-
-## 서버 테스트
-
-### 방법 1: MCP Inspector 사용 (권장)
-
-```bash
 npm run inspector
 ```
 
-이 작업은 다음을 수행합니다:
-1. 서버를 하위 프로세스로 실행
-2. 테스트를 위한 웹 인터페이스 열기
-3. 모든 서버 도구를 상호작용적으로 테스트 가능
+Inspector에서 최신 프로토콜 시대를 선택합니다. CLI만으로 확인하려면 다음을 실행합니다.
 
-### 방법 2: 명령줄에서 직접 테스트
-
-Inspector를 직접 실행하여 테스트할 수도 있습니다:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### 사용 가능한 도구
+도구 목록에는 `add`, `multiply`, `get_greeting`이(가) 포함되며 `get_server_info`.
+예를 들어 `add` 을(를) `a` 로 설정하고 `2` 을(를) `b` 로 설정하면 `3` 다음을 반환합니다.
+`2 + 3 = 5`.
 
-서버는 다음 도구를 제공합니다:
+패키지 레지스트리에서 Inspector 2.18.0을 찾을 수 없다면 다음을 사용하세요.
+[소스 빌드 안내](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+CLI만 사용하는 대안으로 활용할 수 있습니다.
 
-- **add(a, b)**: 두 숫자를 더합니다
-- **multiply(a, b)**: 두 숫자를 곱합니다  
-- **get_greeting(name)**: 개인화된 인사말을 생성합니다
-- **get_server_info()**: 서버 정보를 가져옵니다
+호출하면 `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`그리고 `get_server_info()`.
+`serveStdio(createServer)` 검색과 최신 요청 엔벌로프를 처리합니다
+(각 요청에 포함된 정보). SDK는 와이어 `resultType`
+및 캐시 필드를 추가해 응답의 완전성과 재사용을 설명하며, 호출자는
+MCP 세션을 초기화하지 않습니다. 시작 진단 메시지는 stdout이 아니라 stderr로 출력됩니다.
 
-### Claude Desktop으로 테스트
+`npm start` 은 JSON-RPC 입력을 기다리며 HTTP 포트를 열지 않습니다. 호스트는
+일반적으로 이 프로세스를 직접 시작합니다. 다음을 지원하는 호스트를 사용하세요. `2026-07-28`
+검색 기능을 지원하는 호스트를 사용하고, SDK의 기본값이라고 가정하지 말고 해당 버전을 고정하세요.
 
-이 서버를 Claude Desktop에서 사용하려면, `claude_desktop_config.json`에 다음 구성을 추가하세요:
+## 문제 해결
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+Inspector에서 서버를 시작할 수 없다면, `npm ci` 및 `npm run build`
+가 이 디렉터리에서 완료되었는지 확인한 후 다시 시도하세요.
 
-## 프로젝트 구조
+## 이해도 확인
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+은 `npm start` HTTP 포트를 여나요? 아니요. 서버는 stdio 메시지를 기다립니다.
 
-## SSE와의 주요 차이점
+## 요약
 
-**stdio 전송 (현재):**
-- ✅ 더 간단한 설정 - HTTP 서버가 필요 없음
-- ✅ 더 나은 보안 - HTTP 엔드포인트 없음
-- ✅ 하위 프로세스 기반 통신
-- ✅ stdin/stdout을 통한 JSON-RPC
-- ✅ 더 나은 성능
+MCP 호스트는 서버를 하위 프로세스로 시작하고 stdio를 통해 메시지를 주고받습니다.
 
-**SSE 전송 (사용 중단):**
-- ❌ Express 서버 설정 필요
-- ❌ 복잡한 라우팅 및 세션 관리 필요
-- ❌ 더 많은 의존성 (Express, HTTP 처리)
-- ❌ 추가적인 보안 고려 사항
-- ❌ MCP 2025-06-18에서 사용 중단
+## 다음 단계
 
-## 개발 팁
-
-- 로깅에는 `console.error()`를 사용하세요 (`console.log()`는 stdout에 기록되므로 사용하지 마세요)
-- 테스트 전에 `npm run build`로 빌드하세요
-- Inspector를 사용하여 시각적으로 디버깅하세요
-- 모든 JSON 메시지가 올바르게 포맷되었는지 확인하세요
-- 서버는 SIGINT/SIGTERM에서 자동으로 정상 종료를 처리합니다
-
-이 솔루션은 현재 MCP 사양을 따르며 TypeScript를 사용한 stdio 전송 구현의 모범 사례를 보여줍니다.
+다음 내용을 계속 살펴보세요. [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**면책 조항**:  
-이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 위해 최선을 다하고 있으나, 자동 번역에는 오류나 부정확성이 포함될 수 있습니다. 원본 문서의 원어 버전을 권위 있는 자료로 간주해야 합니다. 중요한 정보의 경우, 전문적인 인간 번역을 권장합니다. 이 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.  
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**면책 조항**:
+이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 기하기 위해 노력하고 있으나, 자동 번역은 오류나 부정확한 부분이 있을 수 있음을 유의하시기 바랍니다. 원본 문서의 원어본이 권위 있는 자료로 간주되어야 합니다. 중요한 정보의 경우, 전문가의 인간 번역을 권장합니다. 이 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

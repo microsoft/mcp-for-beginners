@@ -1,68 +1,103 @@
-# केस स्टडी: API Management में MCP सर्वर के रूप में REST API को एक्सपोज़ करें
+# केस अध्ययन: API Management में REST API को MCP सर्वर के रूप में दिखाएँ
 
-Azure API Management, एक सेवा है जो आपके API एंडपॉइंट्स के ऊपर गेटवे प्रदान करती है। इसका काम यह है कि Azure API Management आपके APIs के सामने एक प्रॉक्सी की तरह काम करता है और पता लगाता है कि आने वाले अनुरोधों के साथ क्या करना है।
+यह पाठ लक्षित करता है [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-इसका उपयोग करके, आप कई सुविधाएं जोड़ते हैं जैसे:
+**स्तर:** मध्यम। **समय:** 20–40 मिनट, खाता सेटअप और
+क्लाउड प्रोविज़निंग को छोड़कर। पहले [दस्तावेज़ीकरण केस](./docs-mcp/README.md)
+पूरा करें और [सुरक्षा](../02-Security/README.md) की समीक्षा करें। नीचे दिए गए निःशुल्क अभ्यास
+के लिए केवल उदाहरण वाला परिदृश्य आवश्यक है; वैकल्पिक पोर्टल वॉकथ्रू
+के लिए Azure सदस्यता, API Management इंस्टेंस, आयात की गई REST
+API, VS Code और Copilot की पहुँच आवश्यक है। Azure संसाधनों पर शुल्क लग सकता है।
 
-- **सुरक्षा**, आप API keys, JWT से लेकर managed identity तक सब कुछ उपयोग कर सकते हैं।
-- **रेट लिमिटिंग**, एक शानदार सुविधा है यह निर्धारित करना कि प्रति निश्चित समय इकाई में कितनी कॉल्स गुजर सकती हैं। यह सुनिश्चित करता है कि सभी उपयोगकर्ताओं को एक अच्छा अनुभव मिले और आपकी सेवा अनुरोधों से अभिभूत न हो।
-- **स्केलिंग और लोड बैलेंसिंग**। आप कई एंडपॉइंट सेट कर सकते हैं लोड बैलेंस करने के लिए और आप यह भी तय कर सकते हैं कि "लोड बैलेंस" कैसे करना है।
-- **AI सुविधाएँ जैसे सेमांटिक कैशिंग**, टोकन लिमिट और टोकन मॉनिटरिंग और भी बहुत कुछ। ये शानदार फीचर्स हैं जो प्रतिक्रिया क्षमता को बेहतर बनाते हैं और साथ ही आपके टोकन खर्च पर नियंत्रण रखने में मदद करते हैं। [यहाँ और पढ़ें](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities)।
+API एंडपॉइंट किसी ऑपरेशन का पता होता है। गेटवे API के सामने होता है और अनुरोधों पर कॉन्फ़िगर किए गए नियम लागू करता है।
+API और अनुरोधों पर कॉन्फ़िगर किए गए नियम लागू करता है। JSON Web Token (JWT) में
+प्राधिकरण के लिए उपयोग किए जाने वाले दावे हो सकते हैं; दर सीमा किसी समयावधि में अनुरोधों की संख्या को सीमित करती है।
+
+## सीखने के उद्देश्य
+
+- बताएँ कि गेटवे के ज़रिए API ऑपरेशन MCP टूल कैसे बनता है।
+- केवल-पढ़ने वाला ऑपरेशन चुनें और उसकी पहुँच तथा दर-सीमा की ज़रूरतें पहचानें।
+
+Azure API Management, API के सामने एक गेटवे रखता है। आपके
+कॉन्फ़िगरेशन के आधार पर, यह क्रेडेंशियल जाँच सकता है, अनुरोधों की दर सीमित कर सकता है और
+अनुरोधों को बैकएंड एंडपॉइंट तक रूट कर सकता है। यह
+[AI गेटवे क्षमताएँ](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
 
 ## MCP + Azure API Management क्यों?
 
-मॉडल कॉन्टेक्स्ट प्रोटोकॉल तेजी से एजेंटिक AI ऐप्स के लिए एक मानक बन रहा है और इसे टूल्स और डेटा को एक सुसंगत तरीके से एक्सपोज़ करने के लिए उपयोग किया जाता है। जब आपको APIs "प्रबंधित" करने की आवश्यकता होती है तो Azure API Management एक स्वाभाविक विकल्प है। MCP सर्वर अक्सर अन्य APIs के साथ एकीकृत होता है ताकि अनुरोधों को टूल तक हल किया जा सके। इसलिए Azure API Management और MCP को मिलाना बहुत सार्थक है।
+MCP टूल किसी मौजूदा API ऑपरेशन का उपयोग कर सकता है। API Management चुने हुए
+ऑपरेशनों को MCP सर्वर के ज़रिए उपलब्ध कराता है और आपके कॉन्फ़िगर किए गए गेटवे नीतियों को लागू करता है।
 
 ## अवलोकन
 
-इस विशिष्ट उपयोग मामले में हम सीखेंगे कि कैसे API एंडपॉइंट्स को MCP सर्वर के रूप में एक्सपोज़ किया जाए। ऐसा करके, हम आसानी से इन एंडपॉइंट्स को एक एजेंटिक ऐप का हिस्सा बना सकते हैं साथ ही Azure API Management की सुविधाओं का लाभ उठा सकते हैं।
+इस केस में यह देखा जाता है कि चुने हुए API ऑपरेशनों को MCP टूल के रूप में कैसे उपलब्ध कराया जाए।
 
-## मुख्य विशेषताएँ
+वैकल्पिक पोर्टल प्रक्रिया में इन
+[API Management निर्देशों](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+आपकी डिप्लॉयमेंट में लक्षित रिविज़न के समर्थन की अलग से जाँच करनी होगी।
+Streamable HTTP एंडपॉइंट के लिए MCP 2026-07-28 समर्थन सत्यापित करने हेतु,
+किसी सख्त आधुनिक SDK क्लाइंट का उपयोग करें
+भेजने, `server/discover`जाँचने `supportedVersions`और उपयोग करके देखने के लिए
+`tools/list` और केवल-पढ़ने वाले ऑपरेशन का उपयोग करें `tools/call`।
+[दस्तावेज़ीकरण क्लाइंट](./docs-mcp/solution/python/README.md) दिखाता है
+डिस्कवरी की सीमा; APIM डिप्लॉयमेंट के लिए अपना प्रमाणीकरण सेटअप भी आवश्यक है।
 
-- आप उन एंडपॉइंट मेथड्स का चयन करते हैं जिन्हें आप टूल्स के रूप में एक्सपोज़ करना चाहते हैं।
-- जो अतिरिक्त सुविधाएं आपको मिलती हैं, वे इस बात पर निर्भर करती हैं कि आप अपनी API के पॉलिसी सेक्शन में क्या कॉन्फ़िगर करते हैं। लेकिन यहाँ हम आपको दिखाएंगे कि आप रेट लिमिट कैसे जोड़ सकते हैं।
+## मुख्य सुविधाएँ
 
-## पूर्व-चरण: API इम्पोर्ट करें
+- चुनें कि कौन-से ऑपरेशन टूल के रूप में उपलब्ध कराए जाएँ।
+- उन ऑपरेशनों के लिए दर सीमा जैसी नीतियाँ कॉन्फ़िगर करें।
 
-यदि आपके पास पहले से Azure API Management में कोई API है तो बहुत बढ़िया, आप इस चरण को छोड़ सकते हैं। यदि नहीं, तो इस लिंक को देखें, [Azure API Management में API इम्पोर्ट करना](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api)।
+## डिप्लॉय किए बिना अभ्यास करें
 
-## API को MCP सर्वर के रूप में एक्सपोज़ करें
+ऐसे API की कल्पना करें जिसमें `GET /orders/{id}` और `DELETE /orders/{id}`हों। पहले टूल के लिए
+केवल-पढ़ने वाला `GET` ऑपरेशन चुनें। उसके लिए आवश्यक ऑर्डर ID,
+कॉल करने वाले की आवश्यक अनुमति और ऑर्डर
+मौजूद न होने पर क्या होना चाहिए, यह लिख लें। दर सीमा क्षमता की रक्षा करती है, लेकिन पहुँच की अनुमति नहीं देती; स्पष्ट व्यावसायिक आवश्यकता और अनुमोदन के बिना डिलीट ऑपरेशन उपलब्ध न कराएँ।
+स्पष्ट व्यावसायिक आवश्यकता और अनुमोदन के बिना डिलीट ऑपरेशन उपलब्ध न कराएँ।
 
-API एंडपॉइंट्स को एक्सपोज़ करने के लिए, निम्न चरणों का पालन करें:
+## वैकल्पिक: API आयात करें
 
-1. Azure पोर्टल पर जाएं और इस पता पर नेविगेट करें <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
-अपनी API Management इंस्टेंस पर जाएं।
+यदि आपके API Management इंस्टेंस में कोई API मौजूद नहीं है, तो इन निर्देशों का पालन करें
+[बैकएंड API आयात और प्रकाशित करें](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
 
-1. बाएं मेनू में, APIs > MCP Servers > + Create new MCP Server चुनें।
+## वैकल्पिक: API को MCP सर्वर के रूप में उपलब्ध कराएँ
 
-1. API में, एक REST API को चयनित करें जिसे MCP सर्वर के रूप में एक्सपोज़ करना हो।
+API एंडपॉइंट उपलब्ध कराने के लिए, आइए इन चरणों का पालन करें:
 
-1. एक या अधिक API ऑपरेशन्स को टूल्स के रूप में एक्सपोज़ करने के लिए चुनें। आप सभी ऑपरेशन्स या केवल कुछ विशिष्ट ऑपरेशन्स चुन सकते हैं।
+1. Azure Portal पर जाएँ और इस पते पर जाएँ <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
+अपने API Management इंस्टेंस पर जाएँ।
 
-    ![एक्सपोज़ करने के लिए मेथड्स चुनें](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
+1. बाएँ मेनू में APIs चुनें > MCP Servers > + Create new MCP Server चुनें।
+
+1. API में, MCP सर्वर के रूप में उपलब्ध कराने के लिए REST API चुनें।
+
+1. टूल के रूप में उपलब्ध कराने के लिए एक या अधिक API Operations चुनें। आप सभी ऑपरेशन या केवल कुछ खास ऑपरेशन चुन सकते हैं।
+
+    ![उपलब्ध कराने के लिए मेथड चुनें](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
 
 
-1. **Create** चुनें।
+1. चुनें **Create**.
 
-1. मेनू विकल्प **APIs** और **MCP Servers** पर नेविगेट करें, आपको निम्न दिखना चाहिए:
+1. मेनू विकल्प पर जाएँ **APIs** और **MCP Servers**, आपको यह दिखाई देना चाहिए:
 
-    ![मुख्य पेन में MCP सर्वर देखें](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
+    ![मुख्य पैनल में MCP सर्वर देखें](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    MCP सर्वर बन गया है और API ऑपरेशन्स टूल्स के रूप में एक्सपोज़ किए गए हैं। MCP सर्वर MCP Servers पैन में सूचीबद्ध है। URL कॉलम MCP सर्वर के एंडपॉइंट को दिखाता है जिसे आप परीक्षण के लिए या क्लाइंट एप्लिकेशन में कॉल कर सकते हैं।
+    MCP सर्वर बन गया है और API ऑपरेशन टूल के रूप में उपलब्ध करा दिए गए हैं। MCP सर्वर, MCP Servers पैन में सूचीबद्ध है। URL कॉलम में MCP सर्वर का एंडपॉइंट दिखता है, जिसका उपयोग आप परीक्षण के लिए या किसी क्लाइंट एप्लिकेशन में कर सकते हैं।
 
 ## वैकल्पिक: नीतियाँ कॉन्फ़िगर करें
 
-Azure API Management में पॉलिसीज़ का मूल कॉन्सेप्ट है जहाँ आप अपने एंडपॉइंट्स के लिए विभिन्न नियम सेट करते हैं जैसे कि रेट लिमिटिंग या सेमांटिक कैशिंग। ये नीतियाँ XML में निर्मित होती हैं।
+नीतियाँ अनुरोधों पर लागू होने वाले XML नियम हैं। निम्न उदाहरण क्लाइंट IP पते के आधार पर कॉल सीमित करता है।
+दर सीमा, प्रमाणीकरण या प्राधिकरण का विकल्प नहीं है।
 
-यहाँ बताया गया है कि आप अपनी MCP सर्वर के लिए रेट लिमिट लागू करने के लिए नीति कैसे सेट कर सकते हैं:
+MCP सर्वर पर दर सीमा नीति इस तरह सेट की जा सकती है:
 
-1. पोर्टल में, APIs के अंतर्गत, **MCP Servers** चुनें।
+1. पोर्टल में, APIs के अंतर्गत, चुनें **MCP Servers**.
 
-1. उस MCP सर्वर का चयन करें जिसे आपने बनाया है।
+1. आपने जो MCP सर्वर बनाया है, उसे चुनें।
 
-1. बाएं मेनू में, MCP के अंतर्गत **Policies** चुनें।
+1. बाएँ मेनू में, MCP के अंतर्गत, चुनें **Policies**.
 
-1. नीति संपादक में, उन नीतियों को जोड़ें या संपादित करें जिन्हें आप MCP सर्वर के टूल्स पर लागू करना चाहते हैं। नीतियां XML प्रारूप में परिभाषित होती हैं। उदाहरण के लिए, आप एक नीति जोड़ सकते हैं जो MCP सर्वर के टूल्स के कॉल्स को सीमित करती है (इस उदाहरण में, प्रति क्लाइंट IP पते 30 सेकंड में 5 कॉल्स)। XML कुछ यूं दिखेगा:
+1. नीति संपादक में वे नीतियाँ जोड़ें या संपादित करें जिन्हें आप MCP सर्वर के टूल पर लागू करना चाहते हैं। नीतियाँ XML फ़ॉर्मैट में परिभाषित होती हैं। उदाहरण के लिए, आप MCP सर्वर के टूल पर कॉल सीमित करने के लिए नीति जोड़ सकते हैं (इस उदाहरण में, हर क्लाइंट IP पते से 30 सेकंड में 5 कॉल)। यहाँ XML है जो दर सीमा लागू करेगा:
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -72,124 +107,136 @@ Azure API Management में पॉलिसीज़ का मूल कॉ�
     />
     ```
 
-    नीति संपादक की एक छवि यहाँ है:
+    यहाँ नीति संपादक की एक छवि है:
 
-    ![नीति संपादक](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
+    ![Policy editor](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
  
 ## इसे आज़माएँ
 
-आइए सुनिश्चित करें कि हमारा MCP सर्वर इच्छित रूप से काम कर रहा है।
+आइए सुनिश्चित करें कि हमारा MCP सर्वर अपेक्षा के अनुसार काम कर रहा है।
 
 > [!NOTE]
 > Azure API Management वर्तमान में इस सर्वर को Streamable
-> HTTP `/mcp` एंडपॉइंट के माध्यम से एक्सपोज़ करता है। पुराना HTTP+SSE `/sse` ट्रांसपोर्ट असमर्थित है और
-> इसे केवल पुराने क्लाइंट्स के साथ उपयोग किया जाना चाहिए।
+> HTTP `/mcp` एंडपॉइंट के ज़रिए उपलब्ध कराता है। पुराना HTTP+SSE `/sse` ट्रांसपोर्ट अब अप्रचलित है और
+> इसका उपयोग केवल पुराने क्लाइंट के साथ किया जाना चाहिए।
 
-इसके लिए, हम Visual Studio Code और GitHub Copilot के Agent मोड का उपयोग करेंगे। हम MCP सर्वर को *mcp.json* में जोड़ेंगे। ऐसा करने से, Visual Studio Code एजेंटिक क्षमताओं वाला क्लाइंट के रूप में कार्य करेगा और अंतिम उपयोगकर्ता एक प्रांप्ट टाइप करके उस सर्वर के साथ इंटरैक्ट कर पाएंगे।
+VS Code में GitHub Copilot होस्ट एप्लिकेशन है; यह हर कॉन्फ़िगर किए गए सर्वर के लिए MCP क्लाइंट बनाता है। नेटिव सेटअप के लिए, उपयोग करें
+और सहेजें **MCP: Add Server** को
+सर्वर को **Copilot Global** या, विकल्प उपलब्ध होने पर, वर्कस्पेस रूट में सहेजें। `.mcp.json`.
+ये नेटिव गंतव्य इस `mcpServers` स्कीमा का उपयोग करते हैं:
 
-आइए देखें कि Visual Studio Code में MCP सर्वर कैसे जोड़ा जाए:
-
-1. कमांड पैलेट से MCP: **Add Server कमांड का उपयोग करें**।
-
-1. जब पूछा जाए, तो सर्वर प्रकार चुनें: **HTTP (HTTP या Server Sent Events)**।
-
-1. API Management में MCP सर्वर के लिए दिखाए गए Streamable HTTP URL दर्ज करें।
-    उदाहरण के लिए:
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`।
-
-1. अपनी पसंद का सर्वर ID दर्ज करें। यह महत्वपूर्ण मान नहीं है लेकिन इससे आपको यह याद रखने में मदद मिलेगी कि यह सर्वर इंस्टेंस क्या है।
-
-1. निर्धारित करें कि कॉन्फ़िगरेशन को आपकी वर्कस्पेस सेटिंग्स में या यूज़र सेटिंग्स में सेव करना है।
-
-- **वर्कस्पेस सेटिंग्स** - सर्वर कॉन्फ़िगरेशन केवल वर्तमान वर्कस्पेस में उपलब्ध .vscode/mcp.json फ़ाइल में सेव होता है।
-
-*mcp.json*
-
-    ```json
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp"
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
     }
-    ```
+  }
+}
+```
 
-- **यूज़र सेटिंग्स** - सर्वर कॉन्फ़िगरेशन आपकी वैश्विक *settings.json* फ़ाइल में जोड़ा जाता है और सभी वर्कस्पेसेस में उपलब्ध होता है। कॉन्फ़िगरेशन इस प्रकार दिखती है:
+उपयोग न करें `.vscode/mcp.json` नए Copilot सेटअप के लिए। संपादक द्वारा प्रबंधित यह फ़ाइल
+अप्रचलित Local harness के `servers` स्कीमा का उपयोग करती है। देखें
+[VS Code की MCP कॉन्फ़िगरेशन गाइड](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+मौजूदा गंतव्यों और संगतता के विवरण के लिए।
 
-    ![यूज़र सेटिंग](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
+यदि आपके APIM उत्पाद के लिए सदस्यता कुंजी आवश्यक है, तो कॉन्फ़िगर करें
+**Ocp-Apim-Subscription-Key**. APIM का यह विशिष्ट पहुँच तंत्र
+OAuth bearer token नहीं है। कुंजी को `Bearer` बिना किसी प्रीफ़िक्स के दें और उसे
+किसी साझा कॉन्फ़िगरेशन फ़ाइल में न रखें। नेटिव कॉन्फ़िगरेशन किसी
+पर्यावरण चर का संदर्भ दे सकता है:
 
-1. आपको एक हेडर भी जोड़ना होगा ताकि यह Azure API Management के प्रति सही तरीके से प्रमाणीकृत हो सके। इसका उपयोग होता है एक हेडर जिसका नाम है **Ocp-Apim-Subscription-Key*।
-
-    - सेटिंग्स में इसे जोड़ने का तरीका यहाँ है:
-
-    ![प्रमाणीकरण के लिए हेडर जोड़ना](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png), इससे एक प्रांप्ट दिखाई देगा जो आपसे API key का मान पूछेगा जिसे आप Azure पोर्टल में अपनी Azure API Management इंस्टेंस के लिए पा सकते हैं।
-
-   - इसे *mcp.json* में जोड़ने के लिए, आप इसे इस प्रकार जोड़ सकते हैं:
-
-    ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
-        }
     }
-    ```
+  }
+}
+```
 
-### एजेंट मोड का उपयोग करें
+सेट करें `APIM_KEY` Copilot होस्ट के लिए उपलब्ध वातावरण में। किसी
+OAuth-सुरक्षित MCP डिप्लॉयमेंट के लिए, पालन करें
+[APIM की MCP सुरक्षा मार्गदर्शिका](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+और [मौजूदा MCP प्राधिकरण विनिर्देश](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization);
+सदस्यता कुंजी उपयोगकर्ता प्राधिकरण का विकल्प नहीं है।
 
-अब हम सेटिंग्स में या *.vscode/mcp.json* में पूरी तरह से सेटअप हो चुके हैं। इसे आज़माएँ।
+लिंक किए गए APIM स्क्रीनशॉट में संपादक द्वारा प्रबंधित पुराना सेटअप दिखाया गया है और यह मौजूदा Copilot UI से मेल न भी खा सकता है।
+VS Code UI के चरणों और रिमोट एंडपॉइंट का इस पाठ में परीक्षण नहीं किया गया है।
+इस पाठ में परीक्षण नहीं किया गया है।
 
-एक टूल्स आइकन होना चाहिए, जहाँ आपके सर्वर से एक्सपोज़ किए गए टूल्स सूचीबद्ध हों:
+### Agent मोड का उपयोग करें
 
-![सर्वर से टूल्स](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
+नेटिव Copilot गंतव्य के ज़रिए सर्वर जोड़ने के बाद, Agent मोड खोलें
+और देखें कि क्या उसके टूल सूचीबद्ध हैं। मौजूदा UI,
+लिंक किए गए स्क्रीनशॉट से अलग हो सकता है, जिनमें पुराना सेटअप प्रवाह दिखाया गया है।
 
-1. टूल्स आइकन पर क्लिक करें, आपको टूल्स की एक सूची इस प्रकार दिखनी चाहिए:
+यहाँ की तरह एक Tools आइकन होना चाहिए, जहाँ आपके सर्वर के उपलब्ध कराए गए टूल सूचीबद्ध हों:
 
-    ![टूल्स](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
+![सर्वर के टूल](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
 
-1. टूल को कॉल करने के लिए चैट में एक प्रांप्ट डालें। उदाहरण के लिए, यदि आपने एक टूल चुना है जो एक ऑर्डर के बारे में जानकारी देता है, तो आप एजेंट से ऑर्डर के बारे में पूछ सकते हैं। यहाँ एक उदाहरण प्रांप्ट है:
+1. Tools आइकन पर क्लिक करें; आपको यहाँ जैसी टूल की सूची दिखनी चाहिए:
+
+    ![टूल](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
+
+1. टूल चलाने के लिए चैट में एक प्रॉम्प्ट लिखें। उदाहरण के लिए, यदि आपने ऑर्डर की जानकारी पाने वाला टूल चुना है, तो आप एजेंट से किसी ऑर्डर के बारे में पूछ सकते हैं। यहाँ एक उदाहरण प्रॉम्प्ट है:
 
     ```text
     get information from order 2
     ```
 
-    अब आपको एक टूल्स आइकन दिखाई देगा जो आपसे टूल कॉल करने को कहेगा। टूल चलाने के लिए चयन करें, आपको अब इस प्रकार का आउटपुट दिखाई देगा:
+    अब आपको एक Tools आइकन दिखाई देगा, जिसमें टूल चलाने की पुष्टि माँगी जाएगी। जारी रखने के लिए चुनें; इसके बाद आपको यहाँ जैसा आउटपुट दिखना चाहिए:
 
-    ![प्रांप्ट से परिणाम](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
+    ![Result from prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **आपको ऊपर जो दिख रहा है वह इस बात पर निर्भर करता है कि आपने कौन से टूल्स सेटअप किए हैं, लेकिन विचार यह है कि आपको ऊपर दिखाए गए जैसे एक टेक्स्टुअल प्रतिक्रिया प्राप्त होती है।**
+    **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
+
+## जाँच करें और समस्या निवारण करें
+
+केवल-पढ़ने वाले ऑर्डर टूल से ऐसे ऑर्डर का जवाब मिलने की अपेक्षा करें जिसे पढ़ने के लिए कॉल करने वाला
+अधिकृत हो, या ऑर्डर मौजूद न होने पर स्पष्ट त्रुटि मिलने की। सटीक जवाब
+बैकएंड पर निर्भर करता है; उदाहरण वाला ऑर्डर ID मौजूद हो, इसकी गारंटी नहीं है।
+यदि सर्वर VS Code में सूचीबद्ध नहीं है, तो URL और कॉन्फ़िगरेशन की जाँच करें
+[VS Code की MCP कॉन्फ़िगरेशन गाइड](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+अस्वीकृत अनुरोध के लिए, APIM सदस्यता और प्राधिकरण नीति की जाँच करें;
+कुंजियाँ कभी भी स्रोत-नियंत्रित फ़ाइलों में न चिपकाएँ। यदि डिस्कवरी विफल हो, तो
+यह मानने के बजाय कि HTTP एंडपॉइंट मौजूदा है, डिप्लॉय किए गए गेटवे के समर्थित
+प्रोटोकॉल संस्करण की पुष्टि करें।
+
+## सारांश
+
+गेटवे चुने हुए API ऑपरेशनों को टूल के रूप में उपलब्ध कराता है और कॉन्फ़िगर की गई
+नीतियाँ लागू करता है। चयन, प्राधिकरण और दर सीमित करना अलग-अलग निर्णय हैं।
+इस अभ्यास के लिए बनाए गए संसाधनों की ज़रूरत न रहने पर,
+अपने संगठन की सफ़ाई और अवधारण नीतियों का पालन करते हुए उन्हें हटाएँ।
 
 
 ## संदर्भ
 
-यहाँ आप अधिक जान सकते हैं:
+यहाँ जानें कि आप और क्या सीख सकते हैं:
 
 - [Azure API Management और MCP पर ट्यूटोरियल](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
-- [Python उदाहरण: Azure API Management का उपयोग करके सुरक्षित रिमोट MCP सर्वर (प्रयोगात्मक)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
+- [Python नमूना: Azure API Management का उपयोग करके रिमोट MCP सर्वर सुरक्षित करें (प्रायोगिक)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
 
 - [MCP क्लाइंट प्राधिकरण लैब](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
 
-- [VS Code के लिए Azure API Management एक्सटेंशन का उपयोग कर API इम्पोर्ट और प्रबंधित करें](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
+- [API आयात और प्रबंधन के लिए VS Code का Azure API Management एक्सटेंशन इस्तेमाल करें](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
 
-- [Azure API Center में रिमोट MCP सर्वर को रजिस्टर और डिस्कवर करें](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
-- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) एक बेहतरीन रिपॉजिटरी जो Azure API Management के साथ कई AI क्षमताएँ दर्शाती है
-- [AI Gateway कार्यशालाएँ](https://azure-samples.github.io/AI-Gateway/) जिसमें Azure पोर्टल का उपयोग करके कार्यशालाएँ शामिल हैं, जो AI क्षमताओं का मूल्यांकन शुरू करने का एक बेहतरीन तरीका है।
+- [Azure API Center में रिमोट MCP सर्वर पंजीकृत करें और खोजें](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
+- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) बेहतरीन रिपॉज़िटरी जिसमें Azure API Management की कई AI क्षमताएँ दिखाई गई हैं
+- [AI Gateway वर्कशॉप](https://azure-samples.github.io/AI-Gateway/)  इसमें Azure Portal का उपयोग करने वाली वर्कशॉप हैं, जो AI क्षमताओं का मूल्यांकन शुरू करने का एक शानदार तरीका है।
 
-## अगला क्या है
+## आगे क्या
 
-- वापिस जाएं: [केस स्टडीज़ अवलोकन](./README.md)
-- अगला: [Azure AI ट्रैवल एजेंट्स](./travelagentsample.md)
+- पिछला वैकल्पिक केस: [Azure DevOps और YouTube](./UpdateADOItemsFromYT.md)
+- अगला वैकल्पिक केस: [सोशल पब्लिशिंग](./publora-social-publishing.md)
+- यहाँ वापस जाएँ: [केस स्टडी का अवलोकन](./README.md)
 
 ---
 

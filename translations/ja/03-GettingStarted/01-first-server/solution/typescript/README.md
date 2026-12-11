@@ -1,82 +1,107 @@
 # このサンプルを実行する
 
-`uv`をインストールすることを推奨しますが、必須ではありません。[手順はこちら](https://docs.astral.sh/uv/#highlights)をご覧ください。
+このレッスンの対象は [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+## 学習内容
+
+サーバーを起動し、ツール、リソース、プロンプトを確認します。
+
+## 前提条件
+
+必要なのは [Node.js](https://nodejs.org/) 26.14.0 LTS（ `npm` と `npx`を含みます）。サポート対象のLTSリリースを使用してください。
+このサンプルは [最初のサーバー](../../README.md)に付属しています。次の機能を提供します。
+加算ツール、挨拶リソース、コードレビュー用プロンプトです。コマンドは
+このディレクトリから実行してください。
+
+## 概念
+
+ツールはアクションを実行し、リソースはデータを提供し、プロンプトは
+再利用可能なメッセージを提供します。stdioはMCPメッセージをプロセスの標準
+入力と出力を介して転送します。
 
 ## -1- 依存関係をインストールする
 
 ```bash
-npm install
+npm ci
 ```
 
-## -3- サンプルを実行する
+## -2- サンプルをビルドする
 
 ```bash
 npm run build
 ```
 
+これは `src/index.ts` にコンパイルします `build/index.js`.
+
+## -3- サンプルを実行する
+
+```bash
+npm start
+```
+
+サーバーはstdioトランスポートを使用するため、何も出力せず、stdinでクライアントを待ち受けます。停止するには `Ctrl+C` を押してください。
+
 ## -4- サンプルをテストする
 
-サーバーを1つのターミナルで実行した状態で、別のターミナルを開き、以下のコマンドを実行してください:
+手順3で起動したサーバーを実行し続ける必要はありません。Inspectorが独自のサーバーインスタンスを起動します。次のコマンドを実行してください。
 
 ```bash
 npm run inspector
 ```
 
-これにより、サンプルをテストできるビジュアルインターフェース付きのウェブサーバーが起動します。
+サンプルをテストできるビジュアルインターフェースを備えたWebサーバーが起動します。
 
-サーバーが接続されたら以下を試してください:
+サーバーが接続されたら、次の操作を行います。
 
-- ツールをリストし、`add`を実行してください。引数に2と4を指定すると、結果に6が表示されるはずです。
-- リソースとリソーステンプレートに移動し、「greeting」を呼び出してください。名前を入力すると、入力した名前を含む挨拶が表示されるはずです。
+- ツールの一覧を表示し、実行して `add`引数に2と4を指定すると、結果に6が表示されます。
+- リソースとリソーステンプレートに移動して `greeting`名前を入力すると、指定した名前で挨拶が表示されます。
+- プロンプトに移動して `review-code`コードを入力すると、そのコードのレビューを求めるプロンプトが表示されます。
 
 ### CLIモードでのテスト
 
-実行したインスペクターは実際にはNode.jsアプリであり、`mcp dev`はそのラッパーです。
-
-以下のコマンドを実行することで、CLIモードで直接起動できます:
+起動したInspectorはNode.jsアプリです。次のコマンドを実行すると、CLIモードでも起動できます。
 
 ```bash
-npx @modelcontextprotocol/inspector --cli node ./build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/list
 ```
 
-これにより、サーバーで利用可能なすべてのツールがリストされます。以下のような出力が表示されるはずです:
+これによりサーバーのツールが一覧表示されます。出力には `add` ツールと、数値型の
+`a` および `b` 入力が含まれます。以下のようになります（追加のメタデータが表示される場合があります）。
 
 ```text
 {
   "tools": [
     {
       "name": "add",
-      "description": "Add two numbers",
       "inputSchema": {
         "type": "object",
         "properties": {
           "a": {
-            "title": "A",
-            "type": "integer"
+            "type": "number"
           },
           "b": {
-            "title": "B",
-            "type": "integer"
+            "type": "number"
           }
         },
         "required": [
           "a",
           "b"
         ],
-        "title": "addArguments"
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
       }
     }
   ]
 }
 ```
 
-ツールを呼び出すには以下を入力してください:
+ツールを呼び出すには、次のように入力します。
 
 ```bash
-nnpx @modelcontextprotocol/inspector --cli node ./build/index.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-以下のような出力が表示されるはずです:
+返されるテキストには `3`が含まれます。以下のようになります（追加のメタデータが表示される
+場合があります）。
 
 ```text
 {
@@ -85,16 +110,55 @@ nnpx @modelcontextprotocol/inspector --cli node ./build/index.js --method tools/
       "type": "text",
       "text": "3"
     }
-  ],
-  "isError": false
+  ]
+}
+```
+
+挨拶リソースを読み取るには、次のように入力します。
+
+```bash
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method resources/read --uri greeting://Alice
+```
+
+返される内容には挨拶が含まれます。以下のようになります（追加の
+メタデータが表示される場合があります）。
+
+```text
+{
+  "contents": [
+    {
+      "uri": "greeting://Alice",
+      "text": "Hello, Alice!"
+    }
+  ]
 }
 ```
 
 > [!TIP]
-> 通常、ブラウザで実行するよりもCLIモードでインスペクターを実行する方がはるかに高速です。
-> インスペクターについての詳細は[こちら](https://github.com/modelcontextprotocol/inspector)をご覧ください。
+> 詳しくは [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+## トラブルシューティング
+
+npmレジストリでInspector 2.18.0が見つからない場合は、
+[ソースからビルドする手順](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+を使って、代わりにCLIをビルドしてください。ソースからビルドしたCLIはWeb UIとは別のものです。
+
+## 理解度チェック
+
+Inspectorを使うには、手順3で起動したサーバーを実行し続ける必要がありますか？いいえ。Inspectorは
+独自のサーバーを起動します。
+
+## まとめ
+
+サーバーはstdioを介してツール、リソーステンプレート、プロンプトを公開します。
+
+## 次のステップ
+
+続いて [最初のクライアント](../../../02-client/README.md).
 
 ---
 
-**免責事項**:  
-この文書は、AI翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を追求しておりますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知ください。元の言語で記載された文書が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。この翻訳の使用に起因する誤解や誤解釈について、当方は責任を負いません。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責事項**：
+本書類は AI 翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を期していますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知おきください。原文の原語版が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や解釈違いについても、当方は責任を負いかねます。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,290 +1,221 @@
 # 実践的な実装
 
-[![実際のツールとワークフローを使用したMCPアプリの構築、テスト、デプロイ方法](../../../translated_images/ja/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
+[![MCPアプリケーションの構築、テスト、デプロイ](../../../translated_images/ja/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
 
-_(このレッスンのビデオを見るには上の画像をクリックしてください)_
+動画で古いSDK構文が使われている場合は、以下のバージョン管理されたソースを使用してください。
 
-実践的な実装は、Model Context Protocol (MCP) の力が具体的に感じられる場面です。MCPの理論やアーキテクチャを理解することは重要ですが、実際にこれらの概念を適用して、現実の問題を解決するソリューションを構築、テスト、デプロイすることで本当の価値が生まれます。この章では、概念的な知識と実際の開発のギャップを埋め、MCPを基にしたアプリケーションを実際に作り上げるプロセスを案内します。
+この章では、MCPの概念を実際に動作するツール、リソース、プロンプト、
+クライアントへと展開します。まずローカルの例を試し、そのプロトコル動作を確認してから、
+リモートデプロイに必要となる追加の制御について検討します。
 
-インテリジェントアシスタントの開発、AIのビジネスワークフローへの統合、カスタムデータ処理ツールの構築など、どのような場合でもMCPは柔軟な基盤を提供します。その言語非依存の設計と、人気のプログラミング言語向けの公式SDKにより、多くの開発者にアクセス可能です。これらのSDKを活用すれば、異なるプラットフォームや環境で迅速にプロトタイプを作成し、反復し、スケールさせることができます。
+このレッスンの対象は [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-次のセクションでは、C#、Java with Spring、TypeScript、JavaScript、PythonでのMCP実装の実例、サンプルコード、デプロイ戦略を紹介します。また、MCPサーバーのデバッグとテスト、API管理、Azureを使ったクラウドへのソリューションデプロイ方法についても学びます。これらの実践的なリソースは学習を加速し、自信を持って堅牢で本番対応可能なMCPアプリケーションを構築する助けとなります。
+**レベル:** 中級。 **練習の所要時間:** 60～120分。
+セットアップ、ダウンロード、クラウドのプロビジョニングにかかる時間は含みません。
 
-## 概要
+## 始める前に
 
-本レッスンは複数のプログラミング言語にわたるMCP実装の実践的な側面に焦点を当てています。C#、Java with Spring、TypeScript、JavaScript、PythonでのMCP SDKの使用方法、堅牢なアプリケーションの構築、MCPサーバーのデバッグとテスト、再利用可能なリソース、プロンプト、ツールの作成方法を探ります。
+まず [テスト](../03-GettingStarted/08-testing/README.md) と
+[デプロイ](../03-GettingStarted/09-deployment/README.md) のレッスンを完了してください。
+ローカルサーバーを実行し、クライアントからツールを呼び出し、
+リモートアクセスに認証と認可が必要な理由を説明できる状態にしてください。
+読める言語を1つ選べば十分です。すべてのランタイムをインストールする必要はありません。
+
+「 **SDK** (ソフトウェア開発キット) とは、
+ソフトウェアを構築するためのライブラリの集合です。 **stdio** (標準入力/出力) を使うと、クライアントは起動したプロセスとメッセージをやり取りできます。
+プロセスとのやり取りです。 <strong>キャッシュ</strong> とは、再利用する可能性のある結果を保存するものです。
+キャッシュのメタデータは、クライアントが結果を再利用できるかどうか、またその期間を示します。
+<strong>ゲートウェイ</strong> はクライアントとサーバーの間に位置し、ネットワーク
+リクエストを検査したり、ルーティングしたりできます。
 
 ## 学習目標
 
-このレッスン終了時には、以下ができるようになります：
+このレッスンを終えると、次のことができるようになります。
 
-- 公式SDKを使用したMCPソリューションの実装（複数のプログラミング言語で）
-- MCPサーバーの体系的なデバッグとテスト
-- サーバー機能（リソース、プロンプト、ツール）の作成と利用
-- 複雑なタスクのための効果的なMCPワークフローの設計
-- パフォーマンスと信頼性を考慮したMCP実装の最適化
+- 公式SDKを使ってMCPの機能を実装する。
+- 実際のクライアントとサーバー間のやり取りをデバッグし、テストする。
+- 再利用可能なツール、リソース、プロンプトを構築する。
+- 複数のツールを組み合わせるワークフローを設計する。
+- ページネーション、失敗への対処、リモートデプロイの境界について説明する。
 
-## 公式SDKリソース
+## 練習：サンプルを1つ選ぶ
 
-Model Context Protocolは複数の言語向けの公式SDKを提供しています。SDKの
-MCP `2026-07-28` のサポートは独立して展開されるため、各SDKの
-リリースノートと例のパッケージバージョンを確認してからプロトコルの
-互換性を仮定してください。[公式SDKリスト](https://modelcontextprotocol.io/docs/sdk)を参照してください：
+1. 表から1つ選び、そのセットアップとテストの手順に従ってください。サーバーとクライアントを一緒に確認したい場合は、Pythonが
+   手始めとして便利です。
+2. 登録されたツールを1つ見つけ、クライアント呼び出しで入力がどう渡されるかを
+   追ってください。そのサンプルで公開されていれば、リソースまたはプロンプトも確認します。
+3. サンプルのテストで無効な入力を試してください。その
+   失敗が検証エラー、ツールエラー、接続の問題のどれに当たるかを特定します。
+4. 演習と以下の理解度チェックに進むには、ここに戻ってください。
 
+サンプルのREADMEに記載されているコマンドはPowerShell用です。指定された
+ディレクトリで実行してください。セットアップと依存関係は言語ごとに異なります。
+
+| サンプル | SDKの対象 | ランタイムの対象 | 重点項目 |
+| --- | --- | --- | --- |
+| [C#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.1` | .NET SDK `10.0.404` | HTTPサーバーとローカルのAspireオーケストレーション |
+| [Java](samples/java/containerapp/README.md) | Java SDK `2.2.0`、Spring AI `2.1.0` | JDK `25.0.5.1+2`、Maven `3.9.16` | Spring連携とプロバイダーの境界 |
+| [JavaScript](samples/javascript/README.md) | モジュール型サーバー/クライアント `2.4.0` | Node.js `26.14.0` | 補完ツール、リソーステンプレート、イベント |
+| [TypeScript](samples/typescript/README.md) | モジュール型サーバー/クライアント `2.4.0` | Node.js `26.14.0` | 型付きの対応実装と共有プロトコルテスト |
+| [Python](samples/python/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | ツール、リソース、プロンプト、完全なクライアント |
+| [ページネーション](pagination/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | 上限付きのカタログページと検証済みカーソル |
+| [キャッシュ](caching/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | `ttlMs` および `cacheScope` ヒント、キャッシュモード、共有ストア |
+
+これらは検証対象であり、すべての外部ホストやサービスがこのリビジョンに対応することを
+保証するものではありません。SDKのリリース番号とプロトコルのリビジョン番号は
+別々です。各サンプル固有のセットアップ手順と根拠を確認してください。
+
+NodeとPythonの補完ツールは `demo-model` とシミュレーション応答を使用します。
+プロバイダーを呼び出すことも、実際のモデルの品質、レイテンシ、トークン
+使用量を実証することもありません。該当する場合、テストではプロバイダーとの境界にモックを注入します。実際のクラウド呼び出しは
+別途確認してください。
+
+公式リファレンス：
+
+- [SDKの概要](https://modelcontextprotocol.io/docs/sdk)
 - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-- [Java with Spring SDK](https://github.com/modelcontextprotocol/java-sdk) **注意:** [Project Reactor](https://projectreactor.io)への依存が必要です。（[ディスカッションissue 246](https://github.com/orgs/modelcontextprotocol/discussions/246)参照）
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
 - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
+- [最新の仕様](https://modelcontextprotocol.io/specification/2026-07-28/)
+
+## サーバープリミティブを実装する
+
+<strong>リソース</strong> はURIを通じてコンテキストを公開します。リソースまたはリソーステンプレートを一覧表示し、
+次に特定のURIを読み取ります。Pythonの例では `models://` と
+`greeting://{name}` テンプレートを公開しています。データが公開されていない場合、
+リソースへのアクセスにも認可が必要です。
+
+<strong>プロンプト</strong> は、アプリケーションがモデルに提示できる再利用可能なメッセージを
+提供します。Pythonの `review_code` プロンプトは、指定されたコードをレビュー
+依頼に挿入します。コードを実行したり、それ自体でレビューしたりするわけではありません。
+
+<strong>ツール</strong> は入力スキーマを持つ呼び出し可能な操作を公開します。モデルは呼び出しを提案できますが、
+実行、ユーザーの承認、アクセスを制御するのはホストです。引数を検証し、
+要求された操作を認可して、失敗時には利用者にわかるエラーを返してください。
+スキーマ検証だけでは操作は認可されません。
+
+古い `.tool(...)`や初期化、
+サーバーからクライアントへのコールバックの断片をコピーするのではなく、リンク先のソースを確認してください。Nodeの例ではモジュール型SDKの
+登録と最新の `serveStdio` エントリーポイントを使用しています。Pythonクライアントは
+リビジョンを固定し、探索リクエストを明示的に送信します。これにより、SDKの合成的な
+固定探索キャッシュを回避します。
+
+## プロトコルの動作をテストする
+
+最新のプロトコルでは `initialize`,
+`notifications/initialized`や `Mcp-Session-Id`は使用しません。各リクエストには
+バージョンとクライアントメタデータが含まれます。サーバーは `server/discover`を実装し、
+サーバーメタデータを返し、未対応のリビジョンを拒否します。
+
+テストでは実際のクライアントとサーバーを起動します。一部ではプロセス間で
+stdioを使ってメッセージを交換し、ほかのテストでは自分のマシン内にとどまる
+ループバックアドレスにHTTPリクエストを送信します。一部のテストでは、Inspectorの
+整形済み表示だけでなく、結果の型やキャッシュメタデータを含む元のメッセージも
+調べます。
+
+Nodeの共有テストスイートは両方の言語版をインストールし、TypeScriptをビルドして、
+JavaScriptから一度実行します。Pythonのスイートではページネーションと
+キャッシュのプログラムも起動します。正確なコマンドは各READMEを確認してください。
+
+stdioサーバーではログをstdoutに出さないでください。再試行する前に失敗の原因を診断してください。
+アプリケーションの操作キーと照合処理なしに書き込みを再試行すると、
+副作用が繰り返されることがあります。操作キーとは、同じ書き込みの再試行を
+識別するためにアプリケーションが使うIDです。この保護を機能させるには、サーバーがキーを確認して記録する
+必要があります。照合とは、次の対応を決める前に書き込みがすでに反映されたかを確認することです。大規模な
+一覧については、
+ページネーションの演習 [に従ってください。](pagination/README.md).
+
+## Inspector CLIのセットアップ
+
+InspectorはMCPサーバーにリクエストを送るための任意のツールです。
+サンプルのテストでは必要ありません。 [ソースからビルドする手順](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+に従ってInspectorをビルドし、 `2.18.0`PowerShellでCLIのパスを設定してください。
+
+```powershell
+$env:INSPECTOR_CLI = $inspector
+```
+
+選んだサンプルのディレクトリに戻り、ドキュメントに記載されたCLIコマンドを実行してください。
+必ず `--protocol-era modern`を指定してください。指定しないコマンドは、既定で
+レガシーを使用します。 `--connect-timeout 15000` はミリ秒単位です。複数の
+`--tool-arg` 引数には可変長の `key=value` オプションを1つ使用してください。
+
+これはCLIをビルドするものであり、対話型Webアプリケーションをビルドするものではありません。
+機密性のないサンプルデータだけを使い、非公開データを使う前に依存関係を確認してください。
+
+## リモートデプロイを保護する
+
+ローカルのstdioの例では、信頼されたプロセスによる起動が前提です。これをネットワーク
+リスナーの背後に移しても、自動的に認証や認可が追加されるわけではありません。
+Streamable HTTPでは、すべてのリクエストに一致する `Mcp-Method` と、必要な場合は
+ヘッダーが必要です。 `Mcp-Name` ゲートウェイは本文と必要な
+メタデータを保持し、適切な認証チャレンジを検証または転送し、
+削除済みのセッションIDやレガシーな `/sse` フローを再導入してはいけません。
+
+Azure API Managementはゲートウェイの一例です。ポリシーを適用し、
+リクエストレートを制限できますが、トークンがこのサーバー向けに発行されたこと、また呼び出し元が要求された操作を実行できることは、サーバー側でも確認する必要があります。
+別のリソース向けのトークンを、そのまま下流サービスに渡してはいけません。
+認証情報や機密性の高いリクエスト本文をログから除外してください。
+ローカルのサンプルに合格したら、このデプロイ演習に取り組んでください。
+
+HTTPサンプルを選び、実際のポート、エンドポイント、ランタイムを記録します。
+
+1. プロトコル互換性があると想定した古い外部テンプレートではなく、現在のソースを
+2. パッケージ化してください。シークレットはプラットフォームのシークレットストアに保管します。
+   公開アクセスを許可する前に、HTTPSと認可を設定してください。
+3. トークンがこのサーバー向けであり、呼び出し元が必要とする
+   権限だけを付与していることを確認します。
+   ゲートウェイのリクエスト
+4. ヘッダー処理とリクエストサイズの上限、/実行時間、レートを設定します。
+   実際のSDKクライアントから、ゲートウェイ経由で探索と許可された操作を確認します。
+5. さらに、トークンがない場合、対象が異なる場合、権限が不足している場合、
+   メソッド名のヘッダーが競合する場合に失敗することも確認します。
+   認証情報のローテーションと可観測性を確認し、/トークンや非公開コンテンツの生データをログに記録しないようにします。
+6. ローカルの例では、リモートデプロイ、IDプロバイダー、
+   ゲートウェイポリシーは設定しません。サービスを公開する前に、それぞれを個別に検証してください。
+
+リソースのプロビジョニングには費用がかかる場合があります。テスト用サブスクリプションを使い、
+リソースを削除してください。
+デプロイする前に、
+認可の仕様
 
-## MCP SDKでの作業
+と [セキュリティのレッスン](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+を確認してください。 [演習](../02-Security/README.md) 自分の分野の課題について、ワークフローを設計してください。
 
-このセクションでは、複数のプログラミング言語にわたるMCPの実装例を紹介します。サンプルコードは言語別に整理された`samples`ディレクトリにあります。
+## 役立つ操作を3～4個特定し、それぞれに必要な権限を確認します。
 
-### 利用可能なサンプル
+ホスト、モデルプロバイダー、MCPクライアント、サーバーのやり取りを図にします。
 
-リポジトリには以下の言語での[サンプル実装](../../../04-PracticalImplementation/samples)が含まれています：
+1. 実行可能なサンプルの実際のSDKパターンを使って、操作を1つ実装します。
+2. 余分な権限を与えずに操作方法を説明するプロンプトを追加します。
+3. 実行成功、無効な入力、拒否、リクエストの再送をテストします。
+4. 明示的なハンドル、有効期限、または操作キーが必要な状態を決めます。
+5. 理解度チェック
+6. ツール、リソース、プロンプトの違いは何ですか？
 
+## スキーマ検証だけでは、なぜツール呼び出しを認可できないのですか？
 
-- [C#](./samples/csharp/README.md)
-- [Java with Spring](./samples/java/containerapp/README.md)
-- [TypeScript](./samples/typescript/README.md)
-- [JavaScript](./samples/javascript/README.md)
-- [Python](./samples/python/README.md)
+1. ページネーションのカーソルについて、クライアントは何をする必要がありますか？
+2. 確認
+3. ツールは操作を実行し、リソースはコンテキストを提供し、
 
-各サンプルは、その特定の言語とエコシステムにおける主要なMCPの概念と実装パターンを示しています。
+**プロンプトは再利用可能なメッセージを提供します。認可は、呼び出し元が操作を実行できるかどうかを:** 別途判断します。カーソルを変更せずに渡し、
+サーバーから次のカーソルが返されなくなるまで続けてください。
+まとめと次のステップ
+ローカルのMCP操作を追い、ネットワークとの
 
-### 実践ガイド
+## 境界で何が変わるかを確認しました。次は
 
-実践的なMCP実装のための追加ガイド：
+ページネーション
+と [キャッシュ](pagination/README.md) の任意の演習に取り組み、その後、学んだことを
+[ベストプラクティス](caching/README.md) と
+ケーススタディ
+[で実践してください。さらに深く学びたい場合は、任意の分岐として](../08-BestPractices/README.md) 高度なトピック
+[を参照してください。](../09-CaseStudy/README.md)前のレッスン
+[MCPサーバーのデプロイ](../05-AdvancedTopics/README.md).
 
-- [ページネーションと大規模結果セット](./pagination/README.md) - ツール、リソース、大規模データセットのカーソルベースのページネーションを扱う方法
-
-## コアサーバー機能
-
-MCPサーバーはこれらの機能の任意の組み合わせを実装できます：
-
-### リソース
-
-リソースはユーザーまたはAIモデルが使用するためのコンテキストとデータを提供します：
-
-- ドキュメントリポジトリ
-- ナレッジベース
-- 構造化データソース
-- ファイルシステム
-
-### プロンプト
-
-プロンプトはユーザーのためのテンプレート化されたメッセージとワークフローです：
-
-- 事前定義された会話テンプレート
-- ガイド付きインタラクションパターン
-- 専門的な対話構造
-
-### ツール
-
-ツールはAIモデルが実行するための関数です：
-
-- データ処理ユーティリティ
-- 外部API統合
-- 計算機能
-- 検索機能
-
-## サンプル実装：C#実装
-
-公式のC# SDKリポジトリには、MCPの異なる側面を示すいくつかのサンプル実装が含まれています：
-
-- **基本的なMCPクライアント**：MCPクライアントの作成とツール呼び出しの簡単な例
-- **基本的なMCPサーバー**：基本的なツール登録を備えた最小限のサーバー実装
-- **高度なMCPサーバー**：ツール登録、認証、エラーハンドリングを備えたフル機能サーバー
-- **ASP.NET統合**：ASP.NET Coreとの統合を示す例
-- <strong>ツール実装パターン</strong>：異なる複雑さのツールを実装するためのさまざまなパターン
-
-MCP C# SDKはプレビュー段階であり、APIは変更される可能性があります。SDKの進化に伴い、このブログを継続的に更新していきます。
-
-### 主な特徴
-
-- [C# MCP Nuget ModelContextProtocol](https://www.nuget.org/packages/ModelContextProtocol)
-- [最初のMCPサーバーの構築](https://devblogs.microsoft.com/dotnet/build-a-model-context-protocol-mcp-server-in-csharp/)
-
-完全なC#実装サンプルについては、[公式C# SDKサンプルリポジトリ](https://github.com/modelcontextprotocol/csharp-sdk)をご覧ください。
-
-## サンプル実装：Java with Spring実装
-
-Java with Spring SDKは、エンタープライズグレードの機能を備えた堅牢なMCP実装オプションを提供します。
-
-### 主な特徴
-
-- Spring Framework統合
-- 強力な型安全性
-- リアクティブプログラミングサポート
-- 包括的なエラーハンドリング
-
-完全なJava with Spring実装サンプルは、samplesディレクトリの[Java with Spring sample](samples/java/containerapp/README.md)をご覧ください。
-
-## サンプル実装：JavaScript実装
-
-JavaScript SDKは軽量で柔軟なMCP実装アプローチを提供します。
-
-### 主な特徴
-
-- Node.jsとブラウザ対応
-- PromiseベースのAPI
-- Expressやその他のフレームワークとの簡単な統合
-- ストリーミング向けWebSocketサポート
-
-完全なJavaScript実装サンプルは、samplesディレクトリの[JavaScript sample](samples/javascript/README.md)をご覧ください。
-
-## サンプル実装：Python実装
-
-Python SDKは優れたMLフレームワーク統合を備え、PythonらしいMCP実装アプローチを提供します。
-
-### 主な特徴
-
-- asyncioによるAsync/awaitサポート
-- FastAPI統合
-- シンプルなツール登録
-- 人気のあるMLライブラリとのネイティブ統合
-
-完全なPython実装サンプルは、samplesディレクトリの[Python sample](samples/python/README.md)をご覧ください。
-
-
-## API 管理
-
-
-Azure API Management は、MCP サーバーをどのようにセキュリティで保護するかに対する優れた回答です。考え方は、Azure API Management インスタンスを MCP サーバーの前に配置し、以下のような必要とされそうな機能を担当させることです：
-
-- レート制限
-- トークン管理
-- 監視
-- 負荷分散
-- セキュリティ
-
-### Azure サンプル
-
-ここに、まさにそれを行う Azure サンプルがあります。すなわち [MCP サーバーを作成し Azure API Management で保護する](https://github.com/Azure-Samples/remote-mcp-apim-functions-python) 例です。
-
-以下の画像で認可フローの流れをご覧ください：
-
-![APIM-MCP](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/mcp-client-authorization.gif?raw=true)
-
-前述の画像では、以下のことが行われています：
-
-- 認証/認可は Microsoft Entra を使用して実施されます。
-- Azure API Management はゲートウェイとして機能し、ポリシーを使ってトラフィックを制御・管理します。
-- Azure Monitor はすべてのリクエストをログに記録し、さらなる解析を行います。
-
-#### 認可フロー
-
-認可フローを詳細に見てみましょう：
-
-![Sequence Diagram](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/infra/app/apim-oauth/diagrams/images/mcp-client-auth.png?raw=true)
-
-#### MCP 認可仕様
-
-詳しくはこちらの
-[MCP 認可仕様](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/)をご覧ください。
-
-## リモート MCP サーバーを Azure にデプロイ
-
-先ほどのサンプルをデプロイしてみましょう：
-
-1. リポジトリをクローン
-
-    ```bash
-    git clone https://github.com/Azure-Samples/remote-mcp-apim-functions-python.git
-    cd remote-mcp-apim-functions-python
-    ```
-
-1. `Microsoft.App` リソースプロバイダーを登録します。
-
-   - Azure CLI を使用している場合は、`az provider register --namespace Microsoft.App --wait` を実行します。
-   - Azure PowerShell を使用している場合は、`Register-AzResourceProvider -ProviderNamespace Microsoft.App` を実行します。登録が完了しているか後で `(Get-AzResourceProvider -ProviderNamespace Microsoft.App).RegistrationState` を実行して確認してください。
-
-1. この [azd](https://aka.ms/azd) コマンドを実行して、API Management サービス、Function App（コード付き）、およびその他必要な Azure リソースをプロビジョニングします
-
-    ```shell
-    azd up
-    ```
-
-    このコマンドは Azure 上のすべてのクラウドリソースをデプロイするはずです
-
-### MCP Inspector でサーバーをテストする
-
-1. <strong>新しいターミナルウィンドウ</strong>で MCP Inspector をインストールして実行します
-
-    ```shell
-    npx @modelcontextprotocol/inspector
-    ```
-
-    次のようなインターフェースが表示されるはずです：
-
-    ![Connect to Node inspector](../../../translated_images/ja/connect.141db0b2bd05f096.webp)
-
-1. アプリに表示される URL（例: [http://127.0.0.1:6274/#resources](http://127.0.0.1:6274/#resources)）から MCP Inspector Web アプリを CTRL クリックしてロードします
-1. トランスポートタイプを `SSE` に設定します
-1. `azd up` 実行後に表示される、実行中の API Management SSE エンドポイントの URL を設定して <strong>接続</strong> します：
-
-    ```shell
-    https://<apim-servicename-from-azd-output>.azure-api.net/mcp/sse
-    ```
-
-1. <strong>ツール一覧</strong>。ツールをクリックして <strong>ツールを実行</strong> してください。  
-
-すべての手順が成功すれば、MCP サーバーに接続され、ツールを呼び出せるようになっています。
-
-## Azure 向け MCP サーバー
-
-[Remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions-dotnet): これは Azure Functions を使って Python、C# .NET、または Node/TypeScript でリモート MCP（Model Context Protocol）サーバーをビルドおよびデプロイするためのクイックスタートテンプレート群です。
-
-このサンプルは、開発者に以下の包括的なソリューションを提供します：
-
-- ローカルでのビルドと実行：ローカルマシンで MCP サーバーを開発およびデバッグ
-- Azure へのデプロイ：簡単な azd up コマンドでクラウドへデプロイ
-- クライアントからの接続：VS Code の Copilot エージェントモードや MCP Inspector ツールなど様々なクライアントから MCP サーバーへ接続可能
-
-### 主要機能
-
-- 設計段階からのセキュリティ：キーと HTTPS による MCP サーバーのセキュリティ保護
-- 認証オプション：組み込み認証および/または API Management を用いた OAuth をサポート
-- ネットワーク分離：Azure Virtual Networks（VNET）を利用したネットワーク分離をサポート
-- サーバーレスアーキテクチャ：スケーラブルなイベント駆動実行のため Azure Functions を活用
-- ローカル開発のサポート：包括的なローカル開発およびデバッグ支援
-- 簡単なデプロイ：Azure へのストリームライン化されたデプロイプロセス
-
-リポジトリには、生産準備が整った MCP サーバーの実装を迅速に始めるための、必要なすべての設定ファイル、ソースコード、インフラ定義が含まれています。
-
-- [Azure Remote MCP Functions Python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Azure Functions を使った Python による MCP サンプル実装
-
-- [Azure Remote MCP Functions .NET](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Azure Functions を使った C# .NET による MCP サンプル実装
-
-- [Azure Remote MCP Functions Node/Typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Azure Functions を使った Node/TypeScript による MCP サンプル実装
-
-## 重要なポイント
-
-- MCP SDK は堅牢な MCP ソリューション実装のための言語別ツールを提供
-- デバッグおよびテストプロセスは信頼性ある MCP アプリケーションに不可欠
-- 再利用可能なプロンプトテンプレートは一貫したAIインタラクションを可能にする
-- よく設計されたワークフローは複数ツールを使った複雑なタスクをオーケストレーションできる
-- MCP ソリューションの実装はセキュリティ、パフォーマンス、エラーハンドリングを考慮する必要がある
-
-## 演習
-
-あなたのドメインにおける実世界の問題に対応する実用的な MCP ワークフローを設計してください：
-
-1. この問題解決に役立つ 3〜4 個のツールを特定する
-2. これらツールの相互作用を示すワークフローダイアグラムを作成する
-3. お好みの言語を使い、1つのツールの基本バージョンを実装する
-4. モデルが効果的にツールを使うためのプロンプトテンプレートを作成する
-
-## 追加リソース
-
----
-
-## 次に学ぶこと
-
-次へ: [Advanced Topics](../05-AdvancedTopics/README.md)
+**前のレッスン:** [MCPサーバーのデプロイ](../03-GettingStarted/09-deployment/README.md).
 
 ---
 

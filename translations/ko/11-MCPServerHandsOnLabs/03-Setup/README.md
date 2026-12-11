@@ -1,882 +1,122 @@
 # 환경 설정
 
-## 🎯 이 실습의 내용
+이 강의는 [MCP 사양 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-이 실습은 PostgreSQL 통합과 함께 MCP 서버를 구축하기 위한 완전한 개발 환경 설정을 안내합니다. 필요한 모든 도구를 구성하고, Azure 리소스를 배포하며, 구현에 앞서 설정을 검증합니다.
-
-## 개요
-
-적절한 개발 환경은 성공적인 MCP 서버 개발에 필수적입니다. 이 실습은 Docker, Azure 서비스, 개발 도구를 단계별로 설정하고 모두 올바르게 작동하는지 검증하는 방법을 제공합니다.
-
-실습이 끝나면 Zava Retail MCP 서버를 구축할 준비가 된 완전한 개발 환경을 갖추게 됩니다.
+CPython을 사용하세요 **3.13.17**, **mcp 2.3.0**, 및 선택적 Inspector **2.18.0**.
+이 [해결 환경 설정](../solution/README.md) 이 공식 실행 안내서입니다.
+다운로드 및 클라우드 프로비저닝 시간을 제외하고 실습에 45~90분을 할애하세요.
+먼저 [보안](../02-Security/README.md) 을 읽고 Python, Git 및
+편집기를 준비하세요. 오프라인 실습에는 데이터베이스와 Azure가 선택 사항입니다.
 
 ## 학습 목표
 
-이 실습이 끝나면 다음을 수행할 수 있습니다:
+- 개발 도구를 설치하고 구성합니다.
+- 선택적 공급자 실습에 필요한 Azure 리소스를 프로비저닝합니다.
+- PostgreSQL과 선택적 컨테이너를 설정합니다.
+- MCP를 사용하기 전에 연결을 검증합니다.
+- 구성 및 종속성 오류를 해결합니다.
+- 파일 구조와 개발 워크플로를 이해합니다.
 
-- **필요한 모든 개발 도구를 설치 및 구성**
-- **MCP 서버에 필요한 Azure 리소스 배포**
-- **PostgreSQL 및 MCP 서버용 Docker 컨테이너 설정**
-- **테스트 연결로 환경 설정 검증**
-- **일반적인 설정 문제 및 구성 오류 해결**
-- **개발 워크플로우와 파일 구조 이해**
+## 오프라인으로 시작하기
 
-## 📋 사전 준비 사항 확인
+지원되는 CPython 릴리스를 다음에서 설치하세요:
+[Python 다운로드](https://www.python.org/downloads/release/python-31317/).
+Git과 편집기를 사용하세요. PowerShell에서 저장소 루트로 이동한 다음 실행합니다:
 
-시작하기 전에 다음을 확인하세요:
-
-### 필수 지식
-- 기본 명령줄 사용법 (Windows 명령 프롬프트/PowerShell)
-- 환경 변수 이해
-- Git 버전 관리 익숙함
-- 기본 Docker 개념 (컨테이너, 이미지, 볼륨)
-
-### 시스템 요구사항
-- <strong>운영체제</strong>: Windows 10/11, macOS 또는 Linux
-- <strong>메모리</strong>: 최소 8GB (권장 16GB)
-- **저장 공간**: 최소 10GB 여유 공간
-- <strong>네트워크</strong>: 다운로드 및 Azure 배포용 인터넷 연결
-
-### 계정 요구사항
-- **Azure 구독**: 무료 티어 가능
-- **GitHub 계정**: 저장소 접근용
-- **Docker Hub 계정**: (선택) 맞춤 이미지 게시용
-
-## 🛠️ 도구 설치
-
-### 1. Docker Desktop 설치
-
-Docker는 개발 환경에 필요한 컨테이너화된 환경을 제공합니다.
-
-#### Windows 설치
-
-1. **Docker Desktop 다운로드**:
-   ```cmd
-   # Visit https://desktop.docker.com/win/stable/Docker%20Desktop%20Installer.exe
-   # Or use Windows Package Manager
-   winget install Docker.DockerDesktop
-   ```
-
-2. **설치 및 구성**:
-   - 관리자 권한으로 설치 실행
-   - WSL 2 통합 활성화 요청 시 허용
-   - 설치 완료 후 컴퓨터 재시작
-
-3. **설치 확인**:
-   ```cmd
-   docker --version
-   docker-compose --version
-   ```
-
-#### macOS 설치
-
-1. **다운로드 및 설치**:
-   ```bash
-   # https://desktop.docker.com/mac/stable/Docker.dmg 에서 다운로드하세요
-   # 또는 Homebrew를 사용하세요
-   brew install --cask docker
-   ```
-
-2. **Docker Desktop 시작**:
-   - 응용 프로그램에서 Docker Desktop 실행
-   - 초기 설정 마법사 완료
-
-3. **설치 확인**:
-   ```bash
-   docker --version
-   docker-compose --version
-   ```
-
-#### Linux 설치
-
-1. **Docker 엔진 설치**:
-   ```bash
-   # 우분투/데비안
-   curl -fsSL https://get.docker.com -o get-docker.sh
-   sudo sh get-docker.sh
-   sudo usermod -aG docker $USER
-   
-   # 그룹 변경 사항을 적용하려면 로그아웃했다가 다시 로그인하세요
-   ```
-
-2. **Docker Compose 설치**:
-   ```bash
-   sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-   sudo chmod +x /usr/local/bin/docker-compose
-   ```
-
-### 2. Azure CLI 설치
-
-Azure CLI는 Azure 리소스 배포 및 관리를 지원합니다.
-
-#### Windows 설치
-
-```cmd
-# Using Windows Package Manager
-winget install Microsoft.AzureCLI
-
-# Or download MSI from: https://aka.ms/installazurecliwindows
+```powershell
+Set-Location 11-MCPServerHandsOnLabs\solution
+python --version
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
-#### macOS 설치
-
-```bash
-# Homebrew 사용하기
-brew install azure-cli
-
-# 또는 설치 프로그램 사용하기
-curl -L https://aka.ms/InstallAzureCli | bash
-```
-
-#### Linux 설치
-
-```bash
-# 우분투/데비안
-curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
-
-# RHEL/센트OS
-sudo rpm --import https://packages.microsoft.com/keys/microsoft.asc
-sudo dnf install azure-cli
-```
-
-#### 확인 및 인증
-
-```bash
-# 설치 확인
-az version
-
-# Azure에 로그인
-az login
-
-# 기본 구독 설정 (여러 개가 있는 경우)
-az account list --output table
-az account set --subscription "Your-Subscription-Name"
-```
-
-### 3. Git 설치
-
-Git은 저장소 복제 및 버전 관리를 위해 필요합니다.
-
-#### Windows
-
-```cmd
-# Using Windows Package Manager
-winget install Git.Git
-
-# Or download from: https://git-scm.com/download/win
-```
-
-#### macOS
-
-```bash
-# Git는 일반적으로 사전 설치되어 있지만 Homebrew를 통해 업데이트할 수 있습니다
-brew install git
-```
-
-#### Linux
-
-```bash
-# 우분투/데비안
-sudo apt update && sudo apt install git
-
-# RHEL/CentOS
-sudo dnf install git
-```
-
-### 4. VS Code 설치
-
-Visual Studio Code는 MCP 지원을 포함한 통합 개발 환경을 제공합니다.
-
-#### 설치
-
-```cmd
-# Windows
-winget install Microsoft.VisualStudioCode
-
-# macOS
-brew install --cask visual-studio-code
-
-# Linux (Ubuntu/Debian)
-sudo snap install code --classic
-```
-
-#### 필수 확장 기능
-
-다음 VS Code 확장을 설치하세요:
-
-```bash
-# 명령줄을 통해 설치하기
-code --install-extension ms-python.python
-code --install-extension ms-vscode.vscode-json
-code --install-extension ms-azuretools.vscode-docker
-code --install-extension ms-vscode.azure-account
-```
-
-또는 VS Code에서 설치:
-1. VS Code 열기
-2. 확장( Ctrl+Shift+X )으로 이동
-3. 설치:
-   - **Python** (Microsoft)
-   - **Docker** (Microsoft)
-   - **Azure Account** (Microsoft)
-   - **JSON** (Microsoft)
-
-### 5. Python 설치
-
-Python 3.8 이상이 MCP 서버 개발에 필요합니다.
-
-#### Windows
-
-```cmd
-# Using Windows Package Manager
-winget install Python.Python.3.11
-
-# Or download from: https://www.python.org/downloads/
-```
-
-#### macOS
-
-```bash
-# Homebrew 사용하기
-brew install python@3.11
-```
-
-#### Linux
-
-```bash
-# 우분투/데비안
-sudo apt update && sudo apt install python3.11 python3.11-pip python3.11-venv
-
-# RHEL/센트OS
-sudo dnf install python3.11 python3.11-pip
-```
-
-#### 설치 확인
-
-```bash
-python --version  # Python 3.11.x를 보여야 합니다
-pip --version      # pip 버전을 보여야 합니다
-```
-
-## 🚀 프로젝트 설정
-
-### 1. 저장소 클론
-
-```bash
-# 메인 저장소 복제
-git clone https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.git
-
-# 프로젝트 디렉토리로 이동
-cd MCP-Server-and-PostgreSQL-Sample-Retail
-
-# 저장소 구조 확인
-ls -la
-```
-
-### 2. Python 가상 환경 생성
-
-```bash
-# 가상 환경 생성
-python -m venv mcp-env
-
-# 가상 환경 활성화
-# 윈도우
-mcp-env\Scripts\activate
-
-# macOS/Linux
-source mcp-env/bin/activate
-
-# pip 업그레이드
-python -m pip install --upgrade pip
-```
-
-### 3. Python 종속성 설치
-
-```bash
-# 개발 의존성 설치
-pip install -r requirements.lock.txt
-
-# 주요 패키지 확인
-pip list | grep fastmcp
-pip list | grep asyncpg
-pip list | grep azure
-```
-
-## ☁️ Azure 리소스 배포
-
-### 1. 리소스 요구 사항 이해
-
-MCP 서버에 필요한 Azure 리소스:
-
-| <strong>리소스</strong> | <strong>용도</strong> | **예상 비용** |
-|--------------|-------------|-------------------|
-| **Microsoft Foundry** | AI 모델 호스팅 및 관리 | 월 $10-50 |
-| **OpenAI 배포** | 텍스트 임베딩 모델 (text-embedding-3-small) | 월 $5-20 |
-| **Application Insights** | 모니터링 및 텔레메트리 | 월 $5-15 |
-| **리소스 그룹** | 리소스 조직 | 무료 |
-
-### 2. Azure 리소스 배포
-
-#### 옵션 A: 자동 배포 (권장)
-
-```bash
-# 인프라 디렉토리로 이동
-cd infra
-
-# 윈도우 - 파워셸
-./deploy.ps1
-
-# 맥OS/리눅스 - 배쉬
-./deploy.sh
-```
-
-배포 스크립트는:
-1. 고유 리소스 그룹 생성
-2. Microsoft Foundry 리소스 배포
-3. text-embedding-3-small 모델 배포
-4. Application Insights 구성
-5. 서비스 프린시펄 인증 생성
-6. 구성 포함 `.env` 파일 생성
-
-#### 옵션 B: 수동 배포
-
-수동 제어를 원하거나 자동 스크립트 실패 시:
-
-```bash
-# 변수 설정
-RESOURCE_GROUP="rg-zava-mcp-$(date +%s)"
-LOCATION="westus2"
-AI_PROJECT_NAME="zava-ai-project"
-
-# 리소스 그룹 생성
-az group create --name $RESOURCE_GROUP --location $LOCATION
-
-# 메인 템플릿 배포
-az deployment group create \
-  --resource-group $RESOURCE_GROUP \
-  --template-file main.bicep \
-  --parameters location=$LOCATION \
-  --parameters resourcePrefix="zava-mcp"
-```
-
-### 3. Azure 배포 확인
-
-```bash
-# 리소스 그룹 확인
-az group show --name $RESOURCE_GROUP --output table
-
-# 배포된 리소스 나열
-az resource list --resource-group $RESOURCE_GROUP --output table
-
-# AI 서비스 테스트
-az cognitiveservices account show \
-  --name "your-ai-service-name" \
-  --resource-group $RESOURCE_GROUP
-```
-
-### 4. 환경 변수 구성
-
-배포 후 `.env` 파일이 있어야 합니다. 다음을 포함하는지 확인하세요:
-
-```bash
-# .env 파일 내용
-PROJECT_ENDPOINT=https://your-project.cognitiveservices.azure.com/
-AZURE_OPENAI_ENDPOINT=https://your-openai.openai.azure.com/
-EMBEDDING_MODEL_DEPLOYMENT_NAME=text-embedding-3-small
-AZURE_CLIENT_ID=your-client-id
-AZURE_CLIENT_SECRET=your-client-secret
-AZURE_TENANT_ID=your-tenant-id
-APPLICATIONINSIGHTS_CONNECTION_STRING=InstrumentationKey=your-key;...
-
-# 데이터베이스 구성 (개발용)
-POSTGRES_HOST=localhost
-POSTGRES_PORT=5432
-POSTGRES_DB=zava
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=your-secure-password
-```
-
-## 🐳 Docker 환경 설정
-
-### 1. Docker 구성 이해
-
-개발 환경에서 Docker Compose를 사용합니다:
-
-```yaml
-# docker-compose.yml overview
-version: '3.8'
-services:
-  postgres:
-    image: pgvector/pgvector:pg17
-    environment:
-      POSTGRES_DB: zava
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secure_password}
-    ports:
-      - "5432:5432"
-    volumes:
-      - ./data:/backup_data:ro
-      - ./docker-init:/docker-entrypoint-initdb.d:ro
-    
-  mcp_server:
-    build: .
-    depends_on:
-      postgres:
-        condition: service_healthy
-    ports:
-      - "8000:8000"
-    env_file:
-      - .env
-```
-
-### 2. 개발 환경 시작
-
-```bash
-# 프로젝트 루트 디렉토리에 있는지 확인하세요
-cd /path/to/MCP-Server-and-PostgreSQL-Sample-Retail
-
-# 서비스를 시작하세요
-docker-compose up -d
-
-# 서비스 상태를 확인하세요
-docker-compose ps
-
-# 로그를 확인하세요
-docker-compose logs -f
-```
-
-### 3. 데이터베이스 설정 확인
-
-```bash
-# PostgreSQL 컨테이너에 연결
-docker-compose exec postgres psql -U postgres -d zava
-
-# 데이터베이스 구조 확인
-\dt retail.*
-
-# 샘플 데이터 검증
-SELECT COUNT(*) FROM retail.stores;
-SELECT COUNT(*) FROM retail.products;
-SELECT COUNT(*) FROM retail.orders;
-
-# PostgreSQL 종료
-\q
-```
-
-### 4. MCP 서버 테스트
-
-```bash
-# MCP 서버 상태 확인
-curl http://localhost:8000/health
-
-# 기본 MCP 엔드포인트 테스트
-curl -X POST http://localhost:8000/mcp \
-  -H "Content-Type: application/json" \
-  -H "x-rls-user-id: 00000000-0000-0000-0000-000000000000" \
-  -d '{"method": "tools/list", "params": {}}'
-```
-
-## 🔧 VS Code 구성
-
-### 1. MCP 통합 구성
-
-VS Code용 MCP 구성 생성:
-
-```json
-// .vscode/mcp.json
-{
-    "servers": {
-        "zava-sales-analysis-headoffice": {
-            "url": "http://127.0.0.1:8000/mcp",
-            "type": "http",
-            "headers": {"x-rls-user-id": "00000000-0000-0000-0000-000000000000"}
-        },
-        "zava-sales-analysis-seattle": {
-            "url": "http://127.0.0.1:8000/mcp",
-            "type": "http",
-            "headers": {"x-rls-user-id": "f47ac10b-58cc-4372-a567-0e02b2c3d479"}
-        },
-        "zava-sales-analysis-redmond": {
-            "url": "http://127.0.0.1:8000/mcp",
-            "type": "http",
-            "headers": {"x-rls-user-id": "e7f8a9b0-c1d2-3e4f-5678-90abcdef1234"}
-        }
-    },
-    "inputs": []
-}
-```
-
-### 2. Python 환경 구성
-
-```json
-// .vscode/settings.json
-{
-    "python.defaultInterpreterPath": "./mcp-env/bin/python",
-    "python.linting.enabled": true,
-    "python.linting.pylintEnabled": true,
-    "python.formatting.provider": "black",
-    "python.testing.pytestEnabled": true,
-    "python.testing.pytestArgs": ["tests"],
-    "files.exclude": {
-        "**/__pycache__": true,
-        "**/.pytest_cache": true,
-        "**/mcp-env": true
-    }
-}
-```
-
-### 3. VS Code 통합 테스트
-
-1. **프로젝트를 VS Code에서 열기**:
-   ```bash
-   code .
-   ```
-
-2. **AI 채팅 열기**:
-   - `Ctrl+Shift+P` (Windows/Linux) 또는 `Cmd+Shift+P` (macOS) 누르기
-   - "AI Chat" 입력 후 "AI Chat: Open Chat" 선택
-
-3. **MCP 서버 연결 테스트**:
-   - AI Chat에서 `#zava` 입력 후 구성된 서버 하나 선택
-   - 질문: "데이터베이스에 어떤 테이블이 있나요?"
-   - 소매 데이터베이스 테이블 목록 응답을 받아야 합니다
-
-## ✅ 환경 검증
-
-### 1. 종합 시스템 검사
-
-다음 검증 스크립트로 설정을 확인하세요:
-
-```bash
-# 검증 스크립트 생성
-cat > validate_setup.py << 'EOF'
-#!/usr/bin/env python3
-"""
-Environment validation script for MCP Server setup.
-"""
-import asyncio
-import os
-import sys
-import subprocess
-import requests
-import asyncpg
-from azure.identity import DefaultAzureCredential
-from azure.ai.projects import AIProjectClient
-
-async def validate_environment():
-    """Comprehensive environment validation."""
-    results = {}
-    
-    # 파이썬 버전 확인
-    python_version = sys.version_info
-    results['python'] = {
-        'status': 'pass' if python_version >= (3, 8) else 'fail',
-        'version': f"{python_version.major}.{python_version.minor}.{python_version.micro}",
-        'required': '3.8+'
-    }
-    
-    # 필수 패키지 확인
-    required_packages = ['fastmcp', 'asyncpg', 'azure-ai-projects']
-    for package in required_packages:
-        try:
-            __import__(package)
-            results[f'package_{package}'] = {'status': 'pass'}
-        except ImportError:
-            results[f'package_{package}'] = {'status': 'fail', 'error': 'Not installed'}
-    
-    # 도커 확인
-    try:
-        result = subprocess.run(['docker', '--version'], capture_output=True, text=True)
-        results['docker'] = {
-            'status': 'pass' if result.returncode == 0 else 'fail',
-            'version': result.stdout.strip() if result.returncode == 0 else 'Not available'
-        }
-    except FileNotFoundError:
-        results['docker'] = {'status': 'fail', 'error': 'Docker not found'}
-    
-    # Azure CLI 확인
-    try:
-        result = subprocess.run(['az', '--version'], capture_output=True, text=True)
-        results['azure_cli'] = {
-            'status': 'pass' if result.returncode == 0 else 'fail',
-            'version': result.stdout.split('\n')[0] if result.returncode == 0 else 'Not available'
-        }
-    except FileNotFoundError:
-        results['azure_cli'] = {'status': 'fail', 'error': 'Azure CLI not found'}
-    
-    # 환경 변수 확인
-    required_env_vars = [
-        'PROJECT_ENDPOINT',
-        'AZURE_OPENAI_ENDPOINT',
-        'EMBEDDING_MODEL_DEPLOYMENT_NAME',
-        'AZURE_CLIENT_ID',
-        'AZURE_CLIENT_SECRET',
-        'AZURE_TENANT_ID'
-    ]
-    
-    for var in required_env_vars:
-        value = os.getenv(var)
-        results[f'env_{var}'] = {
-            'status': 'pass' if value else 'fail',
-            'value': '***' if value and 'SECRET' in var else value
-        }
-    
-    # 데이터베이스 연결 확인
-    try:
-        conn = await asyncpg.connect(
-            host=os.getenv('POSTGRES_HOST', 'localhost'),
-            port=int(os.getenv('POSTGRES_PORT', 5432)),
-            database=os.getenv('POSTGRES_DB', 'zava'),
-            user=os.getenv('POSTGRES_USER', 'postgres'),
-            password=os.getenv('POSTGRES_PASSWORD', 'secure_password')
-        )
-        
-        # 쿼리 테스트
-        result = await conn.fetchval('SELECT COUNT(*) FROM retail.stores')
-        await conn.close()
-        
-        results['database'] = {
-            'status': 'pass',
-            'store_count': result
-        }
-    except Exception as e:
-        results['database'] = {
-            'status': 'fail',
-            'error': str(e)
-        }
-    
-    # MCP 서버 확인
-    try:
-        response = requests.get('http://localhost:8000/health', timeout=5)
-        results['mcp_server'] = {
-            'status': 'pass' if response.status_code == 200 else 'fail',
-            'response': response.json() if response.status_code == 200 else response.text
-        }
-    except Exception as e:
-        results['mcp_server'] = {
-            'status': 'fail',
-            'error': str(e)
-        }
-    
-    # Azure AI 서비스 확인
-    try:
-        credential = DefaultAzureCredential()
-        project_client = AIProjectClient(
-            endpoint=os.getenv('PROJECT_ENDPOINT'),
-            credential=credential
-        )
-        
-        # 자격 증명이 유효하지 않으면 실패합니다
-        results['azure_ai'] = {'status': 'pass'}
-        
-    except Exception as e:
-        results['azure_ai'] = {
-            'status': 'fail',
-            'error': str(e)
-        }
-    
-    return results
-
-def print_results(results):
-    """Print formatted validation results."""
-    print("🔍 Environment Validation Results\n")
-    print("=" * 50)
-    
-    passed = 0
-    failed = 0
-    
-    for component, result in results.items():
-        status = result.get('status', 'unknown')
-        if status == 'pass':
-            print(f"✅ {component}: PASS")
-            passed += 1
-        else:
-            print(f"❌ {component}: FAIL")
-            if 'error' in result:
-                print(f"   Error: {result['error']}")
-            failed += 1
-    
-    print("\n" + "=" * 50)
-    print(f"Summary: {passed} passed, {failed} failed")
-    
-    if failed > 0:
-        print("\n❗ Please fix the failed components before proceeding.")
-        return False
-    else:
-        print("\n🎉 All validations passed! Your environment is ready.")
-        return True
-
-if __name__ == "__main__":
-    asyncio.run(main())
-
-async def main():
-    results = await validate_environment()
-    success = print_results(results)
-    sys.exit(0 if success else 1)
-
-EOF
-
-# 검증 실행
-python validate_setup.py
-```
-
-### 2. 수동 검증 체크리스트
-
-**✅ 기본 도구**
-- [ ] Docker 20.10 이상 설치 및 실행 중
-- [ ] Azure CLI 2.40 이상 설치 및 인증 완료
-- [ ] Python 3.8 이상 및 pip 설치 완료
-- [ ] Git 2.30 이상 설치 완료
-- [ ] 필수 확장 설치된 VS Code
-
-**✅ Azure 리소스**
-- [ ] 리소스 그룹 성공적으로 생성됨
-- [ ] AI Foundry 프로젝트 배포됨
-- [ ] OpenAI text-embedding-3-small 모델 배포됨
-- [ ] Application Insights 구성 완료
-- [ ] 적절 권한의 서비스 프린시펄 생성됨
-
-**✅ 환경 구성**
-- [ ] 필요한 변수 모두 포함한 `.env` 파일 생성됨
-- [ ] Azure 인증 정보 정상 작동 (`az account show` 테스트)
-- [ ] PostgreSQL 컨테이너 실행 및 접근 가능
-- [ ] 샘플 데이터 데이터베이스에 로드됨
-
-**✅ VS Code 통합**
-- [ ] `.vscode/mcp.json` 구성됨
-- [ ] 가상환경으로 Python 인터프리터 설정됨
-- [ ] AI Chat에서 MCP 서버 나타남
-- [ ] AI Chat을 통한 테스트 쿼리 실행 가능
-
-## 🛠️ 일반적인 문제 해결
-
-### Docker 문제
-
-<strong>문제</strong>: Docker 컨테이너가 시작되지 않음  
-```bash
-# Docker 서비스 상태 확인
-docker info
-
-# 사용 가능한 리소스 확인
-docker system df
-
-# 필요 시 정리
-docker system prune -f
-
-# Docker Desktop 재시작 (Windows/macOS)
-# 또는 Docker 서비스 재시작 (Linux)
-sudo systemctl restart docker
-```
-
-<strong>문제</strong>: PostgreSQL 연결 실패  
-```bash
-# 컨테이너 로그 확인
-docker-compose logs postgres
-
-# 컨테이너가 정상인지 확인
-docker-compose ps
-
-# 직접 연결 테스트
-docker-compose exec postgres psql -U postgres -d zava -c "SELECT 1;"
-```
-
-### Azure 배포 문제
-
-<strong>문제</strong>: Azure 배포 실패  
-```bash
-# Azure CLI 인증 확인
-az account show
-
-# 구독 권한 확인
-az role assignment list --assignee $(az account show --query user.name -o tsv)
-
-# 리소스 공급자 등록 확인
-az provider register --namespace Microsoft.CognitiveServices
-az provider register --namespace Microsoft.Insights
-```
-
-<strong>문제</strong>: AI 서비스 인증 실패  
-```bash
-# 서비스 주체 테스트
-az login --service-principal \
-  --username $AZURE_CLIENT_ID \
-  --password $AZURE_CLIENT_SECRET \
-  --tenant $AZURE_TENANT_ID
-
-# AI 서비스 배포 확인
-az cognitiveservices account list --query "[].{Name:name,Kind:kind,Location:location}"
-```
-
-### Python 환경 문제
-
-<strong>문제</strong>: 패키지 설치 실패  
-```bash
-# pip와 setuptools를 업그레이드합니다
-python -m pip install --upgrade pip setuptools wheel
-
-# pip 캐시를 정리합니다
-pip cache purge
-
-# 문제를 찾기 위해 패키지를 하나씩 설치합니다
-pip install fastmcp
-pip install asyncpg
-pip install azure-ai-projects
-```
-
-<strong>문제</strong>: VS Code가 Python 인터프리터를 찾지 못함  
-```bash
-# Python 인터프리터 경로 표시
-which python  # macOS/Linux
-where python  # Windows
-
-# 먼저 가상 환경 활성화
-source mcp-env/bin/activate  # macOS/Linux
-mcp-env\Scripts\activate     # Windows
-
-# 그런 다음 VS Code를 엽니다
-code .
-```
-
-## 🎯 주요 내용 정리
-
-이 실습을 완료하면 다음을 갖추게 됩니다:
-
-✅ **완전한 개발 환경**: 모든 도구가 설치 및 구성됨  
-✅ **Azure 리소스 배포 완료**: AI 서비스 및 지원 인프라  
-✅ **Docker 환경 실행 중**: PostgreSQL 및 MCP 서버 컨테이너  
-✅ **VS Code 통합**: MCP 서버 구성 및 접근 가능  
-✅ **설정 검증 완료**: 모든 구성 요소가 함께 작동 확인됨  
-✅ **문제 해결 지식**: 일반 문제와 해결 방법 숙지  
-
-## 🚀 다음 단계
-
-환경이 준비되었으면, **[실습 04: 데이터베이스 설계 및 스키마](../04-Database/README.md)** 으로 진행하여:
-
-- 소매 데이터베이스 스키마 자세히 탐색
-- 멀티 테넌트 데이터 모델링 이해
-- 행 수준 보안 구현 학습
-- 샘플 소매 데이터 실습
-
-## 📚 추가 자료
-
-### 개발 도구
-- [Docker 설명서](https://docs.docker.com/) - Docker 종합 참조
-- [Azure CLI 참조](https://docs.microsoft.com/cli/azure/) - Azure CLI 명령어
-- [VS Code 문서](https://code.visualstudio.com/docs) - 편집기 설정 및 확장
-
-### Azure 서비스
-- [Microsoft Foundry 문서](https://docs.microsoft.com/azure/ai-foundry/) - AI 서비스 구성
-- [Azure OpenAI 서비스](https://docs.microsoft.com/azure/cognitive-services/openai/) - AI 모델 배포
-- [Application Insights](https://docs.microsoft.com/azure/azure-monitor/app/app-insights-overview) - 모니터링 설정
-
-### Python 개발
-- [Python 가상환경](https://docs.python.org/3/tutorial/venv.html) - 환경 관리
-- [AsyncIO 문서](https://docs.python.org/3/library/asyncio.html) - 비동기 프로그래밍 패턴
-- [FastAPI 문서](https://fastapi.tiangolo.com/) - 웹 프레임워크 패턴
-
----
-
-<strong>다음</strong>: 환경이 준비되었으면, [실습 04: 데이터베이스 설계 및 스키마](../04-Database/README.md) 진행하세요.
+인터프리터에 다음 버전이 표시되는지 확인하세요: `3.13.17`. 오프라인 테스트 모음은 실제 MCP SDK와 함께 테스트 전용
+데이터베이스/클라우드
+자격 증명은 필요하지 않습니다. 라이브 RLS 테스트가 명시적으로 건너뛰어지는 것은
+`TEST_DATABASE_URL`이며, RLS가 통과했다는 뜻은 아닙니다.
+
+macOS/Linux에서는 동일한 명령을 사용하고 `.venv/bin/python` 대신
+Windows 실행 파일 경로와 셸의 디렉터리/환경 변수 문법을 사용하세요.
+패키지 다운로드 문제를 해결하려고 인증서 검증을 비활성화하지 마세요.
+
+## 실제 데이터베이스 구성하기
+
+사용할 데이터베이스는 **전용이며 폐기 가능한** pgvector가 설치된 PostgreSQL 데이터베이스여야 합니다.
+PostgreSQL 및 pgvector 버전의 이용 가능 여부는 공급자와
+설치 방법에 따라 다릅니다. 다음을 사용하세요:
+[데이터베이스 실습](../04-Database/README.md) 을 통해 스키마를 만들고 데이터를 채운 다음
+제한된 로그인을 만드세요. 전송 계층 보안 (TLS) 은 네트워크
+에서 앱과 데이터베이스 서비스 간의 트래픽을 보호합니다.
+
+복사하세요: `.env.example` 로 `.env` 자체 구성 참조용으로 사용하세요. Python은 이 파일을 자동으로 읽지 않습니다. 값을 셸이나
+호스트의 환경 변수
+비밀 정보/관리 기능을 통해 제공하세요. `.env` 은 Git에서 무시되며
+컨테이너 빌드 컨텍스트에서도 제외됩니다. 환경 변수는 프로세스에 전달되는 이름 있는 값입니다. 데이터 원본 이름
+DSN (은) 데이터베이스와 로그인을 식별하는 연결 문자열입니다.
+데이터베이스 및 로그인입니다.
+
+설정하세요: `DATABASE_URL` 제한된 런타임 로그인용 DSN으로 설정하고
+`ALLOWED_STORES=seattle` 은 신뢰할 수 있는 프로세스 구성에 지정하세요. 비밀번호를 명령 기록이나 추적되는 파일에
+넣지 마세요. VS Code에서는
+의 프롬프트 기반 구성을 사용하세요. [실습 09](../09-VS-Code/README.md).
+
+## 필요한 경우에만 Microsoft Foundry 추가하기
+
+영업/스키마/상태 도구에는 임베딩 배포가 필요하지 않습니다. 검색 및
+수집에는 필요합니다. 조직에서 승인한 프로비저닝 절차를 따르세요:
+
+1. 사용할 Azure 구독, 지역, 리소스 그룹 및 예산을 선택합니다.
+1. Microsoft Foundry에서 Azure OpenAI 리소스를 프로비저닝하고 다음을 지원하는
+   임베딩 모델을 배포합니다. 샘플이 요청하는 차원은 1536입니다.
+1. 런타임/수집 ID에 예를 들어 다음과 같이 필요한 최소 권한을 부여합니다:
+   `Cognitive Services OpenAI User`, 해당 리소스로 범위를 제한합니다.
+1. 설정하세요: `AZURE_OPENAI_ENDPOINT` 리소스 엔드포인트로 설정하고
+   `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` 는 **배포 이름으로**.
+1. 승인된 Azure CLI ID로 로컬에서 로그인하거나, 승인된 Azure 환경에서 관리 ID를 사용합니다.
+   승인된 Azure 환경에서 관리 ID를 사용하세요.
+
+리소스 엔드포인트는 Foundry 프로젝트 URL이 아닙니다. 예시만 보고 모델
+배포 이름, 이용 가능 여부, 토큰 한도 또는 비용을 추측하지 마세요.
+따르세요: [최신 임베딩 가이드](https://learn.microsoft.com/azure/foundry/openai/how-to/embeddings).
+클라우드 프로비저닝과 과금되는 호출은 선택적 실습이며
+기본 테스트 명령에는 포함되지 않습니다.
+
+## 선택적 컨테이너 워크플로
+
+사용하세요: [제공된 Dockerfile](../../../../11-MCPServerHandsOnLabs/solution/Dockerfile) 을 로컬 stdio
+패키징 실습으로 활용하세요. 실행하기 전에 [배포 제약 사항](../10-Deployment/README.md)
+을 읽으세요. 오프라인 경로에는 Docker 설치, 가상화 활성화 또는
+클라우드 인프라 배포가 필요하지 않습니다.
+
+## 한 번에 한 계층씩 문제 해결하기
+
+| 증상 | 확인 사항 |
+| --- | --- |
+| SDK 가져오기 오류 | 선택한 인터프리터와 `mcp==2.3.0` 해당 환경에 설치된 항목을 확인하세요. |
+| 환경 변수 누락 | 신뢰할 수 있는 `DATABASE_URL` 및 `ALLOWED_STORES`을 제공하고, 권한을 지나치게 허용하는 기본값은 추가하지 마세요. |
+| 데이터베이스 접근 실패 | 비밀번호, TLS, 네트워크 경로, 역할 멤버십, 스키마 및 pgvector 설치를 각각 확인하세요. |
+| 비어 있는 보고서 | 테스트용 시드 데이터, 날짜 및 허가된 저장소를 확인하세요. RLS를 비활성화하지 마세요. |
+| 공급자 401 오류/403 | 공급자 토큰 대상과 ID의 리소스 범위 역할을 각각 확인하세요. |
+| 공급자 404 오류 | 리소스 엔드포인트와 실제 배포 이름을 확인하세요. |
+| 벡터 차원 오류 | 스키마, 수집 벡터, 쿼리 벡터 및 배포 구성을 일치시키세요. 모델을 변경한 뒤에는 다시 수집하세요. |
+| 호스트가 오래된 프로토콜을 사용함 | 호스트를 업데이트하거나 공식 클라이언트를 사용하세요. 이 샘플을 핸드셰이크 방식으로 되돌리지 마세요. |
+
+## 실습
+
+새 가상 환경에서 오프라인 경로를 실행하세요. 인터프리터,
+SDK 버전, 명령 실행 결과 및 명시적으로 건너뛴 항목을 기록하세요. 그런 다음
+외부 서비스를 프로비저닝할지 선택하고, 그 결과를 오프라인 증거와 분리해 두세요.
+
+결과 확인: pytest가 실패 없이 완료되어야 합니다. 다음이 없으면
+`TEST_DATABASE_URL`라이브 데이터베이스 테스트는 건너뛰어집니다. 이 건너뛰기는 증거가 아닙니다.
+PostgreSQL 격리가 작동한다는 증거가 아닙니다.
+
+## 배운 내용
+
+유용한 설정은 클라우드 배포가 아니라 재현 가능한 로컬 점검에서 시작합니다.
+[이전: 보안](../02-Security/README.md) |
+[다음: 데이터베이스 설계](../04-Database/README.md).
 
 ---
 

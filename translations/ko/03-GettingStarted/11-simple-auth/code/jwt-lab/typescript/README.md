@@ -1,9 +1,23 @@
-# 샘플 실행
+# TypeScript에서 서명된 JWT 클레임 알아보기
 
-## 의존성 설치
+이 학습 내용은 [MCP 사양 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+이 로컬 실습에서는 JSON 웹 토큰에 서명하고 이를 검증합니다 ((JWT)) 고정된
+학습용 비밀 키를 사용합니다. MCP 서버를 시작하거나 OAuth를 구현하지는 않습니다. 실제 인증에
+이 비밀 키나 생성된 토큰을 사용하지 마세요.
+
+## 학습할 내용
+
+JWT에 서명하고 검증 결과로 반환된 클레임을 살펴봅니다.
+
+## 사전 준비
+
+Node.js 26.14.0 LTS를 사용하고 먼저
+[인증 학습 내용](../../../README.md) 을 검토하세요. 이 디렉터리에서
+잠금 파일에 지정된 종속성을 설치하세요:
 
 ```sh
-npm install
+npm ci
 ```
 
 ## 코드 실행
@@ -16,19 +30,32 @@ npm run build
 npm start
 ```
 
-다음과 유사한 출력이 표시될 것입니다:
+출력에는 생성된 토큰과 디코딩된 클레임이 포함됩니다. 발급 시간과 만료
+시간은 달라집니다. 검증에 실패하면 프로그램이 출력한 오류를 확인하고, 도움을 요청할 때 실제
+자격 증명이나 토큰을 공유하지 마세요.
 
-```text
-JWT: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IlVzZXIgdXNlcnNzb24iLCJhZG1pbiI6dHJ1ZSwiaWF0IjoxNzU5MTY4NzIyLCJleHAiOjE3NTkxNzIzMjJ9.JAMGCX_sHdqHzsKqqg6jHFUGk6zYZB7N77mWDqcRMcY
-Decoded Payload: {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: 1759168722,
-  exp: 1759172322
-```
+## 개념
+
+JWT에는 주체와 만료 시간 같은 클레임이 포함됩니다. 서명은 이러한 클레임이 변경되었는지 감지하는 데 도움이 되지만,
+토큰에 서명한다고 해서 OAuth 로그인이 구현되는 것은 아닙니다.
+
+## 이해도 확인
+
+이 실습의 고정된 비밀 키를 실제 인증에 사용해야 할까요? 아니요. 이 값은
+학습용일 뿐입니다.
+
+## 요약
+
+이 예제에서는 공유 비밀 키를 사용해 학습용 토큰에 서명하고 이를 검증합니다.
+
+## 다음 단계
+
+다음 내용을 살펴보세요: [로컬 JWT 권한 부여 솔루션](../../../solution/typescript/README.md),
+이 솔루션은 생성된 비밀 키를 사용하고 권한 범위를 확인합니다.
 
 ---
 
-**면책 조항**:  
-이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 위해 최선을 다하고 있으나, 자동 번역에는 오류나 부정확성이 포함될 수 있습니다. 원본 문서의 원어 버전을 권위 있는 자료로 간주해야 합니다. 중요한 정보의 경우, 전문적인 인간 번역을 권장합니다. 이 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**면책 조항**:
+이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 기하기 위해 노력하고 있으나, 자동 번역은 오류나 부정확한 부분이 있을 수 있음을 유의하시기 바랍니다. 원본 문서의 원어본이 권위 있는 자료로 간주되어야 합니다. 중요한 정보의 경우, 전문가의 인간 번역을 권장합니다. 이 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

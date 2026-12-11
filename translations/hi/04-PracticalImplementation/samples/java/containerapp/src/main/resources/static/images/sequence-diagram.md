@@ -1,39 +1,46 @@
 ```mermaid
 sequenceDiagram
     actor User
-    participant WebApp as वेब ऐप<br/>(ContentSafetyController)
-    participant SafetyService as सामग्री सुरक्षा सेवा
-    participant AzureAPI as Azure सामग्री सुरक्षा API
+    participant WebApp as Web App<br/>(ContentSafetyController)
+    participant SafetyService as Content Safety Service
+    participant AzureAPI as Azure Content Safety API
     participant LangChain as LangChain4j
-    participant McpClient as MCP क्लाइंट
-    participant McpServer as MCP कैलकुलेटर सर्वर<br/>(पोर्ट 8080)
-    participant CalcService as कैलकुलेटर सेवा
+    participant McpClient as MCP Client
+    participant McpServer as MCP Calculator Server<br/>(Port 8080)
+    participant CalcService as Calculator Service
 
-    %% उपयोगकर्ता इंटरैक्शन
-    User->>WebApp: गणना प्रांप्ट दर्ज करें
-    WebApp->>WebApp: PromptRequest बनाएँ
+    %% User Interaction
+    User->>WebApp: Enter calculation prompt
+    WebApp->>WebApp: Create PromptRequest
 
-    %% सामग्री सुरक्षा जांच
+    %% Content Safety Check
     WebApp->>SafetyService: processPrompt(prompt)
     SafetyService->>AzureAPI: analyzeText(prompt)
     AzureAPI-->>SafetyService: AnalyzeTextResult
-    SafetyService->>SafetyService: जांचें कि सामग्री सुरक्षित है<br/>(सभी श्रेणियों के लिए गंभीरता < 2)
+    SafetyService->>SafetyService: Check if content is safe<br/>(severity < 2 for all categories)
 
-    %% प्रसंस्करण प्रवाह - सुरक्षित सामग्री
-    alt सामग्री सुरक्षित है
-        SafetyService->>LangChain: प्रांप्ट को Bot.chat() को पास करें
-        LangChain->>McpClient: प्रांप्ट प्रक्रिया करें
-        McpClient->>McpServer: SSE के माध्यम से उपयुक्त कैलकुलेटर टूल कॉल करें
-        McpServer->>CalcService: गणना निष्पादित करें<br/>(जोड़ें, घटाएं, गुणा करें, आदि)
-        CalcService-->>McpServer: गणना परिणाम
-        McpServer-->>McpClient: टूल निष्पादन परिणाम
-        McpClient-->>LangChain: टूल परिणाम
-        LangChain-->>SafetyService: बॉट प्रतिक्रिया
-        SafetyService-->>WebApp: परिणाम मानचित्र लौटाएँ<br/>{isSafe: "true", botResponse: result, safetyResult: details}
-        WebApp-->>User: गणना परिणाम और सुरक्षा जानकारी प्रदर्शित करें
-    else सामग्री असुरक्षित है
-        SafetyService-->>WebApp: परिणाम मानचित्र लौटाएँ<br/>{isSafe: "false", safetyResult: details}
-        WebApp-->>User: सुरक्षा चेतावनी प्रदर्शित करें<br/>(गणना के बिना)
+    %% Processing Flow - Safe Content
+    alt Content is safe
+        SafetyService->>LangChain: Pass prompt to Bot.chat()
+        LangChain->>McpClient: Process prompt
+        McpClient->>McpServer: Call calculator tool via Streamable HTTP
+        McpServer->>CalcService: Execute calculation<br/>(add, subtract, multiply, etc.)
+        CalcService-->>McpServer: Calculation result
+        McpServer-->>McpClient: Tool execution result
+        McpClient-->>LangChain: Tool result
+        LangChain-->>SafetyService: Bot response
+        SafetyService->>AzureAPI: Analyze bot response
+        AzureAPI-->>SafetyService: Output safety analysis
+        alt Response is safe
+            SafetyService-->>WebApp: Return response and both analyses
+            WebApp-->>User: Display calculation result and safety info
+        else Response is unsafe
+            SafetyService-->>WebApp: Return warning and analyses
+            WebApp-->>User: Display warning and safety analyses<br/>(analysis includes the flagged response)
+        end
+    else Content is unsafe
+        SafetyService-->>WebApp: Return result map<br/>{isSafe: "false", safetyResult: details}
+        WebApp-->>User: Display safety warning<br/>(without calculation)
     end
 ```
 

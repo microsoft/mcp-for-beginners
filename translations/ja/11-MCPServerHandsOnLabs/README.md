@@ -1,160 +1,82 @@
-# 🚀 PostgreSQLを用いたMCPサーバー - 完全学習ガイド
+# MCPデータベースと検索のラボ
 
-## 🧠 MCPデータベース統合学習パスの概要
+このレッスンの対象は [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-本総合学習ガイドでは、小売分析の実践的な実装を通じて、データベースと統合された本番対応の<strong>Model Context Protocol (MCP)サーバー</strong>の構築方法を学びます。**行レベルセキュリティ（RLS）**、<strong>セマンティック検索</strong>、**Azure AI統合**、<strong>マルチテナントデータアクセス</strong>など、エンタープライズ向けのパターンも習得できます。
+この任意の上級向けコースでは、モジュール10に続いて、これまでのMCPの概念を
+小売のシナリオに適用します。PostgreSQLを使った読み取り専用の小売分析サーバーを構築し、
+行レベルセキュリティ (RLS)と、Microsoft
+Foundryでの商品検索を、Azure OpenAIを使って実装します。使用するのは **CPython 3.13.17**, **mcp 2.3.0**, および、任意で
+**MCP Inspector 2.18.0**.
+このカリキュラムには、 [固定バージョンの依存関係](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) と
+[実行可能なソリューション](./solution/README.md) が含まれています。
+検索拡張生成 (RAG) では、取得したデータを使ってモデルの
+マルチラウンドトリップリクエスト (MRTR) により、サーバーは処理を完了する前にクライアントへ
+不足している入力を求めることができます。
 
-バックエンド開発者、AIエンジニア、データアーキテクトを問わず、本ガイドは実際の例とハンズオン演習で構成され、以下のMCPサーバー https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail について順を追って説明します。
+## 次のラボを選ぶ
 
-## 🔗 公式MCPリソース
+この13のラボでは、1つの共有アプリケーションを使用します。個別のサーバーではありません。
+セットアップ、ダウンロード、クラウドのプロビジョニングを除き、各ラボに45～90分を見込んでください。
+前半のラボでは設計を説明し、後半のラボではセットアップとデータベースの
+作業を基盤として進めます。クラウドとホストに関する演習は任意で、追加のサービスが必要です。
+この学習用サンプルは、本番環境への適合を認定するものではありません。
 
-- 📘 [MCPドキュメント](https://modelcontextprotocol.io/) – 詳細なチュートリアルとユーザーガイド
-- 📜 [MCP仕様書 (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – プロトコルのアーキテクチャと技術参照
-- 🧑‍💻 [MCP GitHubリポジトリ](https://github.com/modelcontextprotocol) – オープンソースSDK、ツール、コードサンプル
-- 🌐 [MCPコミュニティ](https://github.com/orgs/modelcontextprotocol/discussions) – 議論に参加し、コミュニティに貢献
-- 🔒 [OWASP MCPトップ10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – セキュリティのベストプラクティスとリスク軽減
+| レッスン | 内容 | ソースまたは演習 |
+| --- | --- | --- |
+| [00 はじめに](./00-Introduction/README.md) | MCPの利点、小売業の要件、アーキテクチャ、エンタープライズパターン、テクノロジー | ビジネス上の理由と信頼境界 |
+| [01 アーキテクチャ](./01-Architecture/README.md) | レイヤー、マルチテナント、プーリング、リソースのライフタイム、エラーとトレードオフ | `server.py`, `retail.py`, `schema.sql` |
+| [02 セキュリティ](./02-Security/README.md) | RLS、Azure ID、認可、監査、テスト、脅威への対応 | プリンシパルの検証、トランザクション単位のコンテキスト、現在のHTTP認可設計 |
+| [03 セットアップ](./03-Setup/README.md) | ツール、Azureのプロビジョニング、コンテナー、接続、トラブルシューティング、ワークフロー | まずオフラインでセットアップ。サービスは任意で、オペレーターが管理 |
+| [04 データベース](./04-Database/README.md) | 小売スキーマ、pgvector、RLS、合成データ、パフォーマンス、バックアップと復旧 | `schema.sql`, `seed.sql`、実データベースでの検証 |
+| [05 サーバー](./05-MCP-Server/README.md) | SDKサーバー、プーリング、イントロスペクション、クエリ実行、コンテキスト、ヘルスチェック、ローカルテスト | 公式の `MCPServer`、ディスカバリー、stdioによる構成 |
+| [06 ツール](./06-Tools/README.md) | 検証、安全なクエリ、イントロスペクション、分析、エラー、最適化 | ルーティングされる5つのツールとMRTRによるストア選択 |
+| [07 検索](./07-Semantic-Search/README.md) | 埋め込み、pgvector、セマンティック/ハイブリッド検索、最適化、レコメンデーション | プロバイダーアダプター、データ取り込み、ランキング、レコメンデーションツール |
+| [08 テスト](./08-Testing/README.md) | 単体/統合テスト、デバッグ、現実的な負荷、モニタリング、CI | オフラインのSDK/ワイヤーテストに加え、オプトイン方式の実RLSテスト |
+| [09 VS Code](./09-VS-Code/README.md) | ホスト設定、チャット、デバッグ、プロンプト、ワークスペース、複数サーバー | 現在のstdio構成と明示的なリクエスト引数 |
+| [10 デプロイ](./10-Deployment/README.md) | マルチステージコンテナー、Container Apps、ネットワーク、PostgreSQL HA、CI/CD、スケーリング、モニタリング | stdioコンテナーと条件付きのリモートデプロイ演習。選択制 [2レプリカのラボ](./10-Deployment/two-replicas/README.md) |
+| [11 モニタリング](./11-Monitoring/README.md) | Application Insights、ログ、メトリクス、アラート、ダッシュボード、運用手順書 | ローカルテレメトリと任意のクラウド可観測性演習 |
+| [12 ベストプラクティス](./12-Best-Practices/README.md) | パフォーマンス、強化、スケーリング、運用、コスト、コミュニティ | 測定可能な総合課題と本番環境への移行判定基準 |
 
+## ここから始める
 
-## 🧭 MCPデータベース統合学習パス
+**前の学習コース:** [モジュール10](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
+同等の経験としてMCPサーバーとクライアントを実行したことがある場合は、
+この任意のステージに進んでください。Python、ターミナル、基本的な
+SQL、環境変数の知識があると役立ちます。
+まず [概要](./00-Introduction/README.md)を読み、その後、ラボを順番に進めてください。
+まず [オフラインテスト](./solution/README.md#run-without-external-services)
+から始めてから、何かをプロビジョニングしてください。Pythonと依存関係のダウンロードは必要ですが、
+オフラインテストにAzure、PostgreSQL、Docker、VS Codeは必要ありません。
 
-### 📚 https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retailの完全学習構造
+アプリが公開するのは、モデルが自由に作成したSQLではなく、名前付きのパラメーター化された読み取り操作です。
+安全なクエリに関するレッスンでは、イントロスペクションと分析も扱いますが、
+SQLキーワードのフィルターをセキュリティ境界として示すことはありません。
+ストアの選択は呼び出しごとに明示します。選択がない場合は、
+マルチラウンドトリップリクエスト (MRTR)を使用し、接続状態には依存しません。
 
-| ラボ | トピック | 説明 | リンク |
-|--------|-------|-------------|------|
-| **ラボ 1-3: 基礎** | | | |
-| 00 | [MCPデータベース統合入門](./00-Introduction/README.md) | MCPのデータベース連携と小売分析ユースケースの概要 | [ここから開始](./00-Introduction/README.md) |
-| 01 | [コアアーキテクチャ概念](./01-Architecture/README.md) | MCPサーバーアーキテクチャ、データベース層、セキュリティパターンの理解 | [学習](./01-Architecture/README.md) |
-| 02 | [セキュリティとマルチテナンシー](./02-Security/README.md) | 行レベルセキュリティ、認証、マルチテナントデータアクセス | [学習](./02-Security/README.md) |
-| 03 | [環境セットアップ](./03-Setup/README.md) | 開発環境、Docker、Azureリソースの設定 | [セットアップ](./03-Setup/README.md) |
-| **ラボ 4-6: MCPサーバー構築** | | | |
-| 04 | [データベース設計とスキーマ](./04-Database/README.md) | PostgreSQLセットアップ、小売スキーマ設計、サンプルデータ | [構築](./04-Database/README.md) |
-| 05 | [MCPサーバー実装](./05-MCP-Server/README.md) | データベース連携を備えたFastMCPサーバーの構築 | [構築](./05-MCP-Server/README.md) |
-| 06 | [ツール開発](./06-Tools/README.md) | データベースクエリツールとスキーマイントロスペクションの作成 | [構築](./06-Tools/README.md) |
-| **ラボ 7-9: 高度機能** | | | |
-| 07 | [セマンティック検索統合](./07-Semantic-Search/README.md) | Azure OpenAIとpgvectorを使ったベクトル埋め込み実装 | [上級](./07-Semantic-Search/README.md) |
-| 08 | [テストとデバッグ](./08-Testing/README.md) | テスト戦略、デバッグツール、検証手法 | [テスト](./08-Testing/README.md) |
-| 09 | [VS Code統合](./09-VS-Code/README.md) | VS CodeのMCP統合設定とAIチャットの使い方 | [統合](./09-VS-Code/README.md) |
-| **ラボ 10-12: 本番環境とベストプラクティス** | | | |
-| 10 | [デプロイ戦略](./10-Deployment/README.md) | Dockerデプロイ、Azure Container Apps、スケーリング考慮事項 | [デプロイ](./10-Deployment/README.md) |
-| 11 | [モニタリングと可観測性](./11-Monitoring/README.md) | Application Insights、ログ記録、パフォーマンス監視 | [監視](./11-Monitoring/README.md) |
-| 12 | [ベストプラクティスと最適化](./12-Best-Practices/README.md) | パフォーマンス最適化、セキュリティ強化、本番運用のヒント | [最適化](./12-Best-Practices/README.md) |
+## 適切なチェックを選ぶ
 
-### 💻 作成するもの
+オフラインテストでは、 **実際の公式SDK**, のディスカバリー、JSON-RPC stdio、
+必須引数 `resultType`、バージョンの拒否、5つすべてのツール、MRTR、引数の
+検証、stderrへのオペレーターログ出力、注入されたデータベース/プロバイダー境界をテストします。
+一方、 <strong>証明</strong> されないのは、PostgreSQL RLS、pgvectorのランキング品質、Azure ID、
+Foundryのデプロイ可用性、VS Codeとの相互運用性、コンテナービルド、
+Azureインフラストラクチャです。
 
-この学習パスの終了時には、以下の機能を備えた完全な<strong>Zava Retail Analytics MCPサーバー</strong>を構築しています：
+実データベーステストは、 `TEST_DATABASE_URL` すでに
+プロビジョニングされ、データが投入された使い捨て可能なラボ用データベースを特定する場合にのみ実行されます。この設定がなければ、pytest
+は実テストをスキップします。RLSの確認には実データベースを使用してください。既定のテストコマンドでは、
+クラウドリソースのデプロイも、Dockerの起動も行われず、クラウド料金も発生しません。
 
-- **顧客注文、製品、在庫を含むマルチテーブル小売データベース**
-- 店舗ベースのデータ分離のための<strong>行レベルセキュリティ</strong>
-- Azure OpenAI埋め込みを用いた<strong>セマンティック製品検索</strong>
-- 自然言語クエリ用の<strong>VS Code AIチャット統合</strong>
-- DockerとAzureを使った<strong>本番対応のデプロイ</strong>
-- Application Insightsを用いた<strong>包括的モニタリング</strong>
+## 公式リファレンス
 
-## 🎯 学習の前提条件
+- [改訂履歴](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [Python SDK 2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)
+- [認可](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [セキュリティのベストプラクティス](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+- [MCPコミュニティ](https://modelcontextprotocol.io/community/communication)
 
-この学習パスを最大限に活用するために、以下が望まれます：
-
-- <strong>プログラミング経験</strong>：Python（推奨）または類似言語の知識
-- <strong>データベース知識</strong>：SQLおよびリレーショナルデータベースの基本理解
-- **API概念**：REST APIおよびHTTPの基礎知識
-- <strong>開発ツール</strong>：コマンドライン、Git、コードエディタの使用経験
-- <strong>クラウド基礎</strong>：（任意）Azureや類似クラウドプラットフォームの基本知識
-- **Dockerの知識**：（任意）コンテナ化の概念理解
-
-### 必要なツール
-
-- **Docker Desktop** - PostgreSQLとMCPサーバーを実行するため
-- **Azure CLI** - クラウドリソースの展開用
-- **VS Code** - 開発およびMCP統合用
-- **Git** - バージョン管理用
-- **Python 3.8+** - MCPサーバー開発用
-
-## 📚 学習ガイド＆リソース
-
-本学習パスには、効果的に進めるための充実したリソースが含まれています：
-
-### 学習ガイド
-
-各ラボには以下が含まれます：
-- <strong>明確な学習目標</strong> - 何を達成するか
-- <strong>ステップバイステップの手順</strong> - 詳細な実装ガイド
-- <strong>コード例</strong> - 解説付きの動作サンプル
-- <strong>演習</strong> - ハンズオンでの練習機会
-- <strong>トラブルシューティングガイド</strong> - よくある問題と解決策
-- <strong>追加リソース</strong> - さらなる読書と調査
-
-### 前提条件チェック
-
-各ラボ開始前に：
-- <strong>必要な知識</strong> - 事前に知っておくべきこと
-- <strong>セットアップ検証</strong> - 環境が正しく整っているか確認
-- <strong>所要時間の目安</strong> - 完了までの予想時間
-- <strong>学習成果</strong> - 修了後に得られる知識
-
-### 推奨学習パス
-
-ご自身の経験レベルに応じて選択してください：
-
-#### 🟢 <strong>初心者パス</strong>（MCP初学者向け）
-1. まず [MCP for Beginners](https://aka.ms/mcp-for-beginners) の0-10章を完了してください
-2. ラボ00-03で基礎知識を強化しましょう
-3. ラボ04-06でハンズオン構築を行います
-4. 実践的な利用に向けてラボ07-09に挑戦してください
-
-#### 🟡 <strong>中級者パス</strong>（ある程度MCP経験あり）
-1. ラボ00-01でデータベース特有の概念を復習
-2. ラボ02-06で実装に注力
-3. ラボ07-12で高度な機能を深掘り
-
-#### 🔴 <strong>上級者パス</strong>（MCP経験豊富）
-1. 文脈把握のためにラボ00-03をざっと確認
-2. ラボ04-09でデータベース統合に集中
-3. ラボ10-12で本番環境のデプロイに専念
-
-## 🛠️ 本学習パスの効果的活用法
-
-### 順序立てた学習（推奨）
-
-ラボを順番に進めて包括的に理解しましょう：
-
-1. <strong>概要を読む</strong> - 学ぶ内容を把握
-2. <strong>前提条件を確認</strong> - 必要な知識の有無を確認
-3. <strong>手順に従う</strong> - 学びながら実装
-4. <strong>演習を完了</strong> - 理解を深める
-5. <strong>重要ポイントを振り返る</strong> - 学習成果を定着
-
-### 特定分野の学習
-
-必要なスキルに応じて：
-
-- <strong>データベース統合</strong>：ラボ04-06に注力
-- <strong>セキュリティ実装</strong>：ラボ02、08、12を重点的に
-- **AI/セマンティック検索**：ラボ07を深く学習
-- <strong>本番環境デプロイ</strong>：ラボ10-12を学習
-
-### ハンズオン演習
-
-各ラボには：
-- <strong>動作するコード例</strong> - コピーして改変し試す
-- <strong>実践シナリオ</strong> - 小売分析のリアルケース
-- <strong>漸進的な難易度</strong> - シンプルから高度へ構築
-- <strong>検証ステップ</strong> - 実装が機能するか確認
-
-## 🌟 コミュニティとサポート
-
-### ヘルプを得るには
-
-- **Azure AI Discord**： [専門家サポートに参加](https://discord.com/invite/ByRwuEEgH4)
-- **GitHubリポジトリと実装サンプル**： [デプロイサンプルとリソース](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/)
-- **MCPコミュニティ**： [MCP全般のディスカッションに参加](https://github.com/orgs/modelcontextprotocol/discussions)
-
-## 🚀 学習を始める準備はできましたか？
-
-**[ラボ00: MCPデータベース統合入門](./00-Introduction/README.md)** から旅を始めましょう
-
----
-
-*本総合的で実践的な学習体験を通じて、データベース統合対応の本番向けMCPサーバー構築を極めましょう。*
+総合課題の後は、 [モジュール12](../12-tooling/README.md).
 
 ---
 

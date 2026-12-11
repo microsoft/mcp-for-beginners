@@ -1,287 +1,225 @@
-# 실용적인 구현
+# 실무 구현
 
-[![How to Build, Test, and Deploy MCP Apps with Real Tools and Workflows](../../../translated_images/ko/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
+[![MCP 애플리케이션 빌드, 테스트 및 배포](../../../translated_images/ko/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
 
-_(위 이미지를 클릭하여 본 강의 영상을 보세요)_
+비디오에 이전 SDK 구문이 표시되면 아래의 버전 관리된 소스를 사용하세요.
 
-실용적인 구현은 모델 컨텍스트 프로토콜(MCP)의 힘을 구체화하는 부분입니다. MCP의 이론과 아키텍처를 이해하는 것도 중요하지만, 실제로 이러한 개념을 적용해 실제 문제를 해결하는 솔루션을 구축, 테스트, 배포할 때가 진짜 가치가 드러납니다. 이 장은 개념적 지식과 실전 개발 간의 격차를 메우며 MCP 기반 애플리케이션을 구현하는 과정을 안내합니다.
+이 장에서는 MCP 개념을 작동하는 도구, 리소스, 프롬프트 및
+클라이언트로 구현합니다. 로컬 예제로 시작해 프로토콜 동작을 확인한 다음
+원격 배포에 필요한 추가 제어를 살펴봅니다.
 
-지능형 어시스턴트를 개발하든, 비즈니스 워크플로우에 AI를 통합하든, 데이터 처리용 맞춤형 도구를 구축하든 MCP는 유연한 기반을 제공합니다. 언어에 구애받지 않는 설계와 인기 있는 프로그래밍 언어용 공식 SDK 덕분에 다양한 개발자들이 접근할 수 있습니다. 이들 SDK를 활용하면 다양한 플랫폼과 환경에서 솔루션을 빠르게 프로토타입하고 반복 발전시키며 확장할 수 있습니다.
+이 강의는 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-다음 섹션에서는 C#, Java(Spring 포함), TypeScript, JavaScript, Python에서 MCP를 구현하는 실용적인 예제, 샘플 코드, 배포 전략을 살펴봅니다. MCP 서버를 디버깅하고 테스트하는 법, API를 관리하는 법, 그리고 Azure를 이용해 솔루션을 클라우드에 배포하는 법도 배울 수 있습니다. 이러한 실습 자료는 학습을 가속화하고 견고하고 프로덕션에 적합한 MCP 애플리케이션을 자신 있게 구축할 수 있도록 설계되었습니다.
+**수준:** 중급. **예상 실습 시간:** 60~120분,
+설정, 다운로드 및 클라우드 프로비저닝 시간은 제외합니다.
 
-## 개요
+## 시작하기 전에
 
-본 강의는 다양한 프로그래밍 언어에서 MCP 구현에 관한 실용적인 측면에 중점을 둡니다. C#, Java(Spring), TypeScript, JavaScript, Python용 MCP SDK를 활용해 견고한 애플리케이션을 구축하고, MCP 서버를 디버깅 및 테스트하며, 재사용 가능한 리소스, 프롬프트, 도구를 만드는 방법을 다룹니다.
+먼저 [테스트](../03-GettingStarted/08-testing/README.md) 및
+[배포](../03-GettingStarted/09-deployment/README.md) 강의를 완료하세요.
+로컬 서버를 실행하고, 클라이언트로 도구를 호출하며,
+원격 액세스에 인증과 권한 부여가 필요한 이유를 설명할 수 있어야 합니다. 읽을 수 있는
+언어 하나를 선택하세요. 모든 런타임을 설치할 필요는 없습니다.
+
+하나의 **SDK** (소프트웨어 개발 키트) 는 소프트웨어를 구축하는 데 사용하는 라이브러리 모음입니다.
+소프트웨어. **표준 입력** (표준 입력/출력) 을 사용하면 클라이언트가 시작한 프로세스와 메시지를 주고받을 수 있습니다.
+프로세스와 함께 작동합니다. <strong>캐시</strong> 는 나중에 재사용할 수 있도록 결과를 저장하고,
+캐시 메타데이터는 클라이언트가 결과를 재사용할 수 있는지, 그리고 얼마 동안 재사용할 수 있는지를 알려줍니다.
+<strong>게이트웨이</strong> 는 클라이언트와 서버 사이에 위치해 네트워크 요청을 확인하거나 라우팅할 수 있습니다.
+요청.
 
 ## 학습 목표
 
-이 강의를 완료하면 다음을 수행할 수 있습니다:
+이 강의를 마치면 다음을 할 수 있습니다.
 
-- 다양한 프로그래밍 언어의 공식 SDK를 사용해 MCP 솔루션 구현
-- MCP 서버를 체계적으로 디버깅하고 테스트
-- 서버 기능(리소스, 프롬프트, 도구) 생성 및 활용
-- 복잡한 작업을 위한 효과적인 MCP 워크플로우 설계
-- 성능과 신뢰성을 최적화한 MCP 구현
+- 공식 SDK로 MCP 기능을 구현합니다.
+- 실제 클라이언트-서버 상호작용을 디버깅하고 테스트합니다.
+- 재사용 가능한 도구, 리소스 및 프롬프트를 만듭니다.
+- 여러 도구를 조합하는 워크플로를 설계합니다.
+- 페이지네이션, 오류 처리 및 원격 배포의 경계를 설명합니다.
 
-## 공식 SDK 리소스
+## 실습: 샘플 하나 선택하기
 
-모델 컨텍스트 프로토콜은 여러 언어용 공식 SDK를 제공합니다 ([MCP Specification 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)에 맞춤):
+1. 행 하나를 선택하고 설정 및 테스트 지침을 따르세요. 서버와 클라이언트를 함께 살펴보고 싶다면 Python이
+   좋은 출발점입니다.
+2. 등록된 도구 하나를 찾아 클라이언트 호출에서 입력값이 어떻게 전달되는지 살펴보세요.
+   그런 다음 해당 샘플에서 제공하는 경우 리소스나 프롬프트도 찾아보세요.
+3. 샘플 테스트에서 잘못된 입력을 확인하세요. 해당
+   오류가 유효성 검사 오류인지, 도구 오류인지, 연결 문제인지 파악하세요.
+4. 아래의 연습 문제와 지식 확인으로 돌아오세요.
 
+샘플 README의 명령은 PowerShell용입니다. 명시된 디렉터리에서
+실행하세요. 설정과 종속성은 언어마다 다릅니다.
+
+| 샘플 | SDK 대상 | 런타임 대상 | 중점 사항 |
+| --- | --- | --- | --- |
+| [C#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.1` | .NET SDK `10.0.404` | HTTP 서버 및 로컬 Aspire 오케스트레이션 |
+| [Java](samples/java/containerapp/README.md) | Java SDK `2.2.0`, Spring AI `2.1.0` | JDK `25.0.5.1+2`, Maven `3.9.16` | Spring 통합 및 공급자 경계 |
+| [JavaScript](samples/javascript/README.md) | 모듈식 서버/클라이언트 `2.4.0` | Node.js `26.14.0` | 완성 도구, 리소스 템플릿, 이벤트 |
+| [TypeScript](samples/typescript/README.md) | 모듈식 서버/클라이언트 `2.4.0` | Node.js `26.14.0` | 타입이 적용된 대응 구현 및 공유 프로토콜 테스트 |
+| [Python](samples/python/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | 도구, 리소스, 프롬프트, 완전한 클라이언트 |
+| [페이지네이션](pagination/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | 제한된 카탈로그 페이지 및 검증된 커서 |
+| [캐싱](caching/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | `ttlMs` 및 `cacheScope` 힌트, 캐시 모드, 공유 저장소 |
+
+이 항목들은 검증 대상이며, 모든 외부 호스트나 서비스가 이 개정판을 지원한다고
+보장하는 것은 아닙니다. SDK 릴리스와 프로토콜 개정판은
+서로 다른 버전 번호를 사용합니다. 각 샘플의 설정 및 근거를 따르세요.
+
+Node 및 Python 완성 도구는 `demo-model` 와 시뮬레이션된 응답을 사용합니다.
+공급자를 호출하거나 실제 모델의 품질, 지연 시간 또는 토큰
+사용량을 입증하지 않습니다. 해당하는 경우 테스트에서는 공급자 경계를 주입합니다. 실제 클라우드 호출은
+별도로 확인해야 합니다.
+
+공식 참고 자료:
+
+- [SDK 개요](https://modelcontextprotocol.io/docs/sdk)
 - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-- [Java with Spring SDK](https://github.com/modelcontextprotocol/java-sdk) **참고:** [Project Reactor](https://projectreactor.io) 의존성 필요. ([토론 이슈 246 참고](https://github.com/orgs/modelcontextprotocol/discussions/246))
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
 - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
-
-## MCP SDK 사용하기
-
-이 섹션에는 여러 프로그래밍 언어별 MCP 구현 실용 예제가 있습니다. `samples` 디렉터리에서 언어별 샘플 코드를 찾을 수 있습니다.
-
-### 제공되는 샘플
-
-다음 언어로 된 [샘플 구현](../../../04-PracticalImplementation/samples)이 저장소에 포함되어 있습니다:
-
-- [C#](./samples/csharp/README.md)
-- [Java with Spring](./samples/java/containerapp/README.md)
-- [TypeScript](./samples/typescript/README.md)
-- [JavaScript](./samples/javascript/README.md)
-- [Python](./samples/python/README.md)
-
-각 샘플은 특정 언어 및 생태계에 맞춘 주요 MCP 개념과 구현 패턴을 보여줍니다.
-
-### 실용 가이드
-
-추가 MCP 실용 구현 가이드:
-
-- [페이지네이션과 큰 결과 집합](./pagination/README.md) - 도구, 리소스 및 대용량 데이터셋에 대한 커서 기반 페이지네이션 처리
-
-## 핵심 서버 기능
-
-MCP 서버는 다음 기능들을 조합해 구현할 수 있습니다:
-
-### 리소스
-
-리소스는 사용자 또는 AI 모델이 활용할 수 있는 컨텍스트와 데이터를 제공합니다:
-
-- 문서 저장소
-- 지식 베이스
-- 구조화된 데이터 소스
-- 파일 시스템
-
-### 프롬프트
-
-프롬프트는 사용자용 템플릿 메시지 및 워크플로우입니다:
-
-- 미리 정의된 대화 템플릿
-- 안내형 상호 작용 패턴
-- 특화된 대화 구조
-
-### 도구
-
-도구는 AI 모델이 실행할 함수들입니다:
-
-- 데이터 처리 유틸리티
-- 외부 API 통합
-- 계산 기능
-- 검색 기능
-
-## 샘플 구현: C# 구현
-
-공식 C# SDK 저장소에는 MCP의 다양한 측면을 보여주는 여러 샘플 구현이 있습니다:
-
-- **기본 MCP 클라이언트**: MCP 클라이언트를 생성하고 도구 호출하는 간단 예제
-- **기본 MCP 서버**: 기본 도구 등록이 포함된 최소 서버 구현
-- **고급 MCP 서버**: 도구 등록, 인증, 오류 처리를 포함한 완전한 기능 서버
-- **ASP.NET 통합**: ASP.NET Core와의 통합 예제
-- **도구 구현 패턴**: 다양한 복잡도의 도구 구현 패턴
-
-MCP C# SDK는 현재 프리뷰 단계이며 API는 변경될 수 있습니다. SDK 변화에 따라 본 블로그를 계속 업데이트할 예정입니다.
-
-### 주요 기능
-
-- [C# MCP Nuget ModelContextProtocol](https://www.nuget.org/packages/ModelContextProtocol)
-- [첫 MCP 서버 구축하기](https://devblogs.microsoft.com/dotnet/build-a-model-context-protocol-mcp-server-in-csharp/)
-
-전체 C# 구현 샘플은 [공식 C# SDK 샘플 저장소](https://github.com/modelcontextprotocol/csharp-sdk)에서 확인하세요.
-
-## 샘플 구현: Java with Spring 구현
-
-Java with Spring SDK는 엔터프라이즈급 기능을 갖춘 견고한 MCP 구현 옵션을 제공합니다.
-
-### 주요 기능
-
-- Spring Framework 통합
-- 강력한 타입 안정성
-- 리액티브 프로그래밍 지원
-- 포괄적 오류 처리
-
-전체 Java with Spring 구현 샘플은 `samples` 디렉터리의 [Java with Spring 샘플](samples/java/containerapp/README.md)에서 확인할 수 있습니다.
-
-## 샘플 구현: JavaScript 구현
-
-JavaScript SDK는 가볍고 유연한 MCP 구현 방식을 제공합니다.
-
-### 주요 기능
-
-- Node.js 및 브라우저 지원
-- 프로미스 기반 API
-- Express 및 기타 프레임워크와의 쉬운 통합
-- 스트리밍용 WebSocket 지원
-
-전체 JavaScript 구현 샘플은 `samples` 디렉터리의 [JavaScript 샘플](samples/javascript/README.md)에서 확인하세요.
-
-## 샘플 구현: Python 구현
-
-Python SDK는 훌륭한 ML 프레임워크 통합과 함께 Python다운 MCP 구현 방식을 제공합니다.
-
-### 주요 기능
-
-- asyncio를 활용한 비동기/await 지원
-- FastAPI 통합
-- 간편한 도구 등록
-- 인기 ML 라이브러리와 네이티브 통합
-
-전체 Python 구현 샘플은 `samples` 디렉터리의 [Python 샘플](samples/python/README.md)에서 확인할 수 있습니다.
-
-## API 관리
-
-Azure API 관리 서비스는 MCP 서버를 안전하게 보호할 수 있는 훌륭한 솔루션입니다. 아이디어는 MCP 서버 앞에 Azure API Management 인스턴스를 배치하고, 다음과 같은 기능들을 처리하게 하는 것입니다:
-
-- 속도 제한
-- 토큰 관리
-- 모니터링
-- 로드 밸런싱
-- 보안
-
-### Azure 샘플
-
-다음은 바로 그 작업을 수행하는 Azure 샘플, 즉 [MCP 서버 생성 및 Azure API Management로 보안 적용](https://github.com/Azure-Samples/remote-mcp-apim-functions-python) 예제입니다.
-
-아래 이미지에서 인증 흐름이 어떻게 진행되는지 확인하세요:
-
-![APIM-MCP](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/mcp-client-authorization.gif?raw=true)
-
-위 이미지에서 다음과 같은 과정이 일어납니다:
-
-- Microsoft Entra를 이용한 인증/인가가 수행됩니다.
-- Azure API Management가 게이트웨이로 작동하며 정책을 사용해 트래픽을 관리하고 제어합니다.
-- Azure Monitor가 모든 요청을 기록하여 추가 분석에 활용합니다.
-
-#### 인증 흐름
-
-인증 흐름을 더 자세히 살펴보겠습니다:
-
-![Sequence Diagram](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/infra/app/apim-oauth/diagrams/images/mcp-client-auth.png?raw=true)
-
-#### MCP 인증 사양
-
-[MCP 인증 사양](https://spec.modelcontextprotocol.io/specification/2025-11-25/basic/authorization/)에 대해 더 알아보세요.
-
-## 원격 MCP 서버를 Azure에 배포하기
-
-앞서 언급한 샘플을 배포해 봅시다:
-
-1. 저장소 복제
-
-    ```bash
-    git clone https://github.com/Azure-Samples/remote-mcp-apim-functions-python.git
-    cd remote-mcp-apim-functions-python
-    ```
-
-1. `Microsoft.App` 리소스 제공자 등록
-
-   - Azure CLI를 사용하는 경우 `az provider register --namespace Microsoft.App --wait` 명령 실행
-   - Azure PowerShell을 사용하는 경우 `Register-AzResourceProvider -ProviderNamespace Microsoft.App` 명령 실행. 등록 완료 여부는 `(Get-AzResourceProvider -ProviderNamespace Microsoft.App).RegistrationState` 명령으로 확인
-
-1. 다음 [azd](https://aka.ms/azd) 명령어를 실행하여 API 관리 서비스, 코드 포함 함수 앱, 기타 필요한 Azure 리소스를 프로비저닝
-
-    ```shell
-    azd up
-    ```
-
-    이 명령어는 모든 클라우드 리소스를 Azure에 배포합니다.
-
-### MCP Inspector로 서버 테스트하기
-
-1. **새 터미널 창**에서 MCP Inspector 설치 및 실행
-
-    ```shell
-    npx @modelcontextprotocol/inspector
-    ```
-
-    다음과 같은 인터페이스가 표시됩니다:
-
-    ![Connect to Node inspector](../../../translated_images/ko/connect.141db0b2bd05f096.webp)
-
-1. 앱에 표시된 URL (예: [http://127.0.0.1:6274/#resources](http://127.0.0.1:6274/#resources))에서 MCP Inspector 웹 앱을 CTRL 클릭하여 로드
-1. 전송 유형을 `SSE`로 설정
-1. `azd up` 후 표시된 실행 중인 API Management SSE 엔드포인트 URL을 입력하고 **연결**:
-
-    ```shell
-    https://<apim-servicename-from-azd-output>.azure-api.net/mcp/sse
-    ```
-
-1. **도구 목록 보기**. 도구를 클릭하고 **도구 실행**.
-
-모든 단계가 성공했다면 MCP 서버에 연결되었으며 도구를 호출할 수 있었을 것입니다.
-
-## Azure용 MCP 서버
-
-[Remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions-dotnet): 이 저장소 세트는 Azure Functions를 사용하여 Python, C# .NET 또는 Node/TypeScript로 원격 MCP (Model Context Protocol) 서버를 빠르게 시작하고 배포할 수 있는 템플릿입니다.
-
-샘플은 개발자가 다음을 할 수 있는 완전한 솔루션을 제공합니다:
-
-- 로컬에서 빌드 및 실행: 로컬 머신에서 MCP 서버 개발 및 디버깅
-- Azure에 배포: 간단한 azd up 명령어를 통한 클라우드 배포
-- 클라이언트 연결: VS Code의 Copilot 에이전트 모드와 MCP Inspector 툴 등 다양한 클라이언트에서 MCP 서버 연결
-
-### 주요 기능
-
-- 설계 단계부터 보안: MCP 서버는 키와 HTTPS로 보호됨
-- 인증 옵션: 내장 인증 및/또는 API 관리 기반 OAuth 지원
-- 네트워크 분리: Azure Virtual Networks(VNET)를 사용한 네트워크 격리 가능
-- 서버리스 아키텍처: Azure Functions를 활용한 확장 가능하고 이벤트 중심 실행
-- 로컬 개발 지원: 포괄적인 로컬 개발 및 디버깅 지원
-- 간편한 배포: Azure로의 간소화된 배포 프로세스
-
-이 저장소에는 프로덕션 환경에 적합한 MCP 서버 구현을 빠르게 시작하는 데 필요한 모든 구성 파일, 소스 코드, 인프라 정의가 포함되어 있습니다.
-
-- [Azure Remote MCP Functions Python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Python용 Azure Functions를 활용한 MCP 샘플 구현
-
-- [Azure Remote MCP Functions .NET](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - C# .NET용 Azure Functions를 활용한 MCP 샘플 구현
-
-- [Azure Remote MCP Functions Node/Typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Node/TypeScript용 Azure Functions를 활용한 MCP 샘플 구현
-
-## 주요 요점
-
-- MCP SDK는 견고한 MCP 솔루션 구현을 위한 언어별 도구를 제공합니다
-- 디버깅 및 테스트 과정은 신뢰할 수 있는 MCP 애플리케이션을 위한 핵심 단계입니다
-- 재사용 가능한 프롬프트 템플릿으로 일관된 AI 상호 작용 가능
-- 잘 설계된 워크플로우는 여러 도구를 사용해 복잡한 작업을 조율할 수 있습니다
-- MCP 솔루션 구현 시 보안, 성능, 오류 처리를 고려해야 합니다
+- [최신 사양](https://modelcontextprotocol.io/specification/2026-07-28/)
+
+## 서버 기본 요소 구현하기
+
+<strong>리소스</strong> 는 URI를 통해 컨텍스트를 제공합니다. 리소스나 리소스 템플릿을 나열한 다음
+특정 URI를 읽으세요. Python 예제는 `models://` 와
+`greeting://{name}` 템플릿을 제공합니다. 데이터가 공개되지 않은 경우
+리소스 액세스에도 권한 부여가 필요합니다.
+
+<strong>프롬프트</strong> 는 애플리케이션이 모델에 제공할 수 있는 재사용 가능한 메시지를
+제공합니다. Python의 `review_code` 프롬프트는 제공된 코드를 검토 요청에 삽입합니다.
+코드를 실행하거나 직접 검토하는 것은 아닙니다.
+
+<strong>도구</strong> 는 입력 스키마를 갖춘 호출 가능한 작업을 제공합니다. 모델은 호출을 제안할 수 있지만,
+호스트가 실행, 사용자 승인 및 액세스를 제어합니다. 인수를 검증하고
+요청된 작업을 허가하며,
+실패 시 사용자에게 표시되는 오류를 반환하세요. 스키마 검증만으로는 작업이 허가되지 않습니다.
+
+이전 버전의 `.tool(...)`, 초기화 또는
+서버-클라이언트 콜백 코드 조각을 복사하지 말고 링크된 소스를 읽으세요. Node 예제는 모듈식 SDK
+등록과 최신 `serveStdio` 진입점을 사용합니다. Python 클라이언트는
+개정판을 고정하고 명시적으로 디스커버리를 보내 SDK의 합성된
+고정 디스커버리 캐시를 피합니다.
+
+## 프로토콜 동작 테스트하기
+
+최신 프로토콜은 `initialize`,
+`notifications/initialized`또는 `Mcp-Session-Id`를 사용하지 않습니다. 각 요청에는
+버전과 클라이언트 메타데이터가 포함됩니다. 서버는 `server/discover`를 구현하고
+서버 메타데이터를 반환하며 지원되지 않는 개정판을 거부합니다.
+
+테스트는 실제 클라이언트와 서버를 시작합니다. 일부 테스트는
+stdio를 통해 프로세스 간 메시지를 주고받고, 다른 테스트는 로컬 컴퓨터에서만 접근 가능한 루프백 주소로 HTTP 요청을 보냅니다.
+일부 테스트는 Inspector의
+형식화된 표시 결과만 보는 것이 아니라 결과 유형과 캐시 메타데이터를 비롯해 원본 메시지도 검사합니다.
+표시 결과뿐 아니라 원본 메시지도 확인합니다.
+
+Node 공유 테스트 모음은 두 언어 변형을 설치하고 TypeScript를 빌드한 다음
+JavaScript에서 한 번 실행합니다. Python 테스트 모음은 페이지네이션 및 캐싱
+프로그램도 실행합니다. 정확한 명령은 각 README를 따르세요.
+
+stdio 서버에서는 로그를 stdout으로 출력하지 마세요. 재시도하기 전에 실패 원인을 진단하세요.
+애플리케이션 작업 키와 조정 절차 없이 쓰기 작업을 재시도하면 부작용이
+반복될 수 있습니다. 작업 키는 애플리케이션이 같은 쓰기 작업의 재시도를 식별하는 데
+사용하는 식별자입니다. 이 보호 기능이 작동하려면 서버가 키를 확인하고 기록해야 합니다.
+조정이란 다음 조치를 결정하기 전에 쓰기 작업이 이미 적용되었는지 확인하는 것입니다. 규모가 큰
+목록의 경우
+페이지네이션 [연습을 따르세요.](pagination/README.md).
+
+## Inspector CLI 설정
+
+Inspector는 MCP 서버에 요청을 보내는 선택적 도구입니다.
+샘플 테스트에는 필요하지 않습니다. Inspector를 빌드하려면 [소스 빌드 지침](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+을 따르세요. `2.18.0`그런 다음 PowerShell에서 CLI 경로를 설정합니다.
+
+```powershell
+$env:INSPECTOR_CLI = $inspector
+```
+
+선택한 샘플 디렉터리로 돌아가 설명된 CLI 명령을 실행하세요.
+항상 `--protocol-era modern`을 지정하세요. 그렇지 않으면 임시 명령은 기본적으로
+레거시 모드로 실행됩니다. `--connect-timeout 15000` 은 밀리초 단위입니다. 여러
+`--tool-arg` 인수에는 가변 인수 방식의 `key=value` 옵션 하나를 사용하세요.
+
+이 작업은 CLI를 빌드하며 대화형 웹 애플리케이션은 빌드하지 않습니다. 민감하지 않은 샘플 데이터만
+사용하고, 비공개 데이터에 사용하기 전에 종속성을 검토하세요.
+
+## 원격 배포 보안
+
+로컬 stdio 예제는 신뢰할 수 있는 프로세스 실행을 전제로 합니다. 이를 네트워크 수신기 뒤에
+배치한다고 해서 인증이나 권한 부여가 자동으로 추가되는 것은 아닙니다.
+Streamable HTTP의 경우 모든 요청에 일치하는 `Mcp-Method` 가 필요하며,
+필요한 경우 `Mcp-Name` 헤더도 필요합니다. 게이트웨이는 본문과 필수 메타데이터를 보존해야 하며,
+적절한 인증 챌린지를 검증하거나 전달하고,
+제거된 세션 ID 또는 레거시 `/sse` 흐름을 다시 도입해서는 안 됩니다.
+
+Azure API Management는 게이트웨이의 한 예입니다. 정책을 적용하고
+요청 속도를 제한할 수 있지만, 서버는 토큰이 자신을 대상으로 발급되었는지와 호출자가 요청된 작업을 수행할 수 있는지를 여전히 확인해야 합니다.
+다른 리소스를 대상으로 하는 토큰을 다운스트림 서비스에 그대로
+전달하지 마세요. 로그에서 자격 증명과 민감한 요청 본문을 제거하세요.
+로컬 예제가 원격 배포, ID 공급자 또는 게이트웨이 정책을 설정하지는 않습니다.
+
+로컬 샘플이 통과한 뒤 다음 배포 연습을 진행하세요.
+
+1. HTTP 샘플을 선택하고 실제 포트, 엔드포인트 및 런타임을 기록하세요.
+2. 프로토콜과 호환된다고 가정한 레거시 외부 템플릿이 아니라 현재 소스를 패키징하세요.
+   비밀 정보는 플랫폼의 비밀 저장소에 보관하세요.
+3. 공개 액세스를 허용하기 전에 HTTPS와 권한 부여를 구성하세요. 토큰이
+   이 서버를 대상으로 하며 호출자에게 필요한 권한만 부여하는지
+   확인하세요.
+4. 게이트웨이의 요청/헤더 처리와 제한된 요청 크기를 구성하고,
+   실행 시간과 요청 속도도 제한하세요.
+5. 실제 SDK 클라이언트에서 게이트웨이를 통해 디스커버리와 허가된 작업을 확인하세요.
+   토큰 누락, 잘못된 대상, 불충분한 권한 및 서로 충돌하는
+   메서드/이름 헤더도 실패하는지 확인하세요.
+6. 토큰이나 원시 비공개 콘텐츠를 로그에 남기지 않고 정리, 자격 증명 교체 및 관측 가능성을
+   검증하세요.
+
+로컬 예제는 원격 배포, ID 공급자 또는 게이트웨이 정책을 구성하지 않습니다.
+서비스를 공개하기 전에 각각 별도로 검증하세요.
+리소스를 프로비저닝하면 비용이 발생할 수 있습니다. 테스트 구독을 사용하고 리소스를 정리하세요.
+리소스를 정리하세요.
+
+배포 전에 [권한 부여 사양](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+및 [보안 강의](../02-Security/README.md) 를 참고하세요.
 
 ## 연습 문제
 
-자신의 분야에서 실제 문제를 다루는 실용적인 MCP 워크플로우를 설계해 보세요:
+여러분의 분야에서 해결할 문제를 정해 워크플로를 설계하세요.
 
-1. 문제 해결에 유용할 3-4개의 도구 선정
-2. 이 도구들이 어떻게 상호 작용하는지 보여주는 워크플로우 다이어그램 작성
-3. 선호하는 언어로 도구 중 하나의 기본 버전 구현
-4. 모델이 도구를 효과적으로 사용할 수 있게 돕는 프롬프트 템플릿 작성
+1. 유용한 작업 세네 가지와 필요한 권한을 파악하세요.
+2. 호스트, 모델 공급자, MCP 클라이언트 및 서버의 상호작용을 그려 보세요.
+3. 실행 가능한 샘플의 실제 SDK 패턴을 사용해 작업 하나를 구현하세요.
+4. 추가 권한을 부여하지 않고 사용 방법을 설명하는 프롬프트를 추가하세요.
+5. 성공적인 실행, 잘못된 입력, 거부 및 반복 요청을 테스트하세요.
+6. 명시적인 핸들, 만료 시간 또는 작업 키가 필요한 상태를 결정하세요.
 
-## 추가 리소스
+## 이해도 확인
 
----
+1. 도구, 리소스 및 프롬프트의 차이는 무엇인가요?
+2. 스키마 검증만으로 도구 호출을 허가할 수 없는 이유는 무엇인가요?
+3. 페이지네이션 커서에 대해 클라이언트는 무엇을 해야 하나요?
 
-## 다음 단계
+**정답:** 도구는 작업을 수행하고, 리소스는 컨텍스트를 제공하며,
+프롬프트는 재사용 가능한 메시지를 제공합니다. 권한 부여는 호출자가 해당 작업을 수행할 수 있는지 별도로 결정합니다.
+서버가 다음 커서를 반환하지 않을 때까지 커서를 변경하지 않고
+그대로 전달하세요.
 
-다음: [고급 주제](../05-AdvancedTopics/README.md)
+## 요약 및 다음 단계
+
+로컬 MCP 작업을 추적하고 네트워크 경계에서 달라지는 점을 살펴보았습니다.
+이어서 [페이지네이션](pagination/README.md) 및
+[캐싱](caching/README.md) 의 집중 선택형 연습을 진행한 다음, 배운 내용을
+에 적용하세요.
+[모범 사례](../08-BestPractices/README.md) 및
+[사례 연구](../09-CaseStudy/README.md)를 살펴보세요. 더 깊이 파고들고 싶다면 선택적으로
+[고급 주제](../05-AdvancedTopics/README.md).
+
+**이전 강의:** [MCP 서버 배포](../03-GettingStarted/09-deployment/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**면책 조항**:  
-이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 위해 노력하고 있으나, 자동 번역은 오류나 부정확성이 포함될 수 있음을 유의해 주시기 바랍니다. 원본 문서의 원어는 권위 있는 출처로 간주되어야 합니다. 중요한 정보에 대해서는 전문적인 인간 번역을 권장합니다. 본 번역본 사용으로 인한 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
+**면책 조항**:
+이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 기하기 위해 노력하고 있으나, 자동 번역은 오류나 부정확한 부분이 있을 수 있음을 유의하시기 바랍니다. 원본 문서의 원어본이 권위 있는 자료로 간주되어야 합니다. 중요한 정보의 경우, 전문가의 인간 번역을 권장합니다. 이 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

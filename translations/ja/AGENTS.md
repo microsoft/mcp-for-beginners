@@ -2,68 +2,117 @@
 
 ## プロジェクト概要
 
-**MCP for Beginners** は、Model Context Protocol (MCP) の学習のためのオープンソース教育カリキュラムです。MCP は AI モデルとクライアントアプリケーション間のやり取りのための標準化フレームワークです。このリポジトリは、複数のプログラミング言語での実践的なコード例を含む包括的な学習資料を提供します。
+**MCP for Beginners** は、Model Context Protocolを学ぶためのオープンソース教育カリキュラムです (MCP) — AIモデルとクライアントアプリケーション間のやり取りのための標準化されたフレームワークです。このリポジトリでは、複数のプログラミング言語による実践的なコード例を含む包括的な学習教材を提供しています。
 
-### 主要技術
+### 主要な技術
 
-- <strong>プログラミング言語</strong>: C#, Java, JavaScript, TypeScript, Python, Rust
-- **フレームワーク & SDK**: 
-  - MCP SDK (`@modelcontextprotocol/sdk`)
+- <strong>プログラミング言語</strong>: C#, Java、JavaScript、TypeScript、Python、Rust
+- **フレームワークとSDK**: 
+  - Modular MCP SDK (`@modelcontextprotocol/server`, `@modelcontextprotocol/client`)
   - Spring Boot (Java)
-  - FastMCP (Python)
+  - MCP Python SDK 2.x (`MCPServer`（旧称FastMCP）) （Python用）
   - LangChain4j (Java)
-- <strong>データベース</strong>: pgvector 拡張機能付き PostgreSQL
-- <strong>クラウドプラットフォーム</strong>: Azure (Container Apps, OpenAI, Content Safety, Application Insights)
-- <strong>ビルドツール</strong>: npm, Maven, pip, Cargo
-- <strong>ドキュメンテーション</strong>: マルチランゲージ自動翻訳対応の Markdown (48言語以上)
+- <strong>データベース</strong>: pgvector拡張機能を備えたPostgreSQL
+- <strong>クラウドプラットフォーム</strong>: Azure (Container Apps、OpenAI、Content Safety、Application Insights)
+- <strong>ビルドツール</strong>: npm、Maven、pip、Cargo
+- <strong>ドキュメント</strong>: 自動多言語翻訳に対応したMarkdown (48以上の言語)
 
 ### アーキテクチャ
 
-- **11 のコアモジュール (00-11)**: 基礎から応用までの順序に沿った学習パス
-- <strong>ハンズオンラボ</strong>: 複数言語の完全な解答付き実践演習
-- <strong>サンプルプロジェクト</strong>: 動作する MCP サーバーとクライアントの実装例
-- <strong>翻訳システム</strong>: GitHub Actions による多言語対応の自動化ワークフロー
-- <strong>画像資産</strong>: 翻訳済みバージョンを含む画像の集中管理ディレクトリ
+- **カリキュラムの13モジュール (00-12)**: 基礎から応用トピックまで順を追って学習
+- <strong>実践ラボ</strong>: 複数の言語による完全なソリューションコード付きの実践演習
+- <strong>サンプルプロジェクト</strong>: 動作するMCPサーバーとクライアントの実装
+- <strong>翻訳システム</strong>: 多言語対応のための自動GitHub Actionsワークフロー
+- <strong>画像アセット</strong>: 翻訳版を含む一元管理された画像ディレクトリ
+
+## 現在のMCPバージョン
+
+確認日 **2026-12-04 (UTC)** 以下の公式ソースを確認しました。以下は
+移行先の目標であり、すべてのサンプルがすでに移行済みであることを示すものではありません。
+仕様のランディングページと公開済みリリース履歴全体では
+いずれも **2026-07-28** 最新の安定版として特定されています。対象にするのは
+ドラフト版やリリース候補版ではありません。
+
+| コンポーネント | 目標バージョン | プロトコルのサポートまたはランタイムポリシー | 公式ソース |
+|---|---|---|---|
+| MCP仕様 | `2026-07-28` | 現在の安定版リビジョン | [仕様](https://modelcontextprotocol.io/specification/2026-07-28), [リリース](https://github.com/modelcontextprotocol/modelcontextprotocol/releases), [変更履歴](https://modelcontextprotocol.io/specification/2026-07-28/changelog) |
+| Python SDK (`mcp`) | `2.3.0` | 現在の `MCPServer` APIを使用し、対象プロトコルを検証してください | [リリース](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) |
+| TypeScript/JavaScript SDK | `2.4.0` | モジュラー型のクライアント、サーバー、コアパッケージを使用してください。新しいサンプルではレガシーアダプターを使用しないでください | [リリース](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| TypeScript/JavaScript Nodeアダプター | `2.1.2` | アダプターには独自のバージョン系列があります | [SDKパッケージのバージョン](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| C# SDK (`ModelContextProtocol`) | `2.4.1` | パッケージのバージョンだけでなく、新しいディスカバリーとリクエストごとのネゴシエーションを検証してください。2.4.1では (2026-12-04) 注釈付きコンテンツのシリアライズ、ユーザー定義プロパティへのnull書き込み、サンプリング時の二重base64を修正しています。Tasks拡張機能は別の `ModelContextProtocol.Extensions.Tasks` 2.4.1パッケージ (の厳密なバージョン依存関係です) | [リリース](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.4.1) |
+| Java SDK | `2.2.0` | を使用してください `io.modelcontextprotocol.modern`。レガシーAPIは移行先ではありません | [リリース](https://github.com/modelcontextprotocol/java-sdk/releases/tag/v2.2.0) |
+| Spring AI | `2.1.0` | を明示的に選択してください `MODERN` 。レガシーのデフォルトでは準拠が確認できません | [リリース](https://github.com/spring-projects/spring-ai/releases/tag/v2.1.0) |
+| Rust SDK (`rmcp`) | `3.12.1` | APIの移行後に、対象プロトコルの動作を検証してください | [リリース](https://github.com/modelcontextprotocol/rust-sdk/releases/tag/rmcp-v3.12.1) |
+| Go SDK（置き換えにGoが必要な場合） | `1.9.0` | 対象リビジョンをサポートしています。レッスン固有の理由なしに別の言語を追加しないでください | [リリース](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0) |
+| MCP Inspector | `2.18.0` | 古いパッケージミラーのデフォルトではなく、この安定版を使用してください | [リリース](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0) |
+| 上流の適合性テストスイート | `0.2.0-alpha.12` (コミット `c37eec888e1c6ff140af79987a40008548b7cc5f`) | で固定されています。想定される失敗は [`.github/workflows/conformance.yml`](../../.github/workflows/conformance.yml)でベースライン化されています。プレリリース版への固定です。npmの [`.github/conformance/canonical-expected-failures.yml`](../../.github/conformance/canonical-expected-failures.yml)タグは `latest` より前のものであり、 (`0.1.16`) に対する要件セットはありません。対象をカバーする安定版が出たら、再度固定してください `2026-07-28` 。 `2026-07-28` | [適合性リポジトリ](https://github.com/modelcontextprotocol/conformance) |
+| Node.js | `26.14.0` | 確認時点での最新LTSリリース。サンプルの説明とCIで同じ対象を使用してください | [リリースインデックス](https://nodejs.org/dist/index.json) |
+| .NET SDK / ランタイム | `10.0.404` / `10.0.15` | 現在アクティブなLTSチャネル。対象は `net10.0` | [リリースメタデータ](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json) |
+| Java | `25.0.5.1+2` (Temurin) | 最新のLTS Javaファミリーは25です | [LTSファミリー](https://api.adoptium.net/v3/info/available_releases), [リリース](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2) |
+| Python | `3.13.17` | 再現可能なサンプル検証用に選定した、サポート対象のCPythonリリースです。3.13が最新のマイナーリリースだという意味ではありません | [Windowsリリース](https://www.python.org/downloads/windows/), [リリース](https://www.python.org/downloads/release/python-31317/) |
+| Rust | `1.100.1` | 確認時点での現在の安定版コンパイラー | [安定版チャネルのマニフェスト](https://static.rust-lang.org/dist/channel-rust-stable.toml) |
+
+現在の各レッスンとサンプルREADMEには、次を明記してください。
+
+> このレッスンの対象は [MCP仕様2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+を使用してください [リビジョンの変更履歴](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+を移行チェックリストとして使用してください。SDKのアップグレードだけでは不十分です。
+`server/discover`、リクエストメタデータ、 `resultType`、バージョンエラー、およびサンプルが公開する各
+機能を実際に確認してください。サンプルをアップグレードまたは置き換え、
+レガシーなプロトコル動作を現行のものとして提示しないでください。避けられない阻害要因は明示し、
+未実行のチェックには <strong>未検証</strong> とその理由を記載してください。
+
+MCP Inspectorでの呼び出し成功、パッケージの復元成功、
+上流の適合性シナリオの合格は、異なる3つの問いに答えるものです。「この
+ピアはこの呼び出しに応答するか」「これらのパッケージは解決されるか」「この
+実装はこのシナリオのチェックを満たすか」です。ある結果を別の結果の
+根拠として提示しないでください。
+
+**監査履歴:** 以前の日付の監査とギャップ分析は、追跡可能性のため履歴に
+残しています。新しい監査またはこの表が古いものと異なる場合は、新しい日付のソースが古いものに優先します。古い監査を参照している
+ページを更新する際は、以前の記録を削除するのではなく、その旨を明記してください。
+。
 
 ## セットアップコマンド
 
-本リポジトリはドキュメント主体です。ほとんどのセットアップは個々のサンプルプロジェクトやラボ内で行われます。
+このリポジトリはドキュメントを中心としています。セットアップの大半は、個々のサンプルプロジェクトやラボ内で行います。
 
 ### リポジトリのセットアップ
 
 ```bash
-# リポジトリをクローンする
+# Clone the repository
 git clone https://github.com/microsoft/mcp-for-beginners.git
 cd mcp-for-beginners
 ```
 
-### サンプルプロジェクトの利用
+### サンプルプロジェクトの操作
 
-サンプルプロジェクトは以下にあります:
-- `03-GettingStarted/samples/` - 言語別の例
-- `03-GettingStarted/01-first-server/solution/` - 最初のサーバー実装
-- `03-GettingStarted/02-client/solution/` - クライアント実装
-- `11-MCPServerHandsOnLabs/` - データベース統合の包括的なラボ
+サンプルプロジェクトは次の場所にあります。
+- `03-GettingStarted/samples/` 言語別の例
+- `03-GettingStarted/01-first-server/solution/` 最初のサーバー実装
+- `03-GettingStarted/02-client/solution/` クライアント実装
+- `11-MCPServerHandsOnLabs/` 包括的なデータベース統合ラボ
 
-各サンプルプロジェクトには独自のセットアップ手順があります:
+各サンプルプロジェクトには、独自のセットアップ手順があります。
 
-#### TypeScript/JavaScript プロジェクト
+#### TypeScript/JavaScriptプロジェクト
 ```bash
 cd <project-directory>
 npm install
 npm start
 ```
 
-#### Python プロジェクト
+#### Pythonプロジェクト
 ```bash
 cd <project-directory>
 pip install -r requirements.txt
-# または
+# or
 pip install -e .
 python main.py
 ```
 
-#### Java プロジェクト
+#### Javaプロジェクト
 ```bash
 cd <project-directory>
 mvn clean install
@@ -72,45 +121,44 @@ mvn spring-boot:run
 
 ## 開発ワークフロー
 
-### MCP 7-28 対応準備
+### MCP 7-28対応状況
 
-#### リポジトリ準備チェックリスト
+#### リポジトリ対応状況チェックリスト
 
-- [x] <strong>新規参加者の理解を促進</strong>: 本ファイルはリポジトリの目的、
-  構造、貢献ルール、サンプルセットアップパスを定義しています。
-- [x] **正確なフラグ付きビルド/テスト/リンツコマンド**:
-  - リポジトリドキュメントのリンツ:
+- [x] <strong>新規コントリビューターへのわかりやすさ</strong>: このファイルでは、リポジトリの目的、
+  構成、貢献ルール、サンプルのセットアップ方法を定義しています。
+- [x] **ビルド/テスト/正確なフラグを指定したlintコマンド**:
+  - リポジトリのドキュメントlint:
     `npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"`
-  - リポジトリドキュメントのリンクパターン監査:
+  - リポジトリのドキュメントリンクパターン監査:
     `find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"`
-  - TypeScript サンプルの検証:
+  - TypeScriptサンプルの検証:
     `cd 03-GettingStarted/samples/typescript && npm ci && npm test && npm run build`
-  - Python サンプルの検証:
-    `cd 10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp && python -m pip install -e . && pytest -q`
-  - Java サンプルの検証:
+  - Pythonサンプルの検証:
+    `cd 03-GettingStarted/samples/python && python -m pip install -r requirements.txt "pytest>=9.2.0,<10" && python -m pytest -q`
+  - Javaサンプルの検証:
     `cd 03-GettingStarted/samples/java/calculator && mvn -B -ntp test verify`
-
-- [x] **MCPツールになり得る現実的なワークフローの一例**:
+- [x] **MCPツールにできる、現実的なワークフローを1つ**:
   `validate_curriculum_change`
-- [x] **入力/出力が明示的**（以下の仕様参照）。
-- [x] <strong>権限と失敗モードが文書化されている</strong>（以下の仕様参照）。
-- [x] **CI テスト可能性が明示的**（決定論的コマンド、明示的な
-  終了コード、機械可読な出力）。
+- [x] **入力と/出力が明確である** (（以下の仕様を参照）).
+- [x] <strong>権限と障害時の動作が文書化されている</strong> (（以下の仕様を参照）).
+- [x] **CIでのテスト可能性が明確である** (決定的なコマンド、明示的な
+  終了コード、機械可読な出力).
 
-#### 候補MCPツールワークフロー: `validate_curriculum_change`
+#### MCPツールのワークフロー候補: `validate_curriculum_change`
 
 ##### 目的
 
-カリキュラム文書変更および代表的なサンプルコードの
-マージ前の健全性を検証します。
+カリキュラムのドキュメント変更と代表的なサンプルコードの
+健全性を検証してからマージする。
 
 ##### 入力
 
-- `changed_paths: string[]`（必須）- PRで変更された相対パス。
-- `run_docs_lint: boolean`（デフォルトは `true`）
-- `run_links_audit: boolean`（デフォルトは `true`）
+- `changed_paths: string[]` (必須) - PRで変更された相対パス。
+- `run_docs_lint: boolean` (デフォルト `true`)
+- `run_links_audit: boolean` (デフォルト `true`)
 - `run_samples: { typescript?: boolean, python?: boolean, java?: boolean }`
-  （デフォルトはすべて `false`）
+  (すべてがデフォルト `false`)
 
 ##### 出力
 
@@ -122,106 +170,105 @@ mvn spring-boot:run
 
 ##### 権限
 
-- ワークスペースのファイル読み取りおよびツール生成成果物（例：lint
-  レポート、テストログ）への書き込みのみ。`translations/` や
-  `translated_images/` への書き込みは禁止。
-- ローカルシェルコマンドの実行。
-- パッケージ復元のみに限ったネットワークアクセス（`npm ci`,
-  `python -m pip install`、`mvn`の依存解決）。
-- `translations/` や `translated_images/` へのプッシュ、マージ、
-  変更の権限なし。
+- ワークスペースのファイルを読み取り、ツールが生成した成果物を書き込む (（例: lint
+  レポート、テストログ) のみ。 `translations/` または
+  `translated_images/`.
+- ローカルのシェルコマンドを実行する。
+- パッケージの復元時に限り、任意でネットワークアクセスを許可する (`npm ci`,
+  `python -m pip install`, `mvn` 依存関係の解決).
+- へのプッシュ、マージ、変更の権限は付与しない `translations/` または
+  `translated_images/`.
 
-##### 失敗モード
+##### 障害時の動作
 
-- `E_NO_INPUT_PATHS`: `changed_paths` が空。
-- `E_INVALID_PATH`: 入力パスがリポジトリルートを逸脱。
-- `E_LINT_FAILED`: markdown lint の終了コードが0以外。
-- `E_LINK_AUDIT_FAILED`: リンク監査コマンドの終了コードが0以外。
-- `E_SAMPLE_TEST_FAILED`: サンプルテスト/ビルドの終了コードが0以外。
-- `E_TIMEOUT`: コマンドが設定されたタイムアウト時間を超過。
+- `E_NO_INPUT_PATHS`: `changed_paths` 空。
+- `E_INVALID_PATH`: 入力パスがリポジトリのルート外を指している。
+- `E_LINT_FAILED`: Markdown lintがゼロ以外の終了コードを返す。
+- `E_LINK_AUDIT_FAILED`: リンク監査コマンドがゼロ以外の終了コードを返す。
+- `E_SAMPLE_TEST_FAILED`: サンプルのテスト/またはビルドがゼロ以外の終了コードを返す。
+- `E_TIMEOUT`: コマンドが設定済みのタイムアウトを超過した。
 
-##### 推奨されるCI契約
+##### 推奨するCI契約
 
-検証の自動化には、以下を行うCIジョブを設定してください:
+検証を自動化するには、次の処理を行うCIジョブを設定してください。
 
-- `*.md`、サンプルコード、またはこのファイルに関わるプルリクエストでトリガー。
-- 上記の正確なコマンドを実行。
-- ログを成果物として保存。
-- いかなる非ゼロ終了コードでもジョブを失敗させる。
+- 、サンプルコード、またはこのファイルに変更があるプルリクエストで実行する。 `*.md`に変更があるプルリクエストで実行する。
+- 上記に記載された正確なコマンドを実行する。
+- ログをアーティファクトとして保存する。
+- ゼロ以外の終了コードがあればジョブを失敗させる。
 
-#### このリポジトリからMCPサーバーを出荷する場合
+#### このリポジトリからMCPサーバーを提供する場合
 
-- [ ] MCP 7-28 のドラフトチェンジログを読む:
-  <https://modelcontextprotocol.io/specification/draft/changelog>
-- [ ] SDKベータに対してサーバーを実行する:
-  <https://blog.modelcontextprotocol.io/posts/sdk-betas-2026-07-28/>
-- [ ] セッションとハンドシェイクの仮定を除去し、各リクエストを
-  完結型として扱う:
-  <https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/#a-stateless-protocol>
-- [ ] 生のHTTPリクエストには `Mcp-Method` と `Mcp-Name` ヘッダーを送信:
-  <https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/#routable-cacheable-traceable>
-- [ ] ハードコードエラーコードを監査（`missing resource` が `-32002` から `-32602` に移動）。
+- [ ] MCPの最新の `2026-07-28` 変更履歴を確認してください。
+  <https://modelcontextprotocol.io/specification/2026-07-28/changelog>
+- [ ] 選択したSDKリリースがMCPに対応していることを確認する `2026-07-28`:
+  <https://modelcontextprotocol.io/docs/sdk>
+- [ ] セッションやハンドシェイクに関する前提を取り除き、各リクエストを
+  自己完結型として扱う:
+  <https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle>
+- [ ] 生のHTTPリクエストには `Mcp-Method` および `Mcp-Name` ヘッダーを送信する:
+  <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http>
+- [ ] リソースがない場合はInvalid Paramsを返す (`-32602`) 。
+- [ ] 非推奨のRoots、Sampling、Logging、Dynamic Client Registrationを移行する:
+  。
+  <https://modelcontextprotocol.io/specification/2026-07-28/deprecated>
+- [ ] 以前の実験的なコアAPIではなく、Tasks拡張機能を使用する:
+  <https://modelcontextprotocol.io/extensions/tasks>
+- [ ] OAuthとOpenID Connectの強化に対応した認可を見直す:
+  <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization>
 
-- [ ] 非推奨となった roots、sampling、および logging の移行をフラグおよび計画する：
- 
-  <https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/#roots-sampling-and-logging-are-deprecated>
-- [ ] 実験的な `2025-11-25` Tasks API から移行する：
- 
-  <https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/#tasks-graduates-to-an-extension>
-- [ ] OAuth および OpenID Connect の強化の認可を見直す：
+### ドキュメントの構成
 
-### ドキュメント構成
+- **モジュール00〜12**: 順序に沿って学習するカリキュラムの中核コンテンツ (モジュール12は `12-tooling`)
+- **翻訳/**: 言語別バージョン (自動生成されます。直接編集しないでください)
+- **translated_images/**: ローカライズされた画像バージョン (自動生成)
+- **画像/**: ソース画像と図
 
-- **Modules 00-11**：コアカリキュラムの内容を順に配置
-- **translations/**：言語別バージョン（自動生成、直接編集禁止）
-- **translated_images/**：ローカライズされた画像バージョン（自動生成）
-- **images/**：元の画像と図
+### ドキュメントの変更
 
-### ドキュメント変更の方法
-
-1. ルートモジュールディレクトリ（00-11）の英語マークダウンファイルのみを編集する
+1. ルートのモジュールディレクトリにある英語版Markdownファイルのみを編集する (00-12)
 2. 必要に応じて `images/` ディレクトリ内の画像を更新する
-3. co-op-translator GitHub Action が自動的に翻訳を生成する
-4. main ブランチにプッシュすると翻訳が再生成される
+3. co-op-translator GitHub Actionが自動的に翻訳を生成します
+4. mainブランチへのプッシュ時に翻訳が再生成されます
 
-### 翻訳作業について
+### 翻訳の操作
 
-- <strong>自動翻訳</strong>：GitHub Actions ワークフローがすべての翻訳を処理する
-- `translations/` ディレクトリ内のファイルを手動で編集しないこと
-- 翻訳ファイルにはメタデータが埋め込まれている
-- 対応言語：アラビア語、中国語、フランス語、ドイツ語、ヒンディー語、日本語、韓国語、ポルトガル語、ロシア語、スペイン語など48+言語
+- <strong>自動翻訳</strong>: GitHub Actionsワークフローがすべての翻訳を処理します
+- <strong>手動で編集しないでください</strong> ディレクトリ内の `translations/` ファイル
+- 翻訳メタデータは各翻訳ファイルに埋め込まれています
+- 対応言語: アラビア語、中国語、フランス語、ドイツ語、ヒンディー語、日本語、韓国語、ポルトガル語、ロシア語、スペイン語など48以上の言語
 
 ## テスト手順
 
 ### ドキュメントの検証
 
-このリポジトリは主にドキュメントのため、テストは以下に焦点を当てる：
+主にドキュメントを扱うリポジトリであるため、テストでは次の項目を中心に確認します。
 
-1. <strong>リンクパターン監査</strong>：チェック用マークダウンリンクの一覧化
+1. <strong>リンクパターン監査</strong>: レビュー用にMarkdownリンクを一覧表示する
 
    ```bash
-   # マークダウンリンクをリストアップする（パターン監査）
+   # List Markdown links (pattern audit)
    find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"
    ```
 
-2. <strong>コードサンプルの検証</strong>：コード例がコンパイル/実行可能かをテスト
+2. <strong>コードサンプルの検証</strong>: コード例がコンパイルされることをテストする/実行する
 
    ```bash
-   # 特定のサンプルに移動して、そのテストを実行する
+   # Navigate to specific sample and run its tests
    cd 03-GettingStarted/samples/typescript
    npm install && npm test
    ```
 
-3. <strong>マークダウンの整合性チェック</strong>：フォーマットの一貫性を確認
+3. **Markdown lint**: 書式の一貫性を確認する
 
    ```bash
-   # 必要に応じてmarkdownlintを使用してください
+   # Use markdownlint if needed
    npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"
    ```
 
 ### サンプルプロジェクトのテスト
 
-言語別サンプルにはそれぞれ独自のテスト方法がある：
+言語別の各サンプルには、それぞれ独自のテスト方法が含まれています。
 
 #### TypeScript/JavaScript
 ```bash
@@ -243,34 +290,34 @@ mvn verify
 
 ## コードスタイルガイドライン
 
-### ドキュメントスタイル
+### ドキュメントのスタイル
 
-- わかりやすく初心者にも優しい言葉を使う
-- 適宜複数言語のコード例を含める
-- マークダウンのベストプラクティスに従う：
-  - ATXスタイルの見出し（`#` 記法）を使う
-  - 言語指定のあるフェンスコードブロックを使う
-  - 画像には説明的な alt テキストを付ける
-  - 行長は適切に保つ（厳密な制限はなし、ただし妥当な範囲で）
+- 明確で初心者にもわかりやすい言葉を使う
+- 該当する場合は、複数の言語でコード例を含める
+- Markdownのベストプラクティスに従う：
+  - ATX形式の見出しを使う (`#` 構文)
+  - 言語識別子を指定したフェンス付きコードブロックを使う
+  - 画像には内容を説明する代替テキストを含める
+  - 行の長さを適切に保つ (厳密な上限はないが、常識の範囲内にする)
 
-### コードサンプルスタイル
+### コードサンプルのスタイル
 
 #### TypeScript/JavaScript
-- ESモジュール（`import`/`export`）を使う
-- TypeScriptの厳格モード規約に従う
+- ESモジュールを使う (`import`/`export`)
+- TypeScriptのstrictモードの規約に従う
 - 型注釈を含める
-- ターゲットは ES2022
+- ES2022を対象にする
 
 #### Python
-- PEP 8 のスタイルガイドラインに従う
-- 適宜型ヒントを使う
-- 関数とクラスにはドックストリングを含める
-- Python 3.8+ のモダンな機能を使う
+- PEP 8のスタイルガイドラインに従う
+- 適切な場合は型ヒントを使う
+- 関数とクラスにdocstringを含める
+- 最新のPython機能を使う (3.10以降。SDKがサポートする最小バージョン `mcp` SDK)
 
 #### Java
 - Spring Bootの規約に従う
 - Java 21の機能を使う
-- 標準的なMavenプロジェクト構造に従う
+- 標準的なMavenプロジェクト構成に従う
 - Javadocコメントを含める
 
 ### ファイル構成
@@ -291,113 +338,110 @@ mvn verify
 
 ### ドキュメントのデプロイ
 
+このリポジトリでは、ドキュメントのホスティングにGitHub Pagesなどを使用しています (該当する場合)。メインブランチへの変更によって、次の処理が開始されます：
 
-このリポジトリは、ドキュメントホスティングにGitHub Pagesまたは同様のサービスを使用しています（該当する場合）。mainブランチへの変更は次を引き起こします：
+1. 翻訳ワークフロー (`.github/workflows/co-op-translator.yml`)
+2. すべての英語のMarkdownファイルを自動翻訳
+3. 必要に応じて画像をローカライズ
 
-1. 翻訳ワークフロー（`.github/workflows/co-op-translator.yml`）
-2. すべての英語のマークダウンファイルの自動翻訳
-3. 必要に応じた画像のローカライズ
+### ビルドプロセスは不要
 
-### ビルドプロセス不要
-
-このリポジトリは主にマークダウン形式のドキュメントを含んでいます。コアカリキュラムの内容についてはコンパイルやビルドのステップは不要です。
+このリポジトリには主にMarkdown形式のドキュメントが含まれています。カリキュラムの主要コンテンツには、コンパイルやビルドの手順は必要ありません。
 
 ### サンプルプロジェクトのデプロイ
 
-個別のサンプルプロジェクトにはデプロイ手順がある場合があります：
-- MCPサーバーデプロイの案内は `03-GettingStarted/09-deployment/` を参照
-- Azure Container Appsのデプロイ例は `11-MCPServerHandsOnLabs/` にあります
+個々のサンプルプロジェクトには、デプロイ手順が記載されている場合があります：
+- 参照 `03-GettingStarted/09-deployment/` MCPサーバーのデプロイ方法について
+- Azure Container Appsへのデプロイ例は、以下を参照してください `11-MCPServerHandsOnLabs/`
 
 ## コントリビューションガイドライン
 
-### プルリクエストの進め方
+### プルリクエストの手順
 
-1. **フォーク＆クローン**：リポジトリをフォークし、自分のフォークをローカルにクローンする
-2. <strong>ブランチ作成</strong>：説明的なブランチ名を使う（例：`fix/typo-module-3`、`add/python-example`）
-3. <strong>変更を行う</strong>：英語のマークダウンファイルのみ編集（翻訳ファイルは編集しない）
-4. <strong>ローカルでテスト</strong>：マークダウンが正しくレンダリングされることを確認
-5. **PR送信**：わかりやすいタイトルと説明を付けてプルリクエストを送る
-6. **CLA署名**：案内があればMicrosoft Contributor License Agreementに署名する
+1. <strong>フォークとクローン</strong>: リポジトリをフォークし、フォークしたリポジトリをローカルにクローンする
+2. <strong>ブランチを作成</strong>: 内容がわかるブランチ名を使う (例： `fix/typo-module-3`, `add/python-example`)
+3. <strong>変更を加える</strong>: 英語のMarkdownファイルのみを編集する (翻訳ファイルは編集しない)
+4. <strong>ローカルでテスト</strong>: Markdownが正しく表示されることを確認する
+5. <strong>プルリクエストを送信</strong>: 明確なタイトルと説明を付ける
+6. **CLA**: 求められた場合は、Microsoft Contributor License Agreementに署名する
 
-### プルリクエストタイトルの形式
+### プルリクエストのタイトル形式
 
-わかりやすく説明的なタイトルを使う：
-- モジュール固有の変更には `[Module XX] 簡単な説明`
-- サンプルコードの変更には `[Samples] 説明`
-- 一般的なドキュメント更新には `[Docs] 説明`
+明確で内容がわかるタイトルを付けてください：
+- `[Module XX] Brief description` モジュール固有の変更の場合
+- `[Samples] Description` サンプルコードの変更の場合
+- `[Docs] Description` 一般的なドキュメントの更新の場合
 
-### 何をコントリビュートするか
+### コントリビューションできる内容
 
 - ドキュメントやコードサンプルのバグ修正
-- 新しいコード例（追加言語など）
-- 既存内容の明確化・改善
+- 追加言語による新しいコード例
+- 既存のコンテンツの明確化と改善
 - 新しいケーススタディや実践例
-- 不明瞭または誤った内容の問題報告
+- 内容が不明確または誤っている場合の問題報告
 
-### やってはいけないこと
+### してはいけないこと
 
-- `translations/` ディレクトリ内のファイルを直接編集しない
-- `translated_images/` ディレクトリを編集しない
-- 大きなバイナリファイルを勝手に追加しない
-- 翻訳ワークフローファイルを調整なしで変更しない
+- 以下のファイルを直接編集しない `translations/` ディレクトリ
+- 以下を編集しない `translated_images/` ディレクトリ
+- 相談せずに大きなバイナリファイルを追加しない
+- 調整せずに翻訳ワークフローのファイルを変更しない
 
-## 追加の注意事項
+## 補足事項
 
 ### リポジトリのメンテナンス
 
-- <strong>変更履歴</strong>: 重要な変更はすべて `changelog.md` に記録
-- <strong>学習ガイド</strong>: カリキュラムのナビゲーション概要は `study_guide.md` を利用
-- **Issueテンプレート**: バグ報告や機能要求にはGitHubのIssueテンプレートを使用
-- <strong>行動規範</strong>: すべてのコントリビューターはMicrosoftオープンソース行動規範を遵守
+- <strong>変更履歴</strong>: 重要な変更はすべて、以下に記録されています `changelog.md`
+- <strong>学習ガイド</strong>: カリキュラムのナビゲーション概要には以下を使用してください `study_guide.md` カリキュラムのナビゲーション概要
+- **Issueテンプレート**: バグ報告や機能リクエストには、GitHubのIssueテンプレートを使用してください
+- <strong>行動規範</strong>: すべてのコントリビューターは、Microsoft Open Source Code of Conductに従う必要があります
 
 ### 学習パス
 
-効率的に学ぶにはモジュールを順番に（00-11）進めるのが良い：
-1. **00-02**: 基礎（イントロダクション、コアコンセプト、セキュリティ）
-2. **03**: ハンズオンで始める入門
+最適な学習のため、モジュールを順番に進めてください (00-12) 最適な学習のため：
+1. **00-02**: 基礎 (導入、主要な概念、セキュリティ)
+2. **03**: 実践的な実装を通じた入門
 3. **04-05**: 実践的な実装と応用トピック
-4. **06-10**: コミュニティ、ベストプラクティス、実世界での応用
-5. **11**: 包括的なデータベース統合ラボ（13連続ラボ）
+4. **06-10**: コミュニティ、ベストプラクティス、実際の活用例
+5. **11**: データベース統合の総合的なラボ (全13回の連続したラボ)
+6. **12**: MCP開発のためのツール
 
 ### サポートリソース
 
 - <strong>ドキュメント</strong>: https://modelcontextprotocol.io/
-- <strong>仕様書</strong>: https://spec.modelcontextprotocol.io/
-- <strong>コミュニティ</strong>: https://github.com/orgs/modelcontextprotocol/discussions
-- **Discord**: Microsoft Foundry Discordサーバー
-- <strong>関連コース</strong>: 他のMicrosoft学習パスはREADME.mdを参照
+- <strong>仕様</strong>: https://modelcontextprotocol.io/specification/2026-07-28/
+- <strong>コミュニティとディスカッション</strong>: [Microsoft Foundry Discord](https://aka.ms/foundry/discord)
+- <strong>関連コース</strong>: その他のMicrosoftの学習パスについてはREADME.mdを参照してください
 
 ### よくあるトラブルシューティング
 
-**Q: 私のPRが翻訳チェックで失敗しました**
-A: ルートのモジュールディレクトリにある英語のマークダウンファイルのみを編集し、翻訳ファイルを編集していないことを確認してください。
+**Q：プルリクエストの翻訳チェックに失敗します**
+A：翻訳版ではなく、ルートモジュールディレクトリにある英語のMarkdownファイルのみを編集したことを確認してください。
 
-**Q: 新しい言語をどうやって追加しますか？**
+**Q：新しい言語を追加するにはどうすればよいですか?**
+A：言語サポートはco-op-translatorワークフローを通じて管理されています。新しい言語の追加について相談するには、Issueを作成してください。
 
-A: 言語サポートはco-op-translatorワークフローを通じて管理されています。新しい言語の追加について議論したい場合は、Issueを開いてください。
+**Q：コードサンプルが動作しません**
+A：該当するサンプルのREADMEにあるセットアップ手順に従ったことを確認してください。依存関係が正しいバージョンでインストールされているか確認してください。
 
-**Q: コードサンプルが動作しません**
-
-A: 特定のサンプルのREADMEにあるセットアップ手順に従っていることを確認してください。依存関係の正しいバージョンがインストールされているかも確認してください。
-
-**Q: 画像が表示されません**
-A: 画像のパスが相対パスで、スラッシュが正しく使われているかを確認してください。画像は `images/` ディレクトリか、ローカライズ版の場合は `translated_images/` に配置してください。
+**Q：画像が表示されません**
+A：画像パスが相対パスで、スラッシュが使われていることを確認してください。画像は以下のディレクトリに配置してください `images/` ディレクトリ、または `translated_images/` ローカライズ版の場合
 
 ### パフォーマンスに関する考慮事項
 
-- 翻訳ワークフローは完了までに数分かかる場合があります
+- 翻訳ワークフローの完了には数分かかる場合があります
 - 大きな画像はコミット前に最適化してください
-- 個々のマークダウンファイルは焦点を絞り、適切なサイズに保つべきです
-- 相対リンクを使うことで移植性が向上します
+- 個々のMarkdownファイルは、内容を絞り、適切なサイズに保ってください
+- 移植性を高めるため、相対リンクを使用してください
 
 ### プロジェクトガバナンス
 
-このプロジェクトはMicrosoftのオープンソース慣行に従っています：
-- コードとドキュメントにはMITライセンス
-- Microsoftオープンソース行動規範
+このプロジェクトは、Microsoftのオープンソースの慣行に従っています：
+- コードとドキュメントにはMITライセンスを適用
+- Microsoft Open Source Code of Conduct
 - コントリビューションにはCLAが必要
-- セキュリティ問題：SECURITY.mdのガイドラインに従うこと
-- サポートについてはSUPPORT.mdを参照してください
+- セキュリティ上の問題：SECURITY.mdのガイドラインに従ってください
+- サポート：ヘルプ情報についてはSUPPORT.mdを参照してください
 
 ---
 

@@ -1,224 +1,119 @@
-# Scalability and High-Performance MCP
+# स्टेटलेस MCP एप्लिकेशन को स्केल करना
 
-एंटरप्राइज डिप्लॉयमेंट्स के लिए, MCP इम्प्लीमेंटेशन को अक्सर उच्च मात्रा में रिक्वेस्ट्स को न्यूनतम विलंबता के साथ संभालना पड़ता है।
+यह पाठ इनके लिए है [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+चलाए जा सकने वाले उदाहरण Python का उपयोग करते हैं **3.13.17**, `mcp` **2.3.0**, और मॉड्यूल की
+[पिन की गई निर्भरताएँ](../../../../05-AdvancedTopics/requirements.txt).
 
-## परिचय
-
-इस पाठ में, हम MCP सर्वर्स को बड़े वर्कलोड को कुशलतापूर्वक संभालने के लिए स्केल करने की रणनीतियों का अध्ययन करेंगे। हम हॉरिजॉन्टल और वर्टिकल स्केलिंग, संसाधन अनुकूलन, और वितरित आर्किटेक्चर को कवर करेंगे।
+**चरण 5 · उन्नत · अनुमानित 60–120 मिनट**, सेटअप और डाउनलोड को छोड़कर,
+और क्लाउड प्रोविज़निंग। पूरा करें [मॉड्यूल 09](../../09-CaseStudy/README.md)
+और तैयारी करें [स्थानीय परीक्षण परिवेश की](../README.md#run-and-validate).
+स्केलिंग में संसाधन या सेवा प्रतियाँ जोड़कर क्षमता बढ़ाई जाती है (प्रतिकृतियाँ).
+उदाहरण के लिए, p95 विलंबता वह प्रतिक्रिया समय है जिसके भीतर या उससे कम समय में मापे गए
+95% अनुरोध पूरे हुए।
+जीवन-अवधि (TTL) वह अवधि है जिसके दौरान कैश किए गए परिणाम का दोबारा उपयोग किया जा सकता है।
+आइडेम्पोटेंट ऑपरेशन को बिना कोई अतिरिक्त प्रभाव पैदा किए दोहराया जा सकता है।
+सर्वर-प्रेषित इवेंट (SSE) HTTP पर सर्वर इवेंट ले जाते हैं। JSON-RPC वह
+संदेश प्रारूप है जिसका उपयोग अनुरोधों और प्रतिक्रियाओं के लिए किया जाता है।
 
 ## सीखने के उद्देश्य
 
-इस पाठ के अंत तक, आप सक्षम होंगे:
+- MCP कनेक्शन की स्थिति पर निर्भर हुए बिना प्रतिकृतियों को स्केल करें।
+- CPU, I/O, समवर्तीता और प्रदाता की लागत को सीमित करें।
+- प्राधिकरण की सीमाएँ पार किए बिना कैश संकेतों का उपयोग करें।
+- विफलता प्रबंधन की रूपरेखा बनाएँ और थ्रूपुट तथा टेल लेटेंसी मापें।
 
-- लोड बैलेंसिंग और वितरित कैशिंग का उपयोग करके हॉरिजॉन्टल स्केलिंग को लागू करना।
-- वर्टिकल स्केलिंग और संसाधन प्रबंधन के लिए MCP सर्वर्स का अनुकूलन करना।
-- उच्च उपलब्धता और फॉल्ट टॉलरेंस के लिए वितरित MCP आर्किटेक्चर डिजाइन करना।
-- प्रदर्शन मॉनिटरिंग और अनुकूलन के लिए उन्नत उपकरणों और तकनीकों का उपयोग करना।
-- प्रोडक्शन वातावरण में MCP सर्वर्स को स्केल करने के लिए सर्वोत्तम प्रथाओं को लागू करना।
+## वास्तविक प्रोटोकॉल से शुरुआत करें
 
-## स्केलेबिलिटी रणनीतियाँ
+उपयोग करें [http_server.py](../../../../05-AdvancedTopics/samples/http_server.py)। यह अंकगणितीय
+टूल उपलब्ध कराता है, Streamable HTTP का उपयोग करता है, और
+Host तथा Origin जाँचों के साथ केवल लूपबैक पर बाइंड होता है।
 
-MCP सर्वर्स को प्रभावी ढंग से स्केल करने के लिए कई रणनीतियाँ हैं:
+यहाँ से `05-AdvancedTopics`:
 
-- **हॉरिजॉन्टल स्केलिंग**: लोड बैलेंसर के पीछे कई MCP सर्वर इंस्टेंस तैनात करें ताकि आने वाले रिक्वेस्ट्स को समान रूप से वितरित किया जा सके।
-- **वर्टिकल स्केलिंग**: एकल MCP सर्वर इंस्टेंस को अधिक रिक्वेस्ट्स संभालने के लिए संसाधनों (CPU, मेमोरी) को बढ़ाकर और कॉन्फ़िगरेशन को फाइन-ट्यून करके अनुकूलित करें।
-- **संसाधन अनुकूलन**: कुशल एल्गोरिदम, कैशिंग, और असिंक्रोनस प्रोसेसिंग का उपयोग करके संसाधन खपत को कम करें और प्रतिक्रिया समय में सुधार करें।
-- **वितरित आर्किटेक्चर**: एक वितरित सिस्टम लागू करें जहां कई MCP नोड्स मिलकर काम करते हैं, लोड साझा करते हैं और रेडंडेंसी प्रदान करते हैं।
-
-## हॉरिजॉन्टल स्केलिंग
-
-हॉरिजॉन्टल स्केलिंग में कई MCP सर्वर इंस्टेंस तैनात करना और लोड बैलेंसर का उपयोग करके आने वाले रिक्वेस्ट्स को वितरित करना शामिल है। यह तरीका आपको एक साथ अधिक रिक्वेस्ट्स को संभालने और फॉल्ट टॉलरेंस प्रदान करने की अनुमति देता है।
-
-आइए देखें कि हॉरिजॉन्टल स्केलिंग और MCP को कैसे कॉन्फ़िगर किया जाए।
-
-### [.NET](../../../../05-AdvancedTopics/mcp-scaling)
-
-```csharp
-// ASP.NET Core MCP load balancing configuration
-public class McpLoadBalancedStartup
-{
-    public void ConfigureServices(IServiceCollection services)
-    {
-        // Configure distributed cache for session state
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = Configuration.GetConnectionString("RedisConnection");
-            options.InstanceName = "MCP_";
-        });
-        
-        // Configure MCP with distributed caching
-        services.AddMcpServer(options =>
-        {
-            options.ServerName = "Scalable MCP Server";
-            options.ServerVersion = "1.0.0";
-            options.EnableDistributedCaching = true;
-            options.CacheExpirationMinutes = 60;
-        });
-        
-        // Register tools
-        services.AddMcpTool<HighPerformanceTool>();
-    }
-}
+```powershell
+python samples\http_server.py
 ```
 
-पिछले कोड में हमने:
+सर्वर इस पोर्ट पर सुनता है `http://127.0.0.1:8000` और तब तक चलता रहता है, जब तक आप
+Ctrl+C नहीं दबाते। केवल प्रक्रिया का चलते रहना स्केलिंग का प्रमाण नहीं है। यदि
+पोर्ट पहले से उपयोग में है, तो दूसरी स्थानीय सेवा रोकें या उदाहरण की एक
+कॉपी में खाली पोर्ट चुनकर फिर से कोशिश करें।
 
-- Redis का उपयोग करके एक वितरित कैश कॉन्फ़िगर किया है ताकि सेशन स्टेट और टूल डेटा स्टोर किया जा सके।
-- MCP सर्वर कॉन्फ़िगरेशन में वितरित कैशिंग सक्षम की है।
-- एक उच्च-प्रदर्शन टूल पंजीकृत किया है जिसे कई MCP इंस्टेंस में उपयोग किया जा सकता है।
+यह सार्वजनिक डेटा वाला **स्थानीय फ़िक्स्चर है,**, प्रमाणित डिप्लॉयमेंट नहीं।
+सुरक्षित वर्कलोड के लिए शुरुआत करें
+[OAuth नमूने](../mcp-oauth2-demo/README.md) और
+[सुरक्षा आवश्यकताओं](../mcp-security/README.md) से, फिर सेवा को सार्वजनिक रूप से उपलब्ध कराएँ।
 
----
+## क्षैतिज और ऊर्ध्वाधर स्केलिंग
 
-## वर्टिकल स्केलिंग और संसाधन अनुकूलन
+हर मौजूदा अनुरोध में प्रोटोकॉल संस्करण और क्लाइंट की क्षमताएँ होती हैं;
+कोई इनिशियलाइज़ेशन हैंडशेक या `Mcp-Session-Id`. स्टेटलेस
+प्रतिकृतियाँ स्वतंत्र अनुरोधों को संभाल सकती हैं। डिस्कवरी से कोई स्थायी सत्र
+नहीं बनता, और कैटलॉग सूचियाँ कनेक्शन के अनुसार नहीं बदलतीं।
 
-वर्टिकल स्केलिंग एकल MCP सर्वर इंस्टेंस को अधिक रिक्वेस्ट्स कुशलतापूर्वक संभालने के लिए अनुकूलित करने पर केंद्रित है। इसे कॉन्फ़िगरेशन को फाइन-ट्यून करके, कुशल एल्गोरिदम का उपयोग करके, और संसाधनों का प्रभावी प्रबंधन करके प्राप्त किया जा सकता है। उदाहरण के लिए, आप थ्रेड पूल, रिक्वेस्ट टाइमआउट, और मेमोरी लिमिट्स को समायोजित करके प्रदर्शन सुधार सकते हैं।
+एप्लिकेशन की स्थिति किसी अधिकृत साझा सेवा में रखें, जिसका संदर्भ
+सर्वर द्वारा स्पष्ट रूप से बनाए गए हैंडल हों।
+[संदर्भ फ़िक्स्चर](../../../../05-AdvancedTopics/samples/advanced_server.py) जान-बूझकर अपने
+अल्पकालिक हैंडल एक ही प्रक्रिया में रखता है: यह स्वामित्व और समाप्ति दिखाता है,
+**किसी** वितरित स्टोर को नहीं। उस स्टोरेज को बदले बिना इसे लोड बैलेंसर के पीछे
+ले जाने पर हैंडल दूसरी प्रतिकृतियों पर उपलब्ध नहीं होंगे।
 
-आइए देखें कि MCP सर्वर को वर्टिकल स्केलिंग और संसाधन प्रबंधन के लिए कैसे अनुकूलित किया जाए।
+ऊर्ध्वाधर स्केलिंग के लिए, प्रदाता कनेक्शनों का दोबारा उपयोग करें, I/O को रद्दीकरण-जागरूक बनाएँ,
+इवेंट लूप को ब्लॉक करने से बचें, और हर कॉल के लिए काम सीमित रखें। सर्च सर्वर
+एक HTTP क्लाइंट का दोबारा उपयोग करता है; `stream_observations` केवल 1-10 रिकॉर्ड स्वीकार करता है।
+CPU-भारी काम के लिए असीमित टास्क बनाने के बजाय सीमित वर्कर पूल
+का उपयोग करें।
 
-# [Java](../../../../05-AdvancedTopics/mcp-scaling)
+## कैशिंग
 
-```java
-// Java MCP server with resource optimization
-public class OptimizedMcpServer {
-    public static McpServer createOptimizedServer() {
-        // Configure thread pool for optimal performance
-        int processors = Runtime.getRuntime().availableProcessors();
-        int optimalThreads = processors * 2; // Common heuristic for I/O-bound tasks
-        
-        ExecutorService executorService = new ThreadPoolExecutor(
-            processors,       // Core pool size
-            optimalThreads,   // Maximum pool size 
-            60L,              // Keep-alive time
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1000), // Request queue size
-            new ThreadPoolExecutor.CallerRunsPolicy() // Backpressure strategy
-        );
-        
-        // Configure and build MCP server with resource constraints
-        return new McpServer.Builder()
-            .setName("High-Performance MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setExecutor(executorService)
-            .setMaxRequestSize(1024 * 1024) // 1MB
-            .setMaxConcurrentRequests(100)
-            .setRequestTimeoutMs(5000) // 5 seconds
-            .build();
-    }
-}
+डिस्कवरी, सूचियों और संसाधन-पठन में शामिल हैं `ttlMs` और `cacheScope`.
+शून्य TTL तथा सार्वजनिक और निजी कैश डेटा के अंतर का सम्मान करें।
+सुरक्षित सामग्री की कैश कुंजियों में प्राधिकरण संदर्भ और
+प्रासंगिक पैरामीटर शामिल होने चाहिए; केवल साझा URI पर्याप्त नहीं है।
+
+टूल को एक स्थिर क्रम में लौटाएँ और कैश किए गए डेटा को सोच-समझकर अमान्य करें।
+अपस्ट्रीम टाइमआउट या प्राधिकरण विफलता को कभी भी खाली
+सफल परिणाम के रूप में कैश न करें। प्रदाता की ताज़गी और लाइसेंस संबंधी सीमाओं का सम्मान करें।
+
+## विश्वसनीयता और अवलोकनीयता
+
+एंड-टू-एंड डेडलाइन और हर प्रदाता के लिए टाइमआउट तय करें। रीट्राई सीमित रखें, जहाँ उपयुक्त हो वहाँ जिटर जोड़ें
+और दोबारा चलाए गए साइड इफ़ेक्ट के लिए एप्लिकेशन-स्तरीय आइडेम्पोटेंसी अनिवार्य करें।
+कनेक्शन टूटने से यह साबित नहीं होता कि ऑपरेशन चला ही नहीं।
+SSE इवेंट ID और `Last-Event-ID` दोबारा डिलीवरी मौजूदा
+ट्रांसपोर्ट का हिस्सा नहीं हैं; उपयुक्त अनुरोध को नए JSON-RPC ID के साथ फिर भेजें।
+
+अनुरोध दर, त्रुटि दर, कतार की गहराई, संसाधन उपयोग और p50/p95/p99
+विलंबता मापें। टोकन और निजी टूल डेटा को टेलीमेट्री से बाहर रखें। अलग-अलग दर्ज करें
+प्रवेश संबंधी विफलताएँ, प्रदाता की विफलताएँ और प्रोटोकॉल त्रुटियाँ।
+
+## परीक्षण और प्रमाण
+
+```powershell
+python -m pytest tests\test_advanced.py tests\test_search.py -q
 ```
 
-पिछले कोड में हमने:
+ये कार्यात्मक जाँचें हैं, क्षमता का बेंचमार्क नहीं। ऐसा लोड टेस्ट तैयार करें
+जिसमें वर्कलोड, समवर्तीता सीमा, लक्ष्य विलंबता और विफलता बजट तय हों।
+इसे दो सुरक्षित प्रतिकृतियों और साझा संदर्भ स्टोर पर चलाएँ। स्थानीय
+जाँचें वितरित लोड, ऑटोस्केलिंग या क्लाउड फ़ेलओवर को प्रमाणित नहीं करतीं; इनके लिए
+प्रोविज़न किया गया डिप्लॉयमेंट और माप आवश्यक हैं।
 
-- उपलब्ध प्रोसेसर की संख्या के आधार पर थ्रेड पूल को अनुकूलित किया है।
-- अधिकतम रिक्वेस्ट साइज, अधिकतम समवर्ती रिक्वेस्ट्स, और रिक्वेस्ट टाइमआउट जैसे संसाधन प्रतिबंध सेट किए हैं।
-- ओवरलोड की स्थिति को सहजता से संभालने के लिए बैकप्रेशर रणनीति का उपयोग किया है।
+## जाँचें और पुनरावलोकन
 
----
-
-## वितरित आर्किटेक्चर
-
-वितरित आर्किटेक्चर में कई MCP नोड्स मिलकर रिक्वेस्ट्स को संभालते हैं, संसाधनों को साझा करते हैं, और रेडंडेंसी प्रदान करते हैं। यह तरीका स्केलेबिलिटी और फॉल्ट टॉलरेंस को बढ़ाता है क्योंकि नोड्स एक वितरित सिस्टम के माध्यम से संवाद और समन्वय करते हैं।
-
-आइए देखें कि Redis का उपयोग करके वितरित MCP सर्वर आर्किटेक्चर को कैसे लागू किया जाए।
-
-# [Python](../../../../05-AdvancedTopics/mcp-scaling)
-
-```python
-# Python MCP server in distributed architecture
-from mcp_server import AsyncMcpServer
-import asyncio
-import aioredis
-import uuid
-
-class DistributedMcpServer:
-    def __init__(self, node_id=None):
-        self.node_id = node_id or str(uuid.uuid4())
-        self.redis = None
-        self.server = None
-    
-    async def initialize(self):
-        # Connect to Redis for coordination
-        self.redis = await aioredis.create_redis_pool("redis://redis-master:6379")
-        
-        # Register this node with the cluster
-        await self.redis.sadd("mcp:nodes", self.node_id)
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "starting")
-        
-        # Create the MCP server
-        self.server = AsyncMcpServer(
-            name=f"MCP Node {self.node_id[:8]}",
-            version="1.0.0",
-            port=5000,
-            max_concurrent_requests=50
-        )
-        
-        # Register tools - each node might specialize in certain tools
-        self.register_tools()
-        
-        # Start heartbeat mechanism
-        asyncio.create_task(self._heartbeat())
-        
-        # Start server
-        await self.server.start()
-        
-        # Update node status
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "running")
-        print(f"MCP Node {self.node_id[:8]} running on port 5000")
-    
-    def register_tools(self):
-        # Register common tools across all nodes
-        self.server.register_tool(CommonTool1())
-        self.server.register_tool(CommonTool2())
-        
-        # Register specialized tools for this node (could be based on node_id or config)
-        if int(self.node_id[-1], 16) % 3 == 0:  # Simple way to distribute specialized tools
-            self.server.register_tool(SpecializedTool1())
-        elif int(self.node_id[-1], 16) % 3 == 1:
-            self.server.register_tool(SpecializedTool2())
-        else:
-            self.server.register_tool(SpecializedTool3())
-    
-    async def _heartbeat(self):
-        """Periodic heartbeat to indicate node health"""
-        while True:
-            try:
-                await self.redis.hset(
-                    f"mcp:node:{self.node_id}", 
-                    mapping={
-                        "lastHeartbeat": int(time.time()),
-                        "load": len(self.server.active_requests),
-                        "maxLoad": self.server.max_concurrent_requests
-                    }
-                )
-                await asyncio.sleep(5)  # Heartbeat every 5 seconds
-            except Exception as e:
-                print(f"Heartbeat error: {e}")
-                await asyncio.sleep(1)
-    
-    async def shutdown(self):
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "stopping")
-        await self.server.stop()
-        await self.redis.srem("mcp:nodes", self.node_id)
-        await self.redis.delete(f"mcp:node:{self.node_id}")
-        self.redis.close()
-        await self.redis.wait_closed()
-```
-
-पिछले कोड में हमने:
-
-- एक वितरित MCP सर्वर बनाया है जो समन्वय के लिए Redis इंस्टेंस के साथ खुद को पंजीकृत करता है।
-- नोड की स्थिति और लोड को Redis में अपडेट करने के लिए हार्टबीट मैकेनिज्म लागू किया है।
-- ऐसे टूल पंजीकृत किए हैं जो नोड के ID के आधार पर विशेषीकृत हो सकते हैं, जिससे नोड्स के बीच लोड वितरण संभव होता है।
-- क्लस्टर से नोड को डीरजिस्टर करने और संसाधनों की सफाई के लिए शटडाउन मेथड प्रदान किया है।
-- रिक्वेस्ट्स को कुशलतापूर्वक संभालने और प्रतिक्रिया बनाए रखने के लिए असिंक्रोनस प्रोग्रामिंग का उपयोग किया है।
-- वितरित नोड्स के बीच समन्वय और स्टेट प्रबंधन के लिए Redis का उपयोग किया है।
-
----
+क्या इस फ़िक्स्चर के संदर्भ हैंडल को, जैसा लिखा गया है, दो प्रतिकृतियाँ सुरक्षित रूप से साझा कर सकती हैं? नहीं।
+हैंडल एक ही प्रक्रिया में रहते हैं। कई प्रतिकृतियों वाले डिप्लॉयमेंट के लिए
+एक अधिकृत साझा स्टोर, हर उपयोग पर जाँचें और मापी गई क्षमता आवश्यक है;
+यह मान लेना ठीक नहीं कि कार्यात्मक परीक्षण थ्रूपुट लक्ष्य प्रमाणित करते हैं।
 
 ## आगे क्या है
 
-- [5.8 Security](../mcp-security/README.md)
+**पिछला:** [किसी मॉडल को सीधे कॉल करना](../mcp-sampling/README.md) ·
+**अगला:** [सुरक्षा](../mcp-security/README.md).
 
-**अस्वीकरण**:  
-यह दस्तावेज़ AI अनुवाद सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) का उपयोग करके अनुवादित किया गया है। जबकि हम सटीकता के लिए प्रयासरत हैं, कृपया ध्यान दें कि स्वचालित अनुवादों में त्रुटियाँ या अशुद्धियाँ हो सकती हैं। मूल दस्तावेज़ अपनी मूल भाषा में ही अधिकारिक स्रोत माना जाना चाहिए। महत्वपूर्ण जानकारी के लिए, पेशेवर मानव अनुवाद की सलाह दी जाती है। इस अनुवाद के उपयोग से उत्पन्न किसी भी गलतफहमी या गलत व्याख्या के लिए हम जिम्मेदार नहीं हैं।
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**अस्वीकरण**:
+इस दस्तावेज़ का अनुवाद AI अनुवाद सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) का उपयोग करके किया गया है। जबकि हम सटीकता के लिए प्रयास करते हैं, कृपया ध्यान दें कि स्वचालित अनुवादों में त्रुटियाँ या अशुद्धियाँ हो सकती हैं। मूल दस्तावेज़ अपनी मूल भाषा में ही प्रामाणिक स्रोत माना जाना चाहिए। महत्वपूर्ण जानकारी के लिए, पेशेवर मानव अनुवाद की सिफारिश की जाती है। इस अनुवाद के उपयोग से उत्पन्न किसी भी गलतफहमी या गलत व्याख्या के लिए हम उत्तरदायी नहीं हैं।
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

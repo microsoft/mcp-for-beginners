@@ -1,635 +1,338 @@
-# モデルコンテキストプロトコルによるリアルタイムデータストリーミング
+# MCPでリアルタイムデータを処理する
 
-## 概要
+> このレッスンは [MCP仕様2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-リアルタイムデータストリーミングは、企業やアプリケーションが即時に情報にアクセスして迅速な意思決定を行うために不可欠な今日のデータ駆動型の世界で重要な役割を果たしています。モデルコンテキストプロトコル（MCP）は、これらのリアルタイムストリーミングプロセスを最適化し、データ処理効率を高め、コンテキストの整合性を維持し、システム全体のパフォーマンスを向上させる重要な進歩を示します。
+実行可能なサンプルではPython **3.13.17** および `mcp` **2.3.0** の
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-このモジュールでは、MCPがAIモデル、ストリーミングプラットフォーム、およびアプリケーション間でコンテキスト管理の標準化されたアプローチを提供することで、リアルタイムデータストリーミングをどのように変革するかを探ります。
-
-## リアルタイムデータストリーミングの概要
-
-リアルタイムデータストリーミングは、データが生成されると同時に、継続的に転送、処理、分析を行い、システムが新しい情報に即座に反応できるようにする技術的パラダイムです。静的なデータセットを対象とする従来のバッチ処理とは異なり、ストリーミングは移動中のデータを処理し、最小限の遅延で洞察やアクションを提供します。
-
-### リアルタイムデータストリーミングの中核概念：
-
-- <strong>継続的なデータフロー</strong>：データはイベントやレコードの連続的かつ終わりのないストリームとして処理される。
-- <strong>低遅延処理</strong>：データ生成と処理間の時間を最小化する設計。
-- <strong>スケーラビリティ</strong>：可変のデータ量および速度に対応可能なストリーミングアーキテクチャ。
-- <strong>フォールトトレランス</strong>：データフローが途絶えないように失敗に対して強靭である必要がある。
-- <strong>ステートフル処理</strong>：イベント間でのコンテキスト維持は有意義な分析に不可欠。
-
-### モデルコンテキストプロトコルとリアルタイムストリーミング
-
-モデルコンテキストプロトコル（MCP）はリアルタイムストリーミング環境におけるいくつかの重要な課題に対応します：
-
-1. <strong>コンテキストの継続性</strong>：MCPは分散ストリーミングコンポーネント間でコンテキストを維持する方法を標準化し、AIモデルや処理ノードが関連する過去および環境のコンテキストにアクセス可能にする。
-
-2. <strong>効率的なステート管理</strong>：構造化されたコンテキスト伝送メカニズムを提供することで、ストリーミングパイプラインの状態管理の負荷を低減。
-
-3. <strong>相互運用性</strong>：多様なストリーミング技術とAIモデル間でコンテキスト共有の共通言語を作成し、より柔軟で拡張可能なアーキテクチャを実現。
-
-4. <strong>ストリーミング最適化コンテキスト</strong>：MCPの実装は、リアルタイムの意思決定に最も関連性が高いコンテキスト要素を優先させ、パフォーマンスと精度の両方を最適化可能。
-
-5. <strong>適応的処理</strong>：MCPによる適切なコンテキスト管理により、ストリーミングシステムはデータの変化する条件やパターンに基づき処理を動的に調整可能。
-
-IoTセンサーネットワークから金融取引プラットフォームに至る現代のアプリケーションにおいて、MCPとストリーミング技術の統合は、複雑で変化する状況にリアルタイムで適切に対応できるより高度でコンテキストに対応した処理を可能にします。
+**ステージ5 · 上級 · 所要時間の目安：60～120分**, セットアップ、ダウンロード、
+クラウドのプロビジョニングを除く。 [モジュール09](../../09-CaseStudy/README.md)
+を完了し、 [ローカルテスト環境](../README.md#run-and-validate).
+ブローカーとは、アプリケーション間でイベントを受信して配信するサービスです。
+Pulsarサブスクリプションは、コンシューマーがメッセージを共有して確認する方法を定義します。
+サーバー送信イベント (SSE) は、サーバーがHTTP経由でイベントを送信する方法です。
 
 ## 学習目標
 
-このレッスンの終了時には、以下ができるようになります：
+- ブローカーのデータストリーミングとMCPレスポンスのストリーミングを区別する。
+- リクエスト単位の進捗報告を伴う、上限付きイベントバッチを処理する。
+- バックプレッシャー、キャンセル、順序付け、再生のポリシーを適用する。
+- タスクハンドル、サブスクリプション、リクエストの進捗報告のいずれを選ぶか判断し、
+  それぞれの障害から復旧する。
+- Kafka/とPulsarの統合を、相互運用可能なMCPエンドポイントの背後に設計する。
 
-- リアルタイムデータストリーミングの基礎と課題を理解する
-- モデルコンテキストプロトコル（MCP）がリアルタイムデータストリーミングをどのように強化するか説明する
-- KafkaやPulsarなどの一般的なフレームワークを使用してMCPベースのストリーミングソリューションを実装する
-- MCPを用いてフォールトトレラントかつ高性能なストリーミングアーキテクチャを設計・展開する
-- MCPの概念をIoT、金融取引、AI駆動の分析ユースケースに適用する
-- MCPベースのストリーミング技術における新たな動向と将来の革新を評価する
+## サンプルを実行する
 
-### 定義と意義
+まず `stream_observations` から
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py)を実行します。1～10件の
+合成観測値を処理し、それぞれの処理後に進捗を報告して、最終的な
+構造化結果を返します。合成値は明示的なテスト用データであり、
+ブローカー障害時の本番用フォールバックではありません。
 
-リアルタイムデータストリーミングは、最小限の遅延で継続的にデータを生成・処理・配信することを指します。バッチ処理のようにデータをまとめて処理するのではなく、ストリーミングデータは到着するたびに段階的に処理され、即時の洞察とアクションを可能にします。
+以下のコマンドで `05-AdvancedTopics`:
 
-リアルタイムデータストリーミングの主な特徴は以下の通りです：
-
-- <strong>低遅延</strong>：ミリ秒から秒単位での処理と分析
-- <strong>連続的フロー</strong>：さまざまなソースから途切れないデータストリーム
-- <strong>即時処理</strong>：バッチではなく到着時に分析
-- <strong>イベント駆動アーキテクチャ</strong>：発生したイベントに対してリアルタイムに反応
-
-### 従来のデータストリーミングにおける課題
-
-従来のデータストリーミングには以下の制約が存在します：
-
-1. <strong>コンテキストの損失</strong>：分散システム間でのコンテキスト維持が困難
-2. <strong>スケーラビリティの問題</strong>：高ボリューム・高速度データへのスケール対応の難しさ
-3. <strong>統合の複雑さ</strong>：異なるシステム間の相互運用性の問題
-4. <strong>遅延管理</strong>：スループットと処理時間のバランス
-5. <strong>データ整合性</strong>：ストリーム全体でのデータの正確性と完全性の確保
-
-## モデルコンテキストプロトコル（MCP）の理解
-
-### MCPとは何か？
-
-モデルコンテキストプロトコル（MCP）は、AIモデルとアプリケーション間で効率的な相互作用を促進するために設計された標準化通信プロトコルです。リアルタイムデータストリーミングの文脈において、MCPは以下を提供します：
-
-- データパイプライン全体にわたるコンテキストの保持
-- データ交換フォーマットの標準化
-- 大規模データセットの伝送の最適化
-- モデル間およびモデルとアプリ間の通信の強化
-
-### コアコンポーネントとアーキテクチャ
-
-リアルタイムストリーミング用のMCPアーキテクチャは以下の主要コンポーネントで構成されます：
-
-1. <strong>コンテキストハンドラ</strong>：ストリーミングパイプライン全体のコンテキスト情報を管理・維持
-2. <strong>ストリームプロセッサ</strong>：コンテキスト認識技術を用いてストリームデータを処理
-3. <strong>プロトコルアダプタ</strong>：異なるストリーミングプロトコル間の変換をコンテキストを保持しつつ実施
-4. <strong>コンテキストストア</strong>：効率的なコンテキスト情報の格納と取得
-5. <strong>ストリーミングコネクタ</strong>：Kafka、Pulsar、Kinesisなどのさまざまなストリーミングプラットフォームへの接続
-
-```mermaid
-graph TD
-    subgraph "データソース"
-        IoT[IoTデバイス]
-        APIs[API]
-        DB[データベース]
-        Apps[アプリケーション]
-    end
-
-    subgraph "MCPストリーミングレイヤー"
-        SC[ストリーミングコネクタ]
-        PA[プロトコルアダプター]
-        CH[コンテキストハンドラー]
-        SP[ストリームプロセッサ]
-        CS[コンテキストストア]
-    end
-
-    subgraph "処理と分析"
-        RT[リアルタイム分析]
-        ML[機械学習モデル]
-        CEP[複雑イベント処理]
-        Viz[可視化]
-    end
-
-    subgraph "アプリケーションとサービス"
-        DA[意思決定の自動化]
-        Alerts[アラートシステム]
-        DL[データレイク／ウェアハウス]
-        API[APIサービス]
-    end
-
-    IoT -->|データ| SC
-    APIs -->|データ| SC
-    DB -->|変更| SC
-    Apps -->|イベント| SC
-    
-    SC -->|生ストリーム| PA
-    PA -->|正規化ストリーム| CH
-    CH <-->|コンテキスト操作| CS
-    CH -->|コンテキスト付加データ| SP
-    SP -->|処理済みストリーム| RT
-    SP -->|特徴量| ML
-    SP -->|イベント| CEP
-    
-    RT -->|インサイト| Viz
-    ML -->|予測| DA
-    CEP -->|複雑イベント| Alerts
-    Viz -->|ダッシュボード| Users((ユーザー))
-    
-    RT -.->|履歴データ| DL
-    ML -.->|モデル結果| DL
-    CEP -.->|イベントログ| DL
-    
-    DA -->|アクション| API
-    Alerts -->|通知| API
-    DL <-->|データアクセス| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### MCPがリアルタイムデータ処理を改善する方法
+テストでは公式SDKを介して呼び出し、観測値の順序と
+3回の進捗更新を確認し、最終的な `resultType: "complete"`.
+クライアント出力で、観測値が3件含まれ、
+シーケンス値が `0`, `1`で、 `2`である結果を探してください。Pythonのインポートに失敗する場合は、
+環境を [モジュールのセットアップ](../README.md#run-and-validate).
+キューアダプターは、 [キュー](../../../../05-AdvancedTopics/samples/queue_transport.py) を上限付きの
+1メッセージキューと、決定的なトランスポートのクリーンアップで実演します。
 
-MCPは従来のストリーミングの課題に以下のように対処します：
+## 3種類のストリーム
 
-- <strong>コンテキストの整合性</strong>：パイプライン全体でデータポイント間の関係を維持
-- <strong>伝送の最適化</strong>：知的なコンテキスト管理によってデータ交換の冗長性を削減
-- <strong>標準化されたインターフェース</strong>：ストリーミングコンポーネントに一貫したAPIを提供
-- <strong>遅延の削減</strong>：効率的なコンテキスト処理による処理負荷の最小化
-- <strong>スケーラビリティの強化</strong>：コンテキストを維持しながら水平スケールに対応
+| ストリーム | 目的 | 存続期間 |
+| --- | --- | --- |
+| ブローカートピック | 永続イベントとチェックポイント | MCPとは独立 |
+| ツールレスポンス/の進捗報告 | 1つの操作の作業を報告 | そのリクエスト |
+| `subscriptions/listen` | オプトインされた変更通知 | 1つのPOSTストリーム |
 
-## 統合と実装
+任意のテレメトリをMCPリソース変更通知として送信したり、汎用ブローカーサブスクリプションとして
+ツールリクエストをいつまでも開いたままにしたりしないでください。アプリケーションに適した、上限付きの
+クエリ、スナップショット、またはサーバーが発行するカーソルハンドルを公開してください。ハンドルは期限切れにでき、取り消し可能で、使用のたびに認可される必要があります。
+アプリケーションに適したものにします。
 
-リアルタイムデータストリーミングシステムは、パフォーマンスとコンテキストの整合性を維持するために注意深いアーキテクチャ設計と実装が必要です。モデルコンテキストプロトコルは、AIモデルとストリーミング技術を統合するための標準化された手法を提供し、より高度でコンテキストに対応した処理パイプラインを可能にします。
+MCPには、接続全体に適用される初期化やプロトコルセッションはありません。
+レスポンスストリームが切断されると、進行中のリクエストは失われます。現在のStreamable HTTPでは、SSEイベントIDや
+による再開はできません。 `Last-Event-ID`アプリケーションカーソルを使えば意図的な再生を実現できますが、トランスポートの再開機能ではありません。
+これはトランスポートの再開機能ではありません。
 
-### ストリーミングアーキテクチャへのMCP統合の概要
+## あとでもう一度聞く、変更があったら知らせてもらう、または進捗を教えてもらう
 
-リアルタイムストリーミング環境にMCPを実装する際には以下の重要点があります：
+クライアントが単に返信を待つだけでは済まない場合、求めているのは3つの
+質問のいずれかです。MCP 2026-07-28では、それぞれに異なる仕組みで答え、各仕組みは
+異なる形で失敗します。「ストリーミング」という言葉ではなく、尋ねている内容に応じて選んでください。
+：
 
-1. <strong>コンテキストのシリアライズと転送</strong>：MCPは、ストリーミングデータパケット内でのコンテキスト情報の効率的なエンコードメカニズムを提供し、重要なコンテキストが処理パイプライン全体に渡って追従することを保証します。これにはストリーミング伝送に最適化された標準化されたシリアライズフォーマットが含まれます。
+| パターン | MCPの仕組み | 使用するストリーム | 開始するのは誰か | 障害時の動作 | クライアントが次に行うこと | ラボ |
+| --- | --- | --- | --- | --- | --- | --- |
+| <strong>あとでもう一度聞く</strong> | Tasks拡張機能、 `io.modelcontextprotocol/tasks`。オプトインして使うベータ拡張機能であり、コアプロトコルではありません。呼び出しはタスクハンドルを返し、その後、 `tasks/get`, `tasks/update`と `tasks/cancel`. | 開いたまま保持されるストリームはありません。ポーリングはそれぞれ独立したレスポンスを持つ短いリクエストです。 | クライアントが拡張機能を宣言します。サーバーはリクエストごとにハンドルを返すかどうかを決定します。 | 別の呼び出し元の `tasks/get` は `-32602`を返します。タスクがまだ `tasks/cancel` の間に `working`. | タスクIDを永続ストレージに保存し、タスクが終端状態になるまで `pollIntervalMs` を使ってポーリングします。 | [Tasksラボ](../mcp-tasks/README.md#run-the-lab) |
+| <strong>カタログが変更されたら知らせてもらう</strong> | コア機能の `subscriptions/listen`。たとえば `toolsListChanged` や `resourceSubscriptions`などのフィルター、確認応答、サブスクリプションIDが付与された通知を使用します。 | リッスンリクエスト自体の、長時間存続するレスポンスストリーム。 | クライアントが、必要な通知タイプを指定して開始します。 | 結果を伴わずにストリームが終了します。停止中に発生した変更は再生されません。 `subscriptions/listen` 新しいリクエストIDで再度リッスンし、新しい確認応答を待ってから、依存しているデータを再読み込みします。 | サブスクリプションのラボ | [このリクエストの進捗を教えてもらう](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| <strong>コア機能の</strong> | 。リクエストが送信した `notifications/progress`と、 `progressToken` で照合されます。 `_meta`. | その1つのリクエストのレスポンスストリーム。 | クライアントが `progressToken`を送信して開始します。報告するかどうかはサーバーが決定します。 | 進捗が2/2に達した後で返信が失われます。ストリームを再開したり、返信を再配信したりする手段はありません。 | 結果を知るには再読み込みするか、新しいリクエストIDで新しいリクエストを送信します。書き込み操作では操作キーを送信してください。 | [サブスクリプションのラボ、呼び出しストリーム](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. <strong>ステートフルストリーム処理</strong>：MCPは処理ノード間で一貫したコンテキスト表現を維持することで、より高度なステートフル処理を可能にします。これは、伝統的に状態管理が困難であった分散ストリーミングアーキテクチャで特に有用です。
+これらは組み合わせて使えます。サブスクリプションのラボでは、リッスンストリームを開いたままにしながら、
+進捗を報告するツールを呼び出します。クライアントは2つを
+と `subscriptionId` によって区別します。 `progressToken`.
 
-3. <strong>イベント時間と処理時間の区別</strong>：MCPのストリーミング実装は、イベントが発生した時間と処理が行われた時間を区別するという共通の課題に対処しなければなりません。プロトコルはイベント時間の意味を保持するための時間的コンテキストを含めることができます。
+### トレースを取得して確認する
 
-4. <strong>バックプレッシャー管理</strong>：コンテキスト処理を標準化することで、MCPはストリーミングシステムのバックプレッシャー管理を助け、コンポーネントが処理能力を伝え、フローを適宜調整可能にします。
+以下の障害トレースは、手書きの例ではなく、ラボ独自のサーバーコードを実際に実行して得られたものです。
+各シナリオは [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) によって
+個別のPythonプロセスで実行され、すべてのメッセージが記録され、
+1つの障害が注入されます。 `05-AdvancedTopics/mcp-realtimestreaming/traces`から次を実行してください。
 
-5. <strong>コンテキストのウィンドウ処理と集約</strong>：MCPは時間的および関連的コンテキストの構造化された表現を提供することで、より意味のある集約を可能にする高度なウィンドウ処理操作を支援します。
-
-6. **完全一回のみ処理（Exactly-Once Processing）**：完全一回の整合性を要するストリーミングシステムでは、MCPは処理の状態追跡と検証に役立つメタデータを組み込むことが可能です。
-
-MCPの多数のストリーミング技術への実装は、カスタム統合コードの必要性を減らしながら、データがパイプラインを流れる際に有意義なコンテキストを維持するシステムの能力を強化します。
-
-### 各種データストリーミングフレームワークにおけるMCP
-
-以下の例は、JSON-RPCベースのプロトコルに特化した現在のMCP仕様に従い、さまざまな転送メカニズムを備えています。コードはKafkaやPulsarなどのストリーミングプラットフォームと統合しながら、MCPプロトコルとの完全な互換性を保つカスタム転送を実装する方法を示しています。
-
-これらの例は、MCPの中核であるコンテキスト認識を維持しつつ、リアルタイムデータ処理を提供するためにストリーミングプラットフォームをどのように統合できるかを示すよう設計されています。このアプローチにより、コードサンプルは2025年6月時点でのMCP仕様の現状を正確に反映しています。
-
-MCPは以下の一般的なストリーミングフレームワークに統合可能です：
-
-#### Apache Kafka 統合
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# MCPとKafkaを橋渡しするカスタムトランスポートクラス
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # メッセージの値をJSON-RPCとして解析する
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # コールバックをトリガーする
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Kafka MCPトランスポートの使用例
-async def kafka_mcp_example():
-    # KafkaトランスポートでMCPクライアントを作成する
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # Kafkaトランスポートを作成して接続する
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # MCPセッションを初期化する
-        await client.initialize()
-        
-        # MCPを介してツールを実行する例
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # クリーンシャットダウン
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# 例を実行する
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### Apache Pulsar 実装
+`--check` 両方のラボを再実行し、新たに取得したデータを保存済みの
+フィクスチャと比較します。 `Checked 3 fixtures: a fresh capture of each lab matches.`
+スクリプトを `--check` なしで実行すると、ラボに変更があった後にフィクスチャを書き換えます。
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) は保存済みのフィクスチャだけを読み込むため、
+ネットワークは不要です。最後に `Ran 19 tests` と `OK`を出力し、各テストには
+確認する主張を示す名前が付いています。例：
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+各抜粋は、メッセージごとに1行にまとめています。
 
-# Pulsarを使用するカスタムMCPトランスポートを作成する
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # タイムアウト付きノンブロッキング受信
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # メッセージを処理する
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # メッセージを確認（ACK）する
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # エラーがあった場合にネガティブ確認（NACK）する
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # タイムアウトやその他の例外を処理する
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` はクライアントからサーバーへのメッセージ、 `<-` はサーバーからクライアントへのメッセージ、 `XX` はテスト用リレーが破棄したサーバー
+  メッセージです。
+- `#` の行は、クライアントアプリが確認した内容、またはラボが実行した手順を示します。
+- 抜粋では、 `jsonrpc`、リクエストごとの `_meta` (プロトコルバージョン、
+  クライアント情報、ケイパビリティ、)キャッシュヒント、TTL、タスクのタイムスタンプ、
+  `isError: false`コンテンツ、 `type`およびリソースの `uri` と `mimeType` を読み取り結果から省略しています。また、
+  の `server/discover` と `tools/list`
+  のやり取りも省略しています。 `progressToken` とサブスクリプションIDは残しています。フィクスチャには
+  すべてのメッセージが含まれており、 `test_readme_excerpts_come_from_the_fixtures`
+  はすべての抜粋行をフィクスチャと照合します。
 
-# ストリーミングデータを処理するサンプルMCPツールを定義する
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # MCPコンテキストを活用する処理の例
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # MCPから会話コンテキストにアクセスする
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # 強化されたコンテキストで結果を返す
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### 障害トレース：あとでもう一度聞く
 
-# Pulsarトランスポートを使用したMCPサーバーの実装例
-async def run_mcp_server_with_pulsar():
-    # MCPサーバーを作成する
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # ツールを登録する
-    server.register_tool(process_streaming_data)
-    
-    # Pulsarトランスポートを作成して接続する
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # Pulsarトランスポートでサーバーを起動する
-        await server.run(transport)
-    finally:
-        await transport.close()
+出典： [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+から取得。 [Python Tasksラボ](../mcp-tasks/solution/python/README.md)
+のインメモリStreamable HTTP上で取得しました。各 `->` と `<-` の組み合わせは、1つのPOSTとその
+HTTPレスポンスです。AliceとBobは、それぞれ独自のベアラートークンを持つ別々のクライアントです。そのため、どちらもリクエストID 1から始まり、
+はランダムなタスクIDを置き換えます。フィクスチャには `server/discover`. `<taskId>`
+ヘッダーは記録されません。 `Authorization`
+ヘッダー。
 
-# サーバーを実行する
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### 展開におけるベストプラクティス
+**このトレースが示すこと:** タスクハンドルは認証情報ではなく、キャンセル
+の確認応答も作業の終了を意味しません。Bobの要求は拒否され、Aliceのタスクは
+の状態にとどまり、 `working` 後のポーリングで `cancelled`.
 
-リアルタイムストリーミングにMCPを実装する際は：
+になることが示されます。 `tasks/get` への返信では、 `resultType: "complete"` は返信自体を示し、
+は `status` タスクを示します。これらの規則は
+[Tasks仕様](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. <strong>フォールトトレランス設計</strong>：
-   - 適切なエラーハンドリングを実装
-   - 失敗したメッセージ向けのデッドレターキューを使用
-   - 冪等性のあるプロセッサを設計
+- [タスクのキャンセル](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  「成功した場合、サーバーは空の **MUST** 結果を含む応答でリクエストを確認しなければなりません。」タスクの観測可能な状態は
+  で示されます。 "**MAY** のまま、 `working` (または何らかの
+  非終端状態のままであってもかまいません。確認応答後も、」。「キャンセルは) 協調的
+  **です。**: リクエストは意図を伝え、サーバーは
+  それに応じるかどうか、またいつ応じるかを決定します。」
+- [セキュリティに関する考慮事項](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  「サーバーは **MUST** タスク関連の各リクエストで認証および認可の確認を実施し、
+  クライアントにそのタスクへのアクセス権があることを確かめなければなりません。」
+  タスク。」
+- [タスクのポーリング](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  「クライアントは **SHOULD** クラッシュや再起動後にポーリングを
+  再開できるよう、タスクIDを永続ストレージに保存することが推奨されます。」
 
-2. <strong>パフォーマンス最適化</strong>：
-   - 適切なバッファサイズを設定
-   - 適切な箇所でバッチ処理を利用
-   - バックプレッシャーメカニズムを導入
+「無効または存在しない `taskId`」の場合、仕様の
+[プロトコルエラー](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+には「サーバーは **MUST** このエラーを次の場合に返さなければなりません： `tasks/get`」とあり、これは `-32602`を意味します。
+仕様では、別の呼び出し元のタスクに対するエラーは定義されていません。同じ
+`-32602` を返すのはラボの
+[慣例](../mcp-tasks/README.md#practice-in-this-lab)であり、呼び出し元が他人のタスクの存在を
+知ることができないようにしています。また仕様では、クライアントは
+を呼び出した後、ポーリングを停止できます。結果が重要であれば、 `tasks/cancel`ポーリングを続けてください。作業は
+として完了する可能性があります。 `completed`.
 
-3. <strong>監視と観測</strong>：
-   - ストリーム処理のメトリクスを追跡
-   - コンテキスト伝播を監視
-   - 異常検知のアラート設定
+### 障害トレース：カタログが変更されたら知らせてもらう
 
-4. <strong>ストリームのセキュリティ確保</strong>：
-   - センシティブデータの暗号化を実施
-   - 認証と認可を適用
-   - 適切なアクセス制御を導入
+出典：
+[subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+から取得。 [サブスクリプションのラボ](../../03-GettingStarted/19-subscriptions/README.md)
+の公式SDKインメモリストリーム上で取得しました。このストリームでは、
+stdioと同じメッセージが送信されます。 `A`, `writer`、および `B` は、1つのサーバーと
+1つのボードに接続した3つのクライアント接続です。リクエストIDはSDK独自のもので、マスキングは行われていません。
 
-### IoTおよびエッジコンピューティングにおけるMCP
-
-MCPはIoTストリーミングを以下のように強化します：
-
-- 処理パイプライン全体でのデバイスコンテキストの保持
-- 効率的なエッジからクラウドへのデータストリーミングを可能に
-- IoTデータストリームのリアルタイム分析を支援
-- コンテキストを伴ったデバイス間通信を促進
-
-例：スマートシティのセンサーネットワーク  
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**このトレースが示すこと:** 新しいリッスンストリームには新しいIDと新しい
+確認応答が届きますが、見逃した変更は届きません。クライアントが
+`Missed during disconnect` 知るにはボードを再読み込みする必要があります。ボードのリビジョンは
+0から1に変わっています。
+
+これらの規則は
+[Subscriptions](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+ページに記載されています。
+
+- [確認応答](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  「サーバーは **MUST** 送信しなければなりません。 `notifications/subscriptions/acknowledged` サブスクリプションIDを含む最初のメッセージとして、
+  を `_meta` の下で
+  `io.modelcontextprotocol/subscriptionId`".
+- [正常な切断](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  完了結果を伴わずにトランスポートが切断された場合、「予期しない切断を
+  示します。クライアントはこれを、 **MAY** 再接続のきっかけとして扱ってもかまいません。」stdioでは、「クライアントは
+  MUST **再送信しなければなりません。** を再確立するには `subscriptions/listen` します。サーバーは再接続をまたいでサブスクリプションの状態を
+  保持しません。」
+  サーバーはサブスクリプションの状態を保持しません。」
+
+新しいストリームでは見逃した変更が再配信されないため、新しい確認応答の後に再読み込みすることで、クライアントは最新の状態に追いつきます。ラボは1つのリソースの更新をサブスクライブします。
+ラボでは、1つのリソースの更新をサブスクライブします。
+の `toolsListChanged`, `promptsListChanged`と
+`resourcesListChanged` フィルターでも同じリッスンストリーム、確認応答、
+復旧が使われますが、このトレースでは検証していません。
+
+### 障害トレース：このリクエストの進捗を教えてもらう
+
+出典： [progress-request-status.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+から取得。サブスクリプションのラボの `import_tasks` と `add_task` ツールを、
+同じインメモリストリーム上で実行しました。接続 `C` では、リッスンストリームがすでに開いています。
+`listen-1` リレーは2つの返信を破棄します。 `import_tasks` の後の
+両方の進捗通知に続く結果と、キー付き `add_task`への返信です。SDKの
+1秒のタイムアウトにより、その後 `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### 金融取引および高頻度取引における役割
+**このトレースが示すこと:** 進捗は2/2に達しましたが返信は届かなかったため、
+進捗通知は、作業が進行中であることをクライアントに伝えたが、最終的な結果は伝えなかった。クライアントは
+インポートの結果を読み取って把握し、書き込みを新しいリクエストとして再試行する
+(リクエストID 4であり、3ではない) 同じ操作キーを使って。サーバーはそれを
+二度適用しない。
 
-MCPは金融データストリーミングにおいて次のような大きな利点を提供します：
+これらのルールは仕様に由来する。
 
-- 取引判断のための超低遅延処理
-- 処理全体で取引コンテキストの維持
-- コンテキスト認識を伴う複雑イベント処理のサポート
-- 分散取引システム全体でのデータ整合性確保
+- [変更履歴、重大な変更4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  「リクエスト単位の通知（たとえば `notifications/progress` や
+  `notifications/message` など）は、関連する
+  リクエストのレスポンスストリーム上を流れ、 `subscriptions/listen` ストリーム上ではない。」
+- [変更履歴、重大な変更9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  「レスポンスストリームが途切れると、処理中のリクエストは失われる。クライアントは <strong>必ず</strong>
+  新しいリクエストIDを使って、新しいリクエストとして再送しなければならない。」
+- [進捗](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  「進捗通知は、処理完了後に <strong>必ず</strong> 停止しなければならない。」
+- [キャンセル](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  stdioでは、「クライアントは <strong>必ず</strong> リクエストIDを参照する通知を `notifications/cancelled`
+  Streamable HTTPでは、「
+  SSEレスポンスストリームを閉じることがキャンセルのシグナルとなる。」
 
-### AI駆動データ分析の強化
+これらのインメモリストリームでは、stdioと同様に、リッスン更新と進捗が
+1つのチャネルを共有する。 `subscriptionId` また、 `progressToken` 両者を分けておく。
+Streamable HTTPでは、進捗は `tools/call` POST自身のSSE
+レスポンスストリーム上を流れる。 `-32001` これは仕様のエラーではなく、Python SDKのタイムアウトコードである。
+変更履歴では `-32000` は `-32019` 実装依存とされている。
+`operation_key` という引数はラボでのエンジニアリング上の慣行であり、プロトコルの
+機能ではない。詳しくは [信頼性サイドカーを参照。](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCPはストリーミング分析に新たな可能性を生み出します：
+## ツールの背後にKafkaまたはPulsarを接続する
 
-- リアルタイムのモデル学習と推論
-- ストリーミングデータからの継続的な学習
-- コンテキスト認識による特徴抽出
-- コンテキスト保持されたマルチモデル推論パイプライン
+標準のMCPサーバーを公開インターフェースとして維持し、内部ではブローカーのコンシューマーを使用する。Kafkaでは、トピックの
+パーティションに対する認可、/コンシューマーグループの所有権、オフセットのコミット、重複処理を定義する。Pulsarでは、
+サブスクリプションの種類、確認応答、否定応答、および
+再配信ポリシーを定義する。モデルが指定したトピックやサブスクリプションを使って
+許可リストを回避させてはならない。
+内部キューに上限を設け、メモリを無制限に使うのではなく、バックプレッシャーを利用する。
 
-## 将来の動向と革新
+期限とキャンセルを伝播させ、ライフサイクルの
+クリーンアップ時にコンシューマーを閉じる。受信確認と処理の成功を分ける。
+アプリケーションの不変条件が満たされた後にのみ、安全なチェックポイントを記録する。
+MCPもブローカーも、副作用を自動的に厳密な一回限りの処理にするわけではない。
+IoTではイベント時刻を使い、遅れて届く測定値を許容する。金融や運用上の
 
-### リアルタイム環境におけるMCPの進化
+判断では、低レイテンシを正確さと同一視してはならない。古いデータや
+順序が入れ替わったデータの扱いを定義する。分析では、リプレイの
+バックフィル処理と/インタラクティブなリクエストを分離し、共有クォータを保護する。
+制限の検証と証拠
 
-今後はMCPが以下に対応して進化すると予測されます：
+## 合成データの観測イベント生成器を、自分で管理するブローカーに置き換え、
 
-- <strong>量子コンピューティング統合</strong>：量子ベースのストリーミングシステムに備える
-- <strong>エッジネイティブ処理</strong>：より多くのコンテキスト認識処理をエッジデバイスに移す
-- <strong>自律的ストリーム管理</strong>：自己最適化されるストリーミングパイプライン
-- <strong>フェデレーテッドストリーミング</strong>：プライバシーを保護しつつ分散処理を実現
+ツールインターフェースには引き続き上限を設ける。重複イベントや順序が入れ替わったイベント、コンシューマーの
+障害、期限切れのカーソル、キャンセル、内部キューの満杯をテストする。
+リクエストのレイテンシだけでなく、イベントのエンドツーエンドの経過時間も測定する。
+ローカルの例で検証できるのはMCPの境界であり、実際の
 
-### 技術の将来的な進歩の可能性
+Kafka
+やPulsarとの接続、永続的なリプレイ、クラウドへのデプロイ、スループット、あるいは/完全なイベント処理プラットフォームを実証するものではない。これらは、用意したブローカーを使ってテストする。
+障害のトレースにはインメモリトランスポートと疑似クロックを使用している。
 
-MCPストリーミングの未来を形作る新興技術：
+実際のネットワーク切断や、Streamable HTTPのレスポンスストリームが進捗の途中で途切れること、あるいは
+C
+Tasksラボの動作を示すものではない。# 確認とまとめ
 
-1. **AI最適化ストリーミングプロトコル**：AIワークロード専用に設計されたカスタムプロトコル
-2. <strong>ニューロモルフィックコンピューティング統合</strong>：脳に着想を得たストリーム処理用コンピューティング
-3. <strong>サーバーレスストリーミング</strong>：インフラ管理不要のイベント駆動・スケーラブルなストリーミング
-4. <strong>分散コンテキストストア</strong>：グローバルに分散しながらも高い整合性を持つコンテキスト管理
+## 1つのツール呼び出しからの進捗ストリームは、永続的なブローカーのサブスクリプションですか？
 
-## ハンズオン演習
+いいえ。それはそのリクエストに属するものです。永続的なリプレイとチェックポイントは、別途
+アプリケーションとブローカーで扱う課題です。ローカルの例では、上限付きの
+合成バッチを処理するのであり、ライブイベントを処理するのではありません。
+サーバーがあなたの
 
-### 演習1：基本的なMCPストリーミングパイプラインのセットアップ
+を受け付けました。作業は停止したのでしょうか？ `tasks/cancel`必ずしもそうとは限りません。キャンセルは協調的に行われるため、結果が
+重要ならポーリングを続けてください。また、リッスンストリームが切断された場合は、再度リッスンして読み直してください。新しい
+ストリームでは、見逃した内容は再生されません。
+次の内容
 
-この演習では以下を学びます：
-- 基本的なMCPストリーミング環境の設定
-- ストリーム処理用のコンテキストハンドラ実装
-- コンテキスト保持のテストと検証
+## 前へ
 
-### 演習2：リアルタイム分析ダッシュボードの構築
-
-以下を行う完全なアプリケーションを作成：
-- MCPを用いたストリーミングデータの取り込み
-- コンテキストを維持しながらストリーム処理
-- 結果をリアルタイムで可視化
-
-### 演習3：MCPによる複雑イベント処理の実装
-
-高度な演習内容：
-- ストリームにおけるパターン検出
-- 複数ストリーム間のコンテキスト関連付け
-- コンテキストを保持した複雑イベントの生成
-
-## 追加リソース
-
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) - 公式MCP仕様およびドキュメント
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - Kafkaによるストリーム処理の学習
-- [Apache Pulsar](https://pulsar.apache.org/) - 統一メッセージングおよびストリーミングプラットフォーム
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - ストリーミングアーキテクチャの包括的な書籍
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - 管理されたイベントストリーミングサービス
-- [MLflow Documentation](https://mlflow.org/docs/latest/index.html) - MLモデルのトラッキングとデプロイ
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - リアルタイムコンピューティング向け処理フレームワーク
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - Apache Flink向け機械学習ライブラリ
-- [LangChain Documentation](https://python.langchain.com/docs/get_started/introduction) - LLMを用いたアプリケーション構築
-
-## 学習成果
-
-このモジュールを修了することで、以下ができるようになります：
-
-- リアルタイムデータストリーミングの基礎と課題を理解する
-- モデルコンテキストプロトコル（MCP）がリアルタイムデータストリーミングをどのように強化するか説明する
-- KafkaやPulsarなどの一般的なフレームワークを使用してMCP基盤のストリーミングソリューションを実装する
-- MCPを用いたフォールトトレラントかつ高性能なストリーミングアーキテクチャを設計・展開する
-- MCPの概念をIoT、金融取引、AI駆動分析ユースケースに適用する
-- MCPベースのストリーミング技術における新たな動向と将来の革新を評価する
-
-## 次に学ぶこと
-
-- [5.11 リアルタイム検索](../mcp-realtimesearch/README.md)
+**ウェブ検索:** [次へ](../web-search-mcp/README.md) ·
+**リアルタイムウェブ検索:** [リアルタイムウェブ検索](../mcp-realtimesearch/README.md).
 
 ---
 

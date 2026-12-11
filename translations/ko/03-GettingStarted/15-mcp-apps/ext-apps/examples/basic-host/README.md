@@ -1,50 +1,103 @@
 # 예제: 기본 호스트
 
-MCP 서버에 연결하고 도구 UI를 보안 샌드박스에서 렌더링하는 MCP 호스트 애플리케이션을 빌드하는 방법을 보여주는 참조 구현입니다.
+이 강의는 [MCP 사양 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-이 기본 호스트는 로컬 개발 중 MCP 앱을 테스트하는 데에도 사용될 수 있습니다.
+현재 MCP 서버에 연결하고
+별도 출처의 iframe 샌드박스를 통해 도구 UI를 렌더링하는 로컬 참조 호스트입니다. 이 호스트는
+임의의 신뢰할 수 없는 애플리케이션을 위한 프로덕션 보안 경계가 아닙니다.
+
+이 기본 호스트를 로컬 개발 중 MCP Apps를 테스트하는 데도 사용할 수 있습니다.
+
+## 학습 내용
+
+호스트를 로컬 앱 서버에 연결하고 도구 UI가 렌더링되는 방식을 살펴봅니다.
+
+## 사전 요구 사항
+
+Node.js 26.14.0 LTS와 브라우저를 사용하세요. 전체 저장소를 복제한 상태에서 시작해
+다음을 검토하세요: [MCP Apps 강의](../../../README.md).
 
 ## 주요 파일
 
-- [`index.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/index.html) / [`src/index.tsx`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/index.tsx) - 도구 선택, 매개변수 입력, iframe 관리를 포함한 React UI 호스트
-- [`sandbox.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/sandbox.html) / [`src/sandbox.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/sandbox.ts) - 보안 검증 및 양방향 메시지 중계가 포함된 외부 iframe 프록시
-- [`src/implementation.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/implementation.ts) - 핵심 로직: 서버 연결, 도구 호출, AppBridge 설정
+- [`index.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/index.html) / [`src/index.tsx`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/index.tsx) - React 호스트
+  로, 도구 선택, 매개변수 및 iframe 관리를 담당합니다.
+- [`sandbox.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/sandbox.html) / [`src/sandbox.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/sandbox.ts) - 바깥쪽
+  iframe 프록시로, 유효성 검사와 양방향 메시지 릴레이를 담당합니다.
+- [`src/implementation.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/implementation.ts) - 서버 연결,
+  도구 호출 및 AppBridge 설정.
 
 ## 시작하기
 
+다음을 실행해 `npm test` Vitest 4로 테마 회귀 검사를 수행하고
+`npm run build` 두 호스트 페이지의 타입을 검사하고 번들링합니다.
+먼저 다음을 빌드하고 시작하세요: [앱 서버](../../../code/typescript/README.md).
+그런 다음 이 디렉터리에서 호스트를 시작합니다:
+
 ```bash
-npm install
+npm ci
 npm run start
-# http://localhost:8080 을 여십시오
+# Open http://127.0.0.1:8080
 ```
 
-기본적으로 호스트 애플리케이션은 `http://localhost:3001/mcp`의 MCP 서버에 연결을 시도합니다. 이 동작은 `SERVERS` 환경 변수를 서버 URL의 JSON 배열로 설정하여 구성할 수 있습니다:
+기본적으로 호스트는 `http://127.0.0.1:3001/mcp` 고정된
+`2026-07-28` 검색 방식을 사용해 연결하며, SSE 또는 레거시 대체 방식은 사용하지 않습니다. 두 호스트 포트
+8080 및 8081은 사용 중이 아니어야 합니다. 서버는 다음에만 바인딩되고 `127.0.0.1` 허용 목록에 없는 Host와 Origin은 거부합니다.
+다른 MCP 엔드포인트를 구성하려면 JSON 배열을 사용하세요.
+에 지정된 배열: `SERVERS`:
 
 ```bash
-SERVERS='["http://localhost:1234/mcp", "http://localhost:5678/mcp"]' npm run start
+SERVERS='["http://127.0.0.1:1234/mcp"]' npm run start
 ```
+
+브라우저에서 서버와 `get-time` 도구를 선택한 다음 **호출
+도구**. 반환된 타임스탬프와 렌더링된 인터페이스를 확인하세요. 타임스탬프는
+달라집니다.
 
 ## 아키텍처
 
-이 예제는 보안 UI 격리를 위해 이중 iframe 샌드박스 패턴을 사용합니다:
+이 예제는 UI를 격리하기 위해 이중 iframe 샌드박스 패턴을 사용합니다:
 
-```
+```text
 Host (port 8080)
   └── Outer iframe (port 8081) - sandbox proxy
         └── Inner iframe (srcdoc) - untrusted tool UI
 ```
 
-**왜 두 개의 iframe인가요?**
+**iframe을 두 개 사용하는 이유?**
 
-- 외부 iframe은 별도의 출처(포트 8081)에서 실행되어 호스트에의 직접 접근을 방지합니다.
-- 내부 iframe은 `srcdoc`을 통해 HTML을 받고 sandbox 속성으로 제한됩니다.
-- 메시지는 외부 iframe을 통해 흐르며, 외부 iframe이 이를 검증하고 양방향으로 중계합니다.
+- 바깥쪽 iframe은 별도 출처에서 실행되며 (포트 8081)을 사용해 호스트에 대한 직접
+  접근을 차단합니다.
+- 안쪽 iframe은 `srcdoc` 을 통해 HTML을 전달받으며 sandbox
+  속성으로 제한됩니다.
+- 메시지는 바깥쪽 iframe을 거치며, 바깥쪽 iframe이 메시지를 검증하고 릴레이합니다.
 
-이 아키텍처는 도구 UI 코드가 악의적이더라도 호스트 애플리케이션의 DOM, 쿠키 또는 JavaScript 컨텍스트에 접근할 수 없도록 보장합니다.
+출처 분리와 샌드박스 제한은 호스트 DOM에 대한 접근을 줄입니다.
+외부 앱 콘텐츠를 신뢰하기 전에 메시지 유효성 검사, CSP, 허용된 리소스 도메인, 권한 부여
+및 배포 구성을 검토하세요.
+
+## 문제 해결
+
+호스트가 연결되지 않으면 앱 서버가 다음 주소에서 실행 중인지 확인하고
+`http://127.0.0.1:3001/mcp` 포트 8080 및 8081이 사용 중이 아닌지도 확인하세요.
+인터페이스가 표시되지 않으면 도구 결과를 살펴보고 앱
+서버의 UI를 다시 빌드하세요.
+
+## 이해도 확인
+
+iframe 제한이 앱의 보안 제어 검토를 대신할 수 있나요? 아니요.
+메시지 유효성 검사, 권한 및 배포 설정도 검토하세요.
+
+## 요약
+
+호스트는 MCP 서버에 연결하고 연결된 앱 리소스를 렌더링합니다.
+
+## 다음 단계
+
+다음으로 돌아가세요: [MCP Apps 강의](../../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**면책 조항**:  
-본 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 위해 노력하였으나, 자동 번역은 오류나 부정확성이 포함될 수 있음을 알려드립니다. 원본 문서는 해당 언어의 원문을 권위 있는 자료로 간주해야 합니다. 중요한 정보의 경우, 전문 인력에 의한 번역을 권장합니다. 본 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해서는 책임을 지지 않습니다.
+**면책 조항**:
+이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 기하기 위해 노력하고 있으나, 자동 번역은 오류나 부정확한 부분이 있을 수 있음을 유의하시기 바랍니다. 원본 문서의 원어본이 권위 있는 자료로 간주되어야 합니다. 중요한 정보의 경우, 전문가의 인간 번역을 권장합니다. 이 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

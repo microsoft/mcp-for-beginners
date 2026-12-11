@@ -1,45 +1,73 @@
-# MCP Inspectorでのデバッグ
+# MCP Inspector を使ったデバッグ
 
-**MCP Inspector**は、完全なAIホストアプリケーションを必要とせずに、インタラクティブにMCPサーバーのテストやトラブルシューティングを行うための重要なデバッグツールです。これを「MCPのためのPostman」と考えてください。リクエストの送信、レスポンスの表示、サーバーの挙動の理解に役立つ視覚的インターフェースを提供します。
+このレッスンの対象は [MCP 仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## MCP Inspectorを使う理由
+**レベル:** 初級。 **所要時間の目安:** セットアップを除き30～45分。
+**前提条件:** [最初のサーバー](../01-first-server/README.md) および
+[Streamable HTTP](../06-http-streaming/README.md).
 
-MCPサーバーを構築する際に、よく直面する課題は次の通りです：
+**学習の流れ:** [前へ：Streamable HTTP](../06-http-streaming/README.md) |
+[次へ：MCP のセキュリティ](../../02-Security/README.md).
 
-- **「サーバーは動いているの？」** - Inspectorは接続状態を表示します
-- **「ツールは正しく登録されている？」** - Inspectorは利用可能なすべてのツールを一覧表示します
-- **「レスポンスの形式は？」** - Inspectorは完全なJSONレスポンスを表示します
-- **「なぜこのツールは動作しないの？」** - Inspectorは詳細なエラーメッセージを表示します
+> [!NOTE]
+> このガイドのネットワークの例では、 **Streamable HTTP** トランスポート
+> (`--transport http`) およびサーバーの `/mcp` エンドポイントを使用します。旧式の HTTP+SSE
+> トランスポート (`/sse` エンドポイントは) MCP 仕様で非推奨になりました `2025-03-26`。使用するのは、
+> `--transport sse` まだ移行していないレガシーサーバーのテストに限ってください。
+
+この **MCP Inspector** は、完全な AI ホストアプリケーションを必要とせずに、MCP サーバーを対話的にテストしてトラブルシューティングできる、不可欠なデバッグツールです。「MCP 用 Postman」のようなものと考えてください。リクエストの送信、レスポンスの表示、サーバーの動作の把握に役立つビジュアルインターフェースを提供します。
+
+## 学習内容
+
+Inspector をサーバーに接続し、そのツールとレスポンスを調べ、エラーの
+詳細を使ってリクエストをトラブルシューティングする方法。
+
+## MCP Inspector を使う理由
+
+MCP サーバーの構築中には、次のような課題によく直面します。
+
+- **"サーバーはそもそも起動しているか?"** — Inspector に接続状況が表示される
+- **"ツールは正しく登録されているか?"** — Inspector に利用可能なツールがすべて表示される
+- **"レスポンスの形式はどうなっているか?"** — Inspector に完全な JSON レスポンスが表示される
+- **"このツールが動作しないのはなぜか?"** — Inspector に詳細なエラーメッセージが表示される
 
 ## 前提条件
 
-- Node.js 18以上がインストールされていること
-- npm（Node.jsに付属）
-- テストするMCPサーバー（[モジュール3.1 - 最初のサーバー](../01-first-server/README.md)を参照）
+- Node.js 26.14.0 LTS (コマンドラインでの確認に使用)
+- npm (Node.js に付属)
+- テスト対象の MCP サーバー (参照先： [モジュール 3.1 — 最初のサーバー](../01-first-server/README.md))
 
 ## インストール
 
-### オプション1: npxで実行（クイックテストに推奨）
+Inspector 2.17.0 には、上流で公開された [セキュリティ勧告の影響があります](https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-2mr9-588x-f57x).
+代わりに、修正済みの 2.18.0 リリースを使用してください。
+
+これらのコマンドを実行するには、npm レジストリから Inspector 2.18.0 を利用できる必要があります。
+レジストリでそのバージョンが見つからない場合は、
+[ソースからビルドする手順](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+を使ってください。古いバージョンで代用せず、CLI のみの代替手段として利用できます。
+
+### 方法 1：npx で実行 (すばやく試す場合におすすめ)
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-### オプション2: グローバルインストール
+### 方法 2：グローバルにインストール
 
 ```bash
-npm install -g @modelcontextprotocol/inspector
+npm install -g @modelcontextprotocol/inspector@2.18.0
 mcp-inspector
 ```
 
-### オプション3: プロジェクトに追加
+### 方法 3：プロジェクトに追加
 
 ```bash
 cd your-mcp-server-project
-npm install --save-dev @modelcontextprotocol/inspector
+npm install --save-dev @modelcontextprotocol/inspector@2.18.0
 ```
 
-`package.json`に追加：
+次を追加： `package.json`:
 ```json
 {
   "scripts": {
@@ -52,40 +80,63 @@ npm install --save-dev @modelcontextprotocol/inspector
 
 ## サーバーへの接続
 
-### stdioサーバー（ローカルプロセス）
+UI でプロトコル世代を <strong>最新</strong> に設定してください。CLI コマンドには
+`--protocol-era modern`を含める必要があります。アドホックな対象の既定値はレガシーの場合があります。
+上記のソースビルドによる代替手段は CLI 用であり、Web UI 用ではありません。
 
-標準入力/出力で通信するサーバーの場合：
+ローカル環境での一連の例については、
+[TypeScript の最初のサーバーのガイド](../01-first-server/solution/typescript/README.md):
+に従ってインストールしてビルドし、Inspector CLI コマンドを使って `add`
+ツールを一覧表示してください。以下のコマンドではサーバーのパスを仮の値にしています。実際のサーバーのパスに
+置き換えてください。
+
+### stdio サーバー (ローカルプロセス)
+
+標準入力と/標準出力で通信するサーバーの場合：
+
+Inspector は最小限の環境でサーバーを起動するため、シェル変数は
+自動的には引き継がれません。 `-e` 機密情報ではない値に限って使用してください。
+認証情報が必要なサーバーには、引数に秘密情報を含めるのではなく、
+環境に適した安全な認証情報の仕組みを使用してください。
 
 ```bash
-# Python サーバー
-npx @modelcontextprotocol/inspector python -m your_server_module
+# Python server
+npx @modelcontextprotocol/inspector@2.18.0 python -m your_server_module
 
-# Node.js サーバー
-npx @modelcontextprotocol/inspector node ./build/index.js
+# Node.js server
+npx @modelcontextprotocol/inspector@2.18.0 node ./build/index.js
 
-# 環境変数を使用して
-OPENAI_API_KEY=xxx npx @modelcontextprotocol/inspector python server.py
+# With a non-sensitive environment variable for the server (-e is repeatable)
+npx @modelcontextprotocol/inspector@2.18.0 -e LOG_LEVEL=info python server.py
 ```
 
-### SSE/HTTPサーバー（ネットワーク）
+コマンドの引数はプロセス一覧やシェルの履歴に表示される場合があります。実際の認証情報を
+コマンドラインに含めないでください。
 
-HTTPサービスとして実行しているサーバーの場合：
+### Streamable HTTP サーバー (ネットワーク)
 
-1. まずサーバーを起動：
+HTTP サービスとして実行されているサーバーの場合：
+
+1. まずサーバーを起動します：
    ```bash
-   python server.py  # http://localhost:8080 でサーバーが実行中
+   python server.py  # Streamable HTTP endpoint at http://localhost:8080/mcp
    ```
 
-2. Inspectorを起動して接続：
+2. Inspector を起動して接続します：
    ```bash
-   npx @modelcontextprotocol/inspector --sse http://localhost:8080/sse
+   # Streamable HTTP server
+   npx @modelcontextprotocol/inspector@2.18.0 --transport http --server-url http://localhost:8080/mcp
+
+   # Legacy HTTP+SSE server (only exposes /sse)
+   npx @modelcontextprotocol/inspector@2.18.0 --transport sse --server-url http://localhost:8080/sse
    ```
 
 ---
 
-## Inspectorインターフェースの概要
+## Inspector インターフェースの概要
 
-Inspectorが起動すると、Webインターフェースが表示されます（通常は `http://localhost:5173`）：
+次の概念図は Inspector のセッションを示しています。現在の UI の
+正確なスクリーンショットではありません。
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -98,10 +149,10 @@ Inspectorが起動すると、Webインターフェースが表示されます�
 │  └─────────────┘  └─────────────┘  └─────────────┘         │
 │                                                             │
 │  ┌───────────────────────────────────────────────────────┐ │
-│  │  📋 Message Log                                       │ │
+│  │  📋 Message Log (example ordering)                    │ │
 │  │  ─────────────────────────────────────────────────── │ │
-│  │  → initialize                                         │ │
-│  │  ← initialized (server info)                          │ │
+│  │  → server/discover                                    │ │
+│  │  ← supported versions and capabilities                │ │
 │  │  → tools/list                                         │ │
 │  │  ← tools (3 tools)                                    │ │
 │  └───────────────────────────────────────────────────────┘ │
@@ -115,21 +166,25 @@ Inspectorが起動すると、Webインターフェースが表示されます�
 
 ### 利用可能なツールの一覧表示
 
-1. **Tools**タブをクリック
-2. Inspectorが自動的に`tools/list`を呼び出し
-3. 登録されているすべてのツールが次の情報とともに表示されます：
+入力スキーマは、ツールが受け付けるパラメーターを記述します。
+
+1. 「 <strong>ツール</strong> 」タブをクリックします
+2. Inspector が自動的に呼び出します `tools/list`
+3. 登録済みのすべてのツールについて、次の情報が表示されます。
    - ツール名
    - 説明
-   - 入力スキーマ（パラメータ）
+   - 入力スキーマ (パラメーター)
 
 ### ツールの呼び出し
 
-1. リストからツールを選択
-2. 必要なパラメータをフォームに入力
-3. **Run Tool**をクリック
-4. 結果パネルにレスポンスが表示されます
+1. 一覧からツールを選択します
+2. フォームに必須パラメーターを入力します
+3. 「 <strong>ツールを実行</strong>
+4. 」をクリックします
 
-**例：計算機ツールのテスト**
+<strong>結果パネルでレスポンスを確認します</strong>
+
+これは説明用の結果です。実際のテキストはサーバーによって異なります。
 
 ```
 Tool: add
@@ -148,9 +203,12 @@ Response:
 }
 ```
 
-### ツールのエラーのデバッグ
+### ツールエラーのデバッグ
 
-ツールが失敗した場合、Inspectorは以下を表示します：
+ツールが失敗すると、Inspector に次の情報が表示されます。
+
+以下は説明用のプロトコルエラーです。ツールの失敗によっては、代わりに
+ツールの結果が返される場合があります。 `isError: true`.
 
 ```
 Error Response:
@@ -162,13 +220,13 @@ Error Response:
 }
 ```
 
-よくあるエラーコード：
+一般的なエラーコード：
 | コード | 意味 |
 |------|---------|
-| -32700 | パースエラー（無効なJSON） |
+| -32700 | 解析エラー (無効な JSON) |
 | -32600 | 無効なリクエスト |
 | -32601 | メソッドが見つかりません |
-| -32602 | 無効なパラメータ |
+| -32602 | 無効なパラメーター |
 | -32603 | 内部エラー |
 
 ---
@@ -177,20 +235,23 @@ Error Response:
 
 ### リソースの一覧表示
 
-1. **Resources**タブをクリック
-2. Inspectorが`resources/list`を呼び出し
-3. 次のものが表示されます：
-   - リソースURI
+URI はリソースを識別します。MIME タイプは、返されるコンテンツの
+種類を示します（例： `application/json`.
+
+1. 「 <strong>リソース</strong> 」タブをクリックします
+2. Inspector が呼び出します `resources/list`
+3. 次の情報が表示されます。
+   - リソース URI
    - 名前と説明
-   - MIMEタイプ
+   - MIME タイプ
 
 ### リソースの読み取り
 
-1. 読みたいリソースを選択
-2. **Read Resource**をクリック
-3. 返されたコンテンツを確認
+1. リソースを選択します
+2. 「 <strong>リソースを読み取る</strong>
+3. 」をクリックします
 
-**例の出力：**
+**返されたコンテンツを確認します:** 説明用の出力
 
 ```
 Resource: file:///config/settings.json
@@ -210,48 +271,86 @@ Content-Type: application/json
 
 ### プロンプトの一覧表示
 
-1. **Prompts**タブをクリック
-2. Inspectorが`prompts/list`を呼び出し
-3. 利用可能なプロンプトテンプレートが表示されます
+1. 「 <strong>プロンプト</strong> 」タブをクリックします
+2. Inspector が呼び出します `prompts/list`
+3. 利用可能なプロンプトテンプレートを確認します
 
 ### プロンプトの取得
 
-1. プロンプトを選択
-2. 必要な引数を入力
-3. **Get Prompt**をクリック
-4. レンダリングされたプロンプトメッセージを確認
+1. プロンプトを選択します
+2. 必要な引数を入力します
+3. 「 <strong>プロンプトを取得</strong>
+4. 」をクリックします
 
 ---
 
-## メッセージログの解析
+## メッセージログの分析
 
-メッセージログはすべてのMCPプロトコルメッセージを表示します：
+メッセージログには MCP プロトコルのメッセージが表示されます。 `2026-07-28` には
+`initialize` ハンドシェイクがなく、リクエストが先に必要というわけでもありません。すべてのサーバーは必ず
+実装します `server/discover`。クライアントはこれを呼び出してもよく、通常の
+リクエストを先に送信してもかまいません。各リクエストにはそれぞれ独自のバージョンと機能が含まれているためです。
+において `_meta`.
+
+以下の2つのトランスクリプトは、 **有効な順序の例を2つ示したものであり、**, 規則ではありません
+。Inspector やその他のクライアントが従うべき規則ではありません。読みやすさのため、必須のリクエストメタデータや内容を省略した
+簡略版です。生のリクエストについては、完全な
+[手動 HTTP の例](../08-testing/README.md#manual-testing) を参照してください。
+
+**例 A：このクライアントは最初に機能を確認する.**
 
 ```
-14:32:01 → {"jsonrpc":"2.0","id":1,"method":"initialize",...}
-14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25",...}}
-14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"tools":[...]}}
+14:32:01 → {"jsonrpc":"2.0","id":1,"method":"server/discover",...}
+14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","supportedVersions":["2026-07-28"],...}}
+14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list",...}
+14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","tools":[...],...}}
 14:32:05 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add",...}}
-14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"content":[...]}}
+14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"resultType":"complete","content":[...]}}
 ```
 
-### 注目すべきポイント
+**例 B：このクライアントは機能確認を省略する.** `tools/list` が最初の最新プロトコルの
+リクエストであり、成功します：
 
-- **リクエスト/レスポンスのペア**：それぞれの`→`には対応する`←`があること
-- **エラーメッセージ**：レスポンス内の`"error"`を探す
-- **タイミング**：大きな間隔はパフォーマンス問題の可能性
-- **プロトコルバージョン**：サーバーとクライアントでバージョンが合っていることを確認
+```text
+14:40:10 → {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+14:40:10 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","tools":[...]}}
+```
+
+共通の `first-request-without-discovery` ステップは、共有されている
+[3.17 のワイヤートランスクリプト](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) で
+実サーバーに対する例 B を確認します。次のコマンドで実行してください：
+`python 03-GettingStarted/17-stateless-core/test_transcript.py -- python 03-GettingStarted/17-stateless-core/solution/python/server.py`.
+
+### 確認するポイント
+
+- **リクエスト/とレスポンスの組み合わせ**: それぞれの `→` に対応するものがあるはずです `←`
+- <strong>エラーメッセージ</strong>: レスポンス内の `"error"` を確認します
+- <strong>タイミング</strong>: 大きな遅延がある場合、パフォーマンスの問題が考えられます
+- <strong>プロトコルバージョン</strong>: 各リクエストの `_meta` では、サーバーの `supportedVersions`からバージョンが宣言されます。未対応のバージョンの場合はエラーが返されます `-32022`
 
 ---
 
-## VS Codeとの連携
+## VS Code との連携
 
-VS Codeから直接Inspectorを実行できます：
+VS Code から直接 Inspector を実行できます。
 
-### launch.jsonの使用
+### launch.json を使う
 
-`.vscode/launch.json`に追加：
+ビルド済みの [TypeScript の最初のサーバーのサンプル](../01-first-server/solution/typescript/README.md)
+を VS Code のワークスペースとして開きます。以下の設定では、その
+`build/index.js`を使用します。最初にサンプルをビルドしてください。
+
+まず、新しいランダムな `MCP_INSPECTOR_API_TOKEN` 値を環境変数に設定します
+。たとえば、Node.js が利用できるシェルで次のようにします：
+
+```sh
+export MCP_INSPECTOR_API_TOKEN="$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
+```
+
+その環境から VS Code を起動し、タスクと起動設定に
+同じ値を引き継がせます。トークンを共有しないでください。
+
+次を `.vscode/launch.json`:
 
 ```json
 {
@@ -263,26 +362,26 @@ VS Codeから直接Inspectorを実行できます：
       "request": "launch",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
-        "@modelcontextprotocol/inspector",
-        "python",
-        "${workspaceFolder}/server.py"
+        "@modelcontextprotocol/inspector@2.18.0",
+        "node",
+        "${workspaceFolder}/build/index.js"
       ],
       "console": "integratedTerminal"
     },
     {
-      "name": "Debug SSE Server with Inspector",
+      "name": "Open MCP Inspector",
       "type": "chrome",
       "request": "launch",
-      "url": "http://localhost:5173",
+      "url": "http://localhost:6274/?MCP_INSPECTOR_API_TOKEN=${env:MCP_INSPECTOR_API_TOKEN}",
       "preLaunchTask": "Start MCP Inspector"
     }
   ]
 }
 ```
 
-### タスクの使用
+### に追加する
 
-`.vscode/tasks.json`に追加：
+タスクを使う `.vscode/tasks.json`:
 
 ```json
 {
@@ -291,7 +390,13 @@ VS Codeから直接Inspectorを実行できます：
     {
       "label": "Start MCP Inspector",
       "type": "shell",
-      "command": "npx @modelcontextprotocol/inspector node ${workspaceFolder}/build/index.js",
+      "command": "npx @modelcontextprotocol/inspector@2.18.0 node ${workspaceFolder}/build/index.js",
+      "options": {
+        "env": {
+          "MCP_INSPECTOR_API_TOKEN": "${env:MCP_INSPECTOR_API_TOKEN}",
+          "MCP_AUTO_OPEN_ENABLED": "false"
+        }
+      },
       "isBackground": true,
       "problemMatcher": {
         "pattern": {
@@ -299,8 +404,8 @@ VS Codeから直接Inspectorを実行できます：
         },
         "background": {
           "activeOnStart": true,
-          "beginsPattern": "Inspector",
-          "endsPattern": "listening"
+          "beginsPattern": "Starting MCP inspector",
+          "endsPattern": "is up and running"
         }
       }
     }
@@ -308,134 +413,166 @@ VS Codeから直接Inspectorを実行できます：
 }
 ```
 
+タスクとブラウザーは、環境変数から渡された同じトークンを使用します。タスクでは Inspector 独自のブラウザーウィンドウを
+無効にします。その `endsPattern` は Web
+サービスの準備完了メッセージを待ちます。トークンとローカル URL は公開しないでください。
+
 ---
 
-## よくあるデバッグシナリオ
+## よくあるデバッグのシナリオ
 
-### シナリオ1: サーバーに接続できない
+### シナリオ 1：サーバーに接続できない
 
-**症状:** Inspectorが「Disconnected」と表示、または「Connecting...」で止まる
+**症状:** Inspector に「切断」または「接続中...」のまま表示される
 
-**チェックリスト:**
-1. ✅ サーバーコマンドは正しいか？
-2. ✅ 依存関係はすべてインストールされているか？
-3. ✅ サーバーのパスは絶対パスか、現在のディレクトリに対して正しいか？
-4. ✅ 必要な環境変数は設定されているか？
+**確認項目:**
+1. ✅ サーバーのコマンドは正しいですか？
+2. ✅ すべての依存関係がインストールされていますか？
+3. ✅ サーバーのパスは絶対パスですか？それとも現在のディレクトリからの相対パスですか？
+4. ✅ 必要な環境変数は設定されていますか？
 
-**デバッグ手順：**
+**デバッグ手順:**
 ```bash
-# まず手動でサーバーをテストしてください
+# Test server manually first
 python -c "import your_server_module; print('OK')"
 
-# インポートエラーを確認する
-python -m your_server_module 2>&1 | head -20
+# Start the server and check for import errors; stop it with Ctrl+C
+python -m your_server_module
 
-# MCP SDKがインストールされていることを確認する
+# Verify MCP SDK is installed
 pip show mcp
 ```
 
-### シナリオ2: ツールが表示されない
+### シナリオ 2：ツールが表示されない
 
-**症状:** Toolsタブに何も表示されない
+**症状:** 「ツール」タブに何も表示されない
 
 **考えられる原因:**
-1. サーバー初期化時にツールが登録されていない
+1. サーバーの初期化中にツールが登録されていない
 2. 起動後にサーバーがクラッシュした
-3. `tools/list`ハンドラーが空の配列を返している
+3. `tools/list` ハンドラーが空の配列を返している
 
 **デバッグ手順:**
-1. メッセージログで`tools/list`のレスポンスを確認
-2. ツール登録コードにログを追加
-3. Pythonの場合は`@mcp.tool()`デコレータが正しくついているか確認
+1. メッセージログで `tools/list` レスポンスを確認します
+2. ツールの登録コードにログ出力を追加します
+3. 次を確認します： `@mcp.tool()` デコレーターが記述されていること (Python)
 
-### シナリオ3: ツールがエラーを返す
+### シナリオ 3：ツールがエラーを返す
 
-**症状:** ツールの呼び出しがエラー応答を返す
+**症状:** ツール呼び出しがエラーレスポンスを返す
 
-**デバッグアプローチ:**
-1. エラーメッセージを注意深く読む
-2. パラメータの型がスキーマに合っているか確認
-3. 詳細なエラーメッセージを含むtry/catchを追加
-4. サーバーログでスタックトレースを確認
+**デバッグ方法:**
+1. エラーメッセージを注意深く読みます
+2. パラメーターの型がスキーマと一致しているか確認します
+3. try/catch を追加し、詳細なエラーメッセージを表示します
+4. サーバーログでスタックトレースを確認します
 
-**改善されたエラーハンドリングの例：**
+**エラー処理を改善する例:**
 
 ```python
+from mcp.server.mcpserver.exceptions import ToolError
+
 @mcp.tool()
-async def my_tool(param1: str, param2: int) -> str:
-    try:
-        # ここにツールのロジックを書く
-        result = process(param1, param2)
-        return str(result)
-    except ValueError as e:
-        raise McpError(f"Invalid parameter: {e}")
-    except Exception as e:
-        raise McpError(f"Tool failed: {type(e).__name__}: {e}")
+def divide(a: float, b: float) -> float:
+    if b == 0:
+        raise ToolError("Cannot divide by zero")
+    return a / b
 ```
 
-### シナリオ4: リソースの内容が空
+### シナリオ 4：リソースの内容が空
 
-**症状:** リソースが返ってくるが、内容が空またはnull
+**症状:** リソースは返されるが、内容が空または null
 
-**チェックリスト:**
-1. ✅ ファイルパスやURIは正しいか？
-2. ✅ サーバーがリソースの読み取り権限を持っているか？
-3. ✅ リソースの内容が正しく返されているか？
+**確認項目:**
+1. ✅ ファイルパスまたは URI が正しい
+2. ✅ サーバーにリソースの読み取り権限がある
+3. ✅ リソースの内容が正しく返されている
 
 ---
 
-## 進んだInspectorの機能
+## Inspector の高度な機能
 
-### カスタムヘッダー（SSE）
+### カスタムヘッダー (HTTP および SSE)
+
+これらのコマンドでは仮のトークンを使用しています。実際の認証情報を
+コマンドラインに渡さないでください。他のプロセスやシェル履歴から漏れる可能性があります。
 
 ```bash
-npx @modelcontextprotocol/inspector \
-  --sse http://localhost:8080/sse \
+# Web UI, preconfigured for an SSE server
+npx @modelcontextprotocol/inspector@2.18.0 \
+  --transport sse \
+  --server-url http://localhost:8080/sse \
   --header "Authorization: Bearer your-token"
+
+# CLI mode against a Streamable HTTP server
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://localhost:8080/mcp \
+  --transport http \
+  --header "Authorization: Bearer your-token" \
+  --protocol-era modern \
+  --method tools/list
 ```
 
-### 詳細ログ
+### Inspector のエラーのスタックトレース
 
 ```bash
-DEBUG=mcp* npx @modelcontextprotocol/inspector python server.py
+MCP_DEBUG=1 npx @modelcontextprotocol/inspector@2.18.0 python server.py
 ```
+
+`MCP_DEBUG` (または `DEBUG`) を指定すると、Inspector は失敗時に完全なスタックトレースを出力します。サーバーの動作を確認するには、Inspector が Web UI に表示する stderr の出力と、履歴パネルのメッセージを確認してください。
 
 ### セッションの記録
 
-Inspectorはメッセージログをエクスポートして後で解析できます：
-1. メッセージパネルで**Export Log**をクリック
-2. JSONファイルを保存
-3. チームメンバーと共有してデバッグ
+Inspector では、後で分析できるようにメッセージログをエクスポートできます。
+1. メッセージパネルで「 <strong>ログをエクスポート</strong> 」をクリックします
+2. JSON ファイルを保存します
+3. 共有する前に、ログから認証情報、トークン、個人データなどの
+   機密情報を削除してください。
 
 ---
 
 ## ベストプラクティス
 
-1. **早期かつ頻繁にテストを行う** - 問題発生時だけでなく、開発中からInspectorを使う
-2. **まずは簡単に始める** - 複雑なツール呼び出しの前に基本的な接続をテスト
-3. **スキーマをチェックする** - 多くのエラーはパラメータ型の不一致による
-4. **エラーメッセージをよく読む** - MCPのエラーは通常詳細
-5. **Inspectorを開いたままにする** - 開発中の問題検出に役立つ
+1. <strong>早い段階から頻繁にテストする</strong> — 問題が起きたときだけでなく、開発中も Inspector を使用する
+2. <strong>シンプルに始める</strong> — 複雑なツール呼び出しの前に、基本的な接続をテストする
+3. <strong>スキーマを確認する</strong> — 多くのエラーはパラメーターの型の不一致が原因
+4. <strong>エラーメッセージを読む</strong> — MCP のエラーは通常、内容が具体的
+5. **Inspector を開いたままにする** — 開発中に問題を見つけるのに役立つ
 
 ---
+
+## まとめ
+
+Inspector を使うと、サーバーの機能を見つけて呼び出し、
+レスポンスを調査できます。このレッスンの例では最新のプロトコルモードを使用してください。
+
+## 理解度を確認する
+
+1. ツールを一覧表示すると、Inspector には何が表示されますか？
+2. ローカルでのツール呼び出しが成功すれば、リモートへのデプロイが安全だと証明できますか？
+
+ツール一覧には、サーバーで利用可能なツールが記載されています。呼び出しが成功すれば動作の
+確認には役立ちますが、リモートへのデプロイの安全性を証明するものではありません。
 
 ## 次のステップ
 
-モジュール3: 基礎編を完了しました！学習を続けましょう：
-
-- [モジュール4: 実践的実装](../../04-PracticalImplementation/README.md)
+次は [MCP のセキュリティ](../../02-Security/README.md)に進みます。その後、
+[シンプルな認証](../11-simple-auth/README.md),
+[と](../../05-AdvancedTopics/mcp-oauth2-demo/README.md)OAuth
+[および Microsoft Entra のセキュリティ](../../05-AdvancedTopics/mcp-security-entra/README.md).
+に取り組みます。その後、 [テスト](../08-testing/README.md) と
+[デプロイ](../09-deployment/README.md).
 
 ---
 
-## 追加のリソース
+## に戻ります。
 
-- [MCP Inspector GitHubリポジトリ](https://github.com/modelcontextprotocol/inspector)
-- [MCP仕様書 - プロトコルメッセージ](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [JSON-RPC 2.0仕様](https://www.jsonrpc.org/specification)
+- [その他のリソース](https://github.com/modelcontextprotocol/inspector)
+- [MCP Inspector の GitHub リポジトリ](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [MCP 仕様 — プロトコルメッセージと JSON-RPC 2.0 仕様](https://www.jsonrpc.org/specification)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**免責事項**：  
-本書類はAI翻訳サービス「[Co-op Translator](https://github.com/Azure/co-op-translator)」を使用して翻訳されています。正確性には努めておりますが、自動翻訳には誤りや不正確な部分が含まれる可能性があります。正式な情報は元の言語の原文を正式な情報源としてご参照ください。重要な内容については、専門の翻訳者による翻訳をお勧めします。本翻訳の利用により生じるいかなる誤解や解釈の相違についても当方は責任を負いかねます。
+**免責事項**：
+本書類は AI 翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を期していますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知おきください。原文の原語版が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や解釈違いについても、当方は責任を負いかねます。
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

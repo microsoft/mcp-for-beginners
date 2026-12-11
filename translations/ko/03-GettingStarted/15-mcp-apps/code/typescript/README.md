@@ -1,112 +1,140 @@
-Here's a sample demonstrating MCP App
+# MCP 앱 샘플 실행
 
-## 설치 
+이 강의는 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-1. *mcp-app* 폴더로 이동합니다.
-1. `npm install`을 실행하면 프런트엔드 및 백엔드 종속성이 설치됩니다.
+호환되는 호스트에 대화형 앱 인터페이스를 제공하는 로컬 MCP 서버를 실행합니다
+。
 
-다음 명령어로 백엔드가 컴파일되는지 확인하세요:
+## 학습 내용
+
+서버를 시작하고, 호스트를 연결한 다음, 도구 결과와 인터페이스를 살펴봅니다.
+
+## 사전 요구 사항
+
+다음을 완료하고 [MCP Apps 강의](../../README.md)을 확인하고, Node.js 26.14.0 LTS를 사용하세요. 또한
+전체 저장소를 복제한 상태에서 시작하세요. Copilot이 설치된 VS Code 또는
+포함된 기본 호스트와 브라우저가 필요합니다.
+
+## 설치
+
+1. 다음으로 이동합니다: *my-app* 폴더
+1. 다음을 실행하여 `npm ci` 고정된 프런트엔드 및 백엔드 종속성을 설치합니다.
+
+서버를 시작하기 전에 백엔드 선언과 프런트엔드 UI를 빌드합니다:
 
 ```sh
-npx tsc --noEmit
+npm run build
 ```
 
-모든 것이 정상이라면 출력이 없어야 합니다.
+이 빌드는 백엔드의 타입을 검사하고 UI 번들을 다음 위치에 기록합니다: `dist/mcp-app.html`.
+생성된 출력 파일은 커밋되지 않습니다. 다시 빌드하고 다음을 실행하여 `npm test` UI를 지원하는 호스트 없이
+서버를 테스트합니다.
 
 ## 백엔드 실행
 
-> MCP Apps 솔루션이 `concurrently` 라이브러리를 사용하기 때문에 Windows 머신에서는 추가 작업이 필요합니다. 대체할 수단을 찾아야 합니다. MCP App의 *package.json*에서 문제가 되는 부분은 다음과 같습니다:
+`npm start` 은 두 개의 프로세스를 실행합니다. Vite는 앱 UI를 변경 사항에 따라 다시 빌드하고, (`mcp-app.html`)
+그리고 `tsx` 는 서버를 실행합니다 (`main.ts`). 이 스크립트는 다음 환경에서도 작동합니다:
+Windows.
 
-    ```json
-    "start": "concurrently \"cross-env NODE_ENV=development INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\""
-    ```
+이 앱은 백엔드 부분과 호스트 부분, 두 부분으로 구성됩니다.
 
-이 앱은 백엔드 부분과 호스트 부분, 두 부분으로 구성되어 있습니다.
-
-다음 명령어로 백엔드를 시작하세요:
+다음을 호출하여 백엔드를 시작합니다:
 
 ```sh
 npm start
 ```
 
-이 명령어는 `http://localhost:3001/mcp`에서 백엔드를 시작합니다.
+이 명령은 다음 주소에서 백엔드를 시작합니다: `http://127.0.0.1:3001/mcp`. 다음을 노출합니다: `get-time`,
+`get-faq`, `play-rps`, `get-app-info`, `simple-click`, 그리고 애플리케이션
+이라는 도구 `ping` ((삭제된 프로토콜 ping 메서드가 아님)). 다음을 제외한 모든 항목은 `ping`
+UI 리소스에 연결되며 (`ui://...`) 호스트가 이를 렌더링합니다.
 
-> 참고로, Codespace를 사용하는 경우 포트 공개 설정을 공개로 해야 할 수 있습니다. 브라우저를 통해 https://<Codespace 이름>.app.github.dev/mcp 에서 엔드포인트에 접속할 수 있는지 확인하세요.
+이 샘플은 루프백에서만 실행되며 브라우저 오리진을 허용합니다 `http://127.0.0.1:8080`
+및 `http://localhost:8080`. 포트 포워딩을 통해 공개하지 마세요. 원격
+배포에는 명시적으로 신뢰할 Host/Origin 설정, HTTPS, 그리고
+인증이 필요합니다. 배포는 이 로컬 실습의 범위에 포함되지 않습니다.
 
-## 선택 -1 Visual Studio Code에서 앱 테스트
+## 옵션 1: Visual Studio Code에서 앱 테스트하기
 
-Visual Studio Code에서 솔루션을 테스트하려면 다음과 같이 하세요:
+백엔드가 실행 중인 상태에서 **Copilot** 을 VS Code 세션 대상으로 선택합니다.
+다음을 실행합니다: **MCP: Add Server**, 을 선택하고 **HTTP**, 를 선택한 다음 다음을 입력합니다:
+`http://127.0.0.1:3001/mcp`. 서버 이름을 지정하고 **Global** >
+**Copilot Global**, 을 선택한 다음 신뢰 관련 안내를 확인합니다.
 
-- `mcp.json`에 다음과 같이 서버 항목을 추가하세요:
+Copilot에 서버의 `get-faq` 도구를 사용하고 도구 결과를 살펴보도록 요청합니다.
+MCP Apps를 지원하는 호스트는 연결된 인터페이스를 렌더링할 수 있습니다. 다음은
+이전 VS Code 예시입니다:
 
-    ```json
-    {
-        "servers": {
-            "my-mcp-server-7178eca7": {
-                "url": "http://localhost:3001/mcp",
-                "type": "http"
-            }
-        },
-        "inputs": []
-    }
+![보증 관련 응답과 검색어 입력란이 표시된 FAQ 인터페이스.](../../../../../../translated_images/ko/vscode-ui.f2771dcfce25ca0f.webp)
+
+## 옵션 2: 호스트에서 앱 테스트하기
+
+이 강의에는 다음에 있는 기본 호스트의 사본이 포함되어 있습니다:
+<https://github.com/modelcontextprotocol/ext-apps> 의
+[*ext-apps/examples/basic-host*](../../ext-apps/examples/basic-host/README.md).
+이 저장소는 자체적으로 종속성을 설치하고 빌드하므로 업스트림 저장소를
+복제할 필요가 없습니다. 해당 저장소에는 사용해 볼 수 있는 다른 호스트도 있습니다.
+
+이전 단계에서 백엔드를 계속 실행한 상태로 두고, 별도의 터미널에서 다음을 실행합니다:
+
+1. 다음으로 이동합니다: *03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host*.
+
+1. 종속성을 설치합니다:
+
+    ```sh
+    npm ci
     ```
 
-1. *mcp.json*에서 "start" 버튼을 클릭하세요.
-1. 채팅 창이 열려 있는지 확인하고 `get-faq`를 입력하세요. 다음과 비슷한 결과를 볼 수 있습니다:
-
-    ![Visual Studio Code MCP Apps](../../../../../../translated_images/ko/vscode-ui.f2771dcfce25ca0f.webp)
-
-## 선택 -2- 호스트와 앱 테스트
-
-리포지토리 <https://github.com/modelcontextprotocol/ext-apps> 에는 MVP 앱을 테스트할 수 있는 여러 호스트가 들어 있습니다.
-
-여기 두 가지 옵션을 안내해 드립니다:
-
-### 로컬 머신
-
-- 리포를 클론한 뒤 *ext-apps* 폴더로 이동합니다.
-
-- 종속성을 설치합니다
-
-   ```sh
-   npm install
-   ```
-
-- 별도 터미널 창에서 *ext-apps/examples/basic-host* 폴더로 이동합니다.
-
-    > Codespace를 사용하는 경우 *serve.ts* 파일 27번째 줄로 이동하여 http://localhost:3001/mcp 를 Codespace 백엔드 URL로 교체해야 합니다. 예를 들어 https://psychic-xylophone-657rpjgvxpc5g64-3001.app.github.dev/mcp 와 같이 변경하세요.
-
-- 호스트를 실행합니다:
+1. 호스트를 빌드하고 시작합니다:
 
     ```sh
     npm start
     ```
 
-    이 작업으로 호스트와 백엔드가 연결되고 다음과 같이 앱이 실행되는 것을 볼 수 있습니다:
+    이 명령은 다음 주소에서 호스트를 제공합니다: `http://localhost:8080` (그리고 다음 포트에서 샌드박스를 제공합니다:
+    8081). 브라우저에서 열면 다음 주소의 백엔드에 연결됩니다:
+    `http://127.0.0.1:3001/mcp`. 호스트에는 서버 및 도구 선택기가 표시됩니다:
 
-    ![App running](../../../../../../translated_images/ko/mcp-app.50dd20a779bea32f.webp)
+    ![Basic host with get-time selected and a Call Tool button.](../../../../../../translated_images/ko/mcp-app.50dd20a779bea32f.webp)
 
-### Codespace
-
-Codespace 환경을 작동시키려면 약간 추가 작업이 필요합니다. Codespace에서 호스트를 사용하려면:
-
-- *ext-apps* 디렉터리에서 *examples/basic-host* 로 이동합니다.
-- 종속성을 설치하기 위해 `npm install`을 실행하세요.
-- 호스트를 시작하기 위해 `npm start`를 실행하세요.
+포함된 호스트는 `2026-07-28` 을 고정 버전으로 사용하며 레거시 SSE 전송 방식으로 재시도하지 않습니다.
+Node.js 26.14.0 LTS와 이 프로토콜 개정판을 지원하는 MCP Apps 호스트를
+사용하세요.
 
 ## 앱 테스트하기
 
-다음 방법으로 앱을 테스트해 보세요:
+다음과 같이 앱을 사용해 보세요:
 
-- "Call Tool" 버튼을 선택하면 다음 그림과 같이 결과를 볼 수 있습니다:
+- 다음을 선택합니다: **Call Tool** 버튼을 클릭하고 `get-time` 을 선택합니다. 반환되는
+  타임스탬프는 달라집니다:
 
-    ![Tool result](../../../../../../translated_images/ko/tool-result.cfec4814ce8e0146.webp)
+    ![타임스탬프와 인터페이스 로딩 표시기가 나타난 도구 결과.](../../../../../../translated_images/ko/tool-result.cfec4814ce8e0146.webp)
 
-잘 작동하고 있습니다.
+계속하기 전에 도구 결과와 렌더링된 인터페이스를 확인합니다.
+
+## 문제 해결
+
+호스트가 연결되지 않으면 백엔드가 다음 주소에서 여전히 실행 중인지 확인합니다:
+`http://127.0.0.1:3001/mcp`. 인터페이스가 표시되지 않으면
+호스트가 MCP Apps를 지원하는지 확인하고 도구 결과를 살펴보세요.
+
+## 이해도 확인
+
+로컬 앱 예시에 프로덕션용 인증이 포함되어 있나요? 아닙니다. 이 앱은
+루프백에 바인딩되며 원격 배포 전에 추가 제어가 필요합니다.
+
+## 요약
+
+MCP Apps 호스트는 도구와 연결된 UI 리소스를 렌더링할 수 있습니다.
+
+## 다음 단계
+
+다음을 살펴보세요: [기본 호스트](../../ext-apps/examples/basic-host/README.md) 이 호스트가 앱 인터페이스를
+렌더링하는 방법을 알아보세요.
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**면책 조항**:  
-이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 위해 노력하고 있으나, 자동 번역은 오류나 부정확성을 포함할 수 있음을 유의하시기 바랍니다. 원본 문서의 원어 버전이 권위 있는 자료로 간주되어야 합니다. 중요한 정보의 경우 전문 인간 번역을 권장합니다. 본 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해서는 책임을 지지 않습니다.
+**면책 조항**:
+이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 기하기 위해 노력하고 있으나, 자동 번역은 오류나 부정확한 부분이 있을 수 있음을 유의하시기 바랍니다. 원본 문서의 원어본이 권위 있는 자료로 간주되어야 합니다. 중요한 정보의 경우, 전문가의 인간 번역을 권장합니다. 이 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

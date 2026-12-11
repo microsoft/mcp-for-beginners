@@ -1,192 +1,246 @@
-# Visual Studio Code用AI Toolkit拡張機能のサーバーを利用する
+# Visual Studio Code 用 Microsoft Foundry Toolkit でサーバーを利用する
 
-AIエージェントを構築する際、単にスマートな応答を生成するだけでなく、エージェントに行動を起こす能力を持たせることも重要です。そこで役立つのがModel Context Protocol（MCP）です。MCPはエージェントが一貫した方法で外部のツールやサービスにアクセスできるようにします。これは、エージェントを実際に使えるツールボックスに接続するようなものです。
+このレッスンの対象は [MCP 仕様 2026&#45;07&#45;28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-例えば、エージェントをあなたの計算機MCPサーバーに接続すると、「47×89はいくつ？」というプロンプトを受け取るだけで数学的な計算を行えるようになります。ロジックをハードコードしたりカスタムAPIを構築したりする必要はありません。
+**レベル:** 初級（任意）。 **所要時間の目安:** 45～90 分（
+セットアップ時間を除く）。 **前提条件:** [最初のサーバー](../01-first-server/README.md).
+
+**任意の学習パス:** まず [最初のサーバー](../01-first-server/README.md);
+から始めて、 [学習パス](../README.md#your-learning-path).
+
+AI エージェントを構築するときは、賢い応答を生成するだけではなく、エージェントがアクションを実行できるようにすることも重要です。そこで役立つのが Model Context Protocol（ (MCP) ）です。MCP を使うと、エージェントは一貫した方法で外部のツールやサービスに簡単にアクセスできます。エージェントを、実際に <em>実際に</em> 使えるツールボックスにつなぐようなものだと考えてください。
+これはあくまでたとえであり、Microsoft Foundry Toolbox 製品のことではありません。詳しくは
+[Toolkit、Toolbox、ブリッジの違い](#toolkit-vs-toolbox-vs-bridge).
+
+エージェントを電卓 MCP サーバーに接続したとしましょう。すると、「47 かける 89 は？」のようなプロンプトを受け取るだけで、エージェントは計算を実行できるようになります。ロジックをハードコードしたり、カスタム API を作成したりする必要はありません。
 
 ## 概要
 
-このレッスンでは、Visual Studio Codeの[AI Toolkit](https://aka.ms/AIToolkit)拡張機能を使って、計算機MCPサーバーをエージェントに接続し、自然言語での加算、減算、乗算、除算操作をエージェントに実行させる方法を説明します。
+このレッスンでは、電卓 MCP サーバーをエージェントに接続する方法を説明します。
+[Visual Studio Code 用 Microsoft Foundry Toolkit](https://aka.ms/AIToolkit),
+を使うことで、エージェントは自然言語で計算を実行できます。
 
-AI ToolkitはVisual Studio Codeの強力な拡張機能で、エージェント開発を効率化します。AIエンジニアは、ローカルでもクラウドでも生成AIモデルの開発やテストを簡単に行うことができます。この拡張は現在の主要な生成モデルのほとんどをサポートしています。
+Microsoft Foundry Toolkit を使うと、生成
+AI アプリケーションを、ローカルモデルやクラウドでホストされたモデルを使って効率的に開発、テストできます。
 
-<em>注</em>: AI Toolkitは現在PythonとTypeScriptをサポートしています。
+<em>注</em>: Toolkit は現在、Python と TypeScript の MCP テンプレートをサポートしています。
+
+## Toolkit、Toolbox、ブリッジの違い
+
+よく似た 3 つの名前ですが、それぞれ意味が異なります
+([用語集](../../00-Introduction/glossary.md#foundry-toolkit)).
+
+| 名称 | 概要 | 使用する場面 | 詳細 |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | このレッスンで使用する VS Code 拡張機能 | エディターでエージェントや MCP サーバーを開発する場合 | [Toolkit の概要](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | Foundry プロジェクト内のマネージド MCP エンドポイント。MCP サーバー、OpenAPI、A2A、Web 検索など、多数のツールを利用できます | 複数のエージェントが、統制された 1 つのエンドポイントを必要とする場合。Azure が必要 (有料リソース) | [Toolbox の概要](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **MCP ブリッジ** | コースで扱うパターン。ホストコードが、関数ツールとして Foundry エージェントに MCP ツールを提供する | コードで各呼び出しを承認して実行する場合 | [レッスン 5&#46;13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) および [関数呼び出し](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
+
+Toolkit では、Toolbox 用のひな形コードを生成できます。Toolbox のツールに付けられた
+`require_approval=always` ブロックしない `tools/call`というマークがあるため、エージェントのコードでは必ず
+[最初にユーザーに確認する](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
+
+> **プロトコルに関する注記:** Toolbox と MCP 2026&#45;07&#45;28 の互換性は
+> テストされていません。このコースでは互換性について何も保証しません。進捗は
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
 ## 学習目標
 
-このレッスンの終了時に次のことができるようになります:
+このレッスンを終えると、次のことができるようになります。
 
-- AI Toolkitを介してMCPサーバーを利用する。
-- エージェント設定を構成し、MCPサーバーが提供するツールを検出・利用できるようにする。
-- 自然言語を使ってMCPツールを活用する。
+- Microsoft Foundry Toolkit を使用して MCP サーバーを利用する。
+- MCP サーバーが提供するツールを検出して使用できるように、エージェントの構成を設定する。
+- 自然言語を使って MCP ツールを利用する。
 
-## アプローチ
+## 進め方
 
-ここでは、次の高レベルな手順で進めます:
+全体的な進め方は次のとおりです。
 
-- エージェントを作成し、そのシステムプロンプトを定義する。
-- 計算機ツールを含むMCPサーバーを作成する。
-- エージェントビルダーをMCPサーバーに接続する。
-- 自然言語経由でエージェントのツール呼び出しをテストする。
+- エージェントを作成し、システムプロンプトを定義します。
+- 電卓ツールを備えた MCP サーバーを作成します。
+- Agent Builder を MCP サーバーに接続します。
+- 自然言語を使って、エージェントによるツール呼び出しをテストします。
 
-では、流れが理解できたので、MCPによる外部ツール活用でAIエージェントの能力を強化する設定を進めましょう！
+流れを確認できたところで、MCP を通じて外部ツールを利用する AI エージェントを構成し、その機能を強化しましょう!
 
 ## 前提条件
 
 - [Visual Studio Code](https://code.visualstudio.com/)
-- [Visual Studio Code用AI Toolkit](https://aka.ms/AIToolkit)
+- [Visual Studio Code 用 Microsoft Foundry Toolkit](https://aka.ms/AIToolkit)
+- Python 3&#46;13&#46;17、およびモデルのデプロイがある Microsoft Foundry プロジェクト。
+  モデルへのリクエストには料金が発生する場合があります。
 
 ## 演習：サーバーの利用
 
-> [!WARNING]
-> macOSユーザーへ：依存関係のインストールに影響する問題を現在調査中のため、現時点でこのチュートリアルはmacOSユーザーが完了できません。修正が利用可能になり次第、手順を更新します。ご理解とご協力に感謝します！
+この演習では、次のツールを使って AI エージェントを構築、実行し、機能を強化します。
+Visual Studio Code 内の MCP サーバーと Microsoft Foundry Toolkit を使用します。
 
-この演習では、Visual Studio Code内でAI Toolkitを使い、MCPサーバーのツールを備えたAIエージェントを構築、実行、拡張します。
+### &#45;0&#45; 事前準備：Microsoft Foundry GPT&#45;5&#46;1 のデプロイを追加する
 
-### -0- 事前準備：My ModelsにOpenAI GPT-4oモデルを追加
+Microsoft Foundry リソースを作成し、 **GPT-5.1**, をデプロイして、そのデプロイを
+に **My Models**. デプロイを選択する際は、
+[モデルの廃止スケジュール](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+を確認してください。
 
-演習では<strong>GPT-4o</strong>モデルを使用します。エージェント作成前に<strong>My Models</strong>にモデルを追加してください。
+1. 開く **Microsoft Foundry Toolkit** を **アクティビティ バー**.
+1. の **Catalog** セクションで **Models** を選択し、 **Model Catalog**. を開きます。 **Models** を選択すると、 **Model Catalog** が新しいエディタータブで開きます。
+1. Microsoft Foundry プロジェクトに接続し、 **GPT-5.1** のデプロイを選択します。
+1. クリック **+ Add** をクリックして、デプロイを **My Models** リストに追加します。
+1. アクティビティ バー <strong>の</strong>, リストにデプロイが表示されることを確認します。
 
-![Visual Studio CodeのAI Toolkit拡張機能のモデル選択インターフェースのスクリーンショット。ヘッダーに「Find the right model for your AI Solution」、サブタイトルに「Discover, test, and deploy AI models yourself」と書かれています。下には「Popular Models」として6つのモデルカードが表示されており、GitHubホストのDeepSeek-R1、OpenAI GPT-4o、OpenAI GPT-4.1、OpenAI o1、Phi 4 Mini（CPU - 小型・高速）、OllamaホストのDeepSeek-R1が含まれています。カードには「Add」や「Try in Playground」のオプションがあります。](../../../../translated_images/ja/aitk-model-catalog.2acd38953bb9c119.webp)
+### &#45;1&#45; エージェントを作成する
 
-1. <strong>Activity Bar</strong>から<strong>AI Toolkit</strong>拡張機能を開きます。
-1. <strong>Catalog</strong>セクションで<strong>Models</strong>を選択し、<strong>Model Catalog</strong>を開きます。これにより新しいエディタータブで<strong>Model Catalog</strong>が開きます。
-1. <strong>Model Catalog</strong>の検索バーに<strong>OpenAI GPT-4o</strong>と入力します。
-1. <strong>+ Add</strong>をクリックしてモデルを<strong>My Models</strong>リストに追加します。<strong>GitHubホスト</strong>のモデルを選択していることを確認してください。
-1. <strong>Activity Bar</strong>で<strong>OpenAI GPT-4o</strong>モデルがリストされていることを確認します。
+「 **Agent (Prompt) Builder** 」を使うと、独自の AI エージェントを作成、カスタマイズできます。このセクションでは、新しいエージェントを作成し、会話を動かすモデルを割り当てます。
 
-### -1- エージェントの作成
+1. 開く **Microsoft Foundry Toolkit** を **アクティビティ バー**.
+1. の **Tools** セクションで **Agent (Prompt) Builder**. を選択します。 **Agent (Prompt) Builder** を選択すると、 **Agent (Prompt) Builder** が新しいエディタータブで開きます。
+1. クリック **+ New Agent** ボタンをクリックします。拡張機能によって、 **コマンド パレット**.
+1. エージェントの名前として **Calculator Agent** を入力し、 **Enter**.
+1. キーを押します。 **Agent (Prompt) Builder**, で、 **GPT-5.1** の Foundry デプロイを選択します。
 
-<strong>Agent (Prompt) Builder</strong>では自身のAIエージェントを作成・カスタマイズできます。このセクションでは新しいエージェントを作成し、会話を支えるモデルを割り当てます。
+### &#45;2&#45; エージェントのシステムプロンプトを作成する
 
-![Visual Studio CodeのAI Toolkit拡張機能における「Calculator Agent」ビルダーインターフェースのスクリーンショット。左パネルでは「OpenAI GPT-4o (via GitHub)」モデルが選択されています。システムプロンプトは「You are a professor in university teaching math」、ユーザープロンプトは「Explain to me the Fourier equation in simple terms」と表示されています。ツール追加ボタン、MCPサーバー有効化ボタン、構造化出力選択ボタンなどがあり、下部には青い「Run」ボタンがあります。右パネルの「Get Started with Examples」にはWeb Developer（MCP Server、Second-Grade Simplifier、Dream Interpreterそれぞれの簡単な説明付き）がリストアップされています。](../../../../translated_images/ja/aitk-agent-builder.901e3a2960c3e477.webp)
+エージェントのひな形ができたので、次はその個性と目的を定義します。このセクションでは、 <strong>システムプロンプトの生成</strong> 機能を使ってエージェントに期待する動作（今回は電卓エージェント）を説明し、モデルにシステムプロンプトを作成させます。
 
-1. <strong>Activity Bar</strong>から<strong>AI Toolkit</strong>拡張機能を開きます。
-1. <strong>Tools</strong>セクションで<strong>Agent (Prompt) Builder</strong>を選択します。これにより新しいエディタータブで<strong>Agent (Prompt) Builder</strong>が開きます。
-1. <strong>+ New Agent</strong>ボタンをクリックします。拡張機能が<strong>Command Palette</strong>経由でセットアップウィザードを起動します。
-1. 名前に<strong>Calculator Agent</strong>と入力して<strong>Enter</strong>を押します。
-1. <strong>Agent (Prompt) Builder</strong>の<strong>Model</strong>フィールドで<strong>OpenAI GPT-4o (via GitHub)</strong>モデルを選択します。
+1. 「 **Prompts** 」セクションで、 **Generate system prompt** ボタンをクリックします。このボタンをクリックすると、AI を活用してエージェントのシステムプロンプトを生成するプロンプト ビルダーが開きます。
+1. 「 **Generate a prompt** 」ウィンドウで、次の内容を入力します。 `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. クリック **Generate** ボタンをクリックします。右下隅に通知が表示され、システムプロンプトの生成中であることが示されます。生成が完了すると、プロンプトは「 **System prompt** 」フィールドに表示されます。「 **Agent (Prompt) Builder**.
+1. 」の **System prompt** を確認し、必要に応じて修正します。
 
-### -2- エージェントのシステムプロンプト作成
+### &#45;3&#45; MCP サーバーを作成する
 
-エージェントが組み上がったので、次に性格や目的を定義します。このセクションでは<strong>Generate system prompt</strong>機能を使い、計算機エージェントとしての振る舞いを記述し、モデルにシステムプロンプトの生成を任せます。
+エージェントの動作や応答を導くシステムプロンプトを定義できたので、次は実用的な機能を追加しましょう。このセクションでは、加算、減算、乗算、除算を実行するツールを備えた電卓 MCP サーバーを作成します。このサーバーを使うと、自然言語のプロンプトに応じてエージェントがリアルタイムで計算できるようになります。
 
-![Visual Studio CodeのAI Toolkitでの「Calculator Agent」インターフェースのスクリーンショット。モーダルウィンドウが開き「Generate a prompt」というタイトルです。モーダルは基本情報を共有してプロンプトテンプレートを生成できると説明しており、テキストボックスにはサンプルのシステムプロンプト「You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.」が入力されています。下に「Close」と「Generate」ボタンがあります。背景にはモデル「OpenAI GPT-4o (via GitHub)」選択欄やシステム・ユーザープロンプト欄の一部が見えています。](../../../../translated_images/ja/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)
+![Visual Studio Code 用 Microsoft Foundry Toolkit の Calculator Agent インターフェイス下部のスクリーンショット。](../../../../translated_images/ja/aitk-add-mcp-server.9742cfddfe808353.webp)
 
-1. <strong>Prompts</strong>セクションで<strong>Generate system prompt</strong>ボタンをクリックします。これはAIを利用してシステムプロンプトを生成するプロンプトビルダーを起動します。
-1. <strong>Generate a prompt</strong>ウィンドウに以下を入力します： `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
-1. <strong>Generate</strong>ボタンをクリックします。右下に通知が表示され、システムプロンプトの生成が開始されたことが確認できます。生成が終わると、プロンプトが<strong>Agent (Prompt) Builder</strong>の<strong>System prompt</strong>欄に表示されます。
-1. <strong>System prompt</strong>を確認し、必要に応じて修正します。
+Microsoft Foundry Toolkit には MCP サーバーを作成するためのテンプレートが含まれています。ここでは
+電卓 MCP サーバーに Python テンプレートを使用します。
 
-### -3- MCPサーバーの作成
+このローカル演習では、サーバーをループバックにバインドしたままにしてください。機密
+データをプロンプトに含めたり、資格情報を共有したりしないでください。モデルプロバイダーにはプロンプトが送信されます。
 
-エージェントのシステムプロンプトを定義して振る舞いを決めたので、実際の機能を持たせる段階です。このセクションでは加算、減算、乗算、除算計算を行う計算機MCPサーバーを作成します。このサーバーにより、エージェントは自然言語プロンプトに応じてリアルタイムに計算操作ができるようになります。
+<em>注</em>: Toolkit は現在、Python と TypeScript の MCP テンプレートをサポートしています。
 
-![Visual Studio CodeのAI Toolkit拡張のCalculator Agentインターフェース下部のスクリーンショット。展開可能な「Tools」と「Structure output」のメニューと、「Choose output format」ドロップダウンが「text」に設定されています。右側には「+ MCP Server」ボタンがあり、Model Context Protocolサーバーを追加できます。ツールセクション上部には画像アイコンのプレースホルダーも表示されています。](../../../../translated_images/ja/aitk-add-mcp-server.9742cfddfe808353.webp)
-
-AI Toolkitには独自のMCPサーバーを手軽に作成できるテンプレートが用意されています。ここではPythonテンプレートを使って計算機MCPサーバーを作成します。
-
-<em>注</em>: AI Toolkitは現在PythonとTypeScriptをサポートしています。
-
-1. <strong>Agent (Prompt) Builder</strong>の<strong>Tools</strong>セクションで<strong>+ MCP Server</strong>ボタンをクリックします。拡張機能が<strong>Command Palette</strong>経由でセットアップウィザードを起動します。
-1. <strong>+ Add Server</strong>を選択します。
-1. <strong>Create a New MCP Server</strong>を選択します。
-1. テンプレートとして<strong>python-weather</strong>を選択します。
-1. 保存先のフォルダーに<strong>Default folder</strong>を選択します。
-1. サーバー名に<strong>Calculator</strong>と入力します。
-1. 新しいVisual Studio Codeウィンドウが開きます。<strong>Yes, I trust the authors</strong>を選択します。
-1. ターミナル（**Terminal** > **New Terminal**）で仮想環境を作成します：`python -m venv .venv`
-1. ターミナルで仮想環境を有効化します：
-    1. Windows - `.venv\Scripts\activate`
+1. 「 **Tools** 」セクションの **Agent (Prompt) Builder**, で、 **+ MCP Server** ボタンをクリックします。拡張機能によって、 **コマンド パレット**.
+1. でセットアップ ウィザードが起動します。 **+ Add Server**.
+1. を選択します。 **Create a New MCP Server**.
+1. を選択します。 **python-weather** をテンプレートとして選択します。
+1. Select **Default folder** を選択して、MCP サーバーのテンプレートを保存します。
+1. サーバー名として次の名前を入力します。 **Calculator**
+1. 新しい Visual Studio Code ウィンドウが開きます。 **Yes, I trust the authors**.
+1. を選択します。ターミナルを使って (<strong>ターミナル</strong> > <strong>新しいターミナル</strong>)を開き、仮想環境を作成します。 `python -m venv .venv`
+1. ターミナルを使って、仮想環境を有効にします。
+    1. Windows PowerShell - `.\.venv\Scripts\Activate.ps1`
     1. macOS/Linux - `source .venv/bin/activate`
-1. ターミナルで依存関係をインストールします：`pip install -e .[dev]`
-1. <strong>Activity Bar</strong>の<strong>Explorer</strong>ビューで<strong>src</strong>ディレクトリを展開し、<strong>server.py</strong>を選択してエディタで開きます。
-1. <strong>server.py</strong>ファイルのコードを以下の内容に置き換え、保存します：
+1. 開く **pyproject.toml** を開き、 `mcp` 依存関係が、このレッスンで使用する 2&#46;x Python SDK に固定されていることを確認します。 `"mcp[cli]>=2.3.0,<3"`.
+1. ターミナルを使って依存関係をインストールします。 `pip install -e .[dev]`
+1. 「 **Explorer** 」ビューの **アクティビティ バー**, で **src** ディレクトリを展開し、 **server.py** を選択して、エディターでファイルを開きます。
+1. 「 **server.py** 」ファイルのコードを次の内容に置き換えて保存します。
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
     ```
 
-### -4- 計算機MCPサーバーとともにエージェントを実行
+1. 開く **src/\_\_&#95;&#95;init&#95;&#95;\_\_.py**. mcp 2&#46;x では、 `host` と `port` は `server.run()` ではなく、 `server.settings`に渡します。テンプレートに `server.settings.port = port` と `server.settings.host = "127.0.0.1"`が含まれている場合は、この 2 行を削除し、 `server.run(...)` 同じ分岐にある呼び出しを変更して、サーバーが Streamable HTTP トランスポートの (エンドポイント `/mcp`) を使用するようにします。非推奨の SSE トランスポートではなく、こちらを使います。
 
-エージェントにツールが備わったので、実際に使ってみましょう。このセクションでは、自然言語プロンプトをエージェントに送信し、計算機MCPサーバーから適切なツールが呼び出されているか検証します。
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
 
-![Visual Studio CodeのAI Toolkit拡張機能におけるCalculator Agentインターフェースのスクリーンショット。左パネルの「Tools」にはlocal-server-calculator_serverというMCPサーバーが追加されており、「add」「subtract」「multiply」「divide」の4つのツールが利用可能と表示されています。バッジには4つのツールがアクティブであることが示されています。下に折りたたまれた「Structure output」セクションと青い「Run」ボタンがあります。右パネルの「Model Response」にはエージェントがmultiplyとsubtractツールをそれぞれ入力{"a": 3, "b": 25}、{"a": 75, "b": 20}で呼び出している様子が表示されています。最終的な「Tool Response」は75.0です。下部に「View Code」ボタンがあります。](../../../../translated_images/ja/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+1. 開く **.aitk/mcp.json**. サーバーのエントリで `"type": "sse"` を使用し、URL が `/sse`で終わっている場合は、Agent Builder が Streamable HTTP エンドポイントに接続するように変更します。 (テンプレートで生成されたサーバー名とポートはそのままにします):
 
-あなたのローカル開発環境上で<strong>Agent Builder</strong>をMCPクライアントとして使い、計算機MCPサーバーを実行します。
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+    ```
 
-1. `F5`キーを押してMCPサーバーのデバッグを開始します。<strong>Agent (Prompt) Builder</strong>が新しいエディタータブで開きます。ターミナルにサーバーの状態が表示されます。
-1. <strong>Agent (Prompt) Builder</strong>の<strong>User prompt</strong>欄に次の文を入力します：`I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
-1. <strong>Run</strong>ボタンをクリックしてエージェントの応答を生成します。
-1. エージェントの出力を確認します。モデルは支払い額が<strong>$55</strong>と結論づけるはずです。
-1. 実行される内容は次の通りです：
-    - エージェントは計算の補助に<strong>multiply</strong>と<strong>subtract</strong>ツールを選択します。
-    - <strong>multiply</strong>ツールに対応する`a`と`b`の値が割り当てられます。
-    - <strong>subtract</strong>ツールに対応する`a`と`b`の値が割り当てられます。
-    - 各ツールからの応答は対応する<strong>Tool Response</strong>に表示されます。
-    - 最終的な結果は<strong>Model Response</strong>に表示されます。
-1. 追加のプロンプトを送信してエージェントをテストできます。<strong>User prompt</strong>欄をクリックし、既存のプロンプトを変更して試してください。
-1. テストが終わったら、<strong>terminal</strong>で<strong>CTRL/CMD+C</strong>を押してサーバーを停止できます。
+### &#45;4&#45; 電卓 MCP サーバーを使ってエージェントを実行する
 
-## 演習課題
+エージェントにツールを追加できたので、実際に使ってみましょう! このセクションでは、エージェントにプロンプトを送信し、電卓 MCP サーバーから適切なツールを利用するかどうかをテスト、検証します。
 
-<strong>server.py</strong>ファイルに新しいツール（例：平方根を返すツール）を追加してみてください。新ツール（や既存ツール）を利用するプロンプトを送信し、サーバーは再起動して新しいツールを読み込むようにしてください。
+![Microsoft Foundry Toolkit で MCP 電卓ツールを呼び出す Calculator Agent のスクリーンショット。](../../../../translated_images/ja/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
 
-## 解答例
+電卓 MCP サーバーをローカルマシンで実行します。「 **Agent
+Builder** 」は、サーバーに接続する MCP クライアントをホストします。
 
-[解答例](./solution/README.md)
+1. 押す `F5` を押して MCP サーバーのデバッグを開始します。「 **Agent (Prompt) Builder** 」が新しいエディタータブで開きます。サーバーの状態はターミナルで確認できます。
+1. 「 **User prompt** 」フィールドに、 **Agent (Prompt) Builder**, 次のプロンプトを入力します。 `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. クリック **Run** ボタンをクリックして、エージェントの応答を生成します。
+1. エージェントの出力を確認します。正しい計算結果は **$55**.
+1. ツール呼び出しの詳細を確認します。モデルは別のツールを選んだり、ツールを
+   使わずに回答したりする場合があります。ツールを使う場合、次のような手順になります。
+    - エージェントが **multiply** ツールと **subtract** ツールを選択します。
+    - 対応する `a` と `b` の値が **multiply** ツールに割り当てられます。
+    - 対応する `a` と `b` の値が **subtract** ツールに割り当てられます。
+    - 各ツールの応答は、それぞれの **Tool Response**.
+    - モデルの最終出力は、最後の **Model Response**.
+1. に表示されます。エージェントをさらにテストするには、追加のプロンプトを送信します。「 **User prompt** 」フィールドをクリックし、既存のプロンプトを置き換えると、内容を変更できます。
+1. エージェントのテストが終わったら、サーバーは「 <strong>ターミナル</strong> 」から停止できます。 **CTRL/CMD+C** を入力して終了します。
 
-## 重要ポイント
+## トラブルシューティング
 
-この章の重要ポイントは次の通りです：
+依存関係のインストールに失敗した場合は、Python のバージョンとターミナルの
+出力を確認してから、仮想環境を有効にして再試行してください。エージェントが
+接続できない場合は、生成されたポートとサーバーのターミナル出力を確認してください。
 
-- AI Toolkit拡張機能はMCPサーバーとそのツールを利用する優れたクライアントである。
-- MCPサーバーに新しいツールを追加して、エージェントの能力を拡張できる。
-- AI Toolkitには（PythonのMCPサーバーテンプレートなど）カスタムツール作成を簡素化するテンプレートが含まれている。
+## 課題
 
-## 追加リソース
+「 **server.py** 」ファイルにツールをもう 1 つ追加してみましょう。 (例：数値の平方根を返す)エージェントが新しいツール (または既存のツール)を利用する必要があるプロンプトを追加で送信します。追加したツールを読み込むため、必ずサーバーを再起動してください。
 
-- [AI Toolkit ドキュメント](https://aka.ms/AIToolkit/doc)
+## 解答
+
+[解答](./solution/README.md)
+
+## 重要なポイント
+
+この章の重要なポイントは次のとおりです。
+
+- Microsoft Foundry Toolkit を使うと、MCP サーバーとそのツールを利用できます。
+- MCP サーバーに新しいツールを追加し、変化する要件に対応できるようにエージェントの機能を拡張できます。
+- Microsoft Foundry Toolkit には、カスタム ツールを作成するための MCP サーバー テンプレートが含まれています。
+
+## 理解度チェック
+
+実行中のサーバーにツールを追加した後、何をする必要がありますか？
+サーバーを再起動し、ホストが新しいツールを検出して呼び出すことを確認します。
+
+## その他のリソース
+
+- [Microsoft Foundry Toolkit のドキュメント](https://aka.ms/AIToolkit/doc)
 
 ## 次のステップ
-- 次へ: [テストとデバッグ](../08-testing/README.md)
+
+戻る [学習パス](../README.md#your-learning-path) を続けるには
+主要な教訓とセキュリティ段階。
 
 ---
 

@@ -1,307 +1,120 @@
-# 엔터프라이즈 통합
+# MCP를 기업용 AI 서비스와 통합하기
 
-엔터프라이즈 환경에서 MCP 서버를 구축할 때 기존 AI 플랫폼 및 서비스와 통합해야 하는 경우가 많습니다. 이 섹션에서는 Azure OpenAI 및 Microsoft AI Foundry와 같은 엔터프라이즈 시스템과 MCP를 통합하는 방법을 다루며, 이를 통해 고급 AI 기능과 도구 오케스트레이션을 구현할 수 있습니다.
+이 레슨의 대상은 [MCP 사양 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Python을 사용하고 **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**,
+`azure-identity` **1.27.0**, `azure-ai-projects` **2.10.0**, 및
+`azure-ai-ml` **1.35.2**, 다음 파일에 고정된 [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## 소개
-
-이 수업에서는 Azure OpenAI와 Microsoft AI Foundry에 중점을 두고 모델 컨텍스트 프로토콜(MCP)을 엔터프라이즈 AI 시스템과 통합하는 방법을 배우게 됩니다. 이러한 통합을 통해 강력한 AI 모델과 도구를 활용하는 동시에 MCP의 유연성과 확장성을 유지할 수 있습니다.
+**5단계 · 고급 · 예상 소요 시간 60~120분**, 설정, 다운로드,
+클라우드 프로비저닝을 제외한 시간입니다. 이 레슨을 시작하기 전에 [모듈 09](../../09-CaseStudy/README.md)
+를 완료하세요. 로컬 테스트 환경은 다음
+[모듈 설정](../README.md#run-and-validate).
+역할 기반 액세스 제어 (RBAC) 는 할당된 역할을 통해 권한을 부여합니다.
+Microsoft Foundry는 AI 애플리케이션을 구축하기 위한 서비스를 제공합니다. Azure
+머신러닝 (Azure ML) 은 ML 작업과 모델을 관리하기 위한 서비스를 제공합니다.
 
 ## 학습 목표
 
-이 수업이 끝나면 다음을 수행할 수 있습니다:
+- 구성된 Azure OpenAI/Foundry 모델을 MCP 도구에서 호출합니다.
+- 공식 MCP 클라이언트를 통해 Microsoft Foundry 에이전트를 도구에 연결합니다.
+- 운영자가 구성한 Azure ML 파이프라인을 제출하고 모델 메타데이터를 노출합니다.
+- 클라우드 자격 증명과 리소스 선택을 모델이 제어하는 입력에서 분리합니다.
 
-- MCP를 Azure OpenAI와 통합하여 AI 기능을 활용할 수 있습니다.
-- Azure OpenAI와 함께 MCP 도구 오케스트레이션을 구현할 수 있습니다.
-- MCP를 Microsoft AI Foundry와 결합하여 고급 AI 에이전트 기능을 활용할 수 있습니다.
-- Azure 머신러닝(ML)을 활용하여 ML 파이프라인을 실행하고 모델을 MCP 도구로 등록할 수 있습니다.
+## 예제 선택
 
-## Azure OpenAI 통합
+이 소스 파일은 최신 SDK를 사용합니다. 테스트에서는 모의 공급자와
+공식 MCP 클라이언트를 사용합니다.
 
-Azure OpenAI는 GPT-4 등 강력한 AI 모델에 접근할 수 있는 기능을 제공합니다. MCP를 Azure OpenAI와 통합하면 MCP의 도구 오케스트레이션 유연성을 유지하면서 이러한 모델을 활용할 수 있습니다.
+| 통합 | 소스 | 경계 |
+| --- | --- | --- |
+| 직접 모델 생성 | [generation_server.py](../../../../05-AdvancedTopics/samples/generation_server.py) | MCP 도구가 구성된 Responses API 배포를 호출합니다 |
+| Foundry 에이전트 오케스트레이션 | [foundry_bridge.py](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) | 호스트가 승인된 함수 호출을 최신 MCP에 매핑합니다 |
+| Azure Machine Learning | [ml_server.py](../../../../05-AdvancedTopics/samples/ml_server.py) | 로컬 서버가 검토된 작업과 정확한 등록 모델 버전을 노출합니다 |
 
-### C# 구현
+MCP는 요청, 스키마, 결과를 전달합니다. 모델 추론, 에이전트
+대화 상태, ML 컴퓨팅은 프로토콜 외부의 서비스로 유지됩니다.
+검색이나 도구 주석만으로 사용 권한이 부여되지는 않습니다.
 
-다음 코드 스니펫에서는 Azure OpenAI SDK를 사용하여 MCP를 Azure OpenAI와 통합하는 방법을 보여줍니다.
+## 직접 모델 및 에이전트 설정
 
-```csharp
-// .NET Azure OpenAI Integration
-using Microsoft.Mcp.Client;
-using Azure.AI.OpenAI;
-using Microsoft.Extensions.Configuration;
-using System.Threading.Tasks;
+다음 방식으로 설정하세요: [직접 공급자 생성](../mcp-sampling/README.md) 은
+OpenAI 호환 엔드포인트에, [Foundry 통합](../mcp-foundry-agent-integration/README.md)
+은 프로젝트 엔드포인트에 사용하세요. 리소스의 실제 배포 이름을 사용하고,
+튜토리얼에서 복사한 모델 이름은 사용하지 마세요. 엔드포인트 유형은 서로 바꿔 쓸 수 없습니다.
 
-namespace EnterpriseIntegration
-{
-    public class AzureOpenAiMcpClient
-    {
-        private readonly string _endpoint;
-        private readonly string _apiKey;
-        private readonly string _deploymentName;
-        
-        public AzureOpenAiMcpClient(IConfiguration config)
-        {
-            _endpoint = config["AzureOpenAI:Endpoint"];
-            _apiKey = config["AzureOpenAI:ApiKey"];
-            _deploymentName = config["AzureOpenAI:DeploymentName"];
-        }
-        
-        public async Task<string> GetCompletionWithToolsAsync(string prompt, params string[] allowedTools)
-        {
-            // Create OpenAI client
-            var client = new OpenAIClient(new Uri(_endpoint), new AzureKeyCredential(_apiKey));
-            
-            // Create completion options with tools
-            var completionOptions = new ChatCompletionsOptions
-            {
-                DeploymentName = _deploymentName,
-                Messages = { new ChatMessage(ChatRole.User, prompt) },
-                Temperature = 0.7f,
-                MaxTokens = 800
-            };
-            
-            // Add tool definitions
-            foreach (var tool in allowedTools)
-            {
-                completionOptions.Tools.Add(new ChatCompletionsFunctionToolDefinition
-                {
-                    Name = tool,
-                    // In a real implementation, you'd add the tool schema here
-                });
-            }
-            
-            // Get completion response
-            var response = await client.GetChatCompletionsAsync(completionOptions);
-            
-            // Handle tool calls in the response
-            foreach (var toolCall in response.Value.Choices[0].Message.ToolCalls)
-            {
-                // Implementation to handle Azure OpenAI tool calls with MCP
-                // ...
-            }
-            
-            return response.Value.Choices[0].Message.Content;
-        }
-    }
-}
+`DefaultAzureCredential` 승인된 개발용 ID 또는
+배포의 관리 ID를 사용합니다. 각 서비스에 필요한 역할만 부여하세요.
+모델 서비스의 전달자 토큰은 MCP 액세스 토큰이 아닙니다. 이를 다른
+리소스에 전달하지 마세요.
+
+## Azure ML 구성
+
+ML 예제의 도구 인수는 임의의 구독, 모델, 파일 시스템 경로,
+실행 가능한 작업을 허용하지 않습니다. 운영자가 다음을 설정합니다:
+
+| 변수 | 값 |
+| --- | --- |
+| `AZURE_SUBSCRIPTION_ID` | 작업 영역이 포함된 구독 |
+| `AZURE_RESOURCE_GROUP` | 작업 영역 리소스 그룹 |
+| `AZURE_ML_WORKSPACE` | 기존 작업 영역 |
+| `AZURE_ML_JOB_FILE` | 검토된 작업의 절대 경로/파이프라인 YAML |
+| `AZURE_ML_MODEL_NAME` | 기존에 등록된 모델 이름 |
+| `AZURE_ML_MODEL_VERSION` | 정확한 등록 모델 버전 |
+
+다음 디렉터리에서 `05-AdvancedTopics`, 고정된 요구 사항을 설치하고
+승인된 ID를 사용합니다:
+
+```powershell
+python samples\ml_server.py
 ```
 
-앞선 코드에서 우리는:
+해당 stdio 명령을 실행하도록 MCP 호스트를 구성하세요. `model_metadata` 은
+구성된 모델의 ID와 버전을 읽습니다. `submit_pipeline` 는
+`MLClient.jobs.create_or_update` 에서 불러온 작업으로 `load_job`를 호출합니다. 도구는
+작업이 완료되었다고 주장하는 대신 제출의 이름, ID, 상태를 반환합니다.
+검토된 YAML은 승인된 컴퓨팅 리소스, 환경, 입력을 참조해야 합니다.
 
-- 엔드포인트, 배포 이름 및 API 키로 Azure OpenAI 클라이언트를 구성했습니다.
-- 도구 지원이 포함된 완료를 가져오는 `GetCompletionWithToolsAsync` 메서드를 만들었습니다.
-- 응답에서 도구 호출을 처리했습니다.
+**파이프라인 제출은 부작용을 일으키며 비용이 발생할 수 있습니다.** 실행 전에 호스트의
+승인과 Azure RBAC를 요구하세요. 파괴적이고/멱등성이 없는
+주석은 참고 정보일 뿐, 강제 적용 수단이 아닙니다. 이 로컬
+프로세스를 인증되지 않은 원격 서비스로 노출하거나 제출 결과가 불확실할 때
+자동으로 재시도하지 마세요. 새 온라인 모델 엔드포인트의 배포는 의도적으로
+운영자 작업으로 남겨 두며, 모델 검색 과정에 숨겨진 부작용으로 처리하지 않습니다.
 
-특정 MCP 서버 설정에 따라 실제 도구 처리 로직을 구현하는 것을 권장합니다.
+## 검증 및 실습
 
-## Microsoft Foundry 통합
-
-Microsoft Foundry는 AI 에이전트를 구축하고 배포할 수 있는 플랫폼을 제공합니다. MCP를 Microsoft Foundry와 통합하면 MCP의 유연성을 유지하면서 해당 플랫폼의 기능을 활용할 수 있습니다.
-
-아래 코드에서는 요청을 처리하고 MCP를 사용하여 도구 호출을 처리하는 에이전트 통합을 개발합니다.
-
-### Java 구현
-
-```java
-// Java AI Foundry 에이전트 통합
-package com.example.mcp.enterprise;
-
-import com.microsoft.aifoundry.AgentClient;
-import com.microsoft.aifoundry.AgentToolResponse;
-import com.microsoft.aifoundry.models.AgentRequest;
-import com.microsoft.aifoundry.models.AgentResponse;
-import com.mcp.client.McpClient;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-
-public class AIFoundryMcpBridge {
-    private final AgentClient agentClient;
-    private final McpClient mcpClient;
-    
-    public AIFoundryMcpBridge(String aiFoundryEndpoint, String mcpServerUrl) {
-        this.agentClient = new AgentClient(aiFoundryEndpoint);
-        this.mcpClient = new McpClient.Builder()
-            .setServerUrl(mcpServerUrl)
-            .build();
-    }
-    
-    public AgentResponse processAgentRequest(AgentRequest request) {
-        // AI Foundry 에이전트 요청 처리
-        AgentResponse initialResponse = agentClient.processRequest(request);
-        
-        // 에이전트가 도구 사용을 요청했는지 확인
-        if (initialResponse.getToolCalls() != null && !initialResponse.getToolCalls().isEmpty()) {
-            // 각 도구 호출마다 적절한 MCP 도구로 라우팅
-            for (AgentToolCall toolCall : initialResponse.getToolCalls()) {
-                String toolName = toolCall.getName();
-                Map<String, Object> parameters = toolCall.getArguments();
-                
-                // MCP를 사용하여 도구 실행
-                ToolResponse mcpResponse = mcpClient.executeTool(toolName, parameters);
-                
-                // AI Foundry 를 위한 도구 응답 생성
-                AgentToolResponse toolResponse = new AgentToolResponse(
-                    toolCall.getId(),
-                    mcpResponse.getResult()
-                );
-                
-                // 에이전트에 도구 응답 제출
-                initialResponse = agentClient.submitToolResponse(
-                    request.getConversationId(), 
-                    toolResponse
-                );
-            }
-        }
-        
-        return initialResponse;
-    }
-}
+```powershell
+python -m pytest tests\test_providers.py -q
 ```
 
-앞선 코드에서 우리는:
+테스트에서는 최신 SDK 모델 유형을 사용하고 유료/클라우드 작업은 모의 처리합니다.
+실제 Foundry 생성, 에이전트 생성, Azure ML
+제출, 모델 액세스 또는 배포를 테스트하지 않습니다. 자격 증명과
+프로비저닝된 리소스를 사용해 이를 테스트하세요. 모의 동작만으로 실제 권한이나 모델
+가용성이 입증되지는 않습니다.
 
-- AI Foundry와 MCP를 모두 통합하는 `AIFoundryMcpBridge` 클래스를 만들었습니다.
-- AI Foundry 에이전트 요청을 처리하는 `processAgentRequest` 메서드를 구현했습니다.
-- MCP 클라이언트를 통해 도구 호출을 실행하고 결과를 AI Foundry 에이전트에 제출하여 도구 호출을 처리했습니다.
+통합 하나를 선택하고 ID, 동의, 데이터 보존,
+비용 경계를 정리하세요. 실제 실습을 실행하기 전에 공급자 실패와 거부된 작업을
+테스트하세요. 반환된 작업 ID를 보관하여 운영자가 작업을 다시 제출하지 않고도 확인하거나
+취소할 수 있도록 하세요.
 
-## MCP와 Azure ML 통합
+## 확인 및 요약
 
-MCP를 Azure 머신러닝(ML)과 통합하면 Azure의 강력한 ML 기능을 활용하는 동시에 MCP의 유연성을 유지할 수 있습니다. 이 통합을 통해 ML 파이프라인을 실행하고, 모델을 도구로 등록하며, 컴퓨팅 리소스를 관리할 수 있습니다.
+만약 `submit_pipeline` 가 작업 ID를 반환한다면 학습이 완료된 것일까요? 아닙니다. ID는
+제출을 확인할 뿐 완료를 의미하지 않습니다. 작업 상태를 별도로 확인하세요.
+호스트는 부작용을 승인해야 하며, 클라우드 자격 증명은
+MCP 인증과 별도로 유지됩니다.
 
-### Python 구현
+## 참고 자료
 
-```python
-# 파이썬 Azure AI 통합
-from mcp_client import McpClient
-from azure.ai.ml import MLClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.ml.entities import Environment, AmlCompute
-import os
-import asyncio
-
-class EnterpriseAiIntegration:
-    def __init__(self, mcp_server_url, subscription_id, resource_group, workspace_name):
-        # MCP 클라이언트 설정
-        self.mcp_client = McpClient(server_url=mcp_server_url)
-        
-        # Azure ML 클라이언트 설정
-        self.credential = DefaultAzureCredential()
-        self.ml_client = MLClient(
-            self.credential,
-            subscription_id,
-            resource_group,
-            workspace_name
-        )
-    
-    async def execute_ml_pipeline(self, pipeline_name, input_data):
-        """Executes an ML pipeline in Azure ML"""
-        # 먼저 MCP 도구를 사용하여 입력 데이터를 처리
-        processed_data = await self.mcp_client.execute_tool(
-            "dataPreprocessor",
-            {
-                "data": input_data,
-                "operations": ["normalize", "clean", "transform"]
-            }
-        )
-        
-        # Azure ML에 파이프라인 제출
-        pipeline_job = self.ml_client.jobs.create_or_update(
-            entity={
-                "name": pipeline_name,
-                "display_name": f"MCP-triggered {pipeline_name}",
-                "experiment_name": "mcp-integration",
-                "inputs": {
-                    "processed_data": processed_data.result
-                }
-            }
-        )
-        
-        # 작업 정보 반환
-        return {
-            "job_id": pipeline_job.id,
-            "status": pipeline_job.status,
-            "creation_time": pipeline_job.creation_context.created_at
-        }
-    
-    async def register_ml_model_as_tool(self, model_name, model_version="latest"):
-        """Registers an Azure ML model as an MCP tool"""
-        # 모델 세부 정보 가져오기
-        if model_version == "latest":
-            model = self.ml_client.models.get(name=model_name, label="latest")
-        else:
-            model = self.ml_client.models.get(name=model_name, version=model_version)
-        
-        # 배포 환경 생성
-        env = Environment(
-            name="mcp-model-env",
-            conda_file="./environments/inference-env.yml"
-        )
-        
-        # 컴퓨트 설정
-        compute = self.ml_client.compute.get("mcp-inference")
-        
-        # 모델을 온라인 엔드포인트로 배포
-        deployment = self.ml_client.online_deployments.create_or_update(
-            endpoint_name=f"mcp-{model_name}",
-            deployment={
-                "name": f"mcp-{model_name}-deployment",
-                "model": model.id,
-                "environment": env,
-                "compute": compute,
-                "scale_settings": {
-                    "scale_type": "auto",
-                    "min_instances": 1,
-                    "max_instances": 3
-                }
-            }
-        )
-        
-        # 모델 스키마를 기반으로 MCP 도구 스키마 생성
-        tool_schema = {
-            "type": "object",
-            "properties": {},
-            "required": []
-        }
-        
-        # 모델 스키마를 기반으로 입력 속성 추가
-        for input_name, input_spec in model.signature.inputs.items():
-            tool_schema["properties"][input_name] = {
-                "type": self._map_ml_type_to_json_type(input_spec.type)
-            }
-            tool_schema["required"].append(input_name)
-        
-        # MCP 도구로 등록
-        # 실제 구현에서는 엔드포인트를 호출하는 도구를 생성합니다
-        return {
-            "model_name": model_name,
-            "model_version": model.version,
-            "endpoint": deployment.endpoint_uri,
-            "tool_schema": tool_schema
-        }
-    
-    def _map_ml_type_to_json_type(self, ml_type):
-        """Maps ML data types to JSON schema types"""
-        mapping = {
-            "float": "number",
-            "int": "integer",
-            "bool": "boolean",
-            "str": "string",
-            "object": "object",
-            "array": "array"
-        }
-        return mapping.get(ml_type, "string")
-```
-
-앞선 코드에서 우리는:
-
-- MCP와 Azure ML을 통합하는 `EnterpriseAiIntegration` 클래스를 만들었습니다.
-- MCP 도구를 사용하여 입력 데이터를 처리하고 Azure ML에 ML 파이프라인을 제출하는 `execute_ml_pipeline` 메서드를 구현했습니다.
-- 필요한 배포 환경 및 컴퓨팅 리소스 생성 포함하여 Azure ML 모델을 MCP 도구로 등록하는 `register_ml_model_as_tool` 메서드를 구현했습니다.
-- 도구 등록을 위해 Azure ML 데이터 유형을 JSON 스키마 유형에 매핑했습니다.
-- ML 파이프라인 실행 및 모델 등록과 같이 장시간 실행되는 작업을 처리하기 위해 비동기 프로그래밍을 사용했습니다.
+- [Azure ML SDK 1.35.2](https://learn.microsoft.com/python/api/overview/azure/ai-ml-readme)
+- [Foundry 함수 호출](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Azure OpenAI SDK 지원](https://learn.microsoft.com/azure/foundry/openai/supported-languages)
 
 ## 다음 단계
 
-- [5.2 멀티 모달리티](../mcp-multi-modality/README.md)
+**이전:** [모듈 09 사례 연구](../../09-CaseStudy/README.md) ·
+**다음:** [멀티모달 콘텐츠](../mcp-multi-modality/README.md).
 
 ---
 

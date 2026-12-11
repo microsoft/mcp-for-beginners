@@ -1,224 +1,119 @@
-# スケーラビリティと高性能MCP
+# ステートレスなMCPアプリケーションをスケーリングする
 
-エンタープライズ展開では、MCPの実装が大量のリクエストを低遅延で処理する必要があります。
+このレッスンでは、 [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+実行可能な例ではPython **3.13.17**, `mcp` **2.3.0**, とモジュールの
+[固定された依存関係](../../../../05-AdvancedTopics/requirements.txt).
 
-## はじめに
-
-このレッスンでは、大規模なワークロードを効率的に処理するためのMCPサーバーのスケーリング戦略を探ります。水平スケーリングと垂直スケーリング、リソース最適化、分散アーキテクチャについて解説します。
+**ステージ5 · 上級 · 所要時間の目安：60～120分**, セットアップ、ダウンロード、
+クラウドのプロビジョニングを除く。まず [モジュール09](../../09-CaseStudy/README.md)
+を完了し、 [ローカルテスト環境](../README.md#run-and-validate).
+スケーリングとは、リソースまたはサービスの複製を追加して容量を増やすことです (レプリカ).
+たとえば、p95レイテンシとは、測定したリクエストの95%が完了するまでの応答時間です
+。
+Time to live (TTL) とは、キャッシュされた結果を再利用できる期間です。
+べき等な操作は、繰り返しても追加の影響を引き起こしません。
+Server-sent events (SSE) はサーバーイベントをHTTP経由で送信します。JSON-RPCは、
+リクエストとレスポンスに使用されるメッセージ形式です。
 
 ## 学習目標
 
-このレッスンを終える頃には、以下ができるようになります：
+- MCP接続の状態に依存せずにレプリカをスケーリングする。
+- CPU、I/O、同時実行数、プロバイダーのコストに上限を設ける。
+- 認可の境界を越えずにキャッシュヒントを利用する。
+- 障害処理を設計し、スループットとテールレイテンシを測定する。
 
-- ロードバランシングと分散キャッシュを用いた水平スケーリングの実装。
-- 垂直スケーリングとリソース管理のためのMCPサーバーの最適化。
-- 高可用性と障害耐性を備えた分散MCPアーキテクチャの設計。
-- パフォーマンス監視と最適化のための高度なツールと手法の活用。
-- 本番環境でのMCPサーバースケーリングに関するベストプラクティスの適用。
+## 実際のプロトコルから始める
 
-## スケーラビリティ戦略
+次を [http_server.py](../../../../05-AdvancedTopics/samples/http_server.py)です。これは算術ツールを公開し、Streamable HTTPを使用し、
+HostとOriginをチェックして、ループバックインターフェースだけにバインドします。
+。
 
-MCPサーバーを効果的にスケールさせるための戦略は以下の通りです：
+次の `05-AdvancedTopics`:
 
-- **水平スケーリング**：ロードバランサーの背後に複数のMCPサーバーインスタンスを配置し、リクエストを均等に分散させる。
-- **垂直スケーリング**：単一のMCPサーバーインスタンスのリソース（CPU、メモリ）を増強し、設定を調整してより多くのリクエストを処理できるようにする。
-- **リソース最適化**：効率的なアルゴリズム、キャッシュ、非同期処理を活用してリソース消費を抑え、応答時間を短縮する。
-- **分散アーキテクチャ**：複数のMCPノードが協調して負荷を分散し、冗長性を提供する分散システムを構築する。
-
-## 水平スケーリング
-
-水平スケーリングは、複数のMCPサーバーインスタンスを展開し、ロードバランサーでリクエストを分散する方法です。この方法により、同時により多くのリクエストを処理でき、障害耐性も向上します。
-
-水平スケーリングとMCPの設定例を見てみましょう。
-
-### [.NET](../../../../05-AdvancedTopics/mcp-scaling)
-
-```csharp
-// ASP.NET Core MCP load balancing configuration
-public class McpLoadBalancedStartup
-{
-    public void ConfigureServices(IServiceCollection services)
-    {
-        // Configure distributed cache for session state
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = Configuration.GetConnectionString("RedisConnection");
-            options.InstanceName = "MCP_";
-        });
-        
-        // Configure MCP with distributed caching
-        services.AddMcpServer(options =>
-        {
-            options.ServerName = "Scalable MCP Server";
-            options.ServerVersion = "1.0.0";
-            options.EnableDistributedCaching = true;
-            options.CacheExpirationMinutes = 60;
-        });
-        
-        // Register tools
-        services.AddMcpTool<HighPerformanceTool>();
-    }
-}
+```powershell
+python samples\http_server.py
 ```
 
-上記のコードでは以下を行っています：
+サーバーは `http://127.0.0.1:8000` でリッスンし、Ctrl+Cを押すまで実行し続けます。プロセスが実行中というだけでは、スケーリングを実証したことにはなりません。
+ポートがすでに使用中の場合は、他のローカルサービスを停止するか、
+サンプルのコピーで空いているポートを選んでから、
+もう一度試してください。
 
-- Redisを使った分散キャッシュを設定し、セッション状態やツールデータを保存。
-- MCPサーバー設定で分散キャッシュを有効化。
-- 複数のMCPインスタンス間で利用可能な高性能ツールを登録。
+これは公開データを使った **ローカル用のテストフィクスチャであり、**, 認証されたデプロイではありません。保護されたワークロードでは、サービスを公開する前に、
+まず
+[OAuthのサンプル](../mcp-oauth2-demo/README.md) と
+[セキュリティ要件](../mcp-security/README.md) を確認してください。
+
+## 水平スケーリングと垂直スケーリング
+
+現在の各リクエストには、プロトコルバージョンとクライアント機能が含まれています。
+初期化ハンドシェイクも `Mcp-Session-Id`もありません。ステートレスな
+レプリカは、それぞれ独立したリクエストを処理できます。ディスカバリーによってスティッキーセッションが作られるわけではなく、カタログの一覧も接続ごとに変わりません。
+。
+
+アプリケーション状態は、認可された共有サービスに保持し、
+明示的なサーバー発行ハンドルで参照します。
+[コンテキスト用フィクスチャ](../../../../05-AdvancedTopics/samples/advanced_server.py) は、その短命なハンドルを意図的に単一プロセス内に保存します。これは所有権と有効期限を示すもので、
+分散ストアではありません。
+**分散ストアではなく、** ロードバランサーの背後に移行する際に
+そのストレージを置き換えなければ、他のレプリカではハンドルを利用できなくなります。
+
+垂直スケーリングでは、プロバイダー接続を再利用し、I/Oのキャンセルに対応させ、
+イベントループをブロックしないようにし、呼び出しごとの処理量に上限を設けます。検索サーバーは
+HTTPクライアントを1つ再利用し、 `stream_observations` レコード数を1～10件に制限します。
+無制限にタスクを作成するのではなく、CPU負荷の高い処理には上限付きのワーカープールを使用します。
+。
+
+## キャッシュ
+
+ディスカバリー、一覧、リソース読み取りには、 `ttlMs` および `cacheScope`.
+TTLがゼロの場合と、公開キャッシュデータと非公開キャッシュデータの違いを尊重してください。
+保護されたコンテンツのキャッシュキーには、認可コンテキストと
+関連パラメーターを含める必要があります。URIを共有するだけでは不十分です。
+
+ツールを安定した順序で返し、キャッシュデータは意図的に無効化してください。
+上流のタイムアウトや認可エラーを、空の
+成功結果としてキャッシュしてはいけません。プロバイダーの鮮度要件とライセンス上の制約を守ってください。
+
+## 信頼性と可観測性
+
+エンドツーエンドの期限とプロバイダーごとのタイムアウトを設定します。リトライ回数に上限を設け、適切にジッターを加え、
+副作用を伴う処理のリトライには、アプリケーションレベルのべき等性を必須としてください。
+レスポンスが切断されても、操作が実行されなかった証拠にはなりません。
+SSEのイベントIDと `Last-Event-ID` 再配信は現在のトランスポートではサポートされていません。
+適切なリクエストを新しいJSON-RPC IDで再送してください。
+
+リクエスト率、エラー率、キューの深さ、リソース使用量、p50/p95/p99
+レイテンシを測定します。トークンや非公開のツールデータをテレメトリに含めないでください。
+受付時の失敗、プロバイダーの失敗、プロトコルエラーを区別してください。
+
+## 検証とエビデンス
+
+```powershell
+python -m pytest tests\test_advanced.py tests\test_search.py -q
+```
+
+これらは機能チェックであり、性能容量のベンチマークではありません。
+ワークロード、同時実行数の上限、目標レイテンシ、障害予算を固定して負荷テストを設計してください。
+保護されたレプリカを2つと共有コンテキストストアを用意して実行します。ローカルの
+チェックでは、分散負荷、自動スケーリング、クラウドのフェイルオーバーは実証できません。これらには、
+プロビジョニング済みのデプロイと測定が必要です。
+
+## 確認とまとめ
+
+このフィクスチャのコンテキストハンドルを、2つのレプリカでそのまま安全に共有できますか？いいえ。
+ハンドルは1つのプロセス内に保存されています。複数レプリカのデプロイには、
+認可された共有ストアと使用ごとのチェックが必要です。
+また、機能テストでスループット目標が実証されたと決めつけず、容量を測定する必要があります。
+
+## 次の内容
+
+**前へ:** [モデルを直接呼び出す](../mcp-sampling/README.md) ·
+**次へ:** [セキュリティ](../mcp-security/README.md).
 
 ---
 
-## 垂直スケーリングとリソース最適化
-
-垂直スケーリングは、単一のMCPサーバーインスタンスを最適化してより多くのリクエストを効率的に処理することに焦点を当てています。設定の微調整、効率的なアルゴリズムの使用、リソース管理の工夫によって実現可能です。例えば、スレッドプール、リクエストタイムアウト、メモリ制限の調整でパフォーマンスを向上させることができます。
-
-垂直スケーリングとリソース管理のためのMCPサーバー最適化例を見てみましょう。
-
-# [Java](../../../../05-AdvancedTopics/mcp-scaling)
-
-```java
-// Java MCP server with resource optimization
-public class OptimizedMcpServer {
-    public static McpServer createOptimizedServer() {
-        // Configure thread pool for optimal performance
-        int processors = Runtime.getRuntime().availableProcessors();
-        int optimalThreads = processors * 2; // Common heuristic for I/O-bound tasks
-        
-        ExecutorService executorService = new ThreadPoolExecutor(
-            processors,       // Core pool size
-            optimalThreads,   // Maximum pool size 
-            60L,              // Keep-alive time
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1000), // Request queue size
-            new ThreadPoolExecutor.CallerRunsPolicy() // Backpressure strategy
-        );
-        
-        // Configure and build MCP server with resource constraints
-        return new McpServer.Builder()
-            .setName("High-Performance MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setExecutor(executorService)
-            .setMaxRequestSize(1024 * 1024) // 1MB
-            .setMaxConcurrentRequests(100)
-            .setRequestTimeoutMs(5000) // 5 seconds
-            .build();
-    }
-}
-```
-
-上記のコードでは以下を行っています：
-
-- 利用可能なプロセッサ数に基づき最適なスレッド数でスレッドプールを設定。
-- 最大リクエストサイズ、最大同時リクエスト数、リクエストタイムアウトなどのリソース制約を設定。
-- 過負荷時に適切に対処するためのバックプレッシャーストラテジーを使用。
-
----
-
-## 分散アーキテクチャ
-
-分散アーキテクチャは、複数のMCPノードが協力してリクエストを処理し、リソースを共有し、冗長性を提供する仕組みです。この方法により、ノード間で通信・調整を行い、スケーラビリティと障害耐性が向上します。
-
-Redisを使った調整機構を備えた分散MCPサーバーアーキテクチャの実装例を見てみましょう。
-
-# [Python](../../../../05-AdvancedTopics/mcp-scaling)
-
-```python
-# Python MCP server in distributed architecture
-from mcp_server import AsyncMcpServer
-import asyncio
-import aioredis
-import uuid
-
-class DistributedMcpServer:
-    def __init__(self, node_id=None):
-        self.node_id = node_id or str(uuid.uuid4())
-        self.redis = None
-        self.server = None
-    
-    async def initialize(self):
-        # Connect to Redis for coordination
-        self.redis = await aioredis.create_redis_pool("redis://redis-master:6379")
-        
-        # Register this node with the cluster
-        await self.redis.sadd("mcp:nodes", self.node_id)
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "starting")
-        
-        # Create the MCP server
-        self.server = AsyncMcpServer(
-            name=f"MCP Node {self.node_id[:8]}",
-            version="1.0.0",
-            port=5000,
-            max_concurrent_requests=50
-        )
-        
-        # Register tools - each node might specialize in certain tools
-        self.register_tools()
-        
-        # Start heartbeat mechanism
-        asyncio.create_task(self._heartbeat())
-        
-        # Start server
-        await self.server.start()
-        
-        # Update node status
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "running")
-        print(f"MCP Node {self.node_id[:8]} running on port 5000")
-    
-    def register_tools(self):
-        # Register common tools across all nodes
-        self.server.register_tool(CommonTool1())
-        self.server.register_tool(CommonTool2())
-        
-        # Register specialized tools for this node (could be based on node_id or config)
-        if int(self.node_id[-1], 16) % 3 == 0:  # Simple way to distribute specialized tools
-            self.server.register_tool(SpecializedTool1())
-        elif int(self.node_id[-1], 16) % 3 == 1:
-            self.server.register_tool(SpecializedTool2())
-        else:
-            self.server.register_tool(SpecializedTool3())
-    
-    async def _heartbeat(self):
-        """Periodic heartbeat to indicate node health"""
-        while True:
-            try:
-                await self.redis.hset(
-                    f"mcp:node:{self.node_id}", 
-                    mapping={
-                        "lastHeartbeat": int(time.time()),
-                        "load": len(self.server.active_requests),
-                        "maxLoad": self.server.max_concurrent_requests
-                    }
-                )
-                await asyncio.sleep(5)  # Heartbeat every 5 seconds
-            except Exception as e:
-                print(f"Heartbeat error: {e}")
-                await asyncio.sleep(1)
-    
-    async def shutdown(self):
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "stopping")
-        await self.server.stop()
-        await self.redis.srem("mcp:nodes", self.node_id)
-        await self.redis.delete(f"mcp:node:{self.node_id}")
-        self.redis.close()
-        await self.redis.wait_closed()
-```
-
-上記のコードでは以下を行っています：
-
-- Redisインスタンスに自身を登録して調整を行う分散MCPサーバーを作成。
-- ハートビート機構を実装し、ノードの状態と負荷をRedisに更新。
-- ノードIDに基づいて特化可能なツールを登録し、ノード間で負荷分散を実現。
-- リソースのクリーンアップとクラスタからのノード登録解除を行うシャットダウンメソッドを提供。
-- 非同期プログラミングを活用し、リクエストを効率的に処理し応答性を維持。
-- 分散ノード間の調整と状態管理にRedisを利用。
-
----
-
-## 次に進むには
-
-- [5.8 セキュリティ](../mcp-security/README.md)
-
-**免責事項**：  
-本書類はAI翻訳サービス「[Co-op Translator](https://github.com/Azure/co-op-translator)」を使用して翻訳されました。正確性を期しておりますが、自動翻訳には誤りや不正確な部分が含まれる可能性があります。原文の言語によるオリジナル文書が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じた誤解や誤訳について、当方は一切の責任を負いかねます。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責事項**：
+本書類は AI 翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を期していますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知おきください。原文の原語版が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や解釈違いについても、当方は責任を負いかねます。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

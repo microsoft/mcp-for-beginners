@@ -1,127 +1,267 @@
 # GitHub Copilot 앱에서 MCP 서버 사용하기
 
-지금쯤이면 MCP가 어떻게 작동하는지 아실 겁니다. 서버를 구축하고, 도구와 리소스를 정의하고, 클라이언트를 연결했습니다. 아직 해보지 않은 것은 관점을 바꾸는 것입니다: 서버를 만드는 쪽이 아니라, MCP를 지원하는 AI 기반 앱의 <em>소비</em> 측면에서는 어떤 모습일까요?
+이 강의의 대상은 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[GitHub Copilot App](https://github.com/github/app)은 MCP 서버를 사용할 수 있는 데스크탑 앱입니다. MCP 서버를 연결하면 한 단계 더 나아갑니다: Copilot이 여러분의 문서를 참조하고, 내부 API를 호출하고, 데이터베이스를 조회하거나, 서버로 래핑한 서비스와 대화할 수 있습니다. 앱이 호스트가 되고, MCP 서버가 도구가 됩니다.
+**이전:** [모듈 12 개요](../README.md)
 
-이 강의는 MCP 설정 패널을 찾는 것부터 실제 문서 서버를 연결하고 사용자 정의 서버를 연결하는 경험을 처음부터 끝까지 안내합니다.
+**수준:** 중급. **시간:** 설치를 제외하고 45~90분,
+종속성 다운로드 및 클라우드 프로비저닝.
+
+문서 서버와 로컬 계산기를
+[GitHub Copilot 앱](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+앱은 **호스트이며,**: MCP 클라이언트가 각 서버에 연결해 선택한
+도구를 에이전트에서 사용할 수 있게 합니다. 여기서 <strong>도구</strong> 란 서버가 제공하는 작업을 말합니다. 예를 들어
+두 수를 더하는 작업이 있습니다. 프롬프트만으로 도구가 실행되었다고 볼 수는 없습니다. 도구
+호출과 결과를 확인하세요.
+
+이 실습에서는 두 가지 통신 방식을 사용합니다. 이를 **전송 방식**. 이라고 합니다. HTTP는
+네트워크 엔드포인트, 즉 URL에 연결합니다. 반면 **stdio는**, 앱이 로컬 서버
+프로세스를 시작하고 표준 입력 및 출력을 통해 메시지를 주고받습니다.
 
 ## 학습 목표
 
-이 강의를 마치면 다음을 할 수 있습니다:
+- 앱에서 MCP 서버를 찾고 관리합니다.
+- 호스팅된 문서 서버에 연결하고 도구 결과를 확인합니다.
+- 실행 파일과 인수를 사용해 로컬 stdio 서버를 등록합니다.
+- 전송 설정, 인증 및 프로토콜 호환성을 구분합니다.
 
-- Copilot 앱 설정에서 MCP 서버 패널을 찾고 탐색하기
-- 호스팅된 문서 서버를 연결하여 세션에서 사용하기
-- 사용자 정의 서버를 등록하고 Copilot이 도구를 호출할 수 있는지 확인하기
-- 환경 변수 또는 맞춤 헤더(HTTP일 경우)를 제공하여 서버 호출 방법 구성하기
+## 시작하기 전에
 
-## MCP 호스트로서의 Copilot 앱
+다음이 필요합니다. [GitHub Copilot 앱,](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app),
+앱 사용 권한이 있는 로그인 계정, 그리고 MCP 서버 추가 권한이 필요합니다.
+Microsoft Learn 실습에는 인터넷 연결이 필요합니다. 계산기 실습에는
+로컬 세션, 이 저장소의 클론, CPython 3.13.17이 필요합니다.
+클라우드 리소스와 API 키는 필요하지 않습니다.
 
-기본 아이디어는 다음과 같습니다: **Copilot의 에이전트는 똑똑하지만, 사용자가 알려준 것만 압니다.** 기본적으로 에이전트는 작업 공간의 파일을 읽고 터미널 명령을 실행할 수 있지만, 데이터베이스를 조회하거나 캘린더를 확인하거나 맞춤 API를 호출하려면 도움을 받아야 합니다. MCP 서버가 바로 그 다리 역할을 합니다. 이 서버들은 Copilot과 여러분의 시스템(데이터베이스, 버전 관리, API, 디자인 도구)을 연결하여 작업을 수행하는 데 필요한 정보 및 동작에 접근할 수 있도록 합니다.
+로컬 실습에서는 가상 환경을 만들고
+[계산기 샘플의 종속성을 설치하세요.](../../03-GettingStarted/samples/python/README.md).
+앱이 터미널에서 활성화한 환경이나 작업
+디렉터리를 상속하지 않을 수 있으므로 Python 실행 파일과
+`mcp_calculator_server.py`.
 
-먼저 앱에서 MCP 서버 관리를 위한 설정을 찾아봅시다.
+단계는 [앱 사용자 지정 안내](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+를 따릅니다. 스크린샷은 이전 레이아웃을 보여 줍니다. 현재 앱 인터페이스와 서버 연결은
+여기서 테스트하지 않았으므로 레이블과 프롬프트가 다를 수 있습니다.
+조직 정책 때문에 진행할 수 없다면 관리자에게 문의하세요.
 
-## 1단계: MCP 설정 패널 찾기
+## 1단계: MCP 컨트롤 찾기
 
-Copilot 앱을 열고 왼쪽 아래에 있는 톱니바퀴 아이콘을 찾아 클릭하세요.
+1. 앱 사이드바에서 **사용자 지정**, 을 선택한 다음 **MCP**.
+2. 를 선택합니다. 사용 가능한 서버를 둘러보거나 사용자 지정 서버 추가 옵션을 선택하세요.
+3. 이미 설치된 서버를 관리하려면 <strong>설치됨</strong>.
 
-![Open MCP Settings](../../../../translated_images/ko/cog.a524c8846b1eaf3a.webp)
+공식 안내에 따르면 저장소 및 CLI에서 구성한 MCP 서버도 앱에서 사용할 수 있습니다.
+설정을 변경하기 전에 구성의 범위를 확인하세요.
+개인 설치와 저장소에 정의된 서버는 같은 설정이 아닙니다.
+VS Code 설정을 앱에 복사하거나 모든 클라이언트가 같은 구성 스키마를 사용한다고 가정하지 마세요.
+하세요.
 
-"MCP Servers"를 선택하면 이미 구성된 서버가 상단에, 인기 있는 서버 마켓플레이스가 하단에 보이고, 상단에 "Add Server" 버튼이 있을 것입니다:
+설치하기 전에 서버 게시자, 출처, 요청하는 액세스 권한, 실행 명령을 확인하세요.
+로컬 서버는 서버를 실행하는 컴퓨터에서 코드를 실행합니다.
+실습에 필요한 도구만 활성화하고 실행을 허용하기 전에 도구 권한을 검토하세요.
+서버를 추가하면 제한 없이 액세스할 수 있게 된다거나
+모든 앱 버전에서 재시작이 필요하다고 단정하지 마세요. 상태와 다시 로드
+안내를 확인하세요.
 
-![Setup window](../../../../translated_images/ko/install.51b2d7538537a5d2.webp)
+## 2단계: Microsoft Learn에 연결하기
 
-여기가 제어 센터입니다. 서버를 추가, 제거, 활성화, 비활성화할 수 있습니다. 변경 사항은 새 세션에 적용되므로, 세션이 열려 있으면 설정 변경 후 새 세션을 시작해야 합니다.
+의 [Microsoft Learn MCP Server](https://learn.microsoft.com/en-us/training/support/mcp)
+는 공식 문서를 검색하고 문서 및 코드 샘플을 가져옵니다. 게시된
+엔드포인트는 Streamable HTTP를 사용하며 인증이 필요하지 않습니다.
+Streamable HTTP는 응답을 이벤트 스트림으로 반환할 수 있습니다. 서버 전송 이벤트
+((SSE)) 는 이러한 스트림에 사용되는 형식입니다. 이전 SSE 전송 방식은
+별도의 옵션입니다.
 
-## 2단계: 문서 서버 연결하기
+1. 에서 **사용자 지정** > **MCP**, 를 선택하고 Microsoft Learn을 검색합니다. 목록에 있으면
+   선택한 뒤 설치 프롬프트를 확인하세요. 목록에 없다면 다음 값으로 사용자 지정 서버를
+   추가하세요.
 
-즉시 유용한 작업부터 해봅시다. Microsoft Docs MCP 서버는 Copilot이 공식 Microsoft 문서에 접근할 수 있게 합니다. Azure, .NET, TypeScript 등을 포함합니다. 에이전트가 훈련 데이터(커트오프 날짜가 있음)에만 의존하지 않고, 쿼리 시점에 최신 문서를 가져올 수 있습니다.
+   | 설정 | 값 |
+   | --- | --- |
+   | 이름 | `Microsoft Learn` |
+   | 전송 방식 | HTTP (Streamable HTTP)이며, 기존 SSE 전송 방식은 사용하지 않음 |
+   | URL | `https://learn.microsoft.com/api/mcp` |
+   | 인증 | 없음. 자격 증명을 추가하지 마세요. |
 
-설치 방법은 다음과 같습니다:
-
-1. 인기 서버 그리드에서 <strong>learn</strong>을 입력하고 "Microsoft Learn" 서버를 선택하세요.
-
-   ![Install docs server](../../../../translated_images/ko/install-docs-server.03af2d457c3b8bf4.webp)
-
-   클릭하면 이름, 전송 유형, URL이 미리 입력된 양식이 나타납니다. "Add Server"만 클릭하면 됩니다.
-
-2. "Add Server"를 클릭하면 서버에 연결하는 데 몇 초가 걸립니다.
-
-   ![Add server](../../../../translated_images/ko/edit-docs-server.dc8cf9efa2685331.webp)
-
-   추가하면 구성된 서버로 상단에 표시됩니다. 이제 사용해 봅시다.
-
-3. 대화 상자를 닫고 Quick chat을 선택합니다.
-
-4. 다음 프롬프트를 입력하여 Microsoft Learn 서버의 도구를 작동시켜 보세요.
+2. 엔드포인트를 확인하고 설치를 완료합니다. 다음에서 <strong>설치됨</strong>, 을 선택해
+   연결 상태와 보고된 오류를 확인하세요.
+3. 서버를 사용할 수 있는 채팅에서 다음을 입력하세요.
 
    ```text
-   What's the current recommended approach for handling Azure Blob Storage 
-   retries using the .NET SDK?
+   Use Microsoft Learn's microsoft_docs_search tool to find the current
+   guidance for Azure Blob Storage retries with the .NET SDK.
+   Include the documentation links returned by the tool.
    ```
 
-   ![Demo using a prompt](../../../../translated_images/ko/demo.7924f7f30109eab9.webp)
+4. 도구 호출, 인수, 반환된 문서
+   링크를 확인하세요. 도구 결과 없이 모델이 답한 것만으로는
+   연결이 작동했다고 볼 수 없습니다. 도구를 사용할 수 없다면 답변을 성공으로 간주하지 말고
+   서버 상태, 정책 제한 및 오류를 확인하세요.
 
-방금 추가한 MCP 서버를 참조하는 모습을 볼 수 있습니다.
+이 엔드포인트는 기존 `2025-03-26` 개정 버전을 사용해 결과를 반환한 적이 있습니다.
+지원 여부는 `2026-07-28` 확인되지 않았습니다. 검색에 성공했다고 해서 앱에서 사용한 개정 버전을 알 수 있는 것은
+아닙니다.
 
-## 3단계: 사용자 정의 stdio 서버 연결하기
+브라우저에서 엔드포인트를 여는 것은 MCP 테스트가 아닙니다. Learn 문서에 따르면
+브라우저 접근 시 HTTP 405가 반환될 수 있습니다. 연결 실패를 이유로
+TLS 검증을 비활성화하거나 공개 엔드포인트에 자격 증명을 추가하지 마세요.
 
-프리셋은 편리하지만 진짜 힘은 여러분의 서버를 연결하는 것입니다. 내부 API나 회사 지식 베이스를 노출하는 서버를 직접 만들었거나 제공받았다면, 여기에 연결할 수 있습니다. 이번에는 회사의 재고 관리 기능을 처리하는 MCP 서버를 연결해 봅시다.
+## 3단계: 자체 stdio 서버에 연결하기
 
-1. 톱니바퀴 아이콘을 다시 클릭하고 "MCP servers"를 선택합니다.
+다음 [Python 계산기](../../03-GettingStarted/samples/python/README.md).
+를 사용합니다. 계산기는 `add`, `subtract`, `multiply`와 `divide`를 제공하며 API 키가 필요하지
+않고 데이터베이스도 필요하지 않습니다.
 
-2. "Add Server" 버튼을 클릭하고 "+ Add Custom server"를 선택한 후 다음 값을 입력하세요:
+1. 터미널에서 다음 디렉터리로 이동합니다. `03-GettingStarted/samples/python` 클론한 저장소에서,
+   샘플 README에 설명된 가상 환경을 활성화한 뒤 다음을 실행합니다.
 
-   - 이름: `Inventory Server`
-   - 오른쪽에서 전송 방식으로 **http** 선택
+   ```powershell
+   python -m pip install pytest==9.2.0
+   python -m pytest -q test_calculator.py
+   ```
 
-   "Add Server"를 선택하면 구성된 서버 목록에 나타납니다.
+   환경을 활성화한 뒤에는 macOS와 Linux에서도 같은 명령을 사용할 수 있습니다.
+   예상 결과는 `1 passed`입니다. 테스트는 Python의 `-u` 옵션을 사용해
+   계산기를 시작하고 버퍼링되지 않은 출력을 사용합니다. 이 테스트는 stdio를 통한 계산기를 확인할 뿐, 앱에
+   연결되는지는 확인하지 않습니다. 계속하기 전에 종속성이나 테스트 오류를 해결하세요.
+2. 에서 **사용자 지정** > **MCP**, 를 선택하고 다음 설정으로 사용자 지정 서버를 추가합니다.
+   정확한 필드 이름은 앱 버전에 따라 다릅니다. 아래의 이전 스크린샷에서는 stdio 전송을
+   로컬이라고 부릅니다. <strong>로컬</strong>.
 
-   ![Custom install values](../../../../translated_images/ko/custom-install-values.f39398b2de8b981e.webp)
+   | 설정 | 값 |
+   | --- | --- |
+   | 이름 | `Calculator` |
+   | 전송 방식 | stdio (로컬)이며, HTTP 또는 기존 SSE 방식은 사용하지 않음 |
+   | 명령 | 가상 환경의 Python 실행 파일 절대 경로 |
+   | 인수 | `-u`다음으로, `mcp_calculator_server.py`의 절대 경로를 두 개의 인수로 입력 |
+   | 환경 변수 | 이 샘플에는 필요하지 않음 |
 
-4. 시험 삼아 다음과 같은 프롬프트를 실행해 보세요:
+   예를 들어 Windows에서는 명령이
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\.venv\Scripts\python.exe`
+   이고 스크립트 인수가
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\mcp_calculator_server.py`.
+   일 수 있습니다. 두 경로를 실제 경로로 바꾸세요. 경로에 공백이 있으면 실행 파일과 인수를
+   분리하세요. 스크립트 경로 앞에 `-u` 를 입력하고,
+   양식의 인수 입력 규칙에 따라 스크립트 경로를 하나의 인수로 유지하세요.
+   이렇게 하면 테스트와 별도로 앱의 서버 프로세스를 구성합니다.
 
-    ```
-    list inventory
-    ```
+   ![로컬 전송 방식, 명령, 인수 및 환경 변수를 보여 주는 이전 사용자 지정 서버 양식의 스크린샷.](../../../../translated_images/ko/config-stdio.7f605ca4d41a23a1.webp)
 
-   ![List inventory prompt](../../../../translated_images/ko/demo-custom-server.01e9c145372df687.webp)
+   스크린샷의 파일 시스템 서버 자리 표시자는 이 계산기 실습에 사용할 값이
+   아닙니다. 호스트가 stdio 프로세스를 시작합니다. 별도의 HTTP 리스너를
+   시작하거나 URL을 입력하지 마세요. Windows가 아닌 경우 해당 운영 체제의 가상
+   환경에서 Python 실행 파일을 선택하세요.
 
-   사용자 정의 서버에서 재고 항목 목록이 반환되는 것을 볼 수 있습니다.
+3. 구성을 저장하고 서버 상태와 노출된 도구를 확인하세요.
+4. 서버를 사용할 수 있는 채팅에서 다음을 입력하세요.
 
-잘했습니다! 이제 외부 서버와 자신만의 MCP 서버를 Copilot 앱에 추가하는 방법을 잘 이해했을 것입니다. 다음으로 비밀과 환경 변수를 다루는 방법을 알아봅시다.
+   ```text
+   Use the Calculator server's add tool with a=5 and b=3.
+   Show the tool result, not a mental calculation.
+   ```
 
-## 4단계: 고급 설정
+5. 해당 `add` 호출이 실제로 그 인수로 실행되었는지, 그리고
+   반환한 값이 `8`인지 확인하세요. 선택적으로 `divide`를 사용해 다시 실행할 수 있으며, `a=10` 와 `b=0`를 사용하면
+   오류를 유효한 결과로 잘못 해석하지 않고 도구 오류를 확인할 수 있습니다.
 
-지금까지 이름과 URL만 입력해 MCP 서버를 추가하는 방법을 보았습니다. 하지만 서버가 API 키나 다른 값을 필요로 한다면 어떻게 할까요? 전송 방식에 따라 필요한 값을 제공할 수 있습니다.
+stdio에서는 stdout으로 MCP 메시지가 전달됩니다. 서버 진단 메시지는 대신 stderr에 출력해야 합니다.
+터미널에서 MCP 입력을 기다리는 프로세스만으로는 성공이나 실패를 입증할 수 없습니다.
+MCP 클라이언트로 검색, 목록 조회 및 호출을 확인하세요.
 
-- **http 또는 SSE 전송**: 필요에 따라 헤더를 설정할 수 있습니다.
+앱과 계산기 간 연결 및 오류 표시 방식은 여기서 테스트하지 않았습니다.
+독립 실행형 테스트로는 설치된 앱이 어떤 개정 버전을
+사용할지 확인할 수 없습니다.
 
-   인증의 경우 Authorization 헤더를 지정할 수 있습니다. 값은 고정 문자열일 수 있으며, OAuth를 사용하는 경우 OAuth 클라이언트 ID를 전달할 수 있습니다.
+## 4단계: 인증 및 환경 변수 구성하기
 
-   ![Config http](../../../../translated_images/ko/config-http.b30537274d2c549a.webp)
+인증이 필요한 HTTP 서버의 경우 제공업체 안내를 따르세요.
+제공업체에서 OAuth를 요구하는 경우 호스트가 지원하는 OAuth 로그인 흐름을 우선 사용하세요.
+OAuth는 서비스에 제한된 액세스 권한을 부여하는 프로토콜입니다. OAuth
+클라이언트 ID는 클라이언트를 식별하는 값이지 액세스
+토큰이 아니며, 이것만 입력한다고 인증이 완료되는 것도 아닙니다.
 
-- **stdio 전송**: 환경 변수를 설정할 수 있습니다.
+제공업체가 API 키 헤더를 명시적으로 요구하는 경우에만 해당 서버 구성에 입력하고
+호스트가 해당 값을 어떻게 저장하는지 확인하세요. 토큰을 프롬프트, 스크린샷, 소스 코드 또는 공유 구성에 붙여 넣지 마세요.
+하세요. 원격 엔드포인트에는 HTTPS를 사용하고,
+개발용 HTTP 리스너는 클라이언트가 실행되는 컴퓨터의 루프백 주소에만 바인딩하세요.
+하세요.
 
-   서버 시작 시 전달할 필요 환경 변수를 원하는 만큼 지정할 수 있습니다.
+![URL, 헤더 및 선택적 OAuth 클라이언트 ID 필드를 보여 주는 이전 HTTP 서버 양식의 스크린샷.](../../../../translated_images/ko/config-http.b30537274d2c549a.webp)
 
-   ![Config stdio](../../../../translated_images/ko/config-stdio.7f605ca4d41a23a1.webp)
+이전 양식은 전송 방식별 필드의 예시일 뿐, 모든 제공업체의 OAuth 흐름이 지원된다는
+확인은 아닙니다. 자격 증명 저장, OAuth 등록,
+토큰 갱신 및 인증된 연결은 여기서 테스트하지 않았습니다.
+
+stdio의 경우 필요한 환경 변수를 서버 프로세스의 인수에 넣지 말고 자식 프로세스에
+제공하세요. 대화형 셸의 임의 환경 변수가 상속된다고 가정하지 마세요.
+계산기에는 비밀 정보가 필요하지 않습니다.
+자격 증명이 필요 없는 경우에도 서버 권한을 검토하세요.
+
+## 프로토콜 호환성은 별도로 확인하기
+
+의 [MCP 2026-07-28 specification](https://modelcontextprotocol.io/specification/2026-07-28/)
+은 기준일 뿐, 모든 호스트와 외부 서비스가 호환된다는 포괄적인 보장은 아닙니다.
+
+- [버전 관리에서는](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning):
+  최신 요청마다 프로토콜 메타데이터가 포함되며 `initialize`
+  핸드셰이크는 없습니다. 서버는 `server/discover`를 구현하며, 클라이언트는 이를 사용해
+  지원 버전과 기능을 확인할 수 있습니다.
+- [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http):
+  요청은 POST, 버전 및 메서드 헤더, 그리고 일치하는 요청 메타데이터를 사용합니다.
+  `tools/call` 또한 `Mcp-Name`이 필요합니다. 프로토콜 세션과 기존 GET SSE
+  스트림은 제거되었습니다. 응답은 여전히 SSE 스트림일 수 있습니다.
+- [stdio에서는](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio):
+  로컬 자식 프로세스가 stdin과 stdout을 통해 통신합니다. stdio를 선택한다고 해서
+  그 자체로 최신 프로토콜이 선택되는 것은 아닙니다.
+
+기존 **SSE** 전송 옵션은
+Streamable HTTP 요청에 대한 SSE 응답과 다릅니다. 호환되는 클라이언트로 기존
+서비스에 연결하려는 경우에만 사용하세요. 기존 연결은 기존 방식으로 기록하고,
+최신 프로토콜과 호환된다는 증거로 간주하지 마세요.
+
+계산기의 독립 실행형 테스트는 최신 방식의 검색과 호출을 확인하지만, 앱이 어떤 개정 버전을 선택했는지는
+입증하지 않습니다. 자체 연결에서는 호스트 빌드, 서버 버전, 전송 방식, 관찰된 프로토콜 개정 버전, 도구 인수,
+결과 또는 오류를 기록하세요. SDK 버전과 녹색 연결 표시등은
+실제 전송 데이터에 대한 증거가 아닙니다.
+입니다.
+
+## 문제 해결
+
+| 증상 | 확인할 항목 |
+| --- | --- |
+| Microsoft Learn이 목록에 없음 | 위 URL을 사용해 사용자 지정 HTTP 서버로 추가하고 조직 정책 및 네트워크 액세스를 확인하세요. |
+| 계산기가 시작되지 않음 | Python 및 스크립트의 절대 경로, 선택된 stdio 전송 방식, 해당 Python 환경에 종속성이 설치되었는지 확인하세요. pytest 명령을 다시 실행하세요. |
+| 계산기 테스트가 시간 초과됨: `server/discover` | Python 및 SDK 버전을 확인하고 테스트를 다시 실행하세요. 테스트는 서버를 다음과 같이 시작합니다. `-u`그래도 실패하면 연결이 작동한다고 가정하지 말고 오류를 기록하세요. |
+| 앱에서 계산기 연결이 시간 초과됨 | 가 앱의 서버 인수에서 스크립트 경로보다 앞에 `-u` 오는지 확인하세요. 연결이 계속 실패하면 서버 상태와 오류를 살펴보세요. |
+| 채팅에서 도구를 사용할 수 없음 | 에서 서버 상태와 활성화된 도구를 확인한 <strong>설치됨</strong>, 다음 권한 프롬프트나 오류를 살펴보세요. 채팅에서 서버를 사용할 수 있는 환경을 사용하고 있는지 확인하세요. |
+| 응답에 도구 호출이 없음 | 이름을 지정해 도구를 명시적으로 요청하고 호출을 확인하세요. 도움 없이 생성된 답변을 연결 성공으로 간주하지 마세요. |
+| 0으로 나누면 오류가 반환됨 | 예상된 동작입니다. 샘플은 제수가 0이면 거부합니다. 성공 결과를 확인하려면 0이 아닌 제수를 사용하세요. |
+
+오류를 해결하려고 TLS 검증을 비활성화하거나 자격 증명을 공유하지 마세요.
 
 ## 요약
 
-Copilot 앱은 MCP 서버를 에이전트 기능의 1급 확장으로 취급합니다. 이번 강의에서 MCP 서버 추가부터 세션 내 사용까지 전체 과정을 보았습니다. 이제 공개 서버, 내부 API, 맞춤 도구에 연결해 에이전트가 작업을 자율적으로 완료하는 데 필요한 정보와 동작에 접근할 수 있습니다.
+호스팅된 HTTP 서버와 로컬 stdio 서버를 구성하는 방법을 배웠습니다.
+또한 실제 도구 호출과 확인되지 않은 답변을 구분하는 방법도 배웠습니다. 자체 서비스를
+연결할 때 인증, 도구 권한 및 프로토콜 호환성은 각각 별도로
+확인하세요.
 
-## 📚 추가 자료
+마지막으로, 성공적인 `add` 결과가 앱에서
+을 `2026-07-28`사용했다는 증거가 되지 않는 이유를 설명해 보세요. 호환되는 기존 연결에서도 같은 결과가 나올 수 있습니다.
+사용을 마쳤다면 **사용자 지정** >
+<strong>설치됨</strong> 에서 계산기 서버를 비활성화하거나 제거하세요.
 
-### 공식 문서
+로 [모듈 개요](../README.md#finish-the-journey) 돌아가서
+다음 프로젝트를 선택하거나 배운 내용을 공유하세요.
 
-- [GitHub Copilot App](https://github.com/github/app)
-- [MCP Specification](https://modelcontextprotocol.io/specification/2025-03-26) - 모델 컨텍스트 프로토콜 명세
+## 추가 자료
 
-### 커뮤니티
-- [MCP Community Discord](https://discord.com/invite/ByRwuEEgH4) - 실시간 토론
-- [GitHub Discussions](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/discussions) - 질문과 공유
-- [Stack Overflow](https://stackoverflow.com/questions/tagged/model-context-protocol) - 기술 질문
+- [GitHub Copilot 앱 사용자 지정](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app)
+- [앱 저장소 구성 참조](https://docs.github.com/en/copilot/reference/github-copilot-app-reference/repository-configuration)
+  앱 저장소 설정에는 `.github/github-app.yml` 을 사용합니다. 이것이
+  MCP 서버 구성 스키마라고 가정하지 마세요.
+- [Microsoft Learn MCP 서버](https://learn.microsoft.com/en-us/training/support/mcp)
+- [MCP 커뮤니티 소통 채널](https://modelcontextprotocol.io/community/communication)
 
 ---
 

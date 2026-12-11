@@ -1,113 +1,82 @@
-# サンプルの実行方法
+# Pythonで初めてのMCPサーバー
 
-`uv`をインストールすることを推奨しますが、必須ではありません。[インストール手順](https://docs.astral.sh/uv/#highlights)をご覧ください。
+このレッスンでは [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- 仮想環境を作成する
+算術ツールと挨拶用リソースを提供するローカルサーバーを構築します。
+サーバーは標準入力と標準出力 (stdio) を使って構造化された
+JSON-RPCメッセージをクライアントとやり取りします。
 
-```bash
-python -m venv venv
+## 学習内容
+
+stdioサーバーを起動し、クライアントを接続してツールとリソースを利用します。
+
+## 前提条件
+
+CPython **3.13.17** と公式Python SDK **mcp==2.3.0**.
+
+## セットアップと実行
+
+このディレクトリで、仮想環境を作成して有効化します：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- 仮想環境を有効化する
+macOSまたはLinuxでは、次のコマンドで有効化します `source .venv/bin/activate` 代わりに。
+サーバーは標準入力からのJSON-RPCを待機します。ターミナルに何も表示されないのは正常です。
+Ctrl+Cを押すと停止します。サンプルクライアントを試すには、2つ目のターミナルを開き、
+同じ仮想環境を有効にして、このディレクトリから次を実行します：
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- 依存関係をインストールする
+クライアントは独自のサーバーを起動して検出し、 `add` および `subtract`,
+を呼び出し、さらに読み取ります `greeting://World`。出力には、結果として `8` と `6` 、さらに
+挨拶 `Hello, World!`。サーバーのパスは、
+現在のディレクトリとは独立して解決されます。終了したら、最初のサーバーは別途停止してください。
 
-```bash
-pip install "mcp[cli]"
-```
+## 学べること
 
-## -3- サンプルを実行する
+`MCPServer` 型ヒントからツールのスキーマを導出し、動的な
+リソーステンプレートを登録します。スキーマはツールが想定する入力を記述し、リソース
+テンプレートには、たとえば `{name}` （ `greeting://{name}`）のような変数が含まれます。型
+ヒントは、たとえば `a: int`のように、想定されるPython値の型を宣言します。SDKが処理するのは、
+検出、リクエストメタデータ (リクエストに付随する情報)、およびエラーです。
+独自のプロトコルストリームアダプターや初期化ハンドシェイクは必要ありません。
 
-```bash
-mcp run server.py
-```
+リポジトリのルートから、
+[Python共通のテスト手順](../../../tests/python/README.md).
+に従ってください。テストでは実際のstdioサーバー、両方のツール、リソーステンプレート、
+無効な引数、決定的なリスト、キャッシュヒント、未対応バージョンを検証します。
 
-## -4- サンプルをテストする
+ソースの例： [公式SDKの最初の手順](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-サーバーを1つのターミナルで起動した状態で、別のターミナルを開き、以下のコマンドを実行してください:
+## トラブルシューティング
 
-```bash
-mcp dev server.py
-```
+クライアントで `mcp`をインポートできない場合は、
+必要なパッケージをインストールした環境を有効にしてください。サーバーが何もせず待機しているように見える場合、クライアントがstdio経由で
+リクエストを送信するまでは正常な状態です。
 
-これにより、視覚的なインターフェースを備えたウェブサーバーが起動し、サンプルをテストできるようになります。
+## 理解度チェック
 
-サーバーが接続されたら:
+サンプルクライアントには、最初のターミナルで起動したサーバーが必要ですか？
+いいえ。クライアントが独自のサーバープロセスを起動します。
 
-- ツールの一覧を表示し、`add`を実行してください。引数に2と4を指定すると、結果に6が表示されるはずです。
+## まとめ
 
-- リソースとリソーステンプレートに移動し、`get_greeting`を呼び出してください。名前を入力すると、入力した名前を含む挨拶が表示されるはずです。
+サーバーはstdio経由で算術ツールと挨拶用リソースを提供します。
 
-### CLIモードでのテスト
+## 次のステップ
 
-実行したインスペクターは実際にはNode.jsアプリであり、`mcp dev`はそのラッパーです。
-
-以下のコマンドを実行することで、CLIモードで直接起動できます:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-これにより、サーバーで利用可能なすべてのツールが一覧表示されます。以下の出力が表示されるはずです:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-ツールを呼び出すには以下を入力してください:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-以下の出力が表示されるはずです:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> インスペクターをブラウザで実行するよりも、CLIモードで実行する方が通常はかなり高速です。
-> インスペクターについての詳細は[こちら](https://github.com/modelcontextprotocol/inspector)をご覧ください。
+次は [最初のクライアント](../../../02-client/README.md).
 
 ---
 
-**免責事項**:  
-この文書は、AI翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を追求しておりますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知ください。元の言語で記載された文書が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。この翻訳の使用に起因する誤解や誤解釈について、当方は責任を負いません。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責事項**：
+本書類は AI 翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を期していますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知おきください。原文の原語版が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や解釈違いについても、当方は責任を負いかねます。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

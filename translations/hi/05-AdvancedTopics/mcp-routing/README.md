@@ -1,469 +1,99 @@
-# मॉडल संदर्भ प्रोटोकॉल में रूटिंग
+# MCP टूल अनुरोधों को रूट करें
 
-रूटिंग MCP इकोसिस्टम के भीतर उचित मॉडलों, टूल्स, या सेवाओं को अनुरोध निर्देशित करने के लिए आवश्यक है।
+यह पाठ लक्षित करता है [MCP विनिर्देश 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Python का उपयोग करें **3.13.17** और `mcp` **2.3.0** मॉड्यूल के
+[आवश्यकताओं](../../../../05-AdvancedTopics/requirements.txt).
 
-## परिचय
-
-मॉडल संदर्भ प्रोटोकॉल (MCP) में रूटिंग विभिन्न मानदंडों जैसे कि सामग्री प्रकार, उपयोगकर्ता संदर्भ, और सिस्टम लोड के आधार पर सबसे उपयुक्त मॉडलों या सेवाओं को अनुरोध निर्देशित करने का कार्य है। यह कुशल प्रोसेसिंग और अनुकूल संसाधन उपयोग सुनिश्चित करता है।
+**चरण 5 · उन्नत · अनुमानित 60–120 मिनट**, सेटअप और डाउनलोड को छोड़कर,
+और क्लाउड प्रावधान पूरा करें [मॉड्यूल 09](../../09-CaseStudy/README.md)
+और तैयार करें [स्थानीय परीक्षण परिवेश](../README.md#run-and-validate).
+रूटिंग उस गंतव्य को चुनती है जो अनुरोध को संभालता है।
+बैकप्रेशर सेवा की क्षमता तक पहुँचने पर नए काम को धीमा करता है या अस्वीकार करता है।
+आइडेम्पोटेंट ऑपरेशन को अतिरिक्त प्रभाव उत्पन्न किए बिना दोहराया जा सकता है।
 
 ## सीखने के उद्देश्य
 
-इस पाठ के अंत तक, आप सक्षम होंगे:
+- ज्ञात सेवाओं के लिए कंटेंट-आधारित रूटिंग लागू करें।
+- एप्लिकेशन रूटिंग और HTTP मेथड के आधार पर/नाम रूटिंग में अंतर करें।
+- डेडलाइन, हेल्थ चेक और बैकप्रेशर के साथ लोड बैलेंसिंग की योजना बनाएँ।
+- बैकएंड चुनने से पहले प्राधिकरण लागू करें।
 
-- MCP में रूटिंग के सिद्धांतों को समझें।
-- विशेष सेवाओं को अनुरोध निर्देशित करने के लिए सामग्री-आधारित रूटिंग लागू करें।
-- संसाधन उपयोग को अनुकूलित करने के लिए बुद्धिमान लोड बैलेंसिंग रणनीतियों को लागू करें।
-- अनुरोध संदर्भ के आधार पर डायनामिक टूल रूटिंग लागू करें।
+## उदाहरण चलाएँ
 
-## सामग्री-आधारित रूटिंग
+यह [उन्नत सर्वर](../../../../05-AdvancedTopics/samples/advanced_server.py) प्रदान करता है
+`route_query` आधिकारिक MCP SDK के माध्यम से टूल। इसका टॉपिक enum चुनता है
+दो ज्ञात बैकएंड में से एक, `weather` या `security`और टेक्स्ट के साथ
+एक स्रोत पहचानकर्ता लौटाता है। असमर्थित गंतव्य स्कीमा सत्यापन में विफल होते हैं।
 
-सामग्री-आधारित रूटिंग अनुरोध की सामग्री के आधार पर विशेष सेवाओं को निर्देशित करती है। उदाहरण के लिए, कोड जनरेशन से संबंधित अनुरोधों को एक विशेषीकृत कोड मॉडल को भेजा जा सकता है, जबकि रचनात्मक लेखन अनुरोधों को एक रचनात्मक लेखन मॉडल को भेजा जा सकता है।
+से `05-AdvancedTopics`:
 
-आइए विभिन्न प्रोग्रामिंग भाषाओं में एक उदाहरण कार्यान्वयन देखें।
-
-<details>
-<summary>.NET</summary>
-
-```csharp
-// .NET Example: Content-based routing in MCP
-public class ContentBasedRouter
-{
-    private readonly Dictionary<string, McpClient> _specializedClients;
-    private readonly RoutingClassifier _classifier;
-    
-    public ContentBasedRouter()
-    {
-        // Initialize specialized clients for different domains
-        _specializedClients = new Dictionary<string, McpClient>
-        {
-            ["code"] = new McpClient("https://code-specialized-mcp.com"),
-            ["creative"] = new McpClient("https://creative-specialized-mcp.com"),
-            ["scientific"] = new McpClient("https://scientific-specialized-mcp.com"),
-            ["general"] = new McpClient("https://general-mcp.com")
-        };
-        
-        // Initialize content classifier
-        _classifier = new RoutingClassifier();
-    }
-    
-    public async Task<McpResponse> RouteAndProcessAsync(string prompt, IDictionary<string, object> parameters = null)
-    {
-        // Classify the prompt to determine the best specialized service
-        string category = await _classifier.ClassifyPromptAsync(prompt);
-        
-        // Get the appropriate client or fall back to general
-        var client = _specializedClients.ContainsKey(category) 
-            ? _specializedClients[category] 
-            : _specializedClients["general"];
-            
-        Console.WriteLine($"Routing request to {category} specialized service");
-        
-        // Send request to the selected service
-        return await client.SendPromptAsync(prompt, parameters);
-    }
-    
-    // Simple classifier for routing decisions
-    private class RoutingClassifier
-    {
-        public Task<string> ClassifyPromptAsync(string prompt)
-        {
-            prompt = prompt.ToLowerInvariant();
-            
-            if (prompt.Contains("code") || prompt.Contains("function") || 
-                prompt.Contains("program") || prompt.Contains("algorithm"))
-            {
-                return Task.FromResult("code");
-            }
-            
-            if (prompt.Contains("story") || prompt.Contains("creative") || 
-                prompt.Contains("imagine") || prompt.Contains("design"))
-            {
-                return Task.FromResult("creative");
-            }
-            
-            if (prompt.Contains("science") || prompt.Contains("research") || 
-                prompt.Contains("analyze") || prompt.Contains("study"))
-            {
-                return Task.FromResult("scientific");
-            }
-            
-            return Task.FromResult("general");
-        }
-    }
-}
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-उपरोक्त कोड में, हमने:
+क्लाइंट प्रोटोकॉल डिस्कवरी और फ़िक्स्चर दस्तावेज़ प्रिंट करता है; यह
+कॉल `route_query`नहीं करता। परीक्षण उस टूल को इन मानों के साथ कॉल करता है `security` और जाँचता है कि
+परिणाम का `source` है `security`; यह यह भी जाँचता है कि कोई मनमाना URL
+अस्वीकार किया जाता है। pytest के पास/और फ़ेल का सारांश अपेक्षित है। यदि `mcp` इंपोर्ट नहीं किया जा सकता, तो
+परिवेश को [मॉड्यूल सेटअप](../README.md#run-and-validate).
 
-- `ContentBasedRouter` क्लास बनाया है जो प्रॉम्प्ट की सामग्री के आधार पर अनुरोधों को रूट करता है।
-- विभिन्न डोमेन (कोड, रचनात्मक, वैज्ञानिक, सामान्य) के लिए विशिष्ट क्लाइंट्स इनिशियलाइज़ किए हैं।
-- एक सरल क्लासिफायर लागू किया है जो प्रॉम्प्ट की श्रेणी निर्धारित करता है और इसे उपयुक्त विशेषीकृत सेवा को रूट करता है।
-- एक फॉलबैक मेकेनिज्म का उपयोग किया है ताकि यदि कोई विशेषीकृत सेवा उपलब्ध न हो तो अनुरोधों को सामान्य सेवा को रूट किया जा सके।
-- अनुरोधों को कुशलतापूर्वक हैंडल करने के लिए असिंक्रोनस प्रोसेसिंग लागू की है।
-- सामग्री श्रेणियों को विशेषीकृत MCP क्लाइंट्स से मैप करने के लिए एक डिक्शनरी का उपयोग किया है।
-- एक सरल क्लासिफायर लागू किया है जो प्रॉम्प्ट का विश्लेषण करता है और उपयुक्त श्रेणी लौटाता है।
-- अनुरोध भेजने और प्रतिक्रिया प्राप्त करने के लिए विशेषीकृत क्लाइंट का उपयोग किया है।
-- उन मामलों को संभाला है जहां प्रॉम्प्ट किसी भी विशेषीकृत श्रेणी से मेल नहीं खाता, सामान्य सेवा को रूटिंग कर के।
+में सक्रिय करें। [Foundry ब्रिज](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py)
+दिखाता है कि एक मॉडल इस टूल को चुनता है, जिसमें स्पष्ट अनुमति-सूची और
+होस्ट द्वारा कॉल किए जाने से पहले अनुमोदन शामिल है। मॉडल कोई मनमाना
+गंतव्य URL नहीं दे सकता और न ही अनुमत टूल बदल सकता है।
 
-</details>
+## रूटिंग की परतें
 
-## बुद्धिमान लोड बैलेंसिंग
+| परत | ज़िम्मेदारी |
+| --- | --- |
+| MCP HTTP ट्रांसपोर्ट | मिलान करें `Mcp-Method`/`Mcp-Name` ऑपरेशन से |
+| एप्लिकेशन नीति | पहचान, अनुमतियाँ, इनपुट और गंतव्य जाँचें |
+| कंटेंट राउटर | अनुरोधित विषय के लिए योग्य बैकएंड चुनें |
+| लोड बैलेंसर | अधिकृत बैकएंड के भीतर एक स्वस्थ प्रतिकृति चुनें |
+| प्रदाता क्लाइंट | अनुरोधों की सीमा तय करें; सेवा-विशिष्ट क्रेडेंशियल का उपयोग करें |
 
-लोड बैलेंसिंग संसाधन उपयोग को अनुकूलित करता है और MCP सेवाओं के लिए उच्च उपलब्धता सुनिश्चित करता है। लोड बैलेंसिंग लागू करने के विभिन्न तरीके हैं, जैसे राउंड-रॉबिन, वेटेड रिस्पांस टाइम, या कंटेंट-अवेयर रणनीतियाँ।
+रूटिंग हेडर पहचान के दावे नहीं होते। नीति को दरकिनार करने के लिए
+मॉडल-जनित हेडर का उपयोग न करें। कोई विषय या दस्तावेज़ नाम संदर्भ चुनता है, विशेषाधिकार नहीं।
 
-आइए नीचे दिए गए उदाहरण कार्यान्वयन को देखें जो निम्नलिखित रणनीतियों का उपयोग करता है:
+## निर्णय को सुरक्षित रूप से स्केल करें
 
-- **राउंड रॉबिन**: उपलब्ध सर्वरों में समान रूप से अनुरोध वितरित करता है।
-- **वेटेड रिस्पांस टाइम**: सर्वरों को उनके औसत प्रतिक्रिया समय के आधार पर अनुरोध भेजता है।
-- **कंटेंट-अवेयर**: अनुरोध की सामग्री के आधार पर विशेषीकृत सर्वरों को निर्देशित करता है।
+मॉडल-आधारित क्लासिफ़ायर शुरू करने से पहले स्पष्ट रूटिंग नियमों का उपयोग करें।
+लेबल किए गए प्रश्नों के आधार पर क्लासिफ़ायर की त्रुटि, विलंबता और लागत मापें। यदि कोई
+क्लासिफ़ायर भरोसे के साथ चुनाव नहीं कर सकता, तो स्पष्ट रूप से असमर्थित अनुरोध लौटाएँ
+या इसके माध्यम से स्पष्टीकरण माँगें
+[बहु-राउंड-ट्रिप अनुरोध (MRTR)](../mcp-protocol-features/README.md)। एक
+MRTR में, सर्वर इनपुट माँगता है और क्लाइंट जवाब के साथ फिर से प्रयास करता है।
+संवेदनशील डेटा को चुपचाप किसी दूसरे प्रदाता को न भेजें।
 
-<details>
-<summary>Java</summary>
+अधिकृत बैकएंड के भीतर, संतुलन के लिए मापी गई कतार की गहराई, विलंबता और हेल्थ का
+उपयोग करें। समवर्ती कार्यों और पुनः प्रयासों की सीमा तय करें; बाहरी
+प्रभावों वाले टूल इनवोकेशन को फ़ेलओवर से पहले आइडेम्पोटेंसी की आवश्यकता होती है। सर्किट ब्रेकर को
+अनुपलब्ध सेवा की सूचना देनी चाहिए, न कि मनगढ़ंत परिणाम लौटाने चाहिए।
 
-```java
-// Java उदाहरण: MCP सर्वरों के लिए बुद्धिमान लोड संतुलन
-public class McpLoadBalancer {
-    private final List<McpServerNode> serverNodes;
-    private final LoadBalancingStrategy strategy;
-    
-    public McpLoadBalancer(List<McpServerNode> nodes, LoadBalancingStrategy strategy) {
-        this.serverNodes = new ArrayList<>(nodes);
-        this.strategy = strategy;
-    }
-    
-    public McpResponse processRequest(McpRequest request) {
-        // रणनीति के आधार पर सर्वश्रेष्ठ सर्वर चुनें
-        McpServerNode selectedNode = strategy.selectNode(serverNodes, request);
-        
-        try {
-            // चयनित नोड को अनुरोध रूट करें
-            return selectedNode.processRequest(request);
-        } catch (Exception e) {
-            // विफलता से निपटें - पुनः प्रयास या फॉलबैक लॉजिक लागू करें
-            System.err.println("Error processing request on node " + selectedNode.getId() + ": " + e.getMessage());
-            
-            // नोड को संभावित रूप से अस्वास्थ्यकर के रूप में चिह्नित करें
-            selectedNode.recordFailure();
-            
-            // फॉलबैक के रूप में अगला सबसे अच्छा नोड आज़माएँ
-            List<McpServerNode> remainingNodes = new ArrayList<>(serverNodes);
-            remainingNodes.remove(selectedNode);
-            
-            if (!remainingNodes.isEmpty()) {
-                McpServerNode fallbackNode = strategy.selectNode(remainingNodes, request);
-                return fallbackNode.processRequest(request);
-            } else {
-                throw new RuntimeException("All MCP server nodes failed to process the request");
-            }
-        }
-    }
-    
-    // नोड स्वास्थ्य जांच कार्य
-    public void startHealthChecks(Duration interval) {
-        ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
-        scheduler.scheduleAtFixedRate(() -> {
-            for (McpServerNode node : serverNodes) {
-                try {
-                    boolean isHealthy = node.checkHealth();
-                    System.out.println("Node " + node.getId() + " health status: " + 
-                                      (isHealthy ? "HEALTHY" : "UNHEALTHY"));
-                } catch (Exception e) {
-                    System.err.println("Health check failed for node " + node.getId());
-                    node.setHealthy(false);
-                }
-            }
-        }, 0, interval.toMillis(), TimeUnit.MILLISECONDS);
-    }
-    
-    // लोड संतुलन रणनीतियों के लिए इंटरफ़ेस
-    public interface LoadBalancingStrategy {
-        McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request);
-    }
-    
-    // राउंड-रॉबिन रणनीति
-    public static class RoundRobinStrategy implements LoadBalancingStrategy {
-        private AtomicInteger counter = new AtomicInteger(0);
-        
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            List<McpServerNode> healthyNodes = nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .collect(Collectors.toList());
-            
-            if (healthyNodes.isEmpty()) {
-                throw new RuntimeException("No healthy nodes available");
-            }
-            
-            int index = counter.getAndIncrement() % healthyNodes.size();
-            return healthyNodes.get(index);
-        }
-    }
-    
-    // भारित प्रतिक्रिया समय रणनीति
-    public static class ResponseTimeStrategy implements LoadBalancingStrategy {
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            return nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .min(Comparator.comparing(McpServerNode::getAverageResponseTime))
-                .orElseThrow(() -> new RuntimeException("No healthy nodes available"));
-        }
-    }
-    
-    // सामग्री-सचेत रणनीति
-    public static class ContentAwareStrategy implements LoadBalancingStrategy {
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            // अनुरोध की विशेषताएँ निर्धारित करें
-            boolean isCodeRequest = request.getPrompt().contains("code") || 
-                                   request.getAllowedTools().contains("codeInterpreter");
-            
-            boolean isCreativeRequest = request.getPrompt().contains("creative") || 
-                                       request.getPrompt().contains("story");
-            
-            // विशिष्ट नोड खोजें
-            Optional<McpServerNode> specializedNode = nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .filter(node -> {
-                    if (isCodeRequest && node.getSpecialization().equals("code")) {
-                        return true;
-                    }
-                    if (isCreativeRequest && node.getSpecialization().equals("creative")) {
-                        return true;
-                    }
-                    return false;
-                })
-                .findFirst();
-            
-            // विशिष्ट नोड या सबसे कम लोड वाला नोड लौटाएं
-            return specializedNode.orElse(
-                nodes.stream()
-                    .filter(McpServerNode::isHealthy)
-                    .min(Comparator.comparing(McpServerNode::getCurrentLoad))
-                    .orElseThrow(() -> new RuntimeException("No healthy nodes available"))
-            );
-        }
-    }
-}
-```
+MCP अब अफ़िनिटी के लिए प्रोटोकॉल सत्र प्रदान नहीं करता। आवश्यक
+कॉल के बीच की स्थिति को अधिकृत साझा बैकएंड में रखें और एक
+[सर्वर द्वारा बनाया गया हैंडल](../mcp-root-contexts/README.md)पास करें। डिस्कवरी और टूल
+कैटलॉग किसी कनेक्शन के अनुसार अलग-अलग नहीं होने चाहिए।
 
-उपरोक्त कोड में, हमने:
+## अभ्यास करें
 
-- `McpLoadBalancer` क्लास बनाया है जो MCP सर्वर नोड्स की सूची प्रबंधित करता है और चयनित लोड बैलेंसिंग रणनीति के आधार पर अनुरोध रूट करता है।
-- विभिन्न लोड बैलेंसिंग रणनीतियाँ लागू की हैं: `RoundRobinStrategy`, `ResponseTimeStrategy`, और `ContentAwareStrategy`।
-- सर्वर नोड्स के स्वास्थ्य की नियमित जांच के लिए `ScheduledExecutorService` का उपयोग किया है।
-- एक स्वास्थ्य जांच मेकेनिज्म लागू किया है जो प्रतिक्रिया के आधार पर नोड्स को स्वस्थ या अस्वस्थ चिह्नित करता है।
-- उच्च उपलब्धता सुनिश्चित करने के लिए त्रुटि हैंडलिंग और फॉलबैक लॉजिक के साथ अनुरोध प्रसंस्करण को संभाला है।
-- प्रत्येक MCP सर्वर नोड का प्रतिनिधित्व करने के लिए `McpServerNode` क्लास का उपयोग किया है, जिसमें उनकी स्वास्थ्य स्थिति, औसत प्रतिक्रिया समय, और वर्तमान लोड शामिल हैं।
-- अनुरोध विवरण जैसे प्रॉम्प्ट और अनुमति प्राप्त टूल्स को संलग्न करने के लिए `McpRequest` क्लास लागू किया है।
-- स्वास्थ्य स्थिति और विशेषज्ञता के आधार पर नोड्स को छांटने और चुनने के लिए Java Streams का उपयोग किया है।
+अनुमति-सूची में तीसरा विषय जोड़ें, फिर उसके रूट और किसी
+मनमाने URL की अस्वीकृति का परीक्षण करें। दो-प्रतिकृति वाला बैकएंड डिज़ाइन करें और उसकी डेडलाइन,
+समवर्ती कार्यों की सीमा, हेल्थ नीति और पुनः प्रयास नियम निर्धारित करें। स्थानीय उदाहरण
+लोड नहीं मापता और वितरित फ़ेलओवर का अभ्यास नहीं करता; उन पर भरोसा करने से पहले
+अपने डिप्लॉयमेंट के विरुद्ध उनका परीक्षण करें।
 
-</details>
+## जाँचें और पुनरावलोकन करें
 
-## डायनेमिक टूल रूटिंग
-
-टूल रूटिंग सुनिश्चित करता है कि टूल कॉल्स संदर्भ के आधार पर सबसे उपयुक्त सेवा को निर्देशित किए जाते हैं। उदाहरण के लिए, मौसम टूल कॉल को उपयोगकर्ता के स्थान के आधार पर एक क्षेत्रीय एंडपॉइंट को भेजा जा सकता है, या एक कैलकुलेटर टूल को API के किसी विशिष्ट संस्करण का उपयोग करना पड़ सकता है।
-
-आइए एक उदाहरण कार्यान्वयन देखें जो अनुरोध विश्लेषण, क्षेत्रीय एंडपॉइंट्स, और संस्करण समर्थन के आधार पर डायनेमिक टूल रूटिंग को दर्शाता है।
-
-<details>
-<summary>Python</summary>
-
-```python
-# पायथन उदाहरण: अनुरोध विश्लेषण के आधार पर डायनेमिक टूल रूटिंग
-class McpToolRouter:
-    def __init__(self):
-        # उपलब्ध टूल एंडपॉइंट्स पंजीकृत करें
-        self.tool_endpoints = {
-            "weatherTool": "https://weather-service.example.com/api",
-            "calculatorTool": "https://calculator-service.example.com/compute",
-            "databaseTool": "https://database-service.example.com/query",
-            "searchTool": "https://search-service.example.com/search"
-        }
-        
-        # वैश्विक वितरण के लिए क्षेत्रीय एंडपॉइंट्स
-        self.regional_endpoints = {
-            "us": {
-                "weatherTool": "https://us-west.weather-service.example.com/api",
-                "searchTool": "https://us.search-service.example.com/search"
-            },
-            "europe": {
-                "weatherTool": "https://eu.weather-service.example.com/api",
-                "searchTool": "https://eu.search-service.example.com/search"
-            },
-            "asia": {
-                "weatherTool": "https://asia.weather-service.example.com/api",
-                "searchTool": "https://asia.search-service.example.com/search"
-            }
-        }
-        
-        # टूल संस्करण समर्थन
-        self.tool_versions = {
-            "weatherTool": {
-                "default": "v2",
-                "v1": "https://weather-service.example.com/api/v1",
-                "v2": "https://weather-service.example.com/api/v2",
-                "beta": "https://weather-service.example.com/api/beta"
-            }
-        }
-    
-    async def route_tool_request(self, tool_name, parameters, user_context=None):
-        """Route a tool request to the appropriate endpoint based on context"""
-        endpoint = self._select_endpoint(tool_name, parameters, user_context)
-        
-        if not endpoint:
-            raise ValueError(f"No endpoint available for tool: {tool_name}")
-        
-        # चयनित एंडपॉइंट पर वास्तविक अनुरोध करें
-        return await self._execute_tool_request(endpoint, tool_name, parameters)
-    
-    def _select_endpoint(self, tool_name, parameters, user_context=None):
-        """Select the most appropriate endpoint based on context"""
-        # रजिस्ट्री से बेस एंडपॉइंट
-        if tool_name not in self.tool_endpoints:
-            return None
-            
-        base_endpoint = self.tool_endpoints[tool_name]
-        
-        # जांचें कि क्या हमें किसी विशिष्ट टूल संस्करण का उपयोग करना है
-        if tool_name in self.tool_versions:
-            version_info = self.tool_versions[tool_name]
-            
-            # निर्दिष्ट संस्करण या डिफ़ॉल्ट का उपयोग करें
-            requested_version = parameters.get("_version", version_info["default"])
-            if requested_version in version_info:
-                base_endpoint = version_info[requested_version]
-        
-        # जांचें कि यदि उपयोगकर्ता क्षेत्र ज्ञात हो तो क्षेत्रीय रूटिंग आवश्यक है
-        if user_context and "region" in user_context:
-            user_region = user_context["region"]
-            
-            if user_region in self.regional_endpoints:
-                regional_tools = self.regional_endpoints[user_region]
-                
-                if tool_name in regional_tools:
-                    # क्षेत्र-विशिष्ट एंडपॉइंट का उपयोग करें
-                    return regional_tools[tool_name]
-        
-        # डेटा निवासीता आवश्यकताओं की जांच करें
-        if user_context and "data_residency" in user_context:
-            # यह यह सुनिश्चित करने के लिए तर्क लागू करेगा कि डेटा निर्दिष्ट क्षेत्राधिकार में ही रहे
-            pass
-        
-        # लेटेंसी-आधारित रूटिंग की जांच करें
-        if user_context and "latency_sensitive" in user_context and user_context["latency_sensitive"]:
-            # यह सबसे कम लेटेंसी एंडपॉइंट चुनने के लिए तर्क लागू करेगा
-            pass
-            
-        return base_endpoint
-        
-    async def _execute_tool_request(self, endpoint, tool_name, parameters):
-        """Execute the actual tool request to the selected endpoint"""
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    endpoint,
-                    json={"toolName": tool_name, "parameters": parameters},
-                    headers={"Content-Type": "application/json"}
-                ) as response:
-                    if response.status == 200:
-                        result = await response.json()
-                        return result
-                    else:
-                        error_text = await response.text()
-                        raise Exception(f"Tool execution failed: {error_text}")
-        except Exception as e:
-            # पुन: प्रयास तर्क या फालबैक रणनीति लागू करें
-            print(f"Error executing tool {tool_name} at {endpoint}: {str(e)}")
-            raise
-```
-
-उपरोक्त कोड में, हमने:
-
-- `McpToolRouter` क्लास बनाया है जो अनुरोध विश्लेषण, क्षेत्रीय एंडपॉइंट्स, और संस्करण समर्थन के आधार पर टूल रूटिंग प्रबंधित करता है।
-- उपलब्ध टूल एंडपॉइंट्स और वैश्विक वितरण के लिए क्षेत्रीय एंडपॉइंट्स को पंजीकृत किया है।
-- उपयोगकर्ता संदर्भ जैसे क्षेत्र और डेटा आवास आवश्यकताओं के आधार पर उपयुक्त एंडपॉइंट चुनने के लिए डायनेमिक रूटिंग लॉजिक लागू किया है।
-- टूल्स के लिए संस्करण समर्थन लागू किया है, जिससे उपयोगकर्ता यह निर्दिष्ट कर सकते हैं कि वे किस संस्करण का उपयोग करना चाहते हैं।
-- टूल कॉल्स को निष्पादित करने और प्रतिक्रियाओं को संभालने के लिए असिंक्रोनस HTTP अनुरोधों का उपयोग किया है।
-
-</details>
-
-## MCP में सैंपलिंग और रूटिंग वास्तुकला
-
-सैंपलिंग मॉडल संदर्भ प्रोटोकॉल (MCP) का एक महत्वपूर्ण घटक है जो कुशल अनुरोध प्रसंस्करण और रूटिंग की अनुमति देता है। इसमें आने वाले अनुरोधों का विश्लेषण करना शामिल है ताकि विभिन्न मानदंडों जैसे सामग्री प्रकार, उपयोगकर्ता संदर्भ, और सिस्टम लोड के आधार पर उन्हें संभालने के लिए सबसे उपयुक्त मॉडल या सेवा निर्धारित की जा सके।
-
-सैंपलिंग और रूटिंग को मिलाकर एक मजबूत वास्तुकला बनाई जा सकती है जो संसाधन उपयोग को अनुकूलित करती है और उच्च उपलब्धता सुनिश्चित करती है। सैंपलिंग प्रक्रिया का उपयोग अनुरोधों को वर्गीकृत करने के लिए किया जा सकता है, जबकि रूटिंग उन्हें उचित मॉडलों या सेवाओं को निर्देशित करती है।
-
-नीचे दिया गया चित्र दर्शाता है कि कैसे सैंपलिंग और रूटिंग मिलकर एक व्यापक MCP वास्तुकला में काम करते हैं:
-
-```mermaid
-flowchart TB
-    Client([MCP क्लाइंट])
-    
-    subgraph "अनुरोध प्रसंस्करण"
-        Router{अनुरोध राउटर}
-        Analyzer[सामग्री विश्लेषक]
-        Sampler[सैम्पलिंग कॉन्फ़िगरेटर]
-    end
-    
-    subgraph "सर्वर चयन"
-        LoadBalancer{लोड बैलेंसर}
-        ModelSelector[मॉडल चयनकर्ता]
-        ServerPool[(सर्वर पूल)]
-    end
-    
-    subgraph "मॉडल प्रसंस्करण"
-        ModelA[विशेषज्ञ मॉडल A]
-        ModelB[विशेषज्ञ मॉडल B]
-        ModelC[सामान्य मॉडल]
-    end
-    
-    subgraph "उपकरण निष्पादन"
-        ToolRouter{उपकरण राउटर}
-        ToolRegistryA[(प्राथमिक उपकरण)]
-        ToolRegistryB[(क्षेत्रीय उपकरण)]
-    end
-    
-    Client -->|अनुरोध| Router
-    Router -->|विश्लेषण करें| Analyzer
-    Analyzer -->|कॉन्फ़िगर करें| Sampler
-    Router -->|अनुरोध मार्गित करें| LoadBalancer
-    LoadBalancer --> ServerPool
-    ServerPool --> ModelSelector
-    ModelSelector --> ModelA
-    ModelSelector --> ModelB
-    ModelSelector --> ModelC
-    
-    ModelA -->|उपकरण कॉल्स| ToolRouter
-    ModelB -->|उपकरण कॉल्स| ToolRouter
-    ModelC -->|उपकरण कॉल्स| ToolRouter
-    
-    ToolRouter --> ToolRegistryA
-    ToolRouter --> ToolRegistryB
-    
-    ToolRegistryA -->|परिणाम| ModelA
-    ToolRegistryA -->|परिणाम| ModelB
-    ToolRegistryA -->|परिणाम| ModelC
-    ToolRegistryB -->|परिणाम| ModelA
-    ToolRegistryB -->|परिणाम| ModelB
-    ToolRegistryB -->|परिणाम| ModelC
-    
-    ModelA -->|प्रतिक्रिया| Client
-    ModelB -->|प्रतिक्रिया| Client
-    ModelC -->|प्रतिक्रिया| Client
-    
-    style Client fill:#d5e8f9,stroke:#333
-    style Router fill:#f9d5e5,stroke:#333
-    style LoadBalancer fill:#f9d5e5,stroke:#333
-    style ToolRouter fill:#f9d5e5,stroke:#333
-    style ModelA fill:#c2f0c2,stroke:#333
-    style ModelB fill:#c2f0c2,stroke:#333
-    style ModelC fill:#c2f0c2,stroke:#333
-```
+क्या इस उदाहरण में कोई मॉडल मनमाना बैकएंड URL चुन सकता है? नहीं। टूल
+केवल `weather` और `security` विषय स्वीकार करता है। रूटिंग एक
+नीति जाँचों के बाद गंतव्य चुनती है; रूटिंग का चुनाव अपने आप में प्राधिकरण नहीं है।
 
 ## आगे क्या है
 
-- [5.6 Sampling](../mcp-sampling/README.md)
+**पिछला:** [स्पष्ट संदर्भ](../mcp-root-contexts/README.md) ·
+**अगला:** [किसी मॉडल को सीधे कॉल करें](../mcp-sampling/README.md).
 
 ---
 

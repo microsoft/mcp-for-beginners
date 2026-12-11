@@ -1,49 +1,93 @@
-# このサンプルの実行
+# モデルをMCPツールに接続する
 
-`uv` のインストールを推奨しますが、必須ではありません。詳しくは [instructions](https://docs.astral.sh/uv/#highlights) をご覧ください。
+このレッスンは [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- 仮想環境の作成
+Pythonクライアントを介してモデルをローカルのMCP計算機に接続します。
 
-```bash
-python -m venv venv
+## 学べること
+
+モデルにツールを選択させ、その結果を最終回答に反映させます。
+
+## 前提条件
+
+CPythonを使用してください **3.13.17**, **mcp==2.3.0**, および **openai==3.44.0**.
+OpenAI互換プロバイダーと、設定済みのモデルが必要です。
+確認してください [Pythonクライアントの例](../../../02-client/solution/python/README.md)
+ディスカバリーとstdio (標準入力と出力).
+
+## セットアップと実行
+
+このディレクトリから実行します:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## -1- 仮想環境の有効化
+macOSまたはLinuxでは、次を使用し `source .venv/bin/activate` および
+`[ -e .env ] || cp .env.example .env`。コピー手順では既存の
+`.env` ファイルを保持します。
+値を入力してください: `OPENAI_BASE_URL`, `OPENAI_API_KEY`および `OPENAI_MODEL` の `.env`.
+Azure OpenAIリソースのものなど、OpenAI互換のエンドポイントを使用し、
+`https://<resource>.openai.azure.com/openai/v1/`デプロイ済みモデル名を指定します。
+決してコミットしたり、 `.env` プロバイダーの認証情報をMCPサーバーに送信したりしないでください。
+ファイルは非公開にしてください。プロバイダーへのリクエストには料金が発生する場合があります。
+プロバイダーにはプロンプト、ツールの説明、ツールの実行結果が送信されます。
+機密性のない例を使用し、プロバイダーのデータ取り扱いポリシーを確認してください。
 
-```bash
-venv\Scrips\activate
-```
-
-## -2- 依存関係のインストール
-
-```bash
-pip install "mcp[cli]"
-pip install openai
-pip install azure-ai-inference
-```
-
-## -3- サンプルの実行
-
-```bash
+```powershell
 python client.py
 ```
 
-以下のような出力が表示されるはずです:
+提案されたツール名と引数を確認し、承認するには `y` を入力します。
+呼び出しを拒否した場合や、対話型ではない入力の場合は、
+ツールを呼び出さずに処理を終了します。クライアントはモデルの最終回答を `Add 2 to 20`に出力します。正しい
+計算結果は `22`ですが、モデルの表現や動作は異なる場合があります。
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-                    INFO     Processing request of type ListToolsRequest                                                                               server.py:534
-LISTING TOOLS
-Tool:  add
-Tool {'a': {'title': 'A', 'type': 'integer'}, 'b': {'title': 'B', 'type': 'integer'}}
-CALLING LLM
-TOOL:  {'function': {'arguments': '{"a":2,"b":20}', 'name': 'add'}, 'id': 'call_BCbyoCcMgq0jDwR8AuAF9QY3', 'type': 'function'}
-[05/08/25 21:04:55] INFO     Processing request of type CallToolRequest                                                                                server.py:534
-TOOLS result:  [TextContent(type='text', text='22', annotations=None)]
-```
+クライアントは `server.py` をstdio経由で起動し、最新の
+サーバーを明示的に検出して、そのツールスキーマをモデルに提示します。選択されたMCP
+ツールを実行する前に確認を求め、最終回答を得るためにツールの結果をプロバイダーに返します。
+不明なツール名や不正なJSON引数は、明示的にエラーになります。
 
-**免責事項**：  
-本書類はAI翻訳サービス「[Co-op Translator](https://github.com/Azure/co-op-translator)」を使用して翻訳されました。正確性の向上に努めておりますが、自動翻訳には誤りや不正確な部分が含まれる可能性があります。原文の言語による文書が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や誤訳についても、当方は責任を負いかねます。
+## トラブルシューティング
+
+必須の `OPENAI_` 変数が設定されていない場合は、 `.env` がこの
+ディレクトリにあり、エンドポイント、APIキー、デプロイ済みモデル名が記載されていることを確認してください。
+プロバイダーがリクエストを拒否する場合は、APIキーを共有せずに、これらの値とデプロイ環境の
+利用可否を確認してください。
+
+## 学んだことと確認事項
+
+モデルがツールを選択し、MCPクライアントが実行します。ツールスキーマには入力パラメーターが記述されています。
+元のアシスタントのツール呼び出しと、その
+`tool_call_id` (結果を呼び出しに関連付ける識別子を) プロバイダーとの
+会話に保持することで、モデルは推測ではなく結果を利用できます。
+
+次を実行します: [共有Pythonテスト](../../../tests/python/README.md) リポジトリの
+ルートディレクトリから実行します。オフラインのプロバイダーモックは、 `add(2, 20)` 実際のSDKクライアントを介して
+リクエストを送り、 `22` がプロバイダーに返されることを検証します。
+クラウド上で実行するには、プロバイダーの認証情報とデプロイ済みモデルが必要です。
+
+実装パターン: [公式SDKクライアント](https://py.sdk.modelcontextprotocol.io/client/).
+
+## 理解度を確認する
+
+モデルが選択したツールを実行するのは誰ですか？MCPクライアントがMCPサーバーを呼び出し、
+その後、結果をモデルに返します。
+
+## まとめ
+
+クライアントがモデルの選択したツールを実行し、その結果をモデルに返します。
+
+## 次のステップ
+
+次は、 [VS Codeでサーバーを使用する方法に進みます。](../../../04-vscode/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責事項**：
+本書類は AI 翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を期していますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知おきください。原文の原語版が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や解釈違いについても、当方は責任を負いかねます。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,0 +1,63 @@
+# .NET के साथ स्टेटलेस कोर
+
+इस पाठ का लक्ष्य है [MCP विनिर्देश 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+वास्तविक डिस्कवरी, प्रति-अनुरोध मेटाडेटा, स्पष्ट हैंडल और प्रतिकृति-पार
+प्राधिकरण सीखें। इसे पढ़ें [पाठ और केवल-स्थानीय पहचान संबंधी चेतावनी](../../README.md)
+HTTP मोड चलाने से पहले।
+
+## पूर्वापेक्षाएँ और सेटअप
+
+मानक लाइब्रेरी टेस्ट रनर के लिए .NET SDK 10.0.404 और Python 3.13.17 का उपयोग करें।
+इस निर्देशिका में:
+
+```powershell
+dotnet restore
+dotnet build --no-restore
+```
+
+`ModelContextProtocol` और `ModelContextProtocol.AspNetCore` को पिन किया गया है
+2.4.1 को लक्षित करते हुए `net10.0`। SDK समर्थन की न्यूनतम सीमा 2.0.0 है; यह नमूना उपयोग करता है
+नए रिपॉज़िटरी लक्ष्य का। संकलन के दौरान चेतावनियों को त्रुटियों के रूप में माना जाता है।
+
+## चलाएँ
+
+```powershell
+dotnet run --no-build -- --client
+```
+
+अपेक्षा करें `Discovered 2026-07-28`, दोनों टूल नामों और ऐसा परिणाम जिसमें `guide`.
+क्लाइंट इस संशोधन को पिन करता है और पुराने फ़ॉलबैक के बिना वास्तविक डिस्कवरी करता है।
+
+HTTP के लिए, इस सर्वर को चालू रखें:
+
+```powershell
+dotnet run --no-build -- --http
+```
+
+दूसरे टर्मिनल में:
+
+```powershell
+dotnet run --no-build -- --client --url http://127.0.0.1:8017/mcp
+```
+
+ऐसे JSON परिणाम की अपेक्षा करें जिसमें `guide`। परीक्षण सत्यापित करते हैं कि निर्माण और
+जारी रखना अलग-अलग प्रतिकृतियों का उपयोग करते हैं। सर्वर को Ctrl+C से रोकें।
+
+## सत्यापित करें
+
+```powershell
+python -W error ..\..\test_protocol.py -- dotnet bin\Debug\net10.0\Stateless.dll
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/list dotnet bin\Debug\net10.0\Stateless.dll
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/call --tool-name create_basket dotnet bin\Debug\net10.0\Stateless.dll
+```
+
+पाँच सफल परीक्षणों और सूचीबद्ध दो टूल की अपेक्षा करें। परीक्षण अपने
+सर्वर स्वयं शुरू और बंद करते हैं। API की उत्पत्ति और साक्ष्य की सीमाएँ इस [पाठ में हैं](../../README.md#inspector-and-source-provenance).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**अस्वीकरण**:
+इस दस्तावेज़ का अनुवाद AI अनुवाद सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) का उपयोग करके किया गया है। जबकि हम सटीकता के लिए प्रयास करते हैं, कृपया ध्यान दें कि स्वचालित अनुवादों में त्रुटियाँ या अशुद्धियाँ हो सकती हैं। मूल दस्तावेज़ अपनी मूल भाषा में ही प्रामाणिक स्रोत माना जाना चाहिए। महत्वपूर्ण जानकारी के लिए, पेशेवर मानव अनुवाद की सिफारिश की जाती है। इस अनुवाद के उपयोग से उत्पन्न किसी भी गलतफहमी या गलत व्याख्या के लिए हम उत्तरदायी नहीं हैं।
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->
