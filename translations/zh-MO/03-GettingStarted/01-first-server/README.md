@@ -1,248 +1,236 @@
 # MCP 入門指南
 
-> [!NOTE]
-> 本課程中的 Java HTTP 範例使用舊版 HTTP+SSE 傳輸，並且鎖定相容於 MCP `2025-11-25` 的 SDK。對於新的遠端伺服器，請使用
-> `2026-07-28` 可串流 HTTP 傳輸，並確認您的 SDK 支援。
+本課程以 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**程度:** 初級。 **預計所需時間:** 45–90 分鐘，不包括設定時間。
+**先修要求:** [核心概念](../../01-CoreConcepts/README.md) 及基本
+所選語言的程式設計知識。
 
+**學習歷程:** [上一課：核心概念](../../01-CoreConcepts/README.md) |
+[下一課：建立用戶端](../02-client/README.md).
 
+歡迎踏出 Model Context Protocol 的第一步 (MCP)! 無論你是初次接觸 MCP，還是希望加深了解，本指南都會帶你了解必要的設定和開發流程。你將了解 MCP 如何讓 AI 模型與應用程式無縫整合，並學習如何快速準備環境，以建置和測試由 MCP 驅動的解決方案。
 
-
+> 簡而言之；如果你開發 AI 應用程式，就會知道可以為 LLM 加入工具及其他資源 (大型語言模型)，讓 LLM 擁有更多知識。不過，如果你將這些工具和資源放在伺服器上，任何用戶端都可以使用應用程式和伺服器的功能，/即使沒有 LLM 亦可。
 
 ## 概覽
 
-本課程提供實務指導，說明如何設置 MCP 環境與建構第一個 MCP 應用程式。您將學會設定必要的工具與框架、建置基本的 MCP 伺服器、建立主機應用程式並測試您的實作。
+本課程會引導你建置及測試基本的 MCP 伺服器。
+下一課會介紹一個連接至該伺服器的用戶端。
 
-Model Context Protocol (MCP) 是一個開放協定，標準化應用程式如何向大型語言模型提供上下文。可將 MCP 想像為 AI 應用的 USB-C 連接埠 — 它提供標準化方式以連接 AI 模型與不同資料來源及工具。
+Model Context Protocol (MCP) 是一種開放協定，用以標準化應用程式向 LLM 提供內容的方式。你可以把 MCP 想像成 AI 應用程式的 USB-C 連接埠——它提供標準化方式，讓 AI 模型連接至不同的資料來源和工具。
 
 ## 學習目標
 
-完成本課程後，您將能：
+完成本課程後，你將能夠：
 
-- 為 C#、Java、Python、TypeScript 和 Rust 設定 MCP 開發環境
-- 建置與部署具自定功能（資源、提示和工具）的基本 MCP 伺服器
-- 建立連接 MCP 伺服器的主機應用程式
-- 測試及除錯 MCP 實作
+- 為 MCP 設定以下語言的開發環境：C#、Java、Python、TypeScript 和 Rust
+- 使用特定語言的工具和資源建置本機 MCP 伺服器
+- 測試伺服器並排解常見的設定問題
 
-## 設定您的 MCP 環境
+## 設定 MCP 環境
 
-在開始使用 MCP 之前，請先準備您的開發環境並瞭解基本工作流程。本節將引導您完成初步設定步驟，確保您能順利以 MCP 開始開發。
+開始使用 MCP 之前，請先準備開發環境並了解基本工作流程。本節會引導你完成初始設定步驟，確保順利開始使用 MCP。
 
-### 前置條件
+### 先決條件
 
-在深入 MCP 開發前，請確保您已具備：
+開始 MCP 開發之前，請確保你具備以下條件：
 
-- <strong>開發環境</strong>：根據您選擇的語言（C#、Java、Python、TypeScript 或 Rust）
-- **IDE/編輯器**：Visual Studio、Visual Studio Code、IntelliJ、Eclipse、PyCharm 或其他現代化程式碼編輯器
-- <strong>套件管理器</strong>：NuGet、Maven/Gradle、pip、npm/yarn 或 Cargo
-- **API 金鑰**：用於您計劃在主機應用中使用的任何 AI 服務
+- <strong>開發環境</strong>: 所選語言的開發環境 (C#、Java、Python、TypeScript 或 Rust)
+- **IDE/編輯器**: Visual Studio、Visual Studio Code、IntelliJ、Eclipse、PyCharm，或任何現代程式碼編輯器
+- <strong>套件管理員</strong>: NuGet、Maven/Gradle、pip、npm/yarn 或 Cargo
+- **API 金鑰**: 本機伺服器不需要。呼叫 AI
+  服務的範例可能需要金鑰；切勿將金鑰提交至原始碼控制系統。
 
 ## 基本 MCP 伺服器結構
 
-MCP 伺服器通常包含：
+MCP 伺服器通常包括：
 
-- <strong>伺服器設定</strong>：設定連接埠、認證及其他設定
-- <strong>資源</strong>：提供給 LLM 的資料與上下文
-- <strong>工具</strong>：模型可呼叫的功能
-- <strong>提示</strong>：用於產生或結構化文字的範本
+- <strong>伺服器設定</strong>: 設定連接埠、驗證及其他設定
+- <strong>資源</strong>: 提供給 LLM 使用的資料和內容
+- <strong>工具</strong>: 模型可呼叫的功能
+- <strong>提示</strong>: 用於產生或整理文字的範本
 
-以下是 TypeScript 的簡化範例：
+在練習中，你會建立伺服器、註冊工具，並啟動伺服器以
+處理要求。TypeScript 範例亦會註冊問候資源
+及程式碼審查提示。
 
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+### 一個要求和回應的示例
 
-// 建立一個 MCP 伺服器
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
+SDK 會替你建構 JSON-RPC 封套，但閱讀記錄或 Inspector 追蹤時，了解其格式
+會很有幫助。以下是你將建置的工具的 `tools/call` 要求，
+`add` 接着是其結果。這種格式與
+課程中的 [共用線上傳輸記錄](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json).
 
-// 新增一個附加工具
-server.tool("add",
-  { a: z.number(), b: z.number() },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// 新增一個動態問候資源
-server.resource(
-  "file",
-  // 「list」參數控制資源如何列出可用檔案。將它設為未定義可停用此資源的檔案列出功能。
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `File, ${path}!`
-    }]
-  })
-);
-
-// 新增一個讀取檔案內容的檔案資源
-server.resource(
-  "file",
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => {
-    let text;
-    try {
-      text = await fs.readFile(path, "utf8");
-    } catch (err) {
-      text = `Error reading file: ${err.message}`;
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "add",
+    "arguments": { "a": 5, "b": 3 },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "my-client", "version": "1.0.0" }
     }
-    return {
-      contents: [{
-        uri: uri.href,
-        text
-      }]
-    };
   }
-);
-
-server.prompt(
-  "review-code",
-  { code: z.string() },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-// 開始在標準輸入接收消息並在標準輸出發送消息
-const transport = new StdioServerTransport();
-await server.connect(transport);
+}
 ```
 
-在上述程式碼中，我們：
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "resultType": "complete",
+    "content": [{ "type": "text", "text": "8" }],
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "Demo", "version": "1.0.0" }
+    }
+  }
+}
+```
 
-- 從 MCP TypeScript SDK 載入必要類別。
-- 建立並配置新的 MCP 伺服器實例。
-- 註冊名為 `calculator` 的自定工具與對應處理函數。
-- 啟動伺服器以監聽 MCP 請求。
+| 欄位 | 含義 |
+| --- | --- |
+| `jsonrpc`, `id` | JSON-RPC 2.0 封裝。回應會重複要求的 `id` ，讓用戶端可以配對兩者。重試時會使用新的 `id`. |
+| `method`, `params.name`, `params.arguments` | 操作：使用以下引數呼叫 `add` 工具。 |
+| `_meta` › `protocolVersion` | 每個要求都必須提供。若伺服器不支援該版本，便會回覆 `-32022` 。 |
+| `_meta` › `clientCapabilities` | 每個要求都必須提供，即使內容為空亦然。伺服器絕不可根據先前的要求推斷功能。 |
+| `_meta` › `clientInfo` | 可選。用戶端宜傳送此欄位。此欄位由用戶端自行申報，未經驗證，因此伺服器不應用於安全性判斷。憑證應透過傳輸方式傳送，例如 HTTP `Authorization` 標頭，絕不可放在此處。 |
+| `result.resultType` | 2026-07-28 版的結果中必須提供。 `complete` 表示這是最終答案。 |
+| `result.content` | 工具輸出。即使工具呼叫失敗，仍會有結果，其中包含 `isError: true`. |
+| `result._meta` › `serverInfo` | 可選。伺服器宜傳送此欄位；它與 `clientInfo`. |
 
-## 測試與除錯
+此要求之前沒有 `initialize` 交握，也沒有工作階段 ID：每個
+要求都會帶上自己的版本和功能。透過 HTTP 傳輸時，相同值
+亦會反映在 `Mcp-Method`, `Mcp-Name`以及 `MCP-Protocol-Version`
+標頭中，你會在 [HTTP 串流](../06-http-streaming/README.md).
+中進一步了解。若要查看每個要求欄位的完整清單，請參閱
+[一般欄位： `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
 
-在開始測試您的 MCP 伺服器前，請了解可用工具與除錯最佳實務。有效測試能確保伺服器依預期運作，並協助您迅速找出及解決問題。以下章節說明驗證 MCP 實作的推薦方法。
+## 測試和偵錯
 
-MCP 提供工具協助您測試與除錯伺服器：
+開始測試 MCP 伺服器之前，請先了解可用的工具和偵錯最佳做法。有效的測試可確保伺服器按預期運作，並協助你快速找出和解決問題。以下一節會介紹驗證 MCP 實作的建議方法。
 
-- **Inspector 工具**，此圖形介面讓您連接伺服器，並測試工具、提示及資源。
-- **curl**，您也可以使用 curl 或其他能執行 HTTP 命令的終端工具連接伺服器。
+MCP 提供以下工具，協助你測試和偵錯伺服器：
+
+- **Inspector 工具**, 這個圖形介面可讓你連接伺服器，並測試工具、提示和資源。
+- **curl**, 你亦可使用 curl 等命令列工具，或其他可建立及執行 HTTP 命令的用戶端連接伺服器。
 
 ### 使用 MCP Inspector
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) 是可視化測試工具，協助您：
+MCP Inspector [MCP Inspector](https://github.com/modelcontextprotocol/inspector) 是一款視覺化測試工具，可協助你：
 
-1. <strong>發現伺服器功能</strong>：自動偵測可用資源、工具和提示
-2. <strong>測試工具執行</strong>：嘗試不同參數並即時查看回應
-3. <strong>檢視伺服器元資料</strong>：檢查伺服器資訊、結構與設定
+1. <strong>探索伺服器功能</strong>: 自動偵測可用的資源、工具和提示
+2. <strong>測試工具執行</strong>: 嘗試不同參數，並即時查看回應
+3. <strong>查看伺服器中繼資料</strong>: 檢查伺服器資訊、結構描述和設定
 
 ```bash
-# 例如 TypeScript，安裝及運行 MCP 檢查器
-npx @modelcontextprotocol/inspector node build/index.js
+# ex TypeScript, installing and running MCP Inspector
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-執行上述指令後，MCP Inspector 會於您的瀏覽器啟動本地網頁介面。您將看到顯示已註冊 MCP 伺服器、可用工具、資源與提示的儀表板。該介面允許互動式測試工具執行、檢視伺服器元資料與即時回應，令您更輕鬆驗證並除錯 MCP 伺服器實作。
+從已建置的 [TypeScript 解決方案](./solution/typescript/README.md).
+在 Inspector 中選取現代協定時代，然後連接伺服器並
+列出其工具。如果你的 npm 登錄檔無法提供 2.18.0 版，請參閱
+這篇 [Inspector 課程](../13-mcp-inspector/README.md#installation) ，了解
+官方發行版本的替代方案。
 
-這是一張介面示意圖：
+這張較舊的 Inspector 0.8.0 截圖展示了已連接的 stdio 伺服器：
+綠色的 <strong>已連接</strong> 指示器清晰可見。其版面配置和分頁並非
+Inspector 2.18.0 的參考。
 
-![MCP Inspector server connection](../../../../translated_images/zh-MO/connected.73d1e042c24075d3.webp)
+![Inspector 0.8.0 顯示已連接的 stdio 伺服器及綠色的「已連接」指示器。](../../../../translated_images/zh-MO/connected.73d1e042c24075d3.webp)
 
-## 常見設定問題與解決方案
+## 常見設定問題及解決方法
 
-| 問題 | 可能的解決方案 |
+| 問題 | 可能的解決方法 |
 |-------|-------------------|
-| 連線被拒絕 | 確認伺服器是否執行中及連接埠是否正確 |
+| 連線遭拒 | 檢查伺服器是否正在執行，以及連接埠是否正確 |
 | 工具執行錯誤 | 檢查參數驗證和錯誤處理 |
-| 認證失敗 | 驗證 API 金鑰與權限 |
-| 結構驗證錯誤 | 確認參數符合定義的結構 |
-| 伺服器無法啟動 | 檢查連接埠衝突或缺少依賴 |
-| CORS 錯誤 | 配置跨來源請求的正確 CORS 標頭 |
-| 認證問題 | 驗證令牌有效性及權限 |
+| 驗證失敗 | 確認 API 金鑰和權限 |
+| 結構描述驗證錯誤 | 確保參數符合已定義的結構描述 |
+| 伺服器無法啟動 | 檢查是否有連接埠衝突或缺少相依項目 |
+| CORS 錯誤 | 為跨來源要求設定適當的 CORS 標頭 |
+| 驗證問題 | 確認權杖有效性和權限 |
 
-## 本地開發
+## 本機開發
 
-對於本地開發與測試，您可以直接在電腦上執行 MCP 伺服器：
+在本機開發時，用戶端可以將伺服器作為子程序啟動，並透過
+標準輸入和輸出 (stdio)交換訊息。
+[TypeScript 解決方案](./solution/typescript/README.md) 會說明如何建置
+及執行伺服器。它會在 stdin 上等待 MCP 訊息，不會開啟 HTTP 連接埠；
+請勿嘗試透過瀏覽器網址連接它。
 
-1. <strong>啟動伺服器進程</strong>：執行您的 MCP 伺服器應用程式
-2. <strong>設定網路</strong>：確保伺服器可在預期連接埠存取
-3. <strong>連接客戶端</strong>：使用如 `http://localhost:3000` 的本地連接 URL
+## 建置你的第一個 MCP 伺服器
 
-```bash
-# 範例：在本地運行 TypeScript MCP 伺服器
-npm run start
-# 伺服器正在 http://localhost:3000 運行
-```
+我們已在之前的課程中介紹 [核心概念](../../01-CoreConcepts/README.md) ，現在是時候將所學付諸實踐。
 
-## 建置您的第一個 MCP 伺服器
+### 伺服器可以做甚麼
 
-我們已在先前課程提及過 [核心概念](../../01-CoreConcepts/README.md)，現在是時候將知識付諸實踐。
+開始編寫程式碼之前，先回顧一下伺服器可以做甚麼：
 
-### 伺服器能做什麼
+例如，MCP 伺服器可以：
 
-在開始寫程式之前，讓我們回顧伺服器可提供的功能：
-
-MCP 伺服器例如可以：
-
-- 存取本地檔案與資料庫
+- 存取本機檔案和資料庫
 - 連接遠端 API
 - 執行運算
-- 整合其他工具與服務
-- 提供使用者介面進行互動
+- 與其他工具和服務整合
+- 提供互動式用戶介面
 
-很好，現在在了解伺服器功能後，我們開始編寫程式碼吧。
+很好，現在我們知道可以用它做甚麼，就開始編寫程式碼吧。
 
 ## 練習：建立伺服器
 
-建立伺服器，請依照以下步驟：
+選擇一種語言，並在每個步驟中按照相應的章節操作。建立伺服器的步驟如下：
 
 - 安裝 MCP SDK。
 - 建立專案並設定專案結構。
-- 撰寫伺服器程式碼。
+- 編寫伺服器程式碼。
 - 測試伺服器。
 
 ### -1- 建立專案
 
 #### TypeScript
 
+使用已納入版本控制的 [TypeScript 解決方案](solution/typescript/README.md)，或建立新的 ES 模組專案：
+
 ```sh
-# 建立專案目錄並初始化 npm 專案
-mkdir calculator-server
-cd calculator-server
+mkdir mcp-server
+cd mcp-server
 npm init -y
+npm pkg set type=module
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
 
 ```sh
-# 建立專案資料夾
+# Create project dir
 mkdir calculator-server
 cd calculator-server
-# 在 Visual Studio Code 打開資料夾 - 如果你用緊其他 IDE，可以跳過呢步
+# Open the folder in Visual Studio Code - Skip this if you are using a different IDE
 code .
 ```
 
 #### .NET
 
 ```sh
-dotnet new console -n McpCalculatorServer
+dotnet new console -n McpCalculatorServer --framework net10.0
 cd McpCalculatorServer
 ```
 
 #### Java
 
-Java 請建立 Spring Boot 專案：
+對於 Java，請建立 Spring Boot 專案：
 
 ```bash
 curl https://start.spring.io/starter.zip \
   -d dependencies=web \
-  -d javaVersion=21 \
+  -d javaVersion=25 \
   -d type=maven-project \
   -d groupId=com.example \
   -d artifactId=calculator-server \
@@ -256,11 +244,9 @@ curl https://start.spring.io/starter.zip \
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# 可選擇移除未使用的測試
-rm -rf src/test/java
 ```
 
-將以下完整設定加入 *pom.xml* 檔案：
+將以下完整設定加入你的 *pom.xml* 檔案：
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -273,7 +259,7 @@ rm -rf src/test/java
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.0</version>
+        <version>4.1.2</version>
         <relativePath />
     </parent>
 
@@ -286,9 +272,9 @@ rm -rf src/test/java
 
     <!-- Properties -->
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <java.version>25</java.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
     </properties>
 
     <!-- Spring AI BOM for version management -->
@@ -297,7 +283,7 @@ rm -rf src/test/java
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
+                <version>2.1.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -332,33 +318,36 @@ rm -rf src/test/java
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <!-- Repositories for Spring AI snapshots -->
-    <repositories>
-        <repository>
-            <id>spring-milestones</id>
-            <name>Spring Milestones</name>
-            <url>https://repo.spring.io/milestone</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>spring-snapshots</id>
-            <name>Spring Snapshots</name>
-            <url>https://repo.spring.io/snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-        </repository>
-    </repositories>
 </project>
 ```
+
+已納入版本控制的範例使用 Spring Boot 4.1.2、Spring AI 2.1.0、MCP Java SDK
+2.2.0 和 Java 25。無需使用任何快照版或里程碑版本存放庫。
+
+選取自包含的現代協定，並於 `/mcp`提供服務，位置為
+*src/main/resources/application.properties*. 不要依賴傳輸方式的
+預設設定，也不要以舊式工作階段型 Streamable HTTP 模式取代：
+
+```properties
+spring.application.name=calculator-server
+server.address=127.0.0.1
+
+# Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
+spring.ai.mcp.server.name=calculator-server
+spring.ai.mcp.server.version=1.0.0
+spring.ai.mcp.server.protocol=MODERN
+```
+
+對於本機 HTTP 伺服器，請將已納入版本控制的
+[`TransportSecurityConfig.java`](../../../../03-GettingStarted/01-first-server/solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+複製至專案中相同的套件路徑。它會驗證 Host 和 Origin 標頭，
+以限制迴路存取。這是本機範例，並非安全的遠端
+部署。
 
 #### Rust
 
@@ -368,41 +357,41 @@ cd calculator-server
 cargo init
 ```
 
-### -2- 新增依賴
+### -2- 加入相依項目
 
-專案建立後，接著新增依賴：
+建立專案後，接着加入相依項目：
 
 #### TypeScript
 
-```sh
-# 如果尚未安裝，請全局安裝 TypeScript
-npm install typescript -g
+使用 Node.js 26.14.0 LTS。請安裝拆分式 SDK，而非舊式單體套件：
 
-# 安裝 MCP SDK 及 Zod 用於結構驗證
-npm install @modelcontextprotocol/sdk zod
-npm install -D @types/node typescript
+```sh
+npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
+npm install --save-dev typescript @types/node
 ```
 
 #### Python
 
 ```sh
-# 建立虛擬環境及安裝依賴項
+# Create a virtual env and install dependencies
 python -m venv venv
 venv\Scripts\activate
-pip install "mcp[cli]"
+pip install "mcp[cli]>=2.3.0,<3"
 ```
+
+在 macOS 或 Linux 上，請啟用環境，使用 `source venv/bin/activate`
+取代。
 
 #### Java
 
 ```bash
-cd calculator-server
 ./mvnw clean install -DskipTests
 ```
 
 #### Rust
 
 ```sh
-cargo add rmcp --features server,transport-io
+cargo add rmcp@3.12.1 --features server,transport-io
 cargo add serde
 cargo add tokio --features rt-multi-thread
 ```
@@ -411,113 +400,56 @@ cargo add tokio --features rt-multi-thread
 
 #### TypeScript
 
-開啟 *package.json* 檔案並取代內容，如此確保能編譯與執行伺服器：
-
-```json
-{
-  "name": "calculator-server",
-  "version": "1.0.0",
-  "main": "index.js",
-  "type": "module",
-  "scripts": {
-    "build": "tsc",
-    "start": "npm run build && node ./build/index.js",
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "A simple calculator server using Model Context Protocol",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.16.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.14",
-    "typescript": "^5.8.3"
-  }
-}
-```
-
-建立 *tsconfig.json* 並填入以下內容：
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "outDir": "./build",
-    "rootDir": "./src",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"]
-}
-```
-
-建立一個資料夾用來存放原始碼：
-
-```sh
-mkdir src
-touch src/index.ts
-```
+該 [解決方案套件](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) 包含可重現的鎖定檔和建置指令碼。使用套件中的 `tsconfig.json`、建立 `src/index.ts`，並使用 `npm run build`.
 
 #### Python
 
-建立檔案 *server.py*
-
-```sh
-touch server.py
-```
+在編輯器中建立名為 *server.py* 的檔案。
 
 #### .NET
 
-安裝所需的 NuGet 套件：
+安裝所需的 NuGet 套件 (本課程使用 .NET 10 SDK):
 
 ```sh
-dotnet add package ModelContextProtocol --prerelease
-dotnet add package Microsoft.Extensions.Hosting
+dotnet add package ModelContextProtocol --version 2.4.1
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 
 #### Java
 
-對於 Java Spring Boot 專案，專案結構會自動建立。
+對於 Java Spring Boot 專案，系統會自動建立專案結構。
 
 #### Rust
 
-Rust 預設在執行 `cargo init` 時會建立 *src/main.rs* 檔案，請打開並刪除預設程式碼。
+對於 Rust，執行 *src/main.rs* 時會預設建立檔案 `cargo init`。開啟檔案並刪除預設程式碼。
 
 ### -4- 編寫伺服器程式碼
 
 #### TypeScript
 
-建立檔案 *index.ts*，並加入以下程式碼：
+匯入現代伺服器和服務入口。將註冊項目放在工廠函式中；服務入口會加入探索功能、每個要求的中繼資料，以及傳輸結果欄位。
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
- 
-// 建立一個MCP伺服器
-const server = new McpServer({
-  name: "Calculator MCP Server",
-  version: "1.0.0"
-});
-```
 
-您已擁有一台伺服器，但功能有限，讓我們改進它。
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" });
+  // Add the registrations from the next step here.
+  return server;
+}
+```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
 
-# 建立一個 MCP 伺服器
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
+
+# Create an MCP server
+mcp = MCPServer("Demo")
 ```
 
 #### .NET
@@ -549,7 +481,7 @@ await builder.Build().RunAsync();
 
 對於 Java，請建立核心伺服器元件。首先，修改主要應用程式類別：
 
-*src/main/java/com/microsoft/mcp/sample/server/McpServerApplication.java*：
+*src/main/java/com/microsoft/mcp/sample/server/McpServerApplication.java*:
 
 ```java
 package com.microsoft.mcp.sample.server;
@@ -575,7 +507,7 @@ public class McpServerApplication {
 }
 ```
 
-建立計算器服務 *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*：
+建立計算機服務 *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.service;
@@ -721,9 +653,13 @@ public class CalculatorService {
 }
 ```
 
-**產品可用服務的選用元件：**
+<details>
+<summary>可選的 Java 診斷元件</summary>
 
-建立啟動設定檔 *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*：
+這些附加項目並不能保障伺服器
+在正式環境中的安全；遠端部署需要額外的控制措施。
+
+建立啟動設定 *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.config;
@@ -740,7 +676,7 @@ public class StartupConfig {
         return args -> {
             System.out.println("\n" + "=".repeat(60));
             System.out.println("Calculator MCP Server is starting...");
-            System.out.println("SSE endpoint: http://localhost:8080/sse");
+            System.out.println("MCP endpoint (Streamable HTTP): http://localhost:8080/mcp");
             System.out.println("Health check: http://localhost:8080/actuator/health");
             System.out.println("=".repeat(60) + "\n");
         };
@@ -748,7 +684,7 @@ public class StartupConfig {
 }
 ```
 
-建立健康檢查控制器 *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*：
+建立健康狀態控制器 *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.controller;
@@ -774,7 +710,7 @@ public class HealthController {
 }
 ```
 
-建立例外處理器 *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*：
+建立例外處理常式 *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.exception;
@@ -804,14 +740,14 @@ public class GlobalExceptionHandler {
             this.message = message;
         }
 
-        // 取值器
+        // Getters
         public String getCode() { return code; }
         public String getMessage() { return message; }
     }
 }
 ```
 
-建立自定橫幅 *src/main/resources/banner.txt*：
+建立自訂橫幅 *src/main/resources/banner.txt*:
 
 ```text
 _____      _            _       _             
@@ -829,12 +765,12 @@ Spring Boot MCP Application
 
 #### Rust
 
-將以下程式碼加入 *src/main.rs* 檔案頂端。這會匯入 MCP 伺服器所需的函式庫與模組。
+在 *src/main.rs* 檔案頂部加入以下程式碼。這會匯入 MCP 伺服器所需的程式庫和模組。
 
 ```rust
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
     ServerHandler, ServiceExt,
@@ -842,7 +778,7 @@ use rmcp::{
 use std::error::Error;
 ```
 
-計算器伺服器將是一個能加總兩數的簡易服務。首先建立一個結構來表示計算請求。
+計算機伺服器會是一個簡單的伺服器，用來將兩個數字相加。讓我們建立一個結構體來表示計算機請求。
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -852,7 +788,7 @@ pub struct CalculatorRequest {
 }
 ```
 
-接著建立一個結構表示計算器伺服器。此結構會持有工具路由器，負責註冊工具。
+接下來，建立一個結構體來表示計算機伺服器。此結構體會持有工具路由器，用於註冊工具。
 
 ```rust
 #[derive(Debug, Clone)]
@@ -861,7 +797,7 @@ pub struct Calculator {
 }
 ```
 
-現在，我們來實作 `Calculator` 結構，用以建立伺服器新實例，並實現伺服器處理程序以提供伺服器資訊。
+現在，我們可以實作 `Calculator` 結構體，以建立伺服器的新執行個體，並實作伺服器處理常式來提供伺服器資訊。
 
 ```rust
 #[tool_router]
@@ -873,19 +809,21 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 ```
 
-最後需實作主函式以啟動伺服器。此函式會建立 `Calculator` 結構的實例並透過標準輸入/輸出提供服務。
+最後，我們需要實作主函式來啟動伺服器。此函式會建立 `Calculator` 結構體的執行個體，並透過標準輸入/輸出提供服務。
 
 ```rust
 #[tokio::main]
@@ -896,26 +834,29 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-伺服器目前可提供關於自身的基本資訊，接下來我們將加入一個執行加法的工具。
+伺服器現已設定好，可提供基本的自身資訊。接下來，我們會新增一個工具來執行加法。
 
-### -5- 新增工具及資源
+### -5- 新增工具和資源
 
-透過新增以下程式碼，加入工具和資源：
+透過加入以下程式碼來新增工具和資源：
 
 #### TypeScript
 
+在工廠函式內，使用完整的結構描述註冊工具和資源範本：
+
 ```typescript
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -925,50 +866,32 @@ server.resource(
 );
 ```
 
-您的工具接收參數 `a` 和 `b`，並執行函式以產生類似以下格式的回應：
-
-```typescript
-{
-  contents: [{
-    type: "text", content: "some content"
-  }]
-}
-```
-
-您的資源可經由字串 "greeting" 存取，接收參數 `name`，並產生與工具相似的回應：
-
-```typescript
-{
-  uri: "<href>",
-  text: "a text"
-}
-```
+工具結果包含 `content`；資源結果包含 `contents`。SDK 會在傳輸邊界加入 `resultType: "complete"` 。
 
 #### Python
 
 ```python
-# 新增一個加法工具
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
-
-# 新增一個動態問候資源
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 ```
 
-在上述程式碼裡，我們：
+在上述程式碼中，我們已：
 
-- 定義一個工具 `add`，接收參數 `a` 和 `b`，兩者皆為整數。
-- 建立一個名為 `greeting` 的資源，接收參數 `name`。
+- 定義一個工具 `add` ，它接受參數 `a` 和 `b`，兩者皆為整數。
+- 建立一個名為 `greeting` 的資源，它接受參數 `name`.
 
 #### .NET
 
-將以下程式碼加入 Program.cs：
+將以下內容加入 Program.cs 檔案：
 
 ```csharp
 [McpServerToolType]
@@ -981,11 +904,11 @@ public static class CalculatorTool
 
 #### Java
 
-工具已在前一步驟中建立。
+工具已在上一步建立。
 
 #### Rust
 
-在 `impl Calculator` 區塊內新增一個工具：
+在 `impl Calculator` 區塊內新增工具：
 
 ```rust
 #[tool(description = "Adds a and b")]
@@ -999,43 +922,36 @@ async fn add(
 
 ### -6- 最終程式碼
 
-加入最後的程式碼，使伺服器得以啟動：
+讓我們加入伺服器啟動所需的最後程式碼：
 
 #### TypeScript
 
-```typescript
-// 開始從標準輸入接收訊息並在標準輸出發送訊息
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
-
-完整程式碼如下：
+提供工廠函式，而非手動連接舊式連線。完成 `src/index.ts`:
 
 ```typescript
-// index.ts
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// 建立一個MCP伺服器
+function createServer(): McpServer {
 const server = new McpServer({
-  name: "Calculator MCP Server",
+  name: "Demo",
   version: "1.0.0"
 });
 
-// 增加一個加法工具
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// 新增一個動態問候資源
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -1044,42 +960,62 @@ server.resource(
   })
 );
 
-// 開始從stdin接收訊息並在stdout發送訊息
-const transport = new StdioServerTransport();
-server.connect(transport);
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# 建立一個 MCP 伺服器
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# 新增一個加法工具
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
+@mcp.tool()
+def subtract(a: int, b: int) -> int:
+    """Subtract two numbers"""
+    return a - b
 
-# 新增一個動態問候資源
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
-# 主要執行區塊 - 執行伺服器所需
+
+# Main execution block - this is required to run the server
 if __name__ == "__main__":
     mcp.run()
 ```
 
 #### .NET
 
-建立 Program.cs 檔案並寫入以下內容：
+建立一個 Program.cs 檔案，並加入以下內容：
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -1111,7 +1047,7 @@ public static class CalculatorTool
 
 #### Java
 
-您的完整主要應用程式類別應如下所示：
+完整的主應用程式類別應如下所示：
 
 ```java
 // McpServerApplication.java
@@ -1140,17 +1076,22 @@ public class McpServerApplication {
 
 #### Rust
 
-Rust 伺服器的最終程式碼應如下：
+Rust 伺服器的最終程式碼應如下所示：
 
 ```rust
 use rmcp::{
     ServerHandler, ServiceExt,
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
 };
 use std::error::Error;
+
+#[derive(Debug, Clone)]
+pub struct Calculator {
+    tool_router: ToolRouter<Self>,
+}
 
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 pub struct CalculatorRequest {
@@ -1158,9 +1099,10 @@ pub struct CalculatorRequest {
     pub b: f64,
 }
 
-#[derive(Debug, Clone)]
-pub struct Calculator {
-    tool_router: ToolRouter<Self>,
+impl Default for Calculator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[tool_router]
@@ -1170,7 +1112,7 @@ impl Calculator {
             tool_router: Self::tool_router(),
         }
     }
-    
+
     #[tool(description = "Adds a and b")]
     async fn add(
         &self,
@@ -1180,14 +1122,16 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 
@@ -1205,9 +1149,13 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
 #### TypeScript
 
+連線客戶端前先進行建置：
+
 ```sh
 npm run build
 ```
+
+`npm start` 會在 stdin 等待 JSON-RPC。客戶端或 Inspector 通常會自行啟動此程序。
 
 #### Python
 
@@ -1215,14 +1163,14 @@ npm run build
 mcp run server.py
 ```
 
-> 使用 MCP Inspector 時，請執行 `mcp dev server.py`，此命令會自動啟動 Inspector 並提供所需代理會話令牌。若執行 `mcp run server.py`，則需手動啟動 Inspector 並配置連線。
+伺服器會透過 stdio 等待客戶端。啟動
+Inspector 前，請按 Ctrl+C 停止伺服器；Inspector 會啟動自己的伺服器程序。
 
 #### .NET
 
-請確定您目前所在專案目錄：
+在專案目錄中執行：
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1235,7 +1183,7 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 #### Rust
 
-執行以下命令以格式化並執行伺服器：
+執行以下指令來格式化並執行伺服器：
 
 ```sh
 cargo fmt
@@ -1244,110 +1192,111 @@ cargo run
 
 ### -8- 使用 Inspector 執行
 
-Inspector 是一個便利工具，能啟動伺服器並允許您與其互動以測試功能。讓我們啟動它：
+Inspector 是一個很實用的工具，可以啟動伺服器並讓你與伺服器互動，從而測試伺服器是否正常運作。讓我們啟動它：
 
 > [!NOTE]
-> 「command」欄位可能看起來不同，因為裡面包含用於您特定運行時環境執行伺服器的命令。
+> 「command」欄位中的內容可能會有所不同，因為其中包含了使用特定執行環境執行伺服器的指令/
 
 #### TypeScript
 
+啟用現代探索功能，執行 Inspector 2.18.0：
+
 ```sh
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-或將其加入您的 *package.json*，如下：`"inspector": "npx @modelcontextprotocol/inspector node build/index.js"`，然後執行 `npm run inspector`
+亦請在 Inspector 介面中選取協定時代 <strong>現代</strong> 。客戶端必須固定使用 `2026-07-28`；SDK 客戶端預設使用舊版。
 
 #### Python
 
-Python 包裝了一個名為 inspector 的 Node.js 工具，可以這樣呼叫：
+在包含 `server.py`的目錄中，啟動固定版本的 Inspector：
 
 ```sh
-mcp dev server.py
+npx @modelcontextprotocol/inspector@2.18.0 mcp run server.py
 ```
 
-
-不過，它沒有實現工具上所有可用的方法，所以建議你直接運行 Node.js 工具，方法如下：
-
-```sh
-npx @modelcontextprotocol/inspector mcp run server.py
-```
-
-如果你使用的工具或 IDE 允許你配置執行腳本的命令及參數，
-請確保「Command」欄設定為 `python`，並將 `server.py` 設為「Arguments」。這樣可確保腳本正確執行。
+如果你使用的工具或 IDE 允許設定執行指令碼所用的指令和引數， 
+請確保將 `python` 設定為 `Command` 欄位中的值，並將 `server.py` 設為 `Arguments`。這可確保指令碼正確執行。
 
 #### .NET
 
-請確保你身處專案目錄：
+在專案目錄中執行：
 
 ```sh
-cd McpCalculatorServer
-npx @modelcontextprotocol/inspector dotnet run
+npx @modelcontextprotocol/inspector@2.18.0 dotnet run
 ```
 
 #### Java
 
-確保你的計算器服務正在運行
-接著執行檢查器：
+確保計算機伺服器正在執行，然後啟動 Inspector：
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-在檢查器的網頁介面中：
+在 Inspector 網頁介面中：
 
-1. 選擇 "SSE" 作為傳輸類型
-2. 將 URL 設為：`http://localhost:8080/sse`
-3. 點擊「Connect」
+1. 選取「Streamable HTTP」作為傳輸類型
+2. 將 URL 設定為： `http://127.0.0.1:8080/mcp`
+3. 按一下「Connect」
 
-![Connect](../../../../translated_images/zh-MO/tool.163d33e3ee307e20.webp)
+以下是較舊的 Inspector 0.10.2 截圖，示範一個工具結果。它
+展示的是已棄用的 HTTP+SSE 傳輸，而非上文目前的 Java 設定。
 
-<strong>你現在已連接到伺服器</strong>
-**Java 伺服器測試部分已完成**
+![Inspector 0.10.2 顯示透過舊版 HTTP+SSE 傳輸取得的除法結果。](../../../../translated_images/zh-MO/tool.163d33e3ee307e20.webp)
 
-下一部分是關於與伺服器互動。
+接下來，與伺服器互動。
 
-你應該看到以下使用者介面：
+接下來兩張截圖顯示的是 Inspector 0.8.0 和另一個不同的 stdio 伺服器。
+它們只示範連線狀態，並非 Java 設定或
+目前的 Inspector 版面配置。
 
-![Connect](../../../../translated_images/zh-MO/connect.141db0b2bd05f096.webp)
+![Inspector 0.8.0 顯示已中斷連線的 stdio 伺服器和 Connect 按鈕。](../../../../translated_images/zh-MO/connect.141db0b2bd05f096.webp)
 
-1. 按下 Connect 按鈕以連接伺服器
-  一旦連接伺服器後，你應該會看到以下畫面：
+1. 連線至伺服器。下方的舊版截圖顯示綠色的
+   <strong>已連線</strong> 指示標記。
 
-  ![Connected](../../../../translated_images/zh-MO/connected.73d1e042c24075d3.webp)
+   ![Inspector 0.8.0 顯示已連線的 stdio 伺服器和綠色的「已連線」指示標記。](../../../../translated_images/zh-MO/connected.73d1e042c24075d3.webp)
 
-1. 選擇「Tools」與「listTools」，你應該會看到「Add」出現，點選「Add」並填入參數值。
+1. 選取 <strong>工具</strong>, 清單中的工具，選取 `add`，然後填寫參數值。
 
-  你會看到以下回應，即「add」工具的結果：
+   下方的舊版 stdio 截圖示範一個 `add` 結果：
 
-  ![Result of running add](../../../../translated_images/zh-MO/ran-tool.a5a6ee878c1369ec.webp)
+   ![Inspector 0.8.0 顯示加法輸入值 7 和 9，以及結果 16。](../../../../translated_images/zh-MO/ran-tool.a5a6ee878c1369ec.webp)
 
-恭喜你，成功建立並執行了你的第一個伺服器！
+恭喜，你已成功建立並執行你的第一個伺服器!
 
 #### Rust
 
-使用 MCP Inspector CLI 執行 Rust 伺服器，請使用以下指令：
+若要使用 MCP Inspector CLI 執行 Rust 伺服器，請使用以下指令：
 
 ```sh
-npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
 ### 官方 SDK
 
-MCP 提供多語言官方 SDK：
+MCP 為多種語言提供官方 SDK：
 
 - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - 與 Microsoft 合作維護
 - [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - 與 Spring AI 合作維護
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - 官方 TypeScript 實現
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - 官方 Python 實現
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - 官方 Kotlin 實現
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - 官方 TypeScript 實作
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - 官方 Python 實作
+- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - 官方 Kotlin 實作
 - [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - 與 Loopwork AI 合作維護
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - 官方 Rust 實現
+- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - 官方 Rust 實作
 
 ## 重點摘要
 
-- 使用語言特定 SDK，設置 MCP 開發環境十分簡單
-- 建立 MCP 伺服器涉及創建並註冊具清晰結構的工具
-- 測試與除錯對可靠的 MCP 實作至關重要
+- 透過各語言專用的 SDK，設定 MCP 開發環境十分簡單
+- 建置 MCP 伺服器涉及建立工具，並使用清晰的結構描述註冊工具
+- 測試和偵錯對可靠的 MCP 實作至關重要
+
+## 檢查你是否理解
+
+當客戶端呼叫伺服器工具時會發生甚麼事？伺服器會執行該工具的
+處理常式，並將結果傳回客戶端。安全的處理常式必須驗證
+其輸入。
 
 ## 範例
 
@@ -1360,26 +1309,24 @@ MCP 提供多語言官方 SDK：
 
 ## 作業
 
-創建一個你選擇工具的簡易 MCP 伺服器：
+使用你選擇的工具建立一個簡單的 MCP 伺服器：
 
-1. 用你偏好的語言 (.NET、Java、Python、TypeScript 或 Rust) 實作該工具。
-2. 定義輸入參數和回傳值。
-3. 運行檢查器工具，以確保伺服器如預期工作。
-4. 使用不同輸入測試該實作。
+1. 使用你偏好的語言實作該工具 (.NET、Java、Python、TypeScript 或 Rust).
+2. 定義輸入參數和傳回值。
+3. 執行 Inspector 工具，確保伺服器如預期般運作。
+4. 使用不同輸入測試實作。
 
 ## 解答
 
 [解答](./solution/README.md)
 
-## 額外資源
+## 其他資源
 
-- [使用 Model Context Protocol 在 Azure 上建立代理](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [遠端 MCP 搭配 Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP 代理](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [在 Azure 上使用 Model Context Protocol 建置代理](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
 ## 下一步
 
-下一步：[開始使用 MCP 客戶端](../02-client/README.md)
+下一步： [開始使用 MCP 客戶端](../02-client/README.md)
 
 ---
 

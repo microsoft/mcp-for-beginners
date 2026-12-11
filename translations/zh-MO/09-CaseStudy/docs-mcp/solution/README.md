@@ -1,7 +1,23 @@
-以下是各執行環境的解決方案：
-- [Python](./python/README.md)
+# 用戶端解決方案文件
 
-有關編輯器內文件和 Copilot 整合，請參考 [情境 3：在 VS Code 中使用 MCP 伺服器的編輯器內文件](./scenario3/README.md)（適用於任何執行環境）。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-**免責聲明**：  
-本文件係使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們致力於確保準確性，但請注意，自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應視為權威來源。對於重要資訊，建議採用專業人工翻譯。我們不對因使用本翻譯而產生的任何誤解或誤釋負責。
+先從 [案例研究](../README.md) 了解目標和練習。
+此 [Python 方案](./python/README.md) 會執行離線搜尋和學習
+計劃；需要 Python 3.10 或更新版本，並須安裝套件。請預留 45–90
+分鐘完成案例研究，安裝設定和下載所需時間除外。
+
+如要選用編輯器分支，請參閱 [VS Code 中的文件](./scenario3/README.md);
+它使用遠端服務，而非本機 Python 示範。
+
+執行 Python 搜尋後，請檢查其輸出是否顯示 `OFFLINE DEMO`.
+如果無法啟動，請參閱 [Python 疑難排解步驟](./python/README.md#troubleshooting).
+返回 [案例研究](../README.md#check-your-understanding) 以比較
+本機和遠端的行為。
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責聲明**：
+本文件使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們力求準確，但請注意，自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議尋求專業人工翻譯。我們不對因使用本翻譯而引起的任何誤解或曲解承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

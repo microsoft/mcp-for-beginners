@@ -1,90 +1,172 @@
-# MCP 高級主題
+# MCP 進階主題
 
-[![高級 MCP：安全、可擴展且多模態的 AI 代理](../../../translated_images/zh-TW/06.42259eaf91fccfc6.webp)](https://youtu.be/4yjmGvJzYdY)
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Python 範例使用 **3.13.17** 以及官方 `mcp` SDK **2.3.0**.
+OAuth 範例使用 Java **25.0.5.1+2**, Spring AI **2.1.0**, 和 MCP Java
+SDK **2.2.0**. 請參閱 [可執行範例](./samples/README.md) 以查看所有提供者版本
+以及 [OAuth 設定](./mcp-oauth2-demo/README.md) 以查看 Maven 和 Spring Boot 版本。
 
-_(點擊上方圖片觀看本課程影片)_
+[![進階 MCP：安全、可擴充且支援多模態的 AI 代理程式](../../../translated_images/zh-TW/06.42259eaf91fccfc6.webp)](https://youtu.be/4yjmGvJzYdY)
 
-本章涵蓋模型上下文協議 (MCP) 實作中的一系列高級主題，包括多模態整合、可擴展性、安全最佳實踐及企業整合。這些主題對於建置穩健且適用於生產的 MCP 應用程式，達成現代 AI 系統的需求至關重要。
+選取圖片即可觀看課程影片。
+
+探索多模態整合、可擴充性、安全性和企業
+整合 Model Context Protocol (MCP) 應用程式中的相關內容。
+
+## 本模組在學習路徑中的位置
+
+模組編號不代表所有課程的閱讀順序。請在引導式學習歷程的兩個階段返回此
+索引：
+
+1. **階段 3：授權.** 完成 [模組 02 的安全性](../02-Security/README.md)
+   和 [簡易驗證](../03-GettingStarted/11-simple-auth/README.md).
+   接著學習 [OAuth](./mcp-oauth2-demo/README.md) 以及
+   [Microsoft Entra ID](./mcp-security-entra/README.md)，請依此順序進行。然後返回
+   至 [測試](../03-GettingStarted/08-testing/README.md) 和部署。
+2. **階段 5：進階主題.** 完成 [模組 09](../09-CaseStudy/README.md),
+   後，請返回此處並依照自己的目標選擇其他課程。可從
+   [整合](./mcp-integration/README.md)開始，或從表格中選擇主題。
+
+OAuth 和 Entra 課程屬於中階；其他課程則屬於進階。
+每堂課預計安排 **60–120 分鐘**, ，不含環境設定、下載
+和雲端資源佈建。此索引用於導覽，而非計時課程。
 
 ## 概覽
 
-本課程探討模型上下文協議實作中的高級概念，重點包括多模態整合、可擴展性、安全最佳實踐與企業整合。這些主題對於建構能應付企業環境中複雜需求的生產等級 MCP 應用程式非常重要。
+使用本機範例了解通訊協定行為，然後在部署前分別評估身分識別、
+服務可用性和容量。
 
-> **展望未來：** 以下多個主題受 `2026-07-28` MCP 規範 RC（Release Candidate）影響 — 根上下文 (5.4) 和採樣 (5.6) 建立於該 RC 標記為過時的基元上，而協議功能 (5.16) 中參考的實驗性任務功能將移至專屬任務擴充。詳細資訊請參閱 [MCP 變更內容：2026-07-28 RC](../01-CoreConcepts/mcp-2026-07-28-release-candidate.md)。
+可執行課程使用現代探索功能和每個要求的中繼資料，不需要
+初始化交握或通訊協定工作階段。已將棄用的 Roots 和 Sampling
+範例替換為明確的內容和直接的提供者呼叫。
+Tasks 是選用的延伸功能，並非實驗性核心功能。
+多輪往返要求 (MRTR) 可讓伺服器要求額外輸入，並
+讓用戶端使用回應重試作業。
 
 ## 學習目標
 
 完成本課程後，您將能夠：
 
-- 在 MCP 框架內實現多模態功能
-- 設計可擴展的 MCP 架構以滿足高需求場景
-- 套用符合 MCP 安全原則的安全最佳實踐
-- 將 MCP 整合進企業 AI 系統與框架
-- 在生產環境中優化效能與可靠性
+- 在 MCP 架構中實作多模態功能
+- 為高需求情境設計可擴充的 MCP 架構
+- 套用符合 MCP 安全原則的安全最佳做法
+- 將 MCP 整合至企業 AI 系統和架構
+- 最佳化正式環境中的效能和可靠性
 
-## 課程與範例專案
+## 課程和範例專案
 
 | 連結 | 標題 | 說明 |
-|------|-------|-------------|
-| [5.1 與 Azure 整合](./mcp-integration/README.md) | 與 Azure 整合 | 學習如何在 Azure 上整合您的 MCP 伺服器 |
-| [5.2 多模態範例](./mcp-multi-modality/README.md) | MCP 多模態範例 | 音訊、影像與多模態回應範例 |
-| [5.3 MCP OAuth2 範例](../../../05-AdvancedTopics/mcp-oauth2-demo) | MCP OAuth2 示範 | 簡易 Spring Boot 應用示範 MCP OAuth2 作為授權及資源伺服器。展示安全令牌發行、受保護端點、Azure Container Apps 部署與 API 管理解決方案。 |
-| [5.4 根上下文](./mcp-root-contexts/README.md) | 根上下文 | 深入了解根上下文及其實作方法（在 `2026-07-28` RC 中已過時；對 `2025-11-25` 仍有效） |
-| [5.5 路由](./mcp-routing/README.md) | 路由 | 學習不同類型的路由方法 |
-| [5.6 採樣](./mcp-sampling/README.md) | 採樣 | 學習如何使用採樣（在 `2026-07-28` RC 中已過時；對 `2025-11-25` 仍有效） |
-| [5.7 擴展](./mcp-scaling/README.md) | 擴展 | 學習擴展方法 |
-| [5.8 安全](./mcp-security/README.md) | 安全 | 保護您的 MCP 伺服器安全 |
-| [5.9 網路搜尋範例](./web-search-mcp/README.md) | 網路搜尋 MCP | Python MCP 伺服器與客戶端整合 SerpAPI，實現即時網路、新聞、商品搜尋及問答。展示多工具協調、外部 API 整合及穩健錯誤處理。 |
-| [5.10 即時串流](./mcp-realtimestreaming/README.md) | 串流 | 即時資料串流已成為現今數據驅動世界的關鍵，企業與應用需即時取得資訊以作出時效決策。 |
-| [5.11 即時網路搜尋](./mcp-realtimesearch/README.md) | 網路搜尋 | MCP 如何改變即時網路搜尋，透過標準化的上下文管理方式，聯繫 AI 模型、搜尋引擎及應用程式。 |
-| [5.12 Model Context Protocol 伺服器的 Entra ID 驗證](./mcp-security-entra/README.md) | Entra ID 驗證 | Microsoft Entra ID 提供強固的雲端身份與存取管理解決方案，確保僅授權的使用者與應用能與您的 MCP 伺服器互動。 |
-| [5.13 Microsoft Foundry 代理整合](./mcp-foundry-agent-integration/README.md) | Microsoft Foundry 整合 | 學習如何將 Model Context Protocol 伺服器與 Microsoft Foundry 代理整合，啟用強大的工具協調與企業 AI 能力，並支援標準化外部資料來源連接。 |
-| [5.14 上下文工程](./mcp-contextengineering/README.md) | 上下文工程 | MCP 伺服器上下文工程技術的未來機會，包括上下文優化、動態上下文管理及 MCP 框架中有效提示工程策略。 |
-| [5.15 MCP 自訂傳輸](./mcp-transport/README.md) | 自訂傳輸 | 學習如何實作自訂傳輸機制，以應對特殊 MCP 通訊場景。 |
-| [5.16 協議功能深度解析](./mcp-protocol-features/README.md) | 協議功能 | 精通進階協議功能，包括進度通知、請求取消、資源範本與錯誤處理範式。 |
-| [5.17 對抗性多代理推理](./mcp-adversarial-agents/README.md) | 對抗性代理 | 透過兩個立場相反的代理，共用單一 MCP 工具組，捕捉幻覺，揭露邊緣案例，並透過結構化辯論產生更精準的輸出結果。 |
+| ------ | ------- | ------------- |
+| [5.1 與 Azure 整合](./mcp-integration/README.md) | 與 Azure 整合 | 了解如何在 Azure 上整合 MCP Server |
+| [5.2 多模態範例](./mcp-multi-modality/README.md) | MCP 多模態範例 | 音訊、影像和多模態回應範例 |
+| [5.3 MCP OAuth2 範例](./mcp-oauth2-demo/README.md) | OAuth2 示範 | 本機資源綁定授權和實際 MCP 工具；部署至 Azure 需要另外設定和驗證。 |
+| [5.4 明確內容](./mcp-root-contexts/README.md) | 明確內容 | 透過引數、資源 URI 和經授權且由伺服器簽發的控制代碼傳遞內容 |
+| [5.5 路由](./mcp-routing/README.md) | 路由 | 了解不同類型的路由 |
+| [5.6 直接呼叫模型](./mcp-sampling/README.md) | 直接呼叫模型 | 以界限明確且經明確設定的提供者呼叫，取代已棄用的 Sampling |
+| [5.7 擴充](./mcp-scaling/README.md) | 擴充 | 了解擴充 |
+| [5.8 安全性](./mcp-security/README.md) | 安全性 | 保護您的 MCP Server |
+| [5.9 網頁搜尋範例](./web-search-mcp/README.md) | Web Search MCP | 整合 SerpAPI 的 Python MCP 伺服器和用戶端，可進行即時網頁、新聞、產品搜尋和問答。示範多工具協調、外部 API 整合和穩健的錯誤處理。 |
+| [5.10 即時串流](./mcp-realtimestreaming/README.md) | 串流 | 在當今以資料為導向的世界中，即時資料串流已成為不可或缺的功能，企業和應用程式需要立即取得資訊，才能及時做出決策。 |
+| [5.11 即時網頁搜尋](./mcp-realtimesearch/README.md) | 網頁搜尋 | 即時網頁搜尋：了解 MCP 如何透過標準化方式管理 AI 模型、搜尋引擎和應用程式之間的內容，改變即時網頁搜尋。 |
+| [5.12 Model Context Protocol 伺服器的 Entra ID 驗證](./mcp-security-entra/README.md) | Entra ID 驗證 | Microsoft Entra ID 提供穩健的雲端身分識別和存取管理解決方案，協助確保只有獲授權的使用者和應用程式能與您的 MCP 伺服器互動。 |
+| [5.13 Microsoft Foundry 代理程式整合](./mcp-foundry-agent-integration/README.md) | Microsoft Foundry 整合 | 了解如何將 Model Context Protocol 伺服器與 Microsoft Foundry 代理程式整合，透過標準化的外部資料來源連線，實現強大的工具協調和企業 AI 功能。 |
+| [5.14 內容工程](./mcp-contextengineering/README.md) | 內容工程 | 探討 MCP 伺服器內容工程技術的未來發展機會，包括內容最佳化、動態內容管理，以及在 MCP 架構中有效進行提示工程的策略。 |
+| [5.15 MCP 自訂傳輸](./mcp-transport/README.md) | 自訂傳輸 | 了解如何為特殊的 MCP 通訊情境實作自訂傳輸機制。 |
+| [5.16 深入探討通訊協定功能](./mcp-protocol-features/README.md) | 通訊協定功能 | 精通進階通訊協定功能，包括進度通知、要求取消、資源範本和錯誤處理模式。 |
+| [5.17 對抗式多代理推理](./mcp-adversarial-agents/README.md) | 對抗式代理程式 | 使用兩個立場相反、共用同一組 MCP 工具的代理程式，透過結構化辯論找出幻覺、揭露邊界案例，並產生校準更準確的輸出。 |
+| [5.18 使用 Foundry Toolbox 的代管代理程式](./mcp-foundry-toolbox/README.md) | Foundry Toolbox | **選修－需要雲端資源.** 建置 Python 或 .NET 代管代理程式，從 Microsoft Foundry toolbox 取得工具；使用需要核准的工具前先詢問使用者、固定 toolbox 版本，並使用工具搜尋。需要 Azure (付費資源). |
+| [5.19 Beta 延伸功能](./mcp-beta-extensions/README.md) | 延伸功能 | **選修.** 依生命週期階段和日期比較 Skills、Server Cards 和 Events，然後執行本機輪詢模式的 Events fixture。這些功能都不是必要的核心功能。 |
+| [5.20 Tasks 延伸功能：傳回工作，而非承諾](./mcp-tasks/README.md) | 延伸功能 | 協商 Beta Tasks 延伸功能，為長時間工具呼叫傳回持久工作控制代碼，接著輪詢、提供輸入 `tasks/update`、取消，並在重新啟動後繼續執行。未選擇加入時，Tasks 不會啟用。 |
+| [5.21 閘道政策：授權閘道實際轉送的要求](./mcp-gateway-policy/README.md) | 閘道 | 檢查路由和 `Mcp-Param-*` 標頭是否與本文相符、依據權杖進行授權、提升範圍權限、傳播 W3C 追蹤內容，並安全地重試遺失的寫入。提供 Python 和 TypeScript 範例，並附可選的 APIM 政策。 |
+| [5.22 企業驗證：誰簽發了此權杖？此權杖的對象是誰？](./mcp-enterprise-auth/README.md) | 企業授權 (選修) | 使用本機簽發者，依據簽發者和對象比較使用者委派、用戶端認證，以及 Enterprise-Managed Authorization ID-JAG 交換。提供 Python 和 TypeScript 範例。 |
+## 執行和驗證
 
-> **MCP 規範 2025-11-25 新增**：規範新增實驗性支援 <strong>任務</strong>（帶進度追蹤的長時運算）、<strong>工具註解</strong>（關於工具行為以確保安全）、**URL 模式引導**（請求客戶端特定 URL 內容）及加強 <strong>根節點</strong>（用於工作區上下文管理）。詳見 [MCP 規範變更日誌](https://spec.modelcontextprotocol.io/)。
+若要執行本機 Python 範例，請在下列目錄中開啟 PowerShell： `05-AdvancedTopics` 並
+建立及啟用虛擬環境：
 
-## 補充參考資料
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONUNBUFFERED = "1"
+python -m pip install -r requirements-test.txt
+python -m pytest tests -q
+python samples\advanced_client.py
+python samples\queue_transport.py
+```
 
-有關進階 MCP 主題的最新資訊，請參考：
+用戶端會列印選取的通訊協定、工具、資源和有界限的觀察結果。測試命令會顯示通過
+／失敗摘要。若/／
+PowerShell 原則禁止啟用，請改用 `.\.venv\Scripts\python.exe`
+代替 `python` 各命令中的對應內容。若無法安裝相依套件，
+請先檢查 Python 版本和套件錯誤，再重新執行。
+
+在使用 Python 3.13.14 的 Windows 上，stdio 用戶端和離線筆記本在探索期間發生逾時，
+因為沒有設定 `PYTHONUNBUFFERED=1`；依照下方所示設定後，
+兩者都能執行。根本原因尚不明，且此因應措施在 Python 3.13.17 中的行為可能
+有所不同。若探索仍然逾時，請使用
+處理程序內佇列練習，並回報失敗，不要將其視為
+成功執行。
+
+此 [範例索引](./samples/README.md) 將每堂課對應至可執行的原始程式碼。
+測試使用實際的官方 MCP 用戶端，並模擬雲端/提供者邊界。
+此 [離線筆記本](./mcp-foundry-agent-integration/mcp_support_local.ipynb)
+不需要雲端認證。若要進行代理程式整合，請使用 Python 橋接程式
+和離線通訊協定練習。
+
+**未經驗證:** 即時 Azure/Foundry、外部身分識別提供者、SerpAPI
+和訊息代理程式部署均未在此測試，因為缺少所需的資源
+和認證。尚未測量負載特性；請依據您的部署進行測量。
+並以您的部署為準。
+合成的本機資料皆有明確標示，
+絕不會作為正式環境的替代方案。本機算術 HTTP 範例並非安全的部署；
+如需受保護的傳輸，請使用 OAuth 範例，並檢閱目前的
+[授權](./mcp-security/README.md) 需求。
+
+## 其他參考資料
+
+如需 MCP 進階主題的最新資訊，請參閱：
+
 - [MCP 文件](https://modelcontextprotocol.io/)
-- [MCP 規範 (2025-11-25)](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [GitHub 儲存庫](https://github.com/modelcontextprotocol)
-- [OWASP MCP 前十大](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - 安全風險與緩解
-- [MCP 安全高峰工作坊 (Sherpa)](https://azure-samples.github.io/sherpa/) - 實作安全訓練
+- [MCP 規格 (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [GitHub 存放庫](https://github.com/modelcontextprotocol)
+- [全球開放應用程式安全計畫 (OWASP) 風險][owasp] -
+  安全風險和緩解措施
+- [Sherpa 安全性工作坊](https://azure-samples.github.io/sherpa/) -
+  實作安全訓練
 
-## 重要重點
+[owasp]: https://microsoft.github.io/mcp-azure-security-guide/mcp/
 
-- 多模態 MCP 實作擴展 AI 能力至文本處理之外
-- 可擴展性是企業部署的關鍵，透過水平與垂直擴展加以應對
-- 全面安全措施保護資料並確保適當的存取控制
-- 與 Azure OpenAI 及 Microsoft AI Foundry 等平台的企業整合增強 MCP 能力
-- 進階 MCP 實作受益於優化架構及謹慎的資源管理
+## 重點整理
+
+- 多模態 MCP 實作可將 AI 功能擴展至文字處理之外
+- 透過經測量的水平和垂直擴充，擴展企業部署
+- 完善的安全措施可保護資料並確保適當的存取控制
+- 透過明確的邊界整合 Azure OpenAI 和 Microsoft Foundry
+- 最佳化架構並審慎管理資源
 
 ## 練習
 
-為特定使用案例設計企業級 MCP 實作：
+針對特定使用案例設計企業級 MCP 實作：
 
-1. 確認您的使用案例中的多模態需求
-2. 勾勒保護敏感資料所需的安全控管
-3. 設計可應付變動負載的可擴展架構
+1. 找出使用案例中的多模態需求
+2. 概述保護敏感資料所需的安全性控制措施
+3. 設計可因應不同負載的可擴充架構
 4. 規劃與企業 AI 系統的整合點
-5. 紀錄潛在效能瓶頸及緩解策略
+5. 記錄可能的效能瓶頸和緩解策略
 
-## 附加資源
+## 其他資源
 
 - [Azure OpenAI 文件](https://learn.microsoft.com/en-us/azure/ai-services/openai/)
-- [Microsoft AI Foundry 文件](https://learn.microsoft.com/en-us/ai-services/)
+- [Microsoft Foundry 文件](https://learn.microsoft.com/azure/foundry/)
 
 ---
 
-## 下一步
+## 接下來
 
-從本模組開始學習課程：[5.1 MCP 整合](./mcp-integration/README.md)
-
-完成本模組後，繼續前往：[模組 6：社群貢獻](../06-CommunityContributions/README.md)
+在階段 3，從 [OAuth](./mcp-oauth2-demo/README.md)開始。在階段 5，
+從 [整合](./mcp-integration/README.md) 開始，或使用課程表
+選擇進階主題。完成所選主題後，請繼續前往
+[社群貢獻](../06-CommunityContributions/README.md).
 
 ---
 

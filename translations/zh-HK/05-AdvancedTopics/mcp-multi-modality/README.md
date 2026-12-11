@@ -1,469 +1,101 @@
-# 多模態整合
+# 返回多模態 MCP 內容
 
-多模態應用在人工智能中變得越來越重要，能夠實現更豐富的互動和更複雜的任務。Model Context Protocol (MCP) 提供了一個框架，用於構建能處理各種數據類型（如文字、圖片和音頻）的多模態應用。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+使用 Python **3.13.17** 及 `mcp` **2.3.0**, 固定於
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-MCP 不僅支持基於文字的互動，還具備多模態功能，允許模型處理圖片、音頻及其他數據類型。
-
-## 介紹
-
-在本課程中，你將學習如何構建一個多模態應用。
+**階段 5 · 進階 · 預計需時 60–120 分鐘**, 不包括設定、下載，
+及雲端佈建。請先完成 [模組 09](../../09-CaseStudy/README.md),
+然後準備 [本機測試環境](../README.md#run-and-validate).
+多模態內容會結合文字、圖像和音訊等格式。
+MIME 類型用於識別內容格式，例如 `image/png`.
+伺服器端請求偽造 (SSRF) 會導致伺服器擷取非預期的
+網絡目的地。
+脈衝編碼調變 (PCM) 會以一連串數碼取樣表示聲音。
 
 ## 學習目標
 
-完成本課程後，你將能夠：
+- 區分圖像/和音訊的傳輸，與模型分析或生成。
+- 從單一工具返回多個具類型的內容區塊。
+- 保留 MIME 類型，並驗證承載資料的大小及來源。
+- 為非文字輸出設計無障礙的文字替代內容。
 
-- 理解多模態的選擇
-- 實作一個多模態應用
+## 執行範例
 
-## 多模態支援架構
+這個 `media_preview` 工具（位於 [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py)
+會返回實際的 `CallToolResult` ，其中包含文字、以 base64 編碼的 PNG，以及
+一段簡短的 PCM WAV。SDK 會序列化 `mimeType` 和必要的
+`resultType: "complete"` 欄位。
 
-多模態 MCP 的實作通常包含：
+媒體內容明確是 <strong>合成的</strong>: 一像素圖像和 0.1 秒的
+靜音。這並不表示具備圖像理解、語音識別或即時
+供應商生成能力。隨附文字會準確描述返回的內容。
 
-- **特定模態解析器**：將不同媒體類型轉換成模型可處理格式的元件。
-- **特定模態工具**：專門處理特定模態（如圖片分析、音頻處理）的工具。
-- **統一上下文管理**：維持跨模態上下文的系統。
-- **回應生成**：能產生包含多種模態的回應能力。
+在 `05-AdvancedTopics`中執行：
 
-## 多模態範例：圖片分析
-
-以下範例將示範如何分析圖片並擷取資訊。
-
-### C# 實作
-
-```csharp
-using ModelContextProtocol.SDK.Server;
-using ModelContextProtocol.SDK.Server.Tools;
-using ModelContextProtocol.SDK.Server.Content;
-using System.Text.Json;
-using System.IO;
-using System.Threading.Tasks;
-using System.Collections.Generic;
-
-namespace MultiModalMcpExample
-{
-    // Tool for image analysis
-    public class ImageAnalysisTool : ITool
-    {
-        private readonly IImageAnalysisService _imageService;
-        
-        public ImageAnalysisTool(IImageAnalysisService imageService)
-        {
-            _imageService = imageService;
-        }
-        
-        public string Name => "imageAnalysis";
-        public string Description => "Analyzes image content and extracts information";
-          public ToolDefinition GetDefinition()
-        {
-            return new ToolDefinition
-            {
-                Name = Name,
-                Description = Description,
-                Parameters = new Dictionary<string, ParameterDefinition>
-                {
-                    ["imageUrl"] = new ParameterDefinition
-                    {
-                        Type = ParameterType.String,
-                        Description = "URL to the image to analyze" 
-                    },
-                    ["analysisType"] = new ParameterDefinition
-                    {
-                        Type = ParameterType.String,
-                        Description = "Type of analysis to perform",
-                        Enum = new[] { "general", "objects", "text", "faces" },
-                        Default = "general"
-                    }
-                },
-                Required = new[] { "imageUrl" }
-            };
-        }
-        
-        public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-        {
-            // Extract parameters
-            string imageUrl = parameters["imageUrl"].ToString();
-            string analysisType = parameters.ContainsKey("analysisType") 
-                ? parameters["analysisType"].ToString() 
-                : "general";
-              // Download or access the image
-            byte[] imageData = await DownloadImageAsync(imageUrl);
-            
-            // Analyze based on the requested analysis type
-            var analysisResult = analysisType switch
-            {
-                "objects" => await _imageService.DetectObjectsAsync(imageData),                "text" => await _imageService.RecognizeTextAsync(imageData),
-                "faces" => await _imageService.DetectFacesAsync(imageData),
-                _ => await _imageService.AnalyzeGeneralAsync(imageData) // Default general analysis
-            };
-            
-            // Return structured result as a ToolResponse
-            // Format follows the MCP specification for content structure
-            var content = new List<ContentItem>
-            {
-                new ContentItem
-                {
-                    Type = ContentType.Text,
-                    Text = JsonSerializer.Serialize(analysisResult)
-                }
-            };
-            
-            return new ToolResponse
-            {
-                Content = content,
-                IsError = false
-            };
-        }
-        
-        private async Task<byte[]> DownloadImageAsync(string url)
-        {
-            using var httpClient = new HttpClient();
-            return await httpClient.GetByteArrayAsync(url);
-        }
-    }
-    
-    // Multi-modal MCP server with image and text processing
-    public class MultiModalMcpServer
-    {
-        public static async Task Main(string[] args)
-        {
-            // Create an MCP server
-            var server = new McpServer(
-                name: "Multi-Modal MCP Server",
-                version: "1.0.0"
-            );
-            
-            // Configure server for multi-modal support
-            var serverOptions = new McpServerOptions
-            {
-                MaxRequestSize = 10 * 1024 * 1024, // 10MB for larger payloads like images
-                SupportedContentTypes = new[]
-                {
-                    "image/jpeg",
-                    "image/png",
-                    "text/plain",
-                    "application/json"
-                }
-            };
-            
-            // Create image analysis service
-            var imageService = new ComputerVisionService();
-            
-            // Register image analysis tools
-            server.AddTool(new ImageAnalysisTool(imageService));
-            
-            // Register a text-to-image tool
-            services.AddMcpTool<TextAnalysisTool>();
-            services.AddMcpTool<ImageAnalysisTool>();
-            services.AddMcpTool<DocumentGenerationTool>(); // Tool that can generate documents with text and images
-        }
-    }
-}
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-在上述範例中，我們：
+官方 SDK 用戶端會呼叫該工具；測試會解碼返回的圖像
+和 WAV、檢查 PNG 簽章，並讀取音訊影格數。如要互動式探索
+伺服器，請設定 MCP 主機，讓它使用相同的 Python 環境啟動
+`samples\advanced_server.py` 。
+預期 pytest 顯示通過/／失敗摘要；測試通過只能確認此測試固定資料中的
+承載資料，而不能證明模型理解了這些資料。如果 `mcp` 無法匯入，
+請啟用 [模組設定](../README.md#run-and-validate).
 
-- 建立了一個 `ImageAnalysisTool`，使用假設的 `IImageAnalysisService` 來分析圖片。
-- 配置 MCP 伺服器以處理較大請求並支援圖片內容類型。
-- 將圖片分析工具註冊到伺服器。
-- 實作從 URL 下載圖片並根據請求類型（物件、文字、臉部等）進行分析的方法。
-- 以符合 MCP 規範的格式回傳結構化結果。
+## 分析與生成的界線
 
-## 多模態範例：音頻處理
+MCP 內容區塊負責傳輸具類型的資料。供應商仍須執行圖像
+分析、轉錄或合成。請使用已設定且
+支援該模態及其有文件說明的 API 的部署。不要假設任何聊天或
+Responses 模型都支援音訊或圖像生成。
 
-音頻處理是多模態應用中另一個常見的模態。以下示範如何實作一個音頻轉錄工具，能處理音頻檔案並回傳轉錄結果。
+這個 [直接使用供應商的課程](../mcp-sampling/README.md) 示範了憑證
+隔離，以及透過經測試的文字生成工具注入供應商。加入媒體供應商時，請沿用
+這些界線：測試確切的請求格式、
+模型/部署能力、回應轉換及錯誤處理路徑。本機
+範例不會測試即時圖像或音訊分析與生成；這些功能
+需要已設定的供應商。
 
-### Java 實作
+## 安全與易用性
 
-```java
-package com.example.mcp.multimodal;
+將支援的 MIME 類型加入允許清單，並在處理前解碼及/驗證承載資料。
+為編碼大小、解碼後的尺寸、音訊時長及供應商
+成本設定上限。未經授權及 SSRF 防護，不要載入任意路徑或追蹤模型提供的媒體網址。視乎部署要求，
+掃描或隔離不可信的編解碼器。
+（保留此部署要求。）
 
-import com.mcp.server.McpServer;
-import com.mcp.tools.Tool;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-import com.mcp.tools.ToolExecutionException;
-import com.example.audio.AudioProcessor;
+將嵌入文字及轉錄語音視為不可信輸入。它們可能包含
+指令，但這些指令不能凌駕應用程式政策。
+避免將敏感媒體寫入記錄；將媒體傳送至外部供應商前，先取得同意。
+提供有意義的文字替代內容，並在適用時保留來源
+歸屬及時間戳記。
 
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.Map;
+## 練習
 
-// Audio transcription tool
-public class AudioTranscriptionTool implements Tool {
-    private final AudioProcessor audioProcessor;
-    
-    public AudioTranscriptionTool(AudioProcessor audioProcessor) {
-        this.audioProcessor = audioProcessor;
-    }
-    
-    @Override
-    public String getName() {
-        return "audioTranscription";
-    }
-    
-    @Override
-    public String getDescription() {
-        return "Transcribes speech from audio files to text";
-    }
-    
-    @Override
-    public Object getSchema() {
-        Map<String, Object> schema = new HashMap<>();
-        schema.put("type", "object");
-        
-        Map<String, Object> properties = new HashMap<>();
-        
-        Map<String, Object> audioUrl = new HashMap<>();
-        audioUrl.put("type", "string");
-        audioUrl.put("description", "URL to the audio file to transcribe");
-        
-        Map<String, Object> audioData = new HashMap<>();
-        audioData.put("type", "string");
-        audioData.put("description", "Base64-encoded audio data (alternative to URL)");
-        
-        Map<String, Object> language = new HashMap<>();
-        language.put("type", "string");
-        language.put("description", "Language code (e.g., 'en-US', 'es-ES')");
-        language.put("default", "en-US");
-        
-        properties.put("audioUrl", audioUrl);
-        properties.put("audioData", audioData);
-        properties.put("language", language);
-        
-        schema.put("properties", properties);
-        schema.put("required", Arrays.asList("audioUrl"));
-        
-        return schema;
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        try {
-            byte[] audioData;
-            String language = request.getParameters().has("language") ? 
-                request.getParameters().get("language").asText() : "en-US";
-                
-            // Get audio either from URL or direct data
-            if (request.getParameters().has("audioUrl")) {
-                String audioUrl = request.getParameters().get("audioUrl").asText();
-                audioData = downloadAudio(audioUrl);
-            } else if (request.getParameters().has("audioData")) {
-                String base64Audio = request.getParameters().get("audioData").asText();
-                audioData = Base64.getDecoder().decode(base64Audio);
-            } else {
-                throw new ToolExecutionException("Either audioUrl or audioData must be provided");
-            }
-            
-            // Process audio and transcribe
-            Map<String, Object> transcriptionResult = audioProcessor.transcribe(audioData, language);
-            
-            // Return transcription result
-            return new ToolResponse.Builder()
-                .setResult(transcriptionResult)
-                .build();
-        } catch (Exception ex) {
-            throw new ToolExecutionException("Audio transcription failed: " + ex.getMessage(), ex);
-        }
-    }
-    
-    private byte[] downloadAudio(String url) {
-        // Implementation for downloading audio from URL
-        // ...
-        return new byte[0]; // Placeholder
-    }
-}
+將合成圖像換成列入允許清單的本機固定資料。加入大小
+限制，並測試無效的承載資料和 MIME 類型。然後設計一個由供應商支援的
+轉錄工具，明確訂明資料保留及審批
+要求；在測試即時 API 前，不要標示為已驗證。
 
-// Main application with audio and other modalities
-public class MultiModalApplication {
-    public static void main(String[] args) {
-        // Configure services
-        AudioProcessor audioProcessor = new AudioProcessor();
-        ImageProcessor imageProcessor = new ImageProcessor();
-        
-        // Create and configure server
-        McpServer server = new McpServer.Builder()
-            .setName("Multi-Modal MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setMaxRequestSize(20 * 1024 * 1024) // 20MB for audio/video content
-            .build();
-            
-        // Register multi-modal tools
-        server.registerTool(new AudioTranscriptionTool(audioProcessor));
-        server.registerTool(new ImageAnalysisTool(imageProcessor));
-        server.registerTool(new VideoProcessingTool());
-        
-        // Start server
-        server.start();
-        System.out.println("Multi-Modal MCP Server started on port 5000");
-    }
-}
-```
+## 檢查與回顧
 
-在上述範例中，我們：
+收到 PNG 內容區塊，是否代表模型已解讀圖像？不是。
+MCP 負責傳輸具類型的內容；另外的模型或供應商才會進行
+分析。固定資料包含一個合成像素、一段靜音，以及一段
+描述它們的文字替代內容。
 
-- 建立了一個 `AudioTranscriptionTool`，能轉錄音頻檔案。
-- 定義工具的結構，接受 URL 或 base64 編碼的音頻資料。
-- 實作 `execute` 方法來處理音頻處理與轉錄。
-- 配置 MCP 伺服器以處理多模態請求，包括音頻和圖片處理。
-- 將音頻轉錄工具註冊到伺服器。
-- 實作從 URL 下載音頻檔案或解碼 base64 音頻資料的方法。
-- 使用 `AudioProcessor` 服務來執行實際的轉錄邏輯。
-- 啟動 MCP 伺服器以監聽請求。
+## 接下來
 
-### 多模態範例：多模態回應生成
+**上一課:** [整合](../mcp-integration/README.md) ·
+**下一課:** [明確上下文](../mcp-root-contexts/README.md).
+如要重溫授權內容，請返回 [階段 3 OAuth 課程](../mcp-oauth2-demo/README.md).
 
-### Python 實作
+---
 
-```python
-from mcp_server import McpServer
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-import base64
-from PIL import Image
-import io
-import requests
-import json
-from typing import Dict, Any, List, Optional
-
-# Image generation tool
-class ImageGenerationTool(Tool):
-    def get_name(self):
-        return "imageGeneration"
-        
-    def get_description(self):
-        return "Generates images based on text descriptions"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "prompt": {
-                    "type": "string", 
-                    "description": "Text description of the image to generate"
-                },
-                "style": {
-                    "type": "string",
-                    "enum": ["realistic", "artistic", "cartoon", "sketch"],
-                    "default": "realistic"
-                },
-                "width": {
-                    "type": "integer",
-                    "default": 512
-                },
-                "height": {
-                    "type": "integer",
-                    "default": 512
-                }
-            },
-            "required": ["prompt"]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # Extract parameters
-            prompt = request.parameters.get("prompt")
-            style = request.parameters.get("style", "realistic")
-            width = request.parameters.get("width", 512)
-            height = request.parameters.get("height", 512)
-            
-            # Generate image using external service (example implementation)
-            image_data = await self._generate_image(prompt, style, width, height)
-            
-            # Convert image to base64 for response
-            buffered = io.BytesIO()
-            image_data.save(buffered, format="PNG")
-            img_str = base64.b64encode(buffered.getvalue()).decode()
-            
-            # Return result with both the image and metadata
-            return ToolResponse(
-                result={
-                    "imageBase64": img_str,
-                    "format": "image/png",
-                    "width": width,
-                    "height": height,
-                    "generationPrompt": prompt,
-                    "style": style
-                }
-            )
-        except Exception as e:
-            raise ToolExecutionException(f"Image generation failed: {str(e)}")
-    
-    async def _generate_image(self, prompt: str, style: str, width: int, height: int) -> Image.Image:
-        """
-        This would call an actual image generation API
-        Simplified placeholder implementation
-        """
-        # Return a placeholder image or call actual image generation API
-        # For this example, we'll create a simple colored image
-        image = Image.new('RGB', (width, height), color=(73, 109, 137))
-        return image
-
-# Multi-modal response handler
-class MultiModalResponseHandler:
-    """Handler for creating responses that combine text, images, and other modalities"""
-    
-    def __init__(self, mcp_client):
-        self.client = mcp_client
-    
-    async def create_multi_modal_response(self, 
-                                         text_content: str, 
-                                         generate_images: bool = False,
-                                         image_prompts: Optional[List[str]] = None) -> Dict[str, Any]:
-        """
-        Creates a response that may include generated images alongside text
-        """
-        response = {
-            "text": text_content,
-            "images": []
-        }
-        
-        # Generate images if requested
-        if generate_images and image_prompts:
-            for prompt in image_prompts:
-                image_result = await self.client.execute_tool(
-                    "imageGeneration",
-                    {
-                        "prompt": prompt,
-                        "style": "realistic",
-                        "width": 512,
-                        "height": 512
-                    }
-                )
-                
-                response["images"].append({
-                    "imageData": image_result.result["imageBase64"],
-                    "format": image_result.result["format"],
-                    "prompt": prompt
-                })
-        
-        return response
-
-# Main application
-async def main():
-    # Create server
-    server = McpServer(
-        name="Multi-Modal MCP Server",
-        version="1.0.0",
-        port=5000
-    )
-    
-    # Register multi-modal tools
-    server.register_tool(ImageGenerationTool())
-    server.register_tool(AudioAnalysisTool())
-    server.register_tool(VideoFrameExtractionTool())
-    
-    # Start server
-    await server.start()
-    print("Multi-Modal MCP Server running on port 5000")
-
-if __name__ == "__main__":
-    import asyncio
-    asyncio.run(main())
-```
-
-## 接下來的內容
-
-- [5.3 Oauth 2](../mcp-oauth2-demo/README.md)
-
-**免責聲明**：  
-本文件由 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們致力於確保準確性，但請注意自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議採用專業人工翻譯。我們不對因使用本翻譯而引起的任何誤解或誤釋承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責聲明**：
+本文件由 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻譯而成。雖然我們致力於確保準確性，但請注意，機器自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議進行專業人工翻譯。我們不對因使用本翻譯而產生的任何誤解或誤釋承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,10 +1,25 @@
-# 📘 作業解答：為你的計算器 MCP 伺服器新增平方根工具
+# 📘 作業解答：為你的計算機 MCP 伺服器新增平方根工具
+
+本課程以 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+請先完成 [Foundry Toolkit 練習](../README.md) 。以下的 Python
+程式碼片段會擴充計算機伺服器；但在加入啟動區塊之前，它並不是完整的應用程式
+。
+
+## 你將學到
+
+註冊平方根工具，並處理負數輸入。
+
+## 先決條件
+
+使用 Python 3.13.17，以及
+[Python 計算機設定](../../samples/python/README.md).
 
 ## 概覽
-在這次作業中，你為計算器 MCP 伺服器新增了一個可以計算平方根的工具。這個新增功能讓你的 AI 代理能夠處理更進階的數學問題，例如「16 的平方根是多少？」或「計算 √49」，並且能用自然語言指令來操作。
+在這項作業中，你透過新增一個計算數字平方根的工具，擴充了計算機 MCP 伺服器。這項新增功能讓 AI 代理程式能夠使用自然語言提示處理更進階的數學查詢，例如「16 的平方根是多少？」或「計算 √49」。
 
 ## 🛠️ 實作平方根工具
-要新增這個功能，你在 server.py 檔案中定義了一個新的工具函式。以下是實作內容：
+要加入這項功能，你需要在 server.py 檔案中定義新的工具函式。實作方式如下：
 
 ```python
 """
@@ -14,10 +29,11 @@ This module demonstrates how to create a simple MCP server with calculator tools
 that can perform basic arithmetic operations (add, subtract, multiply, divide).
 """
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 import math
 
-server = FastMCP("calculator")
+server = MCPServer("calculator")
 
 @server.tool()
 def add(a: float, b: float) -> float:
@@ -38,12 +54,12 @@ def multiply(a: float, b: float) -> float:
 def divide(a: float, b: float) -> float:
     """
     Divide a by b and return the result.
-    
+
     Raises:
-        ValueError: If b is zero
+        ToolError: If b is zero
     """
     if b == 0:
-        raise ValueError("Cannot divide by zero")
+        raise ToolError("Cannot divide by zero")
     return a / b
 
 @server.tool()
@@ -52,42 +68,75 @@ def sqrt(a: float) -> float:
     Return the square root of a.
 
     Raises:
-        ValueError: If a is negative.
+        ToolError: If a is negative.
     """
     if a < 0:
-        raise ValueError("Cannot compute the square root of a negative number.")
+        raise ToolError("Cannot compute the square root of a negative number.")
     return math.sqrt(a)
 ```
 
+如要以 stdio 伺服器執行此範例，請將程式碼儲存為 `server.py` 並加入：
+
+```python
+if __name__ == "__main__":
+    server.run()
+```
+
+使用 [Python 計算機設定](../../samples/python/README.md) 來建立
+虛擬環境並安裝指定版本的 SDK。從 `python server.py` 開始
+包含你檔案的目錄。它會等待 MCP 用戶端透過標準
+輸入傳送資料；它不會開啟網頁。
+
 ## 🔍 運作原理
 
-- **匯入 `math` 模組**：為了執行基本算術以外的數學運算，Python 提供了內建的 `math` 模組。這個模組包含多種數學函式和常數。透過 `import math` 匯入後，你可以使用像是 `math.sqrt()` 這類計算平方根的函式。
-- **函式定義**：使用 `@server.tool()` 裝飾器將 `sqrt` 函式註冊為 AI 代理可使用的工具。
-- **輸入參數**：函式接受一個 `float` 型態的參數 `a`。
-- **錯誤處理**：若 `a` 為負數，函式會拋出 `ValueError`，避免使用 `math.sqrt()` 計算負數平方根，因為該函式不支援負數輸入。
-- **回傳值**：對於非負數輸入，函式會使用 Python 內建的 `math.sqrt()` 方法回傳 `a` 的平方根。
+- **匯入 `math` 模組**: 若要執行基本算術以外的數學運算，Python 提供了內建的 `math` 模組。此模組包含各種數學函式和常數。透過使用 `import math`匯入，你便可使用例如 `math.sqrt()`這類用來計算數字平方根的函式。
+- <strong>函式定義</strong>: 這個 `@server.tool()` 裝飾器會將 `sqrt` 函式註冊為 AI 代理程式可使用的工具。
+- <strong>輸入參數</strong>: 函式接受單一引數 `a` ，其類型為 `float`.
+- <strong>錯誤處理</strong>: 如果 `a` 是負數，函式會引發 `ToolError`
+  ，而不是以不受支援的值呼叫 `math.sqrt()` 。請檢查用戶端中的
+  工具結果，了解它如何呈現錯誤。
+- <strong>傳回值</strong>: 對於非負數輸入，函式會傳回 `a` 的平方根，並使用 Python 內建的 `math.sqrt()` 方法。
 
 ## 🔄 重新啟動伺服器
-新增 `sqrt` 工具後，務必重新啟動 MCP 伺服器，確保代理能識別並使用這個新功能。
+新增 `sqrt` 工具後，必須重新啟動 MCP 伺服器，確保代理程式能辨識並使用新加入的功能。
 
-## 💬 測試新工具的範例指令
-以下是一些可以用來測試平方根功能的自然語言指令：
+## 💬 測試新工具的提示範例
+以下是一些可用來測試平方根功能的自然語言提示：
 
 - 「25 的平方根是多少？」
 - 「計算 81 的平方根。」
 - 「找出 0 的平方根。」
 - 「2.25 的平方根是多少？」
 
-這些指令會觸發代理呼叫 `sqrt` 工具並回傳正確結果。
+代理程式可能會選擇呼叫 `sqrt`；請檢查工具呼叫的詳細資料以作確認。
+例如， `sqrt(25)` 會傳回 `5.0`；輸入負數則會引發 `ToolError`.
+
+## 疑難排解
+
+如果用戶端看不到 `sqrt`，請在儲存變更後重新啟動伺服器
+，並確認用戶端啟動的是更新後的 `server.py`.
+
+## 檢查你是否理解
+
+如果 `sqrt` 收到負數會怎樣？它會引發 `ToolError`
+，而不是傳回數值結果。
 
 ## ✅ 總結
-完成這次作業後，你已經：
+完成這項作業後，你已：
 
-- 為計算器 MCP 伺服器新增了 `sqrt` 工具。
-- 讓 AI 代理能透過自然語言指令處理平方根計算。
-- 練習了新增工具並重新啟動伺服器以整合新功能。
+- 為計算機 MCP 伺服器新增了 `sqrt` 工具。
+- 讓 AI 代理程式能透過自然語言提示處理平方根計算。
+- 練習新增工具並重新啟動伺服器，以整合更多功能。
 
-歡迎繼續嘗試新增更多數學工具，例如次方或對數函式，持續提升你的代理能力！
+你可以繼續嘗試新增其他數學工具，例如乘方或對數函式，進一步提升代理程式的能力!
 
-**免責聲明**：  
-本文件由 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們致力於確保準確性，但請注意自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議採用專業人工翻譯。我們不對因使用本翻譯而引起的任何誤解或誤釋承擔責任。
+## 下一步
+
+返回 [Foundry Toolkit 課程](../README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責聲明**：
+本文件由 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻譯而成。雖然我們致力於確保準確性，但請注意，機器自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議進行專業人工翻譯。我們不對因使用本翻譯而產生的任何誤解或誤釋承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

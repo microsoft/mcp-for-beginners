@@ -1,22 +1,29 @@
-# MCP stdio 伺服器解決方案
+# MCP stdio 伺服器方案
 
-> **⚠️ 重要**：這些解決方案已更新為使用 **stdio 傳輸**，根據 MCP 規範 2025-06-18 的建議。原本的 SSE（伺服器推送事件）傳輸已被棄用。
+本課程適用於 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-以下是使用 stdio 傳輸在各種執行環境中建立 MCP 伺服器的完整解決方案：
+完成 [stdio 課程](../README.md)後，請選擇一種方案。每份指南都會說明
+其執行環境的先決條件及執行方式。stdio (標準輸入與輸出)
+會將用戶端連接至本機程序。若要使用獨立
+部署的伺服器，請使用 Streamable HTTP；舊版 HTTP+SSE 已棄用。
 
-- [TypeScript](../../../../../03-GettingStarted/05-stdio-server/solution/typescript) - 完整的 stdio 伺服器實現
-- [Python](../../../../../03-GettingStarted/05-stdio-server/solution/python) - 使用 asyncio 的 Python stdio 伺服器
-- [.NET](../../../../../03-GettingStarted/05-stdio-server/solution/dotnet) - 使用依賴注入的 .NET stdio 伺服器
+選擇執行環境：
 
-每個解決方案展示了：
-- 設置 stdio 傳輸
-- 定義伺服器工具
-- 正確的 JSON-RPC 訊息處理
-- 與 MCP 客戶端（如 Claude）的整合
+- [TypeScript](./typescript/README.md)
+- [Python](./python/README.md)
+- [.NET](./dotnet/README.md)
 
-所有解決方案均遵循最新的 MCP 規範，並使用推薦的 stdio 傳輸以獲得最佳性能和安全性。
+這些方案示範如何透過 stdio 使用工具。stdio 不需要本機 HTTP 接聽程式，
+但不能取代安全的工具實作或授權。請依照各指南中的說明，
+使用支援目標通訊協定的用戶端。
+
+## 接下來
+
+繼續閱讀 [Streamable HTTP](../../06-http-streaming/README.md).
 
 ---
 
-**免責聲明**：  
-本文件已使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。儘管我們努力確保翻譯的準確性，但請注意，自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於關鍵信息，建議尋求專業人工翻譯。我們對因使用此翻譯而引起的任何誤解或錯誤解釋不承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責聲明**：
+此文件已使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們努力追求準確性，但請注意自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應視為權威來源。對於關鍵資訊，建議採用專業人工翻譯。我們不對因使用此翻譯所產生的任何誤解或誤譯承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,382 +1,147 @@
-# 模型上下文協議 (MCP) 與 Microsoft Foundry 的整合
+# 將 Microsoft Foundry 代理程式連接至目前的 MCP
 
-本指南展示如何將模型上下文協議 (MCP) 伺服器與 Microsoft Foundry 代理整合，實現強大的工具編排與企業 AI 功能。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+使用 Python **3.13.17**, `mcp` **2.3.0**, `azure-ai-projects` **2.10.0**,
+`azure-identity` **1.27.0**, 及 `openai` **3.44.0**, 並固定於
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## 介紹
-
-模型上下文協議 (MCP) 是一項開放標準，讓 AI 應用程式能安全地連接至外部資料來源和工具。當與 Microsoft Foundry 整合時，MCP 允許代理以標準化方式存取及互動多種外部服務、API 和資料來源。
-
-此整合結合了 MCP 工具生態系的彈性與 Microsoft Foundry 穩健的代理框架，提供具高度客製化能力的企業級 AI 解決方案。
-
-**注意：** 若欲在 Microsoft Foundry 代理服務中使用 MCP，目前僅支援以下地區：westus、westus2、uaenorth、southindia 及 switzerlandnorth
+**第 5 階段 · 進階 · 預計需時 60–120 分鐘**, 不包括設定、下載及
+雲端資源佈建。請先完成 [模組 09](../../09-CaseStudy/README.md)
+及 [第 3 階段 Entra 課程](../mcp-security-entra/README.md)。離線
+測試不需要 Foundry 專案；即時橋接則需要。
+角色型存取控制 (RBAC) 會透過指派的角色授予權限。
 
 ## 學習目標
 
-完成本指南後，您將能：
+- 探索一個實際的 MCP 伺服器，並讓 Foundry 代理程式使用其工具。
+- 設定專案端點及現有的模型部署。
+- 透過官方且固定版本的 MCP 用戶端轉送代理程式的函式呼叫。
+- 要求核准、保留來源資料，並顯示工具錯誤。
+- 清理由應用程式建立的對話及代理程式版本。
 
-- 理解模型上下文協議及其優點
-- 設置 MCP 伺服器以供 Microsoft Foundry 代理使用
-- 創建並配置具 MCP 工具整合的代理
-- 利用真實 MCP 伺服器實作範例
-- 處理代理對話中的工具回應與引用
+## 為何使用主機端橋接
 
-## 前置條件
+此範例使用 **Foundry 函式工具及官方 MCP 用戶端**
+來協調工具、要求核准及處理回應。它不會
+假設託管式原生 MCP 連接器支援目標修訂版本。
 
-開始前請確保具備：
+此 [橋接](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) 會建立一個 `PromptAgentDefinition` 並使用
+`FunctionTool` 從 MCP 伺服器探索到的結構描述。本機主機會執行
+已核准的函式呼叫，使用 `Client(..., mode="2026-07-28")`，然後透過 Foundry Responses API 傳回
+`function_call_output` 項目。
+允許清單只包含唯讀的 `route_query` 工具。
 
-- 具 Microsoft Foundry 存取權限的 Azure 訂閱
-- Python 3.10+ 或 .NET 8.0+
-- 已安裝並配置的 Azure CLI
-- 建立 AI 資源的適當權限
+Microsoft Foundry 是產品名稱；Python 套件仍稱為
+`azure-ai-projects`。已安裝的 SDK 使用 `agents.create_version` 及
+`get_openai_client()`，而非/舊版 Persistent Agents API 中的 threads 和 runs。
+每個 Responses 要求都會包含一個 `AgentReference` 固定至所建立的
+版本。橋接不會使用僅供預覽的代理程式端點，也不會暗中
+切換至其他程序建立的最新版本。
 
-## 什麼是模型上下文協議 (MCP)？
+## 橋接、Toolkit 與 Toolbox 的比較
 
-模型上下文協議是一種讓 AI 應用連接外部資料來源和工具的標準化方式。主要優點包括：
+本課程中的橋接是一種課程範例模式，並非 Microsoft 產品：主機
+程式碼會以函式工具的形式，向 Foundry 代理程式提供 MCP 工具，並在每次
+呼叫時要求核准。 [Foundry Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+則有所不同：它是 Foundry 專案中的受管理 MCP 端點。標記為
+的 Toolbox 工具 `require_approval=always` 不會阻擋操作 `tools/call`，因此代理程式程式碼
+仍須先詢問使用者，正如本橋接所做的一樣。Toolbox 對
+MCP 2026-07-28 <strong>的相容性尚未經過測試</strong>
+([#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334)).
+[Foundry Toolkit](../../00-Introduction/glossary.md#foundry-toolkit) 是
+VS Code 擴充功能。請在此比較三者：
+[Toolkit、Toolbox 與橋接的比較](../../03-GettingStarted/07-aitk/README.md#toolkit-vs-toolbox-vs-bridge).
 
-- <strong>標準化整合</strong>：不同工具和服務間一致的介面
-- <strong>安全性</strong>：安全的身份驗證與授權機制
-- <strong>彈性</strong>：支援多種資料來源、API 及自訂工具
-- <strong>可擴展性</strong>：容易新增功能與整合
+## 執行橋接
 
-## 在 Microsoft Foundry 設置 MCP
+建立代理程式及呼叫模型可能會產生費用；請使用已獲授權且
+設有預算的專案。
 
-### 環境配置
+在 `05-AdvancedTopics`中，安裝固定版本的需求套件，登入
+`az login`，並使用 <strong>你的</strong> Foundry 專案所顯示的端點：
 
-選擇您偏好的開發環境：
-
-- [Python 實作](#python-實作)
-- [.NET 實作](#codeblock5)
-
----
-
-## Python 實作
-
-<strong><em>注意</em></strong> 您可以執行此 [notebook](./mcp_support_python.ipynb)
-
-### 1. 安裝所需套件
-
-```bash
-pip install azure-ai-projects -U
-pip install azure-ai-agents==1.1.0b4 -U
-pip install azure-identity -U
-pip install mcp==1.11.0 -U
+```powershell
+$env:FOUNDRY_PROJECT_ENDPOINT = "https://YOUR-RESOURCE.services.ai.azure.com/api/projects/YOUR-PROJECT"
+$env:FOUNDRY_MODEL_DEPLOYMENT = "YOUR-DEPLOYMENT-NAME"
+python mcp-foundry-agent-integration\foundry_bridge.py
 ```
 
-### 2. 匯入相依套件
+授予你的身分所需的專案及模型權限。模型、
+工具及地區的可用性各有不同；請在你的專案中確認，
+不要依賴固定的地區清單或硬編碼的模型名稱。
 
-```python
-import os, time
-from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.agents.models import McpTool, RequiredMcpToolCall, SubmitToolApprovalAction, ToolApproval
+橋接會啟動 [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py) 作為
+本機 stdio 子程序。對每個要求使用的工具，請檢查其確切引數
+和類型 `yes` 以核准操作。任何其他輸入都會拒絕操作。代理程式
+無法擴大允許清單。迴圈最多會在六次回應後停止。
+
+工具結果會保留 `source` 欄位，以記錄來源。來源標籤並非
+外部引文；如改用網絡搜尋，請保留網址及日期
+並獨立核實聲稱。工具輸出並非可信任的指示。
+
+## Notebook
+
+使用 [Python Notebook](./mcp_support_python.ipynb) 執行相同的橋接。
+此 [離線 Notebook](./mcp_support_local.ipynb) 會示範探索、工具、
+資源、提示及 MRTR，無需 Azure 認證。
+
+本機 Notebook 會先介紹連線及工具協調的界線，
+然後才呼叫 Foundry。
+
+## 測試界線
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m pytest tests\test_providers.py -q
 ```
 
-### 3. 配置 MCP 設定
-
-```python
-mcp_server_url = os.environ.get("MCP_SERVER_URL", "https://learn.microsoft.com/api/mcp")
-mcp_server_label = os.environ.get("MCP_SERVER_LABEL", "mslearn")
-```
-
-### 4. 初始化專案用戶端
-
-```python
-project_client = AIProjectClient(
-    endpoint="https://your-project-endpoint.services.ai.azure.com/api/projects/your-project",
-    credential=DefaultAzureCredential(),
-)
-```
-
-### 5. 建立 MCP 工具
-
-```python
-mcp_tool = McpTool(
-    server_label=mcp_server_label,
-    server_url=mcp_server_url,
-    allowed_tools=[],  # 可選：指定允許使用的工具
-)
-```
-
-### 6. 完整 Python 範例
-
-```python
-with project_client:
-    agents_client = project_client.agents
-
-    # 使用 MCP 工具創建一個新代理
-    agent = agents_client.create_agent(
-        model="Your AOAI Model Deployment",
-        name="my-mcp-agent",
-        instructions="You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-        tools=mcp_tool.definitions,
-    )
-    print(f"Created agent, ID: {agent.id}")
-    print(f"MCP Server: {mcp_tool.server_label} at {mcp_tool.server_url}")
-
-    # 創建通訊用線程
-    thread = agents_client.threads.create()
-    print(f"Created thread, ID: {thread.id}")
-
-    # 創建線程訊息
-    message = agents_client.messages.create(
-        thread_id=thread.id,
-        role="user",
-        content="What's difference between Azure OpenAI and OpenAI?",
-    )
-    print(f"Created message, ID: {message.id}")
-
-    # 處理工具批准並運行代理
-    mcp_tool.update_headers("SuperSecret", "123456")
-    run = agents_client.runs.create(thread_id=thread.id, agent_id=agent.id, tool_resources=mcp_tool.resources)
-    print(f"Created run, ID: {run.id}")
-
-    while run.status in ["queued", "in_progress", "requires_action"]:
-        time.sleep(1)
-        run = agents_client.runs.get(thread_id=thread.id, run_id=run.id)
-
-        if run.status == "requires_action" and isinstance(run.required_action, SubmitToolApprovalAction):
-            tool_calls = run.required_action.submit_tool_approval.tool_calls
-            if not tool_calls:
-                print("No tool calls provided - cancelling run")
-                agents_client.runs.cancel(thread_id=thread.id, run_id=run.id)
-                break
-
-            tool_approvals = []
-            for tool_call in tool_calls:
-                if isinstance(tool_call, RequiredMcpToolCall):
-                    try:
-                        print(f"Approving tool call: {tool_call}")
-                        tool_approvals.append(
-                            ToolApproval(
-                                tool_call_id=tool_call.id,
-                                approve=True,
-                                headers=mcp_tool.headers,
-                            )
-                        )
-                    except Exception as e:
-                        print(f"Error approving tool_call {tool_call.id}: {e}")
-
-            if tool_approvals:
-                agents_client.runs.submit_tool_outputs(
-                    thread_id=thread.id, run_id=run.id, tool_approvals=tool_approvals
-                )
-
-        print(f"Current run status: {run.status}")
-
-    print(f"Run completed with status: {run.status}")
-
-    # 顯示對話
-    messages = agents_client.messages.list(thread_id=thread.id)
-    print("\nConversation:")
-    print("-" * 50)
-    for msg in messages:
-        if msg.text_messages:
-            last_text = msg.text_messages[-1]
-            print(f"{msg.role.upper()}: {last_text.text.value}")
-            print("-" * 50)
-```
-
----
-
-## .NET 實作
-
-<strong><em>注意</em></strong> 您可以執行此 [notebook](./mcp_support_dotnet.ipynb)
-
-### 1. 安裝所需套件
-
-```csharp
-#r "nuget: Azure.AI.Agents.Persistent, 1.1.0-beta.4"
-#r "nuget: Azure.Identity, 1.14.2"
-```
-
-### 2. 匯入相依套件
-
-```csharp
-using Azure.AI.Agents.Persistent;
-using Azure.Identity;
-```
-
-### 3. 配置設定
-
-```csharp
-var projectEndpoint = "https://your-project-endpoint.services.ai.azure.com/api/projects/your-project";
-var modelDeploymentName = "Your AOAI Model Deployment";
-var mcpServerUrl = "https://learn.microsoft.com/api/mcp";
-var mcpServerLabel = "mslearn";
-PersistentAgentsClient agentClient = new(projectEndpoint, new DefaultAzureCredential());
-```
-
-### 4. 建立 MCP 工具定義
-
-```csharp
-MCPToolDefinition mcpTool = new(mcpServerLabel, mcpServerUrl);
-```
-
-### 5. 建立具 MCP 工具的代理
-
-```csharp
-PersistentAgent agent = await agentClient.Administration.CreateAgentAsync(
-   model: modelDeploymentName,
-   name: "my-learn-agent",
-   instructions: "You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-   tools: [mcpTool]
-   );
-```
-
-### 6. 完整 .NET 範例
-
-```csharp
-// Create thread and message
-PersistentAgentThread thread = await agentClient.Threads.CreateThreadAsync();
-
-PersistentThreadMessage message = await agentClient.Messages.CreateMessageAsync(
-    thread.Id,
-    MessageRole.User,
-    "What's difference between Azure OpenAI and OpenAI?");
-
-// Configure tool resources with headers
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-ToolResources toolResources = mcpToolResource.ToToolResources();
-
-// Create and handle run
-ThreadRun run = await agentClient.Runs.CreateRunAsync(thread, agent, toolResources);
-
-while (run.Status == RunStatus.Queued || run.Status == RunStatus.InProgress || run.Status == RunStatus.RequiresAction)
-{
-    await Task.Delay(TimeSpan.FromMilliseconds(1000));
-    run = await agentClient.Runs.GetRunAsync(thread.Id, run.Id);
-
-    if (run.Status == RunStatus.RequiresAction && run.RequiredAction is SubmitToolApprovalAction toolApprovalAction)
-    {
-        var toolApprovals = new List<ToolApproval>();
-        foreach (var toolCall in toolApprovalAction.SubmitToolApproval.ToolCalls)
-        {
-            if (toolCall is RequiredMcpToolCall mcpToolCall)
-            {
-                Console.WriteLine($"Approving MCP tool call: {mcpToolCall.Name}");
-                toolApprovals.Add(new ToolApproval(mcpToolCall.Id, approve: true)
-                {
-                    Headers = { ["SuperSecret"] = "123456" }
-                });
-            }
-        }
-
-        if (toolApprovals.Count > 0)
-        {
-            run = await agentClient.Runs.SubmitToolOutputsToRunAsync(thread.Id, run.Id, toolApprovals: toolApprovals);
-        }
-    }
-}
-
-// Display messages
-using Azure;
-
-AsyncPageable<PersistentThreadMessage> messages = agentClient.Messages.GetMessagesAsync(
-    threadId: thread.Id,
-    order: ListSortOrder.Ascending
-);
-
-await foreach (PersistentThreadMessage threadMessage in messages)
-{
-    Console.Write($"{threadMessage.CreatedAt:yyyy-MM-dd HH:mm:ss} - {threadMessage.Role,10}: ");
-    foreach (MessageContent contentItem in threadMessage.ContentItems)
-    {
-        if (contentItem is MessageTextContent textItem)
-        {
-            Console.Write(textItem.Text);
-        }
-        else if (contentItem is MessageImageFileContent imageFileItem)
-        {
-            Console.Write($"<image from ID: {imageFileItem.FileId}>");
-        }
-        Console.WriteLine();
-    }
-}
-```
-
----
-
-## MCP 工具配置選項
-
-設定 MCP 工具供代理使用時，可指定多項重要參數：
-
-### Python 配置
-
-```python
-mcp_tool = McpTool(
-    server_label="unique_server_name",      # MCP 伺服器的識別碼
-    server_url="https://api.example.com/mcp", # MCP 伺服器端點
-    allowed_tools=[],                       # 選擇性：指定允許的工具
-)
-```
-
-### .NET 配置
-
-```csharp
-MCPToolDefinition mcpTool = new(
-    "unique_server_name",                   // Server label
-    "https://api.example.com/mcp"          // MCP server URL
-);
-```
-
-## 身份驗證與標頭
-
-兩種實作皆支持用於身份驗證的自訂標頭：
-
-### Python
-```python
-mcp_tool.update_headers("SuperSecret", "123456")
-```
-
-### .NET
-```csharp
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-```
-
-## 常見問題排解
-
-### 1. 連線問題
-- 確認 MCP 伺服器 URL 可存取
-- 檢查身份驗證憑證
-- 確保網路連線正常
-
-### 2. 工具呼叫失敗
-- 檢視工具參數及格式
-- 確認伺服器特定需求
-- 實作適當的錯誤處理
-
-### 3. 效能問題
-- 優化工具呼叫頻率
-- 適當實施快取
-- 監控伺服器回應時間
-
-## 後續步驟
-
-進一步加強您的 MCP 整合：
-
-1. **探索自有 MCP 伺服器**：打造專有資料來源的 MCP 伺服器
-2. <strong>實作進階安全性</strong>：加入 OAuth2 或自訂身份驗證機制
-3. <strong>監控與分析</strong>：實作工具使用的日誌與監控
-4. <strong>擴展您的方案</strong>：考慮負載平衡及分散式 MCP 伺服器架構
-
-## 附加資源
-
-- [Microsoft Foundry 文件](https://learn.microsoft.com/azure/ai-foundry/)
-- [模型上下文協議範例](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/model-context-protocol-samples)
-- [Microsoft Foundry 代理概覽](https://learn.microsoft.com/azure/ai-foundry/agents/)
-- [MCP 規範](https://spec.modelcontextprotocol.io/)
-
-## 支援
-
-如需額外支援與問題諮詢：
-- 閱讀 [Microsoft Foundry 文件](https://learn.microsoft.com/azure/ai-foundry/)
-- 查閱 [MCP 社群資源](https://modelcontextprotocol.io/)
+測試會建立目前 Foundry SDK 的模型類型、模擬雲端用戶端，
+並連接至本課程伺服器上的實際新式 MCP 用戶端。測試涵蓋
+核准及拒絕、結果提交、拒絕未知工具，以及清理。
+程式只會刪除其建立的對話及代理程式版本。
+錯誤會清楚顯示，包括清理失敗。
+
+離線測試不會測試即時 Foundry 代理程式建立、模型呼叫、
+計費或 Entra 授權；這些操作需要已設定的資源及
+認證。測試亦不會證明原生託管 MCP 配接器
+的相容性。請勿在驗證其探索、版本協商、
+HTTP 路由、
+多輪往返要求 [、](../mcp-protocol-features/README.md#mrtr)
+(MRTR)及授權行為之前，以託管式 MCP 工具取代橋接。MRTR 可讓伺服器要求輸入，
+以便用戶端收到回應後重試操作。
+
+## 部署安全性
+
+使用 stdio 時，請從環境或受管理身分取得供應者
+認證。切勿將 Foundry 權杖當作 MCP 權杖傳送。遠端 MCP 資源
+需要有專屬的受眾限制認證、受保護資源中繼資料，以及
+授權檢查；請參閱 [Entra ID](../mcp-security-entra/README.md).
+切勿以不受限制的自訂 Authorization 標頭或自動核准作為
+捷徑。
+
+## 練習
+
+將允許清單中的範例工具換成其中一個已測試的
+[搜尋工具](../web-search-mcp/README.md)。保留其結構描述及來源
+網址，要求核准，並新增測試，涵蓋遭拒的呼叫及速率限制
+失敗。只有在使用已獲授權且設有預算的專案時，才執行雲端練習。
+
+## 檢查與回顧
+
+模型的工具要求會自動執行工具嗎？不會。橋接會檢查
+允許清單，並要求使用者核准確切的引數。它會將另一個
+結果傳回 Foundry，並清理其建立的資源。
+
+## 參考資料
+
+- [Foundry 函式呼叫](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Foundry 提示代理程式](https://learn.microsoft.com/azure/foundry/agents/concepts/prompt-agents)
+- [Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
 
 ## 下一步
 
-- [5.14 MCP 上下文工程](../mcp-contextengineering/README.md)
+**上一個:** [即時網絡搜尋](../mcp-realtimesearch/README.md) ·
+**下一個:** [情境工程](../mcp-contextengineering/README.md).
 
 ---
 

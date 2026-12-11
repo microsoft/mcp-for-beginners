@@ -1,1124 +1,163 @@
-# 資料庫設計與結構
+# 資料庫設計與結構描述
 
-## 🎯 本實驗涵蓋內容
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-本實驗深入探討 Zava 零售系統的 PostgreSQL 資料庫設計。您將學習如何實現一個全面的零售結構，包括向量搜索功能、多租戶資料建模，以及用於資料隔離的行級安全性 (RLS)。
-
-## 概述
-
-資料庫是我們 MCP 伺服器的基礎，負責存儲多家商店的零售資料，同時保持嚴格的資料隔離。我們使用 PostgreSQL 並搭配 pgvector 擴展，啟用語義搜索功能，讓客戶能夠使用自然語言查詢來尋找產品。
-
-我們的結構遵循現代多租戶模式，並通過行級安全性確保使用者只能訪問其授權商店的資料。此方法提供企業級安全性，同時保持最佳性能。
+使用 CPython **3.13.17**, **mcp 2.3.0**, 及可選用的 Inspector **2.18.0**.
+本課程中的 SQL 用於資料庫設定，並非獨立的 MCP 伺服器。
+預留 45–90 分鐘，不包括安裝及佈建時間。請先完成
+[設定](../03-Setup/README.md)；實作練習另需一套
+可棄置的 PostgreSQL 安裝、pgvector， `psql`以及一個佈建角色。
 
 ## 學習目標
 
-完成本實驗後，您將能夠：
+- 設計多租戶零售結構描述。
+- 使用 PostgreSQL 與 pgvector。
+- 設定 RLS 以隔離資料。
+- 產生合成測試資料。
+- 根據實際量測的計劃最佳化零售查詢。
+- 實作並驗證備份/復原程序。
 
-- **設計** 可擴展的多租戶零售資料庫結構
-- **實現** PostgreSQL 與 pgvector 的向量搜索功能
-- **配置** 行級安全性以實現資料隔離
-- **生成** 用於測試的逼真樣本資料
-- **優化** 零售工作負載的資料庫性能
-- **實施** 備份和恢復策略
+## 建立一致的零售資料模型
 
-## 🗃️ 資料庫架構
+由上而下閱讀 [schema.sql](../../../../11-MCPServerHandsOnLabs/solution/schema.sql) 後再套用。
+此檔案會建立六個含租戶鍵的資料表：
 
-### PostgreSQL 與 pgvector
+| 資料表 | 用途 | 重要關聯 |
+| --- | --- | --- |
+| `stores` | 租戶登記 | `store_id` 主鍵 |
+| `products` | 產品目錄、價格及庫存 | `(store_id, product_id)` |
+| `customers` | 合成客戶記錄 | `(store_id, customer_id)` |
+| `sales` | 按日期記錄的客戶購買 | 複合客戶外鍵 |
+| `sale_items` | 售出時的產品數量及價格 | 複合銷售及產品外鍵 |
+| `product_embeddings` | 搜尋向量 | 複合產品外鍵 |
 
-我們的資料庫結合了 PostgreSQL 的企業功能與 pgvector 擴展，提供 AI 驅動的搜索功能：
+銷售時的價格應記錄在明細項目中，這樣日後目錄價格變更時便不會
+改寫歷史收入。數值限制可防止價格及
+庫存為負數，以及銷售數量為非正數。複合鍵可防止跨店
+參照，即使各店重用相同的數值產品/及客戶 ID 亦然。
+
+六個資料表均啟用並強制執行 RLS。SELECT 政策會比較 `store_id`
+與交易本機設定，若該設定
+缺失/或為空。該 `mcp_reader` 角色只會獲授予 SELECT 權限。
+
+## 佈建可棄置的實驗資料庫
+
+使用隔離的 PostgreSQL 安裝，並確保可使用 pgvector，且設有
+受密碼保護的迴路位址監聽器，或經核准的私人服務。不要啟用
+信任驗證、公開共用主機，或重用生產資料庫。
+
+以操作員身分，建立一個 <strong>全新的專用空資料庫</strong> 並使用經核准的
+資料庫工具。例如，若已安裝 PostgreSQL 的 `createdb` 及 `psql` 工具，
+請先透過受保護的 libpq 設定選取預定的主機及佈建使用者。佈建身分必須有權
+建立資料庫、角色及擴充功能。在共用叢集中，請先確認
+角色名稱
+和 `mcp_reader` 並 `mcp_ingest` 未被使用：角色的作用範圍是
+整個叢集。
+
+以下命令會在 `solution`中執行。請使用密碼提示，或受保護的
+認證檔案，不要在命令中直接寫入密碼：
+
+```powershell
+createdb --maintenance-db=postgres zava_lab
+if ($LASTEXITCODE -ne 0) { throw "Database creation failed" }
+psql -X -v ON_ERROR_STOP=1 -d zava_lab -f schema.sql
+if ($LASTEXITCODE -ne 0) { throw "Schema setup failed" }
+psql -X -v ON_ERROR_STOP=1 -d zava_lab -f seed.sql
+if ($LASTEXITCODE -ne 0) { throw "Seed setup failed" }
+```
+
+`createdb` 成功時通常不會輸出任何內容；每個 `psql` 命令均以
+`COMMIT`結尾。若任何命令失敗，請停止。這些檔案會建立物件；不會刪除
+現有資料庫，亦不會靜默覆寫先前的實驗資料。種子資料需要
+佈建超級使用者，因為強制 RLS 亦適用於一般擁有者。
+
+在該專用叢集中，佈建一個會繼承
+`mcp_reader`的非擁有者登入角色。請使用互動式密碼提示，不要提交 SQL 密碼：
 
 ```sql
--- Enable required extensions
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
-CREATE EXTENSION IF NOT EXISTS "vector";
-
--- Verify vector extension installation
-SELECT * FROM pg_extension WHERE extname = 'vector';
+CREATE ROLE zava_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS
+    IN ROLE mcp_reader;
 ```
 
-### 多租戶架構
+在 psql 中執行 `\password zava_app`，然後按資料庫存取政策的需要，授予其對專用實驗資料庫的 CONNECT 權限。
+請按需要授予專用實驗資料庫的 CONNECT 權限。請將佈建角色
+及資料匯入角色與 `zava_app`分開。請確認執行階段登入角色無法
+在 `public` 或 `retail`中建立物件；若叢集的預設設定仍授予建立權限，
+請撤銷 public 結構描述的建立權限。
 
-資料庫採用 **共享資料庫，共享結構** 的多租戶模型，並搭配行級安全性：
-
-```
-┌─────────────────────────────────────────────────┐
-│                 PostgreSQL                      │
-├─────────────────────────────────────────────────┤
-│  retail Schema (Shared)                        │
-│  ├── stores (Master tenant data)               │
-│  ├── customers (RLS by store_id)               │
-│  ├── products (RLS by store_id)                │
-│  ├── sales_transactions (RLS by store_id)      │
-│  ├── sales_transaction_items (RLS via join)    │
-│  └── product_embeddings (RLS by store_id)      │
-└─────────────────────────────────────────────────┘
-```
-
-## 📊 核心結構設計
-
-### 商店表 (租戶主表)
+至於嵌入向量階段，請建立一個 <strong>不同的</strong> 並繼承 `mcp_ingest`
+的登入角色，然後以互動方式設定其密碼：
 
 ```sql
--- Stores table: Master tenant registry
-CREATE TABLE retail.stores (
-    store_id VARCHAR(50) PRIMARY KEY,
-    store_name VARCHAR(100) NOT NULL,
-    store_location VARCHAR(100),
-    store_type VARCHAR(50),
-    region VARCHAR(50),
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    is_active BOOLEAN DEFAULT TRUE
-);
-
--- Sample stores data
-INSERT INTO retail.stores (store_id, store_name, store_location, store_type, region) VALUES
-('seattle', 'Zava Retail Seattle', 'Seattle, WA', 'flagship', 'west'),
-('redmond', 'Zava Retail Redmond', 'Redmond, WA', 'standard', 'west'),
-('bellevue', 'Zava Retail Bellevue', 'Bellevue, WA', 'standard', 'west'),
-('online', 'Zava Retail Online', 'Digital', 'ecommerce', 'global');
-
--- Create index for performance
-CREATE INDEX idx_stores_region ON retail.stores(region);
-CREATE INDEX idx_stores_active ON retail.stores(is_active) WHERE is_active = TRUE;
+CREATE ROLE zava_ingest LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS
+    IN ROLE mcp_ingest;
 ```
 
-### 客戶表
-
-```sql
--- Customers table with RLS
-CREATE TABLE retail.customers (
-    customer_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    store_id VARCHAR(50) NOT NULL REFERENCES retail.stores(store_id),
-    first_name VARCHAR(50) NOT NULL,
-    last_name VARCHAR(50) NOT NULL,
-    email VARCHAR(100) UNIQUE NOT NULL,
-    phone VARCHAR(20),
-    date_of_birth DATE,
-    gender VARCHAR(20),
-    customer_since DATE DEFAULT CURRENT_DATE,
-    loyalty_tier VARCHAR(20) DEFAULT 'bronze',
-    total_lifetime_value DECIMAL(10,2) DEFAULT 0.00,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- Enable RLS
-ALTER TABLE retail.customers ENABLE ROW LEVEL SECURITY;
-
--- RLS Policy: Users can only see customers from their store
-CREATE POLICY customers_store_isolation ON retail.customers
-    FOR ALL
-    TO mcp_user
-    USING (store_id = current_setting('app.current_store_id', true));
-
--- Indexes for performance
-CREATE INDEX idx_customers_store_id ON retail.customers(store_id);
-CREATE INDEX idx_customers_email ON retail.customers(email);
-CREATE INDEX idx_customers_loyalty_tier ON retail.customers(loyalty_tier);
-CREATE INDEX idx_customers_created_at ON retail.customers(created_at);
-```
-
-### 產品表與分類
-
-```sql
--- Product categories
-CREATE TABLE retail.product_categories (
-    category_id SERIAL PRIMARY KEY,
-    category_name VARCHAR(100) NOT NULL UNIQUE,
-    parent_category_id INTEGER REFERENCES retail.product_categories(category_id),
-    description TEXT,
-    is_active BOOLEAN DEFAULT TRUE
-);
-
--- Insert sample categories
-INSERT INTO retail.product_categories (category_name, description) VALUES
-('Electronics', 'Electronic devices and accessories'),
-('Clothing', 'Apparel and fashion items'),
-('Home & Garden', 'Home improvement and garden supplies'),
-('Sports & Outdoors', 'Sports equipment and outdoor gear'),
-('Books & Media', 'Books, movies, and digital media'),
-('Health & Beauty', 'Health and beauty products'),
-('Automotive', 'Car parts and automotive accessories');
-
--- Products table with rich metadata
-CREATE TABLE retail.products (
-    product_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    store_id VARCHAR(50) NOT NULL REFERENCES retail.stores(store_id),
-    sku VARCHAR(50) NOT NULL,
-    product_name VARCHAR(200) NOT NULL,
-    product_description TEXT,
-    category_id INTEGER REFERENCES retail.product_categories(category_id),
-    brand VARCHAR(100),
-    model VARCHAR(100),
-    color VARCHAR(50),
-    size VARCHAR(50),
-    weight_kg DECIMAL(8,3),
-    dimensions_cm VARCHAR(50), -- e.g., "30x20x15"
-    price DECIMAL(10,2) NOT NULL,
-    cost DECIMAL(10,2),
-    current_stock INTEGER DEFAULT 0,
-    minimum_stock INTEGER DEFAULT 0,
-    maximum_stock INTEGER DEFAULT 1000,
-    reorder_point INTEGER DEFAULT 10,
-    supplier_name VARCHAR(100),
-    supplier_sku VARCHAR(50),
-    is_active BOOLEAN DEFAULT TRUE,
-    is_featured BOOLEAN DEFAULT FALSE,
-    rating_average DECIMAL(3,2) DEFAULT 0.00,
-    rating_count INTEGER DEFAULT 0,
-    tags TEXT[], -- Array of tags for flexible categorization
-    metadata JSONB, -- Flexible metadata storage
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    
-    -- Ensure SKU uniqueness within store
-    CONSTRAINT unique_sku_per_store UNIQUE (store_id, sku)
-);
-
--- Enable RLS for products
-ALTER TABLE retail.products ENABLE ROW LEVEL SECURITY;
-
--- RLS Policy for products
-CREATE POLICY products_store_isolation ON retail.products
-    FOR ALL
-    TO mcp_user
-    USING (store_id = current_setting('app.current_store_id', true));
-
--- Comprehensive indexes
-CREATE INDEX idx_products_store_id ON retail.products(store_id);
-CREATE INDEX idx_products_sku ON retail.products(sku);
-CREATE INDEX idx_products_category ON retail.products(category_id);
-CREATE INDEX idx_products_brand ON retail.products(brand);
-CREATE INDEX idx_products_price ON retail.products(price);
-CREATE INDEX idx_products_stock ON retail.products(current_stock);
-CREATE INDEX idx_products_active ON retail.products(is_active) WHERE is_active = TRUE;
-CREATE INDEX idx_products_featured ON retail.products(is_featured) WHERE is_featured = TRUE;
-CREATE INDEX idx_products_tags ON retail.products USING GIN(tags);
-CREATE INDEX idx_products_metadata ON retail.products USING GIN(metadata);
-CREATE INDEX idx_products_text_search ON retail.products USING GIN(
-    to_tsvector('english', product_name || ' ' || COALESCE(product_description, '') || ' ' || COALESCE(brand, ''))
-);
-```
-
-### 銷售交易
-
-```sql
--- Sales transactions table
-CREATE TABLE retail.sales_transactions (
-    transaction_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    store_id VARCHAR(50) NOT NULL REFERENCES retail.stores(store_id),
-    customer_id UUID REFERENCES retail.customers(customer_id),
-    transaction_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    transaction_type VARCHAR(20) DEFAULT 'sale', -- 'sale', 'return', 'exchange'
-    payment_method VARCHAR(50), -- 'cash', 'credit_card', 'debit_card', 'digital_wallet'
-    subtotal DECIMAL(10,2) NOT NULL,
-    tax_amount DECIMAL(10,2) DEFAULT 0.00,
-    discount_amount DECIMAL(10,2) DEFAULT 0.00,
-    total_amount DECIMAL(10,2) NOT NULL,
-    cashier_id VARCHAR(50),
-    register_id VARCHAR(50),
-    receipt_number VARCHAR(50),
-    notes TEXT,
-    metadata JSONB,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- Sales transaction items (line items)
-CREATE TABLE retail.sales_transaction_items (
-    item_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    transaction_id UUID NOT NULL REFERENCES retail.sales_transactions(transaction_id) ON DELETE CASCADE,
-    product_id UUID NOT NULL REFERENCES retail.products(product_id),
-    quantity INTEGER NOT NULL DEFAULT 1,
-    unit_price DECIMAL(10,2) NOT NULL,
-    total_price DECIMAL(10,2) NOT NULL,
-    discount_amount DECIMAL(10,2) DEFAULT 0.00,
-    tax_amount DECIMAL(10,2) DEFAULT 0.00,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    
-    -- Ensure positive quantities and prices
-    CONSTRAINT positive_quantity CHECK (quantity > 0),
-    CONSTRAINT positive_unit_price CHECK (unit_price >= 0),
-    CONSTRAINT positive_total_price CHECK (total_price >= 0)
-);
-
--- Enable RLS for transactions
-ALTER TABLE retail.sales_transactions ENABLE ROW LEVEL SECURITY;
-
--- RLS Policy for sales transactions
-CREATE POLICY sales_transactions_store_isolation ON retail.sales_transactions
-    FOR ALL
-    TO mcp_user
-    USING (store_id = current_setting('app.current_store_id', true));
-
--- RLS for transaction items (via join with transactions)
-ALTER TABLE retail.sales_transaction_items ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY sales_transaction_items_store_isolation ON retail.sales_transaction_items
-    FOR ALL
-    TO mcp_user
-    USING (
-        transaction_id IN (
-            SELECT transaction_id 
-            FROM retail.sales_transactions 
-            WHERE store_id = current_setting('app.current_store_id', true)
-        )
-    );
-
--- Performance indexes
-CREATE INDEX idx_sales_transactions_store_id ON retail.sales_transactions(store_id);
-CREATE INDEX idx_sales_transactions_customer_id ON retail.sales_transactions(customer_id);
-CREATE INDEX idx_sales_transactions_date ON retail.sales_transactions(transaction_date);
-CREATE INDEX idx_sales_transactions_type ON retail.sales_transactions(transaction_type);
-CREATE INDEX idx_sales_transactions_payment ON retail.sales_transactions(payment_method);
-
-CREATE INDEX idx_sales_transaction_items_transaction_id ON retail.sales_transaction_items(transaction_id);
-CREATE INDEX idx_sales_transaction_items_product_id ON retail.sales_transaction_items(product_id);
-```
-
-## 🔍 向量搜索實現
-
-### 產品嵌入表
-
-```sql
--- Product embeddings for semantic search
-CREATE TABLE retail.product_embeddings (
-    embedding_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    product_id UUID NOT NULL REFERENCES retail.products(product_id) ON DELETE CASCADE,
-    store_id VARCHAR(50) NOT NULL REFERENCES retail.stores(store_id),
-    embedding_text TEXT NOT NULL, -- The text that was embedded
-    embedding vector(1536), -- OpenAI text-embedding-3-small dimension
-    embedding_model VARCHAR(100) NOT NULL DEFAULT 'text-embedding-3-small',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    
-    -- Ensure one embedding per product per model
-    CONSTRAINT unique_product_embedding UNIQUE (product_id, embedding_model)
-);
-
--- Enable RLS for embeddings
-ALTER TABLE retail.product_embeddings ENABLE ROW LEVEL SECURITY;
-
--- RLS Policy for embeddings
-CREATE POLICY product_embeddings_store_isolation ON retail.product_embeddings
-    FOR ALL
-    TO mcp_user
-    USING (store_id = current_setting('app.current_store_id', true));
-
--- Vector similarity index (HNSW for fast approximate search)
-CREATE INDEX idx_product_embeddings_vector ON retail.product_embeddings 
-USING hnsw (embedding vector_cosine_ops);
-
--- Additional indexes
-CREATE INDEX idx_product_embeddings_product_id ON retail.product_embeddings(product_id);
-CREATE INDEX idx_product_embeddings_store_id ON retail.product_embeddings(store_id);
-CREATE INDEX idx_product_embeddings_model ON retail.product_embeddings(embedding_model);
-```
-
-### 向量搜索函數
-
-```sql
--- Function to search products by similarity
-CREATE OR REPLACE FUNCTION retail.search_products_by_similarity(
-    search_embedding vector(1536),
-    similarity_threshold float DEFAULT 0.7,
-    max_results integer DEFAULT 20
-)
-RETURNS TABLE (
-    product_id UUID,
-    product_name VARCHAR(200),
-    product_description TEXT,
-    brand VARCHAR(100),
-    price DECIMAL(10,2),
-    similarity_score float
-) 
-LANGUAGE plpgsql
-SECURITY DEFINER
-AS $$
-BEGIN
-    RETURN QUERY
-    SELECT 
-        p.product_id,
-        p.product_name,
-        p.product_description,
-        p.brand,
-        p.price,
-        1 - (pe.embedding <=> search_embedding) as similarity_score
-    FROM retail.product_embeddings pe
-    JOIN retail.products p ON pe.product_id = p.product_id
-    WHERE 
-        pe.store_id = current_setting('app.current_store_id', true)
-        AND p.is_active = TRUE
-        AND 1 - (pe.embedding <=> search_embedding) >= similarity_threshold
-    ORDER BY pe.embedding <=> search_embedding
-    LIMIT max_results;
-END;
-$$;
-
--- Grant execute permission
-GRANT EXECUTE ON FUNCTION retail.search_products_by_similarity TO mcp_user;
-```
-
-## 🔐 行級安全性設置
-
-### 資料庫角色與權限
-
-```sql
--- Create MCP application role
-CREATE ROLE mcp_user LOGIN;
-
--- Grant schema usage
-GRANT USAGE ON SCHEMA retail TO mcp_user;
-
--- Grant table permissions
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA retail TO mcp_user;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA retail TO mcp_user;
-
--- Grant permissions on future tables
-ALTER DEFAULT PRIVILEGES IN SCHEMA retail GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO mcp_user;
-ALTER DEFAULT PRIVILEGES IN SCHEMA retail GRANT USAGE, SELECT ON SEQUENCES TO mcp_user;
-
--- Function to set store context
-CREATE OR REPLACE FUNCTION retail.set_store_context(store_id_param VARCHAR(50))
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-AS $$
-BEGIN
-    -- Verify store exists and user has access
-    IF NOT EXISTS (SELECT 1 FROM retail.stores WHERE store_id = store_id_param AND is_active = TRUE) THEN
-        RAISE EXCEPTION 'Invalid or inactive store: %', store_id_param;
-    END IF;
-    
-    -- Set the store context
-    PERFORM set_config('app.current_store_id', store_id_param, false);
-    
-    -- Log the context change
-    INSERT INTO retail.audit_log (
-        table_name,
-        action,
-        user_name,
-        store_id,
-        metadata
-    ) VALUES (
-        'security_context',
-        'store_context_set',
-        current_user,
-        store_id_param,
-        jsonb_build_object('timestamp', current_timestamp)
-    );
-END;
-$$;
-
--- Grant execute permission
-GRANT EXECUTE ON FUNCTION retail.set_store_context TO mcp_user;
-```
-
-### 審計日誌
-
-```sql
--- Audit log table for security and compliance
-CREATE TABLE retail.audit_log (
-    log_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    table_name VARCHAR(100) NOT NULL,
-    action VARCHAR(50) NOT NULL, -- INSERT, UPDATE, DELETE, SELECT
-    user_name VARCHAR(100) NOT NULL DEFAULT current_user,
-    store_id VARCHAR(50),
-    record_id UUID,
-    old_values JSONB,
-    new_values JSONB,
-    metadata JSONB,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- Index for audit queries
-CREATE INDEX idx_audit_log_table_name ON retail.audit_log(table_name);
-CREATE INDEX idx_audit_log_action ON retail.audit_log(action);
-CREATE INDEX idx_audit_log_user_name ON retail.audit_log(user_name);
-CREATE INDEX idx_audit_log_store_id ON retail.audit_log(store_id);
-CREATE INDEX idx_audit_log_created_at ON retail.audit_log(created_at);
-
--- Audit trigger function
-CREATE OR REPLACE FUNCTION retail.audit_trigger()
-RETURNS trigger AS $$
-BEGIN
-    IF TG_OP = 'DELETE' THEN
-        INSERT INTO retail.audit_log (
-            table_name,
-            action,
-            store_id,
-            record_id,
-            old_values
-        ) VALUES (
-            TG_TABLE_NAME,
-            TG_OP,
-            COALESCE(OLD.store_id, current_setting('app.current_store_id', true)),
-            COALESCE(OLD.customer_id, OLD.product_id, OLD.transaction_id),
-            row_to_json(OLD)
-        );
-        RETURN OLD;
-    ELSIF TG_OP = 'UPDATE' THEN
-        INSERT INTO retail.audit_log (
-            table_name,
-            action,
-            store_id,
-            record_id,
-            old_values,
-            new_values
-        ) VALUES (
-            TG_TABLE_NAME,
-            TG_OP,
-            COALESCE(NEW.store_id, current_setting('app.current_store_id', true)),
-            COALESCE(NEW.customer_id, NEW.product_id, NEW.transaction_id),
-            row_to_json(OLD),
-            row_to_json(NEW)
-        );
-        RETURN NEW;
-    ELSIF TG_OP = 'INSERT' THEN
-        INSERT INTO retail.audit_log (
-            table_name,
-            action,
-            store_id,
-            record_id,
-            new_values
-        ) VALUES (
-            TG_TABLE_NAME,
-            TG_OP,
-            COALESCE(NEW.store_id, current_setting('app.current_store_id', true)),
-            COALESCE(NEW.customer_id, NEW.product_id, NEW.transaction_id),
-            row_to_json(NEW)
-        );
-        RETURN NEW;
-    END IF;
-    RETURN NULL;
-END;
-$$ LANGUAGE plpgsql;
-
--- Create audit triggers
-CREATE TRIGGER customers_audit_trigger
-    AFTER INSERT OR UPDATE OR DELETE ON retail.customers
-    FOR EACH ROW EXECUTE FUNCTION retail.audit_trigger();
-
-CREATE TRIGGER products_audit_trigger
-    AFTER INSERT OR UPDATE OR DELETE ON retail.products
-    FOR EACH ROW EXECUTE FUNCTION retail.audit_trigger();
-
-CREATE TRIGGER sales_transactions_audit_trigger
-    AFTER INSERT OR UPDATE OR DELETE ON retail.sales_transactions
-    FOR EACH ROW EXECUTE FUNCTION retail.audit_trigger();
-```
-
-## 📊 樣本資料生成
-
-### 逼真測試資料腳本
-
-```python
-# scripts/generate_sample_data.py
-"""
-Generate realistic sample data for the Zava Retail database.
-"""
-import asyncio
-import asyncpg
-import random
-import json
-from datetime import datetime, timedelta
-from faker import Faker
-from typing import List, Dict, Any
-import numpy as np
-
-fake = Faker()
-
-class SampleDataGenerator:
-    """Generate realistic retail sample data."""
-    
-    def __init__(self, connection_string: str):
-        self.connection_string = connection_string
-        self.stores = ['seattle', 'redmond', 'bellevue', 'online']
-        
-        # Product categories with realistic items
-        self.product_data = {
-            'Electronics': {
-                'brands': ['Apple', 'Samsung', 'Sony', 'LG', 'HP', 'Dell'],
-                'items': [
-                    'Smartphone', 'Laptop', 'Tablet', 'Headphones', 'Smart TV',
-                    'Gaming Console', 'Smartwatch', 'Bluetooth Speaker'
-                ]
-            },
-            'Clothing': {
-                'brands': ['Nike', 'Adidas', 'Zara', 'H&M', 'Levi\'s', 'Gap'],
-                'items': [
-                    'T-Shirt', 'Jeans', 'Dress', 'Jacket', 'Sneakers',
-                    'Sweater', 'Shorts', 'Blouse'
-                ]
-            },
-            'Home & Garden': {
-                'brands': ['IKEA', 'Home Depot', 'Wayfair', 'Target', 'Walmart'],
-                'items': [
-                    'Sofa', 'Dining Table', 'Lamp', 'Garden Tool', 'Plant Pot',
-                    'Curtains', 'Rug', 'Kitchen Appliance'
-                ]
-            }
-        }
-    
-    async def generate_all_data(self):
-        """Generate complete sample dataset."""
-        
-        conn = await asyncpg.connect(self.connection_string)
-        
-        try:
-            print("🏪 Generating stores data...")
-            await self._ensure_stores_exist(conn)
-            
-            print("👥 Generating customers...")
-            customers = await self._generate_customers(conn, 2000)
-            
-            print("📦 Generating products...")
-            products = await self._generate_products(conn, 500)
-            
-            print("🛒 Generating sales transactions...")
-            await self._generate_sales_transactions(conn, customers, products, 5000)
-            
-            print("✅ Sample data generation complete!")
-            
-        finally:
-            await conn.close()
-    
-    async def _ensure_stores_exist(self, conn):
-        """Ensure all stores exist in the database."""
-        
-        stores_data = [
-            ('seattle', 'Zava Retail Seattle', 'Seattle, WA', 'flagship', 'west'),
-            ('redmond', 'Zava Retail Redmond', 'Redmond, WA', 'standard', 'west'),
-            ('bellevue', 'Zava Retail Bellevue', 'Bellevue, WA', 'standard', 'west'),
-            ('online', 'Zava Retail Online', 'Digital', 'ecommerce', 'global')
-        ]
-        
-        for store_data in stores_data:
-            await conn.execute("""
-                INSERT INTO retail.stores (store_id, store_name, store_location, store_type, region)
-                VALUES ($1, $2, $3, $4, $5)
-                ON CONFLICT (store_id) DO NOTHING
-            """, *store_data)
-    
-    async def _generate_customers(self, conn, count: int) -> List[Dict]:
-        """Generate realistic customer data."""
-        
-        customers = []
-        
-        for _ in range(count):
-            store_id = random.choice(self.stores)
-            customer_data = {
-                'store_id': store_id,
-                'first_name': fake.first_name(),
-                'last_name': fake.last_name(),
-                'email': fake.unique.email(),
-                'phone': fake.phone_number()[:20],
-                'date_of_birth': fake.date_of_birth(minimum_age=18, maximum_age=80),
-                'gender': random.choice(['Male', 'Female', 'Other', 'Prefer not to say']),
-                'customer_since': fake.date_between(start_date='-5y', end_date='today'),
-                'loyalty_tier': random.choices(
-                    ['bronze', 'silver', 'gold', 'platinum'],
-                    weights=[50, 30, 15, 5]
-                )[0]
-            }
-            
-            customer_id = await conn.fetchval("""
-                INSERT INTO retail.customers (
-                    store_id, first_name, last_name, email, phone,
-                    date_of_birth, gender, customer_since, loyalty_tier
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-                RETURNING customer_id
-            """, *customer_data.values())
-            
-            customer_data['customer_id'] = customer_id
-            customers.append(customer_data)
-        
-        return customers
-    
-    async def _generate_products(self, conn, count: int) -> List[Dict]:
-        """Generate realistic product data."""
-        
-        # Get category IDs
-        categories = await conn.fetch("SELECT category_id, category_name FROM retail.product_categories")
-        category_map = {cat['category_name']: cat['category_id'] for cat in categories}
-        
-        products = []
-        
-        for _ in range(count):
-            store_id = random.choice(self.stores)
-            category_name = random.choice(list(self.product_data.keys()))
-            category_id = category_map.get(category_name)
-            
-            if not category_id:
-                continue
-            
-            brand = random.choice(self.product_data[category_name]['brands'])
-            item_type = random.choice(self.product_data[category_name]['items'])
-            
-            # Generate realistic pricing
-            base_price = random.uniform(10, 1000)
-            cost = base_price * random.uniform(0.4, 0.7)  # 40-70% cost margin
-            
-            product_data = {
-                'store_id': store_id,
-                'sku': f"{brand[:3].upper()}-{fake.unique.random_number(digits=6)}",
-                'product_name': f"{brand} {item_type}",
-                'product_description': fake.text(max_nb_chars=500),
-                'category_id': category_id,
-                'brand': brand,
-                'model': f"Model {fake.random_number(digits=4)}",
-                'color': fake.color_name(),
-                'size': random.choice(['XS', 'S', 'M', 'L', 'XL', 'XXL', 'One Size']),
-                'weight_kg': round(random.uniform(0.1, 10.0), 2),
-                'price': round(base_price, 2),
-                'cost': round(cost, 2),
-                'current_stock': random.randint(0, 100),
-                'minimum_stock': random.randint(5, 20),
-                'reorder_point': random.randint(10, 30),
-                'supplier_name': fake.company(),
-                'is_featured': random.choice([True, False]),
-                'rating_average': round(random.uniform(3.0, 5.0), 2),
-                'rating_count': random.randint(0, 500),
-                'tags': random.sample([
-                    'popular', 'new', 'sale', 'limited', 'bestseller', 
-                    'eco-friendly', 'premium', 'budget'
-                ], k=random.randint(1, 3))
-            }
-            
-            product_id = await conn.fetchval("""
-                INSERT INTO retail.products (
-                    store_id, sku, product_name, product_description, category_id,
-                    brand, model, color, size, weight_kg, price, cost,
-                    current_stock, minimum_stock, reorder_point, supplier_name,
-                    is_featured, rating_average, rating_count, tags
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
-                RETURNING product_id
-            """, *product_data.values())
-            
-            product_data['product_id'] = product_id
-            products.append(product_data)
-        
-        return products
-    
-    async def _generate_sales_transactions(self, conn, customers: List[Dict], products: List[Dict], count: int):
-        """Generate realistic sales transaction data."""
-        
-        for _ in range(count):
-            # Select customer and matching store products
-            customer = random.choice(customers)
-            store_products = [p for p in products if p['store_id'] == customer['store_id']]
-            
-            if not store_products:
-                continue
-            
-            # Generate transaction basics
-            transaction_date = fake.date_time_between(start_date='-1y', end_date='now')
-            transaction_type = random.choices(
-                ['sale', 'return', 'exchange'],
-                weights=[90, 7, 3]
-            )[0]
-            
-            payment_method = random.choices(
-                ['credit_card', 'debit_card', 'cash', 'digital_wallet'],
-                weights=[45, 25, 20, 10]
-            )[0]
-            
-            # Generate transaction items (1-5 items per transaction)
-            num_items = random.choices([1, 2, 3, 4, 5], weights=[40, 30, 20, 7, 3])[0]
-            selected_products = random.sample(store_products, min(num_items, len(store_products)))
-            
-            subtotal = 0
-            transaction_items = []
-            
-            for product in selected_products:
-                quantity = random.randint(1, 3)
-                unit_price = product['price']
-                
-                # Apply random discounts occasionally
-                discount_amount = 0
-                if random.random() < 0.2:  # 20% chance of discount
-                    discount_amount = unit_price * quantity * random.uniform(0.05, 0.25)
-                
-                total_price = (unit_price * quantity) - discount_amount
-                subtotal += total_price
-                
-                transaction_items.append({
-                    'product_id': product['product_id'],
-                    'quantity': quantity,
-                    'unit_price': unit_price,
-                    'total_price': total_price,
-                    'discount_amount': discount_amount
-                })
-            
-            # Calculate totals
-            discount_amount = sum(item['discount_amount'] for item in transaction_items)
-            tax_amount = subtotal * 0.08  # 8% tax rate
-            total_amount = subtotal + tax_amount
-            
-            # Insert transaction
-            transaction_id = await conn.fetchval("""
-                INSERT INTO retail.sales_transactions (
-                    store_id, customer_id, transaction_date, transaction_type,
-                    payment_method, subtotal, tax_amount, discount_amount, total_amount,
-                    cashier_id, register_id, receipt_number
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-                RETURNING transaction_id
-            """, 
-                customer['store_id'], customer['customer_id'], transaction_date,
-                transaction_type, payment_method, subtotal, tax_amount,
-                discount_amount, total_amount, f"CASHIER{random.randint(1, 10)}",
-                f"REG{random.randint(1, 5)}", f"RCP{fake.random_number(digits=8)}"
-            )
-            
-            # Insert transaction items
-            for item in transaction_items:
-                await conn.execute("""
-                    INSERT INTO retail.sales_transaction_items (
-                        transaction_id, product_id, quantity, unit_price,
-                        total_price, discount_amount
-                    ) VALUES ($1, $2, $3, $4, $5, $6)
-                """, 
-                    transaction_id, item['product_id'], item['quantity'],
-                    item['unit_price'], item['total_price'], item['discount_amount']
-                )
-
-# Usage example
-if __name__ == "__main__":
-    import os
-    from config import Config
-    
-    config = Config()
-    generator = SampleDataGenerator(config.database.connection_string)
-    
-    asyncio.run(generator.generate_all_data())
-```
-
-## 🚀 性能優化
-
-### 資料庫配置
-
-```sql
--- Performance-oriented PostgreSQL settings
--- Add to postgresql.conf
-
-# Memory settings
-shared_buffers = '256MB'                # 25% of RAM for dedicated DB server
-effective_cache_size = '1GB'           # Estimate of OS cache size
-work_mem = '4MB'                       # Memory for sorts and hash joins
-maintenance_work_mem = '64MB'          # Memory for VACUUM, CREATE INDEX
-
-# Connection settings
-max_connections = 100                  # Adjust based on application needs
-
-# Write-ahead logging
-wal_buffers = '16MB'
-checkpoint_segments = 32               # PostgreSQL < 9.5
-max_wal_size = '1GB'                   # PostgreSQL >= 9.5
-
-# Query planner
-random_page_cost = 1.1                 # SSD-optimized
-effective_io_concurrency = 200         # SSD concurrent I/O capability
-
-# Logging for performance monitoring
-log_min_duration_statement = 1000      # Log queries > 1 second
-log_checkpoints = on
-log_connections = on
-log_disconnections = on
-log_line_prefix = '%t [%p-%l] %q%u@%d '
-```
-
-### 查詢優化視圖
-
-```sql
--- Create monitoring views for query performance
-CREATE VIEW retail.slow_queries AS
-SELECT 
-    query,
-    calls,
-    total_exec_time,
-    mean_exec_time,
-    max_exec_time,
-    stddev_exec_time,
-    rows,
-    100.0 * shared_blks_hit / nullif(shared_blks_hit + shared_blks_read, 0) AS hit_percent
-FROM pg_stat_statements
-WHERE mean_exec_time > 100  -- Queries taking more than 100ms on average
-ORDER BY mean_exec_time DESC;
-
--- Table sizes and index usage
-CREATE VIEW retail.table_stats AS
-SELECT
-    schemaname,
-    tablename,
-    pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) as size,
-    pg_stat_get_tuples_inserted(c.oid) as inserts,
-    pg_stat_get_tuples_updated(c.oid) as updates,
-    pg_stat_get_tuples_deleted(c.oid) as deletes,
-    pg_stat_get_live_tuples(c.oid) as live_tuples,
-    pg_stat_get_dead_tuples(c.oid) as dead_tuples
-FROM pg_tables pt
-JOIN pg_class c ON c.relname = pt.tablename
-WHERE schemaname = 'retail'
-ORDER BY pg_total_relation_size(schemaname||'.'||tablename) DESC;
-
--- Index usage statistics
-CREATE VIEW retail.index_usage AS
-SELECT
-    schemaname,
-    tablename,
-    indexname,
-    idx_tup_read,
-    idx_tup_fetch,
-    pg_size_pretty(pg_relation_size(indexrelname)) as size
-FROM pg_stat_user_indexes
-WHERE schemaname = 'retail'
-ORDER BY idx_tup_read DESC;
-```
-
-### 自動維護
-
-```sql
--- Create function for automated maintenance
-CREATE OR REPLACE FUNCTION retail.perform_maintenance()
-RETURNS void
-LANGUAGE plpgsql
-AS $$
-BEGIN
-    -- Update table statistics
-    ANALYZE retail.customers;
-    ANALYZE retail.products;
-    ANALYZE retail.sales_transactions;
-    ANALYZE retail.sales_transaction_items;
-    ANALYZE retail.product_embeddings;
-    
-    -- Vacuum tables with high update/delete activity
-    VACUUM (ANALYZE, VERBOSE) retail.customers;
-    VACUUM (ANALYZE, VERBOSE) retail.products;
-    
-    -- Reindex if needed (check for index bloat)
-    REINDEX INDEX CONCURRENTLY idx_products_text_search;
-    REINDEX INDEX CONCURRENTLY idx_product_embeddings_vector;
-    
-    -- Log maintenance completion
-    INSERT INTO retail.audit_log (
-        table_name,
-        action,
-        metadata
-    ) VALUES (
-        'maintenance',
-        'automated_maintenance_completed',
-        jsonb_build_object(
-            'timestamp', current_timestamp,
-            'database_size', pg_database_size(current_database())
-        )
-    );
-END;
-$$;
-
--- Schedule maintenance (would typically be done via cron or scheduled job)
--- Example cron entry: 0 2 * * 0 psql -d retail_db -c "SELECT retail.perform_maintenance();"
-```
-
-## 💾 備份與恢復
-
-### 備份策略
-
-```bash
-#!/bin/bash
-# scripts/backup_database.sh
-
-# Comprehensive backup script for production environments
-
-set -e
-
-# Configuration
-DB_HOST="${POSTGRES_HOST:-localhost}"
-DB_PORT="${POSTGRES_PORT:-5432}"
-DB_NAME="${POSTGRES_DB:-retail_db}"
-DB_USER="${POSTGRES_USER:-postgres}"
-BACKUP_DIR="/backups/postgresql"
-RETENTION_DAYS=30
-
-# Create backup directory
-mkdir -p "$BACKUP_DIR"
-
-# Generate backup filename with timestamp
-TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-BACKUP_FILE="$BACKUP_DIR/retail_backup_$TIMESTAMP.sql"
-COMPRESSED_BACKUP="$BACKUP_FILE.gz"
-
-echo "Starting database backup: $TIMESTAMP"
-
-# Create comprehensive backup
-pg_dump \
-    --host="$DB_HOST" \
-    --port="$DB_PORT" \
-    --username="$DB_USER" \
-    --dbname="$DB_NAME" \
-    --verbose \
-    --clean \
-    --create \
-    --if-exists \
-    --format=custom \
-    --file="$BACKUP_FILE"
-
-# Compress backup
-gzip "$BACKUP_FILE"
-
-# Verify backup integrity
-echo "Verifying backup integrity..."
-pg_restore --list "$COMPRESSED_BACKUP" > /dev/null
-
-# Clean up old backups
-find "$BACKUP_DIR" -name "retail_backup_*.sql.gz" -mtime +$RETENTION_DAYS -delete
-
-# Calculate backup size
-BACKUP_SIZE=$(du -h "$COMPRESSED_BACKUP" | cut -f1)
-
-echo "Backup completed successfully:"
-echo "  File: $COMPRESSED_BACKUP"
-echo "  Size: $BACKUP_SIZE"
-echo "  Timestamp: $TIMESTAMP"
-
-# Optional: Upload to cloud storage
-if [ -n "$AZURE_STORAGE_ACCOUNT" ] && [ -n "$AZURE_STORAGE_KEY" ]; then
-    echo "Uploading backup to Azure Storage..."
-    az storage blob upload \
-        --account-name "$AZURE_STORAGE_ACCOUNT" \
-        --account-key "$AZURE_STORAGE_KEY" \
-        --container-name "database-backups" \
-        --name "retail_backup_$TIMESTAMP.sql.gz" \
-        --file "$COMPRESSED_BACKUP"
-fi
-```
-
-### 恢復程序
-
-```bash
-#!/bin/bash
-# scripts/restore_database.sh
-
-# Database restoration script
-
-set -e
-
-if [ $# -lt 1 ]; then
-    echo "Usage: $0 <backup_file> [target_database]"
-    echo "Example: $0 /backups/retail_backup_20241001_120000.sql.gz retail_db_restored"
-    exit 1
-fi
-
-BACKUP_FILE="$1"
-TARGET_DB="${2:-retail_db_restored}"
-
-# Configuration
-DB_HOST="${POSTGRES_HOST:-localhost}"
-DB_PORT="${POSTGRES_PORT:-5432}"
-DB_USER="${POSTGRES_USER:-postgres}"
-
-echo "Starting database restoration..."
-echo "  Source: $BACKUP_FILE"
-echo "  Target: $TARGET_DB"
-
-# Verify backup file exists
-if [ ! -f "$BACKUP_FILE" ]; then
-    echo "Error: Backup file not found: $BACKUP_FILE"
-    exit 1
-fi
-
-# Create target database
-createdb \
-    --host="$DB_HOST" \
-    --port="$DB_PORT" \
-    --username="$DB_USER" \
-    --owner="$DB_USER" \
-    "$TARGET_DB"
-
-# Restore from backup
-if [[ "$BACKUP_FILE" == *.gz ]]; then
-    # Compressed backup
-    gunzip -c "$BACKUP_FILE" | pg_restore \
-        --host="$DB_HOST" \
-        --port="$DB_PORT" \
-        --username="$DB_USER" \
-        --dbname="$TARGET_DB" \
-        --verbose \
-        --clean \
-        --if-exists
-else
-    # Uncompressed backup
-    pg_restore \
-        --host="$DB_HOST" \
-        --port="$DB_PORT" \
-        --username="$DB_USER" \
-        --dbname="$TARGET_DB" \
-        --verbose \
-        --clean \
-        --if-exists \
-        "$BACKUP_FILE"
-fi
-
-echo "Database restoration completed successfully!"
-echo "Restored database: $TARGET_DB"
-
-# Verify restoration
-echo "Verifying restoration..."
-TABLES_COUNT=$(psql \
-    --host="$DB_HOST" \
-    --port="$DB_PORT" \
-    --username="$DB_USER" \
-    --dbname="$TARGET_DB" \
-    --tuples-only \
-    --command="SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'retail';"
-)
-
-echo "Verified $TABLES_COUNT tables in retail schema"
-```
-
-## 🎯 關鍵要點
-
-完成本實驗後，您應該能夠：
-
-✅ **多租戶資料庫設計**：實現行級安全性以確保資料隔離  
-✅ **向量搜索功能**：配置 pgvector 以進行語義產品搜索  
-✅ **全面結構**：創建適合生產環境的零售資料庫結構  
-✅ **樣本資料生成**：構建逼真的測試資料以供開發和測試  
-✅ **性能優化**：配置索引和查詢優化  
-✅ **備份與恢復**：建立穩健的資料保護策略  
-
-## 🚀 下一步
-
-繼續進行 **[實驗 05：MCP 伺服器實現](../05-MCP-Server/README.md)**：
-
-- 構建連接到此資料庫的 FastMCP 伺服器
-- 實現 MCP 協議的資料庫查詢工具
-- 添加使用嵌入的語義搜索功能
-- 配置連接池和錯誤處理
-
-## 📚 其他資源
-
-### PostgreSQL 與 pgvector
-- [PostgreSQL 文件](https://www.postgresql.org/docs/) - 完整的 PostgreSQL 參考資料
-- [pgvector 擴展](https://github.com/pgvector/pgvector) - PostgreSQL 的向量相似性搜索
-- [PostgreSQL 性能調優](https://wiki.postgresql.org/wiki/Performance_Optimization) - 優化最佳實踐
-
-### 多租戶架構
-- [行級安全性](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) - PostgreSQL RLS 文件
-- [多租戶資料架構](https://docs.microsoft.com/azure/architecture/patterns/multitenancy) - Azure 架構模式
-- [資料庫安全性最佳實踐](https://www.postgresql.org/docs/current/security.html) - PostgreSQL 安全指南
-
-### 向量資料庫
-- [向量搜索基礎](https://www.pinecone.io/learn/vector-database/) - 理解向量資料庫
-- [嵌入模型](https://platform.openai.com/docs/guides/embeddings) - OpenAI 嵌入文件
-- [HNSW 演算法](https://arxiv.org/abs/1603.09320) - 分層可導航小世界圖
+結構描述會授予此群組讀取權限，以及/僅能在嵌入向量上執行 INSERT
+和 UPDATE，並設有以商店為範圍的寫入政策。此群組不會獲授予銷售資料的寫入權限，/客戶資料的寫入權限，亦不會獲授予
+成為執行階段登入角色成員的權限。此登入角色只用於 `INGEST_DATABASE_URL`.
+
+種子檔案包含兩間商店、三種產品、合成客戶，以及
+總額已知的銷售資料。檔案內 <strong>沒有偽造的嵌入向量</strong>. 請以
+專用佈建超級使用者身分執行；不應以強制 RLS 為由
+向執行階段角色授予寫入權限。
+
+## 驗證實際隔離效果
+
+使用受限制的執行階段登入角色設定 `TEST_DATABASE_URL` ，然後執行
+[即時 RLS 測試](../solution/README.md#verify-real-postgresql-isolation).
+該測試會檢查缺失的內容、單一連線集區中的兩間商店、並行請求、
+回滾後的清理，以及遭拒的寫入操作。
+
+離線交易模擬無法證明 RLS 有效。PostgreSQL 剖析器也無法證明
+pgvector 擴充功能存在，或角色授權及政策能正常運作。請在自己的
+資料庫上執行即時測試，以檢查這些特性。
+
+## 了解向量儲存及索引
+
+範例採用 `vector(1536)`、餘弦距離及 HNSW 索引。這是明確的
+結構描述選擇，並非聲稱所有模型的輸出都相同。資料匯入及
+查詢所用的嵌入向量必須採用相同的部署/模型設定及維度。
+請先檢視 [語意搜尋](../07-Semantic-Search/README.md) 再產生向量。
+餘弦距離用於比較向量的方向。分層可導覽小世界
+(（HNSW）) 是一種用來有效尋找附近向量的索引。
+
+有界銷售查詢設有 `(store_id, sold_on)` 索引。產品描述
+則設有通用倒排索引 (（GIN）) 以供全文搜尋。簡單的
+混合排序查詢未必能
+最佳化使用文字或/向量索引；小型實驗環境可保留精確排序，
+其後再評估候選項目檢索/融合，以及針對真實資料的租戶選擇性計劃。
+
+在測試 `EXPLAIN (ANALYZE, BUFFERS)` 資料庫中，對具代表性的唯讀查詢使用
+。在建立索引前後，比較查詢計劃及結果。不要強制設定/。
+`enable_seqscan=off`，不要在一般連線集區
+連線上設定特權伺服器設定，也不要在沒有量測的情況下聲稱吞吐量數字。
+
+## 備份及復原練習
+
+使用經核准的 `pg_dump`工具，以自訂格式備份專用實驗資料庫。請還原至
+一個 <strong>不同的可棄置空資料庫</strong> ，並在發生錯誤時停止。角色屬於叢集層級物件；請刻意重新建立受限制的 `pg_restore`
+角色成員關係，並在還原後檢視授權。
+請刻意重新建立受限制角色的成員關係，並在還原後檢視授權。
+
+對照還原後的資料庫，驗證資料列數量、已知收入總額、向量維度、
+未提供內容時 RLS 的拒絕效果，以及獲授權商店的查詢結果。檔案
+存在磁碟上並不代表復原測試成功。請將備份檔案視為
+敏感資料加以保護，並遵守所屬機構的保留政策。
+
+檢查你是否理解：執行階段登入角色不得擁有資料表，也不得繞過
+RLS。種子資料包括西雅圖兩件雨衣的收入，合共 `"160.00"` ；
+即時測試會在實際資料庫中驗證此數值。
+
+## 你學到的內容
+
+結構完整性、最低權限、RLS 及交易範圍彼此相輔相成。
+彼此相輔相成。 [上一課：設定](../03-Setup/README.md) |
+[下一課：伺服器實作](../05-MCP-Server/README.md).
 
 ---
 
-**上一頁**: [實驗 03：環境設置](../03-Setup/README.md)  
-**下一頁**: [實驗 05：MCP 伺服器實現](../05-MCP-Server/README.md)
-
----
-
-**免責聲明**：  
-本文件已使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。儘管我們努力確保翻譯的準確性，但請注意，自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於關鍵資訊，建議使用專業人工翻譯。我們對因使用此翻譯而引起的任何誤解或錯誤解釋不承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責聲明**：
+本文件使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們力求準確，但請注意，自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議尋求專業人工翻譯。我們不對因使用本翻譯而引起的任何誤解或曲解承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

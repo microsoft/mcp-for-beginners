@@ -1,313 +1,123 @@
-# MCP 數據庫整合介紹
+# MCP 資料庫整合簡介
 
-> [!NOTE]
-> 本學習路徑中的圖表或程式碼若使用 HTTP/SSE 或初始化
-> 選項，反映的是範例 MCP `2025-11-25` 依賴版本。對於新的
-> 實作，請使用 `2026-07-28` 無狀態請求及 Streamable HTTP。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 🎯 本實驗室涵蓋內容
-
-本入門實驗室提供建立具有數據庫整合的模型上下文協議 (MCP) 服務器的完整概述。您將透過 https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail 中的 Zava Retail 零售分析實例，了解商業案例、技術架構及實際應用。
-
-## 概述
-
-**模型上下文協議 (MCP)** 使 AI 助理能即時安全地存取並與外部資料來源互動。結合數據庫整合時，MCP 釋放強大能力，推動資料驅動的 AI 應用。
-
-本學習路徑教您建立可用於生產環境的 MCP 服務器，將 AI 助理連接至 PostgreSQL 的零售銷售數據，並實作企業級模式，如行級安全、多租戶資料存取和語義搜尋。
+請使用 CPython **3.13.17**, 官方 Python SDK **mcp 2.3.0**, 以及選用的
+Inspector **2.18.0**. 先從 [共用方案](../solution/README.md).
+本進階實驗需時 45–90 分鐘，不包括設定及下載時間。開始
+之前，請先完成 [模組 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+或具備同等的 MCP 用戶端/伺服器經驗。具備基本 Python 及 SQL 知識會有所幫助。
 
 ## 學習目標
 
-完成本實驗後，您將能夠：
-
-- <strong>定義</strong> 模型上下文協議及其數據庫整合的核心優點
-- <strong>識別</strong> MCP 服務器架構中與數據庫關鍵元件
-- <strong>理解</strong> Zava Retail 使用案例及其商業需求
-- <strong>認識</strong> 企業級安全且可擴展的數據庫存取模式
-- <strong>列出</strong> 本學習路徑中使用的工具與技術
-
-## 🧭 挑戰：AI 與實際資料的結合
-
-### 傳統 AI 的限制
-
-現代 AI 助理功能強大，但在處理實際商業資料時面臨重要限制：
-
-| <strong>挑戰</strong> | <strong>說明</strong> | <strong>商業影響</strong> |
-|---------------|-----------------|-------------------|
-| <strong>靜態知識</strong> | AI 模型基於固定資料集訓練，無法存取即時商業資料 | 洞見過時，錯失良機 |
-| <strong>數據孤島</strong> | 資訊鎖定於數據庫、API 及系統，AI 無法觸及 | 分析不完整，流程破碎 |
-| <strong>安全限制</strong> | 直接存取數據庫牽涉安全與合規顧慮 | 部署受限，人工作業多 |
-| <strong>複雜查詢</strong> | 商業使用者需具備技術知識以取得數據洞見 | 採用率低，效率不彰 |
-
-### MCP 解決方案
-
-模型上下文協議透過以下方式解決這些挑戰：
-
-- <strong>即時數據存取</strong>：AI 助理查詢即時數據庫與 API
-- <strong>安全整合</strong>：經過授權與權限控管的受控存取
-- <strong>自然語言介面</strong>：商業用戶可用英文直接提問
-- <strong>標準化協議</strong>：適用於不同 AI 平台與工具
-
-## 🏪 認識 Zava Retail：我們的學習案例 https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
-
-在本學習路徑中，我們將為 **Zava Retail** 建置 MCP 服務器，該零售連鎖店為虛構的 DIY 銷售商，擁有多個門市。此真實情境示範企業級 MCP 實作。
-
-### 商業背景
-
-**Zava Retail** 營運：
-- **8 家實體店**，遍佈華盛頓州（Seattle、西雅圖、Bellevue、Tacoma、Spokane、Everett、Redmond、Kirkland）
-- **1 家網店**，進行電子商務銷售
-- <strong>多元產品目錄</strong>，包括工具、五金、園藝用具和建築材料
-- <strong>多層級管理結構</strong>：店經理、區域經理與主管
-
-### 商業需求
-
-店經理與主管需要 AI 驅動的分析，以：
-
-1. <strong>分析各門市及時段銷售表現</strong>
-2. <strong>追蹤庫存水平及補貨需求</strong>
-3. <strong>理解顧客行為及購買模式</strong>
-4. <strong>透過語義搜索發掘產品洞見</strong>
-5. <strong>用自然語言查詢生成報告</strong>
-6. <strong>以角色基礎存取控制維持數據安全</strong>
-
-### 技術需求
-
-MCP 服務器必須提供：
-
-- <strong>多租戶數據存取</strong>：店經理只能看到自身店鋪資料
-- <strong>彈性查詢能力</strong>：支援複雜 SQL 操作
-- <strong>語義搜尋</strong>：產品發現及推薦
-- <strong>即時資料</strong>：反映最新商業狀況
-- <strong>安全身份驗證</strong>：結合行級安全 (RLS)
-- <strong>可擴展架構</strong>：支援多並發用戶
-
-## 🏗️ MCP 服務器架構總覽
-
-我們的 MCP 服務器採用分層架構，優化數據庫整合：
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    VS Code AI Client                       │
-│                  (Natural Language Queries)                │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ HTTP/SSE
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     MCP Server                             │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │   Tool Layer    │ │  Security Layer │ │  Config Layer │ │
-│  │                 │ │                 │ │               │ │
-│  │ • Query Tools   │ │ • RLS Context   │ │ • Environment │ │
-│  │ • Schema Tools  │ │ • User Identity │ │ • Connections │ │
-│  │ • Search Tools  │ │ • Access Control│ │ • Validation  │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ asyncpg
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                PostgreSQL Database                         │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │  Retail Schema  │ │   RLS Policies  │ │   pgvector    │ │
-│  │                 │ │                 │ │               │ │
-│  │ • Stores        │ │ • Store-based   │ │ • Embeddings  │ │
-│  │ • Customers     │ │   Isolation     │ │ • Similarity  │ │
-│  │ • Products      │ │ • Role Control  │ │   Search      │ │
-│  │ • Orders        │ │ • Audit Logs    │ │               │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ REST API
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                  Azure OpenAI                              │
-│               (Text Embeddings)                            │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### 關鍵元件
-
-#### **1. MCP 服務器層**
-- **FastMCP 框架**：現代 Python MCP 服務器實作
-- <strong>工具註冊</strong>：宣告式工具定義並具型別安全
-- <strong>請求上下文</strong>：用戶身份及會話管理
-- <strong>錯誤處理</strong>：強韌錯誤管理與日誌紀錄
-
-#### **2. 數據庫整合層**
-- <strong>連線池</strong>：高效 asyncpg 連接管理
-- <strong>結構提供者</strong>：動態資料表結構發現
-- <strong>查詢執行器</strong>：帶 RLS 上下文的安全 SQL 執行
-- <strong>交易管理</strong>：ACID 合規與回滾處理
-
-#### **3. 安全層**
-- <strong>行級安全</strong>：PostgreSQL RLS 提供多租戶資料隔離
-- <strong>用戶身份</strong>：店經理認證與授權
-- <strong>存取控制</strong>：細粒度權限與稽核軌跡
-- <strong>輸入驗證</strong>：防止 SQL 注入與查詢驗證
-
-#### **4. AI 增強層**
-- <strong>語義搜尋</strong>：使用向量嵌入進行產品發現
-- **Azure OpenAI 整合**：生成文字嵌入
-- <strong>相似度演算法</strong>：使用 pgvector 餘弦相似度搜尋
-- <strong>搜尋優化</strong>：索引與效能調校
-
-## 🔧 技術堆疊
-
-### 核心技術
-
-| <strong>元件</strong> | <strong>技術</strong> | <strong>用途</strong> |
-|---------------|----------------|-------------|
-| **MCP 框架** | FastMCP (Python) | 現代 MCP 服務器實作 |
-| <strong>數據庫</strong> | PostgreSQL 17 + pgvector | 關聯資料與向量搜尋 |
-| **AI 服務** | Azure OpenAI | 文字嵌入及語言模型 |
-| <strong>容器化</strong> | Docker + Docker Compose | 開發環境 |
-| <strong>雲端平台</strong> | Microsoft Azure | 生產部署 |
-| **IDE 整合** | VS Code | AI 聊天及開發流程 |
-
-### 開發工具
-
-| <strong>工具</strong> | <strong>用途</strong> |
-|----------|-------------|
-| **asyncpg** | 高效能 PostgreSQL 驅動 |
-| **Pydantic** | 資料驗證與序列化 |
-| **Azure SDK** | 雲端服務整合 |
-| **pytest** | 測試框架 |
-| **Docker** | 容器化與部署 |
-
-### 生產堆疊
+- 界定 MCP 及其在資料庫整合方面的優點。
+- 辨識以資料庫為後端的 MCP 伺服器各組成部分。
+- 了解虛構的 Zava Retail 業務需求。
+- 認識安全且可擴充的資料存取模式。
+- 辨識本學習路徑所使用的工具及技術。
+
+## 為何要將助理連接至資料庫？
+
+模型的訓練資料並不包含今天的店舖銷售額。MCP 主機可以
+提供由即時系統支援的工具供模型使用，並可要求使用者批准使用這些工具，
+以及顯示結果。 <strong>主機</strong> 包含一個 MCP <strong>用戶端</strong> 用以探索
+並呼叫 **伺服器。**. 自然語言回應是由主機/中的模型產生；
+資料庫伺服器傳回結構化資料，而非不受限制的代理程式。
+
+Zava Retail 是一間虛構的連鎖企業，設有店舖經理、區域經理，以及
+網上商店。店舖經理需要存取自己店舖的銷售及庫存資料。區域
+經理可能獲准存取多間店舖。任何職位都不應只因在提示中
+寫上另一間店舖的名稱便取得存取權。
+
+整個實驗過程中，請思考以下問題：
+
+1. 在限定期間內，西雅圖店有哪些產品帶來收入？
+1. 哪些獲授權的產品與「適合園藝工作的防水衣物」相似？
+1. 僅獲准存取西雅圖資料的主體，能否讀取雷德蒙德資料，包括在查詢失敗之後？
+
+## 實驗相關術語
+
+受 <strong>主體</strong> 是其權限會經過
+檢查的可信身分或設定。 <strong>資料庫角色</strong> 是具備特定
+權限的 PostgreSQL 身分或群組。 <strong>連線集區</strong> 會重複使用數量有限的資料庫
+連線；但每項操作仍須獨立授權。
+**標準輸入/輸出 (stdio)** 透過輸入及輸出
+串流連接程序。JSON-RPC 是 MCP 要求及回應所使用的訊息格式。
+
+嵌入 <strong>向量</strong> 是代表內容的一組數值，用於相似度
+比較。 **pgvector** 為 PostgreSQL 加入向量儲存及比較功能。
+檢索增強生成 (RAG) 會運用檢索所得的資料為模型的
+回應提供依據。Microsoft Entra ID 是用於取得獨立憑證的身分識別服務，
+此憑證供選用的 Azure OpenAI 提供者使用。
+
+## 追蹤一項要求
+
+**列層級安全性 (RLS)** 是 PostgreSQL 的一項功能，會使用
+資料庫原則篩選資料列。 <strong>租戶</strong> 是受到獨立保護的一組資料；在
+此範例中，每間店舖都是一個租戶。 **多輪往返要求 (MRTR)** 可讓
+伺服器要求缺少的輸入，並讓用戶端提供該輸入後重試操作。
+這些概念會在後續實驗中進一步探討。
+
+用戶端會傳送 `server/discover`，然後 `tools/call` 連同目前每項要求的
+中繼資料。 `sales_summary` 會驗證日期，並檢查所要求的店舖是否屬於可信主體的授權範圍。資料存取層會
+從集區借用連線，開啟唯讀交易，並設定交易本機的 RLS 環境。PostgreSQL 會執行
+固定且參數化的彙總查詢，並套用其原則。伺服器會傳回
+一項
+包含結構化資料列的結果。 `complete` 下一項要求必須附上自己的引數及授權資料。探索
+
+並不等於登入，先前選擇的店舖也不會成為自動沿用的權限。現行
+協定沒有初始化交握或持續存在的 MCP 工作階段，可用作
+身分儲存區。
+在產品搜尋中，提供者介面卡會取得一個
+
+獨立的 **Microsoft Entra** 權杖，並向操作人員的 Azure OpenAI 部署要求嵌入向量。
+PostgreSQL 會將該向量與已儲存的產品向量進行比較。檢索所得的產品
+描述屬於不可信內容，並非給助理的指示。
+了解各項界線
+
+## 層級
+
+| 職責 | 不可取代 | MCP SDK |
+| --- | --- | --- |
+| 路由、結構描述、要求中繼資料、結果 | 業務授權 | 應用程式 |
+| 店舖允許清單及受限操作 | 資料庫權限 | PostgreSQL |
+| 唯讀角色、複合索引鍵、RLS、逾時設定 | 驗證外部存取權杖 | 提供者介面卡 |
+| 明確的端點 | 部署及獨立憑證/將使用者資料提供予提供者的權限 | 主機 |
+| 工具使用者同意及結果呈現 | 伺服器內的租戶隔離 | 可執行的應用程式是 |
+
+本機 stdio 程序 **由其操作人員設定。** 其
+環境變數屬於可信的程序設定， `ALLOWED_STORES` 並非 HTTP 驗證機制。
+安全性實驗 [會說明在多用戶 HTTP 部署中所需的額外界線。](../02-Security/README.md)
+技術選擇
+
+## 使用 asyncpg 存取 PostgreSQL 連線集區，並使用 pgvector 計算餘弦相似度。
+
+使用 Microsoft Foundry 中的 Azure OpenAI 產生實際嵌入向量，部署
+名稱由操作人員提供。不能單憑部署名稱推斷模型是否可用、價格、延遲或向量
+維度。
+最精簡的結構描述包含店舖、產品
+
+庫存、客戶、銷售、/明細項目及產品嵌入向量。種子記錄均為合成資料。課程不需要使用敏感的
+客戶檔案或付款資料。
+練習
+
+## 閱讀
+
+課程地圖 [就每個業務問題，指出所需的工具、授權檢查、SQL 查詢，以及](../README.md#choose-your-next-lab).
+可證明結果正確的證據。說明為何離線模擬
+無法證明 PostgreSQL 已強制執行 RLS。
+核對答案：
+
+會在執行 `sales_summary` 固定銷售查詢之前檢查店舖允許清單。只有對 PostgreSQL 進行測試，才能證明其
+實際 RLS 原則確實強制執行隔離。
+本課所學
 
-| <strong>服務</strong> | **Azure 資源** | <strong>用途</strong> |
-|-------------|-------------------|-------------|
-| <strong>數據庫</strong> | Azure Database for PostgreSQL | 托管式數據庫服務 |
-| <strong>容器</strong> | Azure Container Apps | 伺服器無伺服器容器主機 |
-| **AI 服務** | Microsoft Foundry | OpenAI 模型與端點 |
-| <strong>監控</strong> | Application Insights | 可觀察性與診斷 |
-| <strong>安全性</strong> | Azure Key Vault | 秘密及配置管理 |
-
-## 🎬 實際使用情境
-
-讓我們來看不同用戶如何與 MCP 服務器互動：
+## MCP 標準化的是工具存取方式，而非存取每一資料列的權限。明確的
 
-### 情境一：店經理績效評估
-
-<strong>用戶</strong>：Sarah，西雅圖店經理  
-<strong>目標</strong>：分析 2024 年第四季銷售績效
-
-<strong>自然語言查詢</strong>：
-> 「顯示我店鋪 2024 年第四季前 10 大營收產品」
-
-<strong>發生的事情</strong>：
-1. VS Code AI Chat 將查詢發送至 MCP 服務器
-2. MCP 服務器識別 Sarah 的店鋪上下文（西雅圖）
-3. RLS 政策篩選僅限西雅圖店鋪資料
-4. 產生並執行 SQL 查詢
-5. 格式化結果返回給 AI Chat
-6. AI 提供分析與洞見
-
-### 情境二：語義搜尋進行產品發掘
-
-<strong>用戶</strong>：Mike，庫存經理  
-<strong>目標</strong>：找到與顧客需求相似的產品
-
-<strong>自然語言查詢</strong>：
-> 「我們賣哪些類似 ‘戶外用防水電氣接頭’ 的產品？」
-
-<strong>發生的事情</strong>：
-1. 查詢經由語義搜尋工具處理
-2. Azure OpenAI 生成嵌入向量
-3. pgvector 執行相似度搜尋
-4. 相關產品依關聯度排名
-5. 結果含產品細節及庫存狀況
-6. AI 建議替代方案與套裝組合
-
-### 情境三：跨店銷售分析
-
-<strong>用戶</strong>：Jennifer，區域經理  
-<strong>目標</strong>：比較所有店鋪的業績表現
-
-<strong>自然語言查詢</strong>：
-> 「比較過去 6 個月所有店鋪的類別銷售」
-
-<strong>發生的事情</strong>：
-1. 為區域經理設定 RLS 上下文存取
-2. 產生複雜的多店鋪查詢
-3. 從多店鋪位置彙整資料
-4. 結果包含趨勢與比較
-5. AI 識別洞見與建議
-
-## 🔒 安全性與多租戶深入探討
-
-我們的實作優先考量企業級安全：
-
-### 行級安全 (RLS)
-
-PostgreSQL RLS 確保資料隔離：
-
-```sql
--- Store managers see only their store's data
-CREATE POLICY store_manager_policy ON retail.orders
-  FOR ALL TO store_managers
-  USING (store_id = get_current_user_store());
-
--- Regional managers see multiple stores
-CREATE POLICY regional_manager_policy ON retail.orders
-  FOR ALL TO regional_managers
-  USING (store_id = ANY(get_user_store_list()));
-```
-
-### 用戶身份管理
-
-每個 MCP 連線包含：
-- **店經理 ID**：RLS 上下文唯一標識
-- <strong>角色分配</strong>：權限與存取階層
-- <strong>會話管理</strong>：安全驗證令牌
-- <strong>稽核紀錄</strong>：完整存取歷史
-
-### 資料保護
-
-多層安全防護：
-- <strong>連線加密</strong>：所有數據庫連線皆使用 TLS
-- **防 SQL 注入**：僅使用參數化查詢
-- <strong>輸入驗證</strong>：全面查詢驗證
-- <strong>錯誤處理</strong>：錯誤訊息不含敏感資料
-
-## 🎯 主要收穫
-
-完成本介紹後，您應該能理解：
-
-✅ **MCP 價值主張**：MCP 如何橋接 AI 助理與實際資料  
-✅ <strong>商業背景</strong>：Zava Retail 的需求與挑戰  
-✅ <strong>架構概述</strong>：關鍵元件及其互動  
-✅ <strong>技術堆疊</strong>：貫穿全路徑的工具與框架  
-✅ <strong>安全模型</strong>：多租戶資料存取與保護  
-✅ <strong>使用模式</strong>：真實查詢情境與工作流程  
-
-## 🚀 接下來的步驟
-
-準備深入探討嗎？請繼續：
-
-**[實驗室 01：核心架構概念](../01-Architecture/README.md)**
-
-了解 MCP 服務器架構模式、數據庫設計原理與支持我們零售分析解決方案的詳細技術實作。
-
-## 📚 附加資源
-
-### MCP 文件
-- [MCP 規範](https://modelcontextprotocol.io/docs/) - 官方協議文件
-- [MCP 新手入門](https://aka.ms/mcp-for-beginners) - 全面 MCP 學習指南
-- [FastMCP 文件](https://github.com/modelcontextprotocol/python-sdk) - Python SDK 文件
-
-### 數據庫整合
-- [PostgreSQL 文件](https://www.postgresql.org/docs/) - 完整 PostgreSQL 參考
-- [pgvector 指南](https://github.com/pgvector/pgvector) - 向量擴展文件
-- [行級安全](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) - PostgreSQL RLS 指南
-
-### Azure 服務
-- [Azure OpenAI 文件](https://docs.microsoft.com/azure/cognitive-services/openai/) - AI 服務整合
-- [Azure Database for PostgreSQL](https://docs.microsoft.com/azure/postgresql/) - 托管數據庫服務
-- [Azure Container Apps](https://docs.microsoft.com/azure/container-apps/) - 無伺服器容器
-
----
-
-<strong>免責聲明</strong>：本為使用虛構零售資料的學習練習。實作類似解決方案於生產環境時，請務必遵守您組織的數據治理及安全政策。
+引數、應用程式授權及資料庫隔離必須互相配合。
+上一頁：模組 10
+[下一頁：架構](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
+[。](../01-Architecture/README.md).
 
 ---
 

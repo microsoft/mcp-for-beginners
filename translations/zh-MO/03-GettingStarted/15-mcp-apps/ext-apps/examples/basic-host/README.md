@@ -1,50 +1,103 @@
-# Example: Basic Host
+# 範例：基本主機
 
-一個參考實作，展示如何建立一個 MCP host 應用程式，該應用程式連接至 MCP 伺服器並在安全的沙盒環境中呈現工具 UI。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-此基本 host 亦可用於本地開發期間測試 MCP Apps。
+一個本機參考主機，可連接至目前的 MCP 伺服器，並透過
+獨立來源的 iframe 沙箱呈現工具 UI。它並非適用於任意不受信任應用程式的正式環境
+安全邊界。
 
-## 主要檔案
+此基本主機亦可用於本機開發期間測試 MCP Apps。
 
-- [`index.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/index.html) / [`src/index.tsx`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/index.tsx) - React UI host，具備工具選擇、參數輸入及 iframe 管理功能
-- [`sandbox.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/sandbox.html) / [`src/sandbox.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/sandbox.ts) - 外層 iframe 代理，包含安全驗證與雙向訊息中繼
-- [`src/implementation.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/implementation.ts) - 核心邏輯：伺服器連線、工具呼叫及 AppBridge 設定
+## 您將學到甚麼
 
-## 快速開始
+將主機連接至本機應用程式伺服器，並查看其如何呈現工具 UI。
+
+## 先決條件
+
+使用 Node.js 26.14.0 LTS 及瀏覽器。從完整的儲存庫複本開始，並
+閱讀 [MCP Apps 課程](../../../README.md).
+
+## 重要檔案
+
+- [`index.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/index.html) / [`src/index.tsx`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/index.tsx) - React 主機
+  用於選擇工具、設定參數及管理 iframe。
+- [`sandbox.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/sandbox.html) / [`src/sandbox.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/sandbox.ts) - 外層
+  iframe 代理，具備驗證及雙向訊息轉送功能。
+- [`src/implementation.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/implementation.ts) - 伺服器連線、
+  工具呼叫及 AppBridge 設定。
+
+## 開始使用
+
+執行 `npm test` 以使用 Vitest 4 執行主題回歸檢查，並
+`npm run build` 以對兩個主機頁面進行型別檢查及打包。
+首先建置並啟動 [應用程式伺服器](../../../code/typescript/README.md).
+然後在此目錄中啟動主機：
 
 ```bash
-npm install
+npm ci
 npm run start
-# 開啟 http://localhost:8080
+# Open http://127.0.0.1:8080
 ```
 
-預設情況下，host 應用程式會嘗試連接至位於 `http://localhost:3001/mcp` 的 MCP 伺服器。您可以透過設定 `SERVERS` 環境變數（其內容為伺服器 URL 的 JSON 陣列）來配置這個行為：
+預設情況下，主機會連接至 `http://127.0.0.1:3001/mcp` 使用固定版本的
+`2026-07-28` 探索機制，不使用 SSE 或舊版後備方案。兩個主機埠
+8080 和 8081 均必須可用。伺服器只會綁定至 `127.0.0.1` ，並拒絕
+未列出的 Hosts 和 Origins。使用 JSON 設定不同的 MCP 端點
+陣列，放在 `SERVERS`:
 
 ```bash
-SERVERS='["http://localhost:1234/mcp", "http://localhost:5678/mcp"]' npm run start
+SERVERS='["http://127.0.0.1:1234/mcp"]' npm run start
 ```
+
+在瀏覽器中選擇伺服器及 `get-time` 工具，然後選擇 **呼叫
+工具**. 檢查傳回的時間戳記及呈現的介面；時間戳記
+會有所不同。
 
 ## 架構
 
-此範例採用雙 iframe 沙盒模式，以確保 UI 的安全隔離：
+此範例採用雙 iframe 沙箱模式以隔離 UI：
 
-```
+```text
 Host (port 8080)
   └── Outer iframe (port 8081) - sandbox proxy
         └── Inner iframe (srcdoc) - untrusted tool UI
 ```
 
-**為什麼需要兩個 iframe？**
+**為甚麼要用兩個 iframe?**
 
-- 外層 iframe 運行於不同的來源（8081 埠口），防止直接存取 host
-- 內層 iframe 透過 `srcdoc` 接收 HTML，並受沙盒屬性限制
-- 訊息經由外層 iframe 傳遞，且由外層 iframe 進行驗證及雙向中繼
+- 外層 iframe 在獨立來源上執行 (埠 8081)，以防止直接
+  存取主機。
+- 內層 iframe 透過 `srcdoc` 接收 HTML，並受沙箱
+  屬性限制。
+- 訊息會經由外層 iframe 傳送，並由其驗證及轉送。
 
-此架構確保即使工具 UI 程式碼為惡意，也無法存取 host 應用程式的 DOM、Cookie 或 JavaScript 環境。
+來源分隔及沙箱限制可減少對主機 DOM 的存取。
+在信任外部應用程式內容前，請檢視訊息驗證、CSP、允許的資源網域、授權，
+及部署設定。
+
+## 疑難排解
+
+如果主機無法連線，請檢查應用程式伺服器是否正在
+`http://127.0.0.1:3001/mcp` 執行，以及 8080 和 8081 埠是否可用。
+如果介面沒有顯示，請檢查工具結果，並重新建置應用程式
+伺服器的 UI。
+
+## 檢查您是否理解
+
+iframe 限制能否取代對應用程式安全控制的檢視？不能。
+亦請檢視訊息驗證、權限及部署設定。
+
+## 摘要
+
+主機會連接至 MCP 伺服器，並呈現其連結的應用程式資源。
+
+## 下一步
+
+返回 [MCP Apps 課程](../../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **免責聲明**：
-本文件係使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻譯而成。儘管我們致力於確保準確性，請注意自動翻譯可能包含錯誤或不準確之處。原文文件應被視為權威來源。對於重要資訊，建議採用專業人工翻譯。我們對因使用本翻譯而引致之任何誤解或誤譯概不負責。
+本文件使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們力求準確，但請注意，自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議尋求專業人工翻譯。我們不對因使用本翻譯而引起的任何誤解或曲解承擔責任。
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

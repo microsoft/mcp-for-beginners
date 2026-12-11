@@ -1,602 +1,383 @@
-# 🌟 早期採用者的經驗教訓
+# 早期採用的經驗教訓
 
-[![來自 MCP 早期採用者的經驗教訓](../../../translated_images/zh-TW/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
+[![介紹 MCP 早期採用者經驗教訓的影片](../../../translated_images/zh-TW/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
 
-_(點擊上方圖片觀看本課程視頻)_
+如果影片中顯示較舊的 SDK 語法，請使用下方有版本標記的來源。
 
-## 🎯 本模組涵蓋內容
+MCP 將工具、資源與提示的存取方式標準化。它不會選擇
+模型、不會強制遵循產業規範，也不會自行確保工具操作安全。
+本單元區分 <strong>說明用途的學習情境</strong> 與 **有文件記載的
+外部專案**, 接著將這些情境轉化為可執行的本機應用程式。
 
-本模組探討真實組織和開發人員如何利用模型上下文協議 (MCP) 解決實際挑戰並推動創新。透過詳細案例研究、實作專案以及實用範例，你將了解 MCP 如何實現安全、可擴展的 AI 整合，連接語言模型、工具與企業資料。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### 📚 MCP 實戰演練
+**程度:** 中級，並提供適合初學者的指引。 **時間:** 20–40 分鐘
+適用於核心課程與本機練習，不含設定與下載時間。
+選修專案則需要較長時間。
 
-想看到這些原則如何應用於可投入生產的工具嗎？請參閱我們的 [**10 個正在改變開發人員生產力的 Microsoft MCP 伺服器**](microsoft-mcp-servers.md)，展示你今天即可使用的真實 Microsoft MCP 伺服器。
+## 開始之前
 
-## 概觀
+請從 [模組 06：社群與貢獻](../06-CommunityContributions/README.md).
+接續學習。複習其中的概念，並了解主機、用戶端、伺服器、工具、資源與
+提示如何搭配運作。
+如果對這些概念還不熟悉，請重溫 [核心概念](../01-CoreConcepts/README.md).
+本機練習需要 Python 和終端機；其
+[設定說明](samples/python/README.md) 列出了所需版本。不需要雲端
+帳戶，也不需要真實客戶資料。
 
-本課程探討早期使用者如何利用模型上下文協議 (MCP) 解決業界真實挑戰並推動創新。透過詳細案例研究與實作專案，你將觀察 MCP 如何促成標準化、安全且可擴展的 AI 整合——以統一框架連接大型語言模型、工具與企業數據。你將獲得設計並建置 MCP 基礎解決方案的實務經驗，學習經過驗證的實作範式，以及發掘在生產環境部署 MCP 的最佳實務。課程也介紹新興趨勢、未來方向以及開源資源，幫助你走在 MCP 技術及其生態系統的前沿。
+在本課程中， <strong>固定測試資料</strong> 是指固定的測試資料， <strong>模型路由</strong> 是指
+選擇由哪個模型提供者處理要求，而 <strong>授權</strong> 是指
+檢查某個身分是否獲准執行某項操作。
+SDK **（軟體開發套件）** 是軟體開發套件； <strong>結構描述</strong> 則描述
+資料的形狀； <strong>傳輸</strong> 則在用戶端與伺服器之間傳遞訊息。
+**JSON-RPC** 是 MCP 用於要求、回應及
+通知的訊息格式； <strong>中繼資料</strong> 是附加在訊息上的其他資訊。
+快取 <strong>快取</strong> 會暫時儲存結果以供重複使用； <strong>租戶</strong> 是指
+組織或其他隔離的客戶。
+
+請依照以下流程進行：執行本機用戶端、閱讀三個情境、檢查理解程度，然後決定是否要探索
+，接著選擇是否要探索
+[Microsoft 伺服器指南](microsoft-mcp-servers.md)。該指南是選修的
+分支內容，可在繼續前先閱讀 [模組 10：建立 MCP 工作流程](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ## 學習目標
 
-- 分析不同行業中 MCP 的真實世界實作
-- 設計並建置完整的 MCP 基礎應用程式
-- 探索 MCP 技術中出現的趨勢與未來方向
-- 在實際開發場景中應用最佳實踐
+完成本單元後，你將能夠：
 
-## 真實世界 MCP 實作案例
+- 分析客戶支援、醫療保健與金融整合需求。
+- 建置並測試具備工具、資源與提示的 MCP 應用程式。
+- 區分通訊協定能力與主機、提供者及授權政策。
+- 使用來源與可執行的證據評估外部實作。
+- 為路由、提示管理與經審核的生成設計實驗。
 
-### 案例研究 1：企業客戶支持自動化
+## 執行學習用應用程式
 
-一家跨國企業實作了基於 MCP 的方案，標準化客戶支持系統中的 AI 互動，實現：
+從 [Python 範例](samples/python/README.md)開始。此範例使用官方
+`mcp==2.3.0` SDK 和合成資料，不需要帳戶、API 金鑰、模型下載、
+病患紀錄、資料庫或付費資源。
 
-- 為多個大型語言模型供應商建立統一介面
-- 維護部門間一致的提示管理
-- 實施穩健的安全性與合規控制
-- 根據特定需求輕鬆切換不同 AI 模型
+此 [伺服器](../../../07-LessonsfromEarlyAdoption/samples/python/server.py) 提供三個唯讀工具、一項資源，
+以及一個提示。此 [用戶端](../../../07-LessonsfromEarlyAdoption/samples/python/client.py) 會透過
+標準輸入與輸出 (（stdio）)啟動伺服器、探索其功能，並呼叫每項
+功能。請依照範例 README 執行一次，然後在閱讀下方情境時保留 JSON 輸出供參考。
+如果探索逾時，請參閱範例的疑難排解章節，並使用其中列出的預期值來理解
+相關概念，同時調查錯誤原因。
+。
 
-**技術實作：**
+使用一種可執行的語言，能讓各領域課程保持可比較。若要使用其他語言，
+請研究有版本標記且可正常運作的實作：
+[C# 範例](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/csharp)
+和 [Java 範例](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/java/containerapp).
+這些是模組 04 的獨立成果，不是以 C#/或 Java 實作的
+模組 07 情境。
 
-```python
-# 用於客戶支持的 Python MCP 伺服器實作
-import logging
-import asyncio
-from modelcontextprotocol import create_server, ServerConfig
-from modelcontextprotocol.server import MCPServer
-from modelcontextprotocol.transports import create_http_transport
-from modelcontextprotocol.resources import ResourceDefinition
-from modelcontextprotocol.prompts import PromptDefinition
-from modelcontextprotocol.tool import ToolDefinition
+### 通訊協定的變更
 
-# 配置日誌記錄
-logging.basicConfig(level=logging.INFO)
+請參閱 [2026-07-28 變更記錄](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+，了解與這些範例相關的變更。SDK 會處理通訊協定訊息，讓應用程式程式碼能專注於工具與資料。
+。
 
-async def main():
-    # 創建伺服器配置
-    config = ServerConfig(
-        name="Enterprise Customer Support Server",
-        version="1.0.0",
-        description="MCP server for handling customer support inquiries"
-    )
-    
-    # 初始化 MCP 伺服器
-    server = create_server(config)
-    
-    # 註冊知識庫資源
-    server.resources.register(
-        ResourceDefinition(
-            name="customer_kb",
-            description="Customer knowledge base documentation"
-        ),
-        lambda params: get_customer_documentation(params)
-    )
-    
-    # 註冊提示模板
-    server.prompts.register(
-        PromptDefinition(
-            name="support_template",
-            description="Templates for customer support responses"
-        ),
-        lambda params: get_support_templates(params)
-    )
-    
-    # 註冊支持工具
-    server.tools.register(
-        ToolDefinition(
-            name="ticketing",
-            description="Create and update support tickets"
-        ),
-        handle_ticketing_operations
-    )
-    
-    # 使用 HTTP 傳輸啟動伺服器
-    transport = create_http_transport(port=8080)
-    await server.run(transport)
+- 現代要求都是自包含的，不需要
+  `initialize`/`notifications/initialized` 交握或通訊協定層級的工作階段。
+- `server/discover` 會公告支援的版本與功能。
+- 每項要求都會在 `_meta`.
+  結果會帶有 `resultType` ，用來標示其類型。對於可快取的結果，
+  `ttlMs` 會提供以毫秒為單位的新鮮度時間，而 `cacheScope` 則表示
+  回應是公開還是私有。
+- 找不到資源時會使用 JSON-RPC `-32602`；不支援的修訂版本則會使用 `-32022`.
+- Streamable HTTP 要求必須包含 `Mcp-Method` 以及適用時的 `Mcp-Name`.
+  此範例使用 stdio，並且 **不會測試 HTTP 標頭或遠端授權**.
+- 新應用程式不應採用已棄用的 Roots、Sampling 或 Logging。
+  模型提供者呼叫應留在應用程式中，stdio 診斷訊息則應輸出至 stderr。
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
+SDK 會處理封套。Python `Client(mode="2026-07-28")` 單獨並不能作為
+探索的證據：該模式會植入本機探索結果。此範例會明確向子程序送出探索要求，並採用經驗證的回覆。
+。
+SDK 也可能支援較舊的用戶端；這並非拒絕舊版的範例。
 
-**成果：** 模型成本降低 30%，回應一致性提升 45%，同時加強全球業務合規。
+## 三個說明用途的情境
 
-### 案例研究 2：醫療診斷助理
+以下都是 <strong>虛構的訓練情境</strong>, ，並非關於具名或匿名
+客戶的報告。這些情境沒有任何經實測的成本降低、臨床改善、
+部署速度提升或合規認證作為依據。
 
-一家醫療提供者建立 MCP 架構以整合多個專科醫療 AI 模型，同時確保敏感病患資料受到保護：
+### 情境 1：企業客戶支援
 
-- 無縫切換通用與專科醫療模型
-- 嚴格的隱私控制與稽核機制
-- 與現有電子病歷系統 (EHR) 集成
-- 一致的醫療術語提示工程
+**問題:** 不同的支援團隊希望提供一致的答覆，同時試用
+不同的模型提供者。共用知識不應依賴模型的訓練資料，也不應讓模型有權更新客戶帳戶。
+。
 
-**技術實作：**
+**應用程式設計:** 將核准的支援文章放在唯讀工具後方，
+讓文章修訂版本清楚可見，並提供可重複使用的審核提示。主機
+負責選擇模型，並將建議的回覆呈交審核者。若日後新增獨立的
+工單撰寫工具，該工具需要自己的授權與確認政策；要求核准的提示
+並不是強制執行機制。
 
-```csharp
-// C# MCP host application implementation in healthcare application
-using Microsoft.Extensions.DependencyInjection;
-using ModelContextProtocol.SDK.Client;
-using ModelContextProtocol.SDK.Security;
-using ModelContextProtocol.SDK.Resources;
+**試著操作:** 在用戶端輸出中，找到 `support`。用戶端會呼叫
+`lookup_support_article` 並傳入 `topic="billing"`.
+結果包含文章 `KB-DEMO-001`、其修訂版本、固定指引，以及
+`requires_human_review=true`。 `account_access` 主題提醒使用者不要索取
+密碼或存取權杖。未知主題會產生明確的工具錯誤。
 
-public class DiagnosticAssistant
+此 `review_support_response` 提示會包含所選文章與修訂版本。
+擷取提示不會執行模型，也不會傳送客戶回覆。此
+`training://scenarios` 資源描述固定資料集與資料邊界。
+
+**課程重點:** MCP 將核准內容的介面標準化。模型路由、
+認證資訊儲存、快取隔離、審核強制執行及工單系統
+權限仍是應用程式的責任。工具註解只是提示，
+不是存取控制。
+
+**設計練習:** 提出一個快取金鑰，包含租戶、文章修訂版本、
+授權內容與模型設定。說明撤銷存取權後，如何使快取的答案失效。
+不要只因兩項要求看似相似，就快取客戶文字。
+。
+
+**提出改善成效前先進行衡量:** 對每個提供者使用相同的合成問題與
+審核準則。分別記錄答案正確性、來源歸屬、
+延遲、權杖數與實際價格輸入。此範例不會呼叫模型，
+因此無法提供模型成本或回覆品質的證據。
+
+### 情境 2：醫療保健參考資料與人工審核
+
+**問題:** 臨床團隊希望演練 AI 生成摘要的審核流程，
+同時避免暴露病患資料，或將參考資料擷取誤認為診斷。
+
+**應用程式設計:** 從固定的虛構案例與明確的來源資訊開始。
+實際部署需要身分驗證、紀錄層級授權、
+最低必要存取、保留規則，以及適當保護的稽核
+事件。醫療保健機構必須自行評估適用的法律、
+臨床與合約要求；SDK 設定無法證明符合 HIPAA
+規範。
+
+**試著操作:** 在用戶端輸出中找到 `healthcare` 。用戶端會呼叫
+`get_training_case` 並傳入 `case_id="DEMO-001"` ，然後傳回一個
+虛構工作流程與三個審查步驟：確認固定測試資料、比對核准來源，
+並就解讀尋求合格的臨床審查。
+它不接受症狀、病史、病患識別資訊或任意查詢。
+其他案例 ID 和缺少必要引數的情況都會失敗。
+
+**課程重點:** 在加入電子健康紀錄
+(（EHR）) 連接器之前，先定義資料邊界。此範例擷取訓練參考資料；它不會
+進行診斷、建議治療、整合 EHR，或證明臨床
+成效。
+
+**設計練習:** 畫出主機、MCP
+伺服器與 EHR 儲存區之間的授權邊界。決定要在哪裡驗證所請求專業人員的
+存取權，並在 <strong>每項要求中</strong>. 說明實用的稽核事件，同時避免將
+病患文字寫入診斷記錄。
+
+**提出改善成效前先進行衡量:** 使用經臨床人員核准的合成
+固定測試資料，評估來源忠實度與資訊遺漏情況。此範例無法
+證明臨床安全性、真實世界效益或法律合規性，因為沒有進行
+臨床研究、實際部署或合規評估。
+
+### 情境 3：金融風險算術
+
+**問題:** 多個部門需要可重現的計算，並且要有明確的
+輸入與可追溯的公式，而不是未經審核的模型生成數字。
+
+**應用程式設計:** 將確定性計算保留在應用程式程式碼中。
+透過 MCP 提供範圍受限的輸入與結構化輸出。公式版本應
+獨立於通訊協定管理，並保留足夠的來源資訊以供審查。
+
+**試著操作:** 在用戶端輸出中找到 `finance` 。用戶端會呼叫
+`estimate_demo_expected_loss` 並傳入下列字串引數：
+
+```json
 {
-    private readonly MCPHostClient _mcpClient;
-    private readonly PatientContext _patientContext;
-    
-    public DiagnosticAssistant(PatientContext patientContext)
-    {
-        _patientContext = patientContext;
-        
-        // Configure MCP client with healthcare-specific settings
-        var clientOptions = new ClientOptions
-        {
-            Name = "Healthcare Diagnostic Assistant",
-            Version = "1.0.0",
-            Security = new SecurityOptions
-            {
-                Encryption = EncryptionLevel.Medical,
-                AuditEnabled = true
-            }
-        };
-        
-        _mcpClient = new MCPHostClientBuilder()
-            .WithOptions(clientOptions)
-            .WithTransport(new HttpTransport("https://healthcare-mcp.example.org"))
-            .WithAuthentication(new HIPAACompliantAuthProvider())
-            .Build();
-    }
-    
-    public async Task<DiagnosticSuggestion> GetDiagnosticAssistance(
-        string symptoms, string patientHistory)
-    {
-        // Create request with appropriate resources and tool access
-        var resourceRequest = new ResourceRequest
-        {
-            Name = "patient_records",
-            Parameters = new Dictionary<string, object>
-            {
-                ["patientId"] = _patientContext.PatientId,
-                ["requestingProvider"] = _patientContext.ProviderId
-            }
-        };
-        
-        // Request diagnostic assistance using appropriate prompt
-        var response = await _mcpClient.SendPromptRequestAsync(
-            promptName: "diagnostic_assistance",
-            parameters: new Dictionary<string, object>
-            {
-                ["symptoms"] = symptoms,
-                patientHistory = patientHistory,
-                relevantGuidelines = _patientContext.GetRelevantGuidelines()
-            });
-            
-        return DiagnosticSuggestion.FromMCPResponse(response);
-    }
+  "exposure_usd": "1000.00",
+  "default_probability": "0.02",
+  "recovery_rate": "0.40"
 }
 ```
 
-**成果：** 提升醫師診斷建議，同時全部符合 HIPAA 條款，大幅減少系統間的上下文切換。
+示範公式是以違約曝險乘以違約機率，
+再乘以一減回收率。預期損失為 `"12.00"` 美元。
+輸出包含輸入字串、 `formula_version="demo-el-v1"`,
+`synthetic=true`以及一項限制說明：這不是經校準的風險
+模型，也不是金融建議。
 
-### 案例研究 3：金融服務風險分析
+金額使用十進位字串，範圍為零至 `999999999.99`，最多兩
+位小數。機率與回收率的範圍為零至一，
+最多四位小數。不接受科學記號、非有限值，以及
+超出範圍的輸入。 `Decimal` 算術運算可避免二進位
+浮點數誤差；最終金額以四捨五入方式取至美分。
 
-一家金融機構利用 MCP 標準化各部門的風險分析流程：
+**課程重點:** 公式可重現，並不能證明模型已校準、
+公平、獲得法規核准，或適合用於貸款與投資。
+這些都需要獨立證據與治理。
 
-- 為信用風險、詐欺偵測與投資風險模型創建統一介面
-- 實施嚴格存取控制與模型版本管理
-- 確保所有 AI 建議皆可稽核
-- 在多元系統間維持一致的資料格式
+**設計練習:** 使用合成固定測試資料新增第二個公式版本。
+要求明確選取版本，並在捨入邊界加入回歸測試案例。
+說明稽核人員如何區分公式變更與輸入變更。
 
-**技術實作：**
+**提出改善成效前先進行衡量:** 檢查已知輸出、邊界案例，
+以及拒絕輸入的行為。測試驗證的是算術與傳輸行為，
+而非預測風險準確度、詐欺偵測或法規遵循。
 
-```java
-// 用於金融風險評估的 Java MCP 伺服器
-import org.mcp.server.*;
-import org.mcp.security.*;
+## 從有文件記載的外部專案學習
 
-public class FinancialRiskMCPServer {
-    public static void main(String[] args) {
-        // 建立具備金融合規功能的 MCP 伺服器
-        MCPServer server = new MCPServerBuilder()
-            .withModelProviders(
-                new ModelProvider("risk-assessment-primary", new AzureOpenAIProvider()),
-                new ModelProvider("risk-assessment-audit", new LocalLlamaProvider())
-            )
-            .withPromptTemplateDirectory("./compliance/templates")
-            .withAccessControls(new SOCCompliantAccessControl())
-            .withDataEncryption(EncryptionStandard.FINANCIAL_GRADE)
-            .withVersionControl(true)
-            .withAuditLogging(new DatabaseAuditLogger())
-            .build();
-            
-        server.addRequestValidator(new FinancialDataValidator());
-        server.addResponseFilter(new PII_RedactionFilter());
-        
-        server.start(9000);
-        
-        System.out.println("Financial Risk MCP Server running on port 9000");
-    }
-}
-```
+請閱讀 [Microsoft MCP 伺服器指南](microsoft-mcp-servers.md) 以查看來源、
+設定界線，以及各伺服器的相容性狀態。公開存放庫
+或可存取的網頁，並不能證明 `2026-07-28` 線路相容性。
 
-**成果：** 提升法規遵循效率，使模型部署周期加快 40%，提升部門間風險評估一致性。
+### 使用 Playwright MCP 進行瀏覽器自動化
 
-### 案例研究 4：Microsoft Playwright MCP 伺服器用於瀏覽器自動化
+此 [Playwright MCP 原始碼](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
+介紹了使用結構化無障礙快照的瀏覽器工具。
+無障礙快照會以結構化資料表示頁面上可存取的元素
+及其關係。
+請使用發布者的實作，而不要自行拼湊一個
+虛構的 `createServer` API。
 
-Microsoft 開發了 [Playwright MCP 伺服器](https://github.com/microsoft/playwright-mcp) ，透過模型上下文協議實現安全、標準化的瀏覽器自動化。這個可投入生產的伺服器允許 AI 代理與大型語言模型在受控、可稽核且可擴展的方式下與網頁瀏覽器互動，支持自動化網頁測試、資料擷取及端對端工作流程等應用。
+進行學習實驗時，請使用隔離的瀏覽器設定檔與可丟棄的
+本機頁面。先要求導覽與檢視，再將任何生成的測試
+與明確的斷言比對。請將頁面內容視為不受信任的輸入。
+瀏覽器存取可能暴露憑證並執行寫入操作；MCP 本身不會
+將瀏覽器限制在沙箱中，也不會讓每項互動都可稽核。
 
-> **🎯 可投入生產的工具**
-> 
-> 本案例展示了你今天即可使用的真實 MCP 伺服器！欲知更多 Playwright MCP 伺服器及其他 9 個可投入生產的 Microsoft MCP 伺服器，請參閱我們的 [**Microsoft MCP 伺服器指南**](microsoft-mcp-servers.md#8--playwright-mcp-server)。
+在依賴 Playwright MCP 之前，請確認你所用版本支援的通訊協定修訂版本與
+瀏覽器行為；生產力影響
+則應另外衡量。
 
-**主要功能：**
-- 將瀏覽器自動化功能 (導航、表單填寫、截圖等) 以 MCP 工具形式暴露
-- 實施嚴格存取控制與沙箱機制防止未授權操作
-- 提供所有瀏覽器互動的詳細審計日誌
-- 支援與 Azure OpenAI 及其他大型語言模型供應商集成來驅動代理自動化
-- 支援 GitHub Copilot 的網頁瀏覽功能
+### Azure MCP 與代管服務是不同的考量
 
-**技術實作：**
+請參閱 [Azure MCP README](https://github.com/microsoft/mcp/blob/8806958dde090bd85d11f4a27c3bb5f2bed37db6/servers/Azure.Mcp.Server/README.md)
+以了解 Azure 服務的工具與獨立的遠端代管選項。
+Azure MCP Server 不等於任意 MCP
+應用程式的代管服務。若決定部署，請使用有文件記載的部署範本；
+本課程沒有可執行的 `mcp.microsoft.com/v1` 自訂資源。
 
-```typescript
-// TypeScript：在MCP伺服器中註冊Playwright瀏覽器自動化工具
-import { createServer, ToolDefinition } from 'modelcontextprotocol';
-import { launch } from 'playwright';
+進行實驗時，在連接帳戶前，先找出一項唯讀操作及其所需的最低權限
+角色。不要只為了瀏覽目錄就啟用寫入操作。
+。
 
-const server = createServer({
-  name: 'Playwright MCP Server',
-  version: '1.0.0',
-  description: 'MCP server for browser automation using Playwright'
-});
+請針對自己的環境，檢查 Azure 服務存取、部署、身分識別設定、雲端
+權限邊界與通訊協定修訂版本。
 
-// 註冊一個用於導航到URL並截取螢幕截圖的工具
-server.tools.register(
-  new ToolDefinition({
-    name: 'navigate_and_screenshot',
-    description: 'Navigate to a URL and capture a screenshot',
-    parameters: {
-      url: { type: 'string', description: 'The URL to visit' }
-    }
-  }),
-  async ({ url }) => {
-    const browser = await launch();
-    const page = await browser.newPage();
-    await page.goto(url);
-    const screenshot = await page.screenshot();
-    await browser.close();
-    return { screenshot };
-  }
-);
+### NLWeb 與 Foundry
 
-// 啟動MCP伺服器
-server.listen(8080);
-```
+請參閱 [NLWeb README](https://github.com/nlweb-ai/NLWeb/blob/b423f15d9aeaa023ce75993ac9deed2354597043/README.md)
+以了解使用結構化網頁內容的對話式網站介面，以及
+面向 MCP 的 `ask` 功能。文件介紹的是概念驗證實作，
+並未概括保證所有部署都適用。
 
-**成果：**
+此 [舊版實驗性 Foundry 存放庫](https://github.com/microsoft-foundry/mcp-foundry/blob/93bc2600ad0e65f6aac4de319347236be8bed580/README.md)
+目前會引導使用者前往遠端 Foundry MCP Server 預覽版。不要把舊版實驗性啟動指示
+當作目前服務的指示來遵循。
 
-- 為 AI 代理與大型語言模型實現安全、程式化的瀏覽器自動化
-- 降低手動測試工作負擔，提升網頁應用程式測試覆蓋率
-- 提供可重用且可擴展的瀏覽器基礎工具整合架構於企業環境中
-- 為 GitHub Copilot 提供網頁瀏覽能力
-
-**參考資料：**
-
-- [Playwright MCP 伺服器 GitHub 倉庫](https://github.com/microsoft/playwright-mcp)
-- [Microsoft AI 和自動化解決方案](https://azure.microsoft.com/en-us/products/ai-services/)
-
-### 案例研究 5：Azure MCP – 企業級模型上下文協議即服務
-
-Azure MCP 伺服器 ([https://aka.ms/azmcp](https://aka.ms/azmcp)) 是 Microsoft 的受管企業級模型上下文協議實作，旨在提供可擴展、安全且合規的 MCP 伺服器功能，作為一項雲端服務。Azure MCP 讓組織能迅速部署、管理並整合 MCP 伺服器與 Azure AI、資料及安全服務，減少營運負擔並加速 AI 採用。
-
-> **🎯 可投入生產的工具**
-> 
-> 這是一個你今天即可使用的真實 MCP 伺服器！請參閱我們的 [**Microsoft MCP 伺服器指南**](microsoft-mcp-servers.md) 了解 Microsoft Foundry MCP 伺服器的更多資訊。
-
-
-- 完全受管的 MCP 伺服器託管，內建自動擴展、監控與安全
-- 原生整合 Azure OpenAI、Azure AI 搜尋與其他 Azure 服務
-- 透過 Microsoft Entra ID 提供企業身分驗證和授權
-- 支援自訂工具、提示範本與資源連結器
-- 遵守企業安全與法規要求
-
-**技術實作：**
-
-```yaml
-# Example: Azure MCP server deployment configuration (YAML)
-apiVersion: mcp.microsoft.com/v1
-kind: McpServer
-metadata:
-  name: enterprise-mcp-server
-spec:
-  modelProviders:
-    - name: azure-openai
-      type: AzureOpenAI
-      endpoint: https://<your-openai-resource>.openai.azure.com/
-      apiKeySecret: <your-azure-keyvault-secret>
-  tools:
-    - name: document_search
-      type: AzureAISearch
-      endpoint: https://<your-search-resource>.search.windows.net/
-      apiKeySecret: <your-azure-keyvault-secret>
-  authentication:
-    type: EntraID
-    tenantId: <your-tenant-id>
-  monitoring:
-    enabled: true
-    logAnalyticsWorkspace: <your-log-analytics-id>
-```
-
-**成果：**  
-- 透過提供可即用且合規的 MCP 伺服器平台，縮短企業 AI 項目的價值實現時間
-- 簡化大型語言模型、工具與企業資料源的整合
-- 增強 MCP 工作負載的安全性、可觀察性及營運效率
-- 依據 Azure SDK 最佳實務及現代身份驗證模式，提高程式碼品質
-
-**參考資料：**  
-- [Azure MCP 文件](https://aka.ms/azmcp)
-- [Azure MCP 伺服器 GitHub 倉庫](https://github.com/Azure/azure-mcp)
-- [Azure AI 服務](https://azure.microsoft.com/en-us/products/ai-services/)
-- [Microsoft MCP 中心](https://mcp.azure.com)
-
-## 案例研究 6：NLWeb
-MCP（模型上下文協議）是聊天機器人和人工智慧助理與工具互動的新興協議。每個 NLWeb 實例也是一個 MCP 伺服器，支援一個核心方法 ask，用於以自然語言向網站提問。回傳的回答利用廣泛使用於描述網站資料的 schema.org 詞彙。簡而言之，MCP 就像是 NLWeb 對於 HTTP 之於 HTML 的關係。NLWeb 結合協議、Schema.org 格式及範例程式碼，協助網站快速建立這類端點，透過對話介面惠及使用者與透過自然代理間互動惠及機器。
-
-NLWeb 包含兩個明確組成部分。
-- 一個協議，非常簡單，利用 json 與 schema.org 格式回傳答案的自然語言介面。詳見 REST API 文件。
-- 一個基於 (1) 的簡易實作，使用現有標記，適合可以抽象為項目清單的網站（產品、食譜、景點、評論等）。透過一套用戶介面元件，網站可輕鬆提供內容的對話式介面。詳見「聊天查詢的一生」文件了解詳細運作方式。
- 
-**參考資料：**  
-- [Azure MCP 文件](https://aka.ms/azmcp)
-- [NLWeb](https://github.com/microsoft/NlWeb)
-
-### 案例研究 7：Microsoft Foundry MCP 伺服器—企業 AI 代理整合
-
-Microsoft Foundry MCP 伺服器展示了如何在企業環境中使用 MCP 編排並管理 AI 代理與工作流程。透過與 Microsoft Foundry 結合，組織能標準化代理互動，利用 Foundry 的工作流程管理，並確保安全且可擴展的部署。
-
-> **🎯 可投入生產的工具**
-> 
-> 這是你今天即可使用的真實 MCP 伺服器！欲知更多 Microsoft Foundry MCP 伺服器資訊，請參閱我們的 [**Microsoft MCP 伺服器指南**](microsoft-mcp-servers.md#9--microsoft-foundry-mcp-server)。
-
-**主要功能：**
-- 全面存取 Azure AI 生態系（含模型目錄與部署管理）
-- 透過 Azure AI 搜尋的知識索引以支持 RAG（檢索增強生成）應用
-- AI 模型性能與品質保證的評估工具
-- 與 Microsoft Foundry 目錄與實驗室的尖端研究模型整合
-- 生產場景下的代理管理與評估能力
-
-**成果：**
-- AI 代理工作流程的快速原型與穩健監控
-- 與 Azure AI 服務的無縫整合以支持進階場景
-- 建立、部署與監控代理流程的統一介面
-- 強化企業安全、合規與營運效率
-- 同時保持對複雜代理驅動流程的掌控，推動 AI 採用加速
-
-**參考資料：**
-- [Microsoft Foundry MCP 伺服器 GitHub 倉庫](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Azure AI 代理與 MCP 整合 (Microsoft Foundry 部落格)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-
-### 案例研究 8：Foundry MCP Playground — 實驗與原型製作
-
-Foundry MCP Playground 提供一個即用環境，讓開發者能對 MCP 伺服器及 Microsoft Foundry 整合進行實驗。開發者能快速進行 AI 模型與代理工作流程的原型、測試與評估，利用 Microsoft Foundry 目錄與實驗室資源。此 Playground 簡化設置，提供範例專案並支持協作開發，使探索最佳實務與新場景輕鬆進行，無需大量基礎架構。此舉降低入門門檻，促進 MCP 及 Microsoft Foundry 生態系的創新與社群貢獻。
-
-**參考資料：**
-
-- [Foundry MCP Playground GitHub 倉庫](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-
-### 案例研究 9：Microsoft Learn Docs MCP 伺服器 — AI 助力文件存取
-
-Microsoft Learn Docs MCP 伺服器為雲端託管服務，透過模型上下文協議為 AI 助理提供對官方 Microsoft 文件的即時存取。這個可投入生產的伺服器連接至完整的 Microsoft Learn 生態系，實現所有官方 Microsoft 資料的語意搜尋。
-
-> **🎯 可投入生產的工具**
-> 
-> 這是你今天即可使用的真實 MCP 伺服器！欲知更多 Microsoft Learn Docs MCP 伺服器資訊，請參閱我們的 [**Microsoft MCP 伺服器指南**](microsoft-mcp-servers.md#1--microsoft-learn-docs-mcp-server)。
-
-**主要功能：**
-- 即時存取官方 Microsoft 文件、Azure 文件及 Microsoft 365 文件
-- 先進的語意搜尋能理解上下文與意圖
-- Microsoft Learn 內容發布時即時更新資訊
-- 涵蓋 Microsoft Learn、Azure 文件與 Microsoft 365 多個來源
-- 回傳最多 10 個高品質內容片段附帶文章標題與網址
-
-**重要性說明：**
-- 解決 Microsoft 技術中 AI 知識過時問題
-- 確保 AI 助理能掌握最新 .NET、C#、Azure 及 Microsoft 365 功能
-- 提供權威第一方資訊以確保正確的程式碼產生
-- 對於快速演進的 Microsoft 技術開發人員至關重要
-
-**成果：**
-- 大幅提升創作 Microsoft 技術相關 AI 程式碼的準確度
-- 減少搜尋最新文件與最佳實務的時間
-- 利用上下文智慧文件檢索增強開發人員生產力
-- 與開發工作流程無縫整合，無需離開 IDE
-
-**參考資料：**
-- [Microsoft Learn Docs MCP 伺服器 GitHub 倉庫](https://github.com/MicrosoftDocs/mcp)
-- [Microsoft Learn 文件](https://learn.microsoft.com/)
+請確認特定部署的通訊協定支援與正式環境就緒狀態；
+不要假設任一專案已衡量客戶成效。
 
 ## 實作專案
 
-### 專案 1：建置多供應商 MCP 伺服器
+以下是延伸作業，不是額外已完成或已測試的範例。
+請從本機環境、合成固定測試資料與模擬提供者開始。
 
-**目標：** 建立可根據特定條件將請求路由至多個 AI 模型供應商的 MCP 伺服器。
+### 專案 1：建置多提供者路由
 
-**需求：**
+**目標:** 保留單一 MCP 介面，同時比較三種模型介接器。
 
-- 支援至少三種不同模型供應商（例如 OpenAI、Anthropic、本地模型）
-- 根據請求元資料實作路由機制
-- 建立管理供應商憑證的設定系統
-- 加入快取以優化效能與成本
-- 建置簡易儀表板以監控使用狀況
+實作主機端路由政策，明確指定提供者與模型 ID。
+先使用三個確定性的本機 stub，接著測試無法使用的提供者、
+逾時，以及不同的回應格式。將提供者憑證排除在
+提示詞與原始碼管理之外。只有在訂定失效規則後，才加入具租戶感知能力的
+快取。回報路由決策、延遲與錯誤，但不要
+記錄含有敏感資訊的請求本文。
 
-**實作步驟：**
+**驗收證據:** 使用同一組測試資料執行所有介接器；指出
+每個請求由哪個提供者處理、測試逾時傳遞，並證明
+快取項目不會跨越租戶或授權界線。只有在儀表板呈現
+這些測量結果，而非虛構的節省效益時，它才有用。
 
-1. 設置基本 MCP 伺服器基礎架構
-2. 為每個 AI 模型服務實作供應商適配器
-3. 根據請求屬性編寫路由邏輯
-4. 加入常見請求的快取機制
-5. 開發監控儀表板
-6. 使用多種請求模式進行測試
+### 專案 2：管理核准的提示詞版本
 
-**技術：** 可選擇 Python (.NET/Java/Python 擇一)、使用 Redis 快取，並採用簡單的網頁框架建置儀表板。
+**目標:** 透過一致的 API 為提示詞建立版本、審核並擷取。
 
-### 專案 2：企業級提示管理系統
+擴充支援情境，加入具版本控管的提示詞儲存庫。區分草稿與
+核准版本，在應用程式程式碼中強制執行核准，並分別授權讀取
+與變更。將提示詞版本納入評估紀錄。
+對於新版 MCP，不要讓工具目錄取決於連線先前的
+請求；應在執行時控管受保護資料的存取。
 
-**目標：** 開發基於 MCP 的系統，用於管理、版本控制及部署整個組織的提示範本。
+**驗收證據:** 證明未獲授權的變更會失敗、未核准的
+版本無法以核准版本的身分提供，且評估可依照指定版本
+重現。僅使用本機測試儲存庫。
 
-**需求：**
+### 專案 3：透過審查產生內容
 
+**目標:** 建置包含審查、回饋與來源資訊的生成工作流程。
 
-- 建立集中式提示範本庫
-- 實作版本控制與審核工作流程
-- 建立帶有範例輸入的範本測試功能
-- 開發基於角色的存取控制
-- 建立範本檢索與部署的 API
+使用支援工具與提示詞，為本機模型 stub 準備情境。
+將擷取的內容與可信任的指示分開。將來源
+修訂版本、模型設定與審查者決策一併儲存於每份草稿中。
+將發布設為獨立且明確授權的操作；本練習不要加入實際的
+電子郵件、工單或社群媒體寫入操作。
 
-**實作步驟：**
+**驗收證據:** 展示草稿生成、遭拒與核准的
+審查流程，以及包含誤導性嵌入指示的輸入。
+衡量與固定文章內容的一致性，而不只是輸出流暢度。
 
-1. 設計範本存儲的資料庫架構
-2. 建立範本的 CRUD 操作核心 API
-3. 實作版本控制系統
-4. 建立審核工作流程
-5. 開發測試框架
-6. 建立簡易的網頁管理介面
-7. 與 MCP 伺服器整合
+## 未來方向與研究
 
-**技術：** 您可自由選擇後端框架、SQL 或 NoSQL 資料庫，以及管理介面的前端框架。
+請將以下內容視為待研究的問題，而非已實作的協定保證：
 
-### 專案 3：基於 MCP 的內容生成平台
+- 跨組織使用時，應如何兼顧授權與快取新鮮度？
+- 哪些多模態工作流程適合使用 MCP 資源，而非工具輸入？
+- 主機如何在啟用升級後的伺服器之前，比較結構描述、權限與版本變更？
+  ？
+- 除了發布者的說明之外，登錄資料庫還應要求哪些證據？
+- 邊緣部署應如何在資源限制與回應延遲之間取捨？
 
-**目標：** 建立一個利用 MCP 提供跨不同內容類型一致結果的內容生成平台。
+請比較提案與
+[現行規範](https://modelcontextprotocol.io/specification/2026-07-28/)
+以及 [擴充功能](https://modelcontextprotocol.io/extensions/overview).
+不要將提議中的合規擴充功能或認證流程描述為
+已存在的功能。
 
-**需求：**
+## 理解檢核
 
-- 支援多種內容格式（部落格文章、社群媒體、行銷文案）
-- 實作基於範本生成並帶有自訂選項
-- 建立內容審核與回饋系統
-- 追蹤內容效能指標
-- 支援內容版本控制與反覆優化
+1. 在用戶端輸出中，哪個欄位顯示醫療照護案例是
+   合成的？為什麼這項結果無法證明臨床成效？
+2. 請確認 `finance.expected_loss_usd` 等於 `"12.00"`。計算
+   1,000 × 0.02 × (1 − 0.40) 並將其與結果比較。
+3. 如果提示詞要求人工核准，應用程式在發布回應前還必須
+   做什麼？
 
-**實作步驟：**
+**檢查:** 醫療照護物件的 `synthetic` 欄位為 `true`；虛構的
+測試資料並非臨床研究。計算結果為 12 美元。應用程式
+必須自行強制執行審查與授權：只有提示詞文字並不能
+防止寫入操作。
 
-1. 設置 MCP 用戶端基礎架構
-2. 建立不同內容類型的範本
-3. 建構內容生成流程
-4. 實作審核系統
-5. 開發效能指標追蹤系統
-6. 建立範本管理與內容生成的使用者介面
+## 進階練習
 
-**技術：** 您的首選程式語言、網頁框架及資料庫系統。
+1. 替換一個情境的應用程式政策，同時保留其 MCP 介面。
+   指出哪些測試應該變更，哪些應維持不變。
+2. 為其中一個實作專案撰寫技術規格，內容包括資料
+   界線、失敗行為與可執行的驗收標準。
+3. 從配套指南中選擇一個外部伺服器。記錄其確切版本、
+   主機版本、傳輸方式、探索回應，以及一項唯讀工具結果。
+   記錄任何無法執行的步驟，並說明原因。
+4. 提出另一個產業的實驗構想。區分示意性目標與
+   測量結果，並說明哪些情況會推翻你的假設。
 
-## MCP 技術的未來方向
+## 其他資源
 
-### 新興趨勢
+- [官方 Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/2118f14f8a19bc158d8a1cf90af58d85d187f849)
+- [2026-07-28 生命週期](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [2026-07-28 授權](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Microsoft 的 MCP 專案目錄](https://github.com/microsoft/mcp)
 
-1. **多模態 MCP**
-   - 擴展 MCP 以標準化與影像、音訊及影片模型的互動
-   - 發展跨模態推理能力
-   - 為不同模態制定標準化提示格式
+## 摘要與後續步驟
 
-2. **聯邦 MCP 基礎架構**
-   - 分散式 MCP 網路，能跨組織共享資源
-   - 用於安全模型共享的標準協議
-   - 保護隱私的運算技術
+此範例使用 MCP 提供合成參考資料與確定性的
+算術運算。應用程式仍負責權限、審查，以及任何模型
+呼叫。外部伺服器的來源說明無法證明其相容性
+或安全性。
 
-3. **MCP 市集**
-   - 用於分享及貨幣化 MCP 範本與外掛的生態系
-   - 品質保證與認證流程
-   - 與模型市集整合
-
-4. **用於邊緣運算的 MCP**
-   - 適用於資源受限邊緣裝置的 MCP 標準調整
-   - 低頻寬環境的最佳化協議
-   - 為物聯網生態系特製的 MCP 實作
-
-5. <strong>法規框架</strong>
-   - 為符合法規需求開發 MCP 擴充功能
-   - 標準化審計軌跡與可解釋性介面
-   - 與新興的 AI 治理框架整合
-
-### 微軟的 MCP 解決方案
-
-微軟與 Azure 已開發多個開源倉庫，協助開發者在不同場景實作 MCP：
-
-#### Microsoft 組織
-
-1. [playwright-mcp](https://github.com/microsoft/playwright-mcp) - 用於瀏覽器自動化與測試的 Playwright MCP 伺服器
-2. [files-mcp-server](https://github.com/microsoft/files-mcp-server) - OneDrive MCP 伺服器實作，用於本地測試和社群貢獻
-3. [NLWeb](https://github.com/microsoft/NlWeb) - NLWeb 是一系列開放協議及相關開源工具，主要聚焦於建立 AI 網絡的基礎層
-
-#### Azure-Samples 組織
-
-1. [mcp](https://github.com/Azure-Samples/mcp) - 提供多語言在 Azure 上建構及整合 MCP 伺服器的範例、工具與資源連結
-2. [mcp-auth-servers](https://github.com/Azure-Samples/mcp-auth-servers) - 依現行 Model Context Protocol 規範示範認證的參考 MCP 伺服器
-3. [remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions) - Azure Functions 的遠端 MCP 伺服器實作著陸頁，附語言專屬倉庫連結
-4. [remote-mcp-functions-python](https://github.com/Azure-Samples/remote-mcp-functions-python) - 使用 Python 建置及部署自訂遠端 MCP 伺服器的快速入門範本
-5. [remote-mcp-functions-dotnet](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - 使用 .NET/C# 建置及部署自訂遠端 MCP 伺服器的快速入門範本
-6. [remote-mcp-functions-typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - 使用 TypeScript 建置及部署自訂遠端 MCP 伺服器的快速入門範本
-7. [remote-mcp-apim-functions-python](https://github.com/Azure-Samples/remote-mcp-apim-functions-python) - 利用 Python 將 Azure API Management 作為通往遠端 MCP 伺服器的 AI 閘道
-8. [AI-Gateway](https://github.com/Azure-Samples/AI-Gateway) - APIM ❤️ AI 實驗專案，包含 MCP 功能，整合 Azure OpenAI 與 AI Foundry
-
-這些倉庫提供多樣的實作、範本與資源，能跨不同程式語言與 Azure 服務使用 Model Context Protocol，涵蓋基本伺服器實作、認證、雲端部署、企業整合等多種應用場景。
-
-#### MCP 資源目錄
-
-官方 Microsoft MCP 倉庫中的 [MCP 資源目錄](https://github.com/microsoft/mcp/tree/main/Resources) 提供經過策劃的範例資源、提示範本及工具定義，供 Model Context Protocol 伺服器使用。此目錄旨在幫助開發者透過可重用的構建模組及最佳實務範例快速啟動 MCP：
-
-- **提示範本：** 適用於常見 AI 任務與場景的即用型提示範本，可依據您的 MCP 伺服器實作調整。
-- **工具定義：** 標準化工具整合與調用的範例工具架構與元資料，適用於不同 MCP 伺服器。
-- **資源範例：** 用於在 MCP 框架中連接資料源、API 和外部服務的資源定義範例。
-- **參考實作：** 展示如何在真實 MCP 專案中組織資源、提示及工具的實務範例。
-
-這些資源加速開發、促進標準化，並助於確保基於 MCP 架構解決方案的最佳實務。
-
-#### MCP 資源目錄
-
-- [MCP 資源（範例提示、工具及資源定義）](https://github.com/microsoft/mcp/tree/main/Resources)
-
-### 研究機會
-
-- MCP 框架中的高效提示優化技術
-- 多租戶 MCP 部署的安全模型
-- 不同 MCP 實作的效能基準測試
-- MCP 伺服器的形式驗證方法
-
-## 結論
-
-Model Context Protocol (MCP) 正迅速塑造跨產業標準化、安全且可互操作的 AI 整合未來。透過本課中的案例研究與實作專案，您已看見包括微軟與 Azure 在內的早期採用者，如何運用 MCP 解決現實挑戰、加速 AI 採用並確保合規性、安全性與可擴展性。MCP 的模組化方法使組織能在統一且可審核的框架中連結大型語言模型、工具和企業資料。隨著 MCP 持續演進，積極與社群互動、探索開源資源並實踐最佳實務，將是打造穩健且符合未來需求 AI 解決方案的關鍵。
-
-## 附加資源
-
-- [MCP Foundry GitHub 倉庫](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Foundry MCP Playground](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-- [整合 Azure AI Agents 與 MCP（Microsoft Foundry 部落格）](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-- [MCP GitHub 倉庫（微軟）](https://github.com/microsoft/mcp)
-- [MCP 資源目錄（範例提示、工具及資源定義）](https://github.com/microsoft/mcp/tree/main/Resources)
-- [MCP 社群與文件](https://modelcontextprotocol.io/introduction)
-- [MCP 規範（2026-07-28）](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Azure MCP 文件](https://aka.ms/azmcp)
-- [OWASP MCP 前十大安全議題](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - 安全最佳實務
-- [Playwright MCP 伺服器 GitHub 倉庫](https://github.com/microsoft/playwright-mcp)
-- [Files MCP 伺服器 (OneDrive)](https://github.com/microsoft/files-mcp-server)
-- [Azure-Samples MCP](https://github.com/Azure-Samples/mcp)
-- [MCP 認證伺服器 (Azure-Samples)](https://github.com/Azure-Samples/mcp-auth-servers)
-- [遠端 MCP 函數 (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions)
-- [遠端 MCP 函數 Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-python)
-- [遠端 MCP 函數 .NET (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-dotnet)
-- [遠端 MCP 函數 TypeScript (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-typescript)
-- [遠端 MCP APIM 函數 Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
-- [AI-Gateway (Azure-Samples)](https://github.com/Azure-Samples/AI-Gateway)
-- [微軟 AI 與自動化解決方案](https://azure.microsoft.com/en-us/products/ai-services/)
-
-## 練習題
-
-1. 分析其中一個案例研究，並提出替代實作方案。
-2. 選擇一個專案構想，建立詳細的技術規範。
-3. 研究一個案例中未涵蓋的產業，概述 MCP 如何解決其特定挑戰。
-4. 探索未來方向之一，為其擬定一個新的 MCP 擴充概念。
-
-## 下一步
-
-探索更多：[Microsoft MCP 伺服器](./microsoft-mcp-servers.md)
-
-接續閱讀：[模組 8：最佳實務](../08-BestPractices/README.md)
+你也可以探索 [Microsoft 伺服器指南](microsoft-mcp-servers.md)，或
+繼續循序引導，前往 [模組 10：建置 MCP 工作流程](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ---
 

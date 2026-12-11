@@ -1,69 +1,100 @@
-# 天氣 MCP 伺服器
+# Weather MCP 伺服器
 
-這是一個以 Python 實作的天氣工具範例 MCP 伺服器，提供模擬回應。您可以將它當作自己 MCP 伺服器的骨架。它包含以下功能：
+了解具型別的工具、資源與提示。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+使用 CPython **3.13.17**, MCP SDK **2.3.0**, 選用的 debugpy **1.8.22**,
+以及選用的 Inspector **2.18.0**. 天氣資料是確定性的測試資料，
+並非即時預報；不需要外部天氣帳戶。
 
-- <strong>天氣工具</strong>：根據給定地點提供模擬天氣資訊的工具。
-- **連接至 Agent Builder**：允許將 MCP 伺服器連接到 Agent Builder 以進行測試與除錯的功能。
-- **於 [MCP Inspector](https://github.com/modelcontextprotocol/inspector) 進行除錯**：使用 MCP Inspector 除錯 MCP 伺服器的功能。
+這是可執行的配套內容，對應 [實驗 3](../../README.md)。工具會執行
+天氣查詢，資源會說明測試資料，而提示則提供一個可
+重複使用的模型請求。
 
-## 使用天氣 MCP 伺服器範本開始
+## 安裝並執行
 
-> <strong>先決條件</strong>
->
-> 要在本機開發機器上執行 MCP 伺服器，您需要：
->
-> - [Python](https://www.python.org/)
-> - （*選擇性 - 若偏好 uv*）[uv](https://github.com/astral-sh/uv)
-> - [Python 除錯擴充套件](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+在 PowerShell 中從此目錄執行：
 
-## 環境準備
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-有兩種方法來為本專案設定環境，您可以依喜好選擇其中一種。
+讓伺服器保持執行。其端點為 `http://127.0.0.1:3001/mcp`.
+若要改用 stdio，請執行 `& $python .\src\__init__.py stdio` 並透過 MCP
+用戶端連線；stdout 僅供協定訊息使用。完成後，按下
+Ctrl+C 停止 HTTP 伺服器。
 
-> 注意：建立虛擬環境後，請重新載入 VSCode 或終端機，以確保使用虛擬環境的 Python。
+若使用 uv，請將 `UV_PROJECT_ENVIRONMENT` 設為較短的專用路徑，例如
+`$env:TEMP\mcp10-weather-uv`。若要使用已提交的傳遞相依性解析結果，請執行
+`uv sync --frozen --extra dev
+--python 3.13.17`，然後 `uv run --frozen python src/__init__.py http`.
+請參閱 [模組的設定與平台注意事項](../../../README.md#install-and-test-the-complete-module).
 
-| 方法 | 步驟 |
-| -------- | ----- |
-| 使用 `uv` | 1. 建立虛擬環境：`uv venv` <br>2. 執行 VSCode 指令「***Python: Select Interpreter***」，並選擇剛建立虛擬環境的 Python <br>3. 安裝相依套件（含開發相依）：`uv pip install -r pyproject.toml --extra dev` |
-| 使用 `pip` | 1. 建立虛擬環境：`python -m venv .venv` <br>2. 執行 VSCode 指令「***Python: Select Interpreter***」，並選擇剛建立虛擬環境的 Python<br>3. 安裝相依套件（含開發相依）：`pip install -e .[dev]` |
+## 練習所有功能
 
-設定環境後，您可以透過 Agent Builder 作為 MCP 客戶端在本機開發機器上執行伺服器開始使用：
-1. 開啟 VS Code 除錯面板。選擇「Debug in Agent Builder」或按 `F5` 開始除錯 MCP 伺服器。
-2. 使用 Microsoft Foundry Toolkit Agent Builder 搭配[此提示詞](../../../../../../../../../../../open_prompt_builder)測試伺服器。伺服器將自動連接至 Agent Builder。
-3. 點擊「Run」用該提示詞測試伺服器。
+請依照 [共用的 Inspector 設定](../../../inspector/README.md) 而不要
+安裝舊版 Inspector 2.0 相依性套件。這是選用項目，並非
+伺服器的執行階段相依性。
 
-**恭喜！** 您已成功在本機開發機器透過 Agent Builder 作為 MCP 客戶端運行天氣 MCP 伺服器。
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| 操作 | 輸入 | 預期結果 |
+| --- | --- | --- |
+| `server/discover` | 無引數 | 包含 `2026-07-28` 與伺服器識別資訊 |
+| `tools/list` | 無引數 | `get_weather` 包含輸入與輸出結構描述 |
+| `tools/call` | `get_weather`，Seattle | `temperature_c: 21`, `condition: Sunny`，以及合成資料來源 |
+| `resources/read` | `weather://guide` | 說明測試資料 |
+| `prompts/get` | `weather_report`，Seattle | 合成資料注意事項 |
 
-## 範本包含的內容
+讀取前請先列出資源與提示。位置為空時會產生
+工具結果，其中包含 `isError: true`；找不到資源時則使用 JSON-RPC 錯誤
+`-32602`。SDK 會提供必要的 `resultType`、識別中繼資料，以及
+快取提示，無須自訂協定序列化。
 
-| 資料夾 / 檔案 | 內容                                  |
-| -------------- | ----------------------------------- |
-| `.vscode`      | 用於除錯的 VSCode 設定檔             |
-| `.aitk`        | Microsoft Foundry Toolkit 配置相關檔案 |
-| `src`          | 天氣 MCP 伺服器的原始程式碼         |
+若要用於 Agent Builder，請手動新增本機 Streamable HTTP 端點，並
+選取您可使用的部署項目。不會提供 `.aitk` 設定或自動
+連線。雲端代管的代理程式無法存取您的迴圈本機伺服器。
 
-## 如何除錯天氣 MCP 伺服器
+## 偵錯與測試
 
-> 注意：
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) 是一個用於測試和除錯 MCP 伺服器的視覺化開發工具。
-> - 所有除錯模式都支援斷點，因此您可以在工具實作程式碼中加入斷點。
+停止現有的監聽程式，在 VS Code 中選取此環境，然後啟動：
 
-| 除錯模式       | 說明                               | 除錯步驟                                                                                                                                                                                                                                                                                                                                |
-| -------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Agent Builder  | 透過 Microsoft Foundry Toolkit 在 Agent Builder 中除錯 MCP 伺服器。 | 1. 開啟 VS Code 除錯面板。選擇「Debug in Agent Builder」並按 `F5` 開始除錯 MCP 伺服器。<br>2. 使用 Microsoft Foundry Toolkit Agent Builder 搭配[此提示詞](../../../../../../../../../../../open_prompt_builder)測試伺服器。伺服器會自動連接至 Agent Builder。<br>3. 點擊「Run」根據提示詞測試伺服器。 |
-| MCP Inspector | 使用 MCP Inspector 除錯 MCP 伺服器。 | 1. 安裝 [Node.js](https://nodejs.org/)<br>2. 設定 Inspector：`cd inspector` && `npm install` <br>3. 開啟 VS Code 除錯面板。選擇 `Debug SSE in Inspector (Edge)` 或 `Debug SSE in Inspector (Chrome)`，並按 F5 開始除錯。<br>4. MCP Inspector 在瀏覽器開啟後，點擊「Connect」按鈕連接此 MCP 伺服器。<br>5. 您即可進行「List Tools」、選擇工具、輸入參數與「Run Tool」來除錯伺服器程式碼。<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## 預設埠口及自訂設定
+將 Python Debugger 附加至 `127.0.0.1:5678`，並在 `get_weather`,
+設定中斷點，再另外連線 Inspector。沒有預先設定的複合啟動
+設定檔。若要自動驗證，請安裝
+[模組根目錄的測試環境](../../../README.md#install-and-test-the-complete-module),
+然後從模組目錄執行：
 
-| 除錯模式       | 埠口                        | 定義檔案                      | 自訂說明                                                         | 備註  |
-| -------------- | --------------------------- | ------------------------------ | ---------------------------------------------------------------- | ----- |
-| Agent Builder  | 3001                        | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | 編輯 [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json)、[tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json)、[\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py)、[mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) 來修改以上埠口。 | 無    |
-| MCP Inspector | 3001 (伺服器端)；5173 與 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | 編輯 [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json)、[tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json)、[\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py)、[mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) 來修改以上埠口。 | 無    |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## 回饋
+測試會透過實際的 SDK 涵蓋天氣工具、資源與提示。
+視覺化偵錯與 Agent Builder 連線需要互動式檢查。
 
-若您對此範本有任何回饋或建議，請至 [Microsoft Foundry Toolkit GitHub 儲存庫](https://github.com/microsoft/vscode-ai-toolkit/issues) 開啟 issue。
+## 安全地設定 HTTP
+
+設定 `PORT` 以便在啟動前選取其他連接埠，並更新用戶端 URL。
+伺服器只接受相應的迴圈本機 Host/與 Origin。它沒有
+驗證機制：請勿透過通道公開它，也不要將它繫結至公開介面。
+如需正式環境的授權、TLS、隔離與個別使用者權限，請參閱
+「 [部署界線](../../../README.md#connect-and-deploy-safely).
+
+## 疑難排解
+
+- 如果連接埠 3001 已被佔用，導致監聽程式無法啟動，請停止其他
+  伺服器，或設定 `PORT` 並更新用戶端 URL。
+- 如果 Inspector 無法連線，請確認伺服器正在執行，並確認您已
+  為迴圈本機 URL 選取 HTTP，或為 Python 命令選取 stdio。
+- 如果工具回報位置無效，請提供不超過
+  120 個字元的非空白字串。找不到資源是協定錯誤，不是天氣資料。
+
+返回 [實驗 3](../../README.md).
 
 ---
 

@@ -1,469 +1,99 @@
-# 模型上下文協議中的路由
+# 路由 MCP 工具請求
 
-路由對於在MCP生態系統內將請求導向適當的模型、工具或服務至關重要。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+使用 Python **3.13.17** 和 `mcp` **2.3.0** 模組的
+[requirements](../../../../05-AdvancedTopics/requirements.txt).
 
-## 介紹
-
-模型上下文協議（MCP）中的路由涉及根據內容類型、使用者上下文和系統負載等各種標準，將請求導向最合適的模型或服務。這確保了高效的處理和最佳的資源利用。
+**階段 5 · 進階 · 預估 60–120 分鐘**, 不含設定、下載
+和雲端資源佈建。請先完成 [模組 09](../../09-CaseStudy/README.md)
+並準備好 [本機測試環境](../README.md#run-and-validate).
+路由會選擇處理請求的目的地。
+當服務達到容量上限時，背壓會減緩或拒絕新工作。
+冪等作業可以重複執行，而不會造成額外效果。
 
 ## 學習目標
 
-完成本課程後，您將能夠：
+- 為已知服務實作依內容路由。
+- 區分應用程式路由與 HTTP 方法/名稱路由。
+- 規劃負載平衡機制，納入期限、健康檢查與背壓。
+- 在選擇後端之前套用授權。
 
-- 理解MCP中路由的原則。
-- 實作基於內容的路由以將請求導向專門服務。
-- 應用智慧負載均衡策略以優化資源使用。
-- 根據請求上下文實作動態工具路由。
+## 執行範例
 
-## 基於內容的路由
+這個 [進階伺服器](../../../../05-AdvancedTopics/samples/advanced_server.py) 會透過官方 MCP SDK 提供
+`route_query` 這項工具。其主題列舉會選擇
+兩個已知後端之一 `weather` 或 `security`，並同時傳回文字與
+來源識別碼。不支援的目的地會因結構描述驗證失敗。
 
-基於內容的路由會根據請求內容，將請求導向專門的服務。例如，與程式碼生成相關的請求可以路由至專門的程式碼模型，而創意寫作請求則可以寄送到創意寫作模型。
+從 `05-AdvancedTopics`:
 
-我們來看在不同程式語言中的範例實作。
-
-<details>
-<summary>.NET</summary>
-
-```csharp
-// .NET Example: Content-based routing in MCP
-public class ContentBasedRouter
-{
-    private readonly Dictionary<string, McpClient> _specializedClients;
-    private readonly RoutingClassifier _classifier;
-    
-    public ContentBasedRouter()
-    {
-        // Initialize specialized clients for different domains
-        _specializedClients = new Dictionary<string, McpClient>
-        {
-            ["code"] = new McpClient("https://code-specialized-mcp.com"),
-            ["creative"] = new McpClient("https://creative-specialized-mcp.com"),
-            ["scientific"] = new McpClient("https://scientific-specialized-mcp.com"),
-            ["general"] = new McpClient("https://general-mcp.com")
-        };
-        
-        // Initialize content classifier
-        _classifier = new RoutingClassifier();
-    }
-    
-    public async Task<McpResponse> RouteAndProcessAsync(string prompt, IDictionary<string, object> parameters = null)
-    {
-        // Classify the prompt to determine the best specialized service
-        string category = await _classifier.ClassifyPromptAsync(prompt);
-        
-        // Get the appropriate client or fall back to general
-        var client = _specializedClients.ContainsKey(category) 
-            ? _specializedClients[category] 
-            : _specializedClients["general"];
-            
-        Console.WriteLine($"Routing request to {category} specialized service");
-        
-        // Send request to the selected service
-        return await client.SendPromptAsync(prompt, parameters);
-    }
-    
-    // Simple classifier for routing decisions
-    private class RoutingClassifier
-    {
-        public Task<string> ClassifyPromptAsync(string prompt)
-        {
-            prompt = prompt.ToLowerInvariant();
-            
-            if (prompt.Contains("code") || prompt.Contains("function") || 
-                prompt.Contains("program") || prompt.Contains("algorithm"))
-            {
-                return Task.FromResult("code");
-            }
-            
-            if (prompt.Contains("story") || prompt.Contains("creative") || 
-                prompt.Contains("imagine") || prompt.Contains("design"))
-            {
-                return Task.FromResult("creative");
-            }
-            
-            if (prompt.Contains("science") || prompt.Contains("research") || 
-                prompt.Contains("analyze") || prompt.Contains("study"))
-            {
-                return Task.FromResult("scientific");
-            }
-            
-            return Task.FromResult("general");
-        }
-    }
-}
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-在上述代碼中，我們：
+用戶端會列印通訊協定探索結果和固定資料文件；它不會
+呼叫 `route_query`。測試會呼叫該工具並傳入 `security` ，並檢查
+結果的 `source` 是否為 `security`；也會檢查任意 URL 是否遭到拒絕。
+遭到拒絕。請查看 pytest 的通過/失敗摘要。如果 `mcp` 無法匯入，
+請在 [模組設定](../README.md#run-and-validate).
 
-- 建立了一個 `ContentBasedRouter` 類別，根據提示的內容路由請求。
-- 初始化了不同領域（程式碼、創意、科學、通用）的專門用戶端。
-- 實作了一個簡單的分類器，用於判斷提示的類別並將其路由到相應的專門服務。
-- 使用了回退機制，當沒有專門服務可用時，將請求路由到通用服務。
-- 實作非同步處理以有效處理請求。
-- 使用字典將內容類別映射到專門的MCP用戶端。
-- 實作簡單分類器分析提示並返回相應類別。
-- 使用專門用戶端發送請求並接收回應。
-- 處理提示不符合任何專門類別的情況，將其路由到通用服務。
+中啟用環境。 [Foundry 橋接程式](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py)
+會顯示模型如何選擇這項工具，並明確設定允許清單及核准程序，
+之後主機才會執行呼叫。模型無法提供任意
+目的地 URL，也無法變更允許使用的工具。
 
-</details>
+## 路由層
 
-## 智慧負載均衡
+| 層級 | 職責 |
+| --- | --- |
+| MCP HTTP 傳輸 | 比對 `Mcp-Method`/`Mcp-Name` 與作業 |
+| 應用程式政策 | 檢查身分、權限、輸入和目的地 |
+| 內容路由器 | 為所要求的主題選擇符合資格的後端 |
+| 負載平衡器 | 在已授權的後端中選擇正常運作的複本 |
+| 提供者用戶端 | 限制請求；使用服務專屬憑證 |
 
-負載均衡優化資源利用，確保MCP服務的高可用性。負載均衡可透過多種方式實作，如輪詢、加權回應時間或基於內容的策略。
+路由標頭不是身分聲明。請勿使用模型產生的標頭
+繞過政策。主題或文件名稱用來選擇內容，而非權限。
 
-以下範例實作採用了以下策略：
+## 安全地擴展決策機制
 
-- <strong>輪詢</strong>：均勻分配請求至可用伺服器。
-- <strong>加權回應時間</strong>：根據伺服器平均回應時間路由請求。
-- <strong>內容感知</strong>：根據請求內容路由至專門伺服器。
+在導入模型分類器之前，先使用明確的路由規則。
+使用已標記的查詢來衡量分類器的錯誤率、延遲和成本。如果
+分類器無法有把握地做出選擇，請明確回覆不支援該請求，
+或透過
+[多輪往返請求 (MRTR)](../mcp-protocol-features/README.md)要求澄清。在
+MRTR 中，伺服器會要求提供輸入，而用戶端則在收到回覆後重試。
+請勿在未告知的情況下，將敏感資料傳送給其他提供者。
 
-<details>
-<summary>Java</summary>
+在已授權的後端內，根據實測的佇列深度、延遲和健康狀態
+進行負載平衡。限制併發數和重試次數；具有外部
+副作用的工具呼叫必須具備冪等性，才能進行故障轉移。斷路器必須回報
+服務無法使用，而不是回傳捏造的結果。
 
-```java
-// Java 範例：MCP 伺服器的智能負載均衡
-public class McpLoadBalancer {
-    private final List<McpServerNode> serverNodes;
-    private final LoadBalancingStrategy strategy;
-    
-    public McpLoadBalancer(List<McpServerNode> nodes, LoadBalancingStrategy strategy) {
-        this.serverNodes = new ArrayList<>(nodes);
-        this.strategy = strategy;
-    }
-    
-    public McpResponse processRequest(McpRequest request) {
-        // 根據策略選擇最佳伺服器
-        McpServerNode selectedNode = strategy.selectNode(serverNodes, request);
-        
-        try {
-            // 將請求路由到選定的節點
-            return selectedNode.processRequest(request);
-        } catch (Exception e) {
-            // 處理失敗 - 實現重試或備援邏輯
-            System.err.println("Error processing request on node " + selectedNode.getId() + ": " + e.getMessage());
-            
-            // 標記節點為可能不健康
-            selectedNode.recordFailure();
-            
-            // 嘗試下一個最佳節點作為備援
-            List<McpServerNode> remainingNodes = new ArrayList<>(serverNodes);
-            remainingNodes.remove(selectedNode);
-            
-            if (!remainingNodes.isEmpty()) {
-                McpServerNode fallbackNode = strategy.selectNode(remainingNodes, request);
-                return fallbackNode.processRequest(request);
-            } else {
-                throw new RuntimeException("All MCP server nodes failed to process the request");
-            }
-        }
-    }
-    
-    // 節點健康檢查任務
-    public void startHealthChecks(Duration interval) {
-        ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
-        scheduler.scheduleAtFixedRate(() -> {
-            for (McpServerNode node : serverNodes) {
-                try {
-                    boolean isHealthy = node.checkHealth();
-                    System.out.println("Node " + node.getId() + " health status: " + 
-                                      (isHealthy ? "HEALTHY" : "UNHEALTHY"));
-                } catch (Exception e) {
-                    System.err.println("Health check failed for node " + node.getId());
-                    node.setHealthy(false);
-                }
-            }
-        }, 0, interval.toMillis(), TimeUnit.MILLISECONDS);
-    }
-    
-    // 負載均衡策略介面
-    public interface LoadBalancingStrategy {
-        McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request);
-    }
-    
-    // 輪詢策略
-    public static class RoundRobinStrategy implements LoadBalancingStrategy {
-        private AtomicInteger counter = new AtomicInteger(0);
-        
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            List<McpServerNode> healthyNodes = nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .collect(Collectors.toList());
-            
-            if (healthyNodes.isEmpty()) {
-                throw new RuntimeException("No healthy nodes available");
-            }
-            
-            int index = counter.getAndIncrement() % healthyNodes.size();
-            return healthyNodes.get(index);
-        }
-    }
-    
-    // 加權響應時間策略
-    public static class ResponseTimeStrategy implements LoadBalancingStrategy {
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            return nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .min(Comparator.comparing(McpServerNode::getAverageResponseTime))
-                .orElseThrow(() -> new RuntimeException("No healthy nodes available"));
-        }
-    }
-    
-    // 內容感知策略
-    public static class ContentAwareStrategy implements LoadBalancingStrategy {
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            // 判斷請求特性
-            boolean isCodeRequest = request.getPrompt().contains("code") || 
-                                   request.getAllowedTools().contains("codeInterpreter");
-            
-            boolean isCreativeRequest = request.getPrompt().contains("creative") || 
-                                       request.getPrompt().contains("story");
-            
-            // 尋找專用節點
-            Optional<McpServerNode> specializedNode = nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .filter(node -> {
-                    if (isCodeRequest && node.getSpecialization().equals("code")) {
-                        return true;
-                    }
-                    if (isCreativeRequest && node.getSpecialization().equals("creative")) {
-                        return true;
-                    }
-                    return false;
-                })
-                .findFirst();
-            
-            // 返回專用節點或負載最小節點
-            return specializedNode.orElse(
-                nodes.stream()
-                    .filter(McpServerNode::isHealthy)
-                    .min(Comparator.comparing(McpServerNode::getCurrentLoad))
-                    .orElseThrow(() -> new RuntimeException("No healthy nodes available"))
-            );
-        }
-    }
-}
-```
+MCP 不再提供用於維持親和性的通訊協定工作階段。請將必要的
+跨呼叫狀態存放在已授權的共用後端，並傳遞
+[由伺服器產生的控制代碼](../mcp-root-contexts/README.md)。探索結果與工具
+目錄不得因連線而異。
 
-在上述代碼中，我們：
+## 練習
 
-- 建立一個 `McpLoadBalancer` 類別，管理MCP伺服器節點列表並根據所選負載均衡策略路由請求。
-- 實作不同的負載均衡策略：`RoundRobinStrategy`、`ResponseTimeStrategy` 和 `ContentAwareStrategy`。
-- 使用 `ScheduledExecutorService` 週期性地檢查伺服器節點健康狀態。
-- 實作健康檢查機制，根據節點對健康檢查的回應標記節點為健康或不健康。
-- 處理請求並搭配錯誤處理及回退邏輯以確保高可用性。
-- 使用 `McpServerNode` 類別表示個別MCP伺服器節點，包括健康狀態、平均回應時間及當前負載。
-- 實作 `McpRequest` 類別封裝請求細節，如提示和允許使用的工具。
-- 使用Java Streams過濾並選擇基於健康狀態和專門化的節點。
+新增第三個允許清單中的主題，接著測試其路由，以及對
+任意 URL 的拒絕情形。設計一個雙複本後端，並制定其期限、
+併發上限、健康狀態政策和重試規則。本機範例不會
+測量負載或測試分散式故障轉移；在依賴這些機制之前，請先針對你的
+部署進行測試。
 
-</details>
+## 檢查與回顧
 
-## 動態工具路由
+在此範例中，模型能否選擇任意後端 URL？不能。此工具
+只接受 `weather` 和 `security` 主題。路由會在政策檢查後選擇
+目的地；路由選擇本身並非授權。
 
-工具路由確保工具呼叫根據上下文導向最合適的服務。例如，天氣工具的呼叫可能需要根據使用者所在地區路由到區域端點，或者計算器工具可能需要使用特定版本的API。
+## 接下來
 
-我們來看一個基於請求分析、區域端點和版本支援示範動態工具路由的實作範例。
-
-<details>
-<summary>Python</summary>
-
-```python
-# Python 範例：基於請求分析的動態工具路由
-class McpToolRouter:
-    def __init__(self):
-        # 註冊可用的工具端點
-        self.tool_endpoints = {
-            "weatherTool": "https://weather-service.example.com/api",
-            "calculatorTool": "https://calculator-service.example.com/compute",
-            "databaseTool": "https://database-service.example.com/query",
-            "searchTool": "https://search-service.example.com/search"
-        }
-        
-        # 全球分佈的區域端點
-        self.regional_endpoints = {
-            "us": {
-                "weatherTool": "https://us-west.weather-service.example.com/api",
-                "searchTool": "https://us.search-service.example.com/search"
-            },
-            "europe": {
-                "weatherTool": "https://eu.weather-service.example.com/api",
-                "searchTool": "https://eu.search-service.example.com/search"
-            },
-            "asia": {
-                "weatherTool": "https://asia.weather-service.example.com/api",
-                "searchTool": "https://asia.search-service.example.com/search"
-            }
-        }
-        
-        # 工具版本支援
-        self.tool_versions = {
-            "weatherTool": {
-                "default": "v2",
-                "v1": "https://weather-service.example.com/api/v1",
-                "v2": "https://weather-service.example.com/api/v2",
-                "beta": "https://weather-service.example.com/api/beta"
-            }
-        }
-    
-    async def route_tool_request(self, tool_name, parameters, user_context=None):
-        """Route a tool request to the appropriate endpoint based on context"""
-        endpoint = self._select_endpoint(tool_name, parameters, user_context)
-        
-        if not endpoint:
-            raise ValueError(f"No endpoint available for tool: {tool_name}")
-        
-        # 執行對選定端點的實際請求
-        return await self._execute_tool_request(endpoint, tool_name, parameters)
-    
-    def _select_endpoint(self, tool_name, parameters, user_context=None):
-        """Select the most appropriate endpoint based on context"""
-        # 來自註冊表的基礎端點
-        if tool_name not in self.tool_endpoints:
-            return None
-            
-        base_endpoint = self.tool_endpoints[tool_name]
-        
-        # 檢查是否需要使用特定的工具版本
-        if tool_name in self.tool_versions:
-            version_info = self.tool_versions[tool_name]
-            
-            # 使用指定版本或預設版本
-            requested_version = parameters.get("_version", version_info["default"])
-            if requested_version in version_info:
-                base_endpoint = version_info[requested_version]
-        
-        # 如果已知使用者區域，檢查區域路由
-        if user_context and "region" in user_context:
-            user_region = user_context["region"]
-            
-            if user_region in self.regional_endpoints:
-                regional_tools = self.regional_endpoints[user_region]
-                
-                if tool_name in regional_tools:
-                    # 使用區域特定端點
-                    return regional_tools[tool_name]
-        
-        # 檢查資料駐留要求
-        if user_context and "data_residency" in user_context:
-            # 此處會實作確保資料留在指定司法管轄區的邏輯
-            pass
-        
-        # 檢查基於延遲的路由
-        if user_context and "latency_sensitive" in user_context and user_context["latency_sensitive"]:
-            # 此處會實作選擇最低延遲端點的邏輯
-            pass
-            
-        return base_endpoint
-        
-    async def _execute_tool_request(self, endpoint, tool_name, parameters):
-        """Execute the actual tool request to the selected endpoint"""
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    endpoint,
-                    json={"toolName": tool_name, "parameters": parameters},
-                    headers={"Content-Type": "application/json"}
-                ) as response:
-                    if response.status == 200:
-                        result = await response.json()
-                        return result
-                    else:
-                        error_text = await response.text()
-                        raise Exception(f"Tool execution failed: {error_text}")
-        except Exception as e:
-            # 實作重試邏輯或備援策略
-            print(f"Error executing tool {tool_name} at {endpoint}: {str(e)}")
-            raise
-```
-
-在上述代碼中，我們：
-
-- 建立 `McpToolRouter` 類別，根據請求分析、區域端點和版本支援管理工具路由。
-- 註冊可用的工具端點與全球分佈的區域端點。
-- 實作動態路由邏輯，根據使用者上下文（如區域和資料所在地要求）選擇合適端點。
-- 實作工具版本支援，允許使用者指定想使用的工具版本。
-- 使用非同步HTTP請求執行工具呼叫並處理回應。
-
-</details>
-
-## MCP中的抽樣與路由架構
-
-抽樣是模型上下文協議（MCP）中的關鍵元件，允許高效處理和路由請求。它涉及分析進入的請求，以根據內容類型、使用者上下文及系統負載等多種標準，決定最適合的模型或服務來處理。
-
-抽樣與路由可以結合形成穩健的架構，優化資源利用並確保高可用性。抽樣過程用於分類請求，而路由則將請求導向適當的模型或服務。
-
-下圖說明了抽樣與路由如何在完整的MCP架構中協同作業：
-
-```mermaid
-flowchart TB
-    Client([MCP 客戶端])
-    
-    subgraph 請求處理
-        Router{請求路由器}
-        Analyzer[內容分析器]
-        Sampler[採樣配置器]
-    end
-    
-    subgraph 伺服器選擇
-        LoadBalancer{負載平衡器}
-        ModelSelector[模型選擇器]
-        ServerPool[（伺服器池）]
-    end
-    
-    subgraph 模型處理
-        ModelA[專用模型 A]
-        ModelB[專用模型 B]
-        ModelC[通用模型]
-    end
-    
-    subgraph 工具執行
-        ToolRouter{工具路由器}
-        ToolRegistryA[（主要工具）]
-        ToolRegistryB[（區域工具）]
-    end
-    
-    Client -->|請求| Router
-    Router -->|分析| Analyzer
-    Analyzer -->|配置| Sampler
-    Router -->|路由請求| LoadBalancer
-    LoadBalancer --> ServerPool
-    ServerPool --> ModelSelector
-    ModelSelector --> ModelA
-    ModelSelector --> ModelB
-    ModelSelector --> ModelC
-    
-    ModelA -->|工具調用| ToolRouter
-    ModelB -->|工具調用| ToolRouter
-    ModelC -->|工具調用| ToolRouter
-    
-    ToolRouter --> ToolRegistryA
-    ToolRouter --> ToolRegistryB
-    
-    ToolRegistryA -->|結果| ModelA
-    ToolRegistryA -->|結果| ModelB
-    ToolRegistryA -->|結果| ModelC
-    ToolRegistryB -->|結果| ModelA
-    ToolRegistryB -->|結果| ModelB
-    ToolRegistryB -->|結果| ModelC
-    
-    ModelA -->|回應| Client
-    ModelB -->|回應| Client
-    ModelC -->|回應| Client
-    
-    style Client fill:#d5e8f9,stroke:#333
-    style Router fill:#f9d5e5,stroke:#333
-    style LoadBalancer fill:#f9d5e5,stroke:#333
-    style ToolRouter fill:#f9d5e5,stroke:#333
-    style ModelA fill:#c2f0c2,stroke:#333
-    style ModelB fill:#c2f0c2,stroke:#333
-    style ModelC fill:#c2f0c2,stroke:#333
-```
-
-## 接下來的內容
-
-- [5.6 抽樣](../mcp-sampling/README.md)
+**上一課:** [明確脈絡](../mcp-root-contexts/README.md) ·
+**下一課:** [直接呼叫模型](../mcp-sampling/README.md).
 
 ---
 

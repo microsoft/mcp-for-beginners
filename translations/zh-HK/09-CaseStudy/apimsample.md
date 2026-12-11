@@ -1,68 +1,103 @@
-# 案例研究：在 API 管理中以 MCP 伺服器形式暴露 REST API
+# 案例研究：在 API Management 中將 REST API 公開為 MCP 伺服器
 
-Azure API 管理是一項服務，提供在您的 API 端點之上的閘道。其運作方式是 Azure API 管理像是您的 API 之前的一個代理，並且可以決定如何處理傳入的請求。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-使用它，您可以加入一整套功能，例如：
+**程度:** 中級。 **時間:** 20–40 分鐘，不包括帳戶設定和
+雲端資源佈建。請先完成 [文件中的案例](./docs-mcp/README.md)
+並先查看 [安全性](../02-Security/README.md) 。以下免費練習只需使用範例情境；可選的入口網站操作示範
+則需要 Azure 訂用帳戶、API Management 執行個體、已匯入的 REST
+API、VS Code 和 Copilot 存取權。Azure 資源可能會產生費用。
+API 端點是某項作業的位址。閘道位於
 
-- <strong>安全性</strong>，您可以使用從 API 金鑰、JWT 到託管身分識別的所有方法。
-- <strong>速率限制</strong>，一個很棒的功能是能夠決定每一特定時間單位內允許多少呼叫通過。這有助於確保所有用戶都有良好的使用體驗，且您的服務不會被請求淹沒。
-- <strong>擴充與負載平衡</strong>。您可以設置多個端點以分擔負載，並且還可以決定如何「負載平衡」。
-- **AI 功能如語意快取**、代幣限制與代幣監控等。這些是提升反應速度並幫助您掌握代幣使用狀況的絕佳功能。[在這裡閱讀更多](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities)。
+API 前方，並對要求套用已設定的規則。JSON Web Token
+JWT (可以包含) 用於授權的宣告；速率限制會限制指定時間內的要求數量。
+學習目標
 
-## 為什麼選擇 MCP + Azure API 管理？
+## 說明 API 作業如何透過閘道成為 MCP 工具。
 
-Model Context Protocol 正迅速成為代理式 AI 應用及如何以一致方式暴露工具和資料的標準。當您需要「管理」API 時，Azure API 管理是自然而然的選擇。MCP 伺服器通常會整合其他 API 以解決對工具的請求。因此，結合 Azure API 管理與 MCP 是非常合理的。
+- 選擇唯讀作業，並識別其存取和速率限制需求。
+- Azure API Management 會在 API 前方放置閘道。視乎你的
 
-## 概述
+設定而定，它可以檢查認證、限制要求速率，以及將要求路由至
+後端端點。它亦提供
+AI 閘道功能
+[為甚麼選用 MCP + Azure API Management？](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
 
-在這個特定的使用案例中，我們將學習如何將 API 端點暴露為 MCP 伺服器。透過此方法，我們能輕鬆將這些端點成為代理式應用的一部分，同時利用 Azure API 管理的功能。
+## MCP 工具可以使用現有的 API 作業。API Management 會透過 MCP 伺服器公開選定的
 
-## 主要功能
+作業，同時套用你所設定的閘道原則。
+概覽
 
-- 您選擇要暴露為工具的端點方法。
-- 您獲得的附加功能取決於您在 API 的政策部分所設定的內容。但在此我們將展示如何加入速率限制。
+## 本案例會探討如何將選定的 API 作業公開為 MCP 工具。
 
-## 預備步驟：匯入 API
+可選的入口網站工作流程會依照
 
-如果您已在 Azure API 管理中有 API，那很好，您可以跳過此步驟。若沒有，請參考此連結，[匯入 API 至 Azure API 管理](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api)。
+API Management 指示
+[你必須另外測試部署是否支援目標修訂版本。](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+若要確認 Streamable HTTP 端點是否支援 MCP 2026-07-28，
+請使用嚴格遵循新版規格的 SDK 用戶端
+來傳送
+、檢查 `server/discover`，以及測試 `supportedVersions`和唯讀
+`tools/list` 。 `tools/call`文件用戶端
+[會示範](./docs-mcp/solution/python/README.md) 探索邊界；APIM 部署亦需要自行設定驗證。
+主要功能
 
-## 將 API 暴露為 MCP 伺服器
+## 選擇要公開為工具的作業。
 
-要暴露 API 端點，請依照以下步驟：
+- 為這些作業設定原則，例如速率限制。
+- 無需部署即可練習
 
-1. 前往 Azure 入口網站，並進入以下網址 <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
-前往您的 API 管理實例。
+## 假設有一個 API，當中包含
 
-1. 在左側選單中，選取 APIs > MCP Servers > + 建立新的 MCP 伺服器。
+和 `GET /orders/{id}` 。選擇 `DELETE /orders/{id}`唯讀
+作業作為第一個工具。記下所需的訂單 ID、 `GET` 呼叫者所需的權限，以及訂單
+不存在時應如何處理。速率限制可保護容量，但不會授權存取；除非有明確的業務需要並獲得批准，否則不要
+公開刪除作業。
+可選：匯入 API
 
-1. 在 API 中，選擇要暴露為 MCP 伺服器的 REST API。
+## 如果你的 API Management 執行個體沒有 API，請按照
 
-1. 選擇一個或多個 API 操作暴露為工具。您可以選擇所有操作，或僅特定操作。
+匯入並發佈後端 API
+[可選：將 API 公開為 MCP 伺服器](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
 
-    ![選擇要暴露的方法](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
+## 若要公開 API 端點，請按照以下步驟操作：
+
+前往 Azure 入口網站及以下網址
+
+1. 前往你的 API Management 執行個體。 <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
+在左側功能表中，選取 APIs
+
+1. MCP Servers > + Create new MCP Server。 > 在 API 中，選取要公開為 MCP 伺服器的 REST API。
+
+1. 選取一個或多個要公開為工具的 API 作業。你可以選取所有作業，或只選取特定作業。
+
+1. 選取要公開的方法
+
+    ![選取](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
 
 
-1. 選擇 <strong>建立</strong>。
+1. Create <strong>前往功能表選項</strong>.
 
-1. 前往選單選項 **APIs** 及 **MCP Servers**，您應該會看到以下畫面：
+1. APIs <strong>和</strong> MCP Servers **你應該會看到以下內容：**, 在主窗格中查看 MCP 伺服器
 
-    ![主畫面中的 MCP 伺服器列表](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
+    ![MCP 伺服器已建立，API 作業亦已公開為工具。MCP 伺服器會列於 MCP Servers 窗格中。URL 欄會顯示 MCP 伺服器的端點，你可以呼叫該端點進行測試，或在用戶端應用程式中使用。](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    MCP 伺服器已建立且 API 操作已暴露為工具。MCP 伺服器顯示於 MCP Servers 窗格中。URL 欄位顯示 MCP 伺服器的端點，您可以用於測試或客戶端應用程式中呼叫。
+    可選：設定原則
 
-## 選擇性步驟：設定政策
+## 原則是套用於要求的 XML 規則。以下範例會按用戶端 IP 位址限制呼叫次數。速率限制不能取代驗證或授權。
 
-Azure API 管理的核心概念為政策，您可為端點設定不同規則，例如速率限制或語意快取。這些政策是以 XML 撰寫。
+以下說明如何設定原則，為 MCP 伺服器限制速率：
+在入口網站的 APIs 下，選取
 
-以下為如何設定 MCP 伺服器速率限制政策：
+MCP Servers
 
-1. 在入口網站中，於 APIs 下選擇 **MCP Servers**。
+1. 選取你建立的 MCP 伺服器。 **在左側功能表的 MCP 下，選取**.
 
-1. 選取您已建立的 MCP 伺服器。
+1. Policies
 
-1. 在左側選單中，於 MCP 下選擇 **Policies**。
+1. 在原則編輯器中，新增或編輯要套用至 MCP 伺服器工具的原則。原則以 XML 格式定義。例如，你可以新增原則，限制對 MCP 伺服器工具的呼叫次數 **在此範例中，每個用戶端 IP 位址每 30 秒可呼叫 5 次**.
 
-1. 在政策編輯器中，新增或編輯想套用到 MCP 伺服器工具的政策。這些政策採 XML 格式定義。例如，您可以新增限制呼叫 MCP 伺服器工具的政策（此例為每 30 秒每客戶端 IP 限制 5 次呼叫）。以下 XML 將造成速率限制：
+1. 。以下 XML 會限制呼叫速率： (以下是原則編輯器的圖片：)試用
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -72,124 +107,136 @@ Azure API 管理的核心概念為政策，您可為端點設定不同規則，�
     />
     ```
 
-    以下是政策編輯器的圖片：
+    確保 MCP 伺服器正常運作。
 
-    ![政策編輯器](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
+    ![Policy editor](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
  
-## 試用
+## Azure API Management 目前透過 Streamable
 
-讓我們確認 MCP 伺服器是否如預期運作。
+HTTP
 
 > [!NOTE]
-> Azure API 管理目前透過可串流的
-> HTTP `/mcp` 端點來暴露該伺服器。舊版 HTTP+SSE `/sse` 傳輸方式已被淘汰，
-> 僅應用於舊式客戶端。
+> 端點公開此伺服器。較舊的 HTTP+SSE
+> 傳輸方式已被取代， `/mcp` 只應用於舊版用戶端。 `/sse` VS Code 搭配 GitHub Copilot 是主機應用程式；它會為每個已設定的伺服器建立一個 MCP 用戶端。若要使用原生設定，請使用
+> MCP: Add Server
 
-為此，我們將使用 Visual Studio Code 與 GitHub Copilot 及其代理模式。我們將 MCP 伺服器加入至 *mcp.json*。如此一來，Visual Studio Code 將充當具有代理能力的客戶端，最終用戶即可輸入提示並與該伺服器互動。
+並將
+伺服器儲存至 **Copilot Global** 或在提供此選項時，儲存至工作區根目錄
+這些原生儲存位置使用 **結構描述：** 建立新的 Copilot 設定時，請勿使用 `.mcp.json`.
+。該由編輯器管理的檔案使用 `mcpServers` 已棄用的 Local harness 所用的結構描述。請參閱
 
-現在來看看如何在 Visual Studio Code 中加入 MCP 伺服器：
-
-1. 從命令面板使用 MCP: <strong>新增伺服器指令</strong>。
-
-1. 出現提示時，選擇伺服器類型：**HTTP (HTTP 或 Server Sent Events)**。
-
-1. 輸入 API 管理中顯示的 MCP 伺服器可串流 HTTP URL。
-    例如：
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`。
-
-1. 輸入您選擇的伺服器 ID。這不是重要值，但會幫助您記住此伺服器實例。
-
-1. 選擇是將設定儲存於工作區設定或使用者設定。
-
-  - <strong>工作區設定</strong> - 伺服器設定將儲存於僅限當前工作區的 .vscode/mcp.json 檔案中。
-
-    *mcp.json*
-
-    ```json
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp"
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
     }
-    ```
+  }
+}
+```
 
-  - <strong>使用者設定</strong> - 伺服器設定會加入您的全域 *settings.json* 檔案中，可在所有工作區使用。設定內容類似如下：
+VS Code 的 MCP 設定指南 `.vscode/mcp.json` 以了解目前的儲存位置和相容性詳情。
+如果你的 APIM 產品需要訂用帳戶金鑰，請設定 `servers` Ocp-Apim-Subscription-Key
+[這種 APIM 專用的存取機制並非](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+OAuth bearer token。請提供不帶
 
-    ![使用者設定](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
+前綴的金鑰，亦不要將其儲存在共用的
+**設定檔中。原生設定可以參照環境變數：**. 在 Copilot 主機可用的環境中設定
+。若 MCP 部署受 OAuth 保護，請參閱 `Bearer` APIM 的 MCP 安全性指引
+及
+現行 MCP 授權規格
 
-1. 您還需要新增設定，即一個標頭以確保它能正確對 Azure API 管理進行身份驗證。它使用名為 **Ocp-Apim-Subscription-Key** 的標頭。
-
-    - 以下示範如何新增至設定：
-
-    ![新增認證標頭](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png)，這會導致彈出提示要求您輸入 API 金鑰值，該值可在 Azure 入口網站對您的 Azure API 管理實例找到。
-
-   - 若要改為新增到 *mcp.json*，您可以如此新增：
-
-    ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
-        }
     }
-    ```
+  }
+}
+```
 
-### 使用代理模式
+訂用帳戶金鑰不能取代使用者授權。 `APIM_KEY` 連結中的 APIM 螢幕截圖顯示的是較早期由編輯器管理的設定，可能與目前的 Copilot 介面
+不符。本課程尚未測試 VS Code 介面步驟和遠端端點。
+[使用 Agent 模式](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+透過 Copilot 原生儲存位置新增伺服器後，開啟 Agent 模式 [並檢查是否列出其工具。目前的介面可能與連結中的](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization);
+螢幕截圖不同；那些截圖展示的是較早期的設定流程。
 
-現在無論是設定檔案還是 *.vscode/mcp.json* 都已配置完成。讓我們試試看。
+你應該會看到類似以下的工具圖示，其中會列出伺服器公開的工具：
+伺服器中的工具
+按一下工具圖示，你應該會看到類似以下的工具清單：
 
-應該會有一個工具圖示，列出您伺服器暴露的工具：
+### 工具
 
-![伺服器工具](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
+在聊天中輸入提示以呼叫工具。例如，如果你選取了用來取得訂單資訊的工具，可以向代理程式詢問訂單。以下是提示範例：
+現在會顯示工具圖示，並詢問你是否要繼續呼叫工具。選取以繼續執行工具，然後你應該會看到類似以下的輸出：
+檢查及疑難排解
 
-1. 點擊工具圖示，您應該會看到如下的工具列表：
+對於唯讀訂單工具，預期會收到呼叫者有權讀取的訂單資料，
 
-    ![工具清單](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
+![或者在訂單不存在時收到明確錯誤。實際回應](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
 
-1. 在聊天中輸入提示以呼叫工具。例如，若您選擇的工具是查詢訂單資訊，您可以向代理詢問訂單。以下為範例提示：
+1. 視乎後端而定；範例中的訂單 ID 不一定存在。
+
+    ![如果 VS Code 中沒有列出伺服器，請根據](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
+
+1. VS Code 的 MCP 設定指南
 
     ```text
     get information from order 2
     ```
 
-    您將看到一個工具圖示提示您是否繼續呼叫該工具。選擇繼續執行，您應該會看到類似以下的輸出：
+    檢查 URL 和設定。若要求遭拒，請檢查 APIM 訂用帳戶和授權原則；
 
-    ![提示輸出結果](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
+    ![Result from prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **您在上方看到的內容依您設置的工具而異，但概念是您會獲得如上所示的文字回應**
+    **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
+
+## 切勿將金鑰貼到受原始碼控制的檔案中。如果探索失敗，請確認
+
+已部署閘道支援的通訊協定版本，不要假設 HTTP
+端點使用的是目前版本。
+摘要
+閘道會將選定的 API 作業公開為工具，並套用已設定的
+[原則。選擇、授權和速率限制是彼此獨立的決定。](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+不再需要時，請按照組織的清理和保留政策，移除為此練習建立的
+任何資源。
+參考資料
+以下資料可供進一步了解：
+
+## Azure API Management 和 MCP 教學課程
+
+Python 範例：使用 Azure API Management 保護遠端 MCP 伺服器
+實驗性
+MCP 用戶端授權實驗室
+使用 VS Code 的 Azure API Management 擴充功能匯入和管理 API
 
 
-## 參考資料
+## 在 Azure API Center 註冊和探索遠端 MCP 伺服器
 
-您可以透過以下方式了解更多：
+AI 閘道
 
-- [Azure API 管理與 MCP 教學](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
-- [Python 範例：使用 Azure API 管理安全遠端 MCP 伺服器（實驗性）](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
+- [出色的儲存庫，展示 Azure API Management 的多項 AI 功能](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
+- [AI 閘道工作坊 (包含使用 Azure 入口網站的工作坊，是開始評估 AI 功能的好方法。)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
 
-- [MCP 客戶端授權實驗室](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
+- [下一步](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
 
-- [使用 Azure API Management 擴充套件於 VS Code 匯入及管理 API](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
+- [上一個可選案例：](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
 
-- [在 Azure API Center 註冊與搜尋遠端 MCP 伺服器](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
-- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) 這是個很棒的資源庫，展示許多使用 Azure API 管理的 AI 能力
-- [AI Gateway 工作坊](https://azure-samples.github.io/AI-Gateway/) 包含使用 Azure 入口網站的工作坊，是開始評估 AI 能力的極好方式。
+- [Azure DevOps 和 YouTube](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
+- [下一個可選案例：](https://github.com/Azure-Samples/AI-Gateway) 社交媒體發佈
+- [返回：](https://azure-samples.github.io/AI-Gateway/)  案例研究概覽
 
-## 接下來的步驟
+## 案例研究：在 API Management 中將 REST API 公開為 MCP 伺服器
 
-- 回到: [案例研究總覽](./README.md)
-- 下一篇: [Azure AI 旅遊代理人](./travelagentsample.md)
+- 本課程以 [MCP 規格 2026-07-28](./UpdateADOItemsFromYT.md)
+- 程度 [中級。](./publora-social-publishing.md)
+- 時間 [20–40 分鐘，不包括帳戶設定和](./README.md)
 
 ---
 

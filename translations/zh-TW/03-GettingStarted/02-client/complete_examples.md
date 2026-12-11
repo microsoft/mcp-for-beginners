@@ -1,162 +1,175 @@
-# 完整的 MCP 客戶端範例
+# 獨立 MCP 用戶端範例
 
-此目錄包含用不同程式語言編寫的完整且可運行的 MCP 客戶端範例。每個客戶端都展示了主 README.md 教學中描述的全部功能。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 可用的客戶端
+這些獨立範例補充了 [用戶端教學](./README.md).
+選擇一種語言，瞭解用戶端如何探索伺服器並呼叫其工具。
+這些範例提供的操作並不完全相同。
 
-### 1. Java 客戶端 (`client_example_java.java`)
+## 你將學到什麼
 
-- **傳輸方式**: SSE（伺服器推送事件）透過 HTTP
-- **目標伺服器**: `http://localhost:8080`
-- **功能**:
-  - 建立連線與 Ping
+辨識傳輸方式、啟動用戶端，並檢視其工具結果。
+
+## 先備條件
+
+請先完成 [第一個伺服器](../01-first-server/README.md) 和
+[第一個用戶端](./README.md) 課程。安裝所選範例所需的語言執行環境和
+相依套件。Java 會連線至已在執行的
+伺服器；其他範例則會透過標準輸入和
+輸出 (stdio).
+
+## 可用的用戶端
+
+### 1. Java 用戶端 (`client_example_java.java`)
+
+- <strong>傳輸方式</strong>: Streamable HTTP
+- <strong>目標伺服器</strong>: `http://127.0.0.1:8080/mcp`
+- <strong>功能</strong>:
+  - 現代化探索功能和伺服器能力
   - 工具清單
-  - 計算機操作（加法、減法、乘法、除法、幫助）
-  - 錯誤處理與結果提取
+  - 計算機操作 (add、subtract、multiply、divide、help)
+  - 列印工具結果
 
-**執行方式:**
+**執行方式：:**
 
-```bash
-# Ensure your MCP server is running on localhost:8080
-javac client_example_java.java
-java client_example_java
+此檔案宣告 `SDKClient` 並使用官方的現代 Java SDK 2.2.0。
+先啟動 Java 第一個伺服器，然後在此目錄中使用 Java 25
+和 Maven 3.9.16 編譯這份獨立副本。此 PowerShell 範例會使用暫存
+輸出目錄，不會取代解答原始碼：
+
+```powershell
+mvn -B -ntp -f solution/java/pom.xml dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+$classpath = Get-Content solution/java/target/classpath.txt -Raw
+$output = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+New-Item $output -ItemType Directory | Out-Null
+Copy-Item client_example_java.java "$output/SDKClient.java"
+javac -cp $classpath -d $output "$output/SDKClient.java"
+java -cp "$output$([System.IO.Path]::PathSeparator)$classpath" com.microsoft.mcp.sample.client.SDKClient
 ```
 
-### 2. C# 客戶端 (`client_example_csharp.cs`)
+完成後，請移除該特定暫存目錄。
+輸出包含可用工具，以及計算機
+操作和 help 工具的結果。
 
-- **傳輸方式**: Stdio（標準輸入/輸出）
-- **目標伺服器**: 本地 .NET MCP 伺服器，透過 dotnet run 啟動
-- **功能**:
-  - 透過 Stdio 傳輸自動啟動伺服器
-  - 工具與資源清單
-  - 計算機操作
-  - JSON 結果解析
-  - 全面的錯誤處理
+### 2. C# 用戶端 (`client_example_csharp.cs`)
 
-**執行方式:**
+- <strong>傳輸方式</strong>: stdio (標準輸入/輸出)
+- <strong>目標伺服器</strong>: 已編譯的 .NET 第一個伺服器，使用以下指令啟動： `dotnet`
+- <strong>功能</strong>:
+  - 透過 stdio 傳輸自動啟動伺服器
+  - 工具清單
+  - 此 `add` 工具 (C# SDK 會將方法公開 `Add` 為 `add`)
+  - 從文字結果擷取 `CallToolResult`
+
+**執行方式：:** 請使用 .NET SDK 10.0.404。在此目錄中建置伺服器，
+然後在範例旁建立主控台專案：
 
 ```bash
+dotnet build ../01-first-server/solution/dotnet/dotnet.csproj --configuration Debug
+dotnet new console -f net10.0 -o csharp-example
+cd csharp-example
+dotnet add package ModelContextProtocol --version 2.4.1
+cp ../client_example_csharp.cs Program.cs
 dotnet run
 ```
 
-### 3. TypeScript 客戶端 (`client_example_typescript.ts`)
+工具清單和 `Add 5 + 3 = Sum 8` 會出現在輸出中。
+選擇新的 `csharp-example` 目錄，以免覆寫現有檔案。
 
-- **傳輸方式**: Stdio（標準輸入/輸出）
-- **目標伺服器**: 本地 Node.js MCP 伺服器
-- **功能**:
-  - 完整的 MCP 協議支援
-  - 工具、資源與提示操作
-  - 計算機操作
-  - 資源讀取與提示執行
-  - 強健的錯誤處理
+### 3. TypeScript 用戶端 (`client_example_typescript.ts`)
 
-**執行方式:**
+- <strong>傳輸方式</strong>: stdio (標準輸入/輸出)
+- <strong>目標伺服器</strong>: 來自以下位置的 TypeScript 伺服器： `01-first-server/solution/typescript`
+- <strong>功能</strong>:
+  - 工具清單和 `add` 工具
+  - 列出並讀取資源範本 `greeting://World`
+  - 提示清單和 `review-code` 提示
+  - 關閉連線，讓程序結束
+
+**執行方式：:** 使用 Node.js 26.14.0 時，用戶端會以此啟動伺服器
+`node build/index.js`，因此請從 first-server TypeScript 專案中執行。
+請確認 `src/client_example_typescript.ts` 在複製前不存在：
 
 ```bash
-# First compile TypeScript (if needed)
+cd ../01-first-server/solution/typescript
+npm ci
+cp ../../../02-client/client_example_typescript.ts src/
 npm run build
-
-# Then run the client
-npm run client
-# or
-node client_example_typescript.js
+node build/client_example_typescript.js
 ```
 
-### 4. Python 客戶端 (`client_example_python.py`)
+輸出包含 `Add 5 + 3 = 8`、問候語資源和 review 提示。
+副本會留在 first-server 專案的 `src` 目錄中。
 
-- **傳輸方式**: Stdio（標準輸入/輸出）  
-- **目標伺服器**: 本地 Python MCP 伺服器
-- **功能**:
-  - 使用 Async/Await 模式進行操作
-  - 工具與資源探索
-  - 測試計算機操作
-  - 資源內容讀取
-  - 基於類別的組織結構
+### 4. Python 用戶端 (`client_example_python.py`)
 
-**執行方式:**
+- <strong>傳輸方式</strong>: stdio (標準輸入/輸出)  
+- <strong>目標伺服器</strong>: 來自以下位置的 Python 伺服器： `01-first-server/solution/python`
+- <strong>功能</strong>:
+  - 非同步/用於操作的 await 模式
+  - 工具探索和 `add` 以及 `subtract` 工具
+  - 列出並讀取資源範本 `greeting://World`
+
+**執行方式：:** 請在此目錄中使用 CPython 3.13.17 和虛擬環境
+並安裝 MCP Python SDK。請參閱
+[Python 第一個伺服器指南](../01-first-server/solution/python/README.md).
 
 ```bash
+python -m pip install "mcp==2.3.0"
 python client_example_python.py
 ```
 
-## 所有客戶端的共同特性
+輸出會列出工具、加法與減法的結果，以及問候語。
+結構化結果的確切呈現方式取決於 SDK。
 
-每個客戶端的實現都展示了以下功能：
+## 實作方式的主要差異
 
-1. **連線管理**
-   - 與 MCP 伺服器建立連線
-   - 處理連線錯誤
-   - 正確的清理與資源管理
+| 語言 | 傳輸方式 | 伺服器啟動 | 執行方式 | SDK |
+| --- | --- | --- | --- | --- |
+| Java | Streamable HTTP | 外部 | 同步 | Java MCP SDK |
+| C# | stdio | 自動 | 非同步/await | .NET MCP SDK |
+| TypeScript | stdio | 自動 | 非同步/await | Node MCP SDK |
+| Python | stdio | 自動 | AsyncIO | Python MCP SDK |
 
-2. **伺服器探索**
-   - 列出可用的工具
-   - 列出可用的資源（若支援）
-   - 列出可用的提示（若支援）
+## 確認你是否理解
 
-3. **工具調用**
-   - 基本的計算機操作（加法、減法、乘法、除法）
-   - 幫助指令以獲取伺服器資訊
-   - 正確的參數傳遞與結果處理
+哪個範例需要另外啟動伺服器？Java 用戶端；stdio
+用戶端會啟動自己的伺服器。
 
-4. **錯誤處理**
-   - 連線錯誤
-   - 工具執行錯誤
-   - 優雅的失敗處理與用戶回饋
+## 摘要
 
-5. **結果處理**
-   - 從回應中提取文字內容
-   - 格式化輸出以提高可讀性
-   - 處理不同的回應格式
+這些用戶端示範如何透過 HTTP 或 stdio 探索工具並呼叫工具。
 
-## 先決條件
+## 接下來
 
-在運行這些客戶端之前，請確保您已完成以下事項：
-
-1. **對應的 MCP 伺服器正在運行**（位於 `../01-first-server/`）
-2. **安裝了所選語言的必要依賴項**
-3. **具備正確的網路連接**（適用於基於 HTTP 的傳輸）
-
-## 各實現之間的主要差異
-
-| 語言       | 傳輸方式   | 伺服器啟動方式 | 非同步模型   | 關鍵函式庫           |
-|------------|-----------|----------------|-------------|---------------------|
-| Java       | SSE/HTTP  | 外部啟動       | 同步        | WebFlux, MCP SDK    |
-| C#         | Stdio     | 自動啟動       | Async/Await | .NET MCP SDK        |
-| TypeScript | Stdio     | 自動啟動       | Async/Await | Node MCP SDK        |
-| Python     | Stdio     | 自動啟動       | AsyncIO     | Python MCP SDK      |
-| Rust       | Stdio     | 自動啟動       | Async/Await | Rust MCP SDK, Tokio |
-
-## 下一步
-
-在探索這些客戶端範例後，您可以：
-
-1. **修改客戶端**以添加新功能或操作
-2. **創建自己的伺服器**並使用這些客戶端進行測試
-3. **嘗試不同的傳輸方式**（SSE 與 Stdio）
-4. **構建更複雜的應用程式**，整合 MCP 功能
+繼續閱讀 [LLM 用戶端課程](../03-llm-client/README.md).
 
 ## 疑難排解
 
 ### 常見問題
 
-1. **連線被拒絕**: 確保 MCP 伺服器正在預期的埠/路徑上運行
-2. **找不到模組**: 安裝所需語言的 MCP SDK
-3. **權限被拒絕**: 檢查 Stdio 傳輸的檔案權限
-4. **找不到工具**: 驗證伺服器是否實現了預期的工具
+1. <strong>連線遭拒</strong>: 使用 Java 時，請檢查伺服器和端點。
+2. <strong>找不到模組</strong>: 請安裝適用於所用語言的 MCP SDK
+3. <strong>權限遭拒</strong>: 請檢查 stdio 傳輸所需的檔案權限
+4. <strong>找不到工具</strong>: 確認伺服器有實作預期的工具
 
 ### 偵錯提示
 
-1. **啟用 MCP SDK 的詳細日誌記錄**
-2. **檢查伺服器日誌**以獲取錯誤訊息
-3. **驗證工具名稱與簽名**是否在客戶端與伺服器之間匹配
-4. **先使用 MCP Inspector 測試**以驗證伺服器功能
+1. <strong>啟用詳細記錄</strong> 功能（位於 MCP SDK 中）
+2. <strong>檢查伺服器記錄</strong> 查看錯誤訊息
+3. <strong>確認工具名稱和簽章</strong> 在用戶端和伺服器之間相符
+4. **先使用 MCP Inspector 測試** 以驗證伺服器功能
 
 ## 相關文件
 
-- [主要客戶端教學](./README.md)
-- [MCP 伺服器範例](../../../../03-GettingStarted/01-first-server)
-- [MCP 與 LLM 整合](../../../../03-GettingStarted/03-llm-client)
+- [主要用戶端教學](./README.md)
+- [MCP 伺服器範例](../01-first-server/README.md)
+- [MCP 與 LLM 整合](../03-llm-client/README.md)
 - [官方 MCP 文件](https://modelcontextprotocol.io/)
 
-**免責聲明**：  
-本文件使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。儘管我們努力確保翻譯的準確性，但請注意，自動翻譯可能包含錯誤或不準確之處。原始語言的文件應被視為權威來源。對於重要資訊，建議尋求專業人工翻譯。我們對因使用此翻譯而引起的任何誤解或錯誤解釋不承擔責任。
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責聲明**：
+此文件已使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們努力追求準確性，但請注意自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應視為權威來源。對於關鍵資訊，建議採用專業人工翻譯。我們不對因使用此翻譯所產生的任何誤解或誤譯承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

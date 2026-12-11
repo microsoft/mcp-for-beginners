@@ -1,111 +1,139 @@
-## 入門指南  
+# 開始使用
 
-[![建立你的第一個 MCP 伺服器](../../../translated_images/zh-MO/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
+本課程以 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(點擊上方圖片觀看本課程影片)_
+[![建置你的第一個 MCP 伺服器](../../../translated_images/zh-MO/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
 
-本節包含數個課程：
+_(點擊上方圖片觀看本課程的影片)_
 
-- **1 你的第一個伺服器**，在這個第一課中，您將學習如何創建您的第一個伺服器並使用檢查工具檢查它，這是測試和除錯伺服器的寶貴方法，[前往課程](01-first-server/README.md)
+## 你的學習路徑
 
-- **2 用戶端**，本課中您將學習如何編寫可連接至伺服器的用戶端，[前往課程](02-client/README.md)
+先完成 [核心概念](../01-CoreConcepts/README.md)。然後按以下順序完成這些
+課程。 <strong>伺服器</strong> 會提供工具或資料； <strong>用戶端</strong> 會連接
+到伺服器。大型語言模型 (LLM) 在最初兩課中並非必要。
+Stdio 即標準輸入和輸出：主機用來與本機伺服器程序交換
+訊息的串流。
 
-- **3 帶有 LLM 的用戶端**，編寫用戶端更佳的方法是添加 LLM，使其能與伺服器「協商」要執行的操作，[前往課程](03-llm-client/README.md)
+1. [建置你的第一個伺服器](01-first-server/README.md).
+2. [建立用戶端](02-client/README.md).
+3. [在用戶端加入 LLM](03-llm-client/README.md).
+4. [在 Visual Studio Code 中使用伺服器](04-vscode/README.md).
+5. [使用本機 stdio 傳輸](05-stdio-server/README.md).
+6. [使用 Streamable HTTP](06-http-streaming/README.md).
+7. [檢查及偵錯伺服器](13-mcp-inspector/README.md).
 
-- **4 在 Visual Studio Code 中使用 GitHub Copilot 代理模式消費伺服器**。這裡我們將探討如何從 Visual Studio Code 運行 MCP 伺服器，[前往課程](04-vscode/README.md)
+接着，學習 [MCP 安全性](../02-Security/README.md)，然後學習
+[簡單驗證](11-simple-auth/README.md),
+[OAuth](../05-AdvancedTopics/mcp-oauth2-demo/README.md)，以及
+[Microsoft Entra 安全性](../05-AdvancedTopics/mcp-security-entra/README.md).
+返回此處進行 [測試](08-testing/README.md) 和
+[部署](09-deployment/README.md)，然後繼續學習
+[實際實作](../04-PracticalImplementation/README.md).
 
-- **5 stdio 傳輸伺服器** stdio 傳輸是本地 MCP 伺服器與用戶端通信的推薦標準，提供安全的子程序通信與內建的進程隔離 [前往課程](05-stdio-server/README.md)
+### 選修路徑
 
-- **6 MCP 的 HTTP 串流（可串流 HTTP）**。學習現代 HTTP 串流傳輸（根據 [MCP 規範 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/basic/transports/#streamable-http) 推薦用於遠端 MCP 伺服器）、進度通知，以及如何使用可串流 HTTP 實現可擴展、即時的 MCP 伺服器和用戶端。[前往課程](06-http-streaming/README.md)
+探索 [Microsoft Foundry Toolkit](07-aitk/README.md) 或
+[其他 MCP 主機](12-mcp-hosts/README.md) （在你能執行本機伺服器之後）。
+完成核心學習路徑後，試試 [進階伺服器用法](10-advanced/README.md),
+[無狀態要求和明確控制代碼](17-stateless-core/README.md),
+[多輪使用者輸入](18-multi-round-trip/README.md) (包括
+URL 模式：在瀏覽器中提問，而不暴露憑證),
+[訂閱和變更事件](19-subscriptions/README.md),
+[遷移 November peer，並確認實際使用的協定](20-migrate-legacy-peer/README.md)，或
+[MCP Apps](15-mcp-apps/README.md)。這些內容超出初學者學習路徑的範圍。
 
-- **7 利用 AI 工具包於 VSCode** 來消費及測試您的 MCP 用戶端與伺服器 [前往課程](07-aitk/README.md)
+獨立的 Sampling 示範已移除。請參閱
+[第 3.14 課的內容移至何處](14-sampling/README.md)：在 3.18 課中詢問使用者，或
+在 5.6 課中直接呼叫模型。
 
-- **8 測試**。此課將特別著重於不同方法測試伺服器與用戶端，[前往課程](08-testing/README.md)
+**選修課 – 需要雲端服務:** [甚麼是 Foundry Toolbox？](16-foundry-toolbox/README.md)
+列出 Microsoft Foundry toolbox 中的工具。它需要 Azure (付費資源)
+，不屬於免費初學者學習路徑。
 
-- **9 部署**。本章將探討多種部署 MCP 解決方案的方法，[前往課程](09-deployment/README.md)
-
-- **10 進階伺服器使用**。本章涵蓋進階伺服器使用技巧，[前往課程](./10-advanced/README.md)
-
-- **11 認證**。本章涵蓋如何添加簡易認證，從基本認證到使用 JWT 和 RBAC。建議您從這章開始，再查看第 5 章的進階主題，並依第 2 章建議進行額外安全強化，[前往課程](./11-simple-auth/README.md)
-
-- **12 MCP 主機**。配置並使用熱門 MCP 主機用戶端，包括 Claude Desktop、Cursor、Cline 和 Windsurf。學習傳輸類型及故障排除，[前往課程](../../../03-GettingStarted/12-mcp-hosts/README.md)
-
-- **13 MCP 檢查器**。使用 MCP 檢查器工具互動式除錯和測試您的 MCP 伺服器。學習故障排除工具、資源及協議訊息，[前往課程](./13-mcp-inspector/README.md)
-
-- **14 取樣**。建立 MCP 伺服器，與 MCP 用戶端合作完成 LLM 相關任務（於 `2026-07-28` 發行候選版中已棄用；仍適用於 `2025-11-25`），[前往課程](./14-sampling/README.md)
-
-- **15 MCP 應用程式**。建立同時回應 UI 指令的 MCP 伺服器，[前往課程](./15-mcp-apps/README.md)
-
-Model Context Protocol (MCP) 是一種開放協定，標準化應用程式如何向 LLM 提供上下文。可將 MCP 視為 AI 應用的 USB-C 端口——提供一種標準方式將 AI 模型連接到不同數據源和工具。
+Model Context Protocol (MCP) 是一種開放協定，能將應用程式向 LLM 提供內容的方式標準化。你可以把 MCP 想像成 AI 應用程式的 USB-C 插口——它提供標準化方式，讓 AI 模型連接至不同的資料來源和工具。
 
 ## 學習目標
 
-完成本課後，您將能：
+完成本課後，你將能夠：
 
-- 設置 MCP 的 C#、Java、Python、TypeScript 和 JavaScript 開發環境
-- 建立並部署具自訂功能（資源、提示、工具）的基本 MCP 伺服器
-- 建立連接 MCP 伺服器的主機應用程式
-- 測試與除錯 MCP 實作
-- 了解常見的設定挑戰及其解決方法
-- 將您的 MCP 實作連接到熱門 LLM 服務
+- 為 MCP 設定 C 開發環境#、Java、Python、TypeScript 和 JavaScript
+- 建置和部署具備自訂功能的基本 MCP 伺服器 (資源、提示和工具)
+- 建立可連接至 MCP 伺服器的主機應用程式
+- 測試及偵錯 MCP 實作
+- 了解常見的設定問題及其解決方法
+- 將你的 MCP 實作連接至熱門 LLM 服務
 
-## 設定您的 MCP 環境
+## 設定 MCP 環境
 
-在開始使用 MCP 前，準備好開發環境並理解基本工作流程非常重要。本節將指引您完成初始設定步驟，確保 MCP 使用順利。
+開始使用 MCP 前，先準備好開發環境並了解基本工作流程十分重要。本節將引導你完成初始設定步驟，讓你順利開始使用 MCP。
 
 ### 先決條件
 
-在投入 MCP 開發前，請確保您具備：
+開始 MCP 開發前，請確保你已具備：
 
-- <strong>開發環境</strong>：針對您選用的語言（C#、Java、Python、TypeScript 或 JavaScript）
-- **IDE/編輯器**：Visual Studio、Visual Studio Code、IntelliJ、Eclipse、PyCharm 或任一現代程式碼編輯器
-- <strong>套件管理工具</strong>：NuGet、Maven/Gradle、pip 或 npm/yarn
-- **API 金鑰**：用於您計劃在主機應用中使用的任何 AI 服務
+- <strong>開發環境</strong>: 適用於你所選語言的環境 (C#、Java、Python、TypeScript 或 JavaScript)
+- **IDE/編輯器**: Visual Studio、Visual Studio Code、IntelliJ、Eclipse、PyCharm 或任何現代程式碼編輯器
+- <strong>套件管理工具</strong>: NuGet、Maven/Gradle、pip 或 npm/yarn
+- **API 金鑰**: 僅供會呼叫外部 AI 服務的範例使用；第一個
+  本機伺服器和用戶端不需要 API 金鑰。請勿將金鑰存入原始碼控制系統。
 
 
 ### 官方 SDK
 
-未來章節會展示用 Python、TypeScript、Java 和 .NET 構建的解決方案。以下為所有官方支援的 SDK。
+在接下來的章節中，你會看到使用 Python、TypeScript、
+Java 和 .NET 建置的解決方案。以下是官方 SDK。
 
-MCP 提供多語言官方 SDK（符合 [MCP 規範 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)）：
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - 與微軟合作維護
+MCP 的 SDK 支援 `2026-07-28` 正按不同語言各自推出。
+執行範例前，請檢查其套件版本及 SDK 的發行說明，
+了解支援的協定修訂版本。請參閱
+[官方 SDK 清單](https://modelcontextprotocol.io/docs/sdk):
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - 與 Microsoft 合作維護
 - [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - 與 Spring AI 合作維護
 - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - 官方 TypeScript 實作
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - 官方 Python 實作（FastMCP）
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - 官方 Python 實作 (`MCPServer`，在 `FastMCP` SDK 2.x 之前稱為)
 - [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - 官方 Kotlin 實作
 - [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - 與 Loopwork AI 合作維護
 - [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - 官方 Rust 實作
 - [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - 官方 Go 實作
 
-## 主要重點
+## 檢查你對內容的理解
 
-- 使用語言專屬的 SDK 設置 MCP 開發環境相當簡單
-- 建立 MCP 伺服器涉及創建並註冊具明確架構的工具
-- MCP 用戶端連接伺服器與模型，以利用其擴充功能
-- 測試與除錯對可靠 MCP 實作至關重要
-- 部署方案涵蓋從本地開發到雲端解決方案
+1. MCP 用戶端和 MCP 伺服器有甚麼分別？
+2. 哪種傳輸方式會以子程序啟動本機伺服器？
+3. 向其他使用者公開伺服器前，應先學習甚麼？
 
-## 練習
+MCP 用戶端會連接至伺服器，而伺服器會提供工具等功能。
+stdio 傳輸方式會使用本機子程序。公開伺服器之前，請先學習
+安全性階段的內容。
 
-我們提供一組範例與本節所有章節的練習互為補充。此外，每章皆附有專屬練習和作業
+## 重點摘要
+
+- 使用各語言專用的 SDK，設定 MCP 開發環境相當簡單
+- 建置 MCP 伺服器包括建立工具，並以清晰的結構描述註冊工具
+- MCP 用戶端會連接至伺服器和模型，以運用擴展功能
+- 測試和偵錯對於確保 MCP 實作可靠至關重要
+- 部署選項涵蓋本機開發至雲端解決方案
+
+## 實踐
+
+我們提供一組範例，配合本節各章節中的練習。此外，每章亦設有自己的練習和作業
 
 - [Java 計算器](./samples/java/calculator/README.md)
-- [.Net 計算器](../../../03-GettingStarted/samples/csharp)
+- [.NET 計算器](./samples/csharp/README.md)
 - [JavaScript 計算器](./samples/javascript/README.md)
 - [TypeScript 計算器](./samples/typescript/README.md)
-- [Python 計算器](../../../03-GettingStarted/samples/python)
+- [Python 計算器](./samples/python/README.md)
 
-## 額外資源
+## 其他資源
 
-- [使用 Model Context Protocol 在 Azure 上建立代理](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Azure Container Apps 中的遠端 MCP (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP 代理](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [在 Azure 上使用 Model Context Protocol 建置代理](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
-## 接下來
+## 下一步
 
-從第一課開始：[建立你的第一個 MCP 伺服器](01-first-server/README.md)
+從第一課開始： [建立你的第一個 MCP 伺服器](01-first-server/README.md)
 
-完成本模組後，繼續進入：[模組 4：實務實作](../04-PracticalImplementation/README.md)
+完成 Inspector 後，請按順序學習安全性和測試階段，詳情請參閱
+[你的學習路徑](#your-learning-path) 然後繼續學習模組 4。
 
 ---
 

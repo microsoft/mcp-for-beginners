@@ -1,50 +1,78 @@
-# 範例
+# JavaScript 計算器範例
 
-這是一個 MCP Server 的 JavaScript 範例
+本課程針對 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-以下是計算器部分的樣子：
+此計算器使用模組化 SDK 2.4.0 及現代的逐請求 stdio。啟動
+訊息會傳送至 stderr；stdout 專用於 MCP JSON-RPC 訊息。請使用
+Node.js 26.14.0 LTS。
+
+此可選範例配合 [你的第一個伺服器](../../01-first-server/README.md).
+它會向本機 MCP 用戶端提供算術工具，無需 AI 服務或 API 金鑰。
+
+## 你將學到甚麼
+
+執行並測試一個透過 stdio 提供算術工具的本機計算器。
+
+## 先決條件
+
+先閱讀上面的第一個伺服器課程，並使用 Node.js 26.14.0 LTS。
+Stdio 指標準輸入和輸出；伺服器會透過這些串流，從
+本機用戶端接收請求。
+
+以下是計算器的實作，位於 [`index.js`](../../../../../03-GettingStarted/samples/javascript/index.js):
 
 ```javascript
+// index.js - Sample MCP Calculator Server implementation in JavaScript
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
+
+function createServer() {
+const server = new McpServer({
+  name: "Calculator MCP Server",
+  version: "1.0.0"
+});
+
 // Define calculator tools for each operation
-server.tool(
+server.registerTool(
   "add",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.tool(
+server.registerTool(
   "subtract",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a - b) }]
   })
 );
 
-server.tool(
+server.registerTool(
   "multiply",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a * b) }]
   })
 );
 
-server.tool(
+server.registerTool(
   "divide",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => {
     if (b === 0) {
       return {
@@ -57,11 +85,17 @@ server.tool(
     };
   }
 );
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("Calculator MCP Server started");
 ```
 
 ## 安裝
 
-執行以下指令：
+在 `03-GettingStarted/samples/javascript`中執行：
 
 ```bash
 npm install
@@ -73,5 +107,38 @@ npm install
 npm start
 ```
 
-**免責聲明**：  
-本文件係使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們致力於確保準確性，但請注意，自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應視為權威來源。對於重要資訊，建議採用專業人工翻譯。我們不對因使用本翻譯而產生的任何誤解或誤釋負責。
+伺服器會在標準輸入中等候 MCP 訊息；它不是網絡伺服器。
+按 Ctrl+C 停止伺服器。相容的 MCP 主機必須以子程序方式啟動它。
+
+## 測試
+
+執行本機 stdio 冒煙測試；它會啟動伺服器、列出並呼叫每個
+計算器工具，並檢查除以零的情況：
+
+```bash
+npm test
+```
+
+測試會檢查探索功能、四種算術運算，以及除以零時的
+錯誤。如缺少相依項目，請在此目錄中執行安裝步驟；
+如果伺服器無法啟動，請確認已選用 Node.js 26.14.0。
+
+## 檢查你是否理解
+
+為甚麼 `npm start` 不會開啟網頁？此伺服器會等候透過 stdio 傳送的 MCP 訊息，
+這些訊息來自用戶端。
+
+## 總結
+
+此計算器會向本機 stdio 用戶端提供算術工具。
+
+## 接下來
+
+繼續學習 [你的第一個用戶端](../../02-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責聲明**：
+本文件使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們力求準確，但請注意，自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議尋求專業人工翻譯。我們不對因使用本翻譯而引起的任何誤解或曲解承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

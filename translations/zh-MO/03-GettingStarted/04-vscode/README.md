@@ -1,142 +1,142 @@
-# 從 GitHub Copilot 代理模式消費伺服器
+# 在 GitHub Copilot Agent 模式中使用伺服器
 
-Visual Studio Code 與 GitHub Copilot 可以作為客戶端來消費 MCP 伺服器。你可能會問，為什麼我們要這樣做？這表示 MCP 伺服器所擁有的任何功能現在都可以在你的 IDE 中使用。想像一下，你加入了 GitHub 的 MCP 伺服器，這將允許你通過提示來控制 GitHub，而不是在終端機輸入特定命令。或者，想像任何能改善你開發者體驗的東西，都可以透過自然語言來控制。現在你開始看到這樣做的好處了吧？
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**程度:** 初級。 **預計時間:** 45–90 分鐘，不包括設定時間。
+**先備條件:** [建立用戶端](../02-client/README.md)、本機 MCP
+伺服器、Visual Studio Code，以及 GitHub Copilot 擴充功能。
+本練習使用 Node.js 26.14.0 LTS 和完整的儲存庫複本。
+
+**學習路線:** [上一課：使用 LLM 的用戶端](../03-llm-client/README.md) |
+[下一課：stdio 傳輸](../05-stdio-server/README.md).
+
+Visual Studio Code 搭配 GitHub Copilot 是一個 MCP 主機。主機會為每個伺服器建立一個
+MCP 用戶端，讓該伺服器的工具可在你的
+編輯器中使用。例如，GitHub MCP 伺服器可讓你透過提示詞操作 GitHub，
+而無需在終端機中逐一輸入每個命令。
 
 ## 概覽
 
-本課程涵蓋如何使用 Visual Studio Code 與 GitHub Copilot 的代理模式作為你的 MCP 伺服器的客戶端。
+本課程介紹如何將 MCP 伺服器連接至 Visual Studio Code 中的 Copilot
+工作階段。
 
 ## 學習目標
 
 完成本課程後，你將能夠：
 
-- 透過 Visual Studio Code 消費 MCP 伺服器。
-- 透過 GitHub Copilot 運行功能如工具。
-- 配置 Visual Studio Code 以尋找並管理你的 MCP 伺服器。
+- 透過 Visual Studio Code 使用 MCP 伺服器。
+- 透過 GitHub Copilot 執行工具等功能。
+- 設定 Visual Studio Code，以尋找及管理你的 MCP 伺服器。
 
-## 使用方式
+## 使用方法
 
-你可以用兩種不同方式來控制你的 MCP 伺服器：
+使用 VS Code 介面將伺服器新增至 Copilot 工作階段。啟動伺服器前，請先檢視其
+命令和權限。
 
-- 使用者介面，你將在本章稍後看到如何操作。
-- 終端機，也可以利用 `code` 可執行檔從終端機控制：
+### 較早期的介面示例
 
-  若要將 MCP 伺服器加入你的用戶設定檔，請使用 --add-mcp 命令列選項，並以 JSON 伺服器配置形式如 {\"name\":\"server-name\",\"command\":...} 提供。
+這些螢幕截圖展示的是較早期的介面。使用 Copilot 工作階段時，請依照
+以下目前的步驟操作。
 
-  ```
-  code --add-mcp "{\"name\":\"my-server\",\"command\": \"uvx\",\"args\": [\"mcp-server-fetch\"]}"
-  ```
+![較早期的聊天模式選單，已選取 Agent。](../../../../translated_images/zh-MO/chat-mode-agent.729a22473f822216.webp)
+![較早期的工具選擇器，列出 fetch 和 memory 伺服器工具。](../../../../translated_images/zh-MO/agent-mode-select-tools.522c7ba5df0848f8.webp)
+![較早期的伺服器清單，顯示已停止的 fetch 和 memory 伺服器。](../../../../translated_images/zh-MO/mcp-list-servers.fce89eefe3f30032.webp)
 
-### 螢幕截圖
-
-![Visual Studio Code 中的引導式 MCP 伺服器配置](../../../../translated_images/zh-MO/chat-mode-agent.729a22473f822216.webp)
-![每個代理會話的工具選擇](../../../../translated_images/zh-MO/agent-mode-select-tools.522c7ba5df0848f8.webp)
-![輕鬆除錯 MCP 開發中的錯誤](../../../../translated_images/zh-MO/mcp-list-servers.fce89eefe3f30032.webp)
-
-接下來的章節中，我們將詳細說明如何使用視覺介面。
+以下各節會進一步介紹如何使用圖形介面。
 
 ## 方法
 
-這是我們針對這件事的高階做法：
+以下是我們需要採用的大致方法：
 
-- 配置一個檔案來找到我們的 MCP 伺服器。
-- 啟動/連接該伺服器，讓它列出其功能。
-- 透過 GitHub Copilot 聊天介面使用這些功能。
+- 設定檔案以尋找 MCP 伺服器。
+- 啟動/連接至該伺服器，讓它列出其功能。
+- 透過 GitHub Copilot Chat 介面使用這些功能。
 
-很好，了解流程後，讓我們透過練習嘗試透過 Visual Studio Code 使用 MCP 伺服器。
+很好，現在我們已了解整個流程，接下來透過練習嘗試在 Visual Studio Code 中使用 MCP 伺服器。
 
-## 練習：消費伺服器
+## 練習：使用伺服器
 
-在這個練習中，我們將配置 Visual Studio Code 以尋找你的 MCP 伺服器，讓它可以從 GitHub Copilot 聊天介面使用。
+在本練習中，我們會設定 Visual Studio Code，讓它尋找你的 MCP 伺服器，以便透過 GitHub Copilot Chat 介面使用該伺服器。
 
-### -0- 預備步驟，啟用 MCP 伺服器發現功能
+### -1- 建置伺服器
 
-你可能需要啟用 MCP 伺服器的發現功能。
+本示例假設你已在 VS Code 中開啟此儲存庫，並從
+[TypeScript 第一個伺服器](../01-first-server/solution/typescript/README.md).
+先在該伺服器自己的專案資料夾中建置它：
 
-1. 前往 Visual Studio Code 的 `檔案 -> 偏好設定 -> 設定`。
-
-1. 搜尋 "MCP" 並在 settings.json 檔案中啟用 `chat.mcp.discovery.enabled`。
-
-### -1- 建立配置檔
-
-首先在你的專案根目錄創建一個配置檔，你需要一個名為 MCP.json 的檔案，並將它放在一個名為 .vscode 的資料夾中。它看起來應如下：
-
-```text
-.vscode
-|-- mcp.json
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
 ```
 
-接著，讓我們看看怎麼新增伺服器條目。
+### -2- 將伺服器新增至 Copilot
 
-### -2- 配置伺服器
+1. 在 VS Code 聊天工作階段中，選取 **Copilot** 作為工作階段目標。
+1. 開啟命令選擇區，執行 **MCP: Add Server**, 並選擇 **Command
+   (stdio)**.
+1. 輸入 `node` ，然後輸入已建置檔案在你的工作目錄中的絕對路徑。
+   `01-first-server/solution/typescript/build/index.js` 檔案路徑。
+   如果路徑包含空格，請以引號括住。
+1. 為伺服器命名 `hello-mcp`，然後選擇 **Global** > **Copilot Global**.
+   接受前，請先檢視伺服器信任提示。
 
-將以下內容加入 *mcp.json*：
+引導式設定使用 Copilot 的原生設定。較舊的
+`.vscode/mcp.json` `servers` 格式由編輯器管理，屬於已
+棄用的 Local harness；符合資格的現有項目可以轉送，但
+不應作為全新 Copilot 設定的預設選項。請參閱
+[設定參考](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+以了解工作區共用和相容性。
 
-```json
-{
-    "inputs": [],
-    "servers": {
-       "hello-mcp": {
-           "command": "node",
-           "args": [
-               "build/index.js"
-           ]
-       }
-    }
-}
-```
+### -3- 執行工具
 
-上面是一個簡單的範例，說明如何啟動使用 Node.js 撰寫的伺服器，其他執行環境請用 `command` 和 `args` 指定啟動伺服器的正確指令。
+1. 要求 Copilot 使用 `hello-mcp` addition 工具，將 22 和 1 相加。
+1. 如有提示，請檢視並核准工具呼叫。檢查工具呼叫的詳細資料，
+   確認它使用了 `add` 工具並傳回 23。
 
-### -3- 啟動伺服器
-
-現在你已經加入條目，讓我們啟動伺服器：
-
-1. 在 *mcp.json* 中找到你的條目，並確定看到「播放」圖示：
-
-  ![Visual Studio Code 中啟動伺服器](../../../../translated_images/zh-MO/vscode-start-server.8e3c986612e3555d.webp)  
-
-1. 點擊「播放」圖示，你應該會看到 GitHub Copilot 聊天介面中的工具圖示中可用工具數量增加。點擊該工具圖示，你會看到一份註冊工具清單。你可以勾選或取消勾選工具，決定是否要讓 GitHub Copilot 將它們當作上下文使用：
-
-  ![Visual Studio Code 中啟動工具](../../../../translated_images/zh-MO/vscode-tool.0b3bbea2fb7d8c26.webp)
-
-1. 要運行工具，輸入你知道會符合你工具描述的提示，例如像是「add 22 to 1」：
-
-  ![從 GitHub Copilot 執行工具](../../../../translated_images/zh-MO/vscode-agent.d5a0e0b897331060.webp)
-
-  你應該會看到回應為 23。
+如果伺服器無法啟動，請檢查絕對路徑，確認 `node` 位於
+你的 PATH 中，並透過 **MCP: List Servers**. 檢視伺服器輸出。如需
+更多協助，請參閱 [MCP 疑難排解](https://code.visualstudio.com/docs/agents/run/manage-mcp-servers).
 
 ## 作業
 
-嘗試在你的 *mcp.json* 檔案中新增伺服器條目，並確保你能啟動和停止伺服器。也確保你能通過 GitHub Copilot 聊天介面與伺服器上的工具溝通。
+將伺服器新增至 Copilot，呼叫其 `add` 工具，並檢視結果。
+不再需要伺服器時，請將它停用。
 
 ## 解答
 
 [解答](./solution/README.md)
 
-## 主要重點
+## 重點摘要
 
 本章的重點如下：
 
-- Visual Studio Code 是一個很棒的客戶端，讓你可以消費多個 MCP 伺服器和其工具。
-- GitHub Copilot 聊天介面是你與伺服器互動的方式。
-- 你可提示用戶輸入像是 API 金鑰等資料，在配置 *mcp.json* 中的伺服器條目時傳遞到 MCP 伺服器。
+- 搭配 GitHub Copilot 的 Visual Studio Code 是一個主機，會為其連接的每個
+  MCP 伺服器建立一個用戶端。
+- 你可以透過 GitHub Copilot Chat 介面與伺服器互動。
+- Copilot 原生設定與較舊的編輯器管理格式有所不同。
+  不要將 API 金鑰放入共用設定檔。
+
+## 檢查你的理解
+
+為甚麼除了聊天回應之外，還要檢查工具呼叫？工具呼叫的詳細資料
+會顯示呼叫了哪個 MCP 工具，以及該工具傳回的內容。
 
 ## 範例
 
-- [Java 計算機](../samples/java/calculator/README.md)
-- [.Net 計算機](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript 計算機](../samples/javascript/README.md)
-- [TypeScript 計算機](../samples/typescript/README.md)
-- [Python 計算機](../../../../03-GettingStarted/samples/python)
+- [Java 計算器](../samples/java/calculator/README.md)
+- [.NET 計算器](../samples/csharp/README.md)
+- [JavaScript 計算器](../samples/javascript/README.md)
+- [TypeScript 計算器](../samples/typescript/README.md)
+- [Python 計算器](../samples/python/README.md)
 
-## 額外資源
+## 其他資源
 
 - [Visual Studio 文件](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
 
 ## 下一步
 
-- 下一步：[建立 stdio 伺服器](../05-stdio-server/README.md)
+- 下一課： [建立 stdio 伺服器](../05-stdio-server/README.md)
 
 ---
 

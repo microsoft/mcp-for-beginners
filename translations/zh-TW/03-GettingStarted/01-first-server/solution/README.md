@@ -1,4 +1,9 @@
-以下是各個執行環境的解決方案：
+# 第一個伺服器解決方案
+
+本教學對應 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+完成 [第一個伺服器教學](../README.md)，然後選擇符合
+你的語言的解決方案。每份指南都會說明如何設定及執行其伺服器。
 
 - [TypeScript](./typescript/README.md)
 - [Python](./python/README.md)
@@ -6,5 +11,9 @@
 - [Java](./java/README.md)
 - [Rust](./rust/README.md)
 
-**免責聲明**：  
-本文件使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們努力確保翻譯的準確性，但請注意，自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要信息，建議尋求專業人工翻譯。我們對因使用此翻譯而引起的任何誤解或錯誤解釋不承擔責任。
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責聲明**：
+此文件已使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們努力追求準確性，但請注意自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應視為權威來源。對於關鍵資訊，建議採用專業人工翻譯。我們不對因使用此翻譯所產生的任何誤解或誤譯承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

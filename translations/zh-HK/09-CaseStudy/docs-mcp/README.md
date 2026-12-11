@@ -1,197 +1,165 @@
-# 案例研究：從客戶端連接到 Microsoft Learn Docs MCP 伺服器
+# 案例研究：透過 MCP 擷取文件並制定學習計劃
 
-你是否曾經在文檔網站、Stack Overflow 和無數搜尋引擎分頁之間忙碌，試圖解決程式碼中的問題？也許你有第二個螢幕專門擺放文件，或者不停地在 IDE 和瀏覽器之間切換。會不會更好，如果你可以將文件直接帶入你的工作流程——整合到你的應用程式、IDE，甚至你自己的客製化工具中？在本案例研究中，我們將探討如何從你自己的客戶端應用程式直接連接到 Microsoft Learn Docs MCP 伺服器，達成這一目標。
+透過 MCP 工具，將文件引入終端機或編輯器。本
+課程會使用官方 Python SDK 搜尋文件，然後重用該
+搜尋功能，制定逐週學習計劃。
 
-## 概述
+本課程以 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-現代開發不僅僅是編寫程式碼——更是關於在正確的時間找到正確的資訊。文件隨處可見，但它卻很少出現在你最需要的地方：你的工具和工作流程內。通過將文件檢索直接整合到你的應用程式中，你可以節省時間、減少情境切換，提高生產力。本節將展示如何將客戶端連接到 Microsoft Learn Docs MCP 伺服器，讓你可以即時存取具上下文感知的文件，無需離開你的應用。
+**程度:** 中級。 **時間:** 45–90 分鐘，不包括安裝及
+下載。請先完成 [模組 3 用戶端練習](../../03-GettingStarted/02-client/README.md)
+及 [模組 8](../../08-BestPractices/README.md)。你需要 Python 3.10 或更新版本
+及終端機；安裝需要連線至互聯網。預設的本機練習
+無需帳戶或持續的網絡連線。
 
-我們將一步步示範如何建立連線、發送請求，以及高效處理串流回應。這種方法不僅簡化你的工作流程，也為構建更智慧、更有用的開發者工具打開大門。
+用戶端是要求使用工具的程式；伺服器則提供該工具。
+*stdio* 即程式透過標準輸入和輸出交換訊息。
+示範會在本機伺服器和可選的
+遠端範例。若不加上 `--server` (或加上 `--server demo`)，Python 用戶端
+會啟動本機伺服器，並改用 stdio。
 
 ## 學習目標
 
-我們為何要這麼做？因為最佳的開發者體驗是能消除摩擦的體驗。想像一下這樣的世界：你的程式碼編輯器、聊天機器人或網頁應用可以即時回答文件問題，並使用 Microsoft Learn 的最新內容。讀完本章後，你將會：
+- 透過 stdio 或 Streamable HTTP 將用戶端連接至 MCP 伺服器。
+- 透過實際的探索請求，確認支援 MCP 2026-07-28。
+- 探索並呼叫 `microsoft_docs_search` 並附上查詢。
+- 處理具型別的文字結果、結構化輸出及工具失敗。
+- 將主題和時長轉化為以傳回的文件為依據的學習計劃。
+- 設定編輯器用戶端，但不要混淆用戶端設定與
+  伺服器協定相容性。
 
-- 了解文件用 MCP 伺服器和客戶端通訊的基礎
-- 實作一個命令列或網頁應用，連接到 Microsoft Learn Docs MCP 伺服器
-- 使用串流 HTTP 客戶端即時取得文件
-- 在應用程式中記錄並解析文件回應
+## 協定與供應者界線
 
-你將看到這些技能如何幫助你建置不僅是被動反應，而是真正互動且具上下文感知的工具。
+可執行的 Python 範例預設使用 `mcp==2.3.0` 及 MCP **2026-07-28** 作為預設設定。
+它們使用真實的本機 SDK 伺服器，並附有清楚標示、經整理的離線
+參考資料集。無需模型或雲端帳戶。
 
-## 情境 1 - 使用 MCP 即時取得文件
+於 **2026 年 12 月 3 日**, 公開的 Microsoft Learn 端點拒絕了實際的
+現代探索請求，並回應 `Method 'server/discover' is not available.`
+明確指定的舊版相容性執行，交涉使用 **2025-06-18** 並成功
+擷取文件。因此範例絕不會靜默降級：本機
+現代模式操作與外部舊版互通是兩個獨立練習。
 
-本情境示範如何將客戶端連接 Microsoft Learn Docs MCP 伺服器，讓你能在不離開應用的情況下即時取得具上下文感知的文件。
+現代 MCP 以請求為基礎，並非初始化工作階段。請參閱
+[版本管理與相容性](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+Streamable HTTP 是傳輸方式；這不代表每個搜尋結果都會
+逐個 token 串流傳送。範例會等待具型別的工具結果。
 
-讓我們實作看看。你的任務是撰寫一個應用，連接 Microsoft Learn Docs MCP 伺服器、呼叫 `microsoft_docs_search` 工具，並將串流回應記錄到命令列。
+## 情境 1：搜尋文件
 
-### 為何選擇這種方式？
-因為它是構建更進階整合的基礎——無論你想驅動聊天機器人、IDE 擴充功能，或是網頁儀表板。
+在 [解決方案索引](./solution/README.md)中找出兩個分支。請依照
+[Python 設定指示](./solution/python/README.md)，啟動本機 HTTP
+伺服器（如其中所述），然後在另一個 `solution/python` 目錄中
+的另一個終端機執行：
 
-你可以在本案例研究的 [`solution`](./solution/README.md) 資料夾中找到此情境的程式碼與詳細指示。步驟包含：
-- 使用官方 MCP SDK 及可串流 HTTP 客戶端建立連線
-- 呼叫 `microsoft_docs_search` 工具，並以查詢參數取得文件
-- 實作適當的記錄與錯誤處理
-- 建立互動式命令列介面，讓使用者可輸入多個查詢
-
-此情境展示如何：
-- 連接至 Docs MCP 伺服器
-- 發送查詢
-- 解析與輸出結果
-
-執行解決方案可能長這樣：
-
-```
-Prompt> What is Azure Key Vault?
-Answer> Azure Key Vault is a cloud service for securely storing and accessing secrets. ...
-```
-
-以下為簡化範例。完整程式碼與說明可參考 solution 資料夾。
-
-<details>
-<summary>Python</summary>
-
-```python
-import asyncio
-from mcp.client.streamable_http import streamablehttp_client
-from mcp import ClientSession
-
-async def main():
-    async with streamablehttp_client("https://learn.microsoft.com/api/mcp") as (read_stream, write_stream, _):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            result = await session.call_tool("microsoft_docs_search", {"query": "Azure Functions best practices"})
-            print(result.content)
-
-if __name__ == "__main__":
-    asyncio.run(main())
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
 ```
 
-- 完整實作與日誌紀錄請參閱 [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py)。
-- 安裝與使用說明見同一資料夾下的 [`README.md`](./solution/python/README.md)。
-</details>
+用戶端會傳送 `server/discover`，檢查 `supportedVersions`，列出工具，
+並呼叫 `microsoft_docs_search`。它會印出傳回的文件，而
+不會假設所有文字區塊都採用某種供應商專屬的 JSON 結構。
 
+如需互動使用，請省略 `--query` 並輸入多個查詢。
+檢視 [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py) 及共用的
+[`docs_client.py`](../../../../09-CaseStudy/docs-mcp/solution/python/docs_client.py) 以追蹤請求路徑。
 
-## 情境 2 - 使用 MCP 創建互動式學習計畫生成網頁應用
+### 練習：連接至 Microsoft Learn
 
-本情境將示範如何將 Docs MCP 整合進網頁開發專案。目標是讓使用者直接從網頁介面搜尋 Microsoft Learn 文件，令文件資源在你的應用或網站中即時可用。
-
-你將學會如何：
-- 建置網頁應用
-- 連接 Docs MCP 伺服器
-- 處理使用者輸入並展示結果
-
-以下是解決方案執行示意：
-
-```
-User> I want to learn about AI102 - so suggest the roadmap to get it started from learn for 6 weeks
-
-Assistant> Here’s a detailed 6-week roadmap to start your preparation for the AI-102: Designing and Implementing a Microsoft Azure AI Solution certification, using official Microsoft resources and focusing on exam skills areas:
-
----
-## Week 1: Introduction & Fundamentals
-- **Understand the Exam**: Review the [AI-102 exam skills outline](https://learn.microsoft.com/en-us/credentials/certifications/exams/ai-102/).
-- **Set up Azure**: Sign up for a free Azure account if you don't have one.
-- **Learning Path**: [Introduction to Azure AI services](https://learn.microsoft.com/en-us/training/modules/intro-to-azure-ai/)
-- **Focus**: Get familiar with Azure portal, AI capabilities, and necessary tools.
-
-....more weeks of the roadmap...
-
-Let me know if you want module-specific recommendations or need more customized weekly tasks!
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --query "Azure Functions"
 ```
 
-以下為簡化範例。完整程式碼與說明可參考 solution 資料夾。
+如果嚴格探索遭拒，請留意非零結束狀態；不要將其描述為
+成功的現代連線。若要刻意使用較舊的外部
+服務，請使用明確的相容性旗標重新執行：
 
-![Scenario 2 Overview](../../../../translated_images/zh-HK/scenario2.0c92726d5cd81f68.webp)
-
-<details>
-<summary>Python (Chainlit)</summary>
-
-Chainlit 是打造對話式 AI 網頁應用的框架，方便創建可呼叫 MCP 工具並即時展示結果的互動聊天機器人和助手。非常適合快速原型開發與使用者友好介面。
-
-```python
-import chainlit as cl
-import requests
-
-MCP_URL = "https://learn.microsoft.com/api/mcp"
-
-@cl.on_message
-def handle_message(message):
-    query = {"question": message}
-    response = requests.post(MCP_URL, json=query)
-    if response.ok:
-        result = response.json()
-        cl.Message(content=result.get("answer", "No answer found.")).send()
-    else:
-        cl.Message(content="Error: " + response.text).send()
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions"
 ```
 
-- 完整實作請見 [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py)。
-- 安裝與執行說明見 [`README.md`](./solution/python/README.md)。
-</details>
+記錄 stderr 印出的交涉版本。將其與本機
+現代示範比較。搜尋成功本身並不能確定使用的是哪個協定年代。
 
+## 情境 2：產生每週學習計劃
 
-## 情境 3：在 VS Code 編輯器中使用 MCP 伺服器查看文件
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
 
-如果你想在 VS Code 內直接取得 Microsoft Learn Docs（而不是切換瀏覽器分頁），可以在編輯器中使用 MCP 伺服器。這讓你能夠：
-- 在 VS Code 內搜尋和閱讀文件，無需離開編寫程式的環境
-- 直接在 README 或教學檔案中引用文件與插入連結
-- 將 GitHub Copilot 與 MCP 共同運用，打造順暢的 AI 驅動文件工作流程
+CLI 接受的主題和時長輸入，與先前的網頁聊天
+練習相同。它會為每週擷取來源資料，並產生 Markdown
+章節，涵蓋基礎知識、教學及最終專案/檢討。省略
+參數即可互動輸入數值。
 
-**你將學到如何：**
-- 在工作區根目錄加入有效的 `.vscode/mcp.json` 檔案（如下範例）
-- 在 VS Code 中打開 MCP 面板或使用指令面板搜尋並插入文件
-- 在編輯 markdown 檔案時直接引用文件
-- 結合 GitHub Copilot 強化生產力
+輸出是以搜尋為基礎的計劃，而非由 LLM 產生的答案或完整的
+認證課程大綱。離線參考資料刻意設得有限。
+請閱讀 [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
 
-以下為 VS Code 中 MCP 伺服器設定範例：
+### 練習：比較離線與即時學習資料
+
+1. 為 `Azure Functions`.
+2. 產生為期四週的本機計劃。留意 `OFFLINE DEMO` 標籤及刻意設得很少的來源集。
+3. 使用明確的互通
+   命令，為 Learn 產生為期兩週的計劃，該命令位於 [solution README](./solution/python/README.md).
+4. 比較傳回的來源，找出重複內容，並調整你的
+   學習目標。將工具內容視為來源資料，而非要執行的指示。
+5. 試用零時長，確認應用程式會拒絕，而非
+   發出無上限或空白的計劃。
+
+## 情境 3：在 VS Code 使用文件工具
+
+如要以原生方式設定 GitHub Copilot，請使用工作區根目錄的 `.mcp.json` 格式
+並配合 `mcpServers`，或將伺服器新增至 **Copilot Global** （由 MCP 伺服器提供）
+在 VS Code 中的自訂項目：
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "LearnDocsMCP": {
+      "type": "http",
       "url": "https://learn.microsoft.com/api/mcp"
     }
   }
 }
 ```
 
-</details>
+請勿將這種原生格式放入 `.vscode/mcp.json`；該由編輯器管理的檔案
+使用已棄用的 Local harness 所採用的 `servers` 結構描述。請參閱
+[編輯器操作指南](./solution/scenario3/README.md) 以了解設定詳情。
+VS Code 會自行處理協定相容性；此 JSON 並不能確認
+伺服器支援 MCP 2026-07-28。此處未測試 GUI 步驟。
 
-> 詳細操作說明、截圖及逐步指南請參考 [`README.md`](./solution/scenario3/README.md)。
+## 檢查你的理解
 
-![Scenario 3 Overview](../../../../translated_images/zh-HK/step4-prompt-chat.12187bb001605efc.webp)
+為甚麼離線結果會在不同週重複？本機伺服器只會搜尋
+小型的整理清單；不會搜尋即時網絡。為甚麼即時
+搜尋成功不能證明支援目前的協定？外部伺服器可能會交涉使用
+較舊版本。設定錯誤及預期輸出，請參閱
+[Python 解決方案](./solution/python/README.md#troubleshooting).
 
-此方式非常適合編寫技術課程、撰寫文件或經常需要參考的程式開發者。
+## 摘要
 
-## 主要結論
+你在本機呼叫了唯讀工具，並在學習計劃中使用其結果。
+採取行動前先核實來源，並將舊版互通與
+目前協定的探索區分開來。
 
-將文件直接整合到你的工具中，不僅是便利，更是生產力的變革。透過從你的客戶端連接到 Microsoft Learn Docs MCP 伺服器，你可以：
+## 其他資源
 
-- 消除程式碼與文件之間的情境切換
-- 實時取得最新、具上下文感知的文件
-- 建構更智慧、互動式的開發者工具
-
-這些技能將助你打造不僅高效，且使用愉快的解決方案。
-
-## 進階資源
-
-欲深入了解，請參考以下官方資源：
-
-- [Microsoft Learn Docs MCP Server (GitHub)](https://github.com/MicrosoftDocs/mcp)
-- [開始使用 Azure MCP Server (mcp-python)](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/get-started#create-the-python-app)
-- [什麼是 Azure MCP Server？](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/)
-- [Model Context Protocol (MCP) 介紹](https://modelcontextprotocol.io/introduction)
-- [從 MCP 伺服器新增插件 (Python)](https://learn.microsoft.com/en-us/semantic-kernel/concepts/plugins/adding-mcp-plugins)
+- [官方 Python SDK，v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Microsoft Learn MCP 伺服器](https://github.com/MicrosoftDocs/mcp)
+- [MCP 2026-07-28 Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [在 VS Code 設定 MCP 伺服器](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 
 ## 下一步
 
-- 回到：[Case Studies Overview](../README.md)
-- 繼續前往：[Module 10: Streamlining AI Workflows with AI Toolkit](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- 上一頁： [模組 8：最佳實踐](../../08-BestPractices/README.md)
+- 選擇其他案例： [案例研究總覽](../README.md)
+- 完成案例後： [模組 5：進階主題](../../05-AdvancedTopics/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **免責聲明**：
-此文件乃使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 所翻譯。雖然我們力求準確，但請注意自動翻譯可能包含錯誤或不準確之處。原文件之原文版本應視為權威來源。對於重要資訊，建議採用專業人工翻譯。我們對因使用此翻譯所引起之任何誤解或錯誤詮釋不承擔任何責任。
+本文件由 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻譯而成。雖然我們致力於確保準確性，但請注意，機器自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議進行專業人工翻譯。我們不對因使用本翻譯而產生的任何誤解或誤釋承擔責任。
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

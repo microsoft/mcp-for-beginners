@@ -1,174 +1,204 @@
-# 將 Spring AI MCP 應用程式部署到 Azure Container Apps
+# 使用 Azure 規劃受 OAuth 保護的 MCP 部署
 
-> [!WARNING]
-> 此綜合授權/資源伺服器僅適用於學習及開發/測試用途。生產環境系統應使用專用的身份提供者、
-> 持久的簽名金鑰，以及存放於受管理秘密庫的憑證。
+本課程以 [MCP 規範 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Azure Container Apps 負責託管容器；Azure API Management (APIM) 則是
+位於 MCP 端點前方的閘道。
 
+**第 5 階段 · 進階 · 預估 60–120 分鐘**, 不含設定、下載及
+雲端佈建。請先完成 [模組 02 安全性](../../02-Security/README.md),
+、 [本機 OAuth 課程](README.md)，以及 [模組 09](../../09-CaseStudy/README.md).
+APIM 是一個閘道，可在要求抵達
+後端之前進行驗證和路由；它不會取代後端的授權檢查。
+跨來源資源共用 (CORS) 會控管哪些瀏覽器來源可以讀取
+回應；它不能取代授權。
+OpenID Connect (OIDC) 是建構於 OAuth 之上的身分識別層。
 
+> [!IMPORTANT]
+> 本附錄是部署設計檢查清單，並非經過測試的 Azure
+> 部署操作指南。未變更的本機示範尚未
+> 準備好接受公開輸入流量。本機測試未使用 Container App、APIM 原則、外部身分
+> 提供者或雲端憑證。
 
+## 您將學到
 
-```bash
-az containerapp up \
-  --name my-mcp-app \
-  --resource-group MyResourceGroup \
-  --location eastus \
-  --environment MyContainerEnv \
-  --image myregistry.azurecr.io/my-mcp-server:latest \
-  --ingress external \
-  --target-port 8080 \
-  --query properties.configuration.ingress.fqdn
-```
+- 辨識公開的 MCP 資源和授權伺服器簽發者。
+- 說明閘道和後端所需的檢查。
+- 在宣稱部署已可供正式環境使用之前，規劃驗收測試。
 
-這會建立一個公開可存取、啟用 HTTPS 的 Container App（Azure 會為預設的 `*.azurecontainerapps.io` 網域自動簽發免費 TLS 憑證 ([Azure Container Apps 的自訂網域名稱與免費托管憑證 | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))）。該命令的輸出會包含應用程式的完整限定網域名稱（FQDN），例如 `my-mcp-app.eastus.azurecontainerapps.io`，這將成為 **issuer URL** 的基礎。請確保啟用 HTTP 入口（如上所示），使 APIM 能存取該應用程式。在測試/開發環境中，請使用 `--ingress external` 選項（或者依照 [Microsoft 文件](https://learn.microsoft.com/azure/container-apps/custom-domains-managed-certificates) 綁定自訂網域並啟用 TLS ([Azure Container Apps 的自訂網域名稱與免費托管憑證 | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))）。將任何敏感屬性（例如 OAuth 用戶端密鑰）存放在 Container Apps Secrets 或 Azure Key Vault 中，並映射為容器的環境變數。
+## 目標版本和已測試的來源
 
-## 配置 Spring Authorization Server
+| 元件 | 目標 |
+|---|---|
+| MCP 規範 | 2026-07-28 |
+| Java LTS | Temurin 25.0.5.1+2 |
+| Maven | 3.9.16 |
+| Spring Boot | 請參閱 [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml) |
+| Spring AI | 2.1.0 |
+| MCP Java SDK | 2.2.0 |
+| MCP Inspector | 2.18.0 |
+| Inspector 使用的 Node.js | 26.14.0 |
 
-在您的 Spring Boot 應用程式代碼中，包含 Spring Authorization Server 和 Resource Server 的啟動器。配置一個 `RegisteredClient`（用於開發/測試時的 `client_credentials` 授權類型）及 JWT 金鑰來源。例如，在 `application.properties` 中您可能會設置：
+請從 [本機設定和 Inspector 說明](README.md)開始。實際的
+實作才是參考依據，而非另一份組態範例：
 
-```properties
-# OAuth2 client (for testing token issuance)
-demo.oauth.client-id=${OAUTH_CLIENT_ID:mcp-client}
-demo.oauth.client-secret=${OAUTH_CLIENT_SECRET}
-```
+- [Application.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/Application.java) 會註冊
+  問候工具和迴路介面的 Host/與 Origin 允許清單。
+- [SecurityConfiguration.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/SecurityConfiguration.java)
+  會區分授權伺服器和資源伺服器篩選器、發布
+  受保護資源中繼資料，並驗證簽發者、資源對象和範圍。
+- [application.properties](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/resources/application.properties) 會定義
+  本機簽發者、資源和連接埠。
+- [OAuthMcpProtocolTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/OAuthMcpProtocolTest.java)
+  會測試本機權杖簽發、中繼資料、經驗證的 MCP 呼叫，以及
+  傳輸拒絕案例。
+- [SecurityConfigurationTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/SecurityConfigurationTest.java)
+  會檢查用戶端組態，並拒絕錯誤的 JWT 簽發者和對象。
 
-透過定義安全性過濾鏈來啟用授權伺服器與資源伺服器。例如：
+這些測試無法證明閘道會保留相同的行為。
+本練習未提供可部署的 APIM 原則。
 
-```java
-@Configuration
-@EnableWebSecurity
-public class SecurityConfiguration {
+## 選擇公開資源和簽發者
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        OAuth2AuthorizationServerConfigurer<HttpSecurity> authzServer = OAuth2AuthorizationServerConfigurer.authorizationServer();
-        http
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-            // 啟用授權伺服器端點
-            .apply(authzServer.and())
-            // 啟用資源伺服器（驗證傳入請求的 JWT）
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()))
-            // 禁用 CSRF（MCP 伺服器非基於瀏覽器）
-            .csrf(csrf -> csrf.disable())
-            // 允許客戶端示範工具的 CORS
-            .cors(withDefaults());
-        return http.build();
-    }
+「 <strong>簽發者</strong> 」用來識別簽署權杖的授權伺服器。
+「 <strong>資源對象</strong> 」用來識別權杖可存取的 API。用戶端 ID
+用來識別呼叫端應用程式；它不是 MCP 資源對象。
 
-    // 定義一個記憶體內的客戶端（RegisteredClient）和 JWK 資源：
-    @Bean
-    public RegisteredClientRepository registeredClientRepository(
-        @Value("${demo.oauth.client-id}") String clientId,
-        @Value("${demo.oauth.client-secret}") String clientSecret) {
-      PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-        RegisteredClient client = RegisteredClient.withId("1")
-        .clientId(clientId)
-        .clientSecret(encoder.encode(clientSecret))
-            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-            .scope("mcp.read")
-            .clientSettings(ClientSettings.builder().build())
-            .tokenSettings(TokenSettings.builder().build())
-            .build();
-        return new InMemoryRegisteredClientRepository(client);
-    }
+例如，下列項目是設計用的佔位值，並非已部署的端點：
 
-    @Bean
-    public JWKSource<SecurityContext> jwkSource() {
-        // 產生 RSA 金鑰（用於開發/測試，啟動時重新產生）
-        RSAKey rsaKey = new RSAKeyGenerator(2048).keyID("1").generate();
-        JWKSet jwkSet = new JWKSet(rsaKey);
-        return (selector, context) -> selector.select(jwkSet);
-    }
-}
-```
+| 設定 | 範例 | 必要的一致性約定 |
+|---|---|---|
+| 公開 MCP 資源 | `https://mcp.example.com/mcp` | 用戶端的 `resource` 參數、JWT 對象、APIM 對象檢查和後端對象檢查 |
+| 授權伺服器簽發者 | `https://login.example.com/tenant` | 提供者中繼資料、JWT 簽發者、APIM 信任設定和後端信任設定 |
+| 必要權限 | `mcp.access` | 權杖權限，以及閘道和/後端授權規則 |
+| 受保護資源中繼資料 | MCP 挑戰中公布的公開 HTTPS URL | 中繼資料的 `resource` 是公開 MCP 資源； `authorization_servers` 則是受信任的簽發者 |
 
-此配置將曝光預設的 OAuth2 端點：`/oauth2/token` 用於存取權杖發行，`/oauth2/jwks` 用於 JSON Web 金鑰集合。（Spring 預設會將 `/oauth2/token` 和 `/oauth2/jwks` 映射至 `AuthorizationServerSettings` ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))）。伺服器將發行由上述 RSA 金鑰簽署的 JWT 存取權杖，並在 `https://<your-app>:/oauth2/jwks` 公開其公鑰。
+即使 APIM 連線至不同的私人後端主機名稱，也要使用公開 MCP 資源 URI 作為對象。
+請讓這些值保持一致，不要
+放寬驗證，以接受用戶端 ID 或其他 API 的權杖。
 
-**啟用 OpenID Connect 探索功能：** 要讓 APIM 自動擷取 issuer 與 JWKS，請在安全性配置中新增 `.oidc(Customizer.withDefaults())` 以啟用 OIDC 供應者設定端點 ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build))。例如：
+範例使用本機用戶端憑證授權、記憶體內的用戶端登錄，以及
+啟動時產生的簽署金鑰。變更 `DEMO_OAUTH_ISSUER` 或
+`DEMO_OAUTH_RESOURCE` 會變更示範位址；但不會整合外部
+身分識別提供者、保存金鑰或設定正式環境信任。
 
-```java
-http
-  .apply(authzServer.and())
-  .securityMatcher(authzServer.getEndpointsMatcher())
-  .with(authzServer, authz -> authz
-      .oidc(Customizer.withDefaults()));  // <– 啟用 /.well-known/openid-configuration
-```
+正式環境部署前，請先實作並驗證專用的授權伺服器
+整合，並加入持續性的金鑰輪替和憑證管理。互動式用戶端需要使用含
+PKCE 的 OAuth 2.1 授權碼流程、授權回應簽發者驗證，以及符合目前用戶端註冊
+要求的設定，並優先採用 CIMD，而非已棄用的 DCR。本機機器對機器
+示範未實作這些互動流程。請遵循
+目前的 MCP 授權要求
+[。](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-這會公開 `/.well-known/openid-configuration`，APIM 可用它來取得元資料。最後，您可能想自訂 JWT 的 **audience** 聲明，使 APIM 的 `<audiences>` 驗證能通過。例如，新增一個 token 自訂器：
+## 準備 Container App 邊界
 
-```java
-@Bean
-public OAuth2TokenCustomizer<OAuth2TokenClaimsContext> tokenCustomizer() {
-    return context -> {
-        // 設定自訂受眾（例如客戶端 ID 或 API 識別碼）
-        context.getClaims().audience(Collections.singletonList("mcp-client"));
-    };
-}
-```
+請為這個自訂 Java 伺服器使用獨立的容器應用程式。託管容器
+不會自動加入或升級 MCP 授權。
 
-這可確保權杖中包含 `"aud": ["mcp-client"]`，與 APIM 預期的用戶端 ID 或範圍相符。
+1. 請依照 [README](README.md)在本機建置並驗證專案，接著
+   在具備 Docker 的環境中建置 [Dockerfile](../../../../05-AdvancedTopics/mcp-oauth2-demo/Dockerfile) 。容器
+   執行不在本機 Maven 測試的涵蓋範圍內。
+2. 規劃將輸入流量目標連接埠設為 **8081**, 以符合此範例。其預設值
+   `SERVER_ADDRESS=127.0.0.1` 無法透過容器連接埠轉送連線。
+   在容器內繫結至 `SERVER_ADDRESS=0.0.0.0` 是輸入流量所
+   必需的，但這並不代表應用程式已準備好供公開使用。
+3. 保留 SDK 標頭驗證器。將僅供本機使用的允許清單替換為
+   經審查且明確列出的後端/閘道 Host 值，以及核准的瀏覽器 Origin
+   以符合所選拓撲。不要移除驗證，也不要使用不受限制的
+   萬用字元來讓路由運作。只有信任由你控管的
+   閘道所轉送的標頭。
+4. 優先採用 APIM 可連線的私人後端，或將後端輸入流量限制在
+   預期的閘道網路。不要僅為了簡化閘道設定，就讓 Container App
+   可從公用網路連線。
+5. 在公開邊界要求使用 HTTPS，並驗證後端 TLS 憑證。
+   請將憑證存放在受控祕密或 Key Vault 中，而非映像層、
+   命令或原始程式檔。
+6. 在增加複本之前，先解決金鑰持續性和提供者整合問題。
+   未變更的示範使用各程序各自的簽署金鑰，這些金鑰並非共用的身分識別
+   服務，且會在重新啟動時變更。
 
-## 暴露 Token 與 JWKS 端點
+如需支援的託管和輸入流量選項，請參閱
+[Container Apps 上的 MCP](https://learn.microsoft.com/azure/container-apps/mcp-overview)
+和 [Container Apps 輸入流量](https://learn.microsoft.com/azure/container-apps/ingress-overview).
 
-部署後，您的應用程式 **issuer URL** 將為 `https://<app-fqdn>`，例如 `https://my-mcp-app.eastus.azurecontainerapps.io`。其 OAuth2 端點為：
+## 設定 APIM 邊界
 
-- **Token 端點：** `https://<app-fqdn>/oauth2/token` – 客戶端於此取得權杖（client_credentials 流程）。
-- **JWKS 端點：** `https://<app-fqdn>/oauth2/jwks` – 傳回 JSON Web 金鑰集合（供 APIM 取得簽署金鑰）。
-- **OpenID 配置：** `https://<app-fqdn>/.well-known/openid-configuration` – OIDC 探索的 JSON 檔（包含 `issuer`、`token_endpoint`、`jwks_uri` 等）。
+使用 APIM 保護並路由現有的 MCP HTTP 端點。不要假設
+啟用受控 MCP 功能就會升級後端通訊協定。
 
-APIM 會指向 **OpenID 配置 URL**，並從該處取得 `jwks_uri`。舉例來說，若您的 Container App FQDN 是 `my-mcp-app.eastus.azurecontainerapps.io`，那麼 APIM 的 `<openid-config url="...">` 便應使用 `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration`。（Spring 預設會將該元資料中的 `issuer` 設為相同的基底 URL ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))。）
+**在兩個邊界都進行驗證.** 設定適當的權杖驗證
+原則，在路由工具要求之前檢查受信任的簽章、簽發者、到期時間、公開 MCP 對象
+和必要權限。依據提供者實際使用的範圍或應用程式權限宣告格式進行比對。即使 APIM 已驗證同一項要求，仍要保留後端 JWT 和
+權限驗證。
+仍須啟用。
 
-## 配置 Azure API Management（`validate-jwt`）
+APIM 的 `validate-jwt` 原則可使用提供者的 OpenID Connect 探索
+文件來尋找簽署金鑰。請使用實際提供者支援的中繼資料
+和金鑰輪替設定。此示範未啟用 OIDC 探索：
+不要假設 `/.well-known/openid-configuration` 存在，也不要將
+授權伺服器探索與 MCP 受保護資源中繼資料混為一談。
 
-在 Azure APIM 中，新增一個入口策略，使用 `<validate-jwt>` 政策來驗證來自您的 Spring Authorization Server 的 JWT。簡單設置可直接使用 OpenID Connect 元資料 URL。範例策略片段：
+**確保探索功能可供存取.** 路由受保護資源中繼資料時，不要
+要求用戶端正在嘗試取得的存取權杖。保留 401
+`WWW-Authenticate` 挑戰及其中的 `resource_metadata` URL。挑戰
+和中繼資料都必須包含可連線的公開 HTTPS URL，而不是迴路介面或
+私人容器位址。如果 APIM 在要求抵達
+後端之前就拒絕要求，APIM 自行回傳的 401 必須提供適當的中繼資料挑戰。
+將授權伺服器探索和權杖端點排除在 MCP 工具
+路由的存取權杖要求之外；權杖端點仍須使用其
+提供者要求的用戶端驗證。
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization" require-scheme="Bearer">
-    <openid-config url="https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration" />
-    <audiences>
-      <audience>mcp-client</audience>  <!-- Expected audience in the JWT -->
-    </audiences>
-    <issuers>
-      <issuer>https://my-mcp-app.eastus.azurecontainerapps.io</issuer>
-    </issuers>
-  </validate-jwt>
-  <!-- (optional) other policies -->
-</inbound>
-```
+組合式本機示範會使用本機簽發者來建立中繼資料挑戰，
+因為兩個角色共用同一個來源。若要將授權伺服器
+與 MCP 資源分開，必須調整該邏輯，並透過閘道進行測試；
+只變更位址屬性並不足夠。
 
-此策略指示 APIM 從 Spring 授權伺服器擷取 OpenID 配置，取得 JWKS，並驗證每個權杖是否由受信任的金鑰簽署且擁有正確的 audience。（若不指定 `<issuers>`，APIM 會自動使用元資料中的 `issuer` 聲明。）`<audience>` 應與權杖中的用戶端 ID 或 API 資源識別碼一致（以上範例中設定為 `"mcp-client"`）。此做法與 Microsoft 文件中使用帶 `<openid-config>` 的 `validate-jwt` 相符 ([Azure API 管理政策參考 - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation))。
+**保留通訊協定行為.** 轉送 POST `/mcp`、包含
+每個要求 `_meta`, `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`的 JSON 本文，以及
+必要的內容交涉標頭。保留 JSON-RPC 錯誤和串流
+POST 回應；不要以登入 HTML 取代回應、等到完成才緩衝進度，
+或設定不合適的逾時。不要加入啟動交握、
+工作階段標頭或可恢復的 GET 傳輸。不要在呼叫端之間共用快取已驗證的
+MCP 結果。
 
-驗證通過後，APIM 將轉送請求（包含原始 `Authorization` 標頭）到後端。因為 Spring 應用程式同時是資源伺服器，也會重新驗證權杖，但 APIM 已確保其有效性。（開發時您可以只依賴 APIM 的檢查，如果需要可在應用程式禁用額外檢查，但保持兩者皆開啟會更安全。）
+**不要轉送不相關的權杖.** 同一個以 MCP 資源為對象的 Bearer
+權杖可以經由 APIM 傳送至其 MCP 後端，並在後端再次驗證。
+這是針對同一邏輯資源的閘道轉送，不代表可以接受
+為其他 API 簽發的權杖，或將權杖轉送至下游服務。取得
+具備個別授權且目標正確的憑證，以呼叫下游服務。
+絕不可停用後端驗證或取代對象檢查，
+只為了讓權杖通過驗證。
 
-## 範例設定
+請參閱 [在 APIM 中保護 MCP 存取](https://learn.microsoft.com/azure/api-management/secure-mcp-servers)
+和 [validate-jwt 原則參考](https://learn.microsoft.com/azure/api-management/validate-jwt-policy).
 
-| 設定               | 範例值                                                              | 備註                                       |
-|--------------------|----------------------------------------------------------------------|--------------------------------------------|
-| <strong>發行者</strong>         | `https://my-mcp-app.eastus.azurecontainerapps.io`                    | 您的 Container App 網址（基底 URI）          |
-| **Token 端點**     | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/token`       | 預設 Spring Token 端點 ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) |
-| **JWKS 端點**      | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/jwks`        | 預設 JWK 集合端點 ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) |
-| **OpenID 配置**    | `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` | OIDC 探索文件（自動生成）                     |
-| **APIM 受眾**      | `mcp-client`                                                         | OAuth 用戶端 ID 或 API 資源名稱               |
-| **APIM 政策**      | `<openid-config url="https://.../.well-known/openid-configuration" />` | `<validate-jwt>` 使用此 URL ([Azure API 管理政策參考 - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)) |
+## 部署驗收檢查清單
 
-## 常見問題
+請針對公開閘道執行下列檢查，並在宣稱部署正常運作之前記錄實際使用的命令
+和輸出：
 
-- **HTTPS/TLS：** APIM 閘道要求 OpenID/JWKS 端點須為 HTTPS 且持有有效憑證。Azure Container Apps 預設會為 Azure 托管網域提供受信任的 TLS 憑證 ([Azure Container Apps 的自訂網域名稱與免費托管憑證 | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))。若您使用自訂網域，務必綁定憑證（可利用 Azure 免費托管憑證功能） ([Azure Container Apps 的自訂網域名稱與免費托管憑證 | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))。若 APIM 無法信任端點憑證，`<validate-jwt>` 會無法取得元資料。
+- 缺少權杖時應回傳 401，並附上可連線的受保護資源中繼資料
+  挑戰；中繼資料須指出公開資源和受信任的簽發者。
+- 錯誤的簽發者、對象、權限、過期權杖和無效簽章
+  都會遭 APIM 和後端拒絕。沒有任何其他路由可以略過檢查。
+- 已授權且使用目前通訊協定的用戶端可探索伺服器、列出並呼叫
+  `hello`，且經由 APIM 收到預期的問候訊息。
+- 原始回應會保留 `resultType`；不支援的版本會遭拒絕；
+  Origin/和 Host 保護措施，以及僅允許 POST 的行為仍然有效。
+- 若使用串流，必須保留進度和完成狀態。閘道快取、
+  CORS、錯誤原則和逾時不會改變 MCP 契約。
+- 重新啟動、簽署金鑰輪替和複本測試會維持預期的
+  授權行為，且不會在記錄中暴露權杖。
 
-- **端點存取性：** 確保 Spring 應用程式的端點能從 APIM 訪問。使用 `--ingress external`（或在入口網站啟用入口）是最簡單的方式。若您選擇內部或綁定虛擬網路的環境，APIM（預設為公用）可能無法連線，除非兩者在同一虛擬網路中。測試環境時，建議使用公開入口，讓 APIM 可調用 `.well-known` 與 `/jwks` URL。
+本機 Java 和 Inspector 的測試結果僅適用於本機範例，不能
+證明 Azure 部署的行為。請依據你自行設定的部署，驗證 Azure 資源、路由、原則、
+提供者信任設定和部署成本。
 
-- **啟用 OpenID 探索：** 預設情況下，Spring Authorization Server <strong>不會公開</strong> `/.well-known/openid-configuration`，除非啟用了 OIDC。務必在安全性配置中包含 `.oidc(Customizer.withDefaults())`（如上所示），以確保供應者設定端點啟用 ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build))。否則 APIM 的 `<openid-config>` 請求將回傳 404。
+## 檢查與下一步
 
-- **Audience 聲明：** Spring 預設會將 `aud` 聲明設為用戶端 ID。若 APIM 的 `<audience>` 驗證失敗，您可能需要自訂權杖（如上所示）或調整 APIM 政策。確保 JWT 中的受眾與您配置的 `<audience>` 一致。
-
-- **JSON 元資料解析：** OpenID 配置 JSON 必須是有效格式。Spring 預設配置會輸出標準的 OIDC 元資料文件。請確認它包含正確的 `issuer` 與 `jwks_uri`。若您將 Spring 放在代理或路徑路由後方，請再次檢查該元資料中的 URL。APIM 將直接使用這些值。
-
-- **政策順序：** 在 APIM 政策中，請將 `<validate-jwt>` 放置在任何導向後端之前。否則呼叫可能在沒有有效權杖的情況下到達您的應用程式。也請確保 `<validate-jwt>` 直接位於 `<inbound>` 底下（不要巢狀於其他條件內），以便於 APIM 應用它。
-
-按照上述步驟，您可以在 Azure Container Apps 中執行 Spring AI MCP 伺服器，並讓 Azure API Management 透過最簡策略驗證進來的 OAuth2 JWT。重點是：對外公開 Spring 授權端點並啟用 TLS、啟用 OIDC 探索，並讓 APIM 的 `validate-jwt` 指向 OpenID 配置 URL（以便自動獲取 JWKS）。此配置適合開發/測試環境；生產環境則需考量妥善的秘密管理、令牌生命週期與 JWKS 中金鑰的輪替。
-
-
-**參考資料：** 請參見 Spring Authorization Server 文件中的預設端點 ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) 與 OIDC 設定 ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build))；請參見 Microsoft APIM 文件中 `validate-jwt` 範例 ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation))；以及 Azure Container Apps 文件中關於部署與憑證的說明 ([Deploy Java Spring Boot apps to Azure Container Apps - Java on Azure | Microsoft Learn](https://learn.microsoft.com/en-us/azure/developer/java/identity/deploy-spring-boot-to-azure-container-apps#:~:text=Now%20you%20can%20deploy%20your,CLI%20command)) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)).
+如果閘道驗證了權杖，後端可以略過自己的對象和
+權限檢查嗎？不可以。請在兩個邊界都套用並驗證授權。
+本附錄是設計練習，不是部署操作指南。請返回
+[進階主題索引](../README.md) 以選擇其他第 5 階段主題。
 
 ---
 

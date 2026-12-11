@@ -1,24 +1,46 @@
 # MCP Apps
 
-MCP Apps 是 MCP 的一個新範式。這個想法不僅是從工具調用返回數據，還提供了關於如何與這些信息互動的資訊。這意味著工具結果現在可以包含 UI 資訊。不過，我們為什麼需要這樣做呢？試想一下你今天是如何操作的。你可能會在 MCP Server 前面放一個前端，來消費它的結果，那是你需要編寫和維護的程式碼。有時候這是你想要的，但有時候如果你能直接引入一段自包含的資訊，裡面包含從數據到使用者界面的一切，那就太好了。
+本課程以 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**程度:** 進階；可選修。 **預計時間:** 60–120 分鐘，不包括
+設定時間。 **先修要求:** 在
+[核心學習路徑](../README.md#your-learning-path).
+
+**可選路徑:** 探索
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md) 或
+返回 [學習路徑](../README.md#your-learning-path).
+
+MCP Apps 讓伺服器可在工具
+結果旁提供互動介面。相容的主機可以顯示該介面，讓學習者
+無須建立獨立的前端，也能使用結果。
 
 ## 概覽
 
-本課程提供有關 MCP Apps 的實用指導，如何開始使用及如何將其整合到你現有的網頁應用中。MCP Apps 是 MCP 標準中新增加的一部分。
+本課程將介紹 MCP Apps 擴充功能，並示範如何在相容的主機中建立及
+試用簡單的應用程式。
 
 ## 學習目標
 
+如要查看 `code/typescript/my-app`，請執行
+`npm ci` ，然後在該目錄中執行 `npm test` 。測試會建置 UI，
+並透過 stdio 使用官方 SDK 用戶端呼叫每個工具及讀取每項
+資源。範例使用模組化 SDK 2.4.0、MCP Apps 擴充功能 2.0.4，
+以及協定 `2026-07-28`.
+
 完成本課程後，你將能夠：
 
-- 解釋什麼是 MCP Apps。
+- 解釋 MCP Apps 是甚麼。
 - 何時使用 MCP Apps。
-- 建立並整合你自己的 MCP Apps。
+- 建立並整合自己的 MCP Apps。
 
-## MCP Apps — 它如何運作
+## MCP Apps——如何運作
 
-MCP Apps 的想法是提供一個本質上是一個組件的回應以供呈現。這樣的組件可以擁有視覺效果與互動性，例如按鈕點擊、使用者輸入等等。從伺服器端和我們的 MCP Server 開始。要創建一個 MCP App 組件，你需要建立一個工具，也需要有應用資源。這兩者以 resourceUri 連接。
+MCP Apps 的概念是提供一個本質上可供呈現的元件作為回應。這類元件可以包含視覺內容和互動功能，例如按鈕點擊、使用者輸入等。先從伺服器端和 MCP 伺服器開始。要建立 MCP App 元件，你需要建立一個工具，並建立應用程式資源。這兩部分透過 resourceUri 連接。 
+以下片段展示各個部分；請參閱
+[完整範例](./code/typescript/README.md) ，以查看所有匯入、資源
+註冊及啟動指示。
 
-這裡有個範例。讓我們試著視覺化涉及的部分及各部分的作用：
+以下是一個例子。讓我們看看其中涉及甚麼，以及各部分的作用：
 
 ```text
 server.ts -- responsible for registering tools and the component as a UI component
@@ -27,43 +49,44 @@ src/
 mcp-app.html -- the user interface
 ```
 
-此視覺圖描述了創建組件及其邏輯的架構。
+這張圖展示建立元件及其邏輯的架構。
 
 ```mermaid
 flowchart LR
-  subgraph Backend[後端: MCP 伺服器]
-    T["註冊工具: registerAppTool()"]
-    C["註冊組件資源: registerAppResource()"]
+  subgraph Backend[Backend: MCP Server]
+    T["Register tools: registerAppTool()"]
+    C["Register component resource: registerAppResource()"]
     U[resourceUri]
     T --- U
     C --- U
   end
 
-  subgraph Parent[父頁面]
-    H[主機應用程式]
-    IFRAME[IFrame 容器]
-    H -->|注入 MCP 應用介面| IFRAME
+  subgraph Parent[Parent Web Page]
+    H[Host application]
+    IFRAME[IFrame container]
+    H -->|Inject MCP App UI| IFRAME
   end
 
-  subgraph Frontend[前端: IFrame 內的 MCP 應用]
-    UI["使用者介面: mcp-app.html"]
-    EH["事件處理器: src/mcp-app.ts"]
+  subgraph Frontend[Frontend: MCP App inside IFrame]
+    UI["User interface: mcp-app.html"]
+    EH["Event handlers: src/mcp-app.ts"]
     UI --> EH
   end
 
   IFRAME --> UI
-  EH -->|點擊觸發伺服器工具呼叫| T
-  T -->|工具結果資料| EH
-  EH -->|發送訊息到父頁面| H
+  EH -->|Click triggers server tool call| T
+  T -->|Tool result data| EH
+  EH -->|Send message to parent page| H
 ```
-讓我們接著描述後端和前端各自的職責。
+
+接下來，讓我們說明後端和前端各自的職責。
 
 ### 後端
 
-我們在這裡需要完成兩件事：
+我們需要完成兩件事：
 
 - 註冊我們想要互動的工具。
-- 定義組件。
+- 定義元件。 
 
 <strong>註冊工具</strong>
 
@@ -74,8 +97,8 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
-      _meta: { ui: { resourceUri } }, // 將此工具連結到其用戶界面資源
+      inputSchema: zod.object({}),
+      _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
       const time = new Date().toISOString();
@@ -85,16 +108,16 @@ registerAppTool(
 
 ```
 
-前述程式碼描述了行為，暴露了一個名為 `get-time` 的工具。它不接受輸入，但會產生當前時間。我們確實有能力為需要接受使用者輸入的工具定義 `inputSchema`。
+上述程式碼描述了其行為，當中公開了一個名為 `get-time`的工具。它不接受任何輸入，最終會產生目前時間。我們也可以為需要接受使用者輸入的工具定義 `inputSchema` 。 
 
-<strong>註冊組件</strong>
+<strong>註冊元件</strong>
 
-在同一檔案中，我們也需要註冊組件：
+我們還需要在同一個檔案中註冊元件：
 
 ```typescript
 const resourceUri = "ui://get-time/mcp-app.html";
 
-// 註冊資源，返回用於用戶界面的捆綁 HTML/JavaScript。
+// Register the resource, which returns the bundled HTML/JavaScript for the UI.
 registerAppResource(
   server,
   resourceUri,
@@ -112,18 +135,18 @@ registerAppResource(
 );
 ```
 
-注意我們提到了 `resourceUri`，用來連接組件和其工具。有趣的是回調函式，我們在裡面載入 UI 檔案並返回組件。
+請留意，我們使用 `resourceUri` 將元件連接到其工具。另一個值得注意的地方是回呼，它會載入 UI 檔案並傳回元件。
 
-### 組件前端
+### 元件前端
 
-和後端一樣，前端這邊也有兩部分：
+與後端一樣，這裡也有兩個部分：
 
-- 使用純 HTML 編寫的前端。
-- 處理事件的程式碼，決定該怎麼做，例如呼叫工具或向母視窗傳訊。
+- 以純 HTML 編寫的前端。
+- 處理事件及其後續動作的程式碼，例如呼叫工具或向父視窗傳送訊息。
 
-<strong>使用者界面</strong>
+<strong>使用者介面</strong>
 
-讓我們看看使用者介面。
+來看看使用者介面。
 
 ```html
 <!-- mcp-app.html -->
@@ -143,51 +166,76 @@ registerAppResource(
 </html>
 ```
 
-<strong>事件綁定</strong>
+<strong>事件連接</strong>
 
-最後一部分是事件綁定。也就是我們識別 UI 中哪個部分需要事件處理器，以及事件發生時要執行什麼：
+最後一部分是事件連接。這表示我們要識別 UI 中哪些部分需要事件處理常式，以及觸發事件時要採取甚麼動作：
 
 ```typescript
 // mcp-app.ts
 
 import { App } from "@modelcontextprotocol/ext-apps";
 
-// 獲取元素參考
+// Get element references
 const serverTimeEl = document.getElementById("server-time")!;
 const getTimeBtn = document.getElementById("get-time-btn")!;
 
-// 創建應用實例
+// Create app instance
 const app = new App({ name: "Get Time App", version: "1.0.0" });
 
-// 處理來自伺服器嘅工具結果。喺 `app.connect()` 之前設定以避免
-// 錯過初始嘅工具結果。
+// Handle tool results from the server. Set before `app.connect()` to avoid
+// missing the initial tool result.
 app.ontoolresult = (result) => {
   const time = result.content?.find((c) => c.type === "text")?.text;
   serverTimeEl.textContent = time ?? "[ERROR]";
 };
 
-// 連接按鈕點擊事件
+// Wire up button click
 getTimeBtn.addEventListener("click", async () => {
-  // `app.callServerTool()` 令用戶介面向伺服器請求最新資料
+  // `app.callServerTool()` lets the UI request fresh data from the server
   const result = await app.callServerTool({ name: "get-time", arguments: {} });
   const time = result.content?.find((c) => c.type === "text")?.text;
   serverTimeEl.textContent = time ?? "[ERROR]";
 });
 
-// 連接到主機
+// Connect to host
 app.connect();
 ```
 
-如你所見，這是一般將 DOM 元素與事件連接的程式碼。值得注意的是呼叫 `callServerTool`，它最後會呼叫後端的工具。
+如上所示，這是將 DOM 元素連接到事件的普通程式碼。值得一提的是對 `callServerTool` 的呼叫，最終會呼叫後端的工具。
+
+## 支援及不支援 MCP Apps 的主機
+
+MCP Apps 是一項可選且穩定的擴充功能，名為 `io.modelcontextprotocol/ui`.
+支援此功能的主機會在每個請求的
+`io.modelcontextprotocol/clientCapabilities` 中宣告該擴充功能。
+[擴充功能概覽](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+指出，若未列出擴充功能，應視為不支援；而提供
+具備 UI 增強功能的工具的伺服器，仍應為不
+支援 UI 擴充功能的用戶端傳回有意義的文字內容。
+
+| 步驟 | 有宣告擴充功能的主機 `io.modelcontextprotocol/ui` | 沒有該擴充功能的主機 |
+| --- | --- | --- |
+| 列出工具 | 讀取 `_meta.ui.resourceUri` ，並可能預先載入 `ui://` 資源。 | 看到一般工具，不會使用 UI 中繼資料。 |
+| 呼叫工具 | 呈現 UI 資源，通常會在套用 `_meta.ui.csp`的沙盒 iframe 中呈現，並將結果傳給該介面。 | 只顯示工具的 `content`，例如來自 `get-time`. |
+| 的時間字串。 | 後續操作 `callServerTool()` 應用程式會透過主機呼叫 | 。模型或使用者會直接呼叫工具。 |
+| 伺服器可以假設的內容 | 僅限於主機已宣告該擴充功能。主機仍可決定不呈現介面。 | 無法假設任何呈現行為。文字結果必須能獨立表達完整意思。 |
+
+本課程範例中的每個工具都會傳回文字結果，因此即使在
+無法呈現介面的主機中仍可運作。範例中的
+[伺服器測試](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) 使用一般 SDK 用戶端
+，該用戶端不會宣告 UI 擴充功能；它會呼叫每個工具，並檢查每個結果中的文字。
+作為實踐原則，不要只在介面中放置資訊，也
+不要將支援協定 `2026-07-28` 視為支援 MCP Apps；應改為檢查
+已宣告的擴充功能。
 
 ## 處理使用者輸入
 
-到目前為止，我們看到有一個組件按鈕，點擊時調用工具。讓我們看看能否添加更多 UI 元素，比如一個輸入欄位，並將參數傳給工具。我們來實作一個 FAQ 功能。實作方式如下：
+目前為止，我們看到的元件有一個按鈕，點擊後會呼叫工具。看看能否加入更多 UI 元素，例如輸入欄位，並將引數傳給工具。讓我們實作 FAQ 功能。運作方式如下：
 
-- 應該有一個按鈕和一個輸入元素，讓使用者輸入關鍵字來搜尋，例如「Shipping」。這會呼叫後端工具，在 FAQ 資料中搜尋。
+- 介面應有一個按鈕和一個輸入元素，讓使用者輸入關鍵字搜尋，例如「Shipping」。這會呼叫後端工具，在 FAQ 資料中搜尋。
 - 一個支援上述 FAQ 搜尋的工具。
 
-讓我們先為後端增加需要的支援：
+先在後端加入所需的支援：
 
 ```typescript
 const faq: { [key: string]: string } = {
@@ -195,6 +243,8 @@ const faq: { [key: string]: string } = {
     "return policy": "You can return any item within 30 days of purchase.",
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
+
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
 
 registerAppTool(
     server,
@@ -205,7 +255,7 @@ registerAppTool(
       inputSchema: zod.object({
         query: zod.string().default("shipping"),
       }),
-      _meta: { ui: { resourceUri: faqResourceUri } }, // 將此工具連結到其用戶界面資源
+      _meta: { ui: { resourceUri: faqResourceUri } }, // Links this tool to its UI resource
     },
     async ({ query }) => {
       const answer: string = faq[query.toLowerCase()] || "Sorry, I don't have an answer for that.";
@@ -214,7 +264,7 @@ registerAppTool(
   );
 ```
 
-這裡展示我們如何填充 `inputSchema`，並給它像這樣的 `zod` 結構：
+這裡展示的是如何填入 `inputSchema` ，並為它提供 `zod` 結構描述，如下所示：
 
 ```typescript
 inputSchema: zod.object({
@@ -222,24 +272,27 @@ inputSchema: zod.object({
 })
 ```
 
-在上述 schema 中，我們宣告有一個名為 `query` 的輸入參數，它是可選的，預設值為 "shipping"。
+在上述結構描述中，我們宣告有一個名為 `query` 的輸入參數，而且它是可選的，預設值為「shipping」。 
 
-好的，接下來讓我們看看 *mcp-app.html*，它需要創建哪些 UI 元素：
+好，接下來看看 *mcp-app.html* ，了解需要建立甚麼 UI：
 
 ```html
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
 
-很好，我們現在有一個輸入元素和一個按鈕。接著到 *mcp-app.ts* 來綁定事件：
+可見標籤會識別輸入欄位。接下來，在
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -249,84 +302,88 @@ getFaqBtn.addEventListener("click", async () => {
 });
 ```
 
-在上面程式碼中，我們：
+中連接事件。
 
-- 建立互動性 UI 元素的參考。
-- 處理按鈕點擊以解析輸入框的值，並呼叫 `app.callServerTool()`，提供 `name` 和 `arguments`，其中後者傳遞 `query` 的值。
+- 在上述程式碼中，我們：
+- 為互動式 UI 元素建立參照。 `app.callServerTool()` 處理按鈕點擊事件，擷取輸入元素的值，並呼叫 `name` ，傳入 `arguments` 和 `query` ，後者會將 
 
-實際上呼叫 `callServerTool` 是發送訊息到母視窗，該視窗最後會呼叫 MCP Server。
+作為值傳入。 `callServerTool` 實際上，呼叫
 
-### 嘗試一下
+### 時會發生甚麼事？它會向父視窗傳送訊息，而該視窗最終會呼叫 MCP 伺服器。
 
-嘗試後，我們應該會看到以下畫面：
+試用看看
+試用時，現在應該會看到以下內容：
 
-![](../../../../translated_images/zh-MO/faq.f78abe6b2cc68c83.webp)
+![載入回應中的 FAQ 查詢欄位及 Get FAQ Response 按鈕](../../../../translated_images/zh-MO/faq.f78abe6b2cc68c83.webp)
 
-這裡是輸入「warranty」嘗試搜尋的畫面
+這裡是使用「warranty」等輸入內容進行測試的畫面
 
-![](../../../../translated_images/zh-MO/faq-input.3e276f1c3d7e061e.webp)
+![保養查詢顯示一年保養回應及伺服器時間](../../../../translated_images/zh-MO/faq-input.3e276f1c3d7e061e.webp)
 
-要執行這段程式，請前往 [Code section](./code/README.md)
+如要執行此程式碼，請前往 [程式碼部分](./code/README.md)
 
-## 在 Visual Studio Code 測試
+## 在 Visual Studio Code 中測試
 
-Visual Studio Code 對 MCP Apps 有很好的支援，並且可能是測試 MCP Apps 最簡單的方法。要使用 Visual Studio Code，請在 *mcp.json* 增加 server 條目，如下所示：
+範例伺服器執行後，選擇 **Copilot** 作為 VS Code 工作階段
+目標。執行 **MCP: Add Server**, 選擇 **HTTP**, 並輸入
+`http://127.0.0.1:3001/mcp`。為伺服器命名，然後選擇 **Global** >
+**Copilot Global**. 接受任何信任提示前，請先仔細檢查。其他設定目的地請參閱
+[設定參考](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+。
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
+請主機使用 `get-faq` ，並檢查工具呼叫的詳細資料。模型的
+選擇和主機介面可能會有所不同：
 
-然後啟動伺服器，你應該能透過聊天視窗與你的 MCP App 進行溝通，前提是你已安裝 GitHub Copilot。
+![VS Code 會要求授權執行 Search FAQ 工具。](../../../../translated_images/zh-MO/vscode-run.16cbab9436499f32.webp)
 
-你可以透過輸入提示觸發，例如輸入 "#get-faq"：
+例如，主機可能會呈現 FAQ 介面：
 
-![Visual Studio run prompt](../../../../translated_images/zh-MO/vscode-run.16cbab9436499f32.webp)
-
-就像你在網頁瀏覽器執行時，它會以相同方式呈現：
-
-![UI Visual Studio Code](../../../../translated_images/zh-MO/vscode-ui.f2771dcfce25ca0f.webp)
+![VS Code 中顯示保養回應的 FAQ 介面。](../../../../translated_images/zh-MO/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## 作業
 
-建立一個猜拳（石頭剪刀布）遊戲，內容應包括以下：
+建立一個石頭、剪刀、布遊戲。遊戲應包含以下內容：
 
 UI：
 
-- 一個帶有選項的下拉清單
-- 一個提交選擇的按鈕
-- 一個標籤顯示誰出什麼以及誰贏了
+- 一個包含選項的下拉式清單
+- 一個用來提交選擇的按鈕
+- 一個顯示各方選擇及勝方的標籤
 
 伺服器：
 
-- 應有一個接收 "choice" 作為輸入的猜拳工具。它還會顯示電腦的選擇並判斷獲勝者
+- 應有一個名為 rock paper scissor 的工具，以「choice」作為輸入。該工具亦應產生電腦的選擇並判定勝方
 
 ## 解答
 
 [解答](./assignment/README.md)
 
-## 總結
+## 摘要
 
-我們學會了 MCP Apps 這個新範式。這是一個新範式，允許 MCP Servers 不僅對數據有看法，還對該如何呈現這些數據有意見。
+MCP Apps 讓伺服器能連同資料提供介面。主機可以
+在 iframe 中顯示介面，並將介面訊息轉送至伺服器。
+JavaScript 和 React 程式庫有助管理這些通訊。
 
-此外，我們還了解到這些 MCP Apps 是被嵌入在 IFrame 裡，並且要和 MCP Servers 通信，它們需要向母網頁應用發送訊息。有多個函式庫可用於純 JavaScript、React 等，使這種通信更簡單。
+## 重點摘要
 
-## 主要結論
+本課程介紹了以下內容：
 
-你學到了：
+- 當你想同時提供資料和 UI 功能時，MCP Apps 這項新標準便能派上用場。
+- 主機可以在 iframe 中隔離應用程式介面。單靠隔離並不能
+  取代對應用程式、其權限及主機安全控制措施的檢查。
 
-- MCP Apps 是一個新標準，當你想同時交付數據和 UI 功能時會很有用。
-- 這類應用出於安全考量，在 IFrame 裡運行。
+## 檢查你是否理解
 
-## 接下來
+只將應用程式放在 iframe 中，是否就代表可以放心信任？不是。還要檢查
+應用程式、權限、訊息處理方式及主機安全控制措施。
 
-- [第 4 章](../../04-PracticalImplementation/README.md)
+## 下一步
+
+返回 [學習路徑](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**免責聲明**：  
-本文件使用人工智能翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們努力確保準確性，但請注意自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議尋求專業人工翻譯。我們不對因使用本翻譯而產生的任何誤解或誤釋負責。
+**免責聲明**：
+本文件使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們力求準確，但請注意，自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議尋求專業人工翻譯。我們不對因使用本翻譯而引起的任何誤解或曲解承擔責任。
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->
