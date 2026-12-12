@@ -1,0 +1,743 @@
+# MCP സെർവർ മാറിയതിനുശേഷമുള്ള ക്ലയന്റ് രജിസ്ട്രേഷൻ
+
+> ഈ പാഠം ലക്ഷ്യമിടുന്നത് [MCP സ്പെസിഫിക്കേഷൻ 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+നോട്ട്സ് MCP സെർവർ രണ്ടാമത്തെ ടെനന്റിലേക്ക് മാറുന്നു. മൂന്ന് ഡെസ്ക്ടോപ്പ് ക്ലയന്റുകളും ഓരോന്നും പുതിയ ഇഷ്യൂവറിനുള്ള
+ക്ലയന്റ് ഐഡി MCP ശുപാർശ ചെയ്യുന്ന ക്രമത്തിൽ കണ്ടെത്തുന്നു: ആദ്യം മുൻകൂട്ടി രജിസ്റ്റർ ചെയ്തത്, പിന്നെ
+CIMD, തുടർന്ന് ശരിയായവയുള്ള, നിരാകരിച്ച ഡൈനാമിക് ക്ലയന്റ് രജിസ്ട്രേഷൻ
+`application_type`.
+
+ഈ ട്രാൻസ്ക്രിപ്റ്റ് സൃഷ്ടിച്ചത് `solution/python/demo.py --write-transcripts`
+പ്രാദേശിക പഠന ഫിക്‌ചറുകളിൽ നിന്നാണ്. ഇത് കൈകൊണ്ട് തിരുത്തരുത്: ഒരു ടെസ്റ്റ് ഇത് വീണ്ടും സൃഷ്ടിച്ച്
+താരതമ്യം ചെയ്യുന്നു.
+
+- അഭ്യർത്ഥന ലക്ഷ്യങ്ങളിലെയും ഫോം ബോഡികളിലെയും വരിമുറിപ്പുകൾ പ്രദർശനത്തിനായി മാത്രമാണ്. മൂല്യങ്ങൾ
+  ഡീകോഡ് ചെയ്ത നിലയിലാണ് കാണിച്ചിരിക്കുന്നത്; വയറിലൂടെ അയയ്ക്കുമ്പോൾ അവ ശതമാന-എൻകോഡ് ചെയ്തിരിക്കും.
+- `{{name_n}}` പ്ലേസ്‌ഹോൾഡറുകൾ JWT-കളെയും ക്രമരഹിത മൂല്യങ്ങളെയും പകരം വയ്ക്കുന്നു. ഡീകോഡ് ചെയ്ത ടോക്കണുകൾ
+  അവസാനത്തിൽ പട്ടികപ്പെടുത്തിയിരിക്കുന്നു.
+- `{{basic:client_id}}` Base64-എൻകോഡ് ചെയ്ത `client_id:client_secret`
+  HTTP Basic-ലുള്ള ജോഡി `Authorization` ഹെഡറിനെയാണ് സൂചിപ്പിക്കുന്നത്.
+- `X-Fixture-User` ഫിക്‌ചറിലെ ഉപയോക്താവിന്റെ ബ്രൗസർ സെഷനെ
+  ഓതറൈസേഷൻ സെർവറിൽ പ്രതിനിധീകരിക്കുന്നു.
+
+തിരികെ പോകുക [പാഠത്തിലേക്ക്](../README.md).
+
+നോട്ട്സ് സെർവർ ഇപ്പോൾ ടെനന്റ് 2 ആണ് ഉപയോഗിക്കുന്നത്. ഓരോ ക്ലയന്റിന്റെയും കൈവശമുള്ള ക്ലയന്റ് ഐഡി ടെനന്റ് 1 ആണ്
+നൽകിയത്; അത് ടെനന്റ് 1-ന്റെ ഇഷ്യൂവറുമായി ബന്ധിപ്പിച്ചിരിക്കുന്നു, അതിനാൽ അവയൊന്നും അത് ടെനന്റ് 2-ലേക്ക് അയയ്ക്കുന്നില്ല. ക്ലയന്റ്
+1-ന് ഒരു ക്ലയന്റ് ഐഡി മെറ്റാഡാറ്റ ഡോക്യുമെന്റ് (CIMD)ഉണ്ട്; ടെനന്റ് 2 ഇതിനെ പിന്തുണയ്ക്കുന്നതിനാൽ അത് ഒരിക്കലും
+രജിസ്ട്രേഷൻ എൻഡ്‌പോയിന്റിനെ വിളിക്കുന്നില്ല.
+
+## 1. വിളിക്കുക `list_my_notes` ടോക്കണില്ലാതെ
+
+```http
+POST /notes HTTP/1.1
+Host: mcp.example.com
+Content-Type: application/json
+Accept: application/json, text/event-stream
+MCP-Protocol-Version: 2026-07-28
+Mcp-Method: tools/call
+Mcp-Name: list_my_notes
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "list_my_notes",
+    "arguments": {},
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": {
+        "name": "enterprise-auth-lab",
+        "version": "1.0.0"
+      },
+      "io.modelcontextprotocol/clientCapabilities": {}
+    }
+  }
+}
+```
+
+```http
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer scope="notes:read", resource_metadata="https://mcp.example.com/.well-known/oauth-protected-resource/notes"
+```
+
+## 2. സംരക്ഷിത റിസോഴ്‌സ് മെറ്റാഡാറ്റ നേടുക (RFC 9728)
+
+```http
+GET /.well-known/oauth-protected-resource/notes HTTP/1.1
+Host: mcp.example.com
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "resource": "https://mcp.example.com/notes",
+  "authorization_servers": [
+    "https://auth.example.com/tenant2"
+  ],
+  "scopes_supported": [
+    "notes:read",
+    "notes:write"
+  ],
+  "bearer_methods_supported": [
+    "header"
+  ]
+}
+```
+
+## 3. ഓതറൈസേഷൻ സെർവർ മെറ്റാഡാറ്റ തിരയുക (SEP-2351 ക്രമം)
+
+```http
+GET /.well-known/oauth-authorization-server/tenant2 HTTP/1.1
+Host: auth.example.com
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "issuer": "https://auth.example.com/tenant2",
+  "authorization_endpoint": "https://auth.example.com/tenant2/authorize",
+  "token_endpoint": "https://auth.example.com/tenant2/token",
+  "response_types_supported": [
+    "code"
+  ],
+  "grant_types_supported": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "token_endpoint_auth_methods_supported": [
+    "none",
+    "client_secret_basic",
+    "client_secret_post",
+    "private_key_jwt"
+  ],
+  "token_endpoint_auth_signing_alg_values_supported": [
+    "ES256"
+  ],
+  "code_challenge_methods_supported": [
+    "S256"
+  ],
+  "scopes_supported": [
+    "notes:read",
+    "notes:write",
+    "reports:read",
+    "offline_access"
+  ],
+  "authorization_response_iss_parameter_supported": true,
+  "client_id_metadata_document_supported": true,
+  "registration_endpoint": "https://auth.example.com/tenant2/register"
+}
+```
+
+## 4. ഓതറൈസേഷൻ അഭ്യർത്ഥന (ഉപയോക്താവ് സൈൻ ഇൻ ചെയ്ത് സമ്മതം നൽകുന്നു)
+
+```http
+GET /tenant2/authorize?response_type=code
+    &client_id=https://client.example.com/oauth/client-metadata.json
+    &redirect_uri=http://127.0.0.1:33418/callback
+    &scope=notes:read
+    &state={{state_1}}
+    &code_challenge={{code_challenge_1}}
+    &code_challenge_method=S256
+    &resource=https://mcp.example.com/notes HTTP/1.1
+Host: auth.example.com
+X-Fixture-User: alice
+```
+
+```http
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:33418/callback?code=code-1&state={{state_1}}&iss=https://auth.example.com/tenant2
+```
+
+## 5. ഓതറൈസേഷൻ സെർവർ ക്ലയന്റ് ഐഡി മെറ്റാഡാറ്റ ഡോക്യുമെന്റ് നേടുന്നു
+
+```http
+GET /oauth/client-metadata.json HTTP/1.1
+Host: client.example.com
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "client_id": "https://client.example.com/oauth/client-metadata.json",
+  "client_name": "Notes Desktop (CIMD)",
+  "redirect_uris": [
+    "http://127.0.0.1:33418/callback"
+  ],
+  "grant_types": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "response_types": [
+    "code"
+  ],
+  "token_endpoint_auth_method": "none"
+}
+```
+
+## 6. ഓതറൈസേഷൻ കോഡ് കൈമാറി ടോക്കൺ നേടുക
+
+```http
+POST /tenant2/token HTTP/1.1
+Host: auth.example.com
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=authorization_code
+&code=code-1
+&redirect_uri=http://127.0.0.1:33418/callback
+&code_verifier={{code_verifier_1}}
+&client_id=https://client.example.com/oauth/client-metadata.json
+&resource=https://mcp.example.com/notes
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+Cache-Control: no-store
+
+{
+  "access_token": "{{access_token_1}}",
+  "token_type": "Bearer",
+  "expires_in": 600,
+  "scope": "notes:read"
+}
+```
+
+## 7. ഓതറൈസേഷൻ സെർവർ ക്ലയന്റ് ഐഡി മെറ്റാഡാറ്റ ഡോക്യുമെന്റ് നേടുന്നു
+
+```http
+GET /oauth/client-metadata.json HTTP/1.1
+Host: client.example.com
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "client_id": "https://client.example.com/oauth/client-metadata.json",
+  "client_name": "Notes Desktop (CIMD)",
+  "redirect_uris": [
+    "http://127.0.0.1:33418/callback"
+  ],
+  "grant_types": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "response_types": [
+    "code"
+  ],
+  "token_endpoint_auth_method": "none"
+}
+```
+
+## 8. വിളിക്കുക `list_my_notes` ആക്സസ് ടോക്കണോടെ
+
+```http
+POST /notes HTTP/1.1
+Host: mcp.example.com
+Content-Type: application/json
+Accept: application/json, text/event-stream
+MCP-Protocol-Version: 2026-07-28
+Mcp-Method: tools/call
+Mcp-Name: list_my_notes
+Authorization: Bearer {{access_token_1}}
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "list_my_notes",
+    "arguments": {},
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": {
+        "name": "enterprise-auth-lab",
+        "version": "1.0.0"
+      },
+      "io.modelcontextprotocol/clientCapabilities": {}
+    }
+  }
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "list_my_notes ran for 00u-alice via https://client.example.com/oauth/client-metadata.json"
+      }
+    ],
+    "structuredContent": {
+      "tool": "list_my_notes",
+      "acting_for": "00u-alice",
+      "via_client": "https://client.example.com/oauth/client-metadata.json",
+      "audience": "https://mcp.example.com/notes"
+    }
+  }
+}
+```
+
+ക്ലയന്റ് 2-ന് CIMD ഇല്ലാത്തതിനാൽ, അത് നിരാകരിച്ച ഡൈനാമിക് ക്ലയന്റ് രജിസ്ട്രേഷനിലേക്ക്
+മാറുന്നു. ഇത് `application_type`, OpenID Connect ഇതിനെ `web`,
+ആയി കണക്കാക്കുന്നു; ഒരു വെബ് ക്ലയന്റിന് ലൂപ്പ്ബാക്ക് റീഡയറക്ട് URI ഉപയോഗിക്കാനാവില്ല.
+
+## 9. വിളിക്കുക `list_my_notes` ടോക്കണില്ലാതെ
+
+```http
+POST /notes HTTP/1.1
+Host: mcp.example.com
+Content-Type: application/json
+Accept: application/json, text/event-stream
+MCP-Protocol-Version: 2026-07-28
+Mcp-Method: tools/call
+Mcp-Name: list_my_notes
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "list_my_notes",
+    "arguments": {},
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": {
+        "name": "enterprise-auth-lab",
+        "version": "1.0.0"
+      },
+      "io.modelcontextprotocol/clientCapabilities": {}
+    }
+  }
+}
+```
+
+```http
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer scope="notes:read", resource_metadata="https://mcp.example.com/.well-known/oauth-protected-resource/notes"
+```
+
+## 10. സംരക്ഷിത റിസോഴ്‌സ് മെറ്റാഡാറ്റ നേടുക (RFC 9728)
+
+```http
+GET /.well-known/oauth-protected-resource/notes HTTP/1.1
+Host: mcp.example.com
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "resource": "https://mcp.example.com/notes",
+  "authorization_servers": [
+    "https://auth.example.com/tenant2"
+  ],
+  "scopes_supported": [
+    "notes:read",
+    "notes:write"
+  ],
+  "bearer_methods_supported": [
+    "header"
+  ]
+}
+```
+
+## 11. ഓതറൈസേഷൻ സെർവർ മെറ്റാഡാറ്റ തിരയുക (SEP-2351 ക്രമം)
+
+```http
+GET /.well-known/oauth-authorization-server/tenant2 HTTP/1.1
+Host: auth.example.com
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "issuer": "https://auth.example.com/tenant2",
+  "authorization_endpoint": "https://auth.example.com/tenant2/authorize",
+  "token_endpoint": "https://auth.example.com/tenant2/token",
+  "response_types_supported": [
+    "code"
+  ],
+  "grant_types_supported": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "token_endpoint_auth_methods_supported": [
+    "none",
+    "client_secret_basic",
+    "client_secret_post",
+    "private_key_jwt"
+  ],
+  "token_endpoint_auth_signing_alg_values_supported": [
+    "ES256"
+  ],
+  "code_challenge_methods_supported": [
+    "S256"
+  ],
+  "scopes_supported": [
+    "notes:read",
+    "notes:write",
+    "reports:read",
+    "offline_access"
+  ],
+  "authorization_response_iss_parameter_supported": true,
+  "client_id_metadata_document_supported": true,
+  "registration_endpoint": "https://auth.example.com/tenant2/register"
+}
+```
+
+## 12. ഡൈനാമിക് ക്ലയന്റ് രജിസ്ട്രേഷൻ (നിരാകരിച്ചത്)
+
+```http
+POST /tenant2/register HTTP/1.1
+Host: auth.example.com
+Content-Type: application/json
+
+{
+  "client_name": "Notes Desktop",
+  "redirect_uris": [
+    "http://127.0.0.1:33418/callback"
+  ],
+  "grant_types": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "response_types": [
+    "code"
+  ],
+  "token_endpoint_auth_method": "none"
+}
+```
+
+```http
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+
+{
+  "error": "invalid_redirect_uri",
+  "error_description": "http://127.0.0.1:33418/callback isn't allowed for application_type web; native apps register as native"
+}
+```
+
+ക്ലയന്റ് 3 അയയ്ക്കുന്നത് `application_type` `native` ലൂപ്പ്ബാക്ക് റീഡയറക്ട് URI-ക്കായാണ്.
+
+## 13. വിളിക്കുക `list_my_notes` ടോക്കണില്ലാതെ
+
+```http
+POST /notes HTTP/1.1
+Host: mcp.example.com
+Content-Type: application/json
+Accept: application/json, text/event-stream
+MCP-Protocol-Version: 2026-07-28
+Mcp-Method: tools/call
+Mcp-Name: list_my_notes
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "list_my_notes",
+    "arguments": {},
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": {
+        "name": "enterprise-auth-lab",
+        "version": "1.0.0"
+      },
+      "io.modelcontextprotocol/clientCapabilities": {}
+    }
+  }
+}
+```
+
+```http
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer scope="notes:read", resource_metadata="https://mcp.example.com/.well-known/oauth-protected-resource/notes"
+```
+
+## 14. സംരക്ഷിത റിസോഴ്‌സ് മെറ്റാഡാറ്റ നേടുക (RFC 9728)
+
+```http
+GET /.well-known/oauth-protected-resource/notes HTTP/1.1
+Host: mcp.example.com
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "resource": "https://mcp.example.com/notes",
+  "authorization_servers": [
+    "https://auth.example.com/tenant2"
+  ],
+  "scopes_supported": [
+    "notes:read",
+    "notes:write"
+  ],
+  "bearer_methods_supported": [
+    "header"
+  ]
+}
+```
+
+## 15. ഓതറൈസേഷൻ സെർവർ മെറ്റാഡാറ്റ തിരയുക (SEP-2351 ക്രമം)
+
+```http
+GET /.well-known/oauth-authorization-server/tenant2 HTTP/1.1
+Host: auth.example.com
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "issuer": "https://auth.example.com/tenant2",
+  "authorization_endpoint": "https://auth.example.com/tenant2/authorize",
+  "token_endpoint": "https://auth.example.com/tenant2/token",
+  "response_types_supported": [
+    "code"
+  ],
+  "grant_types_supported": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "token_endpoint_auth_methods_supported": [
+    "none",
+    "client_secret_basic",
+    "client_secret_post",
+    "private_key_jwt"
+  ],
+  "token_endpoint_auth_signing_alg_values_supported": [
+    "ES256"
+  ],
+  "code_challenge_methods_supported": [
+    "S256"
+  ],
+  "scopes_supported": [
+    "notes:read",
+    "notes:write",
+    "reports:read",
+    "offline_access"
+  ],
+  "authorization_response_iss_parameter_supported": true,
+  "client_id_metadata_document_supported": true,
+  "registration_endpoint": "https://auth.example.com/tenant2/register"
+}
+```
+
+## 16. ഡൈനാമിക് ക്ലയന്റ് രജിസ്ട്രേഷൻ (നിരാകരിച്ചത്)
+
+```http
+POST /tenant2/register HTTP/1.1
+Host: auth.example.com
+Content-Type: application/json
+
+{
+  "client_name": "Notes Desktop",
+  "redirect_uris": [
+    "http://127.0.0.1:33418/callback"
+  ],
+  "grant_types": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "response_types": [
+    "code"
+  ],
+  "token_endpoint_auth_method": "none",
+  "application_type": "native"
+}
+```
+
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "client_id": "tenant2-dcr-1",
+  "client_id_issued_at": 1800000000,
+  "application_type": "native",
+  "redirect_uris": [
+    "http://127.0.0.1:33418/callback"
+  ],
+  "grant_types": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "token_endpoint_auth_method": "none"
+}
+```
+
+## 17. ഓതറൈസേഷൻ അഭ്യർത്ഥന (ഉപയോക്താവ് സൈൻ ഇൻ ചെയ്ത് സമ്മതം നൽകുന്നു)
+
+```http
+GET /tenant2/authorize?response_type=code
+    &client_id=tenant2-dcr-1
+    &redirect_uri=http://127.0.0.1:33418/callback
+    &scope=notes:read
+    &state={{state_2}}
+    &code_challenge={{code_challenge_2}}
+    &code_challenge_method=S256
+    &resource=https://mcp.example.com/notes HTTP/1.1
+Host: auth.example.com
+X-Fixture-User: alice
+```
+
+```http
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:33418/callback?code=code-3&state={{state_2}}&iss=https://auth.example.com/tenant2
+```
+
+## 18. ഓതറൈസേഷൻ കോഡ് കൈമാറി ടോക്കൺ നേടുക
+
+```http
+POST /tenant2/token HTTP/1.1
+Host: auth.example.com
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=authorization_code
+&code=code-3
+&redirect_uri=http://127.0.0.1:33418/callback
+&code_verifier={{code_verifier_2}}
+&client_id=tenant2-dcr-1
+&resource=https://mcp.example.com/notes
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+Cache-Control: no-store
+
+{
+  "access_token": "{{access_token_2}}",
+  "token_type": "Bearer",
+  "expires_in": 600,
+  "scope": "notes:read"
+}
+```
+
+## 19. വിളിക്കുക `list_my_notes` ആക്സസ് ടോക്കണോടെ
+
+```http
+POST /notes HTTP/1.1
+Host: mcp.example.com
+Content-Type: application/json
+Accept: application/json, text/event-stream
+MCP-Protocol-Version: 2026-07-28
+Mcp-Method: tools/call
+Mcp-Name: list_my_notes
+Authorization: Bearer {{access_token_2}}
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "list_my_notes",
+    "arguments": {},
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": {
+        "name": "enterprise-auth-lab",
+        "version": "1.0.0"
+      },
+      "io.modelcontextprotocol/clientCapabilities": {}
+    }
+  }
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "list_my_notes ran for 00u-alice via tenant2-dcr-1"
+      }
+    ],
+    "structuredContent": {
+      "tool": "list_my_notes",
+      "acting_for": "00u-alice",
+      "via_client": "tenant2-dcr-1",
+      "audience": "https://mcp.example.com/notes"
+    }
+  }
+}
+```
+
+## ഡീകോഡ് ചെയ്ത ടോക്കണുകൾ
+
+ഫിക്‌ചർ ആരംഭിക്കുമ്പോൾ സൃഷ്ടിക്കുന്ന താൽക്കാലിക കീ ഉപയോഗിച്ചാണ് ഓരോ ടോക്കണും ഒപ്പിട്ടിരിക്കുന്നത്.
+
+| ടോക്കൺ | `typ` | `iss` | `sub` | `aud` |
+| --- | --- | --- | --- | --- |
+| `{{access_token_1}}` | `at+jwt` | `https://auth.example.com/tenant2` | `00u-alice` | `https://mcp.example.com/notes` |
+| `{{access_token_2}}` | `at+jwt` | `https://auth.example.com/tenant2` | `00u-alice` | `https://mcp.example.com/notes` |
+
+### `{{access_token_1}}`
+
+ഹെഡർ: `{"alg": "ES256", "kid": "as-teaching-key", "typ": "at+jwt"}`
+
+```json
+{
+  "iss": "https://auth.example.com/tenant2",
+  "sub": "00u-alice",
+  "aud": "https://mcp.example.com/notes",
+  "client_id": "https://client.example.com/oauth/client-metadata.json",
+  "scope": "notes:read",
+  "iat": 1800000000,
+  "exp": 1800000600,
+  "jti": "at-2"
+}
+```
+
+### `{{access_token_2}}`
+
+ഹെഡർ: `{"alg": "ES256", "kid": "as-teaching-key", "typ": "at+jwt"}`
+
+```json
+{
+  "iss": "https://auth.example.com/tenant2",
+  "sub": "00u-alice",
+  "aud": "https://mcp.example.com/notes",
+  "client_id": "tenant2-dcr-1",
+  "scope": "notes:read",
+  "iat": 1800000000,
+  "exp": 1800000600,
+  "jti": "at-4"
+}
+```
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**അറിയിപ്പ്**:
+ഈ രേഖ AI പരിഭാഷാ സേവനം [Co-op Translator](https://github.com/Azure/co-op-translator) ഉപയോഗിച്ച് പരിഭാഷപ്പെടുത്തിയതാണ്. ഞങ്ങൾ കൃത്യതയ്ക്കായി ശ്രമിക്കുന്നുവെങ്കിലും, ഓട്ടോമേറ്റഡ് പരിഭാഷകളിൽ പിഴവുകൾ അല്ലെങ്കിൽ തെറ്റായ വിവരങ്ങൾ ഉണ്ടാകാൻ സാധ്യതയുണ്ട്. അതിന്റെ സ്വാഭാവിക ഭാഷയിലുള്ള അസൽ രേഖയാണ് പ്രാമാണികമായ ഉറവിടമായി പരിഗണിക്കേണ്ടത്. നിർണായകമായ വിവരങ്ങൾക്ക്, പ്രൊഫഷണൽ മനുഷ്യ പരിഭാഷ ശുപാർശ ചെയ്യുന്നു. ഈ പരിഭാഷ ഉപയോഗിച്ച് ഉണ്ടാകുന്ന തെറ്റിദ്ധാരണകൾ അല്ലെങ്കിൽ തെറ്റായ വ്യാഖ്യാനങ്ങൾക്കായി ഞങ്ങൾ ഉത്തരവാദികളല്ല.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,0 +1,267 @@
+# C# మైగ్రేషన్ కార్డ్
+
+> ఈ పాఠం లక్ష్యంగా పెట్టుకున్నది [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+C# 2025-11-25 సవరణ నుంచి
+అధికారిక C# SDK 2.4.1తో 2026-07-28కి. ఇందులో 2.4.0 నుంచి 2.4.1కి చేసిన
+ప్యాచ్, స్టేట్‌లెస్ HTTP, డిస్కవరీ-ఫస్ట్ క్లయింట్లు, నిలిపివేయబడిన APIలు, అలాగే
+Tasks ఎక్స్‌టెన్షన్ ఎక్కడ ఉందో ఉన్నాయి.
+
+## లైబ్రరీని ఎంచుకోండి
+
+- **అధికారిక SDK.** ఉపయోగించండి# SDK 2.4.1ను .NET SDK 10.0.404పై (రన్‌టైమ్ 10.0.15తో),
+  లక్ష్యంగా చేసుకుని `net10.0`. C# దీనిలో Tier 1గా ఉంది
+  [SDK జాబితాలో](https://modelcontextprotocol.io/docs/sdk).
+  - `ModelContextProtocol` 2.4.1లో: హోస్టింగ్, డిపెండెన్సీ ఇంజెక్షన్, stdio.
+  - `ModelContextProtocol.AspNetCore` 2.4.1లో: Streamable HTTP సర్వర్లు
+    (`WithHttpTransport` మరియు `MapMcp`).
+  - `ModelContextProtocol.Core` 2.4.1 రెండు ప్యాకేజీల ద్వారానూ వస్తుంది.
+- **ఒక ప్యాకేజీ, రెండు సవరణలూ.** Javaకు భిన్నంగా, వేరే "ఆధునిక"
+  ప్యాకేజీ లేదు. సర్వర్‌పై సవరణను `ProtocolVersion` తో, క్లయింట్‌లో
+  ఆప్షన్‌లతో ఎంచుకుంటారు.
+
+## 2.4.0 నుంచి 2.4.1కి
+
+[వెర్షన్ 2.4.1](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.4.1)
+2026-12-04న విడుదలైంది. ఇది సీరియలైజేషన్ ప్యాచ్ మాత్రమే, ప్రోటోకాల్ మార్పు కాదు.
+[పోలిక వీక్షణ](https://github.com/modelcontextprotocol/csharp-sdk/compare/v2.4.0...v2.4.1)
+క్లయింట్ డిస్కవరీ లేదా చర్చల కోడ్‌ను మార్చదు. మూడు మార్పులు ఇవి:
+
+- **వ్యాఖ్యలతో కూడిన కంటెంట్
+  ([#2039](https://github.com/modelcontextprotocol/csharp-sdk/pull/2039)).**
+  2.4.0లో, `annotations` మరియు వనరుల లింక్‌లతో కూడిన కంటెంట్ `icons`
+  సీరియలైజ్ కాలేదు. క్లయింట్‌కు `-32603` "లోపం సంభవించింది." అనే సందేశం వచ్చింది. 2.4.1
+  దీన్ని సరిచేస్తుంది.
+- **నల్ ప్రాపర్టీలు
+  ([#2067](https://github.com/modelcontextprotocol/csharp-sdk/pull/2067)).**
+  డిఫాల్ట్ సీరియలైజర్ ఆప్షన్‌లు ఇప్పుడు వ్రాస్తాయి `null` వినియోగదారు నిర్వచించిన ప్రాపర్టీలను,
+  లో `structuredContent` మరియు క్లయింట్లు పంపే టూల్ ఆర్గ్యుమెంట్‌లలో కూడా. ప్రోటోకాల్
+  రకాలు ఇప్పటికీ నల్ సభ్యులను వదిలేస్తాయి. Tasks సర్వర్ ఇప్పుడు ఎల్లప్పుడూ వ్రాస్తుంది `ttlMs`
+  (`null` అంటే అపరిమితం)ను, అలాగే 2.4.0 Tasks క్లయింట్ దాన్ని చదవలేదు
+  `"ttlMs": null`. ముందుగా Tasks క్లయింట్‌లను అప్‌గ్రేడ్ చేయండి లేదా స్టోర్‌కు పరిమిత
+  `DefaultTimeToLive`.
+- **సాంప్లింగ్ మీడియా
+  ([#2034](https://github.com/modelcontextprotocol/csharp-sdk/pull/2034)).**
+  సాంప్లింగ్ ఇమేజ్, ఆడియో డేటా ఇకపై బేస్64గా రెండుసార్లు ఎన్‌కోడ్ చేయబడదు.
+
+ఈ మార్పుల్లో ఏదీ పాఠంలోని నమూనా కాల్‌లను ప్రభావితం చేయదు. ప్రతి C# నమూనా
+దీనితో నిర్మించబడింది `0 Warning(s)` మరియు `0 Error(s)` రెండింటిలోనూ దాని పరీక్షా సమూహాన్ని విజయవంతంగా పూర్తి చేసింది
+వెర్షన్‌లలో. ఇందులోని కాంట్రాక్ట్ తనిఖీలు
+[`SdkContractSmoke.cs`](../../../../../03-GettingStarted/tests/dotnet/SdkContractSmoke.cs) ఇవి రెండు
+సవరణలను నిరూపిస్తాయి. 2.4.0లో అవి సరైన కారణంతో విఫలమవుతాయి:
+
+```text
+FAIL contract nullable structured output: ...$.note: required property missing in {"id":"a1"}
+FAIL contract annotated content: McpProtocolException: Request failed (remote): An error occurred.
+```
+
+## సర్వర్: స్టేట్‌లెస్ HTTP డిఫాల్ట్
+
+`HttpServerTransportOptions.SessionMode` డిఫాల్ట్‌గా ఉంటుంది
+`HttpServerSessionMode.Stateless` 2026-07-28 నాటికి (SEP-2567). `Stateless` అనేది
+దీనిపై ఉన్న సౌకర్యవంతమైన ప్రాపర్టీ `SessionMode`: `Stateless = true` ఎంచుకుంటుంది
+`HttpServerSessionMode.Stateless`. ఉద్దేశం స్పష్టంగా కనిపించేందుకు పాఠంలోని నమూనాలు దీన్ని స్పష్టంగా సెట్ చేస్తాయి:
+ఈ ఉద్దేశం:
+
+```csharp
+builder.Services.AddMcpServer(o => o.ProtocolVersion = "2026-07-28")
+    .WithHttpTransport(o => o.Stateless = true)
+    .WithTools<BasketTools>();
+// ...
+app.MapMcp("/mcp");
+```
+
+| `SessionMode` | 2026-07-28 అభ్యర్థనలు | `initialize` క్లయింట్లు |
+| --- | --- | --- |
+| `Stateless` (డిఫాల్ట్) | ప్రతి అభ్యర్థనకూ సేవ అందుతుంది. ఏదీ `Mcp-Session-Id`; GET, DELETE, మరియు `/sse` నిలిపివేయబడ్డాయి. | సెషన్ లేదు; ప్రతి అభ్యర్థన విడిగా ఉంటుంది. |
+| `Stateful` | తిరస్కరించబడుతుంది `-32022`, కాబట్టి రెండు మార్గాలున్న క్లయింట్ దిగువ వెర్షన్‌కు మారుతుంది. | సెషన్‌ను పొందండి. |
+| `StatefulForInitializeClients` | అదే ఎండ్‌పాయింట్‌లో ప్రతి అభ్యర్థనకూ సేవ అందుతుంది. | సెషన్‌ను పొందండి. క్లయింట్‌లను క్రమంగా మార్చడానికి దీన్ని ఉపయోగించండి. |
+
+స్టేట్‌లెస్ మోడ్ సర్వర్-టు-క్లయింట్ అభ్యర్థనలను పంపలేదు. బహుళ రౌండ్-ట్రిప్
+అభ్యర్థనలను (`input_required`) బదులుగా ఉపయోగించండి; చూడండి
+[పాఠం 18](../../18-multi-round-trip/README.md). సెషన్‌లు ఉన్నప్పుడే ఉపయోగపడే
+వంటి ఆప్షన్‌లు, ఉదాహరణకు `IdleTimeout`, `MaxIdleSessionCount`మరియు
+`EventStreamStore`, కింద పాతబడిపోయాయి `MCP9006`.
+
+`McpServerOptions.ProtocolVersion` సర్వర్ దేనిని అంగీకరిస్తుందో నిర్ణయిస్తుంది:
+
+- `null`: మొత్తం ఐదు సవరణలూ. `initialize` క్లయింట్లు అడిగిన వెర్షన్‌ను పొందుతాయి
+  , లేదా `2025-11-25`. డిస్కవరీ క్లయింట్లు పొందుతాయి `2026-07-28`.
+- `"2026-07-28"`: సర్వర్ తిరస్కరిస్తుంది `initialize`.
+- మునుపటి వెర్షన్‌ను: ప్రతి అభ్యర్థన మెటాడేటాలో 2026-07-28ను సర్వర్ తిరస్కరిస్తుంది.
+
+## క్లయింట్: ముందుగా డిస్కవరీ, ఆపై ఫాల్‌బ్యాక్
+
+`McpClientOptions.ProtocolVersion` చర్చలను నియంత్రిస్తుంది:
+
+- **`null` (డిఫాల్ట్).** క్లయింట్ 2026-07-28కు ప్రాధాన్యతనిస్తూ, దీనితో ప్రోబ్ చేస్తుంది
+  `server/discover`. ప్రోబ్‌లో లోపం వస్తే లేదా సమయం ముగిస్తే, అది
+  `initialize` హ్యాండ్‌షేక్‌ను ఉపయోగించి, సర్వర్ అందించే వెర్షన్‌కు దిగువకు మారుతుంది.
+- **`"2026-07-28"`.** ఇదే అభ్యర్థించిన వెర్షన్, అలాగే కనిష్ఠ వెర్షన్ కూడా.
+  క్లయింట్ ఎప్పుడూ ఫాల్‌బ్యాక్ చేయదు; బదులుగా `McpException` విసురుతుంది. ప్రతి
+  అభ్యర్థనలో `io.modelcontextprotocol/protocolVersion` ఉంటుంది `_meta`.
+- **మునుపటి వెర్షన్, ఉదాహరణకు `"2025-11-25"`.** క్లయింట్ ప్రోబ్‌ను దాటవేస్తుంది
+  మరియు ఉపయోగిస్తుంది `initialize`.
+
+ప్రోబ్ వేచి ఉండే సమయం `DiscoverProbeTimeout`, డిఫాల్ట్‌గా 5 సెకన్లు. స్టార్ట్‌అప్‌లో నెమ్మదిగా ప్రారంభమయ్యే
+stdio చైల్డ్, ఉదాహరణకు `dotnet` రద్దీగా ఉన్న బిల్డ్ ఏజెంట్‌లో DLLను లోడ్ చేయడం, ఈ సమయాన్ని దాటవచ్చు
+దాంతో పిన్ చేసిన క్లయింట్ "అభ్యర్థించిన ప్రోటోకాల్ వెర్షన్‌కు సర్వర్ మద్దతు ఇవ్వడం లేదు
+'2026-07-28'" అని విసురుతుంది; పిన్ చేయని క్లయింట్ నిశ్శబ్దంగా దిగువ వెర్షన్‌కు మారుతుంది
+`initialize`. నెమ్మదిగా ప్రారంభమయ్యే పీర్‌ల కోసం టైమ్‌అవుట్‌ను పెంచండి:
+
+```csharp
+await using var client = await McpClient.CreateAsync(transport, new()
+{
+    ProtocolVersion = "2026-07-28",
+    DiscoverProbeTimeout = TimeSpan.FromSeconds(30),
+});
+```
+
+2.4.1ను ధృవీకరిస్తున్నప్పుడు ఇది జరిగింది. ఒకేసారి అనేక పరీక్షా సమూహాలు నడుస్తుండగా,
+పాఠాలు 17, 18లోని stdio SDK క్లయింట్ పరీక్షలు ఈ లోపంతో విఫలమయ్యాయి. విడిగా నడిపితే,
+రెండు పరీక్షా సమూహాలూ రెండుసార్లు విజయవంతమయ్యాయి.
+
+## పాత APIలు కంపైల్ సమయంలో హెచ్చరికలు ఇస్తాయి
+
+Roots, sampling, logging అన్నీ ఒకే డయాగ్నస్టిక్ `MCP9005`ను పంచుకుంటాయి. ప్రతి సందేశం ఇలా ఉంటుంది
+"ది *ఫీచర్* ఫీచర్ specification version 2026-07-28 నాటికి పాతబడింది
+మరియు భవిష్యత్తులోని వెర్షన్‌లో తొలగించబడవచ్చు. మరింత సమాచారం కోసం SEP-2577 చూడండి."
+ప్రభావితమయ్యే సభ్యులు:
+
+- Roots: `McpClientHandlers.RootsHandler` మరియు `McpServer.RequestRootsAsync`.
+- Sampling: `McpClientHandlers.SamplingHandler`, రెండూ `McpServer.SampleAsync`
+  ఓవర్‌లోడ్‌లు, `McpServer.AsSamplingChatClient`మరియు
+  `McpServerOptions.MaxSamplingOutputTokens`.
+- Logging: `McpServer.AsClientLoggerProvider`.
+
+ప్రతి హెచ్చరికను మైగ్రేషన్ పనిగా పరిగణించండి. హెచ్చరికను అణచివేయడం బదులుగా
+సర్వర్-టు-క్లయింట్ అభ్యర్థనలను బహుళ రౌండ్-ట్రిప్ అభ్యర్థనలకు మార్చండి. మీరు తప్పనిసరిగా
+పాత పీర్‌ల కోసం కాల్‌ను ఉంచాల్సి వస్తే, ఆ కాల్‌కి మాత్రమే `MCP9005` ను అణచివేయండి. వెతకాల్సిన ఇతర
+పాత APIలు: `MCP9004` (పాత SSE), `MCP9006` (సెషన్-మాత్రమే
+HTTP ఆప్షన్‌లు), మరియు `MCP9007` (`AuthorizationRedirectDelegate`; ఉపయోగించండి
+`AuthorizationCallbackHandler`). చూడండి
+[డయాగ్నస్టిక్‌ల జాబితా](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/docs/list-of-diagnostics.md#obsolete-apis).
+ఈ రిపాజిటరీలోని C# నమూనాలు హెచ్చరికలు లేకుండా నిర్మించబడతాయి, కాబట్టి వాటిలో ఏవీ
+ఈ APIలను పిలవవు.
+
+## Tasks ఒక ప్రత్యేక ప్యాకేజీ
+
+Tasks ఎక్స్‌టెన్షన్ ఇలా విడుదలవుతుంది
+[`ModelContextProtocol.Extensions.Tasks` 2.4.1](https://www.nuget.org/packages/ModelContextProtocol.Extensions.Tasks/2.4.1).
+దీని ప్యాకేజీకి ఖచ్చితంగా ఈ వెర్షన్‌పై ఆధారపడుతుంది `ModelContextProtocol [2.4.1]`, కాబట్టి రెండింటినీ
+కలిపి అప్‌గ్రేడ్ చేయండి. దీనికి ప్రయోగాత్మకం అనే గుర్తు లేదు.
+
+- సర్వర్: `WithTasks(store)` ప్రకటిస్తుంది `io.modelcontextprotocol/tasks` మరియు
+  అందిస్తుంది `tasks/get`, `tasks/update`, మరియు `tasks/cancel`.
+- క్లయింట్: `CallToolAsTaskAsync`, `GetTaskAsync`, `CancelTaskAsync`, మరియు
+  `CallToolWithPollingAsync`.
+
+మీరే పరిష్కరించాల్సిన రెండు లోపాలు:
+
+- `InMemoryMcpTaskStore` ఒక టాస్క్‌ను దాని కాలర్‌కు అనుసంధానించదు.
+- ది `tasks/cancel` స్టోర్ అభ్యర్థనను అంగీకరించకపోయినా హ్యాండ్లర్ దాన్ని అంగీకరించినట్లు సూచిస్తుంది
+  . రద్దును తిరస్కరించడానికి, స్టోర్ ఎక్సెప్షన్‌ను విసరాలి.
+
+ది [C# Tasks నమూనా](../../../05-AdvancedTopics/mcp-tasks/solution/csharp/README.md)
+ఆప్ట్-ఇన్, పోలింగ్, రద్దు, అలాగే ప్రతి టాస్క్‌ను దాని కాలర్‌కు అనుసంధానించే స్టోర్‌ను చూపిస్తుంది.
+
+## దీన్ని నడపండి
+
+.NET SDK 10.0.404 మరియు Python 3.13.17 ఉపయోగించండి. Python పరీక్షలు
+స్టాండర్డ్ లైబ్రరీని మాత్రమే ఉపయోగిస్తాయి. ప్రతి కోడ్ బ్లాక్ రిపాజిటరీ రూట్ నుంచి ప్రారంభమవుతుంది.
+
+స్టేట్‌లెస్ కోర్
+([పాఠం 17](../../17-stateless-core/solution/dotnet/README.md)):
+
+```powershell
+cd 03-GettingStarted\17-stateless-core\solution\dotnet
+dotnet restore
+dotnet build --no-restore
+python -W error ..\..\test_protocol.py -- dotnet bin\Debug\net10.0\Stateless.dll
+python -W error ..\..\test_transcript.py -- dotnet bin\Debug\net10.0\Stateless.dll
+```
+
+బహుళ రౌండ్-ట్రిప్
+([పాఠం 18](../../18-multi-round-trip/solution/dotnet/README.md)):
+
+```powershell
+cd 03-GettingStarted\18-multi-round-trip\solution\dotnet
+dotnet restore
+dotnet build --no-restore
+python -W error ..\..\test_protocol.py -- dotnet bin\Debug\net10.0\MultiRoundTrip.dll
+```
+
+మాడ్యూల్ 03 స్మోక్ పరీక్షలు, SDK కాంట్రాక్ట్ తనిఖీలు: జాబితాలోని ఏడు ప్రాజెక్ట్‌లను నిర్మించండి
+లోని [.NET పరీక్షల మార్గదర్శిని](../../tests/dotnet/README.md)ను, ఆపై నడపండి:
+
+```powershell
+dotnet run --project 03-GettingStarted/tests/dotnet/SmokeTests.csproj
+```
+
+Tasks:
+
+```powershell
+cd 05-AdvancedTopics\mcp-tasks\solution\csharp
+dotnet run -- --self-test
+```
+
+2.4.1లో ఈ ఫలితాలు ఆశించండి:
+
+- **నిర్మిస్తుంది:** `0 Warning(s)` మరియు `0 Error(s)` ప్రతి ప్రాజెక్ట్‌కూ.
+- **పాఠం 17 ప్రోటోకాల్ పరీక్ష:** `Ran 5 tests` మరియు `OK`.
+- **పాఠం 17 ట్రాన్స్‌క్రిప్ట్ పరీక్ష:** `Ran 1 test` మరియు `OK`. ఈ పరీక్ష, భాగస్వామ్య వైర్ ట్రాన్స్‌క్రిప్ట్‌లోని మొత్తం
+  తొమ్మిది దశలను మళ్లీ అమలు చేస్తుంది; ఇది
+  `first-request-without-discovery` నుంచి `missing-envelope`.
+- **పాఠం 18 ప్రోటోకాల్ పరీక్ష:** `Ran 5 tests` మరియు `OK`.
+- **స్మోక్ పరీక్షలు:** మూడు `PASS contract` లైన్లు (ప్రోటోకాల్ పిన్, నల్ చేయగల
+  స్ట్రక్చర్డ్ అవుట్‌పుట్, వ్యాఖ్యలతో కూడిన కంటెంట్)ఆపై
+  `PASS Module 03: calculator units and five MCP servers, protocol 2026-07-28.`
+- **Tasks:** ఐదు `PASS` తనిఖీలు, ఆపై
+  `PASS Tasks self-test: 5 checks, protocol 2026-07-28, ModelContextProtocol.Extensions.Tasks 2.4.1.`
+
+ఈ తనిఖీలు డిస్కవరీ, ప్రతి అభ్యర్థన ఎన్‌వలప్, వెర్షన్ లోపాలు,
+క్యాష్ సూచనలు, కాలర్‌కు అనుసంధానించిన హ్యాండిల్‌లు, బహుళ రౌండ్-ట్రిప్ అభ్యర్థనలు, అలాగే Tasks
+ఎక్స్‌టెన్షన్‌ను కవర్ చేస్తాయి. ఇవి కవర్ చేయనివి `subscriptions/listen` లేదా ఆథరైజేషన్.
+
+## పాత పీర్‌తో పరీక్షను నడపండి
+
+ది [C# మైగ్రేషన్ స్వీయ-పరీక్ష](../solution/csharp/README.md) స్థిరపరిచిన
+Python పీర్‌లను నడుపుతుంది [`solution/python`](../solution/python/README.md) SDK
+2.4.1తో. ఇది వైర్ సమాచారాన్ని రికార్డ్ చేసి, ఏ సవరణ నడిచిందో నిరూపిస్తుంది. మీకు Python
+3.10 లేదా తదుపరి వెర్షన్ అవసరం; మీ `PATH`.
+
+```powershell
+cd 03-GettingStarted\20-migrate-legacy-peer\solution\csharp
+dotnet restore
+dotnet build --no-restore
+dotnet run --no-build
+```
+
+ఏడు `PASS` తనిఖీలు ఆశించండి, ఆపై
+`PASS Migration lab self-test: 7 checks in ...s, protocol 2026-07-28, ModelContextProtocol 2.4.1.`
+
+ఈ పరీక్ష, పైన వివరించిన క్లయింట్ ప్రవర్తనను నిర్ధారిస్తుంది; అలాగే ఈ
+కార్డ్‌లో లేని వివరాలనూ చూపిస్తుంది:
+
+- **ప్రోబ్‌లోని ప్రతి JSON-RPC లోపం ఫాల్‌బ్యాక్‌కు దారి తీస్తుంది,** వీటితో సహా `-32601`,
+  `-32602`, `-32000`, అలాగే అనుమతి లోపం `-32010`. stdioలో,
+  పిన్ చేయని క్లయింట్ పంపుతుంది `initialize` తర్వాత `-32010`. ల్యాబ్‌లోని
+  `ConnectAsync` ర్యాపర్ దాన్ని ఆపుతుంది `initialize` అది వైర్‌కు చేరకముందే.
+- **HTTP 401, 403 లోపాలు ఫాల్‌బ్యాక్‌కు దారి తీయవు.** అవి ఇలా బయటపడతాయి
+  `HttpRequestException`, మరియు బయటకు వెళ్లేది `server/discover` మాత్రమే. ఖాళీ
+  HTTP 400 ఫాల్‌బ్యాక్‌కు దారి తీస్తుంది.
+- **ప్రోబ్ టైమ్‌అవుట్ పంపుతుంది `notifications/cancelled`,** ఆపై `initialize`.
+- **పిన్ చేసిన క్లయింట్ కూడా ప్రోబ్ చేస్తుంది,** ఆపై విసురుతుంది `McpException` దీనికి ముందు
+  `initialize`. ఒక `-32010`తర్వాత కూడా, సందేశంలో సర్వర్ "అవసరమైనదిగా కనిపిస్తోంది
+  initialize హ్యాండ్‌షేక్‌ను" అని ఉంటుంది; కాబట్టి అసలు కారణం తెలుసుకోవడానికి ట్రేస్‌ను చూడండి.
+- **ఖాళీ `{}` డిస్కవర్ ఫలితం బదులుగా లోపాన్ని విసురుతుంది `JsonException`** దిగువకు మారడానికి
+  బదులుగా.
+- **క్లయింట్ ధృవీకరించదు `structuredContent` దీనికి వ్యతిరేకంగా `outputSchema`.**
+  దీన్ని మీరే ధృవీకరించండి.
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**అస్వీకరణ**:
+ఈ పత్రం AI అనువాద సేవ [Co-op Translator](https://github.com/Azure/co-op-translator) ఉపయోగించి అనువదించబడింది. మేము ఖచ్చితత్వానికి ప్రయత్నిస్తున్నప్పటికీ, ఆటోమేటెడ్ అనువాదాలు తప్పులు లేదా అసమగ్రతలను కలిగి ఉండవచ్చు. దాని స్వదేశ భాషలో ఉన్న అసలు పత్రాన్ని అధికారం కలిగిన మూలంగా పరిగణించాలి. కీలకమైన సమాచారం కోసం, ప్రొఫెషనల్ మానవ అనువాదాన్ని సిఫారసు చేస్తాము. ఈ అనువాదం ఉపయోగం వల్ల కలిగే ఏవైనా అపార్థాలు లేదా తప్పుదారులు కోసం మేము బాధ్యత వహించము.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->
