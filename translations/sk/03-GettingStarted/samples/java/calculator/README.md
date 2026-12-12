@@ -1,173 +1,205 @@
-# Základná kalkulačka MCP služba
+# Základná služba MCP kalkulačky
 
 > [!NOTE]
-> Tento príklad používa starší HTTP+SSE transport a cieli na SDK kompatibilné
-> s MCP `2025-11-25`. Nové vzdialené servery by mali používať `2026-07-28` Streamable
-> HTTP podporu.
+> Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Použite Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+> Spring AI 2.1.0, MCP Java SDK 2.2.0 a LangChain4j 1.24.1.
+> Prenos `MODERN` obsluhuje nezávislé požiadavky POST na `/mcp`.
 
-Táto služba poskytuje základné kalkulačné operácie prostredníctvom Model Context Protocol (MCP) používaného v Spring Boot s WebFlux transportom. Je navrhnutá ako jednoduchý príklad pre začiatočníkov učících sa o implementáciách MCP.
+Táto služba poskytuje základné operácie kalkulačky prostredníctvom protokolu Model Context Protocol (MCP) pomocou Spring Boot s prenosom WebFlux Streamable HTTP. Je navrhnutá ako jednoduchý príklad pre začiatočníkov, ktorí sa učia o implementáciách MCP.
 
-Pre viac informácií, pozrite si referenčnú dokumentáciu [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html).
+Ďalšie informácie nájdete v [úvodnej dokumentácii k serveru MCP Boot](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) .
+
+## Čo sa naučíte
+
+Vytvorte lokálny server kalkulačky, vyhľadajte jeho nástroje a rozlíšte
+offline testovanie protokolu od klienta využívajúceho model.
+
+## Požiadavky
+
+Prečítajte si [lekciu o prvom serveri](../../../01-first-server/README.md) a
+nainštalujte Java 25. Priložený Maven wrapper v prípade potreby stiahne Maven.
+Inspector vyžaduje Node.js 26.14.0; voliteľný klient modelu tiež potrebuje
+nasadenie Microsoft Foundry a prihlasovacie údaje.
 
 ## Prehľad
 
-Služba ukazuje:
-- Podpora SSE (Server-Sent Events)
-- Automatická registrácia nástrojov pomocou anotácie `@Tool` v Spring AI
-- Základné kalkulačné funkcie:
-  - Sčítanie, odčítanie, násobenie, delenie
-  - Výpočet mocniny a druhá odmocnina
+Služba predstavuje:
+- Podporu prenosu Streamable HTTP (`/mcp` koncového bodu)
+- Automatickú registráciu nástrojov pomocou `@Tool` anotácií Spring AI
+- Základné funkcie kalkulačky:
+  - Sčítanie, odčítanie, násobenie a delenie
+  - Umocňovanie a výpočet druhej odmocniny
   - Modulo (zvyšok) a absolútna hodnota
-  - Funkcia pomocníka pre opis operácií
+  - Pomocná funkcia s opisom operácií
 
-## Funkcie
+## Používanie služby
 
-Táto kalkulačková služba ponúka nasledujúce schopnosti:
+Služba prostredníctvom protokolu MCP sprístupňuje nasledujúce koncové body API:
 
-1. **Základné aritmetické operácie**:
-   - Sčítanie dvoch čísel
-   - Odčítanie jedného čísla od druhého
-   - Násobenie dvoch čísel
-   - Delenie jedného čísla druhým (s kontrolou delenia nulou)
-
-2. **Pokročilé operácie**:
-   - Výpočet mocniny (základ na exponent)
-   - Výpočet druhej odmocniny (s kontrolou záporného čísla)
-   - Výpočet modula (zvyšok po delení)
-   - Výpočet absolútnej hodnoty
-
-3. **Pomocný systém**:
-   - Zabudovaná pomocná funkcia vysvetľujúca všetky dostupné operácie
-
-## Použitie služby
-
-Služba vystavuje nasledujúce API endpointy prostredníctvom MCP protokolu:
-
-- `add(a, b)`: Spočítať dve čísla dokopy
-- `subtract(a, b)`: Odčítať druhé číslo od prvého
-- `multiply(a, b)`: Násobiť dve čísla
-- `divide(a, b)`: Deliť prvé číslo druhým (s kontrolou nuly)
-- `power(base, exponent)`: Vypočítať mocninu čísla
-- `squareRoot(number)`: Vypočítať druhú odmocninu (s kontrolou záporného čísla)
-- `modulus(a, b)`: Vypočítať zvyšok po delení
-- `absolute(number)`: Vypočítať absolútnu hodnotu
-- `help()`: Získať informácie o dostupných operáciách
+- `add(a, b)`: Sčíta dve čísla
+- `subtract(a, b)`: Odčíta druhé číslo od prvého
+- `multiply(a, b)`: Vynásobí dve čísla
+- `divide(a, b)`: Vydelí prvé číslo druhým (s kontrolou delenia nulou)
+- `power(base, exponent)`: Vypočíta mocninu čísla
+- `squareRoot(number)`: Vypočíta druhú odmocninu (s kontrolou záporného čísla)
+- `modulus(a, b)`: Vypočíta zvyšok po delení
+- `absolute(number)`: Vypočíta absolútnu hodnotu
+- `help()`: Získa informácie o dostupných operáciách
 
 ## Testovací klient
 
-Jednoduchý testovací klient je zahrnutý v balíku `com.microsoft.mcp.sample.client`. Trieda `SampleCalculatorClient` demonštruje dostupné operácie kalkulačkových služieb.
+Jednoduchý testovací klient je súčasťou `com.microsoft.mcp.sample.client` balíka. Trieda `SDKClient` predvádza dostupné operácie služby kalkulačky.
 
-## Použitie LangChain4j klienta
+## Používanie klienta LangChain4j
 
-Projekt obsahuje príklad LangChain4j klienta v `com.microsoft.mcp.sample.client.LangChain4jClient`, ktorý ukazuje, ako integrovať kalkulačkové služby s LangChain4j a GitHub modelmi:
+Projekt obsahuje ukážkového klienta LangChain4j v súbore
+`com.microsoft.mcp.sample.client.LangChain4jClient` ktorý ukazuje, ako
+integrovať službu kalkulačky s modelom Microsoft Foundry.
 
-### Predpoklady
+### Požiadavky
 
-1. **Nastavenie GitHub tokenu**:
-   
-   Ak chcete používať AI modely GitHub (napríklad phi-4), potrebujete osobný prístupový token GitHub:
+1. Vytvorte zdroj Microsoft Foundry a nasaďte aktívny model, napríklad
+   `gpt-5.1`.
+2. Nastavte koncový bod modelu, kľúč API a názov nasadenia:
 
-   a. Prejdite do nastavení vášho GitHub účtu: https://github.com/settings/tokens
-   
-   b. Kliknite na „Generate new token“ → „Generate new token (classic)“
-   
-   c. Pomenujte svoj token opisným názvom
-   
-   d. Vyberte nasledujúce rozsahy oprávnení:
-      - `repo` (Plná kontrola nad súkromnými repozitármi)
-      - `read:org` (Čítať členstvo v organizácii a tímoch, čítať projekty organizácie)
-      - `gist` (Vytvárať gisty)
-      - `user:email` (Prístup k emailovým adresám používateľa (iba na čítanie))
-   
-   e. Kliknite na „Generate token“ a skopírujte nový token
-   
-   f. Nastavte ho ako premennú prostredia:
-      
-      Vo Windows:
-      ```
-      set GITHUB_TOKEN=your-github-token
-      ```
-      
-      Na macOS/Linux:
-      ```bash
-      export GITHUB_TOKEN=your-github-token
-      ```
-
-   g. Pre trvalé nastavenie ho pridajte do systémových premenných prostredia
-
-2. Pridajte závislosť LangChain4j GitHub do projektu (už zahrnuté v pom.xml):
-   ```xml
-   <dependency>
-       <groupId>dev.langchain4j</groupId>
-       <artifactId>langchain4j-github</artifactId>
-       <version>${langchain4j.version}</version>
-   </dependency>
+   ```bash
+   export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+   export AZURE_OPENAI_API_KEY="<api-key>"
+   export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
-3. Uistite sa, že kalkulačkový server beží na `localhost:8080`
+   V prostredí PowerShell použite:
 
-### Spustenie LangChain4j klienta
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
 
-Tento príklad demonštruje:
-- Pripojenie ku kalkulačkovému MCP serveru cez SSE transport
-- Použitie LangChain4j na vytvorenie chat bota, ktorý využíva kalkulačné operácie
-- Integráciu s GitHub AI modelmi (aktuálne používa model phi-4)
+3. Pred výberom nasadenia skontrolujte
+   [plán ukončenia podpory modelov Microsoft Foundry](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+   .
+4. Uistite sa, že server kalkulačky beží na `localhost:8080`.
 
-Klient odosiela nasledujúce vzorové požiadavky na demonstráciu funkčnosti:
+### Spustenie klienta LangChain4j
+
+Tento príklad ukazuje:
+- Pripojenie k serveru kalkulačky MCP cez prenos Streamable HTTP (`http://localhost:8080/mcp`)
+- Použitie LangChain4j na vytvorenie chatbota, ktorý využíva operácie kalkulačky
+- Integráciu s nasadeným modelom Microsoft Foundry
+
+Klient na ukážku funkčnosti odosiela nasledujúce vzorové požiadavky:
 1. Výpočet súčtu dvoch čísel
-2. Nájdenie druhej odmocniny čísla
-3. Získanie pomoci o dostupných kalkulačných operáciách
+2. Výpočet druhej odmocniny čísla
+3. Získanie pomocných informácií o dostupných operáciách kalkulačky
 
-Spustite príklad a sledujte výstup v konzole, aby ste videli, ako AI model používa kalkulačné nástroje na odpovede na otázky.
+Keď server beží, otvorte v tomto adresári projektu druhý terminál a
+spustite klienta. Klient sa nachádza v testovacích zdrojoch, preto potrebuje
+testovací classpath:
 
-### Konfigurácia GitHub modelu
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
 
-LangChain4j klient je nakonfigurovaný na použitie GitHub modelu phi-4 so nasledujúcimi nastaveniami:
+V prostredí PowerShell použite:
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+Pozrite si výstup konzoly a zistite, ako model používa nástroje kalkulačky.
+Odpovede závisia od nasadeného modelu. Klient zaznamenáva požiadavky a
+odpovede, preto nezdieľajte záznamy obsahujúce citlivé informácie.
+
+### Konfigurácia modelu Microsoft Foundry
+
+Klient LangChain4j používa koncový bod kompatibilný s Azure OpenAI v1, ktorý
+sprístupňuje Microsoft Foundry:
 
 ```java
-ChatLanguageModel model = GitHubChatModel.builder()
-    .apiKey(System.getenv("GITHUB_TOKEN"))
+String endpoint = System.getenv("AZURE_OPENAI_ENDPOINT");
+ChatModel model = OpenAiOfficialChatModel.builder()
+   .baseUrl(endpoint.replaceAll("/+$", "") + "/openai/v1/")
+   .apiKey(System.getenv("AZURE_OPENAI_API_KEY"))
+   .isMicrosoftFoundry(true)
+   .modelName(System.getenv().getOrDefault("AZURE_OPENAI_DEPLOYMENT", "gpt-5.1"))
     .timeout(Duration.ofSeconds(60))
-    .modelName("phi-4")
-    .logRequests(true)
-    .logResponses(true)
     .build();
 ```
 
-Pre použitie iných GitHub modelov jednoducho zmeňte parameter `modelName` na iný podporovaný model (napr. "claude-3-haiku-20240307", "llama-3-70b-8192", atď.).
+`AZURE_OPENAI_DEPLOYMENT` sa musí zhodovať s názvom priradeným pri nasadení modelu,
+ktorý sa môže líšiť od názvu základného modelu.
 
 ## Závislosti
 
 Projekt vyžaduje nasledujúce kľúčové závislosti:
 
 ```xml
+<!-- Pinned BOMs manage the Spring AI and LangChain4j module versions -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <!-- For MCP Server -->
 <dependency>
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 
-<!-- For LangChain4j integration -->
+<!-- For LangChain4j integration (version managed by the BOM) -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j-mcp</artifactId>
-    <version>${langchain4j.version}</version>
 </dependency>
 
-<!-- For GitHub models support -->
+<!-- For Microsoft Foundry's OpenAI-compatible endpoint -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
-    <artifactId>langchain4j-github</artifactId>
-    <version>${langchain4j.version}</version>
+    <artifactId>langchain4j-open-ai-official</artifactId>
 </dependency>
+```
+
+Server prepína na prenos Streamable HTTP v `src/main/resources/application.properties`:
+
+```properties
+spring.ai.mcp.server.protocol=MODERN
 ```
 
 ## Zostavenie projektu
 
-Projekt zostavíte pomocou Maven:
+Zostavte projekt pomocou Maven:
 ```bash
-./mvnw clean install -DskipTests
+./mvnw clean verify
 ```
+
+V systéme Windows spustite `.\mvnw.cmd clean verify`. Testy spúšťajú náhodný loopbackový
+port a pomocou MCP Java SDK 2.2.0 a LangChain4j 1.24.1 vyhľadajú a zavolajú
+každý nástroj kalkulačky.
+Nie sú potrebné žiadne cloudové prihlasovacie údaje. Živé volania Microsoft Foundry
+sú samostatným krokom, ktorý vyžaduje prihlasovacie údaje.
+
+Server sa viaže na `127.0.0.1` a overuje hlavičky Host a Origin podľa zoznamov povolených adries
+loopback. Každá požiadavka obsahuje vlastnú verziu a možnosti.
 
 ## Spustenie servera
 
@@ -179,61 +211,102 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 ### Použitie MCP Inspector
 
-MCP Inspector je užitočný nástroj na interakciu so službami MCP. Ak ho chcete použiť s touto kalkulačkovou službou:
+MCP Inspector je užitočný nástroj na interakciu so službami MCP. Ak ho chcete použiť s touto službou kalkulačky:
 
-1. **Nainštalujte a spustite MCP Inspector** v novom terminálovom okne:
+1. **Nainštalujte a spustite MCP Inspector** v novom okne terminálu:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. **Prístup k webovému rozhraniu** kliknutím na URL zobrazenú aplikáciou (zvyčajne http://localhost:6274)
+2. **Otvorte webové rozhranie** kliknutím na URL zobrazenú aplikáciou (zvyčajne http://localhost:6274)
 
-3. **Nastavte pripojenie**:
-   - Nastavte typ transportu na „SSE“
-   - Nastavte URL na SSE endpoint bežiaceho servera: `http://localhost:8080/sse`
+3. **Nakonfigurujte pripojenie**:
+   - Nastavte typ prenosu na „Streamable HTTP“
+   - Nastavte URL na koncový bod MCP spusteného servera: `http://127.0.0.1:8080/mcp`
    - Kliknite na „Connect“
 
-4. **Použite nástroje**:
-   - Kliknite „List Tools“ pre zoznam dostupných kalkulačných operácií
-   - Vyberte nástroj a kliknite „Run Tool“ na vykonanie operácie
+4. **Používajte nástroje**:
+   - Kliknutím na „List Tools“ zobrazíte dostupné operácie kalkulačky
+   - Vyberte nástroj a kliknutím na „Run Tool“ vykonajte operáciu
 
-![MCP Inspector Screenshot](../../../../../../translated_images/sk/tool.c75a0b2380efcf1a.webp)
+Nasledujúca historická snímka obrazovky z Inspector v0.10.2 znázorňuje iba `divide`
+výsledok. Jej prenos SSE a adresa `/sse` URL nie sú súčasným nastavením uvedeným vyššie.
 
-### Použitie Docker
+![Staršia verzia Inspectora zobrazuje delenie 1 číslom 2 s úspešným výsledkom 0,50.](../../../../../../translated_images/sk/tool.c75a0b2380efcf1a.webp)
 
-Projekt obsahuje Dockerfile pre kontajnerové nasadenie:
+Ak chcete deterministicky skontrolovať aktuálny protokol pomocou CLI, výslovne zadajte obdobie protokolu:
 
-1. **Zostavte Docker obraz**:
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+Nástroj vráti `5.00 + 3.00 = 8.00`. Ciele Inspectora zadané ad hoc inak
+predvolene používajú staršie obdobie protokolu.
+
+### Použitie Dockeru
+
+Projekt obsahuje súbor Dockerfile na nasadenie v kontajneri:
+
+1. **Zostavte obraz Docker**:
    ```bash
    docker build -t calculator-mcp-service .
    ```
 
-2. **Spustite Docker kontajner**:
+2. **Spustite kontajner Docker**:
    ```bash
-   docker run -p 8080:8080 calculator-mcp-service
+   docker run --rm -p 127.0.0.1:8080:8080 -e SERVER_ADDRESS=0.0.0.0 calculator-mcp-service
    ```
 
-Toto vykoná:
-- Zostavenie viacstupňového Docker obrazu s Maven 3.9.9 a Eclipse Temurin 24 JDK
-- Vytvorenie optimalizovaného obrazu kontajnera
-- Zverejnenie služby na porte 8080
-- Spustenie MCP kalkulačkovej služby v kontajneri
+Týmto sa:
+- Zostaví viacstupňový obraz Docker s Maven 3.9.16 a Eclipse Temurin 25
+- Vytvorí optimalizovaný obraz kontajnera
+- Sprístupní služba na porte 8080
+- Spustí služba kalkulačky MCP v kontajneri
 
-K službe budete mať prístup na `http://localhost:8080`, keď bude kontajner bežať.
+K službe môžete pristupovať na adrese `http://localhost:8080` po spustení kontajnera.
+`SERVER_ADDRESS` umožňuje presmerovanie portov kontajnera; zverejnený port hostiteľa
+zostáva dostupný iba cez loopback. Pred nasadením mimo lokálneho prostredia skontrolujte
+zoznamy povolených adries a autorizáciu. Spustenie v kontajneri je nezávislé od testov Maven.
 
 ## Riešenie problémov
 
-### Bežné problémy s GitHub tokenom
+### Bežné problémy s pripojením k modelu
 
-1. **Problémy s oprávneniami tokenu**: Ak dostanete chybu 403 Forbidden, skontrolujte, či má váš token správne oprávnenia podľa požiadaviek.
+1. **Chyby overenia totožnosti**: Overte, či `AZURE_OPENAI_API_KEY` patrí k zdroju
+   identifikovanému pomocou `AZURE_OPENAI_ENDPOINT`.
+2. **Nasadenie sa nenašlo**: Overte, či `AZURE_OPENAI_DEPLOYMENT` presne zodpovedá
+   názvu nasadenia v Microsoft Foundry.
+3. **Obmedzenie rýchlosti**: Skontrolujte kvótu nasadenia a skúste to znova po uplynutí intervalu
+   vráteného službou.
+4. **Pripojenie ku kalkulačke odmietnuté**: Overte, či server beží na porte
+   8080. Klient LangChain4j používa `localhost`, zatiaľ čo server počúva na
+   slučke IPv4 (`127.0.0.1`). Ak sa `localhost` na vašom počítači prekladá na IPv6, pred spustením klienta Maven nastavte Javu tak, aby uprednostňovala IPv4:
+   na vašom počítači nastavte Javu tak, aby pred spustením klienta Maven uprednostňovala IPv4:
 
-2. **Token nebol nájdený**: Ak dostanete chybu "No API key found", uistite sa, že premenná prostredia GITHUB_TOKEN je správne nastavená.
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
 
-3. **Obmedzenie počtu požiadaviek (Rate limiting)**: GitHub API má limity počtu požiadaviek. Ak narazíte na chybu limitu (kód 429), počkajte niekoľko minút a skúste znova.
+   V prostredí POSIX shell použite
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` namiesto toho.
 
-4. **Vypršanie platnosti tokenu**: GitHub tokeny môžu vypršať. Ak dostávate autentifikačné chyby po nejakom čase, vygenerujte nový token a aktualizujte premennú prostredia.
+Ďalšiu pomoc nájdete v dokumentácii
+[LangChain4j](https://github.com/langchain4j/langchain4j) a v dokumentácii
+[Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/).
 
-Ak potrebujete ďalšiu pomoc, pozrite si [dokumentáciu LangChain4j](https://github.com/langchain4j/langchain4j) alebo [dokumentáciu GitHub API](https://docs.github.com/en/rest).
+## Overte si svoje vedomosti
+
+Vyžaduje úspešný lokálny test živé nasadenie modelu? Nie. Testy Maven
+používajú lokálne testovacie dáta; živé volania modelu vyžadujú samostatné prihlasovacie údaje a nasadenie.
+
+## Zhrnutie
+
+Kalkulačka sprístupňuje aritmetické nástroje cez lokálny prenos Streamable HTTP. Offline
+testy overujú službu MCP oddelene od voliteľného klienta modelu.
+
+## Čo ďalej
+
+Pokračujte lekciou [o vašom prvom klientovi](../../../02-client/README.md).
 
 ---
 

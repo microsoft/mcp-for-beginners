@@ -1,307 +1,120 @@
-# Integrarea în Întreprinderi
+# Integrarea MCP cu serviciile AI pentru companii
 
-Când construiești servere MCP într-un context enterprise, deseori trebuie să integrezi cu platforme și servicii AI existente. Această secțiune acoperă modul de integrare a MCP cu sisteme enterprise precum Azure OpenAI și Microsoft AI Foundry, oferind capabilități avansate de AI și orchestrare a uneltelor.
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Folosiți Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**,
+`azure-identity` **1.27.0**, `azure-ai-projects` **2.10.0**, și
+`azure-ai-ml` **1.35.2**, fixate în [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Introducere
+**Etapa 5 · Avansat · Durată estimată: 60–120 de minute**, fără a include configurarea, descărcările
+și configurarea serviciilor cloud. Parcurgeți [Modulul 09](../../09-CaseStudy/README.md)
+înainte de a reveni la această lecție. Pentru mediul de testare local, urmați
+[instrucțiunile de configurare ale modulului](../README.md#run-and-validate).
+Controlul accesului bazat pe roluri (RBAC) acordă permisiuni prin intermediul rolurilor atribuite.
+Microsoft Foundry oferă servicii pentru crearea aplicațiilor AI. Azure
+Machine Learning (Azure ML) oferă servicii pentru gestionarea lucrărilor și modelelor ML.
 
-În această lecție, vei învăța cum să integrezi Model Context Protocol (MCP) cu sisteme AI enterprise, concentrându-te pe Azure OpenAI și Microsoft AI Foundry. Aceste integrări îți permit să folosești modele și unelte AI puternice, menținând în același timp flexibilitatea și extensibilitatea MCP.
+## Obiective de învățare
 
-## Obiective de Învățare
+- Invocați un model Azure OpenAI configurat/Foundry dintr-un instrument MCP.
+- Conectați un agent Microsoft Foundry la instrumente prin intermediul clientului MCP oficial.
+- Trimiteți o conductă Azure ML configurată de operator și expuneți metadatele modelului.
+- Păstrați acreditările cloud și selectarea resurselor în afara datelor de intrare controlate de model.
 
-La sfârșitul acestei lecții, vei putea să:
+## Alegeți un exemplu
 
-- Integrezi MCP cu Azure OpenAI pentru a utiliza capabilitățile sale AI.
-- Implementezi orchestrarea uneltelor MCP cu Azure OpenAI.
-- Combini MCP cu Microsoft AI Foundry pentru capabilități avansate de agenți AI.
-- Utilizezi Azure Machine Learning (ML) pentru a executa pipeline-uri ML și a înregistra modele ca unelte MCP.
+Aceste fișiere sursă folosesc SDK-uri actuale. Testele lor folosesc furnizori simulați și
+clienți MCP oficiali:
 
-## Integrarea Azure OpenAI
+| Integrare | Sursă | Limită |
+| --- | --- | --- |
+| Generarea directă a modelului | [generation_server.py](../../../../05-AdvancedTopics/samples/generation_server.py) | Instrumentul MCP invocă o implementare configurată a Responses API |
+| Orchestrarea agentului Foundry | [foundry_bridge.py](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) | Gazda mapează apelurile de funcții aprobate la MCP modern |
+| Azure Machine Learning | [ml_server.py](../../../../05-AdvancedTopics/samples/ml_server.py) | Serverul local expune o lucrare verificată și versiunea exactă a modelului înregistrat |
 
-Azure OpenAI oferă acces la modele AI puternice precum GPT-4 și altele. Integrarea MCP cu Azure OpenAI îți permite să folosești aceste modele menținând flexibilitatea orchestrării uneltelor MCP.
+MCP transportă solicitări, scheme și rezultate. Inferența modelului,
+starea conversației agentului și resursele de calcul ML rămân servicii din afara protocolului.
+Nici descoperirea, nici adnotarea unui instrument nu acordă permisiunea de a le utiliza.
 
-### Implementare C#
+## Configurarea directă a modelului și a agentului
 
-În acest fragment de cod, demonstrăm cum să integrezi MCP cu Azure OpenAI folosind SDK-ul Azure OpenAI.
+Urmați instrucțiunile pentru [generarea directă prin furnizor](../mcp-sampling/README.md) pentru
+punctul final compatibil cu OpenAI și [integrarea Foundry](../mcp-foundry-agent-integration/README.md)
+pentru punctul final al proiectului. Folosiți numele real al implementării din resursa dvs.,
+nu un nume de model copiat dintr-un tutorial. Tipurile de puncte finale nu sunt interschimbabile.
 
-```csharp
-// .NET Azure OpenAI Integration
-using Microsoft.Mcp.Client;
-using Azure.AI.OpenAI;
-using Microsoft.Extensions.Configuration;
-using System.Threading.Tasks;
+`DefaultAzureCredential` folosește identitatea dvs. de dezvoltare autorizată sau identitatea gestionată a unei
+implementări. Acordați numai rolurile necesare fiecărui serviciu.
+Tokenul bearer al serviciului de model nu este un token de acces MCP; nu îl transmiteți
+către altă resursă.
 
-namespace EnterpriseIntegration
-{
-    public class AzureOpenAiMcpClient
-    {
-        private readonly string _endpoint;
-        private readonly string _apiKey;
-        private readonly string _deploymentName;
-        
-        public AzureOpenAiMcpClient(IConfiguration config)
-        {
-            _endpoint = config["AzureOpenAI:Endpoint"];
-            _apiKey = config["AzureOpenAI:ApiKey"];
-            _deploymentName = config["AzureOpenAI:DeploymentName"];
-        }
-        
-        public async Task<string> GetCompletionWithToolsAsync(string prompt, params string[] allowedTools)
-        {
-            // Create OpenAI client
-            var client = new OpenAIClient(new Uri(_endpoint), new AzureKeyCredential(_apiKey));
-            
-            // Create completion options with tools
-            var completionOptions = new ChatCompletionsOptions
-            {
-                DeploymentName = _deploymentName,
-                Messages = { new ChatMessage(ChatRole.User, prompt) },
-                Temperature = 0.7f,
-                MaxTokens = 800
-            };
-            
-            // Add tool definitions
-            foreach (var tool in allowedTools)
-            {
-                completionOptions.Tools.Add(new ChatCompletionsFunctionToolDefinition
-                {
-                    Name = tool,
-                    // In a real implementation, you'd add the tool schema here
-                });
-            }
-            
-            // Get completion response
-            var response = await client.GetChatCompletionsAsync(completionOptions);
-            
-            // Handle tool calls in the response
-            foreach (var toolCall in response.Value.Choices[0].Message.ToolCalls)
-            {
-                // Implementation to handle Azure OpenAI tool calls with MCP
-                // ...
-            }
-            
-            return response.Value.Choices[0].Message.Content;
-        }
-    }
-}
+## Configurarea Azure ML
+
+Exemplul ML nu acceptă în argumentele instrumentului o subscripție, un model, o cale de sistem de fișiere
+sau o lucrare executabilă arbitrare. Operatorul setează:
+
+| Variabilă | Valoare |
+| --- | --- |
+| `AZURE_SUBSCRIPTION_ID` | Subscripția care conține spațiul de lucru |
+| `AZURE_RESOURCE_GROUP` | Grupul de resurse al spațiului de lucru |
+| `AZURE_ML_WORKSPACE` | Spațiul de lucru existent |
+| `AZURE_ML_JOB_FILE` | Calea absolută către lucrarea verificată/YAML-ul conductei |
+| `AZURE_ML_MODEL_NAME` | Numele modelului înregistrat existent |
+| `AZURE_ML_MODEL_VERSION` | Versiunea exactă a modelului înregistrat |
+
+Din `05-AdvancedTopics`, cu cerințele fixate instalate și o identitate
+autorizată:
+
+```powershell
+python samples\ml_server.py
 ```
 
-În codul de mai sus am:
+Configurați gazda MCP să lanseze comanda stdio respectivă. `model_metadata` citește
+identitatea și versiunea modelului configurat. `submit_pipeline` apelează
+`MLClient.jobs.create_or_update` folosind lucrarea încărcată de `load_job`; instrumentul
+returnează numele, ID-ul și starea trimiterii, fără a pretinde că aceasta s-a încheiat.
+Fișierul YAML verificat trebuie să facă referire la resurse de calcul, medii și intrări autorizate.
 
-- Configurat clientul Azure OpenAI cu endpoint-ul, numele implementării și cheia API.
-- Creat o metodă `GetCompletionWithToolsAsync` pentru a obține completări cu suport pentru unelte.
-- Gestionat apelurile uneltelor în răspuns.
+**Trimiterea conductei este un efect secundar și poate genera costuri.** Solicitați aprobarea gazdei
+și autorizația RBAC Azure înainte de executare. Adnotările distructive/neidempotente
+sunt indicii, nu un mecanism de aplicare a regulilor. Nu expuneți acest proces local
+ca serviciu la distanță neautentificat și nu reîncercați automat o trimitere
+cu rezultat incert. Implementarea unui nou punct final de model online este în mod deliberat
+o sarcină a operatorului, nu un efect secundar ascuns în descoperirea modelelor.
 
-Ești încurajat să implementezi logica reală de gestionare a uneltelor bazată pe configurația ta specifică a serverului MCP.
+## Validare și exercițiu
 
-## Integrarea Microsoft Foundry
-
-Microsoft Foundry oferă o platformă pentru construirea și implementarea agenților AI. Integrarea MCP cu Microsoft Foundry îți permite să valorifici capabilitățile sale menținând flexibilitatea MCP.
-
-În codul de mai jos, dezvoltăm o integrare de Agent care procesează cereri și gestionează apeluri de unelte folosind MCP.
-
-### Implementare Java
-
-```java
-// Integrarea agentului Java AI Foundry
-package com.example.mcp.enterprise;
-
-import com.microsoft.aifoundry.AgentClient;
-import com.microsoft.aifoundry.AgentToolResponse;
-import com.microsoft.aifoundry.models.AgentRequest;
-import com.microsoft.aifoundry.models.AgentResponse;
-import com.mcp.client.McpClient;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-
-public class AIFoundryMcpBridge {
-    private final AgentClient agentClient;
-    private final McpClient mcpClient;
-    
-    public AIFoundryMcpBridge(String aiFoundryEndpoint, String mcpServerUrl) {
-        this.agentClient = new AgentClient(aiFoundryEndpoint);
-        this.mcpClient = new McpClient.Builder()
-            .setServerUrl(mcpServerUrl)
-            .build();
-    }
-    
-    public AgentResponse processAgentRequest(AgentRequest request) {
-        // Procesează cererea agentului AI Foundry
-        AgentResponse initialResponse = agentClient.processRequest(request);
-        
-        // Verifică dacă agentul a solicitat utilizarea unor instrumente
-        if (initialResponse.getToolCalls() != null && !initialResponse.getToolCalls().isEmpty()) {
-            // Pentru fiecare apel al unui instrument, direcționează-l către instrumentul MCP corespunzător
-            for (AgentToolCall toolCall : initialResponse.getToolCalls()) {
-                String toolName = toolCall.getName();
-                Map<String, Object> parameters = toolCall.getArguments();
-                
-                // Execută instrumentul folosind MCP
-                ToolResponse mcpResponse = mcpClient.executeTool(toolName, parameters);
-                
-                // Creează răspunsul instrumentului pentru AI Foundry
-                AgentToolResponse toolResponse = new AgentToolResponse(
-                    toolCall.getId(),
-                    mcpResponse.getResult()
-                );
-                
-                // Trimite răspunsul instrumentului înapoi agentului
-                initialResponse = agentClient.submitToolResponse(
-                    request.getConversationId(), 
-                    toolResponse
-                );
-            }
-        }
-        
-        return initialResponse;
-    }
-}
+```powershell
+python -m pytest tests\test_providers.py -q
 ```
 
-În codul precedent am:
+Testele folosesc tipuri de modele SDK actuale și substituenți pentru operațiuni cloud/cu plată.
+Ele nu testează generarea Foundry în timp real, crearea agenților, trimiterea lucrărilor Azure ML,
+accesul la modele sau implementarea acestora. Testați-le cu acreditări și
+resurse configurate; comportamentul simulat nu dovedește existența permisiunilor reale sau
+disponibilitatea modelului.
 
-- Creat o clasă `AIFoundryMcpBridge` care integrează atât AI Foundry, cât și MCP.
-- Implementat o metodă `processAgentRequest` care procesează o cerere de agent AI Foundry.
-- Gestionat apelurile uneltelor executându-le prin clientul MCP și trimițând rezultatele înapoi agentului AI Foundry.
+Alegeți o integrare și definiți limitele privind identitatea, consimțământul, păstrarea datelor și
+costurile. Testați eșecul unui furnizor și refuzul unei operațiuni înainte de a rula
+exercițiul în timp real. Păstrați ID-urile lucrărilor returnate pentru ca operatorul să poată inspecta sau
+anula lucrările fără a le trimite din nou.
 
-## Integrarea MCP cu Azure ML
+## Verificare și recapitulare
 
-Integrarea MCP cu Azure Machine Learning (ML) îți permite să valorifici capabilitățile puternice ML ale Azure, menținând flexibilitatea MCP. Această integrare poate fi folosită pentru a executa pipeline-uri ML, a înregistra modele ca unelte și a gestiona resurse de calcul.
+Dacă `submit_pipeline` returnează un ID de lucrare, înseamnă că instruirea s-a încheiat? Nu. ID-ul
+confirmă trimiterea, nu finalizarea; verificați separat starea lucrării. Gazda
+trebuie să aprobe efectul secundar, iar acreditările cloud rămân separate de
+autorizarea MCP.
 
-### Implementare Python
+## Referințe
 
-```python
-# Integrare Python Azure AI
-from mcp_client import McpClient
-from azure.ai.ml import MLClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.ml.entities import Environment, AmlCompute
-import os
-import asyncio
-
-class EnterpriseAiIntegration:
-    def __init__(self, mcp_server_url, subscription_id, resource_group, workspace_name):
-        # Configurează clientul MCP
-        self.mcp_client = McpClient(server_url=mcp_server_url)
-        
-        # Configurează clientul Azure ML
-        self.credential = DefaultAzureCredential()
-        self.ml_client = MLClient(
-            self.credential,
-            subscription_id,
-            resource_group,
-            workspace_name
-        )
-    
-    async def execute_ml_pipeline(self, pipeline_name, input_data):
-        """Executes an ML pipeline in Azure ML"""
-        # Procesează mai întâi datele de intrare folosind uneltele MCP
-        processed_data = await self.mcp_client.execute_tool(
-            "dataPreprocessor",
-            {
-                "data": input_data,
-                "operations": ["normalize", "clean", "transform"]
-            }
-        )
-        
-        # Trimite pipeline-ul către Azure ML
-        pipeline_job = self.ml_client.jobs.create_or_update(
-            entity={
-                "name": pipeline_name,
-                "display_name": f"MCP-triggered {pipeline_name}",
-                "experiment_name": "mcp-integration",
-                "inputs": {
-                    "processed_data": processed_data.result
-                }
-            }
-        )
-        
-        # Returnează informațiile despre job
-        return {
-            "job_id": pipeline_job.id,
-            "status": pipeline_job.status,
-            "creation_time": pipeline_job.creation_context.created_at
-        }
-    
-    async def register_ml_model_as_tool(self, model_name, model_version="latest"):
-        """Registers an Azure ML model as an MCP tool"""
-        # Obține detaliile modelului
-        if model_version == "latest":
-            model = self.ml_client.models.get(name=model_name, label="latest")
-        else:
-            model = self.ml_client.models.get(name=model_name, version=model_version)
-        
-        # Creează mediul de implementare
-        env = Environment(
-            name="mcp-model-env",
-            conda_file="./environments/inference-env.yml"
-        )
-        
-        # Configurează calculul
-        compute = self.ml_client.compute.get("mcp-inference")
-        
-        # Implementează modelul ca punct final online
-        deployment = self.ml_client.online_deployments.create_or_update(
-            endpoint_name=f"mcp-{model_name}",
-            deployment={
-                "name": f"mcp-{model_name}-deployment",
-                "model": model.id,
-                "environment": env,
-                "compute": compute,
-                "scale_settings": {
-                    "scale_type": "auto",
-                    "min_instances": 1,
-                    "max_instances": 3
-                }
-            }
-        )
-        
-        # Creează schema uneltei MCP pe baza schemei modelului
-        tool_schema = {
-            "type": "object",
-            "properties": {},
-            "required": []
-        }
-        
-        # Adaugă proprietățile de intrare pe baza schemei modelului
-        for input_name, input_spec in model.signature.inputs.items():
-            tool_schema["properties"][input_name] = {
-                "type": self._map_ml_type_to_json_type(input_spec.type)
-            }
-            tool_schema["required"].append(input_name)
-        
-        # Înregistrează ca unealtă MCP
-        # Într-o implementare reală, ai crea o unealtă care apelează punctul final
-        return {
-            "model_name": model_name,
-            "model_version": model.version,
-            "endpoint": deployment.endpoint_uri,
-            "tool_schema": tool_schema
-        }
-    
-    def _map_ml_type_to_json_type(self, ml_type):
-        """Maps ML data types to JSON schema types"""
-        mapping = {
-            "float": "number",
-            "int": "integer",
-            "bool": "boolean",
-            "str": "string",
-            "object": "object",
-            "array": "array"
-        }
-        return mapping.get(ml_type, "string")
-```
-
-În codul precedent am:
-
-- Creat o clasă `EnterpriseAiIntegration` care integrează MCP cu Azure ML.
-- Implementat o metodă `execute_ml_pipeline` care procesează date de intrare folosind unelte MCP și trimite un pipeline ML către Azure ML.
-- Implementat o metodă `register_ml_model_as_tool` care înregistrează un model Azure ML ca unealtă MCP, inclusiv crearea mediului necesar de implementare și a resurselor de calcul.
-- Mapat tipurile de date Azure ML la tipurile schemelor JSON pentru înregistrarea uneltelor.
-- Folosit programare asincronă pentru a gestiona operațiuni potențial de durată lungă, precum execuția pipeline-urilor ML și înregistrarea modelelor.
+- [SDK-ul Azure ML 1.35.2](https://learn.microsoft.com/python/api/overview/azure/ai-ml-readme)
+- [Apelarea funcțiilor Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Compatibilitatea SDK-ului Azure OpenAI](https://learn.microsoft.com/azure/foundry/openai/supported-languages)
 
 ## Ce urmează
 
-- [5.2 Multi modality](../mcp-multi-modality/README.md)
+**Precedent:** [Studiul de caz din Modulul 09](../../09-CaseStudy/README.md) ·
+**Următorul:** [conținut multimodal](../mcp-multi-modality/README.md).
 
 ---
 

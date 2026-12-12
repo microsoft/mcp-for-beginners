@@ -1,21 +1,47 @@
-# Subiecte Avansate în MCP
+# Subiecte avansate în MCP
+
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Exemplele Python folosesc **3.13.17** și oficialul `mcp` SDK **2.3.0**.
+Exemplul OAuth folosește Java **25.0.5.1+2**, Spring AI **2.1.0**, și MCP Java
+SDK **2.2.0**. Consultați [exemplele executabile](./samples/README.md) pentru toate versiunile fixate ale furnizorilor
+și [configurarea OAuth](./mcp-oauth2-demo/README.md) pentru versiunile Maven și Spring Boot.
 
 [![MCP Avansat: Agenți AI Securizați, Scalabili și Multi-modali](../../../translated_images/ro/06.42259eaf91fccfc6.webp)](https://youtu.be/4yjmGvJzYdY)
 
-_(Faceți clic pe imaginea de mai sus pentru a viziona videoclipul acestei lecții)_
+Selectați imaginea pentru a viziona videoclipul lecției.
 
-Acest capitol acoperă o serie de subiecte avansate în implementarea Protocolului Contextului Modelului (MCP), inclusiv integrarea multi-modală, scalabilitatea, cele mai bune practici de securitate și integrarea în mediul enterprise. Aceste subiecte sunt esențiale pentru construirea aplicațiilor MCP robuste și gata de producție, care pot satisface cerințele sistemelor AI moderne.
+Explorați integrarea multimodală, scalabilitatea, securitatea și integrarea la nivel de întreprindere
+în Model Context Protocol (MCP) aplicații.
+
+## Unde se încadrează acest modul
+
+Numerele modulelor nu indică ordinea în care trebuie parcurse toate lecțiile. Revino la acest
+index în două momente ale parcursului ghidat:
+
+1. **Etapa 3: autorizare.** Finalizează [securitatea Modulului 02](../02-Security/README.md)
+   și [autentificarea simplă](../03-GettingStarted/11-simple-auth/README.md).
+   Apoi parcurge [OAuth](./mcp-oauth2-demo/README.md) și
+   [Microsoft Entra ID](./mcp-security-entra/README.md), în această ordine. Revino
+   la [testare](../03-GettingStarted/08-testing/README.md) și implementare.
+2. **Etapa 5: subiecte avansate.** După [Modulul 09](../09-CaseStudy/README.md),
+   revino aici și alege celelalte lecții în funcție de obiectivele tale. Începe cu
+   [integrarea](./mcp-integration/README.md), sau alege un subiect din tabel.
+
+Lecțiile despre OAuth și Entra sunt de nivel intermediar; celelalte lecții sunt de nivel avansat.
+Planificați aproximativ **60–120 de minute pentru fiecare lecție**, fără a include configurarea, descărcările,
+și provizionarea în cloud. Indexul servește la navigare, nu este o lecție cu durată fixă.
 
 ## Prezentare generală
 
-Această lecție explorează concepte avansate în implementarea Protocolului Contextului Modelului, concentrându-se pe integrarea multi-modală, scalabilitate, cele mai bune practici de securitate și integrarea în mediul enterprise. Aceste subiecte sunt esențiale pentru construirea aplicațiilor MCP de nivel producție, capabile să gestioneze cerințe complexe în medii enterprise.
+Folosiți exemplele locale pentru a învăța comportamentul protocolului, apoi evaluați identitatea,
+disponibilitatea serviciului și capacitatea separat înainte de implementare.
 
-> **Notă privind specificația curentă:** MCP `2026-07-28` depreciază primitivele Roots și
-> Sampling acoperite în lecțiile 5.4 și 5.6. De asemenea, mută
-> funcționalitatea experimentală Tasks menționată în Protocol Features (5.16) într-o
-> extensie dedicată Tasks. Aceste lecții sunt păstrate pentru implementările
-> legacy `2025-11-25` și includ indicații pentru migrație. Vezi
-> [Ce s-a schimbat în MCP: Specificația 2026-07-28](../01-CoreConcepts/mcp-2026-07-28.md).
+Lecțiile care pot fi rulate folosesc mecanisme moderne de descoperire și metadate pentru fiecare solicitare, fără o
+negociere de inițializare sau o sesiune de protocol. Exemplele învechite Roots și Sampling
+au fost înlocuite cu un context explicit și apeluri directe către furnizor.
+Tasks este o extensie opțională, nu o funcționalitate experimentală de bază.
+O solicitare cu mai multe schimburi de mesaje (MRTR) permite unui server să solicite informații suplimentare și
+clientului să reîncerce operația cu răspunsul primit.
 
 ## Obiective de învățare
 
@@ -27,33 +53,74 @@ Până la finalul acestei lecții, vei putea:
 - Integra MCP cu sisteme și cadre AI din mediul enterprise
 - Optimiza performanța și fiabilitatea în medii de producție
 
-## Lecții și proiecte exemplu
+## Lecții și proiecte demonstrative
 
 | Link | Titlu | Descriere |
-|------|-------|-------------|
-| [5.1 Integrare cu Azure](./mcp-integration/README.md) | Integrare cu Azure | Învață cum să integrezi serverul MCP pe Azure |
-| [5.2 Exemplu multi-modal](./mcp-multi-modality/README.md) | Exemple MCP multi-modale  | Exemple pentru răspuns audio, imagine și multi-modal |
-| [5.3 Exemplu MCP OAuth2](../../../05-AdvancedTopics/mcp-oauth2-demo) | Demo MCP OAuth2 | Aplicație minimă Spring Boot care arată OAuth2 cu MCP, atât ca Server de Autorizare, cât și de Resurse. Demonstrează emiterea securizată a token-urilor, endpoint-uri protejate, implementare pe Azure Container Apps și integrarea API Management. |
-| [5.4 Contexturi Root](./mcp-root-contexts/README.md) | Contexturi root  | Învață despre primitiva legacy `2025-11-25` Roots și opțiunile curente de migrație (deprecate în `2026-07-28`) |
-| [5.5 Rutare](./mcp-routing/README.md) | Rutare | Învață diferite tipuri de rutare |
-| [5.6 Sampling](./mcp-sampling/README.md) | Sampling | Învață despre primitiva legacy `2025-11-25` Sampling și opțiunile curente de migrație (deprecate în `2026-07-28`) |
-| [5.7 Scalare](./mcp-scaling/README.md) | Scalare  | Învață despre scalare |
-| [5.8 Securitate](./mcp-security/README.md) | Securitate  | Securizează-ți serverul MCP |
-| [5.9 Exemplu căutare web](./web-search-mcp/README.md) | Web Search MCP | Server și client MCP Python integrând SerpAPI pentru căutare web, știri, produse și întrebări și răspunsuri în timp real. Demonstrează orchestrarea multiplă a instrumentelor, integrarea API-urilor externe și gestionarea robustă a erorilor. |
-| [5.10 Streaming în timp real](./mcp-realtimestreaming/README.md) | Streaming  | Streaming-ul de date în timp real a devenit esențial în lumea actuală bazată pe date, unde companiile și aplicațiile necesită acces imediat la informații pentru a lua decizii în timp util.|
-| [5.11 Căutare web în timp real](./mcp-realtimesearch/README.md) | Web Search | Cum transformă MCP căutarea web în timp real, oferind o abordare standardizată a gestionării contextului între modele AI, motoare de căutare și aplicații.| 
-| [5.12 Autentificare Entra ID pentru serverele Model Context Protocol](./mcp-security-entra/README.md) | Autentificare Entra ID | Microsoft Entra ID oferă o soluție robustă de gestionare a identității și accesului bazată pe cloud, ajutând la asigurarea că doar utilizatorii și aplicațiile autorizate pot interacționa cu serverul tău MCP.|
-| [5.13 Integrarea agentului Microsoft Foundry](./mcp-foundry-agent-integration/README.md) | Integrare Microsoft Foundry | Aflați cum să integrați serverele Model Context Protocol cu agenții Microsoft Foundry, permițând o orchestrare puternică a instrumentelor și capabilități AI enterprise cu conexiuni standardizate către surse externe de date.|
-| [5.14 Ingineria Contextului](./mcp-contextengineering/README.md) | Ingineria Contextului | Oportunitatea viitoare a tehnicilor de inginerie a contextului pentru serverele MCP, inclusiv optimizarea contextului, gestionarea dinamică a contextului și strategii pentru ingineria prompturilor eficiente în cadrul MCP.|
-| [5.15 Transport personalizat MCP](./mcp-transport/README.md) | Transport Personalizat | Aflați cum să implementați mecanisme de transport personalizate pentru scenarii specializate de comunicare MCP.|
-| [5.16 Detaliere caracteristici protocol](./mcp-protocol-features/README.md) | Caracteristici Protocol | Stăpâniți caracteristici avansate ale protocolului, inclusiv notificări de progres, anularea cererilor, șabloane de resurse și modele de gestionare a erorilor.|
-| [5.17 Raționament multi-agent adversarial](./mcp-adversarial-agents/README.md) | Agenți Adversar | Folosiți doi agenți cu poziții opuse, împărtășind un singur set de instrumente MCP, pentru a detecta halucinațiile, a evidenția cazuri limită și a produce rezultate mai bine calibrate prin dezbateri structurate.|
+| ------ | ------- | ------------- |
+| [5.1 Integrarea cu Azure](./mcp-integration/README.md) | Integrare cu Azure | Aflați cum să integrați serverul MCP în Azure |
+| [5.2 Exemplu multimodal](./mcp-multi-modality/README.md) | Exemple MCP multimodale | Exemple de răspunsuri audio, imagine și multimodale |
+| [5.3 Exemplu MCP OAuth2](./mcp-oauth2-demo/README.md) | Demonstrație OAuth2 | Autorizare locală asociată resurselor și instrumente MCP reale; implementarea în Azure necesită configurare și validare separate. |
+| [5.4 Context explicit](./mcp-root-contexts/README.md) | Context explicit | Transmiteți contextul prin argumente, URI-uri de resurse și identificatori autorizați generați de server |
+| [5.5 Rutare](./mcp-routing/README.md) | Rutare | Aflați despre diferitele tipuri de rutare |
+| [5.6 Apelarea directă a unui model](./mcp-sampling/README.md) | Apelarea directă a unui model | Înlocuiți Sampling, care este depreciat, cu apeluri către furnizori configurate explicit și cu limite definite |
+| [5.7 Scalare](./mcp-scaling/README.md) | Scalare | Aflați despre scalare |
+| [5.8 Securitate](./mcp-security/README.md) | Securitate | Securizați serverul MCP |
+| [5.9 Exemplu de căutare pe web](./web-search-mcp/README.md) | MCP pentru căutare pe web | Server și client MCP în Python, integrate cu SerpAPI pentru căutare în timp real pe web, în știri și produse, precum și pentru întrebări și răspunsuri. Demonstrează orchestrarea mai multor instrumente, integrarea API-urilor externe și gestionarea robustă a erorilor. |
+| [5.10 Streaming în timp real](./mcp-realtimestreaming/README.md) | Streaming | Streamingul de date în timp real a devenit esențial în lumea actuală, bazată pe date, în care companiile și aplicațiile au nevoie de acces imediat la informații pentru a lua decizii la timp. |
+| [5.11 Căutare web în timp real](./mcp-realtimesearch/README.md) | Căutare web | Aflați cum transformă MCP căutarea web în timp real, oferind o abordare standardizată pentru gestionarea contextului între modele AI, motoare de căutare și aplicații. |
+| [5.12 Autentificarea Entra ID pentru serverele Model Context Protocol](./mcp-security-entra/README.md) | Autentificare Entra ID | Microsoft Entra ID oferă o soluție robustă, bazată pe cloud, pentru gestionarea identității și a accesului, contribuind la asigurarea faptului că numai utilizatorii și aplicațiile autorizate pot interacționa cu serverul MCP. |
+| [5.13 Integrarea cu agenții Microsoft Foundry](./mcp-foundry-agent-integration/README.md) | Integrarea cu Microsoft Foundry | Aflați cum să integrați serverele Model Context Protocol cu agenții Microsoft Foundry, activând orchestrarea puternică a instrumentelor și capabilitățile AI pentru companii, prin conexiuni standardizate la surse de date externe. |
+| [5.14 Ingineria contextului](./mcp-contextengineering/README.md) | Ingineria contextului | Oportunitățile viitoare oferite de tehnicile de inginerie a contextului pentru serverele MCP, inclusiv optimizarea contextului, gestionarea dinamică a contextului și strategii de inginerie eficientă a prompturilor în cadrul MCP. |
+| [5.15 Transport personalizat MCP](./mcp-transport/README.md) | Transport personalizat | Aflați cum să implementați mecanisme de transport personalizate pentru scenarii specializate de comunicare MCP. |
+| [5.16 Analiză aprofundată a caracteristicilor protocolului](./mcp-protocol-features/README.md) | Caracteristicile protocolului | Stăpâniți caracteristicile avansate ale protocolului, inclusiv notificările de progres, anularea solicitărilor, șabloanele de resurse și tiparele de gestionare a erorilor. |
+| [5.17 Raționament adversarial cu mai mulți agenți](./mcp-adversarial-agents/README.md) | Agenți adversariali | Folosiți doi agenți cu poziții opuse și același set de instrumente MCP pentru a depista halucinațiile, a evidenția cazurile-limită și a obține rezultate mai bine calibrate prin dezbateri structurate. |
+| [5.18 Agent găzduit cu Foundry Toolbox](./mcp-foundry-toolbox/README.md) | Foundry Toolbox | **Opțional – necesită cloud.** Creați un agent găzduit în Python sau .NET, care își obține instrumentele dintr-un toolbox Microsoft Foundry, solicită aprobarea utilizatorului înainte de a folosi instrumentele care o necesită, fixează versiunile toolbox-ului și utilizează căutarea instrumentelor. Necesită resurse Azure (cu plată). |
+| [5.19 Extensii beta](./mcp-beta-extensions/README.md) | Extensii | **Opțional.** Comparați Skills, Server Cards și Events în funcție de etapa ciclului de viață și de dată, apoi rulați local un set de testare Events în modul de interogare periodică. Niciuna dintre acestea nu face parte obligatoriu din nucleu. |
+| [5.20 Extensia Tasks: returnați o sarcină, nu o promisiune](./mcp-tasks/README.md) | Extensii | Negociați extensia Beta Tasks, returnați un identificator persistent al sarcinii pentru un apel lung al unui instrument, apoi interogați periodic și furnizați intrarea folosind `tasks/update`, anulați și reluați după o repornire. Tasks rămâne neutilizată dacă nu este activată explicit. |
+| [5.21 Politica gateway-ului: autorizați solicitarea pe care gateway-ul o redirecționează efectiv](./mcp-gateway-policy/README.md) | Gateway-uri | Verificați rutarea și `Mcp-Param-*` antetele în raport cu corpul solicitării, autorizați pe baza tokenului, solicitați domenii de acces suplimentare, propagați contextul de urmărire W3C și reîncercați în siguranță scrierile pierdute. Python și TypeScript, cu o politică APIM opțională. |
+| [5.22 Autentificarea pentru companii: cine a emis acest token și pentru cine?](./mcp-enterprise-auth/README.md) | Autorizare pentru companii (opțional) | Comparați delegarea utilizatorului, acreditările clientului și schimbul ID-JAG pentru autorizarea gestionată de companie, în funcție de emitent și de publicul-țintă, folosind numai emitenți locali. Python, TypeScript. |
+## Rulați și validați
 
-> **Notă istorică `2025-11-25`:** acea revizie a introdus sarcini experimentale
-> și a extins mai multe caracteristici ale protocolului. La `2026-07-28`, sarcinile au trecut 
-> la o extensie oficială și rădăcinile au devenit depreciate. Nu folosiți
-> starea caracteristicii `2025-11-25` ca îndrumare curentă; consultați
-> [jurnalul de modificări 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog).
+Pentru exemplele Python locale, deschideți PowerShell în `05-AdvancedTopics` și
+creați și activați un mediu virtual:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONUNBUFFERED = "1"
+python -m pip install -r requirements-test.txt
+python -m pytest tests -q
+python samples\advanced_client.py
+python samples\queue_transport.py
+```
+
+Clientul afișează protocolul selectat, instrumentele, o resursă și un rezultat de observație cu limite
+rezultatul observației. Comanda de testare raportează un rezumat al reușitelor/eșecurilor. Dacă o
+Dacă politica PowerShell împiedică activarea, folosește `.\.venv\Scripts\python.exe`
+în loc de `python` în fiecare comandă. Dacă o dependență nu poate fi instalată,
+verifică versiunea Python și eroarea pachetului înainte de a rula din nou.
+
+Pe Windows cu Python 3.13.14, clientul stdio și notebook-ul offline au expirat
+în timpul descoperirii fără `PYTHONUNBUFFERED=1`; setarea acestuia conform exemplului a permis
+ca ambele să ruleze. Cauza de bază este necunoscută, iar soluția temporară s-ar putea comporta
+diferit cu Python 3.13.17. Dacă descoperirea încă expiră, folosiți
+exercițiul cu coada în același proces și raportați eșecul în loc să-l considerați o
+rulare reușită.
+
+Un [index de exemple](./samples/README.md) asociază fiecare lecție cu sursa executabilă.
+Testele folosesc clienți MCP oficiali reali, cu limitele cloud/ale furnizorilor simulate.
+Caietul [de lucru offline](./mcp-foundry-agent-integration/mcp_support_local.ipynb)
+nu necesită acreditări cloud. Pentru integrarea cu agenți, folosiți puntea Python
+și exercițiul de protocol offline.
+
+**NEVERIFICAT:** Azure în direct/Foundry, furnizori externi de identitate, SerpAPI,
+iar implementările brokerului nu au fost testate aici deoarece resursele necesare
+și acreditările nu erau disponibile. Caracteristicile de încărcare nu au fost măsurate;
+măsurați-le în raport cu implementarea dvs.
+Datele locale sintetice sunt etichetate explicit și nu sunt
+niciodată o soluție de rezervă pentru producție. Exemplele HTTP de calcul local nu sunt implementări securizate;
+utilizați exemplul OAuth pentru un transport protejat și consultați cerințele actuale de
+[autorizare](./mcp-security/README.md) aplicabile.
 
 ## Referințe suplimentare
 
@@ -61,18 +128,20 @@ Pentru cele mai actualizate informații despre subiecte avansate MCP, consultaț
 - [Documentația MCP](https://modelcontextprotocol.io/)
 - [Specificația MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
 - [Depozitul GitHub](https://github.com/modelcontextprotocol)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Riscuri de securitate și măsuri de atenuare
+- [Proiectul mondial deschis pentru securitatea aplicațiilor (OWASP) riscuri][owasp] -
+  Riscuri de securitate și măsuri de atenuare
+- [Atelierul de securitate Sherpa](https://azure-samples.github.io/sherpa/) -
+  Instruire practică în domeniul securității
 
-- [Atelierul MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/) - Instruire practică de securitate
+[owasp]: https://microsoft.github.io/mcp-azure-security-guide/mcp/
 
-## Concluzii cheie
+## Idei principale
 
-
-- Implementările MCP multimodale extind capacitățile AI dincolo de procesarea textului
-- Scalabilitatea este esențială pentru implementările la nivel de întreprindere și poate fi abordată prin scalare orizontală și verticală
-- Măsuri cuprinzătoare de securitate protejează datele și asigură un control adecvat al accesului
-- Integrarea în întreprindere cu platforme precum Azure OpenAI și Microsoft AI Foundry îmbunătățește capacitățile MCP
-- Implementările avansate MCP beneficiază de arhitecturi optimizate și o gestionare atentă a resurselor
+- Implementările MCP multimodale extind capabilitățile AI dincolo de procesarea textului
+- Scalați implementările la nivel de întreprindere folosind scalarea orizontală și verticală bazată pe măsurători
+- Măsurile cuprinzătoare de securitate protejează datele și asigură controlul adecvat al accesului
+- Integrați Azure OpenAI și Microsoft Foundry prin limite explicite
+- Optimizați arhitectura și gestionați resursele în mod deliberat
 
 ## Exercițiu
 
@@ -87,15 +156,16 @@ Proiectați o implementare MCP de nivel enterprise pentru un caz de utilizare sp
 ## Resurse suplimentare
 
 - [Documentația Azure OpenAI](https://learn.microsoft.com/en-us/azure/ai-services/openai/)
-- [Documentația Microsoft AI Foundry](https://learn.microsoft.com/en-us/ai-services/)
+- [Documentația Microsoft Foundry](https://learn.microsoft.com/azure/foundry/)
 
 ---
 
 ## Ce urmează
 
-Explorați lecțiile din acest modul începând cu: [5.1 MCP Integration](./mcp-integration/README.md)
-
-După ce ați finalizat acest modul, continuați cu: [Modulul 6: Contribuții Comunitare](../06-CommunityContributions/README.md)
+În etapa 3, începe cu [OAuth](./mcp-oauth2-demo/README.md). În etapa 5,
+începe cu [integrarea](./mcp-integration/README.md) sau folosește tabelul lecțiilor
+pentru a selecta un subiect avansat. După ce termini subiectele alese, continuă către
+[contribuțiile comunității](../06-CommunityContributions/README.md).
 
 ---
 

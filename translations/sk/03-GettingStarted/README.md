@@ -1,120 +1,139 @@
-## Začíname  
+# Začíname
 
-[![Vytvorte svoj prvý MCP server](../../../translated_images/sk/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
+Táto lekcia vychádza zo špecifikácie [špecifikácia MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(Kliknite na obrázok vyššie pre zobrazenie videa k tejto lekcii)_
+[![Vytvorte svoj prvý server MCP](../../../translated_images/sk/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
 
-Táto sekcia pozostáva z niekoľkých lekcií:
+_(Kliknutím na obrázok vyššie zobrazíte video k tejto lekcii)_
 
-- **1 Váš prvý server**, v tejto prvej lekcii sa naučíte, ako vytvoriť svoj prvý server a skontrolovať ho pomocou nástroja inspector, čo je cenný spôsob, ako testovať a debugovať váš server, [do lekcie](01-first-server/README.md)
+## Vaša vzdelávacia cesta
 
-- **2 Klient**, v tejto lekcii sa naučíte, ako napísať klienta, ktorý sa dokáže pripojiť k vášmu serveru, [do lekcie](02-client/README.md)
+Najprv si prejdite [základné koncepty](../01-CoreConcepts/README.md). Potom postupujte podľa týchto
+lekcií v uvedenom poradí. A **server** sprístupňuje nástroje alebo údaje; **klient** sa k nemu pripája
+. Veľký jazykový model (LLM) nie je pri prvých dvoch lekciách potrebný.
+Stdio označuje štandardný vstup a výstup: prúdy, ktoré hostiteľ používa na výmenu
+správ s lokálnym procesom servera.
 
-- **3 Klient s LLM**, ešte lepší spôsob písania klienta je pridaním LLM, aby mohol „vyjednávať“ s vaším serverom, čo má robiť, [do lekcie](03-llm-client/README.md)
+1. [Vytvorte svoj prvý server](01-first-server/README.md).
+2. [Vytvorte klienta](02-client/README.md).
+3. [Pridajte do klienta LLM](03-llm-client/README.md).
+4. [Používajte server vo Visual Studio Code](04-vscode/README.md).
+5. [Používajte lokálny prenos stdio](05-stdio-server/README.md).
+6. [Používajte Streamable HTTP](06-http-streaming/README.md).
+7. [Skontrolujte a ladte server](13-mcp-inspector/README.md).
 
-- **4 Využitie režimu GitHub Copilot Agent pre MCP server vo Visual Studio Code**. Tu sa pozrieme na spustenie nášho MCP Servera priamo vo Visual Studio Code, [do lekcie](04-vscode/README.md)
+Ďalej si preštudujte [zabezpečenie MCP](../02-Security/README.md), potom
+[jednoduché overovanie](11-simple-auth/README.md),
+[OAuth](../05-AdvancedTopics/mcp-oauth2-demo/README.md)a
+[zabezpečenie Microsoft Entra](../05-AdvancedTopics/mcp-security-entra/README.md).
+Vráťte sa sem k [testovaniu](08-testing/README.md) a
+[nasadeniu](09-deployment/README.md), potom pokračujte k
+[praktickej implementácii](../04-PracticalImplementation/README.md).
 
-- **5 stdio Transport Server** stdio transport je odporúčaný štandard pre lokálnu komunikáciu MCP server–klient, poskytujúc bezpečnú komunikáciu založenú na subprocessoch s zabudovanou izoláciou procesu [do lekcie](05-stdio-server/README.md)
+### Voliteľné témy
 
-- **6 HTTP Streaming s MCP (Streamovateľný HTTP)**. Naučte sa o štandardnom
-	vzdialenom transporte v [Špecifikácii MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http),
-	plus o zachovanej legacy implementácii na základe session.
-	[do lekcie](06-http-streaming/README.md)
+Preskúmajte [Microsoft Foundry Toolkit](07-aitk/README.md) alebo
+[iné hostiteľské aplikácie MCP](12-mcp-hosts/README.md) po tom, ako spustíte lokálny server.
+Po absolvovaní základnej cesty vyskúšajte [pokročilé používanie servera](10-advanced/README.md),
+[bezstavové požiadavky a explicitné identifikátory](17-stateless-core/README.md),
+[viackolovú interakciu so vstupom používateľa](18-multi-round-trip/README.md) (vrátane
+režimu URL: položte otázku v prehliadači bez sprístupnenia prihlasovacích údajov),
+[odberov a udalostí zmien](19-subscriptions/README.md),
+[migrácie novembrového peeru a overenia, ktorý protokol sa použil](20-migrate-legacy-peer/README.md)alebo
+[aplikácie MCP](15-mcp-apps/README.md). Tieto témy presahujú rámec začiatočníckej cesty.
 
-- **7 Využívanie AI Toolkit pre VSCode** na používanie a testovanie vašich MCP klientov a serverov [do lekcie](07-aitk/README.md)
+Samostatné ukážky Sampling boli odstránené. Pozrite si
+[kam sa presunula lekcia 3.14](14-sampling/README.md): opýtajte sa používateľa v lekcii 3.18 alebo zavolajte
+model priamo v lekcii 5.6.
 
-- **8 Testovanie**. Tu sa sústredíme najmä na to, ako môžeme náš server a klienta testovať rôznymi spôsobmi, [do lekcie](08-testing/README.md)
+**Voliteľné – vyžaduje cloud:** [Čo je Foundry Toolbox?](16-foundry-toolbox/README.md)
+uvádza nástroje v nástroji Microsoft Foundry toolbox. Vyžaduje platené prostriedky Azure (platené prostriedky)
+a nie je súčasťou bezplatnej začiatočníckej cesty.
 
-- **9 Nasadenie**. Táto kapitola sa pozrie na rôzne spôsoby nasadenia vašich MCP riešení, [do lekcie](09-deployment/README.md)
+Model Context Protocol (MCP) je otvorený protokol, ktorý štandardizuje spôsob, akým aplikácie poskytujú kontext LLM. Predstavte si MCP ako port USB-C pre aplikácie umelej inteligencie – poskytuje štandardizovaný spôsob pripájania modelov umelej inteligencie k rôznym zdrojom údajov a nástrojom.
 
-- **10 Pokročilé používanie servera**. Táto kapitola pokrýva pokročilé používanie servera, [do lekcie](./10-advanced/README.md)
+## Ciele vzdelávania
 
-- **11 Autentifikácia**. Táto kapitola pokrýva, ako pridať jednoduchú autentifikáciu, od Basic Autentifikácie po používanie JWT a RBAC. Odporúčame začať tu a potom sa pozrieť na pokročilé témy v kapitole 5 a vykonať ďalšie zabezpečovacie opatrenia podľa odporúčaní v kapitole 2, [do lekcie](./11-simple-auth/README.md)
+Na konci tejto lekcie budete vedieť:
 
-- **12 MCP Hostitelia**. Konfigurujte a používajte populárnych klientov MCP hostiteľov vrátane Claude Desktop, Cursor, Cline a Windsurf. Naučte sa typy transportov a riešenie problémov, [do lekcie](../../../03-GettingStarted/12-mcp-hosts/README.md)
+- Pripraviť vývojové prostredia pre MCP v jazykoch C#, Java, Python, TypeScript a JavaScript
+- Vytvárať a nasadzovať základné servery MCP s vlastnými funkciami (zdrojmi, výzvami a nástrojmi)
+- Vytvárať hostiteľské aplikácie, ktoré sa pripájajú k serverom MCP
+- Testovať a ladiť implementácie MCP
+- Rozumieť bežným problémom pri nastavovaní a ich riešeniam
+- Pripájať implementácie MCP k obľúbeným službám LLM
 
-- **13 MCP Inspector**. Debugujte a testujte svoje MCP servery interaktívne pomocou nástroja MCP Inspector. Naučte sa riešiť nástroje, zdroje a protokolové správy, [do lekcie](./13-mcp-inspector/README.md)
+## Nastavenie prostredia MCP
 
-- **14 Sampling**. Naučte sa legacy Sampling primitív pre `2025-11-25` a
-	ako migrovať nové návrhy na priame začlenenie poskytovateľa LLM. Sampling je
-	odporúčaný na vyradenie v MCP `2026-07-28`. [do lekcie](./14-sampling/README.md)
-
-- **15 MCP Aplikácie**. Vytvorte MCP Servery, ktoré tiež odpovedajú inštrukciami pre UI, [do lekcie](./15-mcp-apps/README.md)
-
-Model Context Protocol (MCP) je otvorený protokol, ktorý štandardizuje spôsob, akým aplikácie poskytujú kontext pre LLM. Myslite na MCP ako na USB-C port pre AI aplikácie - poskytuje štandardizovaný spôsob pripojenia AI modelov k rôznym zdrojom dát a nástrojom.
-
-## Ciele učenia sa
-
-Na konci tejto lekcie budete schopní:
-
-- Nastaviť vývojové prostredia pre MCP v C#, Java, Python, TypeScript a JavaScript
-- Vytvárať a nasadzovať základné MCP servery s vlastnými funkciami (zdroje, podnety a nástroje)
-- Vytvárať hostiteľské aplikácie, ktoré sa pripájajú k MCP serverom
-- Testovať a ladit implementácie MCP
-- Pochopiť bežné výzvy pri nastavení a ich riešenia
-- Pripojiť svoje MCP implementácie k populárnym LLM službám
-
-## Nastavenie vášho MCP prostredia
-
-Pred začatím práce s MCP je dôležité pripraviť si vývojové prostredie a pochopiť základný pracovný postup. Táto sekcia vás prevedie počiatočnými krokmi nastavenia, aby ste mali hladký štart s MCP.
+Skôr než začnete pracovať s MCP, je dôležité pripraviť vývojové prostredie a porozumieť základnému postupu. Táto časť vás prevedie úvodnými krokmi nastavenia, aby ste mohli s MCP začať bez problémov.
 
 ### Predpoklady
 
-Pred ponorením sa do vývoja MCP sa uistite, že máte:
+Skôr než sa pustíte do vývoja s MCP, uistite sa, že máte:
 
-- **Vývojové prostredie**: Pre vybraný jazyk (C#, Java, Python, TypeScript alebo JavaScript)
-- **IDE/Editor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm alebo akýkoľvek moderný kódovací editor
-- **Manažéri balíkov**: NuGet, Maven/Gradle, pip alebo npm/yarn
-- **API kľúče**: Pre akékoľvek AI služby, ktoré plánujete používať vo svojich hostiteľských aplikáciách
+- **Vývojové prostredie**: pre zvolený jazyk (C#, Java, Python, TypeScript alebo JavaScript)
+- **IDE/editor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm alebo akýkoľvek moderný editor kódu
+- **Správcovia balíkov**: NuGet, Maven/Gradle, pip alebo npm/yarn
+- **Kľúče API**: Len pre príklady, ktoré volajú externú službu umelej inteligencie; prvý
+  lokálny server a klient ich nepotrebujú. Neuchovávajte kľúče v správe zdrojového kódu.
 
 
-### Oficiálne SDK
+### Oficiálne súpravy SDK
 
-V nadchádzajúcich kapitolách uvidíte riešenia postavené pomocou Python, TypeScript,
-Java a .NET. Tu sú oficiálne SDK.
+V nasledujúcich kapitolách uvidíte riešenia vytvorené pomocou jazykov Python, TypeScript,
+Java a .NET. Tu sú oficiálne súpravy SDK.
 
-Podpora SDK pre MCP `2026-07-28` sa postupne zavádza nezávisle podľa jazyka.
-Pred spustením príkladu skontrolujte verziu balíka a poznámky k vydaniu SDK
-pre podporované revízie protokolu. Pozrite si
-[oficiálny zoznam SDK](https://modelcontextprotocol.io/docs/sdk):
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Udržiavané v spolupráci s Microsoftom
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Udržiavané v spolupráci so Spring AI
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Oficiálna implementácia TypeScript
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Oficiálna implementácia Python (FastMCP)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Oficiálna implementácia Kotlin
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Udržiavané v spolupráci s Loopwork AI
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Oficiálna implementácia Rust
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - Oficiálna implementácia Go
+Podpora MCP v súpravách SDK `2026-07-28` sa zavádza samostatne pre každý jazyk.
+Pred spustením príkladu skontrolujte jeho verziu balíka a poznámky k vydaniu SDK
+a zistite, ktoré revízie protokolu podporuje. Pozrite si
+[oficiálny zoznam súprav SDK](https://modelcontextprotocol.io/docs/sdk):
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Vyvíjaná v spolupráci so spoločnosťou Microsoft
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Vyvíjaná v spolupráci so Spring AI
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Oficiálna implementácia pre TypeScript
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Oficiálna implementácia pre Python (`MCPServer`, predtým nazývaná `FastMCP` pred SDK 2.x)
+- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Oficiálna implementácia pre Kotlin
+- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Vyvíjaná v spolupráci so spoločnosťou Loopwork AI
+- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Oficiálna implementácia pre Rust
+- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - Oficiálna implementácia pre Go
+
+## Overte si, čo ste sa naučili
+
+1. Aký je rozdiel medzi klientom MCP a serverom MCP?
+2. Ktorý prenos spúšťa lokálny server ako podproces?
+3. Čo by ste si mali preštudovať pred sprístupnením servera ďalším používateľom?
+
+Klient MCP sa pripája k serveru, ktorý sprístupňuje možnosti, napríklad nástroje.
+Prenos stdio používa lokálny podproces. Pred
+sprístupnením servera ostatným si preštudujte časť o zabezpečení.
 
 ## Kľúčové poznatky
 
-- Nastavenie vývojového prostredia MCP je jednoduché s jazykovo špecifickými SDK
-- Vytváranie MCP serverov zahŕňa tvorbu a registráciu nástrojov s jasnými schémami
-- MCP klienti sa pripájajú k serverom a modelom, aby využili rozšírené funkcie
-- Testovanie a ladenie sú nevyhnutné pre spoľahlivé MCP implementácie
+- Nastavenie vývojového prostredia MCP je jednoduché vďaka súpravám SDK špecifickým pre jednotlivé jazyky
+- Vytváranie serverov MCP zahŕňa vytváranie a registráciu nástrojov s jasne definovanými schémami
+- Klienti MCP sa pripájajú k serverom a modelom, aby využívali rozšírené možnosti
+- Testovanie a ladenie sú nevyhnutné na zaistenie spoľahlivosti implementácií MCP
 - Možnosti nasadenia siahajú od lokálneho vývoja až po cloudové riešenia
 
-## Praktické cvičenia
+## Precvičovanie
 
-Máme súbor príkladov, ktoré dopĺňajú cvičenia, ktoré uvidíte vo všetkých kapitolách tejto sekcie. Navyše každá kapitola má aj vlastné cvičenia a úlohy
+Máme súbor ukážok, ktoré dopĺňajú cvičenia v kapitolách tejto časti. Okrem toho má každá kapitola aj vlastné cvičenia a zadania
 
-- [Java Kalkulačka](./samples/java/calculator/README.md)
-- [.NET Kalkulačka](../../../03-GettingStarted/samples/csharp)
-- [JavaScript Kalkulačka](./samples/javascript/README.md)
-- [TypeScript Kalkulačka](./samples/typescript/README.md)
-- [Python Kalkulačka](../../../03-GettingStarted/samples/python)
+- [Kalkulačka v Jave](./samples/java/calculator/README.md)
+- [Kalkulačka v .NET](./samples/csharp/README.md)
+- [Kalkulačka v JavaScripte](./samples/javascript/README.md)
+- [Kalkulačka v TypeScripte](./samples/typescript/README.md)
+- [Kalkulačka v Pythone](./samples/python/README.md)
 
 ## Ďalšie zdroje
 
-- [Vytvárajte agentov pomocou Model Context Protocol na Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Vzdialené MCP s Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Vytváranie agentov pomocou Model Context Protocol v Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
 ## Čo ďalej
 
-Začnite prvou lekciou: [Vytvorenie vášho prvého MCP servera](01-first-server/README.md)
+Začnite prvou lekciou: [Vytvorenie prvého servera MCP](01-first-server/README.md)
 
-Po dokončení tohto modulu pokračujte na: [Modul 4: Praktická implementácia](../04-PracticalImplementation/README.md)
+Po Inspector pokračujte časťami o zabezpečení a testovaní vo svojej
+[vzdelávacej ceste](#your-learning-path) až potom pokračujte k modulu 4.
 
 ---
 

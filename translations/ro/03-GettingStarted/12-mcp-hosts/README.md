@@ -1,0 +1,408 @@
+# Configurarea clienților populari de găzduire MCP
+
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Nivel:** Începător; opțional. **Estimare de planificare:** 45–90 de minute, fără a include
+configurarea. **Cerință preliminară:** [Primul server](../01-first-server/README.md).
+
+**Parcurs opțional:** De la [primul server](../01-first-server/README.md);
+apoi reveniți la [parcursul de învățare](../README.md#your-learning-path).
+
+> [!NOTE]
+> Exemplele HTTP din acest ghid folosesc transportul **Streamable HTTP** la adresa
+> serverului, la `/mcp` endpoint (de exemplu `http://localhost:8080/mcp`). Transportul
+> HTTP+SSE mai vechi (`/sse` endpoint) a fost depreciat în specificația MCP
+> `2025-03-26`; folosiți-l doar pentru serverele vechi care nu au migrat încă.
+> Exemplele `localhost` sunt doar locale. Serverele la distanță au nevoie de HTTPS și de
+> autentificare și autorizare adecvate.
+
+Acest ghid prezintă configurarea și utilizarea serverelor MCP cu aplicații populare
+de găzduire AI. Fiecare gazdă are propria metodă de configurare. Consultați
+documentația sa pentru a verifica dacă acceptă revizia de protocol și funcționalitățile serverului.
+
+## Ce veți învăța
+
+Să identificați o gazdă și clienții săi MCP, să alegeți o conexiune locală sau HTTP și să
+verificați permisiunile necesare serverului înainte de conectare.
+
+## Ce este o gazdă MCP?
+
+O **gazdă MCP** este o aplicație AI care creează un client MCP pentru fiecare
+server la care se conectează. Gazda este interfața pe care o folosiți; clienții
+schimbă mesaje cu serverele, care furnizează instrumente și date.
+
+```mermaid
+flowchart LR
+    User[👤 User] --> Host[🖥️ MCP Host]
+    Host --> C1[MCP Client A] --> S1[MCP Server A]
+    Host --> C2[MCP Client B] --> S2[MCP Server B]
+    Host --> C3[MCP Client C] --> S3[MCP Server C]
+    
+    subgraph "Popular Hosts"
+        H1[Claude Desktop]
+        H2[VS Code]
+        H3[Cursor]
+        H4[Cline]
+        H5[Windsurf]
+    end
+```
+
+## Cerințe preliminare
+
+- Un server MCP la care să vă conectați (consultați [Modulul 3.1 - Primul server](../01-first-server/README.md))
+- Aplicația gazdă instalată pe sistemul dvs.
+- Cunoștințe de bază despre fișierele de configurare JSON
+
+---
+
+## 1. Claude Desktop
+
+**Claude Desktop** este aplicația oficială pentru desktop a Anthropic, care acceptă nativ MCP.
+
+### Instalarea Claude Desktop
+
+1. Descărcați Claude Desktop de la [claude.ai/download](https://claude.ai/download)
+2. Instalați aplicația și conectați-vă cu contul Anthropic
+
+### Configurarea Claude Desktop
+
+Claude Desktop folosește un fișier de configurare JSON pentru a defini serverele MCP.
+Căile și numele de server din exemplele de mai jos sunt substituenți; înlocuiți-le cu
+comenzile serverelor instalate. Verificați fiecare comandă înainte de a o rula.
+
+**Locația fișierului de configurare:**
+- **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+- **Linux**: `~/.config/Claude/claude_desktop_config.json`
+
+**Exemplu de configurare:**
+
+```json
+{
+  "mcpServers": {
+    "calculator": {
+      "command": "python",
+      "args": ["-m", "mcp_calculator_server"],
+      "env": {
+        "PYTHONPATH": "/path/to/your/server"
+      }
+    },
+    "weather": {
+      "command": "node",
+      "args": ["/path/to/weather-server/build/index.js"]
+    },
+    "memory": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-memory"]
+    }
+  }
+}
+```
+
+### Opțiuni de configurare
+
+| Câmp | Descriere | Exemplu |
+|-------|-------------|---------|
+| `command` | Executabilul de rulat | `"python"`, `"node"`, `"npx"` |
+| `args` | Argumentele liniei de comandă | `["-m", "my_server"]` |
+| `env` | Variabilele de mediu | `{"API_KEY": "xxx"}` |
+| `cwd` | Directorul de lucru | `"/path/to/server"` |
+
+> **Servere la distanță:** `claude_desktop_config.json` lansează servere locale (stdio)
+> . Pentru a conecta Claude Desktop la un server Streamable HTTP la distanță, deschideți
+> **Settings → Connectors → Add custom connector** și introduceți
+> `https://.../mcp` URL-ul serverului. Consultați [Conectarea la servere MCP la distanță](https://modelcontextprotocol.io/docs/develop/connect-remote-servers).
+
+### Testarea configurării
+
+1. Salvați fișierul de configurare
+2. Reporniți complet Claude Desktop (închideți aplicația și redeschideți-o)
+3. Deschideți o conversație nouă
+4. Căutați pictograma 🔌 care indică serverele conectate
+5. Încercați să-i cereți lui Claude să folosească unul dintre instrumentele dvs.
+
+### Depanarea Claude Desktop
+
+**Serverul nu apare:**
+- Verificați sintaxa fișierului de configurare cu un validator JSON
+- Asigurați-vă că calea comenzii este corectă
+- Verificați jurnalele Claude Desktop: Help → Show Logs
+
+**Serverul se blochează la pornire:**
+- Testați mai întâi serverul manual în terminal
+- Verificați dacă variabilele de mediu sunt setate corect
+- Asigurați-vă că toate dependențele sunt instalate
+
+---
+
+## 2. VS Code cu GitHub Copilot
+
+VS Code acceptă MCP prin extensiile GitHub Copilot Chat.
+
+### Cerințe preliminare pentru VS Code
+
+1. VS Code 1.99+ instalat
+2. Extensia GitHub Copilot instalată
+3. Extensia GitHub Copilot Chat instalată
+
+### Configurarea VS Code
+
+Pentru o sesiune Copilot nouă, urmați [lecția despre VS Code](../04-vscode/README.md)
+și folosiți configurația Copilot nativă. Exemplele de mai jos folosesc formatul mai vechi
+gestionat de editor pentru Local harness, depreciat; intrările existente eligibile
+pot fi redirecționate către Copilot. Consultați [referința de configurare](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+pentru diferitele formate și limitările acestora.
+
+**Configurație veche la nivel de spațiu de lucru** (`.vscode/mcp.json`):
+
+```json
+{
+  "servers": {
+    "my-calculator": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["-m", "mcp_calculator_server"]
+    },
+    "my-remote-server": {
+      "type": "http",
+      "url": "http://localhost:8080/mcp"
+    }
+  }
+}
+```
+
+Folosiți `"type": "http"` pentru serverele care utilizează transportul Streamable HTTP și `"type": "sse"` doar pentru serverele care încă folosesc transportul vechi HTTP+SSE.
+
+**Configurație veche la nivel de utilizator:** intrările de utilizator gestionate de editor folosesc același
+`servers` format, de exemplu:
+
+```json
+{
+  "servers": {
+    "memory": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-memory"]
+    }
+  }
+}
+```
+
+Consultați [Utilizarea serverelor MCP în VS Code](https://code.visualstudio.com/docs/copilot/chat/mcp-servers) pentru toate opțiunile.
+
+### Utilizarea MCP în VS Code
+
+1. Deschideți o sesiune de chat și selectați **Copilot** ca țintă a sesiunii.
+2. Selectați **Configure Tools** în câmpul de introducere a mesajului pentru a vedea instrumentele MCP și a le activa sau dezactiva
+3. Folosiți limbajul natural pentru a invoca instrumente: „Calculează 25 * 48 folosind calculatorul”
+
+### Depanarea VS Code
+
+**Serverele MCP nu se încarcă:**
+- Verificați panoul Output → „MCP” pentru jurnalele de erori
+- Reîncărcați fereastra: Ctrl+Shift+P → „Developer: Reload Window”
+- Verificați mai întâi că serverul rulează independent
+
+---
+
+## 3. Cursor
+
+**Cursor** este un editor de cod axat pe AI, cu suport MCP încorporat.
+
+### Instalarea Cursor
+
+1. Descărcați Cursor de la [cursor.com](https://cursor.com)
+2. Instalați aplicația și conectați-vă
+
+### Configurarea Cursor
+
+Cursor folosește un format de configurare similar cu cel din Claude Desktop.
+
+**Locația fișierului de configurare:**
+- **macOS**: `~/.cursor/mcp.json`
+- **Windows**: `%USERPROFILE%\.cursor\mcp.json`
+- **Linux**: `~/.cursor/mcp.json`
+
+**Exemplu de configurare:**
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/allowed/directory"]
+    },
+    "github": {
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${env:GITHUB_PAT}"
+      }
+    }
+  }
+}
+```
+
+Intrarea `github` folosește serverul MCP la distanță oficial al GitHub ([github/github-mcp-server](https://github.com/github/github-mcp-server)); pachetul npm mai vechi `@modelcontextprotocol/server-github` este arhivat și nu mai este întreținut. `${env:GITHUB_PAT}` citește din mediul de execuție un token de acces personal GitHub, astfel încât tokenul nu este stocat în fișier.
+
+### Utilizarea MCP în Cursor
+
+1. Deschideți chatul AI din Cursor (Ctrl+L / Cmd+L)
+2. Instrumentele MCP apar automat în sugestii
+3. Cereți AI-ului să efectueze sarcini folosind serverele conectate
+
+---
+
+## 4. Cline
+
+**Cline** este un agent de programare open source, disponibil ca extensie VS Code, plugin JetBrains și instrument de linie de comandă. Toate oferă același suport MCP. Secțiunile de mai jos folosesc CLI-ul.
+
+### Instalarea Cline
+
+```bash
+npm install -g cline
+```
+
+### Configurarea Cline
+
+Conectați-vă sau configurați mai întâi un furnizor de modele:
+
+```bash
+cline auth
+```
+
+Adăugați servere MCP folosind expertul interactiv. Pentru un server stdio, tot ce urmează după `--` reprezintă comanda și argumentele acesteia; serverele la distanță necesită un transport și un URL:
+
+```bash
+# stdio server started by Cline
+cline mcp install calculator -- python /path/to/server.py
+
+# remote Streamable HTTP server
+cline mcp install my-remote-server --transport http http://localhost:8080/mcp
+
+# open the MCP settings wizard
+cline mcp
+```
+
+Expertul necesită un terminal interactiv (TTY).
+
+### Utilizarea Cline
+
+```bash
+# Start an interactive session
+cline -i
+
+# Single task
+cline "Calculate the square root of 144 using the calculator"
+```
+
+Consultați `cline --help` și [cline.bot](https://cline.bot) pentru toate opțiunile.
+
+---
+
+## 5. Windsurf
+
+**Windsurf** este un alt editor de cod bazat pe AI, cu suport MCP.
+
+### Configurarea Windsurf
+
+Windsurf face acum parte din Devin Desktop, iar configurarea MCP s-a schimbat. Serverele MCP sunt configurate într-un fișier `mcp_config.json` pentru un proiect, fie (inclus în depozitul de cod) fie pentru utilizatorul dvs. Locațiile și formatul fișierelor sunt descrise în [documentația MCP](https://docs.windsurf.com/windsurf/cascade/mcp). Sunt acceptate transporturile stdio, Streamable HTTP și SSE.
+
+---
+
+## Compararea tipurilor de transport
+
+Consultați documentația actuală a gazdei pentru a afla ce transporturi și versiuni de protocol
+sunt acceptate. MCP definește două transporturi standard:
+
+- **stdio** (intrare standard/ieșire) conectează o gazdă la un proces local pe care îl pornește.
+- **Streamable HTTP** se poate conecta la un server local sau la distanță (endpointul este, de obicei,
+  `/mcp`).
+
+HTTP+SSE vechi (`/sse`) este depreciat. Unele gazde îl acceptă încă pentru serverele mai vechi,
+dar serverele noi ar trebui să folosească Streamable HTTP.
+
+---
+
+## Depanarea problemelor frecvente
+
+### Serverul nu pornește
+
+1. **Testați mai întâi serverul manual:**
+   ```bash
+   # For Python
+   python -m your_server_module
+   
+   # For Node.js
+   node /path/to/server/index.js
+   ```
+
+2. **Verificați calea comenzii:**
+   - Folosiți căi absolute ori de câte ori este posibil
+   - Asigurați-vă că executabilul se află în PATH
+
+3. **Verificați dependențele:**
+   ```bash
+   # Python
+   pip list | grep mcp
+   
+   # Node.js
+   npm list @modelcontextprotocol/server @modelcontextprotocol/client @modelcontextprotocol/core
+   ```
+
+### Serverul se conectează, dar instrumentele nu funcționează
+
+1. **Verificați jurnalele serverului** - Majoritatea gazdelor au opțiuni de înregistrare în jurnal
+2. **Verificați înregistrarea instrumentelor** - Folosiți MCP Inspector pentru testare
+3. **Verificați permisiunile** - Unele instrumente au nevoie de acces la fișiere/și la rețea
+
+### Variabilele de mediu nu sunt transmise
+
+- Unele gazde filtrează variabilele de mediu
+- Folosiți câmpul `env` de configurare în mod explicit
+- Evitați datele sensibile în fișierele de configurare (folosiți gestionarea secretelor)
+
+---
+
+## Cele mai bune practici de securitate
+
+1. **Nu includeți niciodată chei API** în fișierele de configurare
+2. **Folosiți variabile de mediu** pentru date sensibile
+3. **Limitați permisiunile serverului** la strictul necesar
+4. **Examinați codul serverului** înainte de a-i acorda acces la sistemul dvs.
+5. **Folosiți liste de autorizare** pentru accesul la sistemul de fișiere și la rețea
+
+## Verificați-vă înțelegerea
+
+De ce trebuie să examinați un server înainte de a-l adăuga la o gazdă? Instrumentele serverului pot accesa
+fișiere sau rețele folosind permisiunile acordate pe computerul dvs.
+
+## Rezumat
+
+O gazdă MCP se conectează la fiecare server prin intermediul unui client. Alegeți un transport
+acceptat de ambele părți și verificați permisiunile serverului înainte de conectare.
+
+---
+
+## Ce urmează
+
+Reveniți la [parcursul de învățare](../README.md#your-learning-path). Pentru materiale conexe,
+consultați [MCP Inspector](../13-mcp-inspector/README.md),
+[primul server](../01-first-server/README.md), sau
+[subiecte avansate](../../05-AdvancedTopics/README.md).
+
+---
+
+## Resurse suplimentare
+
+- [Documentația MCP pentru Claude Desktop](https://docs.anthropic.com/en/docs/claude-desktop/mcp)
+- [Utilizarea serverelor MCP în VS Code](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
+- [Specificația MCP - Transporturi](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/)
+- [Documentația MCP pentru Cursor](https://cursor.com/docs/context/mcp)
+- [Registrul oficial al serverelor MCP](https://github.com/modelcontextprotocol/servers)
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

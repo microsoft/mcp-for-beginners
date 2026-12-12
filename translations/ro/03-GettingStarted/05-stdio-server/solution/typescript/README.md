@@ -1,124 +1,74 @@
-# MCP stdio Server - Soluție TypeScript
+# Server MCP stdio în TypeScript
 
-> **⚠️ Important**: Această soluție a fost actualizată pentru a utiliza **stdio transport**, conform recomandărilor din Specificația MCP 2025-06-18. Transportul original SSE a fost depreciat.
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Prezentare generală
+Rulați un server MCP local care comunică prin intrarea și ieșirea standard.
+Gazda pornește serverul ca subprocess și schimbă mesaje JSON-RPC structurate
+și răspunsuri prin aceste fluxuri.
 
-Această soluție TypeScript demonstrează cum să construiești un server MCP folosind transportul stdio actual. Transportul stdio este mai simplu, mai sigur și oferă performanțe mai bune decât abordarea SSE depreciată.
+## Ce veți învăța
+
+Descoperiți și apelați instrumente folosind transportul stdio.
 
 ## Cerințe preliminare
 
-- Node.js 18+ sau o versiune ulterioară
-- Manager de pachete npm sau yarn
+Folosiți Node.js 26.14.0 LTS și SDK-ul modular 2.4.0.
+Acest exemplu însoțește [lecția despre stdio](../../README.md).
 
-## Instrucțiuni de configurare
+## Configurare și rulare
 
-### Pasul 1: Instalează dependențele
+Din acest director:
 
-```bash
-npm install
-```
-
-### Pasul 2: Construiește proiectul
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## Rularea serverului
-
-Serverul stdio funcționează diferit față de vechiul server SSE. În loc să pornească un server web, comunică prin stdin/stdout:
-
-```bash
-npm start
-```
-
-**Important**: Serverul va părea că se blochează - acest lucru este normal! Așteaptă mesaje JSON-RPC de la stdin.
-
-## Testarea serverului
-
-### Metoda 1: Utilizarea MCP Inspector (Recomandată)
-
-```bash
 npm run inspector
 ```
 
-Aceasta va:
-1. Lansa serverul ca un subproces
-2. Deschide o interfață web pentru testare
-3. Permite testarea interactivă a tuturor instrumentelor serverului
+Selectați era modernă a protocolului în Inspector. Pentru o verificare doar din CLI:
 
-### Metoda 2: Testare directă din linia de comandă
-
-Poți testa și lansând Inspectorul direct:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Instrumente disponibile
+Lista de instrumente include `add`, `multiply`, `get_greeting`, iar `get_server_info`.
+De exemplu, `add` cu `a` setat la `2` și `b` setat la `3` returnează
+`2 + 3 = 5`.
 
-Serverul oferă următoarele instrumente:
+Dacă registrul de pachete nu găsește Inspector 2.18.0, folosiți
+[instrucțiunile de compilare din sursă](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+ca alternativă doar pentru CLI.
 
-- **add(a, b)**: Adună două numere
-- **multiply(a, b)**: Înmulțește două numere  
-- **get_greeting(name)**: Generează un mesaj de salut personalizat
-- **get_server_info()**: Oferă informații despre server
+Apelați `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`, iar `get_server_info()`.
+`serveStdio(createServer)` gestionează descoperirea și anvelopele moderne ale solicitărilor
+(informațiile care însoțesc fiecare solicitare). SDK-ul adaugă câmpuri wire `resultType`
+și de cache pentru a descrie caracterul complet și reutilizarea răspunsurilor; apelanții nu
+inițializează o sesiune MCP. Diagnosticele de pornire ajung la stderr, niciodată la stdout.
 
-### Testarea cu Claude Desktop
+`npm start` așteaptă mesaje JSON-RPC și nu deschide un port HTTP. O gazdă
+pornește de obicei acest proces. Folosiți o gazdă care acceptă `2026-07-28`
+descoperirea și fixați acea versiune, în loc să presupuneți valoarea implicită a unui SDK.
 
-Pentru a utiliza acest server cu Claude Desktop, adaugă această configurație în fișierul `claude_desktop_config.json`:
+## Depanare
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+Dacă Inspector nu poate porni serverul, verificați dacă `npm ci` și `npm run build`
+s-au finalizat în acest director înainte de a încerca din nou.
 
-## Structura proiectului
+## Verificați-vă cunoștințele
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+Oare `npm start` deschide un port HTTP? Nu. Serverul așteaptă mesaje prin stdio.
 
-## Diferențe cheie față de SSE
+## Rezumat
 
-**Transport stdio (Actual):**
-- ✅ Configurare mai simplă - nu este necesar un server HTTP
-- ✅ Securitate mai bună - fără endpoint-uri HTTP
-- ✅ Comunicare bazată pe subproces
-- ✅ JSON-RPC prin stdin/stdout
-- ✅ Performanțe mai bune
+O gazdă MCP pornește serverul ca subprocess și schimbă mesaje prin stdio.
 
-**Transport SSE (Depreciat):**
-- ❌ Necesita configurarea unui server Express
-- ❌ Necesita rutare complexă și gestionarea sesiunilor
-- ❌ Mai multe dependențe (Express, gestionare HTTP)
-- ❌ Considerații suplimentare de securitate
-- ❌ Acum depreciat în MCP 2025-06-18
+## Ce urmează
 
-## Sfaturi pentru dezvoltare
-
-- Folosește `console.error()` pentru logare (niciodată `console.log()`, deoarece scrie în stdout)
-- Construiește cu `npm run build` înainte de testare
-- Testează cu Inspector pentru depanare vizuală
-- Asigură-te că toate mesajele JSON sunt formatate corect
-- Serverul gestionează automat oprirea grațioasă la SIGINT/SIGTERM
-
-Această soluție urmează specificația MCP actuală și demonstrează cele mai bune practici pentru implementarea transportului stdio folosind TypeScript.
+Continuați cu [HTTP cu fluxuri](../../../06-http-streaming/README.md).
 
 ---
 
-**Declinare de responsabilitate**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim să asigurăm acuratețea, vă rugăm să fiți conștienți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa natală ar trebui considerat sursa autoritară. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care pot apărea din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

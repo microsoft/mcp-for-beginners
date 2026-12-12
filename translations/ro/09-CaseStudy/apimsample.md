@@ -1,60 +1,95 @@
-# Studiu de caz: Expunerea REST API în API Management ca un server MCP
+# Studiu de caz: Expunerea unui API REST în API Management ca server MCP
 
-Azure API Management este un serviciu care oferă un Gateway deasupra punctelor finale API. Modul în care funcționează este că Azure API Management acționează ca un proxy în fața API-urilor dvs. și poate decide ce să facă cu solicitările primite.
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Prin utilizarea acestuia, adăugați o gamă largă de funcționalități cum ar fi:
+**Nivel:** Intermediar. **Durată:** 20–40 de minute, fără a include configurarea contului și
+furnizarea resurselor cloud. Parcurgeți mai întâi [studiul de caz din documentație](./docs-mcp/README.md)
+și consultați [securitatea](../02-Security/README.md) înainte. Exercițiul gratuit
+de mai jos necesită doar scenariul exemplu; parcurgerea opțională a portalului
+necesită un abonament Azure, o instanță API Management, un API REST importat,
+VS Code și acces la Copilot. Resursele Azure pot genera costuri.
 
-- **Securitate**, puteți folosi orice, de la chei API, JWT până la identitate gestionată.
-- **Limitarea ratei**, o caracteristică excelentă este posibilitatea de a decide câte apeluri să treacă într-o anumită unitate de timp. Aceasta ajută să se asigure că toți utilizatorii au o experiență excelentă și, de asemenea, că serviciul dvs. nu este copleșit de cereri.
-- **Scalare și echilibrare a încărcării**. Puteți configura mai multe puncte finale pentru a echilibra încărcarea și puteți decide și cum să faceți această "echilibrare".
-- **Funcții AI cum ar fi caching semantic**, limită de tokeni și monitorizarea tokenilor și altele. Acestea sunt caracteristici excelente care îmbunătățesc răspunsul și ajută să fiți la curent cu consumul de tokeni. [Citiți mai mult aici](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
+Un punct final API este o adresă pentru o operațiune. Un gateway se află în fața unui
+API și aplică regulile configurate solicitărilor. Un token web JSON (JWT) poate conține
+revendicări utilizate pentru autorizare; o limită de rată plafonează solicitările într-un interval de timp.
+
+## Obiective de învățare
+
+- Explicați cum devine o operațiune API un instrument MCP prin intermediul unui gateway.
+- Selectați o operațiune doar pentru citire și identificați cerințele privind accesul și limita de rată.
+
+Azure API Management plasează un gateway în fața API-urilor. În funcție de
+configurația dvs., poate verifica acreditările, limita frecvența solicitărilor și direcționa
+solicitările către punctele finale backend. Oferă și
+[capabilități de gateway AI](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
 
 ## De ce MCP + Azure API Management?
 
-Model Context Protocol devine rapid un standard pentru aplicații AI agentice și modul de expunere a uneltelor și datelor într-un mod consecvent. Azure API Management este o alegere naturală atunci când trebuie să „gestionați” API-uri. Serverele MCP se integrează adesea cu alte API-uri pentru a rezolva cereri către un instrument, de exemplu. Prin urmare, combinarea Azure API Management cu MCP are mult sens.
+Un instrument MCP poate utiliza o operațiune API existentă. API Management expune anumite
+operațiuni printr-un server MCP, aplicând totodată politicile de gateway pe care le configurați.
 
 ## Prezentare generală
 
-În acest caz de utilizare specific vom învăța să expunem punctele finale API ca un Server MCP. Procedând astfel, putem face cu ușurință aceste puncte finale parte dintr-o aplicație agentică, valorificând în același timp funcționalitățile din Azure API Management.
+Acest studiu explorează cum se expun anumite operațiuni API ca instrumente MCP.
+
+Fluxul opțional din portal urmează
+[instrucțiunile API Management](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+Compatibilitatea implementării dvs. cu revizia țintă trebuie testată separat.
+Pentru a verifica suportul MCP 2026-07-28 pentru punctul final Streamable HTTP,
+utilizați un client SDK modern strict
+pentru a transmite `server/discover`, a inspecta `supportedVersions`și a testa
+`tools/list` și unul doar pentru citire `tools/call`. Clientul
+[din documentație](./docs-mcp/solution/python/README.md) demonstrează că
+limita de descoperire; o implementare APIM necesită și propria configurare de autentificare.
 
 ## Caracteristici cheie
 
-- Selectați metodele endpoint pe care doriți să le expuneți ca unelte.
-- Funcționalitățile suplimentare pe care le primiți depind de ceea ce configurați în secțiunea de politici pentru API-ul dvs. Dar aici vă vom arăta cum să adăugați limitarea ratei.
+- Selectați operațiunile care vor fi expuse ca instrumente.
+- Configurați politici, precum o limită de rată, pentru aceste operațiuni.
 
-## Pas prealabil: importarea unui API
+## Exersați fără implementare
 
-Dacă aveți deja un API în Azure API Management, grozav, puteți să săriți acest pas. Dacă nu, consultați acest link, [importarea unui API în Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
+Imaginați-vă un API cu `GET /orders/{id}` și `DELETE /orders/{id}`. Alegeți operațiunea
+doar pentru citire `GET` pentru primul instrument. Notați ID-ul comenzii necesar,
+permisiunea necesară apelantului și ce ar trebui să se întâmple dacă lipsește comanda.
+O limită de rată protejează capacitatea, dar nu autorizează accesul; nu
+expuneți operațiunea de ștergere fără o nevoie comercială și o aprobare explicite.
 
-## Expunerea API ca Server MCP
+## Opțional: Importați un API
 
-Pentru a expune punctele finale API, urmați pașii următori:
+Dacă instanța dvs. API Management nu conține un API, urmați
+[Importați și publicați un API backend](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
 
-1. Accesați Portalul Azure și următoarea adresă <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp>
-Navigați la instanța dvs. de API Management.
+## Opțional: Expuneți un API ca server MCP
 
-1. În meniul din stânga, selectați APIs > MCP Servers > + Creare server MCP nou.
+Pentru a expune punctele finale API, urmați acești pași:
 
-1. La API, selectați un REST API pentru a-l expune ca un server MCP.
+1. Navigați la Azure Portal și la următoarea adresă <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
+Navigați la instanța API Management.
 
-1. Selectați una sau mai multe operații API pentru a le expune ca unelte. Puteți selecta toate operațiile sau doar anumite operații specifice.
+1. În meniul din stânga, selectați APIs > MCP Servers > + Create new MCP Server.
+
+1. În API, selectați un API REST de expus ca server MCP.
+
+1. Selectați una sau mai multe operațiuni API de expus ca instrumente. Puteți selecta toate operațiunile sau doar anumite operațiuni.
 
     ![Selectați metodele de expus](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
 
 
-1. Selectați **Creează**.
+1. Selectați **Creare**.
 
 1. Navigați la opțiunea de meniu **APIs** și **MCP Servers**, ar trebui să vedeți următoarele:
 
-    ![Vezi serverul MCP în panoul principal](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
+    ![Consultați serverul MCP în panoul principal](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    Serverul MCP este creat, iar operațiile API sunt expuse ca unelte. Serverul MCP este listat în panoul MCP Servers. Coloana URL arată endpoint-ul serverului MCP pe care îl puteți apela pentru testare sau dintr-o aplicație client.
+    Serverul MCP este creat, iar operațiunile API sunt expuse ca instrumente. Serverul MCP este listat în panoul MCP Servers. Coloana URL afișează punctul final al serverului MCP pe care îl puteți apela pentru testare sau dintr-o aplicație client.
 
-## Opțional: Configurarea politicilor
+## Opțional: Configurați politicile
 
-Azure API Management are conceptul de bază al politicilor unde setați diferite reguli pentru punctele finale, cum ar fi limitarea ratei sau caching semantic. Aceste politici sunt scrise în XML.
+Politicile sunt reguli XML aplicate solicitărilor. Exemplul următor limitează apelurile
+în funcție de adresa IP a clientului. O limită de rată nu înlocuiește autentificarea sau autorizarea.
 
-Iată cum puteți seta o politică pentru limitarea ratei serverului MCP:
+Iată cum puteți configura o politică pentru a limita rata serverului MCP:
 
 1. În portal, sub APIs, selectați **MCP Servers**.
 
@@ -62,7 +97,7 @@ Iată cum puteți seta o politică pentru limitarea ratei serverului MCP:
 
 1. În meniul din stânga, sub MCP, selectați **Policies**.
 
-1. În editorul de politici, adăugați sau editați politicile pe care doriți să le aplicați uneltelor serverului MCP. Politicile sunt definite în format XML. De exemplu, puteți adăuga o politică pentru a limita apelurile către uneltele serverului MCP (în acest exemplu, 5 apeluri la 30 de secunde per adresă IP client). Iată XML-ul care va cauza limitarea ratei:
+1. În editorul de politici, adăugați sau editați politicile pe care doriți să le aplicați instrumentelor serverului MCP. Politicile sunt definite în format XML. De exemplu, puteți adăuga o politică pentru a limita apelurile către instrumentele serverului MCP (în acest exemplu, 5 apeluri la fiecare 30 de secunde pentru fiecare adresă IP de client). Iată codul XML care va limita rata:
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -74,101 +109,112 @@ Iată cum puteți seta o politică pentru limitarea ratei serverului MCP:
 
     Iată o imagine a editorului de politici:
 
-    ![Editor de politici](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
+    ![Policy editor](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
  
-## Încearcă-l
+## Încercați
 
-Să ne asigurăm că Serverul MCP funcționează conform intenției.
+Să ne asigurăm că serverul MCP funcționează conform așteptărilor.
 
 > [!NOTE]
-> Azure API Management expune în prezent acest server prin endpoint-ul Streamable
-> HTTP `/mcp`. Transportul mai vechi HTTP+SSE `/sse` este depreciat și
-> ar trebui folosit doar cu clienți vechi.
+> Azure API Management expune în prezent acest server prin punctul final
+> HTTP `/mcp` . Transportul mai vechi HTTP+SSE `/sse` este depreciat și
+> ar trebui utilizat doar cu clienți vechi.
 
-Pentru aceasta, vom folosi Visual Studio Code și GitHub Copilot și modul său Agent. Vom adăuga serverul MCP într-un *mcp.json*. Procedând astfel, Visual Studio Code va acționa ca un client cu capabilități agentice și utilizatorii finali vor putea scrie un prompt și interacționa cu serverul menționat.
+VS Code cu GitHub Copilot este aplicația gazdă; creează un client MCP
+pentru fiecare server configurat. Pentru configurarea nativă, utilizați **MCP: Add Server** și salvați
+serverul în **Copilot Global** sau, dacă este disponibilă, într-o destinație de la rădăcina spațiului de lucru `.mcp.json`.
+Aceste destinații native utilizează `mcpServers` schema:
 
-Haideți să vedem cum să adăugăm serverul MCP în Visual Studio Code:
-
-1. Folosiți comanda MCP: **Add Server din Command Palette**.
-
-1. Când vi se cere, selectați tipul serverului: **HTTP (HTTP sau Server Sent Events)**.
-
-1. Introduceți URL-ul Streamable HTTP afișat pentru serverul MCP în API Management.
-    De exemplu:
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`.
-
-1. Introduceți un ID de server la alegere. Aceasta nu este o valoare importantă, dar vă va ajuta să vă amintiți ce instanță de server este.
-
-1. Selectați dacă doriți să salvați configurația în setările workspace-ului sau în setările utilizatorului.
-
-  - **Setările workspace-ului** - Configurația serverului este salvată într-un fișier .vscode/mcp.json disponibil doar în workspace-ul curent.
-
-    *mcp.json*
-
-    ```json
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp"
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
     }
-    ```
+  }
+}
+```
 
-  - **Setările utilizatorului** - Configurația serverului este adăugată în fișierul global *settings.json* și este disponibilă în toate workspace-urile. Configurația arată similar cu următorul exemplu:
+Nu utilizați `.vscode/mcp.json` pentru o configurare nouă a Copilot. Fișierul gestionat de editor
+utilizează `servers` schema pentru instrumentul Local depreciat. Consultați
+[ghidul de configurare MCP din VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+pentru destinațiile actuale și detalii despre compatibilitate.
 
-    ![Setare utilizator](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
+Dacă produsul APIM necesită o cheie de abonament, configurați
+**Ocp-Apim-Subscription-Key**. Acest mecanism de acces specific APIM nu este un
+token OAuth bearer. Furnizați cheia fără un `Bearer` prefix și nu o stocați
+într-un fișier de configurare partajat. Configurația nativă poate face referire la o
+variabilă de mediu:
 
-1. De asemenea, trebuie să adăugați o configurație, un antet pentru a vă asigura că autentificarea către Azure API Management este corectă. Se folosește un antet denumit **Ocp-Apim-Subscription-Key**.
-
-    - Iată cum îl puteți adăuga în setări:
-
-    ![Adăugare antet pentru autentificare](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png), ceea ce va face să apară un prompt care vă cere valoarea cheii API pe care o puteți găsi în Portalul Azure pentru instanța Azure API Management.
-
-   - Pentru a-l adăuga în *mcp.json*, îl puteți adăuga astfel:
-
-    ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
-        }
     }
-    ```
+  }
+}
+```
 
-### Folosește modul Agent
+Setați `APIM_KEY` în mediul disponibil gazdei Copilot. Pentru o
+implementare MCP protejată prin OAuth, urmați
+[îndrumările APIM privind securitatea MCP](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+și [specificația actuală de autorizare MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization);
+o cheie de abonament nu înlocuiește autorizarea utilizatorului.
 
-Acum suntem gata, fie în setări, fie în *.vscode/mcp.json*. Să-l încercăm.
+Capturile de ecran APIM asociate prezintă o configurare mai veche, gestionată de editor, și este posibil să nu
+corespundă interfeței actuale Copilot. Pașii din interfața VS Code și punctul final la distanță nu au
+fost testați în această lecție.
 
-Ar trebui să existe o pictogramă Tools astfel, unde uneltele expuse de serverul dvs. sunt listate:
+### Utilizați modul Agent
 
-![Unelte de la server](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
+După ce adăugați serverul printr-o destinație nativă Copilot, deschideți modul Agent
+și verificați dacă instrumentele sale sunt listate. Interfața actuală poate diferi de
+capturile de ecran asociate, care prezintă un flux de configurare mai vechi.
 
-1. Faceți clic pe pictograma unelte și ar trebui să vedeți o listă de unelte astfel:
+Ar trebui să existe o pictogramă Tools ca aceasta, unde sunt listate instrumentele expuse de serverul dvs.:
 
-    ![Unelte](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
+![Instrumente de pe server](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
 
-1. Introduceți un prompt în chat pentru a invoca unealta. De exemplu, dacă ați selectat o unealtă pentru a obține informații despre o comandă, puteți întreba agentul despre o comandă. Iată un exemplu de prompt:
+1. Faceți clic pe pictograma instrumentelor și ar trebui să vedeți o listă de instrumente ca aceasta:
+
+    ![Instrumente](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
+
+1. Introduceți o solicitare în chat pentru a invoca instrumentul. De exemplu, dacă ați selectat un instrument pentru a obține informații despre o comandă, îi puteți cere agentului detalii despre o comandă. Iată un exemplu de solicitare:
 
     ```text
     get information from order 2
     ```
 
-    Veți vedea acum o pictogramă de unelte care vă întreabă dacă doriți să continuați apelând o unealtă. Selectați pentru a continua rularea uneltei, ar trebui să vedeți un rezultat astfel:
+    Acum vi se va afișa o pictogramă de instrument care vă solicită să confirmați apelarea unui instrument. Selectați opțiunea pentru a continua executarea instrumentului; ar trebui să vedeți un rezultat ca acesta:
 
-    ![Rezultat prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
+    ![Result from prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **ceea ce vedeți mai sus depinde de uneltele pe care le-ați configurat, dar ideea este că primiți un răspuns textual ca cel de mai sus**
+    **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
+
+## Verificare și depanare
+
+Pentru un instrument de comenzi doar pentru citire, așteptați-vă la un răspuns pentru o comandă pe care apelantul este
+autorizat să o citească sau la o eroare explicită dacă aceasta nu există. Răspunsul exact
+depinde de backend; nu este garantat că ID-ul comenzii din exemplu există.
+Dacă serverul nu este listat în VS Code, verificați URL-ul și configurația consultând
+[ghidul de configurare MCP din VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Pentru o solicitare respinsă, verificați abonamentul APIM și politica de autorizare;
+nu lipiți niciodată chei în fișiere urmărite de controlul versiunilor. Dacă descoperirea eșuează, verificați
+versiunea de protocol acceptată de gateway-ul implementat, în loc să presupuneți că un punct final
+HTTP este actual.
+
+## Rezumat
+
+Gateway-ul expune anumite operațiuni API ca instrumente și aplică politicile
+configurate. Selectarea, autorizarea și limitarea ratei sunt decizii separate.
+Eliminați toate resursele create pentru acest exercițiu când nu mai sunt necesare, respectând
+politicile organizației privind curățarea și păstrarea datelor.
 
 
 ## Referințe
@@ -176,20 +222,21 @@ Ar trebui să existe o pictogramă Tools astfel, unde uneltele expuse de serveru
 Iată cum puteți afla mai multe:
 
 - [Tutorial despre Azure API Management și MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
-- [Exemplu Python: Securizarea serverelor MCP remote folosind Azure API Management (experimental)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
+- [Exemplu Python: Securizarea serverelor MCP la distanță cu Azure API Management (experimental)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
 
-- [Laborator autorizare client MCP](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
+- [Laborator de autorizare pentru clientul MCP](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
 
-- [Folosește extensia Azure API Management pentru VS Code pentru importarea și gestionarea API-urilor](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
+- [Utilizați extensia Azure API Management pentru VS Code pentru a importa și gestiona API-uri](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
 
-- [Înregistrarea și descoperirea serverelor MCP remote în Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
-- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) Repo excelent ce arată multe capabilități AI cu Azure API Management
-- [Ateliere AI Gateway](https://azure-samples.github.io/AI-Gateway/) Conține ateliere folosind Portalul Azure, o metodă excelentă de a începe evaluarea capabilităților AI.
+- [Înregistrați și descoperiți servere MCP la distanță în Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
+- [Gateway AI](https://github.com/Azure-Samples/AI-Gateway) Un depozit excelent care prezintă multe capabilități AI cu Azure API Management
+- [Ateliere Gateway AI](https://azure-samples.github.io/AI-Gateway/)  Conține ateliere care utilizează Azure Portal, o modalitate excelentă de a începe evaluarea capabilităților AI.
 
 ## Ce urmează
 
-- Înapoi la: [Prezentarea Studiilor de caz](./README.md)
-- Următorul: [Agenți de călătorie AI Azure](./travelagentsample.md)
+- Studiul de caz opțional anterior: [Azure DevOps și YouTube](./UpdateADOItemsFromYT.md)
+- Următorul studiu de caz opțional: [Publicare pe rețelele sociale](./publora-social-publishing.md)
+- Înapoi la: [Prezentarea generală a studiilor de caz](./README.md)
 
 ---
 

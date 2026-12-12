@@ -1,191 +1,88 @@
-# Rulează exemplul
+# Gestionarea handlerelor de instrumente de nivel inferior
 
-## Instalează dependențele
+Această lecție se bazează pe [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Rulați un server local cu un registru tipizat de instrumente și handler-e de nivel inferior pentru solicitări.
+
+## Ce veți învăța
+
+Să enumerați instrumentele și să le validați argumentele înainte de a invoca un handler.
+
+## Cerințe preliminare
+
+Folosiți Node.js 26.14.0 LTS și SDK-ul modular 2.4.0. Acest exemplu păstrează un registru tipizat de instrumente
+și instalează handler-e de nivel inferior pentru metode de șir `tools/list`
+și `tools/call` până la `McpServer.server`. Zod validează argumentele înainte ca
+funcțiile callback să fie executate; SDK-ul adaugă anvelopa modernă pentru solicitări și răspunsuri.
+Consultați [lecția avansată despre server](../../README.md) mai întâi.
+
+## Instalarea, compilarea și rularea
+
+Din acest director:
 
 ```sh
-npm install
-```
-
-## Construiește-l
-
-```sh
+npm ci
 npm run build
-```
-
-## Rulează-l
-
-```sh
 npm start
 ```
 
-Ar trebui să vezi textul:
+Serverul scrie diagnosticele de pornire în stderr și așteaptă mesaje JSON-RPC pe
+stdin. Lipsa ieșirii pe stdout nu indică o eroare. Opriți-l cu **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-Grozav, asta înseamnă că se pornește corect.
-
-## Testează serverul
-
-Testează funcționalitățile cu următoarea comandă:
+## Testare
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-Aceasta ar trebui să pornească interfața web a instrumentului de inspecție.
+Testul compilează exemplul, verifică funcțiile callback aritmetice și schemele JSON,
+apoi apelează ambele instrumente prin clientul SDK oficial, fixat la versiunea `2026-07-28`.
 
-### Testează în modul CLI
+Cu Inspector 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Ar trebui să vezi următoarea ieșire:
+Lista conține `add` și `subtract`, fiecare necesitând valori numerice pentru `a` și `b`.
+Apelul returnează un rezultat text care conține răspunsul funcției callback. `3`.
+Rezultatul instrumentului include și argumentele furnizate; folosiți valori care nu sunt sensibile
+când încercați exemplul.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+Folosiți `--tool-name add2` pentru a încerca un instrument necunoscut sau `--tool-arg a=1 c=2`
+pentru a omite argumentele obligatorii `b`. Inspector poate respinge nume necunoscute înainte de distribuire;
+Un apel direct ajunge la rezultatul serverului pentru `isError: true` . Argumentele invalide
+returnează o eroare a instrumentului cu diagnosticul Zod, nu un rezultat
+aritmetic reușit.
 
-Rulează un instrument:
+Consultați [suita de protocoale partajată](../../../tests/javascript/README.md) pentru
+verificări brute ale protocolului și alternativa Inspector bazată pe sursa oficială atunci când registrul
+nu conține versiunea fixată.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## Depanare
 
-Ar trebui să vezi un răspuns similar cu:
+Dacă o comandă nu găsește un fișier compilat sau un pachet, rulați `npm ci` și
+`npm run build` în acest director înainte de a încerca din nou.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## Verificați-vă înțelegerea
 
-Încearcă să testezi un instrument care nu există, cum ar fi "add2", cu această comandă:
+Ce se întâmplă când apelantul omite un argument obligatoriu? Validatorul raportează
+o eroare a instrumentului, în loc să returneze un rezultat aritmetic.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## Rezumat
 
-Ar trebui să vezi acum acest mesaj care arată că validarea funcționează:
+Registrul descrie instrumentele și le validează argumentele înainte de distribuire.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## Ce urmează
 
-De asemenea, încearcă să trimiți un parametru `c` care ar trebui să fie respins de schemă, astfel:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-Ar trebui să vezi acum eroarea "argumente invalide":
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+Reveniți la [lecția avansată despre server](../../README.md).
 
 ---
 
-**Declinare de responsabilitate**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim să asigurăm acuratețea, vă rugăm să fiți conștienți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa natală ar trebui considerat sursa autoritară. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care pot apărea din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,193 +1,120 @@
-# Calculator HTTP Streaming Demo
+# Streamovanie priebehu výpočtu MCP cez HTTP
 
-Tento projekt demonštruje HTTP streaming pomocou Server-Sent Events (SSE) so Spring Boot WebFlux. Skladá sa z dvoch aplikácií:
+Táto lekcia sa riadi [špecifikáciou MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: reaktívna webová služba, ktorá vykonáva výpočty a streamuje výsledky pomocou SSE
-- **Calculator Client**: klientská aplikácia, ktorá spotrebúva streamingový endpoint
+Spustite server a klienta v jazyku Java, ktorí streamujú priebeh výpočtu cez HTTP.
 
 ## Požiadavky
 
-- Java 17 alebo novšia
-- Maven 3.6 alebo novší
+Použite Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 a MCP Java SDK 2.2.0.
+Najprv si prečítajte [lekciu o Streamable HTTP](../../README.md) .
 
-## Štruktúra projektu
+## Čo sa naučíte
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Sprístupniť aritmetiku ako skutočný nástroj MCP cez Streamable HTTP.
+- Odosielať oznámenia o priebehu ešte pred dokončením výpočtu.
+- Pomocou oficiálneho SDK spracovať streamovaný priebeh a konečný výsledok.
+- Pri neplatných operáciách vrátiť explicitné chyby nástroja.
 
-## Ako to funguje
+**Poznámka k staršej verzii:** Predchádzajúca ad hoc ukážka `GET /calculate` SSE bola nahradená
+riešením `POST /mcp`. SSE stále rámcuje streamovanú odpoveď POST; nejde
+o samostatný zastaraný prenos ani o obnoviteľné pripojenie GET.
 
-1. **Calculator Server** sprístupňuje endpoint `/calculate`, ktorý:
-   - prijíma query parametre: `a` (číslo), `b` (číslo), `op` (operácia)
-   - podporované operácie: `add`, `sub`, `mul`, `div`
-   - vracia Server-Sent Events s priebehom výpočtu a výsledkom
+## Nastavenie
 
-2. **Calculator Client** sa pripojí k serveru a:
-   - pošle požiadavku na výpočet `7 * 5`
-   - spracováva streamingovú odpoveď
-   - vypisuje každú udalosť do konzoly
+V adresári `calculator-server` :
 
-## Spustenie aplikácií
-
-### Možnosť 1: Použitie Maven (odporúčané)
-
-#### 1. Spustenie Calculator Servera
-
-Otvorte terminál a prejdite do adresára servera:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-Server sa spustí na `http://localhost:8080`
+Server sa naviaže na `127.0.0.1:8080` a povoľuje iba hlavičky Host a Origin zo slučkovej adresy
+. Nevyžaduje reláciu ani iniciačné nadviazanie spojenia.
+Táto lokálna ukážka nemá overovanie; nesprístupňujte ju verejne.
 
-Mali by ste vidieť výstup podobný tomuto:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+V inom termináli, v adresári `calculator-client`:
 
-#### 2. Spustenie Calculator Clienta
-
-Otvorte **nový terminál** a prejdite do adresára klienta:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Klient sa pripojí k serveru, vykoná výpočet a zobrazí streamingové výsledky.
+V systémoch macOS a Linux použite `/` v cestách k súborom JAR.
 
-### Možnosť 2: Priame spustenie cez Java
+## Ako funguje streamovanie
 
-#### 1. Kompilácia a spustenie servera:
+`CalculatorController.calculate` je `@McpTool` metóda. Jej
+`McpSyncNotifier` parameter hovorí Spring AI, aby streamovalo odpoveď.
+`notifier.progress` odosiela oznámenia o priebehu predtým, než nástroj vráti
+konečný výsledok MCP. SDK spracuje rámcovanie HTTP a metadáta požiadaviek.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+Klient nájde server a zavolá:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Kompilácia a spustenie klienta:
+Uvidíte `Calculating: 7.0 mul 5.0`, `Calculation complete`a konečný
+výsledok nástroja obsahujúci `35.0`. Každý výsledok obsahuje `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## Operácie a chyby
+
+Nástroj `calculate` vyžaduje číselný `a`číselný `b`a reťazcový `op` reťazec:
+`add`, `sub`, `mul`, alebo `div`. Delenie nulou a neznáme operácie spôsobujú
+chyby nástroja namiesto úspešného `NaN`.
+
+## Testy
+
+`mvn clean verify` v serveri spustí náhodný lokálny port a vykoná testy s klientom oficiálneho SDK. Kontroluje
+vyhľadanie, zoznam nástrojov, všetky štyri operácie,
+udalosti priebehu v správnom poradí, chybové prípady a prázdne zoznamy zdrojov a/výziev.
+Nie sú potrebné žiadne prihlasovacie údaje ani externé služby.
+
+Keď server beží, skontrolujte nástroj z príkazového riadka:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Manuálne testovanie servera
+Výslovné uvedenie éry protokolu zabraňuje použitiu staršieho predvoleného nastavenia nástroja Inspector pre ad hoc
+ciele. Konečný obsah nástroja je `35.0`.
 
-Server môžete otestovať aj pomocou webového prehliadača alebo curl:
-
-### Použitie webového prehliadača:
-Navštívte: `http://localhost:8080/calculate?a=10&b=5&op=add`
-
-### Použitie curl:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
-
-## Očakávaný výstup
-
-Pri spustení klienta by ste mali vidieť streamingový výstup podobný tomuto:
-
-```
-event:info
-data:Calculating: 7.0 mul 5.0
-
-event:result
-data:35.0
-```
-
-## Podporované operácie
-
-- `add` - sčítanie (a + b)
-- `sub` - odčítanie (a - b)
-- `mul` - násobenie (a * b)
-- `div` - delenie (a / b, vráti NaN, ak b = 0)
-
-## API Referencia
-
-### GET /calculate
-
-**Parametre:**
-- `a` (povinné): prvé číslo (double)
-- `b` (povinné): druhé číslo (double)
-- `op` (povinné): operácia (`add`, `sub`, `mul`, `div`)
-
-**Odpoveď:**
-- Content-Type: `text/event-stream`
-- Vracia Server-Sent Events s priebehom výpočtu a výsledkom
-
-**Príklad požiadavky:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Príklad odpovede:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
+Klient používa `127.0.0.1:8080` ako pevný koncový bod. Ak je port 8080
+obsadený, zastavte inú službu, ak ju vlastníte, a potom spustite server. Zastavte
+aplikácie stlačením Ctrl+C v termináloch, v ktorých sú spustené.
 
 ## Riešenie problémov
 
-### Bežné problémy
+Ak sa klient nedokáže pripojiť, skontrolujte, či server beží na adrese
+`127.0.0.1:8080`. Ak sa príkazy Maven nenájdu, nainštalujte Maven 3.9.16 a
+skontrolujte, či je v ceste k spustiteľným súborom.
 
-1. **Port 8080 už je obsadený**
-   - Zastavte iné aplikácie používajúce port 8080
-   - Alebo zmeňte port servera v `calculator-server/src/main/resources/application.yml`
+## Overte si, čo ste sa naučili
 
-2. **Pripojenie odmietnuté**
-   - Uistite sa, že server beží pred spustením klienta
-   - Skontrolujte, či sa server úspešne spustil na porte 8080
+Kedy klient prijíma oznámenia o priebehu? Počas požiadavky,
+pred konečným výsledkom nástroja.
 
-3. **Problémy s názvami parametrov**
-   - Projekt obsahuje Maven konfiguráciu kompilátora s príznakom `-parameters`
-   - Ak máte problémy s viazaním parametrov, uistite sa, že projekt je zostavený s touto konfiguráciou
+## Zhrnutie
 
-### Zastavenie aplikácií
+Server streamuje oznámenia o priebehu pred vrátením výsledku nástroja.
 
-- Stlačte `Ctrl+C` v termináli, kde aplikácia beží
-- Alebo použite `mvn spring-boot:stop`, ak beží na pozadí
+## Čo ďalej
 
-## Technologický stack
+Pokračujte témou [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-- **Spring Boot 3.3.1** - aplikačný framework
-- **Spring WebFlux** - reaktívny webový framework
-- **Project Reactor** - knižnica pre reaktívne streamy
-- **Netty** - server s neblokujúcim I/O
-- **Maven** - nástroj na buildovanie
-- **Java 17+** - programovací jazyk
+---
 
-## Ďalšie kroky
-
-Skúste upraviť kód tak, aby:
-- Pridal viac matematických operácií
-- Zahrnul spracovanie chýb pre neplatné operácie
-- Pridal logovanie požiadaviek/odpovedí
-- Implementoval autentifikáciu
-- Pridal jednotkové testy
-
-**Vyhlásenie o zodpovednosti**:  
-Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Aj keď sa snažíme o presnosť, prosím, majte na pamäti, že automatizované preklady môžu obsahovať chyby alebo nepresnosti. Originálny dokument v jeho pôvodnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za akékoľvek nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vyhlásenie o zodpovednosti**:
+Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, vezmite prosím na vedomie, že automatické preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho natívnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za žiadne nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

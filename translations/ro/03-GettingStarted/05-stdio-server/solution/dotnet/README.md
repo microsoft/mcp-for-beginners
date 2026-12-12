@@ -1,25 +1,33 @@
-# MCP stdio Server - Soluție .NET
+# Server MCP stdio - soluție .NET
 
-> **⚠️ Important**: Această soluție a fost actualizată pentru a utiliza **transportul stdio**, conform recomandărilor din Specificația MCP 2025-06-18. Transportul SSE original a fost depreciat.
+Această lecție se concentrează pe [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) cu C# SDK oficial 2.4.1.
 
 ## Prezentare generală
 
-Această soluție .NET demonstrează cum să construiești un server MCP folosind transportul stdio actual. Transportul stdio este mai simplu, mai sigur și oferă performanțe mai bune decât abordarea SSE depreciată.
+Această soluție comunică prin intrarea și ieșirea standard, în loc să deschidă un ascultător HTTP. SDK-ul implementează descoperirea, metadatele versiunii și capabilităților pentru fiecare solicitare și `resultType` câmpurile.
+
+## Ce veți învăța
+
+Porniți un server stdio și inspectați cele patru instrumente ale sale.
 
 ## Cerințe preliminare
 
-- SDK .NET 9.0 sau o versiune mai recentă
-- Înțelegere de bază a injecției de dependențe în .NET
+- [SDK-ul .NET 10 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15)
+- [Node.js 26.14.0 LTS](https://nodejs.org/) pentru Inspector 2.18.0
+- Cunoștințe de bază despre injecția de dependențe în .NET
+- Consultați [lecția despre stdio](../../README.md).
 
 ## Instrucțiuni de configurare
 
-### Pasul 1: Restaurează dependențele
+Rulați aceste comenzi din acest director.
+
+### Pasul 1: Restaurați dependențele
 
 ```bash
 dotnet restore
 ```
 
-### Pasul 2: Construiește proiectul
+### Pasul 2: Compilați proiectul
 
 ```bash
 dotnet build
@@ -27,107 +35,130 @@ dotnet build
 
 ## Rularea serverului
 
-Serverul stdio funcționează diferit față de vechiul server bazat pe HTTP. În loc să pornească un server web, acesta comunică prin stdin/stdout:
+Serverul stdio rulează diferit față de vechiul server bazat pe HTTP. În loc să pornească un server web, comunică prin stdin/stdout:
 
 ```bash
 dotnet run
 ```
 
-**Important**: Serverul va părea că s-a blocat - acest lucru este normal! Așteaptă mesaje JSON-RPC de la stdin.
+**Important**: Serverul va părea că s-a blocat — acest lucru este normal! Așteaptă mesaje JSON-RPC de la stdin.
+Serverul înregistrează numele și numerele furnizate în stderr. Folosiți exemple
+care nu conțin date sensibile și examinați jurnalele înainte de a le partaja.
 
 ## Testarea serverului
 
-### Metoda 1: Utilizarea MCP Inspector (Recomandată)
+Pentru verificări automate, urmați [instrucțiunile de testare .NET](../../../tests/dotnet/README.md) dintr-o clonă completă a depozitului. Acestea fixează versiunea protocolului `2026-07-28` și testează descoperirea și toate cele patru instrumente.
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+### Metoda 1: Utilizarea MCP Inspector (Recomandat)
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll
 ```
 
 Aceasta va:
-1. Lansa serverul tău ca un subproces
+1. Lansa serverul ca proces secundar
 2. Deschide o interfață web pentru testare
-3. Permite testarea interactivă a tuturor uneltelor serverului
+3. Permite testarea interactivă a tuturor instrumentelor serverului
 
 ### Metoda 2: Testare directă din linia de comandă
 
-Poți testa și lansând Inspectorul direct:
+Afișați instrumentele fără a deschide interfața interactivă:
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run --project .
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll --method tools/list --protocol-era modern
 ```
 
-### Unelte disponibile
+Dacă registrul npm nu conține versiunea Inspector fixată,
+[instrucțiunile de testare .NET](../../../tests/dotnet/README.md) explică cum să îl
+compilați din sursă. Păstrați `--protocol-era modern` pentru a evita valoarea implicită
+veche a CLI-ului.
 
-Serverul oferă următoarele unelte:
+### Instrumente disponibile
 
-- **AddNumbers(a, b)**: Adună două numere
-- **MultiplyNumbers(a, b)**: Înmulțește două numere  
-- **GetGreeting(name)**: Generează un mesaj de salut personalizat
-- **GetServerInfo()**: Oferă informații despre server
+Serverul oferă următoarele instrumente:
+
+- **add_numbers(a, b)**: Adună două numere
+- **multiply_numbers(a, b)**: Înmulțește două numere
+- **get_greeting(name)**: Generează o formulă de salut personalizată
+- **get_server_info()**: Obține informații despre server
+
+Metodele C# se numesc `AddNumbers`, `MultiplyNumbers`, și așa mai departe; SDK-ul MCP C# le publică în snake_case, așadar folosiți aceste nume când apelați instrumentele.
 
 ### Testarea cu Claude Desktop
 
-Pentru a utiliza acest server cu Claude Desktop, adaugă această configurație în fișierul `claude_desktop_config.json`:
+Pentru a utiliza acest server cu Claude Desktop, adăugați această configurație în `claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
     "example-stdio-server": {
       "command": "dotnet",
-      "args": ["run", "--project", "path/to/server.csproj"]
+      "args": ["/absolute/path/to/mcp-stdio-server.dll"]
     }
   }
 }
 ```
 
+Mai întâi compilați proiectul și folosiți calea absolută către DLL-ul compilat, deoarece Claude
+Desktop nu pornește serverul din acest director. Astfel, rezultatul compilării este de asemenea ținut
+în afara fluxului protocolului stdio.
+
 ## Structura proiectului
 
-```
+```text
 dotnet/
 ├── Program.cs           # Main server setup and configuration
 ├── Tools.cs            # Tool implementations
 ├── server.csproj       # Project file with dependencies
 ├── server.sln         # Solution file
-├── Properties/         # Project properties
 └── README.md          # This file
 ```
 
-## Diferențe cheie față de HTTP/SSE
+## Alegerea transportului
 
-**Transport stdio (Actual):**
-- ✅ Configurare mai simplă - nu este necesar un server web
-- ✅ Securitate mai bună - fără endpoint-uri HTTP
-- ✅ Utilizează `Host.CreateApplicationBuilder()` în loc de `WebApplication.CreateBuilder()`
-- ✅ `WithStdioTransport()` în loc de `WithHttpTransport()`
-- ✅ Aplicație de consolă în loc de aplicație web
-- ✅ Performanță mai bună
+Această aplicație de consolă folosește `Host.CreateApplicationBuilder()` și `WithStdioServerTransport()`. Pentru un serviciu de rețea, folosiți exemplul separat [Streamable HTTP](../../../06-http-streaming/solution/dotnet/README.md), care folosește ASP.NET Core și `app.MapMcp()`.
 
-**Transport HTTP/SSE (Depreciat):**
-- ❌ Necesita un server web ASP.NET Core
-- ❌ Necesita configurarea rutării `app.MapMcp()`
-- ❌ Configurare și dependențe mai complexe
-- ❌ Considerații suplimentare de securitate
-- ❌ Acum depreciat în MCP 2025-06-18
+**Notă despre varianta veche:** HTTP+SSE este depreciat. Streamable HTTP este în continuare acceptat; nu este același transport ca abordarea HTTP+SSE depreciată.
 
 ## Funcționalități pentru dezvoltare
 
-- **Injecție de dependențe**: Suport complet pentru servicii și logare
-- **Logare structurată**: Logare corectă către stderr folosind `ILogger<T>`
-- **Atribute pentru unelte**: Definire curată a uneltelor folosind atributele `[McpServerTool]`
-- **Suport pentru operații asincrone**: Toate uneltele suportă operații asincrone
-- **Gestionarea erorilor**: Gestionare grațioasă a erorilor și logare
+- **Injecția de dependențe**: Suport complet DI pentru servicii și înregistrarea în jurnal
+- **Înregistrare structurată**: Înregistrare corectă în stderr folosind `ILogger<T>`
+- **Atribute pentru instrumente**: Definirea clară a instrumentelor folosind `[McpServerTool]` atribute
+- **Suport asincron**: Toate instrumentele acceptă operații asincrone
+- **Gestionarea erorilor**: Gestionarea elegantă a erorilor și înregistrarea lor în jurnal
 
 ## Sfaturi pentru dezvoltare
 
-- Utilizează `ILogger` pentru logare (nu scrie direct în stdout)
-- Construiește proiectul cu `dotnet build` înainte de testare
-- Testează cu Inspector pentru depanare vizuală
-- Toată logarea este direcționată automat către stderr
-- Serverul gestionează semnalele de închidere grațioasă
+- Folosiți `ILogger` pentru înregistrarea în jurnal (nu scrieți niciodată direct în stdout)
+- Compilați cu `dotnet build` înainte de testare
+- Testați cu Inspector pentru depanare vizuală
+- Toate jurnalele sunt trimise în stderr: `Program.cs` setează `LogToStandardErrorThreshold = LogLevel.Trace` în jurnalizatorul de consolă, a cărui destinație implicită este stdout
+- Serverul gestionează elegant semnalele de oprire
 
-Această soluție urmează specificația actuală MCP și demonstrează cele mai bune practici pentru implementarea transportului stdio folosind .NET.
+Această soluție demonstrează transportul stdio folosind .NET și specificația MCP
+actuală.
+
+## Depanare
+
+Dacă Inspector nu poate porni serverul, verificați dacă `dotnet build` s-a încheiat cu succes și dacă
+DLL-ul compilat există la calea indicată mai sus.
+
+## Verificați-vă înțelegerea
+
+De ce ar trebui jurnalele serverului să fie trimise în stderr? Stdout transportă mesajele MCP către client.
+
+## Rezumat
+
+Serverul gestionează apelurile instrumentelor prin stdio, fără să deschidă un port HTTP.
+
+## Ce urmează
+
+Continuați cu [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Declinare de responsabilitate**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim să asigurăm acuratețea, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa natală ar trebui considerat sursa autoritară. Pentru informații critice, se recomandă traducerea profesională realizată de oameni. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care pot apărea din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

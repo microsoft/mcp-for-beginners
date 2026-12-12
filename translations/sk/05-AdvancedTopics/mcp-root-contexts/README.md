@@ -1,149 +1,127 @@
-# MCP koreňové adresáre (zastaralá funkcia)
+# Explicitný kontext a identifikátory vytvorené serverom
 
-> [!WARNING]
-> Koreňové adresáre sú zastarané od verzie MCP `2026-07-28`. V tejto revízii sú ponechané pre
-> kompatibilitu a môžu byť odstránené v prvej revízii špecifikácie
-> vydanej dňa alebo po 28. júli 2027. Nové implementácie by mali adresáre alebo súbory odovzdávať cez
-> parametre nástroja, URI zdrojov alebo konfiguráciu servera.
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Príklad používa Python **3.13.17** a oficiálny `mcp` SDK **2.3.0**.
 
+**Fáza 5 · Pokročilá úroveň · Odhadovaný čas 60–120 minút**, bez nastavenia, sťahovania,
+a prípravy cloudového prostredia. Dokončite [Modul 09](../../09-CaseStudy/README.md)
+a pripravte [lokálne testovacie prostredie](../README.md#run-and-validate).
+Handle je nepriehľadný identifikátor používaný na odkazovanie na stav uložený na serveri. OS znamená
+operačný systém.
 
-## Prehľad
+## Ciele vzdelávania
 
-Koreňové adresáre umožňujú klientovi MCP oznámiť serveru, ktoré umiestnenia v súborovom systéme sú relevantné
-pre aktuálnu požiadavku. Koreň obsahuje povinné URI začínajúce na `file://` a voliteľný
-ľudsky čitateľný názov.
+- Prenášajte kontext explicitne prostredníctvom argumentov nástrojov a identifikátorov URI zdrojov.
+- Odlišujte výber kontextu od oprávnenia pristupovať k údajom.
+- Vytvorte, používajte, nechajte vypršať a zneplatnite nepriehľadný identifikátor kontextu.
+- Navrhujte stav naprieč volaniami bez protokolových relácií.
 
-Koreňové adresáre sú informatívne tipy. Nie sú kontajnermi histórie konverzácie,
-protokolovými reláciami ani mechanizmom kontroly prístupu. Protokol nevyžaduje,
-aby server zostal v rámci uvedených koreňov.
+## Prečo to nahrádza Roots
 
-## Výučbové ciele
+Aplikácia často potrebuje, aby sa viaceré volania odkazovali na ten istý dokument. To
+nevyžaduje, aby klient oznamoval korene súborového systému alebo aby si server pamätal
+inicializované spojenie. Vyberte si jeden z troch aktuálnych vzorov:
 
-Na konci tejto lekcie budete schopní:
+| Požiadavka | Vzor |
+| --- | --- |
+| Malý kontext | Odovzdajte názov dokumentu zo zoznamu povolených ako argument |
+| Obsah s adresou | Čítať `lesson://documents/weather` |
+| Stav medzi volaniami | Odovzdajte ako argument nepriehľadný identifikátor vytvorený serverom |
 
-- Vysvetliť, čo koreňové adresáre MCP predstavujú a čo nepredstavujú.
-- Rozpoznať aktuálny viackrokový tok `roots/list`.
-- Použiť bezpečnostné kontroly nezávisle od koreňov.
-- Migráciu nových implementácií na podporované alternatívy.
+Ani URI, ani handle nie sú rozhodnutím o autorizácii. Zadaná cesta v súborovom systéme
+neudeľuje oprávnenie na jej čítanie.
 
-## Dáta koreňov
+## Spustite príklad
 
-Klient vracia každý koreň ako URI začínajúce `file://` s voliteľným zobrazovaným menom:
+Z `05-AdvancedTopics`, nainštalujte [požiadavky s pevne určenými verziami](../../../../05-AdvancedTopics/requirements.txt)
+vo virtuálnom prostredí a potom spustite:
 
-```json
-{
-  "roots": [
-    {
-      "uri": "file:///home/user/projects/weather-service",
-      "name": "Weather Service"
-    }
-  ]
-}
+```powershell
+python samples\advanced_client.py
 ```
 
-Klienti by mali sprístupňovať iba miesta schválené používateľom. Servery by mali výsledok vnímať
-ako usmernenie o relevantných súboroch, nie ako dôkaz autorizácie.
+Na strane [servera](../../../../05-AdvancedTopics/samples/advanced_server.py) sa používa malý verejný zoznam povolených dokumentov
+namiesto prijímania ľubovoľných ciest v súborovom systéme. Na strane
+[klient](../../../../05-AdvancedTopics/samples/advanced_client.py) otvorí `weather`, odovzdá vrátený
+objekt do `read_context`a zatvorí ho v rámci `finally` bloku. Používa
+`Client(..., mode="2026-07-28")`; nevyžaduje sa žiadne úvodné nadviazanie spojenia.
 
-## Tok MCP 2026-07-28
+Tento `ContextStore` viaže každý identifikátor na lokálneho používateľa operačného systému a jeho platnosť vyprší
+po 60 sekundách a pri každom čítaní znova kontroluje zoznam povolených dokumentov. Odvolanie
+odstráni identifikátor. Neznáme, expirované, identifikátory nesprávneho vlastníka a odvolané identifikátory spôsobia
+rovnakú chybu, takže volajúci nedokážu rozlíšiť identifikátor iného používateľa.
 
-Klient, ktorý podporuje Koreňové adresáre, deklaruje túto schopnosť v každej požiadavke:
+Toto je **príklad kontextu iba pre stdio**. Jeho väzba na používateľa operačného systému je vhodná
+pre lokálne spustený podproces, nie pre zdieľaný vzdialený HTTP server. Nasadená
+verzia musí získať identitu používateľa z overeného autentifikačného middleware,
+nie z argumentu nástroja, metadát klienta ani ľubovoľnej hlavičky požiadavky.
+Ak ich potrebuje viacero replík, ukladajte identifikátory v autorizovanom zdieľanom backende.
+Zachovajte dobu platnosti a kontroly autorizácie pri každej operácii, aj keď je identifikátor
+kryptograficky nepredvídateľný.
 
-```json
-{
-  "_meta": {
-    "io.modelcontextprotocol/clientCapabilities": {
-      "roots": {}
-    }
-  }
-}
+## Dokážte, že volajúcemu B je odopretý prístup k handle volajúceho A
+
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` v
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) spúšťa dvoch v jednom procese bežiacich
+klientov voči jednému zdieľanému `ContextStore`, s identitami `alice` a `bob`,
+a vyjednáva `2026-07-28`. Alice otvorí kontext a získa handle. Bob
+znovu použije presne ten istý handle a dostane rovnakú `Context unavailable` chybu ako pri
+sfalšovanom handle, takže chyba neprezrádza, že handle existuje. Bobov
+`close_context` tiež zlyhá a Alice môže aj naďalej čítať. Odstráňte
+`entry.principal != principal` kontrolu v `ContextStore.read` a tento test
+zlyhá. Handle označuje stav; nikdy neoprávňuje volajúceho.
+
+## MRTR nie je relácia
+
+Keď nástroj potrebuje ďalšie necitlivé vstupy, vráťte `InputRequiredResult`
+a nechajte klienta zopakovať pôvodnú operáciu s `inputResponses`.
+Táto [lekcia protokolu](../mcp-protocol-features/README.md) cvičenia, ktoré nadväzujú na tento postup.
+Ak použijete `requestState`, previažte stav chránený integritou s hlavným subjektom,
+operáciou, parametrami a krátkou dobou platnosti; na strane servera vynucujte jednorazové použitie, keď
+to operácia vyžaduje. Tento príklad nepotrebuje `requestState` pretože jeho
+voľba cieľovej skupiny ovplyvňuje iba stručný obsah určený na čítanie.
+
+## Cvičenie
+
+Spustite testy kontextu a potom pridajte tretí dokument do zoznamu povolených dokumentov servera.
+Overte, že neznámy názov, reťazec na prechádzanie adresárov, nesprávny vlastník, expirovaný handle,
+a uzavretý handle zlyhajú. Vysvetlite, kde by autentifikácia poskytovala identitu pri
+vzdialenom nasadení.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-Počas spracovania požiadavky klienta môže server vrátiť
-`InputRequiredResult` obsahujúci vstupnú požiadavku `roots/list`:
+## História: ako Roots fungoval kedysi
 
-```json
-{
-  "resultType": "input_required",
-  "inputRequests": {
-    "workspaceRoots": {
-      "method": "roots/list"
-    }
-  },
-  "requestState": "opaque-state-from-server"
-}
-```
+> [!NOTE]
+> Pred `2026-07-28`, server mohol odoslať nevyžiadanú `roots/list` požiadavku
+> a Roots sú zastarané od verzie
+> `2026-07-28` a odstránenie je možné od 2027-07-28 alebo neskôr; tento
+> dátum nie je prísľubom odstránenia. Server, ktorý stále potrebuje Roots na
+> kompatibilitu, žiada si ich v rámci MRTR `input_required` výsledku, nie ako
+> požiadavku iniciovanú serverom. Roots nikdy neboli hranicou riadenia prístupu:
+> klient ich nevynucuje, takže server stále autorizuje každú cestu.
+> Namiesto toho používajte explicitné argumenty, URI zdrojov a identifikátory vytvorené serverom,
+> ako to robí táto lekcia.
 
-Klient zhromaždí schválené koreňové adresáre a zopakuje pôvodnú požiadavku s príslušnými `inputResponses` a nezmeneným `requestState`.
-Tento viackrokový vzor udržiava protokol bezstavový; neexistuje handshake `initialize` alebo
-protokolová relácia.
+## Kontrola a zhrnutie
 
+Preukazuje držba identifikátora oprávnenie volajúceho čítať dokument? Nie. Server
+musí pri každom čítaní overiť volajúceho a čas vypršania platnosti. Tento lokálny príklad viaže
+identifikátory na používateľa operačného systému; zdieľaná služba potrebuje autentifikovaný
+bezpečnostný subjekt a vhodné zdieľané úložisko.
 
-## Zastaralé správanie 2025-11-25
+## Referencie
 
-V MCP `2025-11-25` klienti oznamovali Koreňové adresáre počas inicializácie. Server mohol priamo
-požiadať o `roots/list` a klient mohol poslať
-`notifications/roots/list_changed`, keď sa jeho koreňové adresáre zmenili.
+- [Zastarané funkcie a náhrady](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [Bezstavový životný cyklus](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Požiadavky s viacerými spiatočnými cestami](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-Tento životný cyklus je zastarané správanie. Nekombinujte jeho príklady inicializácie alebo
-oznámení s implementáciou `2026-07-28`.
+## Čo ďalej
 
-## Odporúčané náhrady
-
-### Parametre nástroja
-
-Vyjadrite povinný adresár alebo súbor explicitne v schéme nástroja:
-
-```json
-{
-  "name": "analyze_project",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "projectDirectory": {
-        "type": "string",
-        "description": "Approved project directory to analyze"
-      }
-    },
-    "required": ["projectDirectory"]
-  }
-}
-```
-
-### URI zdrojov
-
-Použite zdroje MCP, ak server môže sprístupniť relevantné súbory cez stabilné
-URI. To udržuje objavovanie a získavanie explicitné.
-
-### Konfigurácia servera
-
-Pri pevných nasadeniach nakonfigurujte povolené adresáre pri spustení servera.
-To je často jasnejšie než ich zisťovanie počas volania nástroja.
-
-## Bezpečnostné požiadavky
-
-Nech si zvolíte ktorúkoľvek náhradu:
-
-- Získajte súhlas používateľa pred sprístupnením umiestnení v súborovom systéme.
-- Kanonizujte a validujte cesty, aby ste zabránili prechádzaniu mimo povolené miesta.
-- Vynútite autorizáciu a sandboxing nezávisle od hodnôt koreňov.
-- Skontrolujte oprávnenia pri prístupe k súboru, nielen pri jeho zoznamovaní.
-- Vyhnite sa vracaniu citlivých ciest v logoch alebo chybových správach.
-
-## Kľúčové závery
-
-- Koreňové adresáre popisujú relevantné umiestnenia v súborovom systéme; neukladajú stav konverzácie.
-
-- Koreňové adresáre sú usmernením, nie hranicou kontroly prístupu.
-- MCP `2026-07-28` prenáša schopnosť pre každú požiadavku a používa
-  `InputRequiredResult` pre `roots/list`.
-- Nové implementácie by mali namiesto toho používať parametre nástroja, URI zdrojov alebo konfiguráciu
-  servera.
-
-## Dodatočné zdroje
-
-- [Koreňové adresáre v MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/client/roots)
-- [Register zastaraných funkcií](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [Čo sa zmenilo v MCP: Špecifikácia 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+**Predchádzajúce:** [multimodálny obsah](../mcp-multi-modality/README.md) ·
+**Nasledujúce:** [smerovanie](../mcp-routing/README.md).
 
 ---
 

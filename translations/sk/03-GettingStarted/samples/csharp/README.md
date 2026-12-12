@@ -1,12 +1,25 @@
-# Základná kalkulačka MCP služba
+# Základná kalkulačková služba MCP
 
-Táto služba poskytuje základné kalkulačné operácie prostredníctvom Model Context Protocol (MCP). Je navrhnutá ako jednoduchý príklad pre začiatočníkov, ktorí sa učia o implementáciách MCP.
+Táto lekcia je určená pre [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) s oficiálnym C# SDK 2.4.1.
 
-Pre viac informácií pozrite [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
+Táto služba poskytuje základné operácie kalkulačky prostredníctvom protokolu Model Context Protocol (MCP). Je navrhnutá ako jednoduchý príklad pre začiatočníkov, ktorí sa učia o implementáciách MCP.
+
+Ďalšie informácie nájdete v [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
+
+## Čo sa naučíte
+
+Pripojiť hostiteľa k lokálnej kalkulačke a skontrolovať výsledok nástroja.
+
+## Predpoklady a automatizované testy
+
+Použite [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). Z úplného klonu úložiska postupujte podľa pokynov [na testovanie .NET](../../tests/dotnet/README.md) na zostavenie ukážky a spustenie jednotkových testov aritmetiky a prísneho `2026-07-28` testu stdio.
+Pozrite si [lekciu prvého servera](../../01-first-server/README.md).
+
+SDK zabezpečuje vyhľadávanie, metadáta pre jednotlivé požiadavky a obálky výsledkov. Test smoke test zavolá každý nástroj a overí, že delenie nulou vráti chybu nástroja.
 
 ## Funkcie
 
-Táto kalkulačková služba ponúka nasledujúce možnosti:
+Táto kalkulačková služba ponúka tieto možnosti:
 
 1. **Základné aritmetické operácie**:
    - Sčítanie dvoch čísel
@@ -14,13 +27,21 @@ Táto kalkulačková služba ponúka nasledujúce možnosti:
    - Násobenie dvoch čísel
    - Delenie jedného čísla druhým (s kontrolou delenia nulou)
 
-## Použitie typu `stdio`
-  
 ## Konfigurácia
 
-1. **Nastavenie MCP serverov**:
-   - Otvorte svoj pracovný priestor vo VS Code.
-   - Vytvorte súbor `.vscode/mcp.json` vo vašom pracovnom priečinku na konfiguráciu MCP serverov. Príklad konfigurácie:
+Ak chcete začať novú reláciu Copilot, postupujte podľa [lekcie pre VS Code](../../04-vscode/README.md)
+a pridajte **príkazový (stdio)** server. Použite `dotnet run --project` a zaň uveďte
+absolútnu cestu k `03-GettingStarted/samples/csharp/src/calculator.csproj`
+vo svojom klone úložiska. Ak cesta obsahuje medzery, uzavrite ju do úvodzoviek.
+
+Nasledujúca konfigurácia spravovaná editorom je určená pre zastaraný nástroj Local
+harness. Jeho vstupnú výzvu nemožno odovzdať do Copilotu. Pozrite si
+[referenčnú príručku ku konfigurácii](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+pred opätovným použitím.
+
+1. **Konfigurácia zastaraného servera MCP**:
+   - Otvorte pracovný priestor vo VS Code.
+   - Vytvorte súbor `.vscode/mcp.json` v priečinku pracovného priestoru na konfiguráciu serverov MCP. Príklad konfigurácie:
 
      ```jsonc
      {
@@ -45,67 +66,99 @@ Táto kalkulačková služba ponúka nasledujúce možnosti:
      }
      ```
 
-   - Bude vás vyzvaný na zadanie koreňového adresára GitHub repozitára, ktorý môžete získať príkazom `git rev-parse --show-toplevel`.
+   - Zobrazí sa výzva na zadanie koreňového priečinka úložiska GitHub, ktorý možno získať pomocou príkazu, `git rev-parse --show-toplevel`.
 
-## Použitie služby
+## Používanie služby
 
-Služba sprístupňuje nasledujúce API endpointy cez MCP protokol:
+Služba sprístupňuje prostredníctvom protokolu MCP tieto koncové body API:
 
-- `add(a, b)`: Sčíta dve čísla
-- `subtract(a, b)`: Odčíta druhé číslo od prvého
-- `multiply(a, b)`: Vynásobí dve čísla
-- `divide(a, b)`: Vydelí prvé číslo druhým (s kontrolou delenia nulou)
-- isPrime(n): Skontroluje, či je číslo prvočíslo
+- `add(numberA, numberB)`: Sčíta dve čísla
+- `subtract(numberA, numberB)`: Odčíta druhé číslo od prvého
+- `multiply(numberA, numberB)`: Vynásobí dve čísla
+- `divide(numberA, numberB)`: Vydelí prvé číslo druhým (s kontrolou delenia nulou)
+- `is_prime(number)`: Overí, či je číslo prvočíslo
 
-## Testovanie s Github Copilot Chat vo VS Code
+## Testovanie pomocou GitHub Copilot Chat vo VS Code
 
-1. Skúste poslať požiadavku na službu pomocou MCP protokolu. Napríklad môžete požiadať:
-   - "Add 5 and 3"
-   - "Subtract 10 from 4"
-   - "Multiply 6 and 7"
-   - "Divide 8 by 2"
-   - "Does 37854 prime?"
-   - "What are the 3 prime numbers before after 4242?"
-2. Aby ste sa uistili, že sa používajú nástroje, pridajte do promptu #MyCalculator. Napríklad:
-   - "Add 5 and 3 #MyCalculator"
-   - "Subtract 10 from 4 #MyCalculator"
+1. Skúste odoslať službe požiadavku pomocou protokolu MCP. Môžete napríklad požiadať:
+   - „Sčítaj 5 a 3“
+   - „Odčítaj 10 od 4“
+   - „Vynásob 6 a 7“
+   - „Vydeľ 8 dvomi“
+   - „Je 37854 prvočíslo?“
+2. V Copilote vyberte nástroje nakonfigurovaného kalkulačkového servera. Skontrolujte
+   podrobnosti volania nástroja a výsledok, aby ste potvrdili, že sa nástroj spustil.
 
-## Verzia v kontajneri
 
-Predchádzajúce riešenie je skvelé, keď máte nainštalovaný .NET SDK a všetky závislosti sú pripravené. Ak však chcete riešenie zdieľať alebo spustiť v inom prostredí, môžete použiť verziu v kontajneri.
+## Kontajnerová verzia
 
-1. Spustite Docker a uistite sa, že beží.
-1. V termináli prejdite do priečinka `03-GettingStarted\samples\csharp\src`
-1. Na zostavenie Docker image pre kalkulačkovú službu spustite nasledujúci príkaz (nahraďte `<YOUR-DOCKER-USERNAME>` vaším používateľským menom na Docker Hub):
+Predchádzajúce riešenie je skvelé, keď máte nainštalované .NET SDK a všetky závislosti. Ak však chcete riešenie zdieľať alebo ho spustiť v inom prostredí, môžete použiť kontajnerovú verziu.
+
+1. Spustite Docker a skontrolujte, či je spustený.
+1. V termináli prejdite do priečinka `03-GettingStarted\samples\csharp\src` 
+1. Ak chcete vytvoriť lokálny obraz Dockeru pre kalkulačkovú službu, spustite:
    ```bash
-   docker build -t <YOUR-DOCKER-USERNAME>/mcp-calculator .
-   ```
-1. Po zostavení image ho nahrajte na Docker Hub pomocou tohto príkazu:
-   ```bash
-    docker push <YOUR-DOCKER-USERNAME>/mcp-calculator
-  ```
+   docker build -t mcp-calculator .
+   ``` 
 
-## Použitie Docker verzie
+Publikovanie obrazu je voliteľné a vyžaduje register a príslušné oprávnenia.
+Lokálny príklad nevyžaduje nahratie.
 
-1. V súbore `.vscode/mcp.json` nahraďte konfiguráciu servera týmto:
+## Používanie verzie v Dockeri so zastaranou konfiguráciou
+
+Nasledujúci `servers` a `envFile` príklad spravuje editor a nejde o natívnu konfiguráciu Copilotu. Ak chcete začať novú reláciu Copilot, pridajte príkaz
+do natívnej konfigurácie Copilotu. V novej relácii Copilot pridajte príkaz
+`docker run --rm -i mcp-calculator` pomocou možnosti **MCP: Add Server** namiesto toho.
+
+1. V súbore `.vscode/mcp.json` nahraďte konfiguráciu servera nasledujúcou konfiguráciou:
    ```json
-    "mcp-calc": {
-      "command": "docker",
-      "args": [
-        "run",
-        "--rm",
-        "-i",
-        "<YOUR-DOCKER-USERNAME>/mcp-calc"
-      ],
-      "envFile": "",
-      "env": {}
+    {
+      "servers": {
+        "mcp-calculator": {
+          "command": "docker",
+          "args": [
+            "run",
+            "--rm",
+            "-i",
+            "mcp-calculator"
+          ],
+          "envFile": "",
+          "env": {}
+        }
+      }
     }
    ```
-   Pri pohľade na konfiguráciu vidíte, že príkaz je `docker` a argumenty sú `run --rm -i <YOUR-DOCKER-USERNAME>/mcp-calc`. Prepínač `--rm` zabezpečuje, že kontajner sa po zastavení odstráni, a prepínač `-i` umožňuje interakciu so štandardným vstupom kontajnera. Posledný argument je názov image, ktorý sme práve zostavili a nahrali na Docker Hub.
+   Prepínač `--rm` odstráni kontajner po jeho zastavení a `-i` ponechá
+   štandardný vstup otvorený pre správy MCP. Posledný argument je lokálny obraz.
 
-## Testovanie Docker verzie
+## Testovanie verzie v Dockeri
 
-Spustite MCP server kliknutím na malý tlačidlo Štart nad `"mcp-calc": {`, a rovnako ako predtým môžete požiadať kalkulačkovú službu, aby pre vás vykonala nejaké výpočty.
+V starej konfigurácii spravovanej editorom spustite server pomocou akcie
+**Start** . V relácii Copilot namiesto toho použite nakonfigurovaný príkaz.
+Potom požiadajte kalkulačku o vykonanie operácie a skontrolujte výsledok nástroja.
 
-**Vyhlásenie o zodpovednosti**:  
-Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, prosím, majte na pamäti, že automatizované preklady môžu obsahovať chyby alebo nepresnosti. Originálny dokument v jeho pôvodnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za akékoľvek nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+## Riešenie problémov
+
+Ak sa server nespustí, skontrolujte cestu k projektu a vybrané .NET SDK.
+Pri použití kontajnera overte, či je Docker spustený a či bol lokálny obraz
+úspešne vytvorený.
+
+## Overte svoje vedomosti
+
+Prečo príkaz Dockeru používa `-i`? Vďaka tomu zostáva štandardný vstup otvorený pre správy MCP
+.
+
+## Zhrnutie
+
+Lokálna kalkulačka sprístupňuje cez stdio nástroje na aritmetické operácie a overovanie prvočísel.
+
+## Čo ďalej
+
+Pokračujte lekciou [prvého klienta](../../02-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vyhlásenie o zodpovednosti**:
+Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, vezmite prosím na vedomie, že automatické preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho natívnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za žiadne nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

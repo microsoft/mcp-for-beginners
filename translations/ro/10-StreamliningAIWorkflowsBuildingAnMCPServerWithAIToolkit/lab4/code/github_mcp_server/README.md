@@ -1,110 +1,127 @@
-# Weather MCP Server
+# Server MCP pentru fluxul de lucru GitHub
 
-Acesta este un server MCP exemplu în Python care implementează unelte meteo cu răspunsuri simulate. Poate fi folosit ca schelet pentru propriul tau server MCP. Include următoarele caracteristici:
+Aflați despre autorizarea explicită pentru clonarea Git și lansarea editorului.
+Această lecție vizează [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Folosiți CPython **3.13.17**, MCP SDK **2.3.0**, debugpy opțional **1.8.22**,
+și Inspector opțional **2.18.0**. Aceste instrumente locale de instruire nu sunt un
+serviciu de producție autentificat.
 
-- **Unealtă Meteo**: O unealtă care oferă informații meteo simulate pe baza locației furnizate.
-- **Unealtă Git Clone**: O unealtă care clonează un depozit git într-un folder specificat.
-- **Unealtă Deschidere VS Code**: O unealtă care deschide un folder în VS Code sau VS Code Insiders.
-- **Conectare la Agent Builder**: O funcționalitate care îți permite să conectezi serverul MCP la Agent Builder pentru testare și depanare.
-- **Debug în [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: O funcționalitate care îți permite să depanezi serverul MCP folosind MCP Inspector.
+Acesta este materialul practic asociat pentru [Lab 4](../../README.md). Serverul expune
+două instrumente, dar operatorul trebuie să autorizeze explicit efectele secundare ale acestora.
+O listă de adrese permise este setul de URL-uri ale depozitelor pe care operatorul le permite.
 
-## Începe cu șablonul Weather MCP Server
+## Instalare și rulare
 
-> **Prerechizite**
->
-> Pentru a rula serverul MCP pe mașina ta locală de dezvoltare, vei avea nevoie de:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (Necesare pentru unealta git_clone_repo)
-> - [VS Code](https://code.visualstudio.com/) sau [VS Code Insiders](https://code.visualstudio.com/insiders/) (Necesare pentru unealta open_in_vscode)
-> - (*Opțional - dacă preferi uv*) [uv](https://github.com/astral-sh/uv)
-> - [Extensia pentru depanare Python](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Din acest director, în PowerShell:
 
-## Pregătirea mediului
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Există două modalități de a configura mediul pentru acest proiect. Poți alege oricare în funcție de preferințele tale.
+Punctul final este `http://127.0.0.1:3001/mcp`. Pentru clienții stdio, folosiți același
+interpretor cu `src\__init__.py stdio`. Ambele instrumente sunt listate imediat,
+dar efectele secundare sunt refuzate până când operatorul configurează permisiunile.
+Opriți serverul HTTP cu Ctrl+C când ați terminat.
 
-> Notă: Reîncarcă VSCode sau terminalul pentru a te asigura că Python din mediul virtual este utilizat după crearea mediului virtual.
+Pentru uv, setați `UV_PROJECT_ENVIRONMENT` la o cale dedicată, scurtă, precum
+`$env:TEMP\mcp10-github-uv`. Pentru rezoluția tranzitivă inclusă în commit, rulați
+`uv sync --frozen --extra dev
+--python 3.13.17`, apoi `uv run --frozen python src/__init__.py http`.
+Consultați notele de configurare și compatibilitate cu platformele ale [modulului](../../../README.md#install-and-test-the-complete-module).
 
-| Modalitate | Pași |
-| --------- | ----- |
-| Folosind `uv` | 1. Creează mediul virtual: `uv venv` <br>2. Rulează comanda VSCode "***Python: Select Interpreter***" și selectează python-ul din mediul virtual creat <br>3. Instalează dependențele (inclusiv cele de dezvoltare): `uv pip install -r pyproject.toml --extra dev` |
-| Folosind `pip` | 1. Creează mediul virtual: `python -m venv .venv` <br>2. Rulează comanda VSCode "***Python: Select Interpreter***" și selectează python-ul din mediul virtual creat<br>3. Instalează dependențele (inclusiv cele de dezvoltare): `pip install -e .[dev]` | 
+## Autorizați un flux de lucru specific
 
-După configurarea mediului, poți rula serverul pe mașina locală de dezvoltare prin Agent Builder ca MCP Client pentru a începe:
-1. Deschide panoul de Debug în VS Code. Selectează `Debug in Agent Builder` sau apasă `F5` pentru a începe depanarea serverului MCP.
-2. Folosește AI Toolkit Agent Builder pentru a testa serverul cu [acest prompt](../../../../../../../../../../../open_prompt_builder). Serverul se va conecta automat la Agent Builder.
-3. Apasă `Run` pentru a testa serverul cu promptul.
+Opriți ascultătorul înainte de a-i schimba mediul. În propriul terminal,
+selectați un spațiu de lucru dedicat existent, care nu este copia locală a curriculumului.
+Folosiți un depozit GitHub HTTPS la care aveți dreptul de citire:
 
-**Felicitări**! Ai rulat cu succes Weather MCP Server pe mașina ta locală de dezvoltare prin Agent Builder ca MCP Client.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## Ce este inclus în șablon
+Creați `C:\mcp-workshop` mai întâi, pe cont propriu; serverul nu va alege un spațiu de lucru
+în locul dvs. Pe macOS/și Linux, folosiți o cale absolută către executabilul VS Code nativ, nu
+un înveliș de shell. Insiders folosește `MCP_VSCODE_INSIDERS_EXE` și argumentul
+`use_insiders: true` al instrumentului.
 
-| Folder / Fișier| Conținut                                     |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | Fișiere VSCode pentru depanare               |
-| `.aitk`      | Configurări pentru AI Toolkit                 |
-| `src`        | Codul sursă pentru serverul weather mcp      |
+| Instrument | Argumente | Rezultat structurat la succes |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | Dosar și URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | Dosar și editor |
 
-## Cum să depanezi Weather MCP Server
+Folosiți un URL exact din lista de adrese permise și un dosar țintă relativ nou pentru clonare.
+Lansarea editorului necesită un dosar relativ existent și, opțional, `use_insiders`.
+Se pot separa prin virgule mai multe URL-uri de depozite aprobate. Nu sunt acceptate caractere joker,
+date de autentificare în URL-uri, URL-uri Git locale sau gazde arbitrare.
+Submodulele nu sunt clonate recursiv. Argumentele pentru dosare trebuie să se rezolve strict
+în interiorul spațiului de lucru. Nu acordați utilizatorilor locali neîncrezători acces de scriere la acel
+spațiu de lucru: verificările căilor nu constituie o protecție împotriva modificărilor simultane ale sistemului de fișiere.
 
-> Note:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) este unelte vizuală pentru dezvoltatori pentru testarea și depanarea serverelor MCP.
-> - Toate modurile de depanare acceptă puncte de întrerupere, deci poți adăuga puncte de oprire în codul de implementare a uneltelor.
+Testați mai întâi descoperirea instrumentelor și comportamentul la refuz folosind
+[instrucțiunile Inspector comune](../../../inspector/README.md). O clonare reală
+necesită aprobarea operatorului și acces la rețea. Un rezultat al instrumentului care confirmă lansarea editorului
+nu dovedește că interfața grafică s-a afișat sau că proiectul este de încredere.
+Examinați codul clonat și folosiți VS Code Workspace Trust înainte de a activa extensii,
+sarcini sau scripturi ale proiectului.
 
-## Unelte disponibile
+## Depanare și testare
 
-### Unealta Meteo
-Unealta `get_weather` oferă informații meteo simulate pentru o locație specificată.
+Opriți ascultătorul și porniți-l cu debugpy:
 
-| Parametru | Tip | Descriere |
-| --------- | ---- | --------- |
-| `location` | string | Locația pentru care se obține vremea (de ex., numele orașului, statul sau coordonate) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Unealta Git Clone
-Unealta `git_clone_repo` clonează un depozit git într-un folder specificat.
+În VS Code, selectați mediul și atașați Python Debugger la portul 5678.
+Conectați separat clientul MCP; nu există un profil automat de lansare Toolkit.
 
-| Parametru | Tip | Descriere |
-| --------- | ---- | --------- |
-| `repo_url` | string | URL-ul depozitului git care va fi clonat |
-| `target_folder` | string | Calea către folderul în care se va clona depozitul |
+Pentru a testa instrumentele fără acțiuni externe GitHub sau de pe desktop, folosiți
+[mediul de validare din rădăcina modulului](../../../README.md#install-and-test-the-complete-module).
+Din directorul modulului:
 
-Unealta returnează un obiect JSON cu:
-- `success`: Boolean care indică dacă operația a fost cu succes
-- `target_folder` sau `error`: calea depozitului clonat sau un mesaj de eroare
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### Unealta Deschidere VS Code
-Unealta `open_in_vscode` deschide un folder în aplicația VS Code sau VS Code Insiders.
+Testele folosesc un depozit Git temporar, un proces de editor capturat și expedierea reală a apelurilor către instrumentele MCP.
+Ele nu clonează din GitHub, nu modifică copia locală a curriculumului
+și nu lansează un editor real.
 
-| Parametru | Tip | Descriere |
-| --------- | ---- | --------- |
-| `folder_path` | string | Calea către folderul care se dorește a fi deschis |
-| `use_insiders` | boolean (opțional) | Dacă se dorește utilizarea VS Code Insiders în loc de VS Code obișnuit |
+## Limitele implementării
 
-Unealta returnează un obiect JSON cu:
-- `success`: Boolean care indică dacă operația a fost cu succes
-- `message` sau `error`: Un mesaj de confirmare sau un mesaj de eroare
+HTTP se leagă la interfața loopback, cu un antet Host exact/și o listă de permisiuni Origin. Setați `PORT` pentru a-l schimba
+și actualizați toate URL-urile clienților. Nu publicați ascultătorul neautentificat.
+Preferați stdio pentru aplicațiile desktop. Utilizarea în producție necesită controalele de
+[autorizare și izolare](../../../README.md#connect-and-deploy-safely)
+descrise în prezentarea generală a modulului.
 
-| Mod Debug | Descriere | Pași pentru depanare |
-| ---------- | --------- | --------------------- |
-| Agent Builder | Depanează serverul MCP în Agent Builder prin AI Toolkit. | 1. Deschide panoul de Debug în VS Code. Selectează `Debug in Agent Builder` și apasă `F5` pentru a începe depanarea serverului MCP.<br>2. Folosește AI Toolkit Agent Builder pentru a testa serverul cu [acest prompt](../../../../../../../../../../../open_prompt_builder). Serverul se va conecta automat la Agent Builder.<br>3. Apasă `Run` pentru a testa serverul cu promptul. |
-| MCP Inspector | Depanează serverul MCP folosind MCP Inspector. | 1. Instalează [Node.js](https://nodejs.org/)<br> 2. Configurează Inspector: `cd inspector` && `npm install` <br> 3. Deschide panoul de Debug în VS Code. Selectează `Debug SSE in Inspector (Edge)` sau `Debug SSE in Inspector (Chrome)`. Apasă F5 pentru a începe depanarea.<br> 4. Când MCP Inspector pornește în browser, apasă butonul `Connect` pentru a conecta acest server MCP.<br> 5. Apoi poți `List Tools`, selecta o unealtă, introduce parametrii și `Run Tool` pentru a depana codul serverului.<br> |
+## Depanare
 
-## Porturi implicite și personalizări
+- Dacă clonarea este refuzată, verificați dacă URL-ul se potrivește exact cu o intrare din
+  `MCP_ALLOWED_REPOSITORIES`și dacă `MCP_WORKSPACE` există. Reporniți
+  serverul după modificarea variabilelor de mediu.
+- Dacă ținta există deja, alegeți un alt dosar relativ. După un
+  timeout, inspectați orice țintă parțială înainte de a încerca din nou.
+- Dacă lansarea editorului este refuzată, confirmați aprobarea dvs., `MCP_ALLOW_EDITOR`,
+  calea către executabilul nativ și dosarul existent. O încercare de lansare
+  nu dovedește că s-a deschis o fereastră a editorului.
+- Dacă portul 3001 este ocupat, opriți celălalt ascultător sau setați `PORT` și actualizați URL-ul
+  clientului.
 
-| Mod Debug | Porturi | Definiții | Personalizări | Notă |
-| ---------- | ------- | ---------- | -------------- | ------ |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Editează [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) pentru a schimba porturile de mai sus. | N/A |
-| MCP Inspector | 3001 (Server); 5173 și 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Editează [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) pentru a schimba porturile de mai sus. | N/A |
-
-## Feedback
-
-Dacă ai orice feedback sau sugestii pentru acest șablon, te rugăm să deschizi un issue în [depoul AI Toolkit GitHub](https://github.com/microsoft/vscode-ai-toolkit/issues)
+Reveniți la [Lab 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Declinare de responsabilitate**:
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa oficială. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite rezultate din utilizarea acestei traduceri.
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

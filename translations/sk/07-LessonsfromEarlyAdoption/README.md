@@ -1,602 +1,383 @@
-# 🌟 Lekcie od prvých používateľov
+# Poučenia z prvých adopcií
 
-[![Lekcie od MCP prvých používateľov](../../../translated_images/sk/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
+[![Video predstavujúce poučenia od prvých používateľov MCP](../../../translated_images/sk/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
 
-_(Kliknite na obrázok vyššie pre zobrazenie videa tejto lekcie)_
+Ak video zobrazuje staršiu syntax SDK, použite nižšie uvedený zdroj s verziou.
 
-## 🎯 Čo tento modul pokrýva
+MCP štandardizuje prístup k nástrojom, zdrojom a výzvam. Nevyberá
+model, nevynucuje súlad s odvetvovými predpismi ani samo osebe nezaručuje bezpečnosť akcií nástroja.
+Tento modul oddeľuje **ilustračné vzdelávacie scenáre** od **zdokumentovaných
+externých projektov**, a potom zo scenárov vytvorí spustiteľnú lokálnu aplikáciu.
 
-Tento modul skúma, ako reálne organizácie a vývojári využívajú Model Context Protocol (MCP) na riešenie skutočných výziev a podporu inovácií. Prostredníctvom podrobných prípadových štúdií, praktických projektov a príkladov objavíte, ako MCP umožňuje bezpečnú, škálovateľnú AI integráciu, ktorá spája jazykové modely, nástroje a podnikové dáta.
+Táto lekcia vychádza zo špecifikácie [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### 📚 Pozrite si MCP v akcii
+**Úroveň:** Stredne pokročilá, s pokynmi vhodnými aj pre začiatočníkov. **Čas:** 20–40 minút
+na hlavnú lekciu a lokálne cvičenie, bez prípravy a sťahovania. Na
+voliteľné projekty treba viac času.
 
-Chcete vidieť tieto princípy aplikované na nástroje pripravené na produkciu? Pozrite si náš [**10 Microsoft MCP serverov, ktoré transformujú produktivitu vývojárov**](microsoft-mcp-servers.md), ktoré predstavujú reálne Microsoft MCP servery, ktoré môžete používať už dnes.
+## Skôr než začnete
 
-## Prehľad
+Pokračujte od [Modul 06: Komunita a príspevky](../06-CommunityContributions/README.md).
+Zopakujte si jeho pojmy a uistite sa, že viete, ako do seba zapadajú hostiteľ, klient, server, nástroj, zdroj a
+výzva.
+Ak sú vám neznáme, vráťte sa k [Základným pojmom](../01-CoreConcepts/README.md).
+Na lokálne cvičenie potrebujete Python a terminál; jeho
+[pokyny na nastavenie](samples/python/README.md) uvádzajú potrebné verzie. Nepotrebujete cloudový
+účet ani skutočné údaje zákazníkov.
 
-Táto lekcia skúma, ako prvý používatelia využili Model Context Protocol (MCP) na riešenie reálnych problémov a podporu inovácií naprieč odvetviami. Prostredníctvom podrobných prípadových štúdií a praktických projektov uvidíte, ako MCP umožňuje štandardizovanú, bezpečnú a škálovateľnú AI integráciu — prepájajúc veľké jazykové modely, nástroje a podnikové dáta v jednotnom rámci. Získate praktické skúsenosti s navrhovaním a budovaním riešení na báze MCP, naučíte sa osvedčené implementačné vzory a objavíte najlepšie postupy pre nasadenie MCP v produkčných prostrediach. Lekcia tiež zvýrazňuje nové trendy, budúce smery a open-source zdroje, ktoré vám pomôžu zostať na čele MCP technológie a jej vyvíjajúceho sa ekosystému.
+V tejto lekcii je **testovacia vzorka** pevne stanovenými testovacími údajmi, **smerovanie modelu** znamená
+výber poskytovateľa modelu, ktorý spracuje požiadavku, a **autorizácia** znamená
+overenie, či má identita povolenie vykonať akciu.
+Skratka **SDK** znamená súpravu na vývoj softvéru, **schéma** opisuje štruktúru
+údajov a **transport** prenáša správy medzi klientom a serverom.
+**JSON-RPC** je formát správ, ktorý MCP používa pre požiadavky, odpovede a
+oznámenia; **metadáta** sú dodatočné informácie pripojené k správe.
+Pojem **vyrovnávacia pamäť** označuje dočasné ukladanie výsledkov na opätovné použitie; **tenant** je
+organizácia alebo iný izolovaný zákazník.
 
-## Ciele učenia
+Postupujte takto: spustite lokálneho klienta, prečítajte si tri scenáre, overte si porozumenie a potom sa rozhodnite, či preskúmate
+sprievodcu serverom
+[od spoločnosti Microsoft](microsoft-mcp-servers.md). Sprievodca je voliteľnou
+odbočkou pred pokračovaním do [Modulu 10: Vytváranie pracovných postupov MCP](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
-- Analyzovať reálne MCP implementácie naprieč rôznymi odvetviami
-- Navrhovať a vytvárať kompletné aplikácie založené na MCP
-- Preskúmať nové trendy a budúce smery v MCP technológii
-- Aplikovať najlepšie postupy v reálnych vývojových scenároch
+## Ciele vzdelávania
 
-## Reálne MCP implementácie
+Na konci tohto modulu budete vedieť:
 
-### Prípadová štúdia 1: Automatyzácia zákazníckej podpory v podniku
+- Analyzovať požiadavky na integráciu zákazníckej podpory, zdravotníctva a financií.
+- Vytvárať a skúšať aplikáciu MCP s nástrojmi, zdrojmi a výzvami.
+- Rozlišovať možnosti protokolu od zásad hostiteľa, poskytovateľa a autorizácie.
+- Hodnotiť externú implementáciu na základe zdrojov a spustiteľných dôkazov.
+- Navrhovať experimenty so smerovaním, správou výziev a generovaním pod ľudským dohľadom.
 
-Nadnárodná korporácia implementovala riešenie založené na MCP na štandardizáciu AI interakcií v rámci ich systémov zákazníckej podpory. To im umožnilo:
+## Spustite vzdelávaciu aplikáciu
 
-- Vytvoriť jednotné rozhranie pre viacerých poskytovateľov LLM
-- Udržiavať konzistentnú správu promptov naprieč oddeleniami
-- Implementovať robustné bezpečnostné a súladové kontroly
-- Jednoducho prechádzať medzi rôznymi AI modelmi podľa špecifických potrieb
+Začnite s [ukážkou v Pythone](samples/python/README.md). Používa oficiálnu
+`mcp==2.3.0` súpravu SDK a iba syntetické údaje. Nepotrebujete účet, kľúč API, stiahnutý model,
+záznam pacienta, databázu ani platený zdroj.
 
-**Technická implementácia:**
+Server [sprístupňuje](../../../07-LessonsfromEarlyAdoption/samples/python/server.py) tri nástroje iba na čítanie, jeden zdroj
+a jednu výzvu. Klient [spúšťa](../../../07-LessonsfromEarlyAdoption/samples/python/client.py) tento server cez
+štandardný vstup a výstup (stdio), zisťuje jeho možnosti a volá jednotlivé
+funkcie. Podľa súboru README ukážky ju raz spustite a počas čítania nasledujúcich scenárov nechajte výstup JSON otvorený. Ak zisťovanie prekročí časový limit, pozrite si
+časť riešenia problémov v ukážke a použite uvedené očakávané hodnoty, aby ste mohli sledovať
+preberané pojmy, kým budete skúmať
+chybu.
 
-```python
-# Implementácia Python MCP servera pre zákaznícku podporu
-import logging
-import asyncio
-from modelcontextprotocol import create_server, ServerConfig
-from modelcontextprotocol.server import MCPServer
-from modelcontextprotocol.transports import create_http_transport
-from modelcontextprotocol.resources import ResourceDefinition
-from modelcontextprotocol.prompts import PromptDefinition
-from modelcontextprotocol.tool import ToolDefinition
+Jazyk s jednou spustiteľnou ukážkou umožňuje porovnávať doménové poučenia. V prípade iných jazykov si
+preštudujte funkčné implementácie s určenou verziou:
+[ukážku v jazyku C# a](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/csharp)
+ukážku v jazyku Java [Tieto ukážky sú samostatné výstupy Modulu 04, nie implementácie v jazykoch C a](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/java/containerapp).
+Java#/týchto scenárov z Modulu
+07.
 
-# Konfigurácia protokolovania
-logging.basicConfig(level=logging.INFO)
+### Čo sa v protokole zmenilo
 
-async def main():
-    # Vytvorte konfiguráciu servera
-    config = ServerConfig(
-        name="Enterprise Customer Support Server",
-        version="1.0.0",
-        description="MCP server for handling customer support inquiries"
-    )
-    
-    # Inicializujte MCP server
-    server = create_server(config)
-    
-    # Zaregistrujte zdroje znalostnej databázy
-    server.resources.register(
-        ResourceDefinition(
-            name="customer_kb",
-            description="Customer knowledge base documentation"
-        ),
-        lambda params: get_customer_documentation(params)
-    )
-    
-    # Zaregistrujte šablóny výziev
-    server.prompts.register(
-        PromptDefinition(
-            name="support_template",
-            description="Templates for customer support responses"
-        ),
-        lambda params: get_support_templates(params)
-    )
-    
-    # Zaregistrujte nástroje podpory
-    server.tools.register(
-        ToolDefinition(
-            name="ticketing",
-            description="Create and update support tickets"
-        ),
-        handle_ticketing_operations
-    )
-    
-    # Spustite server s HTTP prenosom
-    transport = create_http_transport(port=8080)
-    await server.run(transport)
+Záznam zmien z [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+opisuje zmeny dôležité pre tieto príklady. SDK spracováva správy protokolu, takže sa kód aplikácie môže sústrediť na svoje nástroje a údaje.
+Správy protokolu spracúva súprava SDK, takže sa kód aplikácie môže sústrediť na svoje nástroje a údaje.
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
+- Moderné požiadavky sú samostatné a nevyžadujú
+  `initialize`/`notifications/initialized` handshake ani reláciu na úrovni protokolu.
+- `server/discover` oznamuje podporované verzie a možnosti.
+- Každá požiadavka obsahuje verziu protokolu a možnosti klienta v `_meta`.
+  Výsledky obsahujú `resultType` na určenie svojho typu. Pri výsledkoch, ktoré možno ukladať do vyrovnávacej pamäte,
+  `ttlMs` uvádza čas platnosti v milisekundách a `cacheScope` označuje
+  či je odpoveď určená na verejné alebo súkromné použitie.
+- Chýbajúce zdroje používajú JSON-RPC `-32602`; nepodporované revízie používajú `-32022`.
+- Požiadavky Streamable HTTP vyžadujú `Mcp-Method` a v prípade potreby aj `Mcp-Name`.
+  Táto ukážka používa stdio a **netestuje hlavičky HTTP ani vzdialenú autorizáciu**.
+- Nové aplikácie by nemali používať zastarané Roots, Sampling ani Logging.
+  Volania poskytovateľov modelov ponechajte v aplikácii a diagnostické výpisy stdio zapisujte na stderr.
 
-**Výsledky:** Zníženie nákladov na model o 30 %, zlepšenie konzistencie odoziev o 45 % a zvýšená súladovosť naprieč globálnymi operáciami.
+Obálky správ spracúva SDK. Samotný Python `Client(mode="2026-07-28")` nie je
+dôkazom zisťovania: tento režim prednastaví lokálny výsledok zisťovania. Ukážka
+explicitne odošle požiadavku na zisťovanie podprocesu a použije overenú odpoveď.
+SDK môže podporovať aj starších klientov; nejde o príklad odmietania starších verzií.
 
-### Prípadová štúdia 2: Diagnostický asistent v zdravotníctve
+## Tri ilustračné scenáre
 
-Poskytovateľ zdravotnej starostlivosti vyvinul MCP infraštruktúru na integráciu viacerých špecializovaných medicínskych AI modelov so zabezpečením citlivých pacientskych dát:
+Ide o **vymyslené tréningové scenáre**, a nie o správy od menovaných ani anonymných
+zákazníkov. Nie sú podložené meraniami zníženia nákladov, zlepšenia klinických výsledkov,
+zrýchlenia nasadenia ani certifikácie súladu.
 
-- Bezproblémový prechod medzi všeobecnými a špecializovanými medicínskymi modelmi
-- Prísne kontroly súkromia a auditné stopy
-- Integrácia s existujúcimi systémami elektronických zdravotných záznamov (EHR)
-- Konzistentné spracovanie promptov pre medicínsku terminológiu
+### Scenár 1: Podpora podnikových zákazníkov
 
-**Technická implementácia:**
+**Problém:** Rôzne tímy podpory chcú poskytovať konzistentné odpovede a zároveň experimentovať
+s rôznymi poskytovateľmi modelov. Zdieľané znalosti by nemali závisieť od tréningových dát modelu ani mu dávať povolenie aktualizovať zákaznícke účty.
+ani mu dávať povolenie aktualizovať zákaznícke účty.
 
-```csharp
-// C# MCP host application implementation in healthcare application
-using Microsoft.Extensions.DependencyInjection;
-using ModelContextProtocol.SDK.Client;
-using ModelContextProtocol.SDK.Security;
-using ModelContextProtocol.SDK.Resources;
+**Návrh aplikácie:** Umiestnite schválené články podpory za nástroj iba na čítanie,
+zviditeľnite ich revízie a sprístupnite opakovane použiteľnú výzvu na kontrolu. Hostiteľ
+vyberá model a predkladá navrhovanú odpoveď kontrolórovi. Samostatný
+nástroj na zápis do systému lístkov, ak sa pridá neskôr, potrebuje vlastnú autorizačnú a potvrdzovaciu
+politiku; výzva so žiadosťou o schválenie nie je mechanizmom vynucovania.
 
-public class DiagnosticAssistant
+**Vyskúšajte:** Vo výstupe klienta nájdite `support`. Klient zavolá
+`lookup_support_article` s `topic="billing"`.
+Výsledok obsahuje článok `KB-DEMO-001`, jeho revíziu, pevne stanovené pokyny a
+`requires_human_review=true`. `account_access` téma varuje pred vyžadovaním
+hesiel alebo prístupových tokenov. Neznáme témy vedú k explicitným chybám nástroja.
+
+Táto `review_support_response` výzva obsahuje vybraný článok a revíziu.
+Načítanie výzvy nespustí model ani neodošle odpoveď zákazníkovi. Zdroj
+`training://scenarios` opisuje pevne stanovený súbor údajov a hranice údajov.
+
+**Poučenie:** MCP štandardizuje rozhranie na prístup k schválenému kontextu. Smerovanie modelov,
+ukladanie poverení, izolácia vyrovnávacej pamäte, vynucovanie kontroly a oprávnenia
+v systéme lístkov zostávajú zodpovednosťou aplikácie. Anotácie nástrojov sú nápovedy,
+nie prístupové kontroly.
+
+**Cvičenie na návrh:** Navrhnite kľúč vyrovnávacej pamäte, ktorý obsahuje tenanta, revíziu článku,
+kontext autorizácie a konfiguráciu modelu. Vysvetlite, ako odvolanie prístupu
+zneplatní odpovede vo vyrovnávacej pamäti. Neukladajte text zákazníkov do vyrovnávacej pamäte iba preto, že dve
+požiadavky vyzerajú podobne.
+
+**Pred tvrdením o zlepšení najprv merajte:** Pre každého poskytovateľa použite rovnaké syntetické otázky a
+rubriku hodnotenia. Samostatne zaznamenávajte správnosť odpovedí, uvedenie zdrojov,
+latenciu, tokeny a skutočné cenové vstupy. Ukážka nevolá žiadne modely,
+preto neposkytuje dôkazy o nákladoch na model ani o kvalite odpovedí.
+
+### Scenár 2: Referenčné informácie v zdravotníctve a ľudská kontrola
+
+**Problém:** Klinický tím chce nacvičovať kontrolu súhrnov generovaných AI
+bez odhalenia údajov pacientov a bez zámeny vyhľadávania referenčných informácií za diagnostiku.
+
+**Návrh aplikácie:** Začnite s pevne stanoveným fiktívnym prípadom a jasným uvedením pôvodu.
+Skutočné nasadenie by vyžadovalo overenie identity, autorizáciu na úrovni záznamu,
+prístup v nevyhnutnom rozsahu, pravidlá uchovávania a primerane chránené udalosti
+auditu. Zdravotnícka organizácia musí nezávisle posúdiť príslušné právne,
+klinické a zmluvné požiadavky; nastavenie SDK nemôže certifikovať súlad s HIPAA
+.
+
+**Vyskúšajte:** Vo výstupe klienta nájdite `healthcare` . Klient zavolá
+`get_training_case` s `case_id="DEMO-001"` a vráti
+fiktívny pracovný postup a tri kroky kontroly: overiť testovaciu vzorku, porovnať ju so
+schváleným zdrojom a pri interpretácii vyžiadať posúdenie kvalifikovaným klinickým pracovníkom.
+Neprijíma príznaky, anamnézu, identifikátor pacienta ani ľubovoľný dopyt.
+Iné identifikátory prípadov a chýbajúce povinné argumenty spôsobia chybu.
+
+**Poučenie:** Pred pridaním konektora k elektronickým zdravotným záznamom určite hranice údajov
+(EHR) . Tento príklad načítava tréningový referenčný materiál; nediagnostikuje,
+neodporúča liečbu, neintegruje sa so systémom EHR ani nedokazuje klinickú
+účinnosť.
+
+**Cvičenie na návrh:** Znázornite hranicu autorizácie medzi hostiteľom, serverom MCP
+a úložiskom EHR. Rozhodnite, kde sa bude overovať
+prístup žiadajúceho odborníka pri **každej požiadavke**. Opíšte užitočné udalosti auditu bez zapisovania
+textu pacientov do diagnostických protokolov.
+
+**Pred tvrdením o zlepšení najprv merajte:** S klinickými pracovníkmi schválenými syntetickými
+testovacími vzorkami vyhodnoťte vernosť zdrojom a vynechané informácie. Príklad
+nedokazuje klinickú bezpečnosť, účinnosť v reálnom svete ani súlad s právnymi predpismi: neprebehla žiadna
+klinická štúdia, skutočné nasadenie ani posúdenie súladu.
+
+### Scenár 3: Výpočty finančného rizika
+
+**Problém:** Viaceré oddelenia potrebujú reprodukovateľný výpočet s explicitnými
+vstupmi a sledovateľným vzorcom, nie čísla generované modelom bez kontroly.
+
+**Návrh aplikácie:** Deterministické výpočty ponechajte v kóde aplikácie.
+Prostredníctvom MCP sprístupnite ohraničené vstupy a štruktúrované výstupy. Verziujte vzorec
+nezávisle od protokolu a zachovajte dostatok informácií o pôvode na kontrolu.
+
+**Vyskúšajte:** Vo výstupe klienta nájdite `finance` . Klient zavolá
+`estimate_demo_expected_loss` s týmito reťazcovými argumentmi:
+
+```json
 {
-    private readonly MCPHostClient _mcpClient;
-    private readonly PatientContext _patientContext;
-    
-    public DiagnosticAssistant(PatientContext patientContext)
-    {
-        _patientContext = patientContext;
-        
-        // Configure MCP client with healthcare-specific settings
-        var clientOptions = new ClientOptions
-        {
-            Name = "Healthcare Diagnostic Assistant",
-            Version = "1.0.0",
-            Security = new SecurityOptions
-            {
-                Encryption = EncryptionLevel.Medical,
-                AuditEnabled = true
-            }
-        };
-        
-        _mcpClient = new MCPHostClientBuilder()
-            .WithOptions(clientOptions)
-            .WithTransport(new HttpTransport("https://healthcare-mcp.example.org"))
-            .WithAuthentication(new HIPAACompliantAuthProvider())
-            .Build();
-    }
-    
-    public async Task<DiagnosticSuggestion> GetDiagnosticAssistance(
-        string symptoms, string patientHistory)
-    {
-        // Create request with appropriate resources and tool access
-        var resourceRequest = new ResourceRequest
-        {
-            Name = "patient_records",
-            Parameters = new Dictionary<string, object>
-            {
-                ["patientId"] = _patientContext.PatientId,
-                ["requestingProvider"] = _patientContext.ProviderId
-            }
-        };
-        
-        // Request diagnostic assistance using appropriate prompt
-        var response = await _mcpClient.SendPromptRequestAsync(
-            promptName: "diagnostic_assistance",
-            parameters: new Dictionary<string, object>
-            {
-                ["symptoms"] = symptoms,
-                patientHistory = patientHistory,
-                relevantGuidelines = _patientContext.GetRelevantGuidelines()
-            });
-            
-        return DiagnosticSuggestion.FromMCPResponse(response);
-    }
+  "exposure_usd": "1000.00",
+  "default_probability": "0.02",
+  "recovery_rate": "0.40"
 }
 ```
 
-**Výsledky:** Zlepšené diagnostické návrhy pre lekárov pri zachovaní plnej zhody s HIPAA a významné zníženie prepínania kontextov medzi systémami.
+Ukážkový vzorec je expozícia vynásobená pravdepodobnosťou zlyhania,
+vynásobenou hodnotou jedna mínus miera návratnosti. Očakávaná strata je `"12.00"` USD.
+Výstup obsahuje vstupné reťazce, `formula_version="demo-el-v1"`,
+`synthetic=true`a obmedzenie, že nejde o kalibrovaný rizikový
+model ani finančné poradenstvo.
 
-### Prípadová štúdia 3: Analýza rizík vo finančných službách
+Sumy sú desatinné reťazce od nuly po `999999999.99`, s najviac dvoma
+desatinnými miestami. Pravdepodobnosti a miery návratnosti sú v rozsahu od nuly do jednej, s
+najviac štyrmi desatinnými miestami. Vedecký zápis, nekonečné a nečíselné hodnoty ani
+hodnoty mimo rozsahu sa neprijímajú. `Decimal` Aritmetika používa desatinné čísla, čím sa predchádza chybám binárnej
+aritmetiky s pohyblivou rádovou čiarkou; konečná suma sa zaokrúhľuje na centy metódou polovice nahor.
 
-Finančná inštitúcia implementovala MCP na štandardizáciu svojich procesov analýzy rizík naprieč rôznymi oddeleniami:
+**Poučenie:** Reprodukovateľný vzorec nedokazuje kalibráciu modelu,
+nestrannosť, regulačné schválenie ani vhodnosť na úverové či investičné rozhodnutia.
+Na to sú potrebné nezávislé dôkazy a správa.
 
-- Vytvorili jednotné rozhranie pre modely úverového rizika, detekcie podvodov a rizika investícií
-- Zaviedli prísne kontrolné prístupy a verziu modelov
-- Zabezpečili auditovateľnosť všetkých AI odporúčaní
-- Udržiavali konzistentné formátovanie dát naprieč rôznorodými systémami
+**Cvičenie na návrh:** Pridajte druhú verziu vzorca so syntetickými testovacími vzorkami.
+Vyžadujte explicitný výber verzie a regresné prípady na hraniciach zaokrúhľovania.
+Vysvetlite, ako by audítor rozlíšil zmenu vzorca od zmeny vstupov.
 
-**Technická implementácia:**
+**Pred tvrdením o zlepšení najprv merajte:** Overte známe výstupy, hraničné prípady
+a správanie pri odmietnutí. Testy overujú aritmetiku a správanie transportu,
+nie presnosť predikcie rizika, odhaľovanie podvodov ani súlad s predpismi.
 
-```java
-// Java MCP server pre hodnotenie finančného rizika
-import org.mcp.server.*;
-import org.mcp.security.*;
+## Poučte sa zo zdokumentovaných externých projektov
 
-public class FinancialRiskMCPServer {
-    public static void main(String[] args) {
-        // Vytvorte MCP server s funkciami finančnej zhody
-        MCPServer server = new MCPServerBuilder()
-            .withModelProviders(
-                new ModelProvider("risk-assessment-primary", new AzureOpenAIProvider()),
-                new ModelProvider("risk-assessment-audit", new LocalLlamaProvider())
-            )
-            .withPromptTemplateDirectory("./compliance/templates")
-            .withAccessControls(new SOCCompliantAccessControl())
-            .withDataEncryption(EncryptionStandard.FINANCIAL_GRADE)
-            .withVersionControl(true)
-            .withAuditLogging(new DatabaseAuditLogger())
-            .build();
-            
-        server.addRequestValidator(new FinancialDataValidator());
-        server.addResponseFilter(new PII_RedactionFilter());
-        
-        server.start(9000);
-        
-        System.out.println("Financial Risk MCP Server running on port 9000");
-    }
-}
-```
+Prečítajte si [sprievodcu servermi MCP od spoločnosti Microsoft](microsoft-mcp-servers.md) a pozrite si zdroje,
+hranice nastavenia a stav kompatibility jednotlivých serverov. Verejné úložisko
+ani dostupná webová stránka nedokazujú `2026-07-28` kompatibilitu na úrovni protokolu.
 
-**Výsledky:** Zvýšené dodržiavanie regulačných požiadaviek, 40 % rýchlejšie cykly nasadenia modelov a zlepšená konzistentnosť hodnotenia rizík naprieč oddeleniami.
+### Automatizácia prehliadača pomocou Playwright MCP
 
-### Prípadová štúdia 4: Microsoft Playwright MCP server pre automatizáciu prehliadača
+Zdrojový kód [Playwright MCP](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
+opisuje nástroje prehliadača využívajúce štruktúrované snímky prístupnosti.
+Snímka prístupnosti predstavuje prístupné prvky stránky
+a ich vzájomné vzťahy vo forme štruktúrovaných údajov.
+Použite implementáciu vydavateľa namiesto toho, aby ste ju nanovo vytvárali pomocou
+vymysleného `createServer` rozhrania API.
 
-Microsoft vyvinul [Playwright MCP server](https://github.com/microsoft/playwright-mcp) na umožnenie bezpečnej, štandardizovanej automatizácie prehliadača prostredníctvom Model Context Protocol. Tento produkčne pripravený server umožňuje AI agentom a LLM interagovať s webovými prehliadačmi spôsobom, ktorý je kontrolovaný, auditovateľný a rozšíriteľný — podporujúc použitia ako automatizované testovanie webu, extrakcia dát a end-to-end pracovné procesy.
+Na vzdelávací experiment použite izolovaný profil prehliadača a jednorazovú
+lokálnu stránku. Najprv požiadajte o navigáciu a kontrolu, potom porovnajte každý vygenerovaný
+test s explicitnými kontrolnými podmienkami. Obsah stránky považujte za nedôveryhodný vstup.
+Prístup k prehliadaču môže sprístupniť poverenia a vykonávať zápisy; samotné MCP
+neizoluje prehliadač v karanténe ani nezaručuje auditovateľnosť každej interakcie.
 
-> **🎯 Produkčný nástroj**
-> 
-> Táto prípadová štúdia prezentuje reálny MCP server, ktorý môžete používať už dnes! Viac o Playwright MCP Server a ďalších 9 produkčne pripravených Microsoft MCP serveroch sa dozviete v našom [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#8--playwright-mcp-server).
+Predtým, než sa spoľahnete na Playwright MCP, overte podporované revízie protokolu a
+správanie prehliadača vo verzii, ktorú používate; účinky na produktivitu
+merajte samostatne.
 
-**Kľúčové vlastnosti:**
-- Poskytuje schopnosti automatizácie prehliadača (navigácia, vyplňovanie formulárov, snímanie obrazovky a pod.) ako MCP nástroje
-- Zavádza prísne prístupové kontroly a izoláciu pre zabránenie neoprávneným akciám
-- Poskytuje podrobné auditné záznamy všetkých interakcií s prehliadačom
-- Podporuje integráciu s Azure OpenAI a inými LLM poskytovateľmi pre agentovo riadenú automatizáciu
-- Poháňa GitHub Copilot Coding Agenta so schopnosťou prehliadania webu
+### Azure MCP a hosting sú dve odlišné veci
 
-**Technická implementácia:**
+Súbor [README Azure MCP](https://github.com/microsoft/mcp/blob/8806958dde090bd85d11f4a27c3bb5f2bed37db6/servers/Azure.Mcp.Server/README.md)
+opisuje nástroje pre služby Azure a samostatné možnosti vzdialeného hostingu.
+Azure MCP Server nie je synonymom spravovaného hostingu pre ľubovoľné aplikácie MCP.
+Ak sa rozhodnete nasadiť aplikáciu, použite zdokumentované šablóny nasadenia;
+v tejto lekcii sa nenachádza spustiteľný `mcp.microsoft.com/v1` vlastný prostriedok.
 
-```typescript
-// TypeScript: Registrácia nástrojov Playwright pre automatizáciu prehliadača v serveri MCP
-import { createServer, ToolDefinition } from 'modelcontextprotocol';
-import { launch } from 'playwright';
+Pred pripojením účtu určite pre experiment jednu operáciu iba na čítanie a rolu
+s najnižšími potrebnými oprávneniami. Nepovoľujte operácie zápisu
+len preto, aby ste preskúmali katalóg.
 
-const server = createServer({
-  name: 'Playwright MCP Server',
-  version: '1.0.0',
-  description: 'MCP server for browser automation using Playwright'
-});
+Vo vlastnom prostredí si overte prístup k službám Azure, nasadenie, konfiguráciu identity, hranice
+cloudových oprávnení a revízie protokolu.
 
-// Registrovať nástroj na navigáciu na URL a zachytenie snímky obrazovky
-server.tools.register(
-  new ToolDefinition({
-    name: 'navigate_and_screenshot',
-    description: 'Navigate to a URL and capture a screenshot',
-    parameters: {
-      url: { type: 'string', description: 'The URL to visit' }
-    }
-  }),
-  async ({ url }) => {
-    const browser = await launch();
-    const page = await browser.newPage();
-    await page.goto(url);
-    const screenshot = await page.screenshot();
-    await browser.close();
-    return { screenshot };
-  }
-);
+### NLWeb a Foundry
 
-// Spustiť server MCP
-server.listen(8080);
-```
+Súbor [README NLWeb](https://github.com/nlweb-ai/NLWeb/blob/b423f15d9aeaa023ce75993ac9deed2354597043/README.md)
+opisuje konverzačné rozhrania webových stránok využívajúce štruktúrovaný webový obsah a
+funkciu sprístupnenú cez MCP. `ask` Predstavuje implementácie na overenie konceptu,
+nie všeobecnú záruku pre každé nasadenie.
 
-**Výsledky:**
+Staré [experimentálne úložisko Foundry](https://github.com/microsoft-foundry/mcp-foundry/blob/93bc2600ad0e65f6aac4de319347236be8bed580/README.md)
+teraz presmerúva používateľov na ukážkovú vzdialenú službu Foundry MCP Server. Neriadte sa
+starými experimentálnymi pokynmi na spustenie, akoby opisovali aktuálnu službu.
 
-- Umožnil bezpečnú, programovateľnú automatizáciu prehliadača pre AI agentov a LLM
-- Znížil manuálnu prácu pri testovaní a zlepšil pokrytie testami pre webové aplikácie
-- Poskytol znovupoužiteľný, rozšíriteľný rámec pre integráciu nástrojov založených na prehliadači v podnikových prostrediach
-- Napája webové prehliadacie schopnosti GitHub Copilot
-
-**Referencie:**
-
-- [Playwright MCP Server GitHub Repository](https://github.com/microsoft/playwright-mcp)
-- [Microsoft AI and Automation Solutions](https://azure.microsoft.com/en-us/products/ai-services/)
-
-### Prípadová štúdia 5: Azure MCP – Podnikový Model Context Protocol ako služba
-
-Azure MCP Server ([https://aka.ms/azmcp](https://aka.ms/azmcp)) je manažovaná, podniková implementácia Model Context Protocol od Microsoftu, navrhnutá na poskytovanie škálovateľných, bezpečných a súladových MCP serverových kapacít ako cloudovej služby. Azure MCP umožňuje organizáciám rýchlo nasadzovať, spravovať a integrovať MCP servery s Azure AI, dátami a bezpečnostnými službami, čím znižuje prevádzkové náklady a zrýchľuje adopciu AI.
-
-> **🎯 Produkčný nástroj**
-> 
-> Toto je reálny MCP server, ktorý môžete používať dnes! Viac o Microsoft Foundry MCP Server sa dozviete v našom [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md).
-
-
-- Plne manažované hostovanie MCP servera so zabudovaným škálovaním, monitorovaním a zabezpečením
-- Natívna integrácia s Azure OpenAI, Azure AI Search a inými Azure službami
-- Podniková autentifikácia a autorizácia cez Microsoft Entra ID
-- Podpora vlastných nástrojov, šablón promptov a zdrojových konektorov
-- Súlad s podnikateľskými bezpečnostnými a regulačnými požiadavkami
-
-**Technická implementácia:**
-
-```yaml
-# Example: Azure MCP server deployment configuration (YAML)
-apiVersion: mcp.microsoft.com/v1
-kind: McpServer
-metadata:
-  name: enterprise-mcp-server
-spec:
-  modelProviders:
-    - name: azure-openai
-      type: AzureOpenAI
-      endpoint: https://<your-openai-resource>.openai.azure.com/
-      apiKeySecret: <your-azure-keyvault-secret>
-  tools:
-    - name: document_search
-      type: AzureAISearch
-      endpoint: https://<your-search-resource>.search.windows.net/
-      apiKeySecret: <your-azure-keyvault-secret>
-  authentication:
-    type: EntraID
-    tenantId: <your-tenant-id>
-  monitoring:
-    enabled: true
-    logAnalyticsWorkspace: <your-log-analytics-id>
-```
-
-**Výsledky:**  
-- Skrátenie času na hodnotu pre podnikové AI projekty poskytovaním pripraveného, súladového MCP serverového prostredia
-- Zjednodušená integrácia LLM, nástrojov a podnikových zdrojov dát
-- Zvýšené zabezpečenie, sledovateľnosť a efektivita prevádzky pre MCP záťaže
-- Zlepšenie kvality kódu pomocou osvedčených praktík Azure SDK a aktuálnych autentifikačných vzorov
-
-**Referencie:**  
-- [Azure MCP Documentation](https://aka.ms/azmcp)
-- [Azure MCP Server GitHub Repository](https://github.com/Azure/azure-mcp)
-- [Azure AI Services](https://azure.microsoft.com/en-us/products/ai-services/)
-- [Microsoft MCP Center](https://mcp.azure.com)
-
-## Prípadová štúdia 6: NLWeb 
-MCP (Model Context Protocol) je nastupujúci protokol pre chatbota a AI asistentov na interakciu s nástrojmi. Každá inštancia NLWeb je zároveň MCP server, ktorý podporuje jednu hlavnú metódu, ask, ktorá sa používa na kladenie otázky webovej stránke v prirodzenom jazyku. Vrátená odpoveď využíva schema.org, široko používanú slovnú zásobu na opis webových dát. Voľne povedané, MCP je NLWeb tak, ako Http je k HTML. NLWeb kombinuje protokoly, formáty Schema.org a vzorový kód, aby pomohol stránkam rýchlo vytvárať tieto koncové body, čím prospieva ľuďom cez konverzačné rozhrania a strojom cez prirodzenú agent-agent interakciu.
-
-Existujú dve odlišné zložky NLWeb.
-- Protokol, veľmi jednoduchý na začatie, na rozhranie s webom v prirodzenom jazyku a formát, ktorý využíva json a schema.org pre vracanú odpoveď. Viac informácií je v dokumentácii k REST API.
-- Priama implementácia (1), ktorá využíva existujúce značkovanie, pre stránky, ktoré možno abstraktovať ako zoznamy položiek (produkty, recepty, atrakcie, recenzie a pod.). Spolu so súborom UI widgetov môžu stránky ľahko poskytovať konverzačné rozhrania k ich obsahu. Viac informácií v dokumentácii k Life of a chat query o tom, ako to funguje.
- 
-**Referencie:**  
-- [Azure MCP Documentation](https://aka.ms/azmcp)
-- [NLWeb](https://github.com/microsoft/NlWeb)
-
-### Prípadová štúdia 7: Microsoft Foundry MCP Server – Integrácia podnikových AI agentov
-
-Microsoft Foundry MCP servery demonštrujú, ako možno MCP použiť na orchestráciu a správu AI agentov a pracovných tokov v podnikových prostrediach. Integráciou MCP s Microsoft Foundry môžu organizácie štandardizovať interakcie agentov, využiť Foundry manažment pracovných tokov a zabezpečiť bezpečné, škálovateľné nasadenia.
-
-> **🎯 Produkčný nástroj**
-> 
-> Toto je reálny MCP server, ktorý môžete používať dnes! Viac o Microsoft Foundry MCP Server sa dozviete v našom [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#9--microsoft-foundry-mcp-server).
-
-**Kľúčové vlastnosti:**
-- Komplexný prístup k Azure AI ekosystému vrátane katalógov modelov a správy nasadenia
-- Indexovanie znalostí s Azure AI Search pre RAG aplikácie
-- Nástroje na hodnotenie výkonu AI modelov a zabezpečenie kvality
-- Integrácia s Microsoft Foundry Catalog a Labs pre najmodernejšie výskumné modely
-- Správa agentov a hodnotiace schopnosti pre produkčné scenáre
-
-**Výsledky:**
-- Rýchle prototypovanie a robustné monitorovanie pracovných tokov AI agentov
-- Bezproblémová integrácia s Azure AI službami pre pokročilé scenáre
-- Jednotné rozhranie na tvorbu, nasadenie a monitorovanie agentových pipeline
-- Zlepšená bezpečnosť, súlad a efektivita prevádzky pre podniky
-- Urýchlená adopcia AI pri zachovaní kontroly nad komplexnými agentovo riadenými procesmi
-
-**Referencie:**
-- [Microsoft Foundry MCP Server GitHub Repository](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Integrating Azure AI Agents with MCP (Microsoft Foundry Blog)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-
-### Prípadová štúdia 8: Foundry MCP Playground – Experimentovanie a prototypovanie
-
-Foundry MCP Playground ponúka pripravené prostredie na experimentovanie s MCP servermi a integráciami Microsoft Foundry. Vývojári môžu rýchlo prototypovať, testovať a hodnotiť AI modely a pracovné toky agentov pomocou zdrojov z Microsoft Foundry Catalog a Labs. Playground zjednodušuje nastavenie, poskytuje vzorové projekty a podporuje spoluprácu na vývoji, čo uľahčuje skúmanie najlepších praktík a nových scenárov s minimálnymi nákladmi. Je mimoriadne užitočný pre tímy, ktoré chcú overiť nápady, zdieľať experimenty a zrýchliť učenie bez potreby zložitej infraštruktúry. Znížením vstupnej bariéry playground podporuje inováciu a komunitné príspevky v MCP a Microsoft Foundry ekosystéme.
-
-**Referencie:**
-
-- [Foundry MCP Playground GitHub Repository](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-
-### Prípadová štúdia 9: Microsoft Learn Docs MCP Server – Dokumentačný prístup poháňaný AI
-
-Microsoft Learn Docs MCP Server je cloudová služba, ktorá poskytuje AI asistentom prístup k oficiálnej dokumentácii Microsoftu v reálnom čase prostredníctvom Model Context Protocol. Tento produkčne pripravený server sa pripája ku komplexnému Microsoft Learn ekosystému a umožňuje sémantické vyhľadávanie vo všetkých oficiálnych zdrojoch Microsoftu.
-
-> **🎯 Produkčný nástroj**
-> 
-> Tento reálny MCP server môžete používať dnes! Viac o Microsoft Learn Docs MCP Server sa dozviete v našom [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#1--microsoft-learn-docs-mcp-server).
-
-**Kľúčové vlastnosti:**
-- Prístup v reálnom čase k oficiálnej Microsoft dokumentácii, Azure dokumentom a Microsoft 365 dokumentácii
-- Pokročilé schopnosti sémantického vyhľadávania, ktoré chápu kontext a zámer
-- Vždy aktuálne informácie, keď sa publikuje obsah Microsoft Learn
-- Komplexné pokrytie Microsoft Learn, Azure dokumentácie a zdrojov Microsoft 365
-- Vracia až 10 kvalitných obsahových blokov s titulmi článkov a URL adresami
-
-**Prečo je to kľúčové:**
-- Rieši problém „zastaranej AI znalosti“ pre Microsoft technológie
-- Zaisťuje prístup AI asistentov k najnovším funkciám .NET, C#, Azure a Microsoft 365
-- Poskytuje autoritatívne, prvostranové informácie pre presnú generáciu kódu
-- Nevyhnutné pre vývojárov pracujúcich s rýchlo sa vyvíjajúcimi Microsoft technológiami
-
-**Výsledky:**
-- Dramaticky zlepšená presnosť AI generovaného kódu pre Microsoft technológie
-- Skrátený čas hľadania aktuálnej dokumentácie a najlepších praktík
-- Zvýšená produktivita vývojárov s kontextovo uvedomelým získavaním dokumentácie
-- Bezproblémová integrácia do vývojových pracovných tokov bez opustenia IDE
-
-**Referencie:**
-- [Microsoft Learn Docs MCP Server GitHub Repository](https://github.com/MicrosoftDocs/mcp)
-- [Microsoft Learn Documentation](https://learn.microsoft.com/)
+Overte podporu protokolu a pripravenosť konkrétneho nasadenia na produkčné použitie;
+nepredpokladajte, že ktorýkoľvek z projektov má merateľné výsledky u zákazníkov.
 
 ## Praktické projekty
 
-### Projekt 1: Vytvorte MCP server s viacerými poskytovateľmi
+Ide o zadania na rozšírenie, nie o ďalšie dokončené alebo otestované ukážky.
+Začnite lokálne so syntetickými testovacími vzorkami a simulovanými poskytovateľmi.
 
-**Cieľ:** Vytvoriť MCP server, ktorý dokáže smerovať požiadavky na viacerých poskytovateľov AI modelov na základe špecifických kritérií.
+### Projekt 1: Vytvorte smerovanie medzi viacerými poskytovateľmi
 
-**Požiadavky:**
+**Cieľ:** Zachovajte jedno rozhranie MCP a porovnávajte tri adaptéry modelov.
 
-- Podpora aspoň troch rôznych poskytovateľov modelov (napr. OpenAI, Anthropic, lokálne modely)
-- Implementácia routing mechanizmu založeného na metadátach požiadaviek
-- Vytvorenie konfiguračného systému na správu prihlasovacích údajov poskytovateľov
-- Pridanie kešovania na optimalizáciu výkonu a nákladov
-- Vytvorenie jednoduchého dashboardu na monitoring využitia
+Implementujte politiku smerovania na strane hostiteľa s explicitnými ID poskytovateľov a modelov.
+Začnite tromi deterministickými lokálnymi stubmi a potom otestujte nedostupných poskytovateľov,
+časové limity a odlišné formáty odpovedí. Prihlasovacie údaje poskytovateľov uchovávajte mimo
+promptov a systému správy verzií. Vyrovnávaciu pamäť zohľadňujúcu nájomníkov pridajte až po stanovení pravidiel jej
+zneplatňovania. Zaznamenávajte rozhodnutia o smerovaní, latenciu a chyby bez
+zaznamenávania citlivých tiel požiadaviek.
 
-**Kroky implementácie:**
+**Dôkazy o splnení kritérií:** Spustite rovnakú súpravu testovacích prípadov cez každý adaptér a ukážte,
+ktorý poskytovateľ spracoval jednotlivé požiadavky, otestujte propagáciu časových limitov a preukážte,
+že položka vyrovnávacej pamäte nemôže prekročiť hranice nájomníka ani oprávnení. Ovládací panel
+je užitočný iba vtedy, ak zobrazuje tieto merania, a nie vymyslené úspory.
 
-1. Nastaviť základnú infraštruktúru MCP servera
-2. Implementovať adaptéry poskytovateľov pre každú službu AI modelov
-3. Vytvoriť routing logiku založenú na atribútoch požiadavky
-4. Pridať kešovacie mechanizmy pre časté požiadavky
-5. Vyvinúť monitorovací dashboard
-6. Testovať s rôznymi vzormi požiadaviek
+### Projekt 2: Spravujte schválené verzie promptov
 
-**Technológie:** Vyberte si z Pythonu (.NET/Java/Python podľa preferencie), Redis pre kešovanie a jednoduchý webový framework pre dashboard.
+**Cieľ:** Verzujte, kontrolujte a načítavajte prompty prostredníctvom jednotného rozhrania API.
 
-### Projekt 2: Podnikový systém správy promptov
+Rozšírte scenár podpory o úložisko verzovaných promptov. Oddeľte koncepty od
+schválených verzií, vynucujte schvaľovanie v kóde aplikácie a samostatne autorizujte čítanie
+a zmeny. Do záznamov hodnotenia zahrňte verziu promptu.
+Pri modernom MCP nezakladajte katalóg nástrojov na predchádzajúcich
+požiadavkách daného pripojenia; prístup k chráneným údajom vynucujte až pri vykonávaní.
 
-**Cieľ:** Vyvinúť systém na báze MCP pre správu, verziovanie a nasadzovanie šablón promptov v celej organizácii.
+**Dôkazy o splnení kritérií:** Ukážte, že neoprávnená zmena zlyhá, neschválená
+verzia sa nemôže poskytovať ako schválená a hodnotenie možno zopakovať
+pre určenú verziu. Používajte iba lokálne testovacie úložisko.
 
-**Požiadavky:**
+### Projekt 3: Generujte obsah s kontrolou
 
+**Cieľ:** Vytvorte pracovný postup generovania s kontrolou, spätnou väzbou a sledovateľnosťou pôvodu.
 
-- Vytvorte centralizované úložisko pre šablóny promptov
-- Implementujte spravovanie verzií a schvaľovacie pracovné postupy
-- Vybudujte schopnosti testovania šablón so vzorovými vstupmi
-- Vyvinúť riadenie prístupu založené na rolách
-- Vytvorte API pre vyhľadávanie a nasadzovanie šablón
+Použite nástroj podpory a prompt na prípravu kontextu pre lokálny modelový stub.
+Získaný obsah uchovávajte oddelene od dôveryhodných pokynov. Pri každom návrhu uložte
+revíziu zdroja, konfiguráciu modelu a rozhodnutie kontrolóra.
+Zverejnenie vykonávajte ako samostatnú, výslovne autorizovanú operáciu; v rámci tohto cvičenia nepridávajte
+skutočné odosielanie e-mailov ani zápis do systémov podpory či sociálnych médií.
 
-**Kroky implementácie:**
+**Dôkazy o splnení kritérií:** Predveďte generovanie návrhu, zamietnuté a schválené
+postupy kontroly a vstup obsahujúci zavádzajúce vložené pokyny.
+Merajte faktickú zhodu s pevne danými článkami, nielen plynulosť výstupu.
 
-1. Navrhnite schému databázy pre ukladanie šablón
-2. Vytvorte základné API pre operácie CRUD so šablónami
-3. Implementujte systém spravovania verzií
-4. Vybudujte schvaľovací pracovný tok
-5. Vyvinúť testovací rámec
-6. Vytvorte jednoduché webové rozhranie pre správu
-7. Integrujte s MCP serverom
+## Budúce smerovanie a výskum
 
-**Technológie:** Vami zvolený backendový framework, SQL alebo NoSQL databáza a frontendový framework pre riadiace rozhranie.
+Považujte tieto otázky za témy na preskúmanie, nie za implementované záruky protokolu:
 
-### Projekt 3: Platforma na generovanie obsahu založená na MCP
+- Ako by mali oprávnenia a aktuálnosť vyrovnávacej pamäte vzájomne pôsobiť naprieč organizáciami?
+- Ktoré multimodálne pracovné postupy viac využívajú zdroje MCP než vstup nástroja?
+- Ako môže hostiteľ pred povolením porovnať zmeny schém, oprávnení a verzií
+  pred aktualizáciou servera?
+- Aké dôkazy by mal register vyžadovať nad rámec opisu vydavateľa?
+- Ako by malo nasadenie na okraji siete vyvažovať obmedzenia zdrojov a latenciu odpovedí?
 
-**Cieľ:** Vybudovať platformu na generovanie obsahu, ktorá využíva MCP na poskytovanie konzistentných výsledkov pre rôzne typy obsahu.
+Porovnajte návrhy s
+[aktuálnou špecifikáciou](https://modelcontextprotocol.io/specification/2026-07-28/)
+a [rozšíreniami](https://modelcontextprotocol.io/extensions/overview).
+Nenazývajte navrhované rozšírenie na overenie súladu ani certifikačný proces
+funkciou, ktorá už existuje.
 
-**Požiadavky:**
+## Overte si porozumenie
 
-- Podpora viacerých formátov obsahu (blogové príspevky, sociálne médiá, marketingové texty)
-- Implementovať generovanie založené na šablónach s možnosťami prispôsobenia
-- Vytvoriť systém kontroly a spätnej väzby k obsahu
-- Sledovať metriky výkonnosti obsahu
-- Podporovať verziovanie a iteráciu obsahu
+1. Ktoré pole vo výstupe klienta ukazuje, že prípad zo zdravotníctva je
+   syntetický? Prečo tento výsledok nepotvrdzuje klinickú účinnosť?
+2. Overte, že `finance.expected_loss_usd` je `"12.00"`. Vypočítajte
+   1,000 × 0.02 × (1 − 0.40) a porovnajte to s výsledkom.
+3. Ak prompt žiada o schválenie človekom, čo ďalšie musí aplikácia urobiť
+   pred zverejnením odpovede?
 
-**Kroky implementácie:**
+**Kontrola:** Objekt zdravotnej starostlivosti má `synthetic` ako pole `true`; fiktívny
+testovací prípad nie je klinickou štúdiou. Výpočet predstavuje 12 USD. Aplikácia
+musí sama vynucovať kontrolu a autorizáciu: samotný text promptu
+nezabráni zápisu.
 
-1. Nastaviť infraštruktúru MCP klienta
-2. Vytvoriť šablóny pre rôzne typy obsahu
-3. Vybudovať pipeline pre generovanie obsahu
-4. Implementovať systém kontroly
-5. Vyvinúť systém sledovania metrík
-6. Vytvoriť užívateľské rozhranie pre správu šablón a generovanie obsahu
+## Ďalšie cvičenia
 
-**Technológie:** Vami preferovaný programovací jazyk, webový framework a databázový systém.
-
-## Budúce smery pre technológiu MCP
-
-### Vznikajúce trendy
-
-1. **Multimodálny MCP**
-   - Rozšírenie MCP na štandardizáciu interakcií s modelmi pre obraz, zvuk a video
-   - Vývoj schopností medzimodálneho uvažovania
-   - Štandardizované formáty promptov pre rôzne modality
-
-2. **Federovaná infraštruktúra MCP**
-   - Distribuované siete MCP, ktoré môžu zdieľať zdroje medzi organizáciami
-   - Štandardizované protokoly pre bezpečné zdieľanie modelov
-   - Techniky výpočtov chrániace súkromie
-
-3. **Trhy MCP**
-   - Ekosystémy na zdieľanie a monetizáciu šablón a pluginov MCP
-   - Procesy zabezpečovania kvality a certifikácie
-   - Integrácia s trhmi s modelmi
-
-4. **MCP pre Edge Computing**
-   - Adaptácia štandardov MCP pre zariadenia s obmedzenými zdrojmi na okraji siete
-   - Optimalizované protokoly pre prostredia s nízkou šírkou pásma
-   - Špecializované implementácie MCP pre ekosystémy IoT
-
-5. **Regulačné rámce**
-   - Vývoj rozšírení MCP pre regulačnú súladnosť
-   - Štandardizované auditové stopy a rozhrania vysvetliteľnosti
-   - Integrácia s postupne vznikajúcimi rámcami riadenia AI
-
-### Riešenia MCP od Microsoftu
-
-Microsoft a Azure vyvinuli niekoľko open-source repozitárov na pomoc vývojárom implementovať MCP v rôznych scenároch:
-
-#### Organizácia Microsoft
-
-1. [playwright-mcp](https://github.com/microsoft/playwright-mcp) - MCP server Playwright pre automatizáciu a testovanie prehliadača
-2. [files-mcp-server](https://github.com/microsoft/files-mcp-server) - Implementácia MCP servera pre OneDrive pre lokálne testovanie a komunitné príspevky
-3. [NLWeb](https://github.com/microsoft/NlWeb) - NLWeb je zbierka otvorených protokolov a príslušných open source nástrojov. Jeho hlavná orientácia je na vytváranie základnej vrstvy pre AI Web
-
-#### Organizácia Azure-Samples
-
-1. [mcp](https://github.com/Azure-Samples/mcp) - Odkazy na vzory, nástroje a zdroje pre tvorbu a integráciu MCP serverov na Azure pomocou viacerých jazykov
-2. [mcp-auth-servers](https://github.com/Azure-Samples/mcp-auth-servers) - Referenčné MCP servery demonštrujúce autentifikáciu podľa aktuálnej špecifikácie Model Context Protocol
-3. [remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions) - Úvodná stránka implementácií vzdialených MCP serverov v Azure Functions s odkazmi na repozitáre pre rôzne jazyky
-4. [remote-mcp-functions-python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Šablóna rýchleho štartu na vytváranie a nasadzovanie vlastných vzdialených MCP serverov pomocou Azure Functions v Pythone
-5. [remote-mcp-functions-dotnet](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Šablóna rýchleho štartu na vytváranie a nasadzovanie vlastných vzdialených MCP serverov pomocou Azure Functions v .NET/C#
-6. [remote-mcp-functions-typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Šablóna rýchleho štartu na vytváranie a nasadzovanie vlastných vzdialených MCP serverov pomocou Azure Functions v TypeScripte
-7. [remote-mcp-apim-functions-python](https://github.com/Azure-Samples/remote-mcp-apim-functions-python) - Azure API Management ako AI Gateway k vzdialeným MCP serverom pomocou Pythonu
-8. [AI-Gateway](https://github.com/Azure-Samples/AI-Gateway) - APIM ❤️ AI experimenty vrátane MCP schopností, integrácia so službami Azure OpenAI a AI Foundry
-
-Tieto repozitáre poskytujú rôzne implementácie, šablóny a zdroje pre prácu s Model Context Protocol naprieč rôznymi programovacími jazykmi a službami Azure. Pokrývajú široké spektrum prípadov použitia od základných implementácií serverov cez autentifikáciu, nasadenie v cloude a podnikové integračné scenáre.
-
-#### Adresár zdrojov MCP
-
-Adresár [MCP Resources](https://github.com/microsoft/mcp/tree/main/Resources) v oficiálnom repozitári Microsoft MCP poskytuje vybranú kolekciu vzorových zdrojov, šablón promptov a definícií nástrojov pre použitie so servermi Model Context Protocol. Tento adresár je navrhnutý tak, aby pomohol vývojárom rýchlo začať s MCP tým, že ponúka znovu použiteľné stavebné bloky a príklady najlepších praktík pre:
-
-- **Šablóny promptov:** Hotové šablóny promptov pre bežné AI úlohy a scenáre, ktoré je možné prispôsobiť vašim vlastným implementáciám MCP serverov.
-- **Definície nástrojov:** Vzorové schémy nástrojov a metadata na štandardizáciu integrácie nástrojov a ich volania medzi rôznymi MCP servermi.
-- **Vzorové zdroje:** Príklady definícií zdrojov na pripojenie k dátovým zdrojom, API a externým službám v rámci MCP frameworku.
-- **Referenčné implementácie:** Praktické vzory, ktoré demonštrujú ako štruktúrovať a organizovať zdroje, prompty a nástroje v reálnych projektoch MCP.
-
-Tieto zdroje urýchľujú vývoj, podporujú štandardizáciu a pomáhajú zabezpečiť najlepšie postupy pri budovaní a nasadzovaní riešení založených na MCP.
-
-#### Adresár zdrojov MCP
-
-- [MCP Resources (vzorové prompty, nástroje a definície zdrojov)](https://github.com/microsoft/mcp/tree/main/Resources)
-
-### Výskumné príležitosti
-
-- Efektívne techniky optimalizácie promptov v rámci MCP frameworkov
-- Bezpečnostné modely pre viacnájomcové nasadenia MCP
-- Benchmarking výkonu naprieč rôznymi implementáciami MCP
-- Formálne metódy overovania MCP serverov
-
-## Záver
-
-Model Context Protocol (MCP) rýchlo formuje budúcnosť štandardizovanej, zabezpečenej a interoperabilnej integrácie AI v rôznych odvetviach. Prostredníctvom prípadových štúdií a praktických projektov v tejto lekcii ste videli, ako skorí používatelia — vrátane Microsoftu a Azure — využívajú MCP na riešenie reálnych výziev, zrýchlenie adopcie AI a zabezpečenie súladu, bezpečnosti a škálovateľnosti. Modulárny prístup MCP umožňuje organizáciám prepojiť veľké jazykové modely, nástroje a podnikové dáta v jednotnom, auditovateľnom rámci. Ako sa MCP ďalej vyvíja, dôležité bude zostať zapojený do komunity, objavovať open-source zdroje a uplatňovať najlepšie praktiky na stavbu robustných a pripravených na budúcnosť AI riešení.
+1. Nahraďte politiku aplikácie v jednom scenári a zachovajte jeho rozhranie MCP.
+   Určte, ktoré testy by sa mali zmeniť a ktoré by mali zostať nezmenené.
+2. Napíšte technickú špecifikáciu jedného praktického projektu vrátane hraníc
+   údajov, správania pri zlyhaní a vykonateľných kritérií prijatia.
+3. Vyberte externý server zo sprievodnej príručky. Zaznamenajte jeho presné vydanie,
+   verziu hostiteľa, prenos, odpoveď na zistenie servera a výsledok jedného nástroja iba na čítanie.
+   Zaznamenajte každý krok, ktorý nemôžete vykonať, a vysvetlite prečo.
+4. Navrhnite experiment v inom odvetví. Oddeľte ilustračné ciele od
+   nameraných výsledkov a uveďte, čo by vyvrátilo vašu hypotézu.
 
 ## Ďalšie zdroje
 
-- [MCP Foundry GitHub Repozitár](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Foundry MCP Playground](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-- [Integrácia Azure AI agentov s MCP (Microsoft Foundry Blog)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-- [MCP GitHub Repozitár (Microsoft)](https://github.com/microsoft/mcp)
-- [Adresár MCP zdrojov (vzorové prompty, nástroje a definície zdrojov)](https://github.com/microsoft/mcp/tree/main/Resources)
-- [Komunita & dokumentácia MCP](https://modelcontextprotocol.io/introduction)
-- [Špecifikácia MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Dokumentácia Azure MCP](https://aka.ms/azmcp)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Najlepšie bezpečnostné praktiky
-- [Playwright MCP Server GitHub Repozitár](https://github.com/microsoft/playwright-mcp)
-- [Files MCP Server (OneDrive)](https://github.com/microsoft/files-mcp-server)
-- [Azure-Samples MCP](https://github.com/Azure-Samples/mcp)
-- [MCP Auth Servers (Azure-Samples)](https://github.com/Azure-Samples/mcp-auth-servers)
-- [Vzdialené MCP Funkcie (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions)
-- [Vzdialené MCP Funkcie Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-python)
-- [Vzdialené MCP Funkcie .NET (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-dotnet)
-- [Vzdialené MCP Funkcie TypeScript (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-typescript)
-- [Vzdialené MCP APIM Funkcie Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
-- [AI-Gateway (Azure-Samples)](https://github.com/Azure-Samples/AI-Gateway)
-- [Riešenia AI a automatizácie od Microsoftu](https://azure.microsoft.com/en-us/products/ai-services/)
+- [Oficiálna súprava SDK pre Python v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/2118f14f8a19bc158d8a1cf90af58d85d187f849)
+- [Životný cyklus z 28. 7. 2026](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Autorizácia z 28. 7. 2026](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Adresár projektov MCP od Microsoftu](https://github.com/microsoft/mcp)
 
-## Cvičenia
+## Zhrnutie a ďalšie kroky
 
-1. Analyzujte jednu z prípadových štúdií a navrhnite alternatívny prístup implementácie.
-2. Vyberte jeden z projektných nápadov a vytvorte podrobnú technickú špecifikáciu.
-3. Preskúmajte odvetvie, ktoré nebolo pokryté v prípadových štúdiách, a načrtnite, ako by MCP mohlo riešiť jeho špecifické výzvy.
-4. Preskúmajte jeden z budúcich smerov a vytvorte koncept nového rozšírenia MCP na jeho podporu.
+Ukážka používa MCP na sprístupnenie syntetických referenčných údajov a deterministickej
+aritmetiky. Aplikácia naďalej zodpovedá za oprávnenia, kontrolu a všetky volania
+modelov. Opisy externých serverov v zdrojoch nepotvrdzujú kompatibilitu
+ani bezpečnosť.
 
-## Čo ďalej
-
-Preskúmajte viac: [Microsoft MCP Servery](./microsoft-mcp-servers.md)
-
-Pokračujte na: [Modul 8: Najlepšie praktiky](../08-BestPractices/README.md)
+Voliteľne si môžete pozrieť [sprievodcu servermi Microsoftu](microsoft-mcp-servers.md), alebo
+pokračovať v riadenej ceste k [Modulu 10: Zostavovanie pracovných postupov MCP](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ---
 

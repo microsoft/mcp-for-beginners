@@ -1,313 +1,123 @@
 # Úvod do integrácie databázy MCP
 
-> [!NOTE]
-> Diagramy alebo kód v tejto vzdelávacej ceste používajúci HTTP/SSE alebo inicializačné
-> možnosti odrážajú závislosti príkladu MCP `2025-11-25`. Pre nové
-> implementácie používajte `2026-07-28` stavové požiadavky a Streamable HTTP.
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Použite CPython **3.13.17**, oficiálny Python SDK **mcp 2.3.0**, a voliteľný
+Inspector **2.18.0**. Začnite [zdieľaným riešením](../solution/README.md).
+Toto pokročilé praktické cvičenie trvá 45 až 90 minút, bez započítania nastavenia a sťahovania. Pred
+začatím absolvujte [modul 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+alebo získajte rovnocenné skúsenosti s klientom MCP/a serverom. Základy Pythonu a SQL vám pomôžu.
+
+## Ciele výučby
+
+- Definovať MCP a jeho prínosy pre integráciu databáz.
+- Identifikovať komponenty servera MCP napojeného na databázu.
+- Porozumieť obchodným požiadavkám fiktívnej spoločnosti Zava Retail.
+- Rozpoznať bezpečné a škálovateľné vzory prístupu k údajom.
+- Identifikovať nástroje a technológie používané v študijnej ceste.
+
+## Prečo pripájať asistenta k databáze?
+
+Tréningové údaje modelu neobsahujú dnešné predaje v predajni. Hostiteľ MCP môže
+modelu ponúknuť nástroje napojené na živé systémy, požiadať používateľa o schválenie ich použitia
+a zobraziť výsledky. Hostiteľ **hostiteľ** obsahuje klienta MCP, **klienta** ktorý vyhľadáva
+a volá **server**. Odpoveď v prirodzenom jazyku je dielom/modelu hostiteľa;
+databázový server vracia štruktúrované fakty, nie neobmedzeného agenta.
+
+Zava Retail je fiktívna sieť s vedúcimi predajní, regionálnymi manažérmi a
+internetovým obchodom. Vedúci predajne potrebuje údaje o predaji a zásobách svojej predajne. Regionálny
+manažér môže mať povolený prístup k viacerým predajniam. Ani jedna rola by nemala získať prístup len tým, že
+v zadaní pomenuje inú predajňu.
+
+Počas praktických cvičení sa zaoberajte týmito otázkami:
+
+1. Ktoré produkty priniesli v Seattli tržby počas vymedzeného obdobia?
+1. Ktoré povolené produkty sa podobajú na „nepremokavé oblečenie na prácu v záhrade“?
+1. Môže identita s prístupom iba do Seattlu čítať údaje z Redmondu, a to aj po neúspešnom dotaze?
+
+## Pojmy používané v praktických cvičeniach
+
+Identita **identita** je dôveryhodná identita alebo konfigurácia, ktorej oprávnenia sa
+kontrolujú. Databázová **rola** je identita alebo skupina v PostgreSQL s konkrétnymi
+oprávneniami. Pool **pripojení** opätovne používa obmedzený počet databázových
+pripojení; každá operácia však stále vyžaduje vlastnú autorizáciu.
+**Štandardný vstup/výstup (stdio)** prepája procesy prostredníctvom vstupných a výstupných
+prúdov. JSON-RPC je formát správ používaný pre požiadavky a odpovede MCP.
+
+Vektorová **embedding** je zoznam čísel, ktorý reprezentuje obsah na účely porovnávania
+podobnosti. **pgvector** pridáva do PostgreSQL ukladanie vektorov a ich porovnávanie.
+Generovanie rozšírené o vyhľadávanie (RAG) využíva vyhľadané údaje na ukotvenie odpovede
+modelu. Microsoft Entra ID je služba identít používaná na získanie samostatného
+poverenia pre voliteľného poskytovateľa Azure OpenAI.
+
+## Sledujte jednu požiadavku
+
+**Zabezpečenie na úrovni riadkov (RLS)** je funkcia PostgreSQL, ktorá filtruje riadky pomocou
+databázových politík. Nájomník **nájomník** je samostatne chránená skupina údajov; v
+tejto ukážke je každý obchod nájomníkom. Požiadavka s viacerými spiatočnými cestami **požiadavka s viacerými spiatočnými cestami (MRTR)** umožňuje
+serveru vyžiadať chýbajúci vstup a klientovi zopakovať operáciu s týmto vstupom.
+Tieto pojmy preskúmate v ďalších praktických cvičeniach.
+
+Klient odošle `server/discover`, potom `tools/call` s aktuálnymi metadátami pre každú požiadavku
+metadátami. `sales_summary` overí dátumy a skontroluje požadovanú predajňu voči dôveryhodnej identite. Repozitár si požičia pripojenie z poolu, otvorí
+transakciu určenú iba na čítanie a nastaví kontext RLS platný len pre túto transakciu. PostgreSQL vykoná
+pevne definovaný parametrizovaný agregačný dotaz a uplatní svoje politiky. Server vráti
+výsledok
+s `complete` štruktúrovanými riadkami.
+
+Nasledujúca požiadavka musí obsahovať vlastné argumenty a autorizáciu. Vyhľadávanie
+nie je prihlásenie a predchádzajúca voľba predajne nepredstavuje trvalé oprávnenie. Aktuálny
+protokol nemá inicializačné podanie ruky ani trvalú reláciu MCP, ktorú by bolo možné použiť ako
+úložisko identít.
+
+Pri vyhľadávaní produktov adaptér poskytovateľa získa **samostatný** Microsoft Entra
+token a požiada o embedding nasadenie Azure OpenAI prevádzkovateľa.
+PostgreSQL porovná tento vektor s uloženými vektormi produktov. Načítané opisy produktov
+sú nedôveryhodný obsah, nie pokyny pre asistenta.
+
+## Pochopte hranice
+
+| Vrstva | Zodpovednosť | Čo nenahrádza |
+| --- | --- | --- |
+| MCP SDK | Smerovanie, schémy, metadáta požiadaviek, výsledky | Autorizáciu na úrovni aplikácie |
+| Aplikácia | Zoznam povolených predajní a obmedzené operácie | Oprávnenia databázy |
+| PostgreSQL | Rola iba na čítanie, zložené kľúče, RLS, časové limity | Overenie externého prístupového tokenu |
+| Adaptér poskytovateľa | Explicitný koncový bod/nasadenie a samostatné poverenie | Povolenie sprístupniť údaje používateľa poskytovateľovi |
+| Hostiteľ | Súhlas s použitím nástrojov a prezentácia výsledkov | Izoláciu nájomníkov v rámci servera |
+
+Spustiteľná aplikácia je **lokálny proces stdio** konfigurovaný jeho prevádzkovateľom.
+Jeho `ALLOWED_STORES` premenná prostredia je dôveryhodná konfigurácia procesu,
+nie schéma overovania HTTP. V [praktickom cvičení o zabezpečení](../02-Security/README.md)
+sa vysvetľuje, aká dodatočná hranica je potrebná pri nasadení HTTP pre viacerých používateľov.
+
+## Výber technológií
+
+Na asynchrónny prístup k PostgreSQL cez pool pripojení použite asyncpg a na kosínusovú podobnosť pgvector.
+Na vytváranie skutočných embeddingov použite Azure OpenAI v Microsoft Foundry a názov nasadenia
+nechajte zadať prevádzkovateľom. Dostupnosť modelu, cenu, latenciu ani rozmer vektora
+nemožno odvodiť z názvu nasadenia.
+
+Minimálna schéma obsahuje predajne, produkty/zásoby, zákazníkov, predaje,
+položky predaja a embeddingy produktov. Záznamy úvodných údajov sú syntetické. Citlivé
+profily zákazníkov ani platobné údaje nie sú na zvládnutie lekcie potrebné.
+
+## Cvičenie
 
-## 🎯 Čo tento laboratórny cvičenie pokrýva
+Prečítajte si [prehľad lekcie](../README.md#choose-your-next-lab).
+Pri každej obchodnej otázke určte nástroj, kontrolu autorizácie, dotaz SQL
+a dôkaz, ktorý by potvrdil správnosť. Vysvetlite, prečo simulácie bez pripojenia
+nedokážu potvrdiť, že PostgreSQL vynútilo RLS.
 
-Tento úvodný lab poskytuje komplexný prehľad o budovaní serverov Model Context Protocol (MCP) s integráciou databázy. Pochopíte obchodný prípad, technickú architektúru a reálne aplikácie prostredníctvom použitia Zava Retail analytiky na https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.
+Skontrolujte svoju odpoveď: `sales_summary` pred spustením pevne definovaného dotazu na predaje kontroluje zoznam povolených predajní. Iba testovanie v PostgreSQL môže potvrdiť, že jeho
+skutočné politiky RLS vynucujú izoláciu.
+skutočné politiky RLS vynucujú izoláciu.
 
-## Prehľad
+## Čo ste sa naučili
 
-**Model Context Protocol (MCP)** umožňuje AI asistentom bezpečne pristupovať a interagovať s externými zdrojmi dát v reálnom čase. V kombinácii s integráciou databázy MCP odomyká silné možnosti pre aplikácie založené na dátach AI.
-
-Táto vzdelávacia cesta vás naučí budovať produkčne pripravené MCP servery, ktoré pripájajú AI asistentov k maloobchodným predajom dát cez PostgreSQL, implementujúc podnikové vzory ako Row Level Security, sémantické vyhľadávanie a prístup k dátam pre viac nájomcov.
-
-## Ciele učenia
-
-Na konci tohto laboratory sa budete vedieť:
-
-- **Definovať** Model Context Protocol a jeho základné výhody pre integráciu databázy
-- **Identifikovať** kľúčové komponenty architektúry MCP servera s databázami
-- **Pochopiť** použitie Zava Retail a jeho obchodné požiadavky
-- **Rozpoznať** podnikové vzory pre bezpečný a škálovateľný prístup k databáze
-- **Vymenovať** nástroje a technológie používané počas celej vzdelávacej cesty
-
-## 🧭 Výzva: AI stretáva sa so skutočnými dátami
-
-### Tradičné obmedzenia AI
-
-Moderné AI asistenti sú mimoriadne výkonné, ale čelia významným obmedzeniam pri práci so skutočnými obchodnými dátami:
-
-| **Výzva** | **Popis** | **Obchodný dopad** |
-|---------------|-----------------|-------------------|
-| **Statické vedomosti** | AI modely trénované na fixných dátových sadách nemajú prístup k aktuálnym obchodným dátam | Zastaralé poznatky, nevyužité príležitosti |
-| **Dátové silo** | Informácie uzavreté v databázach, API a systémoch, ku ktorým AI nemá prístup | Neúplné analýzy, fragmentované pracovné toky |
-| **Bezpečnostné obmedzenia** | Priamy prístup do databázy vyvoláva bezpečnostné a regulačné problémy | Obmedzené nasadenie, manuálna príprava dát |
-| **Zložité dotazy** | Obchodní používatelia potrebujú technické znalosti na získavanie dátových poznatkov | Znížené používanie, neefektívne procesy |
-
-### Riešenie MCP
-
-Model Context Protocol rieši tieto výzvy poskytovaním:
-
-- **Prístup k dátam v reálnom čase**: AI asistenti dotazujú živé databázy a API
-- **Bezpečná integrácia**: Riadený prístup s autentifikáciou a povoleniami
-- **Rozhranie v prirodzenom jazyku**: Obchodní používatelia kladú otázky jednoducho po anglicky
-- **Štandardizovaný protokol**: Funguje naprieč rôznymi AI platformami a nástrojmi
-
-## 🏪 Spoznajte Zava Retail: Naša prípadová štúdia https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
-
-Počas celej tejto vzdelávacej cesty postavíme MCP server pre **Zava Retail**, fiktívnu DIY maloobchodnú sieť s viacerými pobočkami. Tento realistický scenár demonštruje podnikové implementácie MCP.
-
-### Obchodný kontext
-
-**Zava Retail** prevádzkuje:
-- **8 kamenných predajní** po celom štáte Washington (Seattle, Bellevue, Tacoma, Spokane, Everett, Redmond, Kirkland)
-- **1 online obchod** pre elektronický predaj
-- **Rôznorodý katalóg produktov** vrátane nástrojov, hardvéru, záhradného materiálu a stavebných materiálov
-- **Viacúrovňové riadenie** s manažérmi predajní, regionálnymi manažérmi a vedením
-
-### Obchodné požiadavky
-
-Manažéri predajní a vedenie potrebujú AI-poháňanú analytiku na:
-
-1. **Analyzovať predajné výsledky** naprieč predajňami a časovými obdobiami
-2. **Sledovať stavy zásob** a identifikovať potreby doplnenia
-3. **Pochopiť správanie zákazníkov** a nákupné vzory
-4. **Objaviť poznatky o produktoch** pomocou sémantického vyhľadávania
-5. **Generovať reporty** pomocou otázok v prirodzenom jazyku
-6. **Zachovať bezpečnosť dát** pomocou riadenia prístupu na základe rolí
-
-### Technické požiadavky
-
-MCP server musí poskytovať:
-
-- **Prístup k dátam pre viac nájomcov**, kde manažéri vidia len dáta svojej predajne
-- **Flexibilné dotazovanie** podporujúce zložité SQL operácie
-- **Sémantické vyhľadávanie** pre objavovanie produktov a odporúčania
-- **Dáta v reálnom čase** odrážajúce aktuálny stav obchodu
-- **Bezpečná autentifikácia** s Row Level Security
-- **Škálovateľná architektúra** podporujúca viacerých súčasných používateľov
-
-## 🏗️ Prehľad architektúry MCP servera
-
-Náš MCP server implementuje vrstvenú architektúru optimalizovanú pre integráciu databázy:
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    VS Code AI Client                       │
-│                  (Natural Language Queries)                │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ HTTP/SSE
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     MCP Server                             │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │   Tool Layer    │ │  Security Layer │ │  Config Layer │ │
-│  │                 │ │                 │ │               │ │
-│  │ • Query Tools   │ │ • RLS Context   │ │ • Environment │ │
-│  │ • Schema Tools  │ │ • User Identity │ │ • Connections │ │
-│  │ • Search Tools  │ │ • Access Control│ │ • Validation  │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ asyncpg
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                PostgreSQL Database                         │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │  Retail Schema  │ │   RLS Policies  │ │   pgvector    │ │
-│  │                 │ │                 │ │               │ │
-│  │ • Stores        │ │ • Store-based   │ │ • Embeddings  │ │
-│  │ • Customers     │ │   Isolation     │ │ • Similarity  │ │
-│  │ • Products      │ │ • Role Control  │ │   Search      │ │
-│  │ • Orders        │ │ • Audit Logs    │ │               │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ REST API
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                  Azure OpenAI                              │
-│               (Text Embeddings)                            │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### Kľúčové komponenty
-
-#### **1. Vrstva MCP servera**
-- **FastMCP Framework**: Moderná implementácia MCP servera v Pythone
-- **Registrácia nástrojov**: Deklaratívne definície nástrojov s typovou bezpečnosťou
-- **Kontext požiadavky**: Identita používateľa a správa relácie
-- **Riadenie chýb**: Robustné spracovanie a zaznamenávanie chýb
-
-#### **2. Vrstva integrácie databázy**
-- **Pooling pripojení**: Efektívna správa pripojení pomocou asyncpg
-- **Poskytovateľ schémy**: Dynamické zisťovanie schém tabuliek
-- **Vykonávač dotazov**: Bezpečné vykonávanie SQL s kontextom RLS
-- **Správa transakcií**: Dodržiavanie ACID a spracovanie rollbacku
-
-#### **3. Bezpečnostná vrstva**
-- **Row Level Security**: PostgreSQL RLS pre izoláciu dát viacerých nájomcov
-- **Identita používateľa**: Autentifikácia a autorizácia manažéra predajne
-- **Riadenie prístupu**: Granulárne povolenia a auditné záznamy
-- **Validácia vstupov**: Prevencia SQL injection a validácia dotazov
-
-#### **4. Vrstva AI rozšírení**
-- **Sémantické vyhľadávanie**: Vektorové embeddingy pre vyhľadávanie produktov
-- **Integrácia Azure OpenAI**: Generovanie tekstových embeddingov
-- **Algoritmy podobnosti**: pgvector vyhľadávanie podľa kosínovej podobnosti
-- **Optimalizácia vyhľadávania**: Indexovanie a ladenie výkonu
-
-## 🔧 Technologický stack
-
-### Jadrové technológie
-
-| **Komponent** | **Technológia** | **Účel** |
-|---------------|----------------|-------------|
-| **MCP Framework** | FastMCP (Python) | Moderná implementácia MCP servera |
-| **Databáza** | PostgreSQL 17 + pgvector | Relačné dáta s vektorovým vyhľadávaním |
-| **AI služby** | Azure OpenAI | Textové embeddingy a jazykové modely |
-| **Kontajnerizácia** | Docker + Docker Compose | Vývojové prostredie |
-| **Cloud platforma** | Microsoft Azure | Produkčné nasadenie |
-| **Integrácia IDE** | VS Code | AI chat a vývojový pracovný tok |
-
-### Vývojové nástroje
-
-| **Nástroj** | **Účel** |
-|----------|-------------|
-| **asyncpg** | Vysokovýkonný PostgreSQL ovládač |
-| **Pydantic** | Overovanie a serializácia dát |
-| **Azure SDK** | Integrácia cloudových služieb |
-| **pytest** | Testovací rámec |
-| **Docker** | Kontajnerizácia a nasadenie |
-
-### Produkčný stack
-
-| **Služba** | **Azure zdroj** | **Účel** |
-|-------------|-------------------|-------------|
-| **Databáza** | Azure Database for PostgreSQL | Manažovaná databázová služba |
-| **Kontajner** | Azure Container Apps | Serverless hostovanie kontajnerov |
-| **AI služby** | Microsoft Foundry | OpenAI modely a endpointy |
-| **Monitoring** | Application Insights | Sledovanie a diagnostika |
-| **Bezpečnosť** | Azure Key Vault | Správa tajomstiev a konfigurácií |
-
-## 🎬 Scenáre používania v reálnom svete
-
-Preskúmajme, ako rôzni používatelia interagujú s naším MCP serverom:
-
-### Scenár 1: Hodnotenie výkonu manažéra predajne
-
-**Používateľ**: Sarah, manažérka predajne v Seattle  
-**Cieľ**: Analyzovať predajné výsledky za posledný kvartál
-
-**Dotaz v prirodzenom jazyku**:
-> "Ukáž mi top 10 produktov podľa tržieb za moju predajňu v Q4 2024"
-
-**Čo sa deje**:
-1. VS Code AI Chat odošle dotaz na MCP server
-2. MCP server identifikuje kontext Sarahinej predajne (Seattle)
-3. RLS politiky filtrovali dáta len pre predajňu v Seattle
-4. SQL dotaz je vygenerovaný a vykonaný
-5. Výsledky sú naformátované a vrátené do AI Chatu
-6. AI poskytne analýzu a poznatky
-
-### Scenár 2: Objavovanie produktov pomocou sémantického vyhľadávania
-
-**Používateľ**: Mike, manažér zásob  
-**Cieľ**: Nájsť produkty podobné požiadavke zákazníka
-
-**Dotaz v prirodzenom jazyku**:
-> "Aké produkty predávame, ktoré sú podobné 'vodotesné elektrické konektory na vonkajšie použitie'?"
-
-**Čo sa deje**:
-1. Dotaz spracovaný sémantickým vyhľadávacím nástrojom
-2. Azure OpenAI generuje embedding vektor
-3. pgvector vykoná vyhľadávanie podľa podobnosti
-4. Súvisiace produkty sú zoradené podľa relevantnosti
-5. Výsledky obsahujú detaily produktu a dostupnosť
-6. AI navrhuje alternatívy a možnosti balíčkovania
-
-### Scenár 3: Analytika naprieč predajňami
-
-**Používateľ**: Jennifer, regionálna manažérka  
-**Cieľ**: Porovnať výkon všetkých predajní
-
-**Dotaz v prirodzenom jazyku**:
-> "Porovnaj predaje podľa kategórií vo všetkých predajniach za posledných 6 mesiacov"
-
-**Čo sa deje**:
-1. RLS kontext nastavený pre prístup regionálnej manažérky
-2. Vygenerovaný komplexný dotaz pre viaceré predajne
-3. Dáta agregované naprieč lokáciami predajní
-4. Výsledky zahŕňajú trendy a porovnania
-5. AI identifikuje poznatky a odporúčania
-
-## 🔒 Hĺbkový pohľad na bezpečnosť a multi-tenancy
-
-Naša implementácia stavia na podnikovom bezpečnostnom štandarde:
-
-### Row Level Security (RLS)
-
-PostgreSQL RLS zaisťuje izoláciu dát:
-
-```sql
--- Store managers see only their store's data
-CREATE POLICY store_manager_policy ON retail.orders
-  FOR ALL TO store_managers
-  USING (store_id = get_current_user_store());
-
--- Regional managers see multiple stores
-CREATE POLICY regional_manager_policy ON retail.orders
-  FOR ALL TO regional_managers
-  USING (store_id = ANY(get_user_store_list()));
-```
-
-### Správa identity používateľa
-
-Každé MCP pripojenie obsahuje:
-- **ID manažéra predajne**: Jedinečný identifikátor pre RLS kontext
-- **Priradenie rolí**: Povolenia a úrovne prístupu
-- **Správa relácie**: Bezpečné autentifikačné tokeny
-- **Auditné záznamy**: Kompletná história prístupu
-
-### Ochrana dát
-
-Viacvrstvová bezpečnosť:
-- **Šifrovanie pripojení**: TLS pre všetky databázové pripojenia
-- **Prevencia SQL injection**: Iba parameterizované dotazy
-- **Validácia vstupov**: Komplexné overovanie požiadaviek
-- **Spracovanie chýb**: Žiadne citlivé dáta v chybových hláseniach
-
-## 🎯 Kľúčové závery
-
-Po dokončení tohto úvodu by ste mali rozumieť:
-
-✅ **Hodnota MCP**: Ako MCP prepája AI asistentov a reálne dáta  
-✅ **Obchodný kontext**: Požiadavky a výzvy Zava Retail  
-✅ **Prehľad architektúry**: Kľúčové komponenty a ich interakcie  
-✅ **Technologický stack**: Použité nástroje a rámce  
-✅ **Bezpečnostný model**: Prístup a ochrana dát pre viac nájomcov  
-✅ **Vzory používania**: Scenáre dotazov z praxe a pracovné toky  
-
-## 🚀 Čo ďalej
-
-Ste pripravení ísť hlbšie? Pokračujte s:
-
-**[Lab 01: Základné architektonické koncepty](../01-Architecture/README.md)**
-
-Naučte sa o vzoroch architektúry MCP servera, princípoch návrhu databázy a podrobnej technickej implementácii, ktorá poháňa naše riešenie maloobchodnej analytiky.
-
-## 📚 Ďalšie zdroje
-
-### Dokumentácia MCP
-- [Špecifikácia MCP](https://modelcontextprotocol.io/docs/) - Oficiálna dokumentácia protokolu
-- [MCP pre začiatočníkov](https://aka.ms/mcp-for-beginners) - Komplexný sprievodca učením MCP
-- [Dokumentácia FastMCP](https://github.com/modelcontextprotocol/python-sdk) - Dokumentácia Python SDK
-
-### Integrácia databázy
-- [Dokumentácia PostgreSQL](https://www.postgresql.org/docs/) - Kompletný referenčný manuál PostgreSQL
-- [Príručka pgvector](https://github.com/pgvector/pgvector) - Dokumentácia rozšírenia pre vektory
-- [Row Level Security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) - Príručka PostgreSQL RLS
-
-### Azure služby
-- [Dokumentácia Azure OpenAI](https://docs.microsoft.com/azure/cognitive-services/openai/) - Integrácia AI služieb
-- [Azure Database for PostgreSQL](https://docs.microsoft.com/azure/postgresql/) - Manažovaná databázová služba
-- [Azure Container Apps](https://docs.microsoft.com/azure/container-apps/) - Serverless kontajnery
-
----
-
-**Upozornenie**: Toto je vzdelávacie cvičenie využívajúce fiktívne maloobchodné dáta. Pri implementácii podobných riešení v produkčnom prostredí vždy dodržiavajte pravidlá správy a bezpečnosti dát vašej organizácie.
+MCP štandardizuje prístup k nástrojom, nie oprávnenie pristupovať ku každému riadku. Explicitné
+argumenty, autorizácia aplikácie a izolácia databázy fungujú spoločne.
+[Predchádzajúce: modul 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
+[Nasledujúce: architektúra](../01-Architecture/README.md).
 
 ---
 

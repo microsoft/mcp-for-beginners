@@ -4,9 +4,34 @@
 
 ## Prehľad
 
-Agenti sú dobrí v písaní obsahu, ale zle v jeho doručovaní. Model môže za sekundy napísať oznámenie o vydaní, a potom práca končí: zverejnenie znamená API na každú sieť, OAuth aplikáciu pre každú sieť a rôzne pravidlá pre médiá pre každú. Väčšina tímov to rieši tak, že text manuálne skopírujú do prehliadača.
+Táto lekcia sa zameriava na [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Táto prípadová štúdia sa zaoberá tým, ako sa táto posledná fáza uzavrie jedným vzdialeným MCP serverom a — čo je užitočnejšie pre kohokoľvek, kto niektorý buduje — návrhovými rozhodnutiami, ktoré **zapisovateľný** server musí správne urobiť. Čítanie dát je odpúšťajúce. Publikovanie nie: nesprávne zavolanie nástroja je viditeľné pre publikum a nemožno ho vrátiť späť.
+**Úroveň:** Stredne pokročilá. **Čas:** 20–40 minút, bez započítania nastavenia účtu.
+Vypracujte [dokumentačnú prípadovú štúdiu](./docs-mcp/README.md) a preštudujte si
+[bezpečnosť](../02-Security/README.md). Ide o cvičenie založené na papierových materiáloch; nevyžaduje
+účet Publora ani prístup k sociálnej sieti.
+
+Nástroj *umožňujúci zápis* mení údaje alebo vykonáva externú akciu. Návrh predstavuje
+niečo iné než vynútená schvaľovacia brána. *Idempotencia* znamená, že opakovanie
+tej istej požiadavky má zamýšľaný účinok iba raz podľa zdokumentovaného kontraktu.
+OAuth je spôsob, ako môže používateľ udeliť aplikácii obmedzený prístup bez
+zdieľania hesla. PKCE (Dôkazový kľúč na výmenu kódu) pomáha chrániť OAuth
+autorizačný kód pred zachytením.
+
+## Ciele vzdelávania
+
+- Rozlíšiť návrh od schvaľovacej hranice vynucovanej serverom.
+- Určiť bezpečné správanie, keď je výsledok požiadavky na zverejnenie neistý.
+
+Nižšie uvedené možnosti produktu sa pripisujú súboru
+[README dodávateľa pri revízii baa17aa7](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
+Zdrojová snímka a hostovaná služba sa líšia. Protokol hostovanej služby, publikovanie,
+opakovanie pokusov a správanie pri testovaní tu neboli overené; ani
+jedna z verzií tu nie je potvrdená ako implementácia MCP 2026-07-28.
+
+Agent môže pripraviť príspevok pre viacero sietí, pričom každá má vlastné API a
+pravidlá pre médiá. Publikačný nástroj môže vykonať ďalší krok, ale chybným volaním
+sa môže obsah zverejniť. Tento prípad sa zameriava na ochranné opatrenia pri tomto zápise.
 
 ## Scenár
 
@@ -22,16 +47,30 @@ Kľúčové je, že chcú, aby agent *nemohol* omylom publikovať, kým stále s
 
 ## Použité nástroje
 
-- [Publora MCP Server](https://github.com/publora/mcp-server) — vzdialený MCP server (`streamable-http`), ktorý poskytuje nástroje na publikovanie, plánovanie, médiá a analytiku LinkedIn. Registrovaný v oficiálnom MCP registri ako `com.publora/mcp-server`.
+- [Publora MCP Server](https://github.com/publora/mcp-server) — dodávateľ
+  dokumentuje hostovanú službu Streamable HTTP s nástrojmi na publikovanie, plánovanie,
+  médiá a nástroje účtov. Jeho aktuálny súbor README uvádza, že analytika LinkedIn
+  je dostupná prostredníctvom jeho REST API, **nie** cez hostované MCP. Záznamy v registroch a
+  názvy nástrojov nie sú dôkazom zhody s protokolom ani bezpečnosti autorizácie.
 
-## Postup krok za krokom
+## Koncepčný pracovný postup
 
-1. **Pripojenie servera.** Klienti používajúci OAuth dokončia autorizáciu cez kódový tok s PKCE proti vlastnej obrazovke súhlasu servera; klienti, ktorí OAuth nepoužívajú, ako napríklad headless CLI, používajú API kľúč Publora v hlavičke. Obe cesty sú podporované a ktorú dostanete závisí od klienta, nie od servera.
-2. **Zoznam pripojení.** Agent zavolá `list_connections` a dostane pripojené účty s ich identifikátormi.
-3. **Návrh.** Agent zavolá `create_post` *bez* plánovaného času. Príspevok je uložený ako návrh — nič sa nezverejní.
-4. **Pripojenie médií.** Verejné URL obrázkov sa posielajú v rovnakom volaní; server ich stiahne a overí.
-5. **Plánovanie.** Po schválení človekom nastaví `update_post` stav na naplánovaný s časom v ISO 8601.
-6. **Meranie.** Pre LinkedIn vráti `linkedin_post_stats` zapojenie, keď je príspevok zverejnený.
+Nasledujúca postupnosť opisuje zamýšľaný pracovný postup, nie overené vykonávanie v hostovanom
+prostredí. Predtým, než sa budete spoliehať na akúkoľvek operáciu, skontrolujte aktuálne schémy nástrojov a oprávnenia.
+V tejto lekcii nepripájajte účet ani nezverejňujte príspevok.
+
+1. **Pripojte server.** Poskytovateľ dokumentuje prihlasovanie cez prehliadač pre podporované
+   klienty OAuth a kľúče API pre ostatné prostredia. Bezhlavé spúšťanie samo osebe neznamená
+   že OAuth nie je podporované. Overte skutočné možnosti klienta a
+   servera; neukladajte prihlasovacie údaje do verzovanej konfigurácie.
+2. **Vypíšte pripojenia.** Agent zavolá `list_connections` a dostane pripojené účty spolu s ich identifikátormi.
+3. **Vytvorte koncept.** Agent zavolá `create_post` *bez* naplánovaného času. Príspevok sa uloží ako koncept — nič sa nezverejní.
+4. **Priložte médiá.** Verejné adresy URL obrázkov sa odovzdajú v tom istom volaní; server ich stiahne a overí.
+5. **Naplánujte.** Po schválení človekom `update_post` nastaví stav na naplánované a priradí čas vo formáte ISO 8601.
+6. **Merajte.** Zistite, ktoré štatistické nástroje sú dostupné pre vašu sieť.
+   Poskytovateľ dokumentuje `post_stats` pre podporované účty Mastodon a Bluesky;
+   pri analytike LinkedIn použite jeho dokumentáciu k REST API namiesto predpokladu,
+   že starší `linkedin_post_stats` nástroj MCP je na hostovanej službe stále dostupný.
 
 ## Príklad promptu
 
@@ -46,95 +85,137 @@ Once I approve, schedule it to LinkedIn and Bluesky for tomorrow at 09:00 UTC.
 
 ```mermaid
 flowchart TD
-    A[Používateľský príkaz v MCP kliente] --> B[Klient vykoná OAuth so serverom]
+    A[User prompt in an MCP client] --> B[Client authenticates with the server]
     B --> C[list_connections]
-    C --> D{Sú cieľové siete pripojené?}
-    D -- No --> E[Agent hlási, ktoré chýbajú]
-    D -- Yes --> F[create_post bez scheduledTime -> koncept]
-    F --> G[Človek skontroluje koncept]
+    C --> D{Target networks connected?}
+    D -- No --> E[Agent reports which ones are missing]
+    D -- Yes --> F[create_post without scheduledTime -> draft]
+    F --> G[Human reviews the draft]
     G -- Approved --> H[update_post: status=scheduled]
-    G -- Rejected --> I[delete_post]
-    H --> J[Server publikovať v naplánovanom čase]
-    J --> K[linkedin_post_stats pre zapojenie]
+    G -- Rejected --> I[Stop without scheduling]
+    H --> J[Server publishes at the scheduled time]
+    J --> K[Use supported statistics tool or documented REST API]
 ```
 
 ## Technická implementácia
 
-Lekcie nižšie sú prenositeľnou časťou tejto prípadovej štúdie.
+Nasledujúce lekcie sú požiadavky na návrh, ktoré treba vyhodnotiť v integrácii umožňujúcej zápis
+nie tvrdenia, že neoverené správanie dodávateľa bolo overené.
 
 ### Otvorené zisťovanie, autentifikované vykonanie
 
-`tools/list` je dostupné bez poverení; každé `tools/call` vyžaduje token
-a inak vracia `401` s hlavičkou `WWW-Authenticate` smerujúcou na
-metadata chráneného zdroja. Starší endpoint servera tiež odpovedá na
-neautentifikovaný `initialize` pre klientov na verziách protokolu pred
-`2026-07-28`; súčasní klienti tento handshake nepoužívajú.
+Implementácia môže zverejniť schémy nástrojov a zároveň vyžadovať autorizáciu
+na ich vykonávanie alebo môže chrániť oboje. Nepredpokladajte, že Publora povoľuje
+anonymný prístup `tools/list`: zverejnená snímka zdrojového kódu kontroluje kľúč API pred spracovaním
+požiadaviek MCP
+([zdroj](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
-Tento server-špecifický rozdelenie umožňuje registrám, katalógom a klientom skontrolovať názvy nástrojov,
-schémy a anotácie bez tajomstva a zároveň zabraňuje anonymnému
-vykonaniu. Otvorené zisťovanie je voľbou nasadenia, nie požiadavkou MCP; chránené
-nasadenie môže tiež vyžadovať autorizáciu pre `tools/list`.
+Pri implementácii aktuálneho protokolu používajte metadáta pre každú požiadavku a
+`server/discover`, nie `initialize` nadviazanie spojenia. V prípade operácií chránených protokolom OAuth,
+riaďte sa aktuálnou špecifikáciou týkajúcou sa `401` výzvy, metadát chráneného prostriedku,
+a požiadaviek na zisťovanie autorizačného servera. Otvorené zisťovanie je voľbou nasadenia
+voľbou, nie povolením na vyvolanie nástroja.
 
 ### Registrácia: dynamická registrácia klienta a čo ju nahrádza
 
-Server inzeruje `/.well-known/oauth-protected-resource` a `/.well-known/oauth-authorization-server`, a podporuje autorizáciu cez kódový tok s PKCE (`S256`), refresh tokeny a **dynamickú registráciu klienta**.
+Dodávateľ dokumentuje prihlasovanie cez OAuth v prehliadači, ale hostované metadáta, PKCE,
+správanie obnovovacích tokenov ani mechanizmy registrácie tu neboli overené.
+Skontrolujte skutočné metadáta chráneného zdroja a súvisiaci autorizačný
+server pred výberom toku registrácie.
 
-Dynamická registrácia odstránila manuálny krok pre starších klientov: bez nej
-každý klient potreboval vopred vydané `client_id` od dodávateľa.
-
-Traktujte to ako správanie pre kompatibilitu, nie ako návrh na skopírovanie. Revízia špecifikácie `2026-07-28` označuje dynamickú registráciu klienta za zastaranú v prospech dokumentov metadát Client ID, kde klient hostuje metadátový dokument na stabilnej HTTPS URL a táto URL *je* `client_id`. DCR zatiaľ funguje, ale server vytváraný dnes by mal plánovať CIMD a DCR ponechať len pre starších klientov.
+Dynamická registrácia klienta (DCR) umožňuje klientovi zaregistrovať sa na autorizačnom
+serveri. V MCP 2026-07-28 ju považujte za zastarané správanie z dôvodu spätnej kompatibility.
+Odporúčanou alternatívou je dokument metadát ID klienta (CIMD): klient
+hosťuje svoje metadáta na adrese URL s HTTPS, ktorá slúži ako jeho `client_id`.
+Podporuje sa aj predregistrácia. Klienti overujú vydavateľa odpovede na autorizáciu, používajú PKCE,
+a žiadajú o tokeny pre zamýšľaný zdroj. Skôr než to predpokladáte, overte si, či skutočný server
+podporuje CIMD.
 
 ### Anotácie nástrojov nie sú dekorácia
 
-Každý nástroj má `title` a použiteľné nápovedy: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`.
+Pre svoju implementáciu dajte nástrojom užitočné názvy a vhodné pokyny:
+`readOnlyHint`, `destructiveHint`, `idempotentHint`, a `openWorldHint`.
 
-Dva dôvody pre ich investovanie. Prvý, klienti používajú nápovedy na rozhodnutie, čo potvrdiť s používateľom — klient môže automaticky vykonať čítanie a zastaviť sa na schválenie pred vymazaním. Špecifikácia explicitne uvádza, že anotácie sú nedôveryhodné nápovedy, nie autorizačný mechanizmus: formujú, čo klient ponúka, nerušia nič na serveri a server musí stále vynucovať vlastné pravidlá. Druhý dôvod, hlavné adresáre konektorov ich teraz *vyžadujú* na kontrolu; server bez titulov a nápovedí bude odmietnutý bez ohľadu na jeho funkčnosť.
+Klienti môžu tieto tipy použiť pri zobrazovaní možností potvrdenia. Sú to
+nedôveryhodné tipy, nie mechanizmus na presadzovanie autorizácie ani schválenia; server musí presadzovať
+vlastné pravidlá. Skontrolujte aktuálne požiadavky na revíziu v adresári každého konektora
+namiesto predpokladu, že platí univerzálna politika.
 
 ### Urobiť identifikátory neuhádnuteľné
 
-Platformové identifikátory sú nepriehľadné reťazce vrátené `list_connections` a schema výslovne uvádza, že ich treba kopírovať presne a nikdy neuhádnuť. Server iné odmieta.
+Skopírujte identifikátory platformy z `list_connections` namiesto hádania.
+Na svojom serveri overte tieto identifikátory a ich vlastníctvo pred úpravou
+alebo zverejnením príspevku. Správanie pri odmietnutí na strane dodávateľa tu nebolo overené.
 
-Modely sú zdatní hádači. Každý zapisovateľný server by mal predpokladať, že identifikátor sa nakoniec zhalucinuje a túto cestu musí ukončiť hlučne a skoro, namiesto vykonania akcie so správne vyzerajúcou hodnotou.
+Odmietnite neznáme alebo neoprávnené identifikátory namiesto konania na základe odhadnutej hodnoty.
 
 ### Zlyhať pred publikovaním s konateľnou správou
 
-Niektoré siete odmietajú príspevky iba s textom a vyžadujú obrázok alebo video. Toto sa kontroluje pri plánovaní príspevku a chyba pomenúva platformu a chýbajúcu požiadavku.
+Niektoré siete vyžadujú médiá. Overte požiadavky špecifické pre platformu pred
+plánovaním a vráťte chybu, ktorá identifikuje chýbajúcu požiadavku.
 
-Agent sa môže zotaviť z „Instagram vyžaduje médium — pripojte obrázok alebo video“ bez ďalšieho okruhu komunikácie. Nedokáže sa zotaviť z generického `400`.
+Napríklad „Instagram vyžaduje médiá — priložte obrázok alebo video“ je viac
+praktické než všeobecné `400` chybové hlásenie.
 
 ### Urobiť opakovania bezpečnými
 
-Dva nástroje, ktoré tvoria obsah, `create_post` a `update_post`, prijímajú idempotentný kľúč: jeho použitie s identickou požiadavkou zopakuje pôvodnú odpoveď namiesto vytvorenia druhého príspevku. Agent runtime opakuje pri timeoutoch; bez idempotencie sa pomalá odpoveď stane duplikátnym publikovaním. Ostatné zapisovacie nástroje — mazania, kroky s médiami, LinkedIn reakcie a komentáre — kľúč nepoužívajú, takže opakovanie nie je automaticky bezpečné. Stojí za to vedieť, ktoré z vašich mutácií sú chránené a ktoré nie.
+Nepredpokladajte, že `create_post` alebo `update_post` prijíma alebo vynucuje
+idempotentný kľúč: ich správanie v hostovanom prostredí nebolo overené. Zistite aktuálne
+schémy a prečítajte si pravidlá poskytovateľa týkajúce sa opakovaných pokusov. Ak po uplynutí časového limitu zostane výsledok zverejnenia
+neistý, pred opakovaným pokusom skontrolujte existujúci príspevok namiesto vytvorenia
+ďalšieho.
+
+Pri serveri, ktorý máte pod kontrolou, prijímajte idempotentný kľúč, viažte ho na volajúceho a
+požiadavku, odmietajte konfliktné opätovné použitie a pri totožných
+opakovaniach vracajte zaznamenaný výsledok. Otestujte duplicitné a súbežné požiadavky pomocou injektovaného poskytovateľa publikovania
+skôr, než sa na túto záruku spoľahnete.
 
 ### Poskytnúť spôsob testovania, ktoré nič nepublikuje
 
 
-Server prijíma rezervovaný cieľ, `publora-playground`, ktorý je overený a potvrdený ako skutočný cieľ a potom zahodený — nič sa nedostane k živému účtu. Je popísaný priamo v schéme nástroja, ktorú môže každý klient prečítať bez prihlasovacích údajov: pole `platforms` v dokumentoch `create_post` ho uvádza ako "cieľ testovania pripojenia, ktorý nevyžaduje skutočné pripojenie — príspevok je potvrdený a odstránený, nič sa nezverejní". Zavolajte ho tak, že ho zadáte ako jediný záznam: `platforms: ["publora-playground"]`.
+Pri testovaní zápisových ciest použite sandbox zdokumentovaný poskytovateľom alebo injektovaný publikátor
+. Vymyslený cieľový reťazec nie je bezpečnostná hranica; nepredpokladajte, že
+zabráni publikovaniu.
 
-Toto sa ukázalo ako jeden z najpraktickejších detailov celej plochy. Recenzenti adresárov konektorov, prispievatelia aj CI môžu bez rizika pre skutočné publikum plne otestovať celú cestu zápisu. Každý server MCP s nezvratnými akciami má úžitok z dokumentovaného no-op cieľa.
+V prípade servera, ktorý máte pod kontrolou, oddeľte testovacie prihlasovacie údaje a cieľové miesta od
+produkcie, otestujte schvaľovanie a spracovanie duplicitných požiadaviek a overte, že
+vydavateľ nedostal žiadnu požiadavku týkajúcu sa skutočného účtu. Nespúšťajte mutačné sondy len
+na zistenie, či existuje nezdokumentovaná operácia bez účinku.
 
-## Výsledky a dopad
+## Precvičovanie a kontrola
 
-- Krok publikovania sa presunul z prehliadača do rovnakého rozhovoru, kde sa obsah píše, a zvyk zostavenia návrhu ako prvého udržiava človeka v procese. Buďte presní ohľadom toho, čo to znamená: návrh je konvencia, nie hranica. Rovnaký poverovací údaj môže plánovať aj publikovať, takže každý, kto potrebuje skutočnú kontrolu schválenia, musí ju presadzovať mimo rozhrania nástroja — samostatné poverenia alebo politická vrstva pred serverom.
-- Rozdiely medzi sieťami — požiadavky na médiá, vlákna, ovládanie odpovedí — sa riešia raz na serveri, nie v každom agente, ktorý s ním komunikuje.
-- Rovnaký server podporuje niekoľko klientov MCP bez vopred vydaných poverení.
-    Súčasní klienti môžu používať dokumenty metadát Client ID; DCR zostáva záložným riešením
-    pre staršie klienty.
-- Návrhové obmedzenia vyššie formovali recenzie adresárov konektorov rovnako ako používatelia: anotácie, OAuth a bezpečný testovací cieľ boli požadované aspoň jedným z nich.
+Na základe vyššie uvedeného scenára navrhnite postup v troch krokoch: ukážte návrh a
+cieľové miesto človeku, zaznamenajte schválenie a potom naplánujte schválený obsah.
+Teraz predpokladajme, že volanie na naplánovanie vyprší. Neodosielajte naslepo druhý zápis:
+najprv skontrolujte existujúci príspevok a pravidlá poskytovateľa pre opakovanie požiadaviek. Samotná výzva
+nevynucuje schválenie; vrstva pravidiel alebo samostatné prihlasovacie údaje ho musia
+vynucovať.
+
+Ak požiadavka na zisťovanie v režime iba na čítanie zlyhá, skontrolujte autentifikáciu poskytovateľa a
+dokumentáciu protokolu. Neoverujte oprávnenia zverejnením na skutočnom
+účte. Ak nie je zdokumentované sandboxové prostredie, vykonajte toto cvičenie iba teoreticky.
+
+## Zhrnutie
+
+- Krok publikovania sa presunul z prehliadača do tej istej konverzácie, v ktorej sa píše obsah, a zvyk začínať konceptom udržiava človeka v procese. Buďme presní: koncept je konvencia, nie hranica. Rovnaké poverenie umožňuje naplánovať alebo zverejniť príspevok, takže každý, kto potrebuje skutočnú schvaľovaciu bránu, ju musí vynútiť mimo rozhrania nástroja — pomocou oddelených poverení alebo vrstvy zásad pred serverom.
+- Rozdiely medzi sieťami — požiadavky na médiá, vlákna, ovládanie odpovedí — sa riešia raz na serveri namiesto toho, aby ich riešil každý agent, ktorý s ním komunikuje.
+- Dodávateľ dokumentuje viacero integrácií klientov. Či konkrétna
+  integrácia podporuje zisťovanie aktuálneho protokolu alebo CIMD, treba overiť
+  samostatne; ani jedno sa tu neoverovalo.
 
 ## Referencie
 
-- [Publora MCP Server (zdrojový kód)](https://github.com/publora/mcp-server)
-- [Publora API a dokumentácia MCP](https://docs.publora.com)
-- [Záznam v MCP Registry: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
+- [Server Publora MCP (zdroj)](https://github.com/publora/mcp-server)
+- [Dokumentácia Publora API a MCP](https://docs.publora.com)
+- [Záznam v registri MCP: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
 - [Špecifikácia MCP — Autorizácia](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [Špecifikácia MCP — Anotácie nástrojov](https://modelcontextprotocol.io/docs/concepts/tools)
+- [Špecifikácia MCP — Nástroje a anotácie](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
 ## Čo ďalej
 
-- Vezmite MCP server, ktorý vytvárate, a skontrolujte tu tri najlacnejšie vylepšenia: anotácie na každý nástroj, idempotentný kľúč na každý zápis a dokumentovaný no-op cieľ.
-- Vyskúšajte otvorený objavovacích prístup: volajte `tools/list` na verejný vzdialený server bez poverení, potom zavolajte nástroj a skontrolujte odpoveď `401`.
-- Zvážte, čo znamená "kroť" vo vašom odbore. Publikovanie má koncept návrhov aj odstraňovania; ak vaše akcie nemajú ekvivalent, potvrdenie patrí do návrhu nástroja, nie do výzvy.
+- Predchádzajúci voliteľný prípad: [API Management](./apimsample.md)
+- Späť na: [Prehľad prípadových štúdií](./README.md)
+- Po prípadoch: [Pokročilé témy](../05-AdvancedTopics/README.md)
 
 ---
 

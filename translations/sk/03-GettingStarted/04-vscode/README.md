@@ -1,114 +1,107 @@
-# Používanie servera z režimu GitHub Copilot Agent
+# Používanie servera v režime agenta GitHub Copilot
 
-Visual Studio Code a GitHub Copilot môžu fungovať ako klient a používať MCP server. Prečo by ste to chceli robiť, sa možno pýtate? No, to znamená, že akékoľvek funkcie, ktoré MCP server má, môžu byť teraz použité priamo vo vašom IDE. Predstavte si, že pridáte napríklad GitHubov MCP server, čo by umožnilo ovládať GitHub pomocou promptov namiesto písania konkrétnych príkazov v termináli. Alebo si predstavte čokoľvek, čo by mohlo zlepšiť vašu vývojársku skúsenosť, všetko ovládané prirodzeným jazykom. Už začínate vidieť výhodu, však?
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Úroveň:** Začiatočník. **Odhadovaný čas:** 45 – 90 minút bez započítania prípravy.
+**Predpoklady:** [Vytvorenie klienta](../02-client/README.md), lokálny MCP
+server, Visual Studio Code a rozšírenie GitHub Copilot.
+Cvičenie používa Node.js 26.14.0 LTS a úplnú kópiu repozitára.
+
+**Postup lekciami:** [Predchádzajúce: Klient s LLM](../03-llm-client/README.md) |
+[Nasledujúce: Prenos stdio](../05-stdio-server/README.md).
+
+Visual Studio Code s GitHub Copilot je hostiteľ MCP. Hostiteľ vytvára
+klienta MCP pre každý server a sprístupňuje jeho nástroje vo vašom
+editore. Server GitHub MCP vám napríklad môže umožniť pracovať s GitHubom prostredníctvom
+príkazov namiesto zadávania každého príkazu do terminálu.
 
 ## Prehľad
 
-Táto lekcia vysvetľuje, ako používať Visual Studio Code a režim agenta GitHub Copilot ako klienta pre váš MCP server.
+Táto lekcia sa venuje tomu, ako pripojiť server MCP k relácii Copilot vo
+Visual Studio Code.
 
-## Výučbové ciele
+## Ciele vzdelávania
 
-Na konci tejto lekcie budete schopní:
+Na konci tejto lekcie budete vedieť:
 
-- Používať MCP server cez Visual Studio Code.
-- Spúšťať schopnosti ako nástroje cez GitHub Copilot.
-- Konfigurovať Visual Studio Code, aby našiel a spravoval váš MCP server.
+- Používať server MCP prostredníctvom Visual Studio Code.
+- Spúšťať funkcie, ako sú nástroje, prostredníctvom GitHub Copilot.
+- Nakonfigurovať Visual Studio Code tak, aby našiel a spravoval váš server MCP.
 
-## Použitie
+## Používanie
 
-Váš MCP server môžete ovládať dvoma rôznymi spôsobmi:
+Pomocou rozhrania VS Code pridajte server do relácie Copilot. Pred spustením si
+prezrite príkaz a povolenia servera.
 
-- Používateľské rozhranie, ukážeme si to neskôr v tejto kapitole.
-- Terminál, je možné ovládať veci z terminálu pomocou spustiteľného súboru `code`:
+### Staršie príklady rozhrania
 
-  Na pridanie MCP servera do vášho používateľského profilu použite príkazovú voľbu --add-mcp a poskytnite konfiguráciu servera v JSON formáte vo forme {\"name\":\"server-name\",\"command\":...}.
+Tieto snímky obrazovky znázorňujú staršie rozhranie. Pri práci s reláciami Copilot
+postupujte podľa aktuálnych krokov nižšie.
 
-  ```
-  code --add-mcp "{\"name\":\"my-server\",\"command\": \"uvx\",\"args\": [\"mcp-server-fetch\"]}"
-  ```
+![Staršia ponuka režimu chatu s vybratým režimom Agent.](../../../../translated_images/sk/chat-mode-agent.729a22473f822216.webp)
+![Starší výber nástrojov so zoznamom nástrojov serverov fetch a memory.](../../../../translated_images/sk/agent-mode-select-tools.522c7ba5df0848f8.webp)
+![Starší zoznam serverov zobrazujúci zastavené servery fetch a memory.](../../../../translated_images/sk/mcp-list-servers.fce89eefe3f30032.webp)
 
-### Snímky obrazovky
+V nasledujúcich častiach si povieme viac o používaní vizuálneho rozhrania.
 
-![Riadená konfigurácia MCP servera vo Visual Studio Code](../../../../translated_images/sk/chat-mode-agent.729a22473f822216.webp)
-![Výber nástrojov na reláciu agenta](../../../../translated_images/sk/agent-mode-select-tools.522c7ba5df0848f8.webp)
-![Jednoduché ladienie chýb počas vývoja MCP](../../../../translated_images/sk/mcp-list-servers.fce89eefe3f30032.webp)
+## Postup
 
-Pozrime sa viac na to, ako používame vizuálne rozhranie v nasledujúcich častiach.
+Tu je všeobecný prehľad postupu:
 
-## Prístup
+- Nakonfigurujte súbor na vyhľadanie nášho servera MCP.
+- Spustite/pripojenie k danému serveru, aby sa zobrazili jeho funkcie.
+- Používajte tieto funkcie prostredníctvom rozhrania GitHub Copilot Chat.
 
-Takto musíme pristúpiť k tomu na vyššej úrovni:
-
-- Konfigurovať súbor na nájdenie nášho MCP servera.
-- Spustiť/Pripojiť sa k serveru, aby zobrazil svoje schopnosti.
-- Používať tieto schopnosti cez rozhranie GitHub Copilot Chat.
-
-Výborne, teraz keď rozumieme postupu, poďme vyskúšať použiť MCP server cez Visual Studio Code prostredníctvom cvičenia.
+Teraz, keď rozumieme postupu, vyskúšajme si v cvičení používanie servera MCP prostredníctvom Visual Studio Code.
 
 ## Cvičenie: Používanie servera
 
-V tomto cvičení nakonfigurujeme Visual Studio Code tak, aby našiel váš MCP server, aby mohol byť použitý z rozhrania GitHub Copilot Chat.
+V tomto cvičení nakonfigurujeme Visual Studio Code tak, aby našiel váš server MCP a umožnil jeho používanie prostredníctvom rozhrania GitHub Copilot Chat.
 
-### -0- Predkrok, povolenie objavovania MCP serverov
+### -1- Zostavenie servera
 
-Možno budete musieť povoliť objavovanie MCP serverov.
+Tento príklad predpokladá, že ste otvorili tento repozitár vo VS Code. Začnite
+[prvým serverom TypeScript](../01-first-server/solution/typescript/README.md).
+Najprv zostavte server v jeho vlastnom priečinku projektu:
 
-1. Prejdite do `Súbor -> Preferencie -> Nastavenia` vo Visual Studio Code.
-
-1. Vyhľadajte "MCP" a povoľte `chat.mcp.discovery.enabled` v súbore settings.json.
-
-### -1- Vytvorte konfiguračný súbor
-
-Začnite vytvorením konfiguračného súboru v koreňovom adresári vášho projektu, potrebujete súbor s názvom MCP.json, ktorý umiestnite do priečinka .vscode. Mal by vyzerať takto:
-
-```text
-.vscode
-|-- mcp.json
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
 ```
 
-Ďalej sa pozrime, ako pridať záznam servera.
+### -2- Pridanie servera do Copilot
 
-### -2- Konfigurácia servera
+1. V relácii chatu vo VS Code vyberte **Copilot** ako cieľ relácie.
+1. Otvorte paletu príkazov, spustite príkaz **MCP: Add Server**, a vyberte možnosť **Príkaz
+   (stdio)**.
+1. Zadajte `node` a za ním absolútnu cestu k zostavenému
+   `01-first-server/solution/typescript/build/index.js` súboru vo vašej pracovnej kópii.
+   Ak cesta obsahuje medzery, uzavrite ju do úvodzoviek.
+1. Pomenujte server `hello-mcp`a vyberte **Globálne** > **Globálne pre Copilot**.
+   Pred potvrdením si prezrite výzvu na potvrdenie dôveryhodnosti servera.
 
-Pridajte nasledujúci obsah do *mcp.json*:
+Sprievodca nastavením používa natívnu konfiguráciu Copilot. Starší
+`.vscode/mcp.json` `servers` formát spravuje editor a patrí k
+zastaranému lokálnemu prostrediu; vhodné existujúce položky možno preposlať, ale
+nemali by sa používať ako predvolené nastavenie novej konfigurácie Copilot. Pozrite si
+[referenčnú príručku ku konfigurácii](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+týkajúcu sa zdieľania v pracovnom priestore a kompatibility.
 
-```json
-{
-    "inputs": [],
-    "servers": {
-       "hello-mcp": {
-           "command": "node",
-           "args": [
-               "build/index.js"
-           ]
-       }
-    }
-}
-```
+### -3- Spustenie nástroja
 
-Vyššie je jednoduchý príklad, ako spustiť server napísaný v Node.js, pre iné runtime uvedte správny príkaz na spustenie servera pomocou `command` a `args`.
+1. Požiadajte Copilot, aby použil `hello-mcp` nástroj addition na sčítanie čísel 22 a 1.
+1. V prípade výzvy skontrolujte volanie nástroja a schváľte ho. V podrobnostiach volania
+   overte, že sa použil nástroj `add` a vrátil výsledok 23.
 
-### -3- Spustenie servera
-
-Keď ste pridali záznam, spustime server:
-
-1. Nájdite svoj záznam v *mcp.json* a uistite sa, že vidíte ikonu "play":
-
-  ![Spustenie servera vo Visual Studio Code](../../../../translated_images/sk/vscode-start-server.8e3c986612e3555d.webp)  
-
-1. Kliknite na ikonu "play", mali by ste vidieť ikonu nástrojov v GitHub Copilot Chate, ktorá zvýši počet dostupných nástrojov. Ak kliknete na túto ikonu nástrojov, uvidíte zoznam registrovaných nástrojov. Môžete zaškrtnúť alebo odškrtnúť jednotlivé nástroje podľa toho, či chcete, aby ich GitHub Copilot používal ako kontext:
-
-  ![Spustenie servera vo Visual Studio Code](../../../../translated_images/sk/vscode-tool.0b3bbea2fb7d8c26.webp)
-
-1. Na spustenie nástroja zadajte prompt, o ktorom viete, že zodpovedá popisu niektorého z vašich nástrojov, napríklad prompt "add 22 to 1":
-
-  ![Spustenie nástroja z GitHub Copilot](../../../../translated_images/sk/vscode-agent.d5a0e0b897331060.webp)
-
-  Mali by ste vidieť odpoveď s hodnotou 23.
+Ak sa server nespustí, skontrolujte absolútnu cestu a overte, či sa `node` nachádza v
+premennej PATH. Výstup servera si prezrite prostredníctvom príkazu **MCP: List Servers**. Ak potrebujete
+ďalšiu pomoc, pozrite si [riešenie problémov s MCP](https://code.visualstudio.com/docs/agents/run/manage-mcp-servers).
 
 ## Zadanie
 
-Skúste pridať záznam servera do súboru *mcp.json* a uistite sa, že viete server spustiť/zastaviť. Tiež sa uistite, že viete komunikovať s nástrojmi na vašom serveri cez rozhranie GitHub Copilot Chat.
+Pridajte server do Copilot, zavolajte jeho `add` nástroj a skontrolujte výsledok.
+Keď server už nebudete potrebovať, vypnite ho.
 
 ## Riešenie
 
@@ -116,27 +109,34 @@ Skúste pridať záznam servera do súboru *mcp.json* a uistite sa, že viete se
 
 ## Kľúčové poznatky
 
-Kľúčové zistenia z tejto kapitoly sú nasledujúce:
+Z tejto kapitoly vyplývajú tieto poznatky:
 
-- Visual Studio Code je vynikajúci klient, ktorý vám umožňuje používať viacero MCP serverov a ich nástrojov.
-- Rozhranie GitHub Copilot Chat je spôsob, ako komunikujete so servermi.
-- Môžete vyzvať používateľa na zadanie vstupov ako API kľúče, ktoré sa môžu poslať MCP serveru pri konfigurácii záznamu servera v súbore *mcp.json*.
+- Visual Studio Code s GitHub Copilot je hostiteľ, ktorý vytvára klienta pre
+  každý server MCP, ku ktorému sa pripojí.
+- So servermi komunikujete prostredníctvom rozhrania GitHub Copilot Chat.
+- Natívna konfigurácia Copilot sa líši od staršieho formátu spravovaného editorom.
+  Do zdieľaných konfiguračných súborov nevkladajte kľúče API.
+
+## Overte si svoje porozumenie
+
+Prečo treba skontrolovať volanie nástroja aj odpoveď v chate? Podrobnosti o volaní nástroja
+zobrazujú, ktorý nástroj MCP sa vyvolal a čo vrátil.
 
 ## Ukážky
 
-- [Java Kalkulačka](../samples/java/calculator/README.md)
-- [.Net Kalkulačka](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Kalkulačka](../samples/javascript/README.md)
-- [TypeScript Kalkulačka](../samples/typescript/README.md)
-- [Python Kalkulačka](../../../../03-GettingStarted/samples/python)
+- [Kalkulačka v jazyku Java](../samples/java/calculator/README.md)
+- [.NET kalkulačka](../samples/csharp/README.md)
+- [Kalkulačka v jazyku JavaScript](../samples/javascript/README.md)
+- [Kalkulačka v jazyku TypeScript](../samples/typescript/README.md)
+- [Kalkulačka v jazyku Python](../samples/python/README.md)
 
-## Dodatočné zdroje
+## Ďalšie zdroje
 
 - [Dokumentácia Visual Studio](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
 
-## Čo nasleduje
+## Čo ďalej
 
-- Ďalšie: [Vytvorenie stdio servera](../05-stdio-server/README.md)
+- Nasledujúce: [Vytvorenie servera stdio](../05-stdio-server/README.md)
 
 ---
 

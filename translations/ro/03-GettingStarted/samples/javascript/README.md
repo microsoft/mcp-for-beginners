@@ -1,50 +1,78 @@
-# Exemplu
+# Exemplu de calculator JavaScript
 
-Acesta este un exemplu JavaScript pentru un server MCP
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Iată cum arată partea de calculator:
+Acest calculator folosește SDK-ul modular 2.4.0 și stdio modern per solicitare. Mesajele
+de pornire sunt trimise la stderr; stdout este rezervat mesajelor MCP JSON-RPC. Folosiți
+Node.js 26.14.0 LTS.
+
+Acest exemplu opțional însoțește lecția [primului server](../../01-first-server/README.md).
+Expune instrumente aritmetice unui client MCP local, fără un serviciu AI sau o cheie API.
+
+## Ce veți învăța
+
+Să rulați și să testați un calculator local care expune instrumente aritmetice prin stdio.
+
+## Cerințe preliminare
+
+Parcurgeți lecția despre primul server de mai sus și folosiți Node.js 26.14.0 LTS.
+Stdio înseamnă intrare și ieșire standard; serverul primește solicitări de la un
+client local prin aceste fluxuri.
+
+Iată implementarea calculatorului în [`index.js`](../../../../../03-GettingStarted/samples/javascript/index.js):
 
 ```javascript
+// index.js - Sample MCP Calculator Server implementation in JavaScript
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
+
+function createServer() {
+const server = new McpServer({
+  name: "Calculator MCP Server",
+  version: "1.0.0"
+});
+
 // Define calculator tools for each operation
-server.tool(
+server.registerTool(
   "add",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.tool(
+server.registerTool(
   "subtract",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a - b) }]
   })
 );
 
-server.tool(
+server.registerTool(
   "multiply",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a * b) }]
   })
 );
 
-server.tool(
+server.registerTool(
   "divide",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => {
     if (b === 0) {
       return {
@@ -57,11 +85,17 @@ server.tool(
     };
   }
 );
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("Calculator MCP Server started");
 ```
 
 ## Instalare
 
-Rulează următoarea comandă:
+Din `03-GettingStarted/samples/javascript`, executați:
 
 ```bash
 npm install
@@ -73,5 +107,38 @@ npm install
 npm start
 ```
 
-**Declinare de responsabilitate**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm răspunderea pentru eventualele neînțelegeri sau interpretări greșite rezultate din utilizarea acestei traduceri.
+Serverul așteaptă mesaje MCP la intrarea standard; nu este un server web.
+Apăsați Ctrl+C pentru a-l opri. O gazdă MCP compatibilă trebuie să-l lanseze ca proces secundar.
+
+## Testare
+
+Rulați testul local de verificare stdio, care pornește serverul, listează și apelează fiecare
+instrument al calculatorului și verifică împărțirea la zero:
+
+```bash
+npm test
+```
+
+Testul verifică descoperirea, cele patru operații aritmetice și o eroare de împărțire la zero.
+Dacă lipsesc dependențe, executați pasul de instalare în acest director;
+dacă serverul nu pornește, verificați dacă este selectat Node.js 26.14.0.
+
+## Verificați-vă înțelegerea
+
+De ce nu `npm start` deschide o pagină web? Acest server așteaptă mesaje MCP
+prin stdio de la un client.
+
+## Rezumat
+
+Calculatorul expune instrumente aritmetice unui client local stdio.
+
+## Ce urmează
+
+Continuați cu [primul client](../../02-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

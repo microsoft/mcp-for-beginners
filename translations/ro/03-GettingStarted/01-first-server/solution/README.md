@@ -1,4 +1,9 @@
-Iată soluțiile pentru fiecare mediu de execuție:
+# Soluții pentru primul server
+
+Această lecție are în vedere [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Parcurgeți [lecția despre primul server](../README.md), apoi alegeți soluția pentru
+limba dvs. Fiecare ghid explică cum să configurați și să rulați serverul corespunzător.
 
 - [TypeScript](./typescript/README.md)
 - [Python](./python/README.md)
@@ -6,5 +11,9 @@ Iată soluțiile pentru fiecare mediu de execuție:
 - [Java](./java/README.md)
 - [Rust](./rust/README.md)
 
-**Declinare de responsabilitate**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim să asigurăm acuratețea, vă rugăm să fiți conștienți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa natală ar trebui considerat sursa autoritară. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care pot apărea din utilizarea acestei traduceri.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

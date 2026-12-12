@@ -1,32 +1,32 @@
+<!-- BEGIN MICROSOFT SECURITY.MD V0.0.9 BLOCK -->
+
 ## Securitate
 
-Microsoft tratează cu seriozitate securitatea produselor și serviciilor noastre software, inclusiv toate depozitele de cod sursă gestionate prin organizațiile noastre GitHub, care includ [Microsoft](https://github.com/Microsoft), [Azure](https://github.com/Azure), [DotNet](https://github.com/dotnet), [AspNet](https://github.com/aspnet) și [Xamarin](https://github.com/xamarin).
+Microsoft tratează cu seriozitate securitatea produselor și serviciilor sale software, ceea ce include toate depozitele de cod sursă gestionate prin organizațiile sale GitHub.
 
-Dacă crezi că ai descoperit o vulnerabilitate de securitate într-un depozit deținut de Microsoft care se încadrează în [definiția Microsoft a unei vulnerabilități de securitate](https://aka.ms/security.md/definition), te rugăm să ne raportezi acest lucru conform instrucțiunilor de mai jos.
+Dacă credeți că ați găsit o vulnerabilitate de securitate într-un depozit deținut de Microsoft care corespunde [definiției Microsoft pentru o vulnerabilitate de securitate](https://aka.ms/security.md/definition), vă rugăm să ne raportați acest lucru conform instrucțiunilor de mai jos.
 
 ## Raportarea problemelor de securitate
 
-**Te rugăm să nu raportezi vulnerabilități de securitate prin probleme publice pe GitHub.**
+**Vă rugăm să nu raportați vulnerabilitățile de securitate prin probleme GitHub publice.**
 
-În schimb, te rugăm să le raportezi Centrului de Răspuns la Securitate Microsoft (MSRC) la [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
+În schimb, vă rugăm să le raportați Centrului de răspuns la probleme de securitate Microsoft (MSRC) la [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
 
-Dacă preferi să trimiți raportul fără să te autentifici, poți trimite un email la [secure@microsoft.com](mailto:secure@microsoft.com). Dacă este posibil, criptează mesajul folosind cheia noastră PGP; o poți descărca de pe pagina [Microsoft Security Response Center PGP Key](https://aka.ms/security.md/msrc/pgp).
+Ar trebui să primiți un răspuns în decurs de 24 de ore. Dacă, dintr-un anumit motiv, nu primiți un răspuns, reveniți folosind funcția de mesagerie din partea de jos a filei Activitate din raportul privind vulnerabilitatea de pe [https://msrc.microsoft.com/report/vulnerability](https://msrc.microsoft.com/report/vulnerability/) sau prin e-mail, conform instrucțiunilor din partea de jos a [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report). Informații suplimentare sunt disponibile la [microsoft.com/msrc](https://www.microsoft.com/msrc) sau pe pagina de [întrebări frecvente despre raportarea unei probleme](https://www.microsoft.com/en-us/msrc/faqs-report-an-issue).
 
-Ar trebui să primești un răspuns în 24 de ore. Dacă, dintr-un motiv oarecare, nu primești un răspuns, te rugăm să ne contactezi din nou prin email pentru a te asigura că am primit mesajul tău inițial. Informații suplimentare pot fi găsite la [microsoft.com/msrc](https://www.microsoft.com/msrc).
+Vă rugăm să includeți informațiile solicitate de mai jos (în măsura în care le puteți furniza) pentru a ne ajuta să înțelegem mai bine natura și amploarea posibilei probleme:
 
-Te rugăm să incluzi informațiile solicitate mai jos (cât mai multe poți furniza) pentru a ne ajuta să înțelegem mai bine natura și amploarea problemei posibile:
-
-  * Tipul problemei (de exemplu, depășire de buffer, injecție SQL, cross-site scripting etc.)
-  * Căile complete ale fișierelor sursă legate de manifestarea problemei
-  * Locația codului sursă afectat (tag/branch/commit sau URL direct)
-  * Orice configurație specială necesară pentru a reproduce problema
-  * Instrucțiuni pas cu pas pentru a reproduce problema
-  * Cod proof-of-concept sau exploit (dacă este posibil)
+  * Tipul problemei (de ex., depășire de buffer, injectare SQL, scripting între site-uri etc.)
+  * Căile complete către fișier(e) asociate manifestării problemei
+  * Locația codului sursă afectat (etichetă/ramură/commit sau URL direct)
+  * Orice configurare specială necesară pentru a reproduce problema
+  * Instrucțiuni pas cu pas pentru reproducerea problemei
+  * Cod de demonstrație a conceptului sau de exploatare (dacă este posibil)
   * Impactul problemei, inclusiv modul în care un atacator ar putea exploata problema
 
-Aceste informații ne vor ajuta să procesăm raportul tău mai rapid.
+Aceste informații ne vor ajuta să evaluăm raportul dumneavoastră mai rapid.
 
-Dacă raportezi pentru un bug bounty, rapoartele mai complete pot contribui la o recompensă mai mare. Te rugăm să vizitezi pagina noastră [Microsoft Bug Bounty Program](https://aka.ms/security.md/msrc/bounty) pentru mai multe detalii despre programele noastre active.
+Dacă raportați o problemă în cadrul unui program de recompense pentru erori, rapoartele mai detaliate pot contribui la obținerea unei recompense mai mari. Vă rugăm să vizitați [Programul Microsoft Bug Bounty](https://aka.ms/security.md/msrc/bounty) pentru mai multe detalii despre programele noastre active.
 
 ## Limbi preferate
 
@@ -34,7 +34,13 @@ Preferăm ca toate comunicările să fie în limba engleză.
 
 ## Politică
 
-Microsoft urmează principiul [Dezvăluirii Vulnerabilităților Coordonate](https://aka.ms/security.md/cvd).
+Microsoft respectă principiul [divulgării coordonate a vulnerabilităților](https://aka.ms/security.md/cvd).
 
-**Declinare de responsabilitate**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm răspunderea pentru eventualele neînțelegeri sau interpretări greșite rezultate din utilizarea acestei traduceri.
+<!-- END MICROSOFT SECURITY.MD BLOCK -->
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

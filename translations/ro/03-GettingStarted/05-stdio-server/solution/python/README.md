@@ -1,128 +1,88 @@
-# MCP stdio Server - Soluție Python
+# Server Python stdio de nivel inferior
 
-> **⚠️ Important**: Această soluție a fost actualizată pentru a utiliza **stdio transport**, conform recomandărilor din Specificația MCP 2025-06-18. Transportul SSE original a fost depreciat.
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Prezentare generală
+Explorați un server care gestionează solicitări de instrumente MCP prin intrarea și ieșirea standard.
+Gazda pornește serverul ca subprocess și face schimb de mesaje JSON-RPC
+(solicitări și răspunsuri structurate) prin aceste fluxuri.
 
-Această soluție Python demonstrează cum să construiești un server MCP utilizând transportul stdio actual. Transportul stdio este mai simplu, mai sigur și oferă performanțe mai bune decât abordarea SSE depreciată.
+## Ce veți învăța
+
+Folosiți gestionari de nivel inferior pentru a lista instrumentele și a valida apelurile.
 
 ## Cerințe preliminare
 
-- Python 3.8 sau o versiune ulterioară
-- Se recomandă instalarea `uv` pentru gestionarea pachetelor, vezi [instrucțiuni](https://docs.astral.sh/uv/#highlights)
+Folosiți CPython **3.13.17** și **mcp==2.3.0**.
 
-## Instrucțiuni de configurare
+## Configurare și pornire
 
-### Pasul 1: Creează un mediu virtual
+Din acest director:
 
-```bash
-python -m venv venv
-```
-
-### Pasul 2: Activează mediul virtual
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### Pasul 3: Instalează dependențele
-
-```bash
-pip install mcp
-```
-
-## Rularea serverului
-
-Serverul stdio funcționează diferit față de vechiul server SSE. În loc să pornească un server web, comunică prin stdin/stdout:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**Important**: Serverul va părea că se blochează - acest lucru este normal! Așteaptă mesaje JSON-RPC de la stdin.
+Pe macOS sau Linux, activați mediul cu `source .venv/bin/activate`.
+Serverul așteaptă date la stdin. Conectați o gazdă MCP modernă folosind executabilul Python din acest mediu și calea absolută către
+și calea absolută către `server.py`.
+Păstrați rezultatele de diagnosticare în stderr: stdout conține doar JSON-RPC.
+Serverul înregistrează în stderr numele și numerele furnizate. Folosiți valori de
+exemplu nesensibile și verificați jurnalele înainte de a le partaja.
 
-## Testarea serverului
+## Ce veți învăța
 
-### Metoda 1: Utilizarea MCP Inspector (Recomandată)
+API-ul de nivel inferior `Server` primește `on_list_tools` și `on_call_tool` funcții de gestionare,
+nu decoratoare vechi. Expune `add`, `multiply`, `get_greeting`, precum și
+`get_server_info`. Spre deosebire de `MCPServer`, gestionarul de nivel inferior trebuie să valideze
+argumentele; acest exemplu validează fiecare apel în raport cu schema JSON anunțată.
+Schema descrie numele și tipurile de argumente așteptate.
+Argumentele nevalide și instrumentele necunoscute generează rezultate de eroare explicite.
+De exemplu, apelarea `add` cu `{"a": 5, "b": 3}` returnează text `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+Rulați [testele Python comune](../../../tests/python/README.md) din rădăcina
+de depozit. Acestea detectează subprocessul real, apelează fiecare instrument și
+verifică metadatele moderne ale rezultatelor și erorile pentru versiunile nesuportate.
+
+Model de cod: [ghidul oficial pentru servere de nivel inferior](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Încercați serverul
+
+După instalarea cerințelor comune pentru testare, rulați această comandă din rădăcina
+de depozit, în același mediu Python:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-Aceasta va:
-1. Lansa serverul ca un subprocess
-2. Deschide o interfață web pentru testare
-3. Permite testarea interactivă a tuturor instrumentelor serverului
+Testele selectate ar trebui să treacă. Acestea își pornesc propriul subprocess al serverului, așa că
+opriți serverul din primul terminal când ați terminat.
 
-### Metoda 2: Testare directă JSON-RPC
+## Depanare
 
-Poți testa și prin trimiterea directă de mesaje JSON-RPC:
+Dacă importurile eșuează, activați mediul care conține exemplul și cerințele comune pentru
+testare. Dacă descoperirea expiră în Windows, încercați să setați
+`PYTHONUNBUFFERED=1` în terminalul de testare înainte de a rula din nou comanda.
+În PowerShell, setați-l cu `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Pornește serverul: `python server.py`
-2. Trimite un mesaj JSON-RPC (exemplu):
+## Verificați ce ați înțeles
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+Ce trebuie să facă acest gestionar de nivel inferior cu argumentele instrumentului? Validați-le în raport cu
+schema anunțată înainte de a rula instrumentul.
 
-3. Serverul va răspunde cu instrumentele disponibile
+## Rezumat
 
-### Instrumente disponibile
+Serverul validează intrările instrumentelor și schimbă mesaje MCP prin stdio.
 
-Serverul oferă următoarele instrumente:
+## Ce urmează
 
-- **add(a, b)**: Adună două numere
-- **multiply(a, b)**: Înmulțește două numere  
-- **get_greeting(name)**: Generează un mesaj de salut personalizat
-- **get_server_info()**: Oferă informații despre server
-
-### Testarea cu Claude Desktop
-
-Pentru a utiliza acest server cu Claude Desktop, adaugă această configurație în `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## Diferențe cheie față de SSE
-
-**Transport stdio (Actual):**
-- ✅ Configurare mai simplă - nu este necesar un server web
-- ✅ Securitate mai bună - fără endpoint-uri HTTP
-- ✅ Comunicare bazată pe subprocess
-- ✅ JSON-RPC prin stdin/stdout
-- ✅ Performanțe mai bune
-
-**Transport SSE (Depreciat):**
-- ❌ Necesita configurarea unui server HTTP
-- ❌ Necesita un framework web (Starlette/FastAPI)
-- ❌ Gestionare mai complexă a rutării și sesiunilor
-- ❌ Considerații suplimentare de securitate
-- ❌ Acum depreciat în MCP 2025-06-18
-
-## Sfaturi pentru depanare
-
-- Folosește `stderr` pentru logare (niciodată `stdout`)
-- Testează cu Inspector pentru depanare vizuală
-- Asigură-te că toate mesajele JSON sunt delimitate prin newline
-- Verifică dacă serverul pornește fără erori
-
-Această soluție urmează specificația actuală MCP și demonstrează cele mai bune practici pentru implementarea transportului stdio.
+Continuați cu [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Declinarea responsabilității**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși depunem eforturi pentru a asigura acuratețea, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă ar trebui considerat sursa autoritară. Pentru informații critice, se recomandă traducerea umană realizată de profesioniști. Nu ne asumăm răspunderea pentru eventualele neînțelegeri sau interpretări greșite care pot apărea din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,107 +1,89 @@
-# Разширено използване на сървъри
+# Разширено използване на сървър
 
-В MCP SDK са изложени два различни типа сървъри: нормален сървър и нискониво сървър. Обикновено използвате обикновения сървър, за да добавите функции към него. В някои случаи обаче искате да разчитате на нискониво сървър, например:
+Този урок е предназначен за [спецификацията на MCP от 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- По-добра архитектура. Възможно е да се създаде чиста архитектура с обикновения сървър и нисконивo сървър, но може да се каже, че е малко по-лесно с нискониво сървър.
-- Наличност на функции. Някои разширени функции могат да се използват само с
-    нискониво сървър. По-късните глави разглеждат Elicitation и остарялата Sampling
-    функция, която е остаряла в MCP `2026-07-28`.
+**Ниво:** Разширено; по избор. **Оценка за времето:** 60–120 минути, без да се включва
+настройката. **Предварително условие:** Създайте и тествайте сървър в
+[основния учебен път](../README.md#your-learning-path).
 
-## Обикновен сървър срещу нискониво сървър
+**Път по избор:** От [учебния път](../README.md#your-learning-path);
+после се върнете към него или разгледайте
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-Ето как изглежда създаването на MCP Сървър с обикновения сървър
+## Какво ще научите
+
+Сравнете регистрацията на високо ниво с обработчиците на ниско ниво и валидирайте аргументите на инструментите
+с помощта на Pydantic или Zod.
+
+Фрагментите от код по-долу илюстрират отделни части от реализацията.
+За пълна настройка и изпълними примери изберете ръководството за
+[Python или TypeScript](./code/README.md).
+
+В MCP SDK има два различни типа сървъри: обикновен сървър и сървър от ниско ниво. Обикновено използвате обикновения сървър, за да добавяте към него функционалности. В някои случаи обаче искате да разчитате на сървър от ниско ниво, например когато ви е необходимо:
+
+- По-добра архитектура. Възможно е да създадете чиста архитектура както с обикновен сървър, така и със сървър от ниско ниво, но може да се твърди, че със сървър от ниско ниво това е малко по-лесно.
+- Контрол над протокола. Сървърът от ниско ниво предоставя типизирани обработчици на заявки
+  директно. За извиквания на модели, управлявани от клиента, използвайте
+  [LLM клиенти, които се свързват директно с доставчика](../03-llm-client/README.md), а не остарелото
+  Sampling. За нечувствителен потребителски вход използвайте
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## Обикновен сървър спрямо сървър от ниско ниво
+
+Ето как изглежда създаването на MCP сървър с обикновения сървър
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# Добавете инструмент за добавяне
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// Добавете инструмент за добавяне
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-Идеята е, че явно добавяте всеки инструмент, ресурс или подканващ елемент, който искате да има сървърът. Няма нищо лошо в това.  
+Същността е, че изрично добавяте всеки инструмент, ресурс или подкана, които искате да има сървърът. В това няма нищо лошо.  
 
-### Подход с нискониво сървър
+### Подход със сървър от ниско ниво
 
-Обаче, когато използвате подхода с нискониво сървър, трябва да мислите по различен начин. Вместо да регистрирате всеки инструмент, вие вместо това създавате два обработващи метода за всеки тип функция (инструменти, ресурси или подканващи елементи). Например инструментите имат само две функции, както следва:
+При подхода от ниско ниво обработвате методите на протокола директно. За
+инструментите в този пример дефинирайте два обработчика:
 
-- Изброяване на всички инструменти. Една функция е отговорна за всички опити за изброяване на инструменти.
-- обработване на повикванията към инструментите. Тук също има само една функция, която обработва повиквания към инструмент.
+- Извеждане на всички инструменти. Една функция ще отговаря за всички заявки за извеждане на инструменти.
+- обработка на извикванията към всички инструменти. И тук има само една функция, която обработва извикванията към инструментите
 
-Това звучи като потенциално по-малко работа, нали? Вместо да регистрирам инструмент, трябва само да се уверя, че инструментът е включен, когато изброявам всички инструменти и че се извиква, когато има входяща заявка за извикване на инструмент. 
+Звучи така, сякаш работата може да е по-малко, нали? Вместо да регистрирам инструмент, трябва само да се погрижа той да бъде включен в списъка при извеждане на всички инструменти и да бъде извикан при постъпване на заявка за извикването му. 
 
-Нека да видим как сега изглежда кодът:
+Нека видим как изглежда кодът сега:
 
-**Python**
+**Python:** В SDK 2.x (`mcp>=2.3.0,<3`)предавайте асинхронни обработчици на
+`Server` конструктора. Всеки получава контекст на заявката и типизирани параметри
+и връща пълен обект с резултат. Упражнението показва
+[обработчика за извеждане на списъка](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+Обработчикът за извеждане на списъка на [TypeScript](#-3--handle-tool-listing) се намира в същото
+упражнение.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Върнете списъка на регистрираните инструменти
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-Тук вече имаме функция, която връща списък с функции. Всеки запис в списъка с инструменти има полета като `name`, `description` и `inputSchema`, за да отговаря на типа на връщане. Това ни позволява да поставяме нашите инструменти и дефиниции на функции другаде. Сега можем да създаваме всички наши инструменти в папка tools и същото важи за всички ваши функции, така вашият проект може внезапно да бъде организиран по следния начин:
+Тези обработчици връщат дефиниции на инструменти. Всеки инструмент има име и схема на входните данни;
+упражнението за Python включва и описание. Дефинициите могат
+да се намират в отделна папка, например:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-Това е страхотно, нашата архитектура може да изглежда много чиста.
+Чудесно, архитектурата ни може да бъде доста изчистена.
 
-А какво ще кажем за извикването на инструменти, същата ли е идеята, един обработващ метод за извикване на инструмент, който и да е инструмент? Да, точно така, ето кода за това:
+А какво ще кажете за извикването на инструменти — идеята същата ли е, тоест един обработчик за извикване на произволен инструмент? Да, точно така. Ето кода за това:
 
-**Python**
+**Python:** Вижте [обработчика за извикване](#-4--handle-calling-a-tool) в упражнението.
+Той избира инструмента по име, валидира аргументите му и връща резултат от инструмента.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools е речник с имена на инструменти като ключове
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+Примерът за [TypeScript](#-3--handle-tool-listing) включва и двата обработчика: той
+намира инструмента по име, валидира аргументите и извиква обратното му извикване.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## Подобряване на подхода чрез валидация
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+Обработчиците на инструменти трябва също да валидират получените аргументи. В този пример Python използва
+Pydantic, а TypeScript — Zod. Идеята е да:
+
+- Преместите логиката за създаване на функционалност — (инструмент, ресурс или подкана —) в съответната ѝ папка.
+- Добавите начин за валидиране на входяща заявка, например такава за извикване на инструмент.
+
+### Създаване на функционалност
+
+Функционалностите имат различни задължителни полета. Упражнението за [инструмент](#-2--creating-a-tool)
+дефинира `add` инструмент и неговата схема на входните данни. Обработчикът за Python валидира
+аргументите му с Pydantic; грешка при валидацията се съобщава на клиента от
+обработчика за извикване.
 
 **TypeScript**
 
 ```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO извикайте инструмента,
+// tools/tool.ts
+import { z } from 'zod';
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { MathInputSchema } from "./schema.js";
 
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-Както виждате от горния код, трябва да разпарсим инструмента, който да извикаме, и с какви аргументи, след което трябва да продължим с извикването на инструмента.
-
-## Подобряване на подхода с валидация
-
-Досега видяхте как всички ваши регистрации за добавяне на инструменти, ресурси и подканващи могат да бъдат заменени с тези два обработващи метода за всеки тип функция. Какво още трябва да направим? Трябва да добавим някаква форма на валидация, за да се уверим, че инструментът се извиква с правилните аргументи. Всеки runtime има своето решение за това, например Python използва Pydantic, а TypeScript използва Zod. Идеята е да направим следното:
-
-- Преместим логиката за създаване на функция (инструмент, ресурс или подканващ елемент) в специална папка.
-- Добавим начин за валидиране на входяща заявка, която например иска да извика инструмент.
-
-### Създаване на функция
-
-За да създадем функция, ще трябва да създадем файл за тази функция и да се уверим, че има задължителните полета, изисквани за тази функция. Които полета се различават леко между инструменти, ресурси и подканващи.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Валидирайте входа, като използвате Pydantic модел
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: добавете Pydantic, за да можем да създадем AddInputModel и да валидираме аргументите
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
 ```
 
-Тук можете да видите как правим следното:
+Обработчикът за извикване на [TypeScript](#-3--handle-tool-listing) анализира входящите
+аргументи със схемата на инструмента в Zod, преди да извика обратното му извикване. Така
+валидацията и логиката на инструмента се отделят от обработчиците на заявки на сървъра.
 
-- Създаваме схема с помощта на Pydantic `AddInputModel` с полета `a` и `b` във файл *schema.py*.
-- Опитваме се да разпарсим входящата заявка като тип `AddInputModel`, ако има несъответствие на параметрите, това ще доведе до срив:
-
-   ```python
-   # add.py
-    try:
-        # Валидирайте входните данни с помощта на Pydantic модел
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-Можете да изберете дали да поставите тази логика за парсване в самото извикване на инструмента или във функцията обработчик.
-
-**TypeScript**
-
-```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// schema.ts
-import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
-```
-
-- В обработващата функция, която обработва всички повиквания на инструменти, сега се опитваме да разпарсим входящата заявка според дефинираната от инструмента схема:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    ако това работи, продължаваме към извикването на самия инструмент:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-Както виждате, този подход създава отлична архитектура, тъй като всичко има своето място, *server.ts* е много малък файл, който само свързва обработващите заявки, а всяка функция е в съответната си папка, т.е. tools/, resources/ или /prompts.
-
-Страхотно, нека опитаме да изградим това сега. 
-
-## Упражнение: Създаване на нискониво сървър
+## Упражнение: Създаване на сървър от ниско ниво
 
 В това упражнение ще направим следното:
 
-1. Създаване на нискониво сървър, който обработва изброяването на инструменти и извикването на инструменти.
-1. Реализиране на архитектура, върху която можете да градите.
-1. Добавяне на валидация, за да се гарантира, че извикванията на вашите инструменти са правилно валидирани.
+1. Създадем сървър от ниско ниво, който обработва извеждането на списъка с инструменти и извикването им.
+1. Реализираме архитектура, която може да се надгражда.
+1. Добавим валидация, за да сме сигурни, че извикванията на инструментите се валидират правилно.
 
 ### -1- Създаване на архитектура
 
-Първото нещо, което трябва да решим, е архитектура, която ни помага да мащабираме, когато добавяме повече функции, ето как изглежда тя:
+Първо трябва да обмислим архитектура, която ще ни помогне да се мащабираме с добавянето на нови функционалности. Ето как изглежда тя:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-Сега имаме настроена архитектура, която гарантира, че лесно можем да добавяме нови инструменти в папката tools. Можете да последвате това и да добавите поддиректории за ресурси и подканващи.
+Вече сме създали архитектура, която улеснява добавянето на нови инструменти в папка за инструменти. Можете да използвате същия подход и да добавите подпапки за ресурси и подкани.
 
 ### -2- Създаване на инструмент
 
-Нека видим как изглежда създаването на инструмент след това. Първо, той трябва да бъде създаден в своята поддиректория *tool* по следния начин:
+Нека видим как се създава инструмент. Първо той трябва да бъде създаден в собствената си *папка за инструменти* по следния начин:
 
 **Python**
 
@@ -354,60 +187,55 @@ client.ts
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Валидация на входните данни с помощта на Pydantic модел
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: добавете Pydantic, за да можем да създадем AddInputModel и да валидираме аргументите
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-Това, което виждаме тук, е как дефинираме име, описание и входна схема с помощта на Pydantic и обработчик, който ще бъде извикан, когато този инструмент бъде извикан. Накрая излагаме `tool_add`, който е речник, съдържащ всички тези свойства.
+Речникът `add` съдържа името, описанието, схемата на входните данни и обработчика.
 
-Има и *schema.py*, който се използва за дефиниране на входната схема, използвана от нашия инструмент:
+Има и файлът *schema.py* който се използва за дефиниране на схемата на входните данни за инструмента:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-Също така трябва да попълним *__init__.py*, за да гарантираме, че директорията tools се третира като модул. Освен това трябва да излагаме модулите в нея по този начин:
+Трябва също да попълним *__init__.py* за да се третира папката с инструментите като модул. Освен това трябва да предоставим достъп до модулите в нея, както следва:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-Можем да продължим да добавяме в този файл, докато добавяме повече инструменти.
+Можем да продължим да добавяме към този файл с добавянето на нови инструменти.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-Тук създаваме речник, съдържащ свойства:
+Тук създаваме речник със следните свойства:
 
-- name, това е името на инструмента.
-- rawSchema, това е Zod схемата, ще се използва за валидиране на входящи заявки за извикване на този инструмент.
-- inputSchema, тази схема се използва от обработчика.
-- callback, това се използва за извикване на инструмента.
+- name — името на инструмента.
+- rawSchema — схемата на Zod, която ще се използва за валидиране на входящи заявки за извикване на инструмента.
+- inputSchema — схемата на JSON, която се предоставя на клиентите при извеждане на списъка с инструменти.
+- callback — използва се за извикване на инструмента.
 
-Има и `Tool`, който се използва за превръщане на този речник в тип, който обработчикът на mcp сървъра може да приеме, и изглежда така:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-Има и *schema.ts*, където съхраняваме входните схеми за всеки инструмент, която изглежда така с единствена схема в момента, но с добавяне на инструменти можем да добавим още записи:
+Файлът `schema.ts` дефинира схемата на входните данни:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-Страхотно, нека продължим с обработката на изброяването на нашите инструменти след това.
+Файлът `index.ts` събира инструментите за сървъра:
 
-### -3- Обработване на изброяване на инструменти
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-Следващото, за да обработваме изброяването на нашите инструменти, трябва да настроим обработваща заявка за това. Ето какво трябва да добавим към нашия сървър файл:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+Чудесно, нека продължим с обработката на списъка с инструменти.
+
+### -3- Обработка на списъка с инструменти
+
+За да обработим извеждането на списъка с инструменти, трябва да настроим обработчик на заявки. Ето какво трябва да добавим към файла на сървъра:
 
 **Python**
 
 ```python
-# кодът е пропуснат за краткост
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-Тук добавяме декоратор `@server.list_tools` и реализираща функция `handle_list_tools`. В последната трябва да произведем списък с инструменти. Обърнете внимание, че всеки инструмент трябва да има име, описание и inputSchema.   
+Тук реализираме функцията `handle_list_tools` и по-късно я предаваме на сървъра като `on_list_tools=handle_list_tools`. В тази функция трябва да създадем списък с инструменти. Обърнете внимание, че всеки инструмент трябва да има име, описание и схема на входните данни (`input_schema` в Python, `inputSchema` при предаването). `convert_to_json` преобразува модела на Pydantic в схема на JSON; вижте файла [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) за реализацията му.   
 
 **TypeScript**
 
-За да настроим обработващата заявка за изброяване на инструменти, трябва да извикаме `setRequestHandler` на сървъра със схема, която отговаря на това, което искаме да правим, в този случай `ListToolsRequestSchema`. 
+Използвайте `setRequestHandler` с низа на метода `"tools/list"` за да зададете обработчика за извеждане на списъка:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// кодът е пропуснат за краткост
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Върнете списъка с регистрирани инструменти
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-Страхотно, сега сме решили частта с изброяването на инструменти, нека видим как бихме могли да извикваме инструменти след това.
+Чудесно, вече сме решили частта с извеждането на списъка с инструменти. Нека видим как можем да извикваме инструменти.
 
-### -4- Обработване на извикване на инструмент
+### -4- Обработка на извикване на инструмент
 
-За извикване на инструмент трябва да настроим още един обработващ заявка, този път фокусиран върху обработка на заявка, указваща кой функция да се извика и с какви аргументи.
+За да извикаме инструмент, трябва да настроим още един обработчик на заявки — този път за обработка на заявка, в която е посочено коя функционалност да бъде извикана и с какви аргументи.
 
 **Python**
 
-Нека използваме декоратора `@server.call_tool` и го реализираме с функция като `handle_call_tool`. В тази функция трябва да разпарсим името на инструмента, неговите аргументи и да гарантираме, че аргументите са валидни за конкретния инструмент. Можем да валидираме аргументите или във функцията, или по-надолу в самия инструмент.
+Нека реализираме функция като `handle_call_tool` и я предадем на сървъра като `on_call_tool=handle_call_tool`. В тази функция трябва да извлечем името на инструмента и аргументите му, както и да се уверим, че аргументите са валидни за съответния инструмент. Можем да валидираме аргументите в тази функция или по-нататък, в самия инструмент.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools е речник с имена на инструменти като ключове
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # извикайте инструмента
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
 Ето какво се случва:
 
-- Името на нашия инструмент вече присъства като входен параметър `name`, което е вярно за нашите аргументи във вид на речника `arguments`.
+- Името на инструмента и аргументите му идват от параметрите на заявката, `params.name` а `params.arguments`.
 
-- Инструментът се извиква с `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Валидирането на аргументите се извършва в `handler` свойството, което сочи към функция, ако това се провали, ще се вдигне изключение. 
+- инструментът се извиква чрез `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Валидирането на аргументите се извършва в свойството `handler` което сочи към функция; ако валидацията е неуспешна, ще бъде повдигнато изключение. 
 
-Ето, сега имаме пълно разбиране за изброяване и извикване на инструменти с помощта на нискониво сървър.
+Ето, вече разбираме напълно как се извежда списъкът с инструменти и как те се извикват чрез сървър от ниско ниво.
 
 Вижте [пълния пример](./code/README.md) тук
 
-## Задача
+## Задание
 
-Разширете кода, който сте получили, с няколко инструмента, ресурси и подканващи и размислете как забелязвате, че трябва да добавяте файлове само в директория tools и никъде другаде. 
+Добавете инструмент в папката с инструменти и в нейния индекс. За ресурси или подкани
+добавете и съответните обработчици и регистрации.
 
-*Няма предоставено решение*
+Използвайте [пълните примери](./code/README.md) като отправна точка.
 
 ## Обобщение
 
-В тази глава видяхме как работи подходът с нискониво сървър и как това може да ни помогне да създадем добра архитектура, върху която да продължаваме да градим. Обсъдихме и валидацията и ви показахме как да работите с библиотеки за валидация, за да създавате схеми за входна валидация.
+В тази глава видяхме как работи подходът със сървър от ниско ниво и как той може да ни помогне да създадем добра архитектура, която можем да надграждаме. Обсъдихме също валидацията и видяхте как да използвате библиотеки за валидация, за да създавате схеми за валидиране на входните данни.
+
+## Проверете разбирането си
+
+Защо да валидираме аргументите в обработчик от ниско ниво? Извикващата страна може да изпрати невалидни входни данни;
+обработчикът трябва да ги отхвърли, вместо да приема, че съответстват на обявената схема.
 
 ## Какво следва
 
-- Следва: [Проста автентикация](../11-simple-auth/README.md)
+Върнете се към [учебния път](../README.md#your-learning-path) или разгледайте
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

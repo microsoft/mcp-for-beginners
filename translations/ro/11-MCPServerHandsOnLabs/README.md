@@ -1,160 +1,82 @@
-# 🚀 Server MCP cu PostgreSQL - Ghid complet de învățare
+# Laboratoare MCP despre baze de date și recuperare
 
-## 🧠 Prezentare generală a traseului de învățare pentru integrarea bazei de date MCP
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Acest ghid complet de învățare te învață cum să construiești servere **Model Context Protocol (MCP)** gata de producție care se integrează cu baze de date printr-o implementare practică de analiză de retail. Vei învăța modele de nivel enterprise inclusiv **Securitate la nivel de rând (Row Level Security - RLS)**, **căutare semantică**, **integrare Azure AI** și **acces multi-chiriaș la date**.
+Această etapă opțională, avansată, urmează modulului 10 și aplică conceptele MCP anterioare
+într-un scenariu de retail. Construiți un server de analiză retail cu acces doar pentru citire, folosind PostgreSQL,
+securitate la nivel de rând (RLS), precum și recuperarea produselor cu Azure OpenAI în Microsoft
+Foundry. Folosiți **CPython 3.13.17**, **mcp 2.3.0**, și, opțional,
+**MCP Inspector 2.18.0**.
+Dependențele [fixate](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) și
+[soluția care poate fi rulată](./solution/README.md) fac parte din acest curriculum.
+Generarea augmentată prin recuperare (RAG) folosește datele recuperate pentru a fundamenta răspunsul unui model
+răspuns. O solicitare cu mai multe runde de comunicare (MRTR) permite unui server să ceară unui client
+datele lipsă înainte de a finaliza o operațiune.
 
-Fie că ești dezvoltator backend, inginer AI sau arhitect de date, acest ghid oferă o învățare structurată cu exemple din viața reală și exerciții practice care te ghidează prin următorul server MCP https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.
+## Alegeți următorul laborator
 
-## 🔗 Resurse oficiale MCP
+Aceste 13 laboratoare folosesc o singură aplicație partajată; nu sunt servere separate. Planificați
+45–90 de minute pentru fiecare laborator, fără a include configurarea, descărcările și furnizarea resurselor cloud.
+Primele laboratoare explică proiectarea; cele ulterioare se bazează pe configurare și lucrul cu baza de date.
+Exercițiile despre cloud și gazdă sunt opționale și necesită servicii suplimentare.
+Acest exemplu didactic nu este o certificare pentru producție.
 
-- 📘 [Documentația MCP](https://modelcontextprotocol.io/) – Tutoriale detaliate și ghiduri pentru utilizatori
-- 📜 [Specificația MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Arhitectura protocolului și referințe tehnice
-- 🧑‍💻 [Repository MCP pe GitHub](https://github.com/modelcontextprotocol) – SDK-uri open-source, unelte și exemple de cod
-- 🌐 [Comunitatea MCP](https://github.com/orgs/modelcontextprotocol/discussions) – Alătură-te discuțiilor și contribuie în comunitate
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Cele mai bune practici de securitate și atenuarea riscurilor
+| Lecție | Subiect | Sursă sau exercițiu |
+| --- | --- | --- |
+| [00 Introducere](./00-Introduction/README.md) | Beneficiile MCP, cerințe pentru retail, arhitectură, modele enterprise, tehnologii | Argumentarea de afaceri și limitele de încredere |
+| [01 Arhitectură](./01-Architecture/README.md) | Straturi, multi-tenancy, grupare de conexiuni, durata de viață a resurselor, erori și compromisuri | `server.py`, `retail.py`, `schema.sql` |
+| [02 Securitate](./02-Security/README.md) | RLS, identitate Azure, autorizare, audit, testare și răspuns la amenințări | Verificări ale principalului, context limitat la tranzacție, proiectarea actuală a autorizării HTTP |
+| [03 Configurare](./03-Setup/README.md) | Instrumente, furnizarea resurselor Azure, containere, conectivitate, depanare, flux de lucru | Mai întâi, configurare offline; servicii opționale controlate de operator |
+| [04 Bază de date](./04-Database/README.md) | Schemă de retail, pgvector, RLS, date sintetice, performanță, backup și recuperare | `schema.sql`, `seed.sql`, verificarea bazei de date reale |
+| [05 Server](./05-MCP-Server/README.md) | Server SDK, grupare de conexiuni, introspecție, executarea interogărilor, context, verificarea stării, testare locală | Oficial `MCPServer`, descoperire, compoziție stdio |
+| [06 Instrumente](./06-Tools/README.md) | Validare, interogări sigure, introspecție, analiză, erori, optimizare | Cinci instrumente direcționate și selectarea magazinului prin MRTR |
+| [07 Căutare](./07-Semantic-Search/README.md) | Încorporări, pgvector, semantică/căutare hibridă, optimizare, recomandări | Adaptor de furnizor, ingestie, clasare și instrumente de recomandare |
+| [08 Testare](./08-Testing/README.md) | Teste unitare/de integrare, depanare, încărcare realistă, monitorizare, CI | Teste offline SDK/de protocol, plus test RLS live cu activare opțională |
+| [09 VS Code](./09-VS-Code/README.md) | Setări ale gazdei, chat, depanare, prompturi, spațiu de lucru și mai multe servere | Configurația stdio actuală și argumente explicite ale solicitării |
+| [10 Implementare](./10-Deployment/README.md) | Container în mai multe etape, Container Apps, rețelistică, PostgreSQL HA, CI/CD, scalare, monitorizare | Container stdio și exercițiu opțional de implementare la distanță, cu acces condiționat; opțional [laborator cu două replici](./10-Deployment/two-replicas/README.md) |
+| [11 Monitorizare](./11-Monitoring/README.md) | Application Insights, jurnale, valori, alerte, tablouri de bord, proceduri operaționale | Telemetrie locală și exerciții opționale de observabilitate în cloud |
+| [12 Bune practici](./12-Best-Practices/README.md) | Performanță, consolidare a securității, scalare, operațiuni, costuri, comunitate | Proiect final măsurabil și criterii de acceptare pentru producție |
 
+## Începeți aici
 
-## 🧭 Traseul de învățare pentru integrarea bazei de date MCP
+**Parcursul anterior:** [modulul 10](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
+Dacă aveți deja experiență echivalentă în rularea unui server și a unui client MCP,
+continuați cu această etapă opțională. Sunt utile cunoștințe de Python, terminal, SQL de bază
+și variabile de mediu.
+Citiți [introducerea](./00-Introduction/README.md), apoi parcurgeți laboratoarele
+în ordine. Începeți cu [testele offline](./solution/README.md#run-without-external-services)
+înainte de a furniza resurse. Sunt necesare Python și descărcarea dependențelor;
+Azure, PostgreSQL, Docker și VS Code nu sunt necesare pentru testele offline.
 
-### 📚 Structura completă de învățare pentru https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
+Aplicația expune operațiuni de citire denumite și parametrizate, nu SQL nerestricționat scris de model.
+Lecția despre interogări sigure tratează totuși introspecția și analiza
+fără a sugera că filtrarea după cuvinte-cheie SQL constituie o limită de securitate.
+Selectarea magazinului este explicită pentru fiecare apel; dacă lipsește, se folosește o solicitare cu
+mai multe runde de comunicare (MRTR), nu starea conexiunii.
 
-| Laborator | Subiect | Descriere | Link |
-|--------|-------|-------------|------|
-| **Laboratoarele 1-3: Fundamente** | | | |
-| 00 | [Introducere în integrarea bazei de date MCP](./00-Introduction/README.md) | Prezentare generală MCP cu integrare de baze de date și caz de utilizare pentru analiză de retail | [Începe aici](./00-Introduction/README.md) |
-| 01 | [Concepte de arhitectură de bază](./01-Architecture/README.md) | Înțelegerea arhitecturii serverului MCP, straturilor bazei de date și modelelor de securitate | [Învață](./01-Architecture/README.md) |
-| 02 | [Securitate și multichiriaș](./02-Security/README.md) | Securitate la nivel de rând, autentificare și acces multi-chiriaș la date | [Învață](./02-Security/README.md) |
-| 03 | [Configurarea mediului](./03-Setup/README.md) | Configurarea mediului de dezvoltare, Docker, resurse Azure | [Configurează](./03-Setup/README.md) |
-| **Laboratoarele 4-6: Construirea serverului MCP** | | | |
-| 04 | [Proiectarea și schema bazei de date](./04-Database/README.md) | Configurare PostgreSQL, proiectarea schemei retail și date exemplu | [Construiește](./04-Database/README.md) |
-| 05 | [Implementarea serverului MCP](./05-MCP-Server/README.md) | Construirea serverului FastMCP cu integrare în baza de date | [Construiește](./05-MCP-Server/README.md) |
-| 06 | [Dezvoltarea uneltelor](./06-Tools/README.md) | Crearea uneltelor de interogare a bazei de date și introspecția schemei | [Construiește](./06-Tools/README.md) |
-| **Laboratoarele 7-9: Funcții avansate** | | | |
-| 07 | [Integrarea căutării semantice](./07-Semantic-Search/README.md) | Implementarea vector embeddings cu Azure OpenAI și pgvector | [Avansează](./07-Semantic-Search/README.md) |
-| 08 | [Testare și depanare](./08-Testing/README.md) | Strategii de testare, unelte de depanare și metode de validare | [Testează](./08-Testing/README.md) |
-| 09 | [Integrarea VS Code](./09-VS-Code/README.md) | Configurarea integrării MCP în VS Code și utilizarea AI Chat | [Integrează](./09-VS-Code/README.md) |
-| **Laboratoarele 10-12: Producție și cele mai bune practici** | | | |
-| 10 | [Strategii de implementare](./10-Deployment/README.md) | Implementarea cu Docker, Azure Container Apps și considerente pentru scalare | [Deplasează](./10-Deployment/README.md) |
-| 11 | [Monitorizare și observabilitate](./11-Monitoring/README.md) | Application Insights, jurnalizare, monitorizarea performanței | [Monitorizează](./11-Monitoring/README.md) |
-| 12 | [Cele mai bune practici și optimizare](./12-Best-Practices/README.md) | Optimizarea performanței, consolidarea securității și sfaturi pentru producție | [Optimizează](./12-Best-Practices/README.md) |
+## Alegeți verificările potrivite
 
-### 💻 Ce vei construi
+Testele offline verifică **SDK-ul oficial propriu-zis**, descoperirea, stdio JSON-RPC,
+obligatorie `resultType`, respingerea versiunilor, toate cele cinci instrumente, MRTR, validarea argumentelor, jurnalizarea operațională stderr și limitele furnizorului de bază de date
+injectat./Acestea nu
+dovedesc **că** RLS PostgreSQL, calitatea clasării pgvector, identitatea Azure,
+disponibilitatea implementării Foundry, interoperabilitatea cu VS Code, compilările containerelor
+sau infrastructura Azure.
 
-La finalul acestui traseu de învățare, vei fi construit un complet **Server MCP de analiză retail Zava** care include:
+Testul bazei de date live rulează numai când `TEST_DATABASE_URL` identifică o bază de date de laborator deja
+furnizată, populată cu date și dispensabilă. Fără această setare, pytest omite testul live; folosiți
+o bază de date reală pentru a verifica RLS. Comanda de testare implicită nu
+implementează resurse cloud, nu pornește Docker și nu generează costuri cloud.
 
-- **Bază de date retail multi-tabel** cu comenzi clienți, produse și inventar
-- **Securitate la nivel de rând** pentru izolarea datelor pe magazin
-- **Căutare semantică a produselor** folosind embeddinguri Azure OpenAI
-- **Integrare VS Code AI Chat** pentru interogări în limbaj natural
-- **Implementare gata de producție** cu Docker și Azure
-- **Monitorizare cuprinzătoare** cu Application Insights
+## Referințe oficiale
 
-## 🎯 Pregătiri pentru învățare
+- [Jurnalul reviziilor](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [Python SDK 2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)
+- [Autorizare](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Bune practici de securitate](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+- [Comunitatea MCP](https://modelcontextprotocol.io/community/communication)
 
-Pentru a obține maximul de pe acest traseu de învățare, ar trebui să ai:
-
-- **Experiență în programare**: Familiaritate cu Python (preferat) sau limbaje similare
-- **Cunoștințe de baze de date**: Înțelegere de bază a SQL și bazelor de date relaționale
-- **Concepte API**: Înțelegerea API-urilor REST și a conceptelor HTTP
-- **Unelte de dezvoltare**: Experiență cu linia de comandă, Git și editoare de cod
-- **Noțiuni de cloud**: (Opțional) Cunoștințe de bază despre Azure sau platforme cloud similare
-- **Familiaritate Docker**: (Opțional) Înțelegere a conceptelor de containerizare
-
-### Unelte necesare
-
-- **Docker Desktop** - Pentru rularea PostgreSQL și serverului MCP
-- **Azure CLI** - Pentru implementarea resurselor cloud
-- **VS Code** - Pentru dezvoltare și integrarea MCP
-- **Git** - Pentru controlul versiunilor
-- **Python 3.8+** - Pentru dezvoltarea serverului MCP
-
-## 📚 Ghid de studiu și resurse
-
-Acest traseu de învățare include resurse complete pentru a te ajuta să navighezi eficient:
-
-### Ghid de studiu
-
-Fiecare laborator include:
-- **Obiective clare de învățare** - Ce vei realiza
-- **Instrucțiuni pas cu pas** - Ghiduri detaliate de implementare
-- **Exemple de cod** - Exemple funcționale cu explicații
-- **Exerciții** - Oportunități de practică hands-on
-- **Ghiduri de depanare** - Probleme frecvente și soluții
-- **Resurse suplimentare** - Lecturi și explorări adiționale
-
-### Verificarea pregătirii
-
-Înainte de a începe fiecare laborator, vei găsi:
-- **Cunoștințe necesare** - Ce ar trebui să știi în prealabil
-- **Validarea configurării** - Cum să verifici mediul tău
-- **Estimări de timp** - Timpul așteptat pentru finalizare
-- **Rezultate de învățare** - Ce vei cunoaște după finalizare
-
-### Trasee recomandate de învățare
-
-Alege traseul în funcție de nivelul tău de experiență:
-
-#### 🟢 **Traseu începător** (Nou în MCP)
-1. Asigură-te că ai finalizat mai întâi 0-10 din [MCP pentru începători](https://aka.ms/mcp-for-beginners)
-2. Finalizează laboratoarele 00-03 pentru a-ți consolida fundamentele
-3. Urmează laboratoarele 04-06 pentru practică
-4. Încearcă laboratoarele 07-09 pentru utilizare practică
-
-#### 🟡 **Traseu intermediar** (Experiență MCP moderată)
-1. Recapitulează laboratoarele 00-01 pentru concepte specifice bazei de date
-2. Concentrează-te pe laboratoarele 02-06 pentru implementare
-3. Aprofundează laboratoarele 07-12 pentru funcții avansate
-
-#### 🔴 **Traseu avansat** (Cu experiență MCP)
-1. Parcurge rapid laboratoarele 00-03 pentru context
-2. Axă pe laboratoarele 04-09 pentru integrare în baza de date
-3. Concentrează-te pe laboratoarele 10-12 pentru implementarea în producție
-
-## 🛠️ Cum să folosești acest traseu de învățare eficient
-
-### Învață secvențial (Recomandat)
-
-Parcurge laboratoarele în ordine pentru o înțelegere cuprinzătoare:
-
-1. **Citește prezentarea generală** - Înțelege ce vei învăța
-2. **Verifică pregătirile** - Asigură-te că ai cunoștințele necesare
-3. **Urmează ghidurile pas cu pas** - Implementează pe măsură ce înveți
-4. **Finalizați exercițiile** - Consolidează-ți înțelegerea
-5. **Revizuiește punctele cheie** - Consolidarea rezultatelor învățării
-
-### Învățare țintită
-
-Dacă ai nevoie de abilități specifice:
-
-- **Integrarea bazei de date**: Concentrează-te pe laboratoarele 04-06
-- **Implementarea securității**: Acordă atenție laboratoarelor 02, 08, 12
-- **AI/Căutare semantică**: Aprofundează laboratorul 07
-- **Implementare în producție**: Studiază laboratoarele 10-12
-
-### Practică hands-on
-
-Fiecare laborator include:
-- **Exemple de cod funcționale** - Copiază, modifică și experimentează
-- **Scenarii din lumea reală** - Cazuri practice de analiză retail
-- **Complexitate progresivă** - Construiește de la simplu la avansat
-- **Pași de validare** - Verifică dacă implementarea ta funcționează
-
-## 🌟 Comunitate și suport
-
-### Obține ajutor
-
-- **Discord Azure AI**: [Alătură-te pentru suport de la experți](https://discord.com/invite/ByRwuEEgH4)
-- **Repository GitHub și exemplu de implementare**: [Exemplu de implementare și resurse](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/)
-- **Comunitatea MCP**: [Participă la discuții mai largi MCP](https://github.com/orgs/modelcontextprotocol/discussions)
-
-## 🚀 Ești gata să începi?
-
-Pornește-ți călătoria cu **[Laboratorul 00: Introducere în integrarea bazei de date MCP](./00-Introduction/README.md)**
-
----
-
-*Dezvoltă servere MCP gata de producție cu integrare în bazele de date prin această experiență cuprinzătoare și practică de învățare.*
+După proiectul final, continuați cu [modulul 12](../12-tooling/README.md).
 
 ---
 

@@ -1,638 +1,338 @@
-# Protokol Model Context pre streamovanie dát v reálnom čase
+# Spracúvajte údaje v reálnom čase prostredníctvom MCP
 
-## Prehľad
+> Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Streamovanie dát v reálnom čase sa stalo nevyhnutným v dnešnom svete riadenom dátami, kde podniky a aplikácie vyžadujú okamžitý prístup k informáciám na prijímanie včasných rozhodnutí. Protokol Model Context (MCP) predstavuje významný pokrok v optimalizácii týchto procesov streamovania v reálnom čase, zlepšuje efektívnosť spracovania dát, udržiava kontextovú integritu a zvyšuje celkový výkon systému.
+Spustiteľné príklady používajú Python **3.13.17** a `mcp` **2.3.0** zo súboru
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-Tento modul skúma, ako MCP transformuje streamovanie dát v reálnom čase poskytovaním štandardizovaného prístupu k správe kontextu naprieč AI modelmi, streamovacími platformami a aplikáciami.
+**Fáza 5 · Pokročilá úroveň · Odhadovaný čas 60–120 minút**, bez času na nastavenie, sťahovanie
+a zriaďovanie cloudových zdrojov. Dokončite [Modul 09](../../09-CaseStudy/README.md)
+a pripravte si [lokálne testovacie prostredie](../README.md#run-and-validate).
+Broker je služba, ktorá prijíma a distribuuje udalosti medzi aplikáciami.
+Predplatné Pulsar určuje, ako si spotrebitelia rozdeľujú správy a potvrdzujú ich spracovanie.
+Udalosti odosielané serverom (SSE) sú spôsob, akým server odosiela udalosti cez HTTP.
 
-## Úvod do streamovania dát v reálnom čase
+## Ciele vzdelávania
 
-Streamovanie dát v reálnom čase je technologický paradigmat, ktorý umožňuje kontinuálny prenos, spracovanie a analýzu dát počas ich generovania, čo umožňuje systémom okamžite reagovať na nové informácie. Na rozdiel od tradičného dávkového spracovania, ktoré pracuje so statickými dátovými súpravami, streamovanie spracováva dáta v pohybe, poskytuje poznatky a akcie s minimálnou latenciou.
+- Rozlišovať streamovanie údajov brokerom od streamovania odpovedí MCP.
+- Spracovať ohraničenú dávku udalostí s priebehom viazaným na požiadavku.
+- Uplatňovať pravidlá spätného tlaku, zrušenia, usporiadania a prehrávania.
+- Vybrať medzi identifikátorom úlohy, predplatným a priebehom požiadavky a
+  zotaviť sa zlyhaním každého z nich.
+- Navrhnúť integráciu Kafka/Pulsar za interoperabilným koncovým bodom MCP.
 
-### Základné pojmy streamovania dát v reálnom čase:
+## Spustenie príkladu
 
-- **Kontinuálny tok dát**: Dáta sú spracovávané ako kontinuálny, nikdy nekončiaci tok udalostí alebo záznamov.
-- **Spracovanie s nízkou latenciou**: Systémy sú navrhnuté tak, aby minimalizovali čas medzi generovaním a spracovaním dát.
-- **Škálovateľnosť**: Architektúry streamovania musia zvládnuť variabilné objemy a rýchlosti dát.
-- **Odolnosť voči chybám**: Systémy musia byť odolné voči chybám, aby zabezpečili neprerušený tok dát.
-- **Stavové spracovanie**: Udržiavanie kontextu naprieč udalosťami je kľúčové pre zmysluplnú analýzu.
+Začnite súborom `stream_observations` v
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py). Spracuje 1 až 10
+syntetických pozorovaní, oznámi priebeh po každom z nich a vráti konečný
+štruktúrovaný výsledok. Syntetické hodnoty sú explicitné testovacie údaje, nie
+náhradné riešenie pre produkčné prostredie pri zlyhaní brokera.
 
-### Protokol Model Context a streamovanie v reálnom čase
+Zo súboru `05-AdvancedTopics`:
 
-Protokol Model Context (MCP) rieši niekoľko kritických výziev v prostredí streamovania v reálnom čase:
-
-1. **Kontextová kontinuita**: MCP štandardizuje spôsob, akým sa kontext udržiava cez distribuované streamovacie komponenty, zabezpečujúc, že AI modely a spracovateľské uzly majú prístup k relevantnému historickému a environmetálnemu kontextu.
-
-2. **Efektívna správa stavu**: Poskytovaním štruktúrovaných mechanizmov pre prenos kontextu MCP znižuje režijné náklady na správu stavu v streamingových pipeline.
-
-3. **Interoperabilita**: MCP vytvára spoločný jazyk pre zdieľanie kontextu medzi rôznymi streamingovými technológiami a AI modelmi, umožňujúc flexibilnejšie a rozšíriteľné architektúry.
-
-4. **Streamingom optimalizovaný kontext**: Implementácie MCP môžu priorizovať, ktoré kontextové prvky sú najrelevantnejšie pre rozhodovanie v reálnom čase, optimalizujúc tak výkon aj presnosť.
-
-5. **Adaptívne spracovanie**: S riadnym manažmentom kontextu cez MCP môžu streamovacie systémy dynamicky prispôsobovať spracovanie na základe vyvíjajúcich sa podmienok a vzorcov v dátach.
-
-V moderných aplikáciách od IoT senzorových sietí až po finančné obchodné platformy integrácia MCP so streamingovými technológiami umožňuje inteligentnejšie, kontextovo uvedomelé spracovanie, ktoré dokáže vhodne reagovať na komplexné, vyvíjajúce sa situácie v reálnom čase.
-
-## Ciele učenia
-
-Na konci tejto lekcie budete schopní:
-
-- Pochopiť základy streamovania dát v reálnom čase a jeho výzvy
-- Vysvetliť, ako Protokol Model Context (MCP) zlepšuje streamovanie dát v reálnom čase
-- Implementovať streamingové riešenia založené na MCP pomocou populárnych frameworkov ako Kafka a Pulsar
-- Navrhnúť a nasadiť odolné a výkonné streamingové architektúry s MCP
-- Aplikovať koncepty MCP na príklady použitia v IoT, finančnom obchodovaní a analytike riadenej AI
-- Vyhodnotiť vznikajúce trendy a budúce inovácie v technológiách streamovania založených na MCP
-
-
-### Definícia a význam
-
-Streamovanie dát v reálnom čase zahŕňa kontinuálnu generáciu, spracovanie a doručovanie dát s minimálnou latenciou. Na rozdiel od dávkového spracovania, kde sa dáta zhromažďujú a spracovávajú v skupinách, sú streamingové dáta spracovávané postupne pri ich príchode, čo umožňuje okamžité poznatky a akcie.
-
-Kľúčové charakteristiky streamovania dát v reálnom čase zahŕňajú:
-
-- **Nízka latencia**: Spracovanie a analýza dát v milisekundách až sekundách
-- **Kontinuálny tok**: Nepretržité prúdy dát z rôznych zdrojov
-- **Okamžité spracovanie**: Analýza dát hneď pri ich príchode namiesto dávok
-- **Architektúra riadená udalosťami**: Reakcia na udalosti, keď sa dejú
-
-### Výzvy v tradičnom streamovaní dát
-
-Tradičné prístupy k streamovaniu dát čelia niekoľkým obmedzeniam:
-
-1. **Strata kontextu**: Ťažkosti s udržiavaním kontextu naprieč distribuovanými systémami
-2. **Problémy so škálovateľnosťou**: Výzvy pri škálovaní na spracovanie veľkých objemov a rýchlostí dát
-3. **Zložitá integrácia**: Problémy s interoperabilitou medzi rôznymi systémami
-4. **Riadenie latencie**: Vyváženie priepustnosti a času spracovania
-5. **Konzistentnosť dát**: Zabezpečenie presnosti a úplnosti dát v rámci streamu
-
-## Pochopenie Protokolu Model Context (MCP)
-
-### Čo je MCP?
-
-Protokol Model Context (MCP) je štandardizovaný komunikačný protokol navrhnutý na uľahčenie efektívnej interakcie medzi AI modelmi a aplikáciami. V kontexte streamovania dát v reálnom čase poskytuje MCP rámec pre:
-
-- Zachovanie kontextu počas celej dátovej pipeline
-- Štandardizáciu formátov výmeny dát
-- Optimalizáciu prenosu veľkých dátových súborov
-- Zlepšenie komunikácie model-model a model-aplikácia
-
-### Základné komponenty a architektúra
-
-Architektúra MCP pre streamovanie v reálnom čase pozostáva z niekoľkých kľúčových komponentov:
-
-1. **Správcovia kontextu**: Riadia a udržiavajú kontextové informácie naprieč streamingovou pipeline
-2. **Spracovatelia streamov**: Spracovávajú prichádzajúce dátové toky s využitím kontextovo uvedomelých techník
-3. **Protokolové adaptéry**: Konvertujú medzi rôznymi streamingovými protokolmi pri zachovaní kontextu
-4. **Úložisko kontextu**: Efektívne ukladá a načítava kontextové informácie
-5. **Streamingové konektory**: Pripájajú sa k rôznym streamingovým platformám (Kafka, Pulsar, Kinesis, atď.)
-
-```mermaid
-graph TD
-    subgraph "Zdrojové Dáta"
-        IoT[IoT Zariadenia]
-        APIs[API]
-        DB[Dáta z Databáz]
-        Apps[Aplikácie]
-    end
-
-    subgraph "MCP Streaming Vrstva"
-        SC[Streaming konektory]
-        PA[Protokolové adaptéry]
-        CH[Spracovače kontextu]
-        SP[Stream procesory]
-        CS[Ukladanie kontextu]
-    end
-
-    subgraph "Spracovanie & Analytika"
-        RT[Analytika v reálnom čase]
-        ML[Modely strojového učenia]
-        CEP[Komplexné spracovanie udalostí]
-        Viz[Vizualizácia]
-    end
-
-    subgraph "Aplikácie & Služby"
-        DA[Automatizácia rozhodnutí]
-        Alerts[Systémy upozornení]
-        DL[Data Lake/Warehouse]
-        API[Služby API]
-    end
-
-    IoT -->|Dáta| SC
-    APIs -->|Dáta| SC
-    DB -->|Zmeny| SC
-    Apps -->|Udalosti| SC
-    
-    SC -->|Surové prúdy| PA
-    PA -->|Normalizované prúdy| CH
-    CH <-->|Operácie s kontextom| CS
-    CH -->|Dáta obohatené o kontext| SP
-    SP -->|Spracované prúdy| RT
-    SP -->|Prvky| ML
-    SP -->|Udalosti| CEP
-    
-    RT -->|Postrehy| Viz
-    ML -->|Predikcie| DA
-    CEP -->|Komplexné udalosti| Alerts
-    Viz -->|Dashboardy| Users((Používatelia))
-    
-    RT -.->|Historické dáta| DL
-    ML -.->|Výsledky modelov| DL
-    CEP -.->|Záznamy udalostí| DL
-    
-    DA -->|Akcie| API
-    Alerts -->|Notifikácie| API
-    DL <-->|Prístup k dátam| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Ako MCP zlepšuje spracovanie dát v reálnom čase
+Test volá cez oficiálnu súpravu SDK, overuje poradie pozorovaní a tri
+aktualizácie priebehu a kontroluje konečný `resultType: "complete"`.
+Vo výstupe klienta hľadajte výsledok obsahujúci tri pozorovania s hodnotami
+sekvencie `0`, `1`, a `2`. Ak import Pythonu zlyhá, aktivujte
+prostredie podľa pokynov na nastavenie [modulu](../README.md#run-and-validate).
+Adaptér [frontu](../../../../05-AdvancedTopics/samples/queue_transport.py) predvádza ohraničené
+fronty s jednou správou a deterministické vyčistenie prenosu.
 
-MCP rieši tradičné výzvy streamovania prostredníctvom:
+## Tri rôzne streamy
 
-- **Integrita kontextu**: Udržiavanie vzťahov medzi dátovými bodmi v celej pipeline
-- **Optimalizovaný prenos**: Znižovanie redundancie vo výmene dát inteligentným manažmentom kontextu
-- **Štandardizované rozhrania**: Poskytovanie konzistentných API pre streamingové komponenty
-- **Znížená latencia**: Minimalizovanie režijných nákladov spracovania efektívnym manažmentom kontextu
-- **Zlepšená škálovateľnosť**: Podpora horizontálneho škálovania pri zachovaní kontextu
+| Stream | Účel | Životnosť |
+| --- | --- | --- |
+| Téma brokera | Trvalé udalosti a kontrolné body | Nezávislá od MCP |
+| Priebeh odpovede nástroja/priebehu | Oznamuje prácu vykonávanú v rámci jednej operácie | Táto požiadavka |
+| `subscriptions/listen` | Oznámenia o zmenách po prihlásení | Jeden stream POST |
 
-## Integrácia a implementácia
+Neposielajte ľubovoľnú telemetriu ako oznámenia o zmenách zdrojov MCP ani nenechávajte
+požiadavku nástroja otvorenú donekonečna ako všeobecné predplatné brokera. Poskytujte ohraničené
+dotazy, snímky alebo úchyty kurzorov vytvorené serverom, ktoré vyhovujú
+aplikácii. Úchyty musia mať platnosť, dať sa zrušiť a pri každom použití sa musí overiť oprávnenie.
 
-Systémy streamovania dát v reálnom čase vyžadujú starostlivý architektonický návrh a implementáciu na udržanie výkonu aj kontextovej integrity. Protokol Model Context ponúka štandardizovaný prístup k integrácii AI modelov a streamingových technológií, čo umožňuje sofistikovanejšie pipeline spracovania s vedomosťou kontextu.
+MCP nemá inicializáciu platnú pre celé pripojenie ani protokolovú reláciu. Narušený
+stream odpovede spôsobí stratu prebiehajúcej požiadavky; aktuálny Streamable HTTP nepodporuje
+obnovenie cez ID udalostí SSE ani cez `Last-Event-ID`. Kurzor aplikácie môže
+podporovať zámerné prehrávanie, ale nejde o obnoviteľnosť prenosu.
 
-### Prehľad integrácie MCP v streamingových architektúrach
+## Spýtaj sa znova neskôr, daj mi vedieť, keď sa to zmení, alebo mi povedz, ako to prebieha
 
-Implementácia MCP v prostredí streamovania v reálnom čase zahŕňa niekoľko kľúčových úvah:
+Keď klient nemôže jednoducho čakať na odpoveď, kladie jednu z troch
+otázok. MCP 2026-07-28 odpovedá na každú z nich iným mechanizmom a každý
+z nich zlyháva inak. Vyberajte podľa otázky, ktorú kladiete, nie podľa slova
+„streamovanie“:
 
-1. **Serializácia a prenos kontextu**: MCP poskytuje efektívne mechanizmy kódovania kontextových informácií v dátových paketoch streamu, zabezpečujúc, že podstatný kontext sleduje dáta počas celej spracovateľskej pipeline. Zahŕňa štandardizované formáty serializácie optimalizované pre streamingový prenos.
+| Vzor | Mechanizmus MCP | Použitý stream | Kto ho spúšťa | Čo sa stane pri zlyhaní | Čo klient urobí ďalej | Laboratórna úloha |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Spýtaj sa znova neskôr** | Rozšírenie Tasks, `io.modelcontextprotocol/tasks`. Ide o rozšírenie Beta, ktoré si môžete zapnúť, nie o súčasť základného protokolu. Volanie vráti úchyt úlohy; potom použijete `tasks/get`, `tasks/update`, a `tasks/cancel`. | nič nezostáva otvorené. Každé zisťovanie stavu je krátka požiadavka s vlastnou odpoveďou. | Klient deklaruje rozšírenie. Server pri každej požiadavke rozhoduje, či vráti úchyt. | Požiadavka iného volajúceho na `tasks/get` dostane odpoveď `-32602`. Požiadavka na `tasks/cancel` sa potvrdí, kým úloha stále `working`. | Uložte ID úlohy do trvalého úložiska a zisťujte jej stav v intervale `pollIntervalMs` kým úloha nedosiahne koncový stav. | [Laboratórna úloha Tasks](../mcp-tasks/README.md#run-the-lab) |
+| **Daj mi vedieť, keď sa katalóg zmení** | Základná súčasť protokolu `subscriptions/listen`, s filtrami, ako sú `toolsListChanged` alebo `resourceSubscriptions`, potvrdenie a oznámenia označené ID predplatného. | Vlastný dlhodobo otvorený stream odpovede požiadavky na počúvanie. | Klient tým, že uvedie typy oznámení, ktoré chce dostávať. | Stream sa ukončí bez `subscriptions/listen` výsledku. Zmena, ku ktorej dôjde počas jeho nefunkčnosti, sa neprehrá. | Znova počúvajte s novým ID požiadavky, počkajte na nové potvrdenie a potom znovu načítajte údaje, od ktorých závisíte. | [Laboratórna úloha Predplatné](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **Povedz mi, ako táto požiadavka prebieha** | Základná súčasť protokolu `notifications/progress`, spárovaná s `progressToken` odoslaným požiadavkou v `_meta`. | Stream odpovede tejto jednej požiadavky. | Klient odoslaním `progressToken`. Server rozhoduje, či bude priebeh oznamovať. | Odpoveď sa stratí po dosiahnutí priebehu 2 z 2. Stream sa neobnoví a odpoveď sa znova nedoručí. | Znova načítajte údaje, aby ste zistili výsledok, alebo odošlite novú požiadavku s novým ID požiadavky. Pri zápise odošlite kľúč operácie. | [Laboratórna úloha Predplatné, stream volania](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. **Stavové spracovanie streamu**: MCP umožňuje inteligentnejšie stavové spracovanie udržiavaním konzistentnej reprezentácie kontextu naprieč spracovateľskými uzlami. Toto je obzvlášť cenné v distribuovaných streamingových architektúrach, kde je správa stavu tradične náročná.
+Môžete ich použiť spoločne. Laboratórna úloha predplatného udržiava otvorený stream počúvania
+počas volania nástroja, ktorý oznamuje priebeh, a klient tieto dve veci rozlišuje
+pomocou `subscriptionId` a `progressToken`.
 
-3. **Udalosťové a spracovateľské časy**: Implementácie MCP v streamingových systémoch musia riešiť bežný problém rozlišovania medzi časom výskytu udalostí a časom ich spracovania. Protokol môže začleniť časový kontext, ktorý uchováva sémantiku času udalosti.
+### Zachytenie a kontrola stôp
 
-4. **Manažment spätného tlaku**: Štandardizáciou správy kontextu MCP pomáha riadiť spätný tlak v streamingových systémoch, umožňujúc komponentom komunikovať svoje kapacity spracovania a prispôsobovať tok údajov.
+Každá nižšie uvedená stopa zlyhania pochádza zo skutočného behu vlastného kódu servera v laboratórnych úlohách,
+nie z ručne vytvoreného príkladu. [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) spúšťa
+každý scenár v samostatnom procese Pythonu, zaznamenáva každú správu a vyvolá
+jedno zlyhanie. Spustite `05-AdvancedTopics/mcp-realtimestreaming/traces`, aby ste:
 
-5. **Oknovanie a agregácia kontextu**: MCP umožňuje sofistikovanejšie oknovanie operácií poskytovaním štruktúrovaných reprezentácií časových a relačných kontextov, čím umožňuje zmysluplnejšie agregácie naprieč tokmi udalostí.
-
-6. **Presné jednokrát spracovanie**: V streamingových systémoch vyžadujúcich presné jednokrát sémantiky môže MCP začleniť metadata spracovania na sledovanie a overovanie stavu spracovania naprieč distribuovanými komponentmi.
-
-Implementácia MCP v rôznych streamingových technológiách vytvára jednotný prístup k správe kontextu, znižuje potrebu vlastného integračného kódu a zároveň zlepšuje schopnosť systému udržiavať zmysluplný kontext počas prúdenia dát cez pipeline.
-
-### MCP v rôznych frameworkoch pre streamovanie dát
-
-Tieto príklady nasledujú aktuálnu špecifikáciu MCP, ktorá sa zameriava na protokol založený na JSON-RPC s odlišnými transportnými mechanizmami. Kód demonštruje, ako možno implementovať vlastné transporty, ktoré integrujú streamingové platformy ako Kafka a Pulsar pri zachovaní plnej kompatibility s protokolom MCP.
-
-Príklady sú navrhnuté tak, aby ukázali, ako možno streamingové platformy integrovať s MCP na zabezpečenie spracovania dát v reálnom čase pri zachovaní kontextu, ktorý je pre MCP kľúčový. Tento prístup zabezpečuje, že ukážkové kódy presne odrážajú aktuálny stav špecifikácie MCP k júnu 2025.
-
-MCP môže byť integrovaný do populárnych streamingových frameworkov vrátane:
-
-#### Integrácia Apache Kafka
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# Vlastná trieda transportu na prepojenie MCP s Kafka
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # Parsovať hodnotu správy ako JSON-RPC
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # Spustiť spätné volania
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Príklad použitia Kafka MCP transportu
-async def kafka_mcp_example():
-    # Vytvoriť MCP klienta s Kafka transportom
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # Vytvoriť a pripojiť Kafka transport
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # Inicializovať MCP reláciu
-        await client.initialize()
-        
-        # Príklad spustenia nástroja cez MCP
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # Čisté ukončenie
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# Spustiť príklad
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### Implementácia Apache Pulsar
+`--check` znova spustili obe laboratórne úlohy a porovnali nové zachytenie s uloženými
+testovacími údajmi. Vypíše `Checked 3 fixtures: a fresh capture of each lab matches.`
+Skript spustite bez `--check` ak chcete po zmene laboratórnej úlohy prepísať testovacie údaje.
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) číta iba uložené testovacie údaje, takže
+nepotrebuje sieť. Končí s `Ran 19 tests` a `OK`, pričom každý test je
+pomenovaný podľa tvrdenia, ktoré overuje, napríklad
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+Každý úryvok je skrátený na jeden riadok na správu:
 
-# Vytvorte vlastný MCP transport používajúci Pulsar
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # Nezablokujúce prijímanie s časovým limitom
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # Spracujte správu
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # Potvrďte správu
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # Negatívne potvrďte, ak došlo k chybe
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # Spracujte časový limit alebo iné výnimky
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` označuje smer od klienta k serveru, `<-` označuje smer od servera ku klientovi a `XX` je správa servera,
+  ktorú testovací sprostredkovateľ zahodil.
+- `#` Riadky ukazujú, čo videla aplikácia klienta, alebo krok, ktorý vykonala laboratórna úloha.
+- Z úryvkov sú vynechané `jsonrpc`, protokolová verzia platná pre každú požiadavku, `_meta` (informácie o klientovi a jeho možnostiach
+  a), rady pre vyrovnávaciu pamäť, TTL, časové značky úloh,
+  `isError: false`, obsah `type`a zdrojové `uri` a `mimeType` vo výsledkoch čítania. Vynechané sú aj výmeny
+  a `server/discover` . Zachované sú `tools/list`
+  a ID predplatného. Testovacie údaje `progressToken` obsahujú všetky správy a
+  porovná každý riadok úryvku s nimi. `test_readme_excerpts_come_from_the_fixtures`
+  a
 
-# Definujte vzorový MCP nástroj, ktorý spracováva streamovacie dáta
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # Príklad spracovania využívajúci MCP kontext
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # Prístup ku konverzačnému kontextu z MCP
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # Vráťte výsledky s rozšíreným kontextom
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### Stopa zlyhania: spýtaj sa znova neskôr
 
-# Príklad implementácie MCP servera používajúceho Pulsar transport
-async def run_mcp_server_with_pulsar():
-    # Vytvorte MCP server
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # Zaregistrujte náš nástroj
-    server.register_tool(process_streaming_data)
-    
-    # Vytvorte a pripojte Pulsar transport
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # Spustite server s Pulsar transportom
-        await server.run(transport)
-    finally:
-        await transport.close()
+Zdroj: [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+zachytený v [laboratórnej úlohe Python Tasks](../mcp-tasks/solution/python/README.md)
+cez Streamable HTTP v pamäti. Každá dvojica `->` a `<-` predstavuje jednu požiadavku POST a jej
+odpoveď HTTP. Alice a Bob sú samostatní klienti s vlastnými nositeľskými
+tokenmi, takže každý z nich začína s ID požiadavky 1 a `server/discover`. `<taskId>`
+nahrádza náhodné ID úlohy; testovacie údaje nikdy nezaznamenávajú hlavičku `Authorization`
+.
 
-# Spustite server
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### Najlepšie postupy pri nasadení
+**Čo ukazuje:** úchyt úlohy nie je prihlasovací údaj a potvrdenie zrušenia
+neznamená koniec práce. Bobovi je prístup odmietnutý a úloha Alice zostáva
+v stave `working` až kým neskoršie zisťovanie stavu neukáže `cancelled`.
 
-Pri implementácii MCP pre streamovanie v reálnom čase:
+V `tasks/get` odpovedi `resultType: "complete"` opisuje samotnú odpoveď,
+a `status` opisuje úlohu. Tieto pravidlá pochádzajú zo špecifikácie
+[Tasks](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **Navrhnite na odolnosť voči chybám**:
-   - Implementujte správu chýb
-   - Používajte dead-letter fronty pre zlyhané správy
-   - Navrhnite idempotentné spracovatele
+- [Zrušenie úlohy](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  „V prípade úspechu server **MUSÍ** potvrdiť požiadavku prázdnym
+  výsledkom.“ Pozorovateľný stav úlohy "**MÔŽE** zostať `working` (alebo byť v inom
+  stave, ktorý nie je koncový) aj po potvrdení.“ „Zrušenie je
+  **kooperatívne**: Požiadavka signalizuje zámer a server rozhoduje, či
+  a kedy mu vyhovie.“
+- [Bezpečnostné aspekty](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  „Servery **MUSIA** pri každej požiadavke súvisiacej s úlohou vykonať autentifikáciu a autorizáciu
+  a overiť, či má klient oprávnenie pristupovať k
+  úlohe.“
+- [Zisťovanie stavu úlohy](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  „Klienti **BY MALI** ukladať ID úloh do trvalého úložiska, aby bolo možné v zisťovaní stavu
+  pokračovať po zlyhaní alebo reštarte.“
 
-2. **Optimalizujte výkon**:
-   - Nakonfigurujte vhodné veľkosti bufferov
-   - Používajte dávkovanie tam, kde je vhodné
-   - Implementujte mechanizmy spätného tlaku
+V prípade neplatnej alebo neexistujúcej `taskId`úlohy špecifikácia v časti
+[Chyby protokolu](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+uvádza: „Servery **MUSIA** vrátiť túto chybu pre `tasks/get`“, čo znamená `-32602`. Špecifikácia
+nedefinuje chybu pre úlohu iného volajúceho. Vrátenie tej istej
+`-32602` chyby je
+[postupom](../mcp-tasks/README.md#practice-in-this-lab)laboratórnej úlohy, aby volajúci nemohol zistiť, či úloha niekoho iného existuje. Špecifikácia klientovi tiež umožňuje prestať zisťovať stav po zavolaní
+. Ak vám na výsledku záleží, pokračujte v zisťovaní stavu: práca sa stále môže dokončiť ako
+. `tasks/cancel`Stopa zlyhania: daj mi vedieť, keď sa katalóg zmení
+Zdroj: `completed`.
 
-3. **Monitorujte a sledujte**:
-   - Sledujte metriky spracovania streamu
-   - Monitorujte propagáciu kontextu
-   - Nastavte upozornenia pre anomálie
+### subscriptions-catalog-changes.json
 
-4. **Zabezpečte svoje streamy**:
-   - Implementujte šifrovanie citlivých dát
-   - Používajte autentifikáciu a autorizáciu
-   - Aplikujte vhodné prístupové kontroly
+zachytený z
+[laboratórnej úlohy predplatného](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+cez streamy v pamäti oficiálnej súpravy SDK, ktoré prenášajú rovnaké správy ako [stdio.](../../03-GettingStarted/19-subscriptions/README.md)
+, a
+predstavujú tri klientské pripojenia k jednému serveru a `A`, `writer`jednej tabuli. ID požiadaviek vytvára samotná súprava SDK a nič sa nezakrýva. `B` Čo ukazuje
+nový stream počúvania dostane nové ID a nové potvrdenie, ale nie zmenu, ktorú klient zmeškal. Klient sa o nej dozvie
 
-
-### MCP v IoT a Edge computingu
-
-MCP zlepšuje IoT streamovanie tým, že:
-
-- Zachováva kontext zariadení v celom spracovateľskom toku
-- Umožňuje efektívne streamovanie dát z edge do cloudu
-- Podporuje analytiku v reálnom čase na IoT dátových tokoch
-- Uľahčuje komunikáciu zariadenie-zariadenie s kontextom
-
-Príklad: Siete senzorov inteligentného mesta
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**iba opätovným načítaním tabule, ktorej revízia sa zmenila z:** 0 na revíziu 1.
+Tieto pravidlá pochádzajú zo stránky
+`Missed during disconnect` Predplatné
+:
+
+Potvrdenie
+[„Server](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+MUSÍ
+
+- [odoslať](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  ako prvú správu s ID predplatného v **rámci** Graceful closure `notifications/subscriptions/acknowledged` preprave, ktorá sa ukončí bez výsledku dokončenia, „čo signalizuje neočakávané
+  odpojenie, ktoré klient `_meta` MÔŽE
+  `io.modelcontextprotocol/subscriptionId`".
+- [považovať za dôvod na](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  opätovné pripojenie.“ Pri stdio „klient
+  MUSÍ **znova odoslať** na
+  opätovné vytvorenie predplatných — server si medzi opätovnými pripojeniami neuchováva stav **predplatného.“** Na novom streame sa zmeškaná zmena znova nedoručí, takže klient sa dobehne opätovným načítaním údajov po novom potvrdení. Laboratórna úloha odoberá aktualizácie jedného zdroja. `subscriptions/listen` Filtre zdrojov
+  a
+  používajú rovnaký stream počúvania, potvrdenie a mechanizmus obnovy, no táto stopa ich netestuje.
+
+Stopa zlyhania: povedz mi, ako táto požiadavka prebieha
+Zdroj:
+progress-request-status.json `toolsListChanged`, `promptsListChanged`zachytený z
+`resourcesListChanged` nástrojov laboratórnej úlohy predplatného cez
+rovnaké streamy v pamäti. Pripojenie
+
+### už má otvorený stream počúvania
+
+. Sprostredkovateľ zahodí dve odpovede: [výsledok po](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+oboch oznámeniach o priebehu a odpoveď na požiadavku s kľúčom `import_tasks` . Jednosekundové časové obmedzenie súpravy SDK potom oznámi `add_task` Čo ukazuje
+priebeh dosiahol 2 z 2, ale odpoveď nikdy neprišla, takže `C` výsledok
+`listen-1` sa stratil. `import_tasks` pokračuje
+ukončení ako `add_task`zrušená
+nebola doručená `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### Úloha vo finančných transakciách a vysokofrekvenčnom obchodovaní
+**Výsledok:** sa stratil.
+priebeh informoval klienta, že práca prebieha, nie ako sa skončila. Klient
+zistí výsledok importu prečítaním a zopakuje zápis ako novú požiadavku
+(ID 4, nie 3) s rovnakým kľúčom operácie, ktorý server neuplatní
+dvakrát.
 
-MCP prináša významné výhody pre finančné streamovanie dát:
+Tieto pravidlá vychádzajú zo špecifikácie:
 
-- Ultra-nízka latencia spracovania pre obchodné rozhodnutia
-- Udržiavanie kontextu transakcií počas spracovania
-- Podpora komplexného spracovania udalostí s kontextovým uvedomením
-- Zabezpečenie konzistentnosti dát naprieč distribuovanými obchodnými systémami
+- [Záznam zmien, zásadná zmena 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  „Oznámenia viazané na požiadavku, ako napríklad `notifications/progress` a
+  `notifications/message` naďalej prichádzajú v prúde odpovede
+  požiadavky, s ktorou súvisia, nie v `subscriptions/listen` prúde.“
+- [Záznam zmien, zásadná zmena 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  „Pri prerušení prúdu odpovede sa stratí prebiehajúca požiadavka; klienti **MUSIA**
+  ju odoslať znova ako novú požiadavku s novým ID požiadavky.“
+- [Priebeh](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  „Oznámenia o priebehu **SA MUSIA** po dokončení prestať odosielať.“
+- [Zrušenie](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  pri stdio „Klient **MUSÍ** odoslať oznámenie odkazujúce na ID požiadavky.“ Pri Streamable HTTP „Zatvorenie prúdu odpovede `notifications/cancelled`
+  SSE je signálom na zrušenie.“
+  prúdu odpovede SSE je signálom na zrušenie.“
 
-### Zlepšenie analytiky riadenej AI
+V týchto prúdoch v pamäti, rovnako ako pri stdio, aktualizácie odberu a priebeh
+zdieľajú jeden kanál; `subscriptionId` a `progressToken` udržujú ich oddelene. V prípade
+Streamable HTTP by priebeh putoval vo vlastnom prúde SSE `tools/call` požiadavky POST
+. `-32001` je kód časového limitu Python SDK, nie chyba špecifikácie:
+záznam zmien ponecháva `-32000` na `-32019` uváženie implementácie. Argument
+`operation_key` je inžiniersky postup používaný v laboratóriu, nie vlastnosť protokolu
+; pozrite si [doplnkové komponenty na zvýšenie spoľahlivosti](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP vytvára nové možnosti pre streamingovú analytiku:
+## Pripojenie Kafka alebo Pulsar za nástroj
 
-- Tréning a inferencia modelu v reálnom čase
-- Kontinuálne učenie zo streamingových dát
-- Kontextovo uvedomelá extrakcia príznakov
-- Pipeline s viacnásobnou inferenciou modelov so zachovaným kontextom
+Štandardný server MCP ponechajte ako verejné rozhranie a interne použite sprostredkovateľa správ
+spotrebiteľa. V prípade Kafka definujte autorizáciu tém a/oddielov,
+vlastníctvo skupín spotrebiteľov, potvrdzovanie offsetov a spracovanie duplikátov. V prípade Pulsar definujte typ odberu, potvrdenia, záporné potvrdenia a
+pravidlá opätovného doručenia. Nedovoľte, aby téma alebo odber poskytnuté modelom obišli
+zoznam povolených hodnôt.
+Obmedzte veľkosť interných frontov a namiesto neobmedzeného využívania pamäte použite riadenie toku.
 
-## Budúce trendy a inovácie
+Propagujte termíny a zrušenia a pri ukončení životného cyklu zatvárajte spotrebiteľov.
+Oddeľte potvrdenie prijatia od úspešného spracovania.
+Bezpečný kontrolný bod zaznamenajte až po splnení aplikačnej podmienky.
+MCP ani sprostredkovateľ správ automaticky nezaručuje vykonanie vedľajšieho účinku presne raz.
+V prípade IoT používajte čas udalosti a počítajte s oneskorenými údajmi. Pri finančných alebo prevádzkových
 
-### Evolúcia MCP v prostredí reálneho času
+rozhodnutiach nestotožňujte nízku latenciu so správnosťou; stanovte pravidlá pre zastarané údaje a
+udalosti mimo poradia. Pri analytike oddeľte úlohy opätovného prehrávania
+a spätného doplnenia údajov od/interaktívnych požiadaviek a chráňte zdieľané kvóty.
+Obmedzenia testovania a dôkazy
 
-Do budúcnosti očakávame, že MCP sa vyvinie na riešenie:
+## Nahraďte syntetický producent udalostí sprostredkovateľom správ, ktorý máte pod kontrolou, a zachovajte
 
-- **Integrácie kvantového počítania**: Príprava na streamingové systémy založené na kvantových technológiách
-- **Edge-native spracovania**: Presun viac kontextovo uvedomelého spracovania k edge zariadeniam
-- **Autonómneho riadenia streamov**: Samooptimalizujúce sa streamingové pipeline
-- **Federovaného streamovania**: Distribuované spracovanie so zachovaním súkromia
+obmedzené rozhranie nástroja. Otestujte duplicitné udalosti a udalosti mimo poradia, zlyhanie spotrebiteľa,
+platnosť kurzora, ktorý vypršal, zrušenie a zaplnený interný front. Zmerajte
+vek udalosti od jej vzniku po spracovanie, ako aj latenciu požiadaviek.
+Miestny príklad testuje hranicu MCP; nepreukazuje živé pripojenie ku
 
-### Potenciálne technologické pokroky
+Kafka
+ani k Pulsar, trvalé opätovné prehrávanie, nasadenie v cloude, priepustnosť ani/úplnú platformu na spracovanie udalostí. Otestujte ich pomocou nakonfigurovaných sprostredkovateľov správ.
+Záznamy zlyhaní používajú prenosy v pamäti a falošné hodiny. Nezobrazujú
 
-Vznikajúce technológie, ktoré budú formovať budúcnosť MCP streamovania:
+skutočný výpadok siete, prerušenie prúdu odpovede Streamable HTTP uprostred
+prenosu priebehu ani laboratórium C
+Tasks lab.# Kontrola a zhrnutie
 
-1. **AI-optimalizované streamingové protokoly**: Vlastné protokoly navrhnuté špeciálne pre pracovné záťaže AI
-2. **Integrácia neuromorfných počítačov**: Mozgom inšpirované počítanie pre spracovanie streamov
-3. **Serverless streaming**: Udalostmi riadené, škálovateľné streamovanie bez správy infraštruktúry
-4. **Distribuované úložiská kontextu**: Globálne distribuovaná, no vysoko konzistentná správa kontextu
+## Je prúd priebehu z jedného volania nástroja trvalým odberom sprostredkovateľa správ?
 
-## Praktické cvičenia
+Nie. Patrí k danej požiadavke; trvalé opätovné prehrávanie a kontrolné body sú samostatné
+záležitosti aplikácie a sprostredkovateľa správ. Miestny príklad spracúva obmedzenú
+syntetickú dávku, nie živé udalosti.
+Server potvrdil prijatie vašej požiadavky
 
-### Cvičenie 1: Nastavenie základnej MCP streamingovej pipeline
+. Znamená to, že sa práca zastavila? Nie `tasks/cancel`nevyhnutne. Zrušenie je kooperatívne, preto pokračujte v zisťovaní stavu, ak
+vám záleží na výsledku. A ak sa prúd na počúvanie preruší, znovu sa pripojte a znova si prečítajte údaje: nový
+prúd neprehrá udalosti, ktoré ste zmeškali.
+Čo ďalej
 
-V tomto cvičení sa naučíte:
-- Konfigurovať základné MCP streamingové prostredie
-- Implementovať správcov kontextu pre spracovanie streamu
-- Testovať a overovať zachovanie kontextu
+## Predchádzajúce
 
-### Cvičenie 2: Vytvorenie dashboardu pre analytiku v reálnom čase
-
-Vytvorte kompletnú aplikáciu, ktorá:
-- Prijíma streamingové dáta využitím MCP
-- Spracováva stream pri udržiavaní kontextu
-- Vizualizuje výsledky v reálnom čase
-
-### Cvičenie 3: Implementácia komplexného spracovania udalostí s MCP
-
-Pokročilé cvičenie pokrýva:
-- Detekciu vzorov v tokoch
-- Kontextovú koreláciu cez viaceré streamy
-- Generovanie komplexných udalostí so zachovaným kontextom
-
-## Dodatočné zdroje
-
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) - Oficiálna špecifikácia a dokumentácia MCP
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - Naučte sa o Kafka pre spracovanie dátových tokov
-- [Apache Pulsar](https://pulsar.apache.org/) - Unified messaging and streaming platform
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - Komplexná kniha o architektúrach streamovania
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - Manažovaná služba streamovania udalostí
-- [MLflow Documentation](https://mlflow.org/docs/latest/index.html) - Pre sledovanie a nasadenie ML modelov
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - Framework na spracovanie v reálnom čase
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - Knižnica strojového učenia pre Apache Flink
-- [LangChain Documentation](https://python.langchain.com/docs/get_started/introduction) - Tvorba aplikácií s LLM
-
-
-## Výsledky učenia
-
-Po dokončení tohto modulu budete schopní:
-
-- Pochopiť základy streamovania dát v reálnom čase a jeho výzvy
-- Vysvetliť, ako Protokol Model Context (MCP) zlepšuje streamovanie dát v reálnom čase
-- Implementovať streamingové riešenia založené na MCP pomocou populárnych frameworkov ako Kafka a Pulsar
-- Navrhnúť a nasadiť odolné a výkonné streamingové architektúry s MCP
-- Aplikovať koncepty MCP na príklady použitia v IoT, finančnom obchodovaní a analytike riadenej AI
-- Vyhodnotiť vznikajúce trendy a budúce inovácie v technológiách streamovania založených na MCP
-
-## Čo nasleduje 
-
-- [5.11 Realtime Search](../mcp-realtimesearch/README.md)
+**vyhľadávanie na webe:** [Nasledujúce](../web-search-mcp/README.md) ·
+**vyhľadávanie na webe:** [vyhľadávanie na webe](../mcp-realtimesearch/README.md).
 
 ---
 

@@ -1,602 +1,383 @@
-# 🌟 Lecții de la Primii Utilizatori
+# Lecții din adoptarea timpurie
 
-[![Lecții de la Primii Utilizatori MCP](../../../translated_images/ro/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
+[![Videoclip introductiv despre lecțiile primilor utilizatori MCP](../../../translated_images/ro/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
 
-_(Faceți clic pe imaginea de mai sus pentru a viziona videoclipul acestei lecții)_
+Folosiți sursa versiunii de mai jos dacă videoclipul prezintă sintaxa mai veche a SDK-ului.
 
-## 🎯 Ce Acoperă Acest Modul
+MCP standardizează accesul la instrumente, resurse și prompturi. Nu selectează un
+model, nu impune conformitatea cu standardele din industrie și nu garantează, de unul singur, că acțiunile unui instrument sunt sigure.
+Acest modul distinge între **scenarii de învățare ilustrative** și **proiecte externe
+documentate**, apoi transformă scenariile într-o aplicație locală executabilă.
 
-Acest modul explorează modul în care organizațiile și dezvoltatorii reali folosesc Protocolul Contextului Modelului (MCP) pentru a rezolva provocări reale și a stimula inovația. Prin studii de caz detaliate, proiecte practice și exemple aplicate, veți descoperi cum MCP permite integrarea AI securizată și scalabilă care conectează modele lingvistice, instrumente și date enterprise.
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### 📚 Vezi MCP în Acțiune
+**Nivel:** Intermediar, cu îndrumări accesibile începătorilor. **Durată:** 20–40 de minute
+pentru lecția de bază și exercițiul local, fără a include configurarea și descărcările. Proiectele
+opționale necesită mai mult timp.
 
-Doriți să vedeți aceste principii aplicate în instrumente gata pentru producție? Consultați [**10 servere Microsoft MCP care transformă productivitatea dezvoltatorilor**](microsoft-mcp-servers.md), care prezintă servere MCP reale Microsoft pe care le puteți folosi astăzi.
+## Înainte de a începe
 
-## Prezentare generală
+Continuați de la [Modulul 06: Comunitate și contribuții](../06-CommunityContributions/README.md).
+Recapitulați conceptele și asigurați-vă că știți cum se îmbină o gazdă, un client, un server, un instrument, o resursă și un
+prompt.
+Dacă acestea nu vă sunt familiare, recitiți [Conceptele de bază](../01-CoreConcepts/README.md).
+Exercițiul local necesită Python și un terminal; instrucțiunile de
+[configurare](samples/python/README.md) enumeră versiunile. Nu este nevoie de un cont
+cloud sau de date reale ale clienților.
 
-Această lecție explorează cum primii utilizatori au folosit Protocolul Contextului Modelului (MCP) pentru a rezolva provocări din lumea reală și a stimula inovația în diverse industrii. Prin studii de caz detaliate și proiecte practice, veți vedea cum MCP permite o integrare AI standardizată, securizată și scalabilă — conectând modele lingvistice mari, instrumente și date enterprise într-un cadru unificat. Veți dobândi experiență practică în proiectarea și construirea de soluții bazate pe MCP, veți învăța din modele de implementare dovedite și veți descoperi cele mai bune practici pentru implementarea MCP în medii de producție. Lecția evidențiază, de asemenea, tendințe emergente, direcții viitoare și resurse open-source pentru a vă menține în fruntea tehnologiei MCP și a ecosistemului său în evoluție.
+În această lecție, un **set de date fix** înseamnă date de testare fixe, **rutarea modelelor** înseamnă
+alegerea furnizorului de modele care gestionează o solicitare, iar **autorizarea** înseamnă
+verificarea dacă unei identități i se permite să efectueze o acțiune.
+Un **SDK** este un kit de dezvoltare software, o **schemă** descrie structura
+datelor, iar un **transport** transportă mesaje între un client și un server.
+**JSON-RPC** este formatul de mesaje pe care MCP îl folosește pentru solicitări, răspunsuri și
+notificări; **metadatele** sunt informații suplimentare atașate unui mesaj.
+Un **cache** stochează temporar rezultate pentru reutilizare; un **locatar** este o
+organizație sau un alt client izolat.
 
-## Obiective de Învățare
+Urmați acest traseu: rulați clientul local, citiți cele trei scenarii, verificați-vă
+înțelegerea, apoi decideți dacă doriți să explorați
+[ghidul serverelor Microsoft](microsoft-mcp-servers.md). Ghidul este o
+ramificație opțională înainte de a continua cu [Modulul 10: Crearea fluxurilor de lucru MCP](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
-- Analizați implementări MCP din lumea reală în diverse industrii
-- Proiectați și construiți aplicații complete bazate pe MCP
-- Explorați tendințe emergente și direcții viitoare în tehnologia MCP
-- Aplicați cele mai bune practici în scenarii reale de dezvoltare
+## Obiectivele de învățare
 
-## Implementări MCP din lumea reală
+La sfârșitul acestui modul, veți putea:
 
-### Studiu de Caz 1: Automatizarea Asistenței Clienților Enterprise
+- Să analizați cerințele de integrare pentru asistența clienților, domeniul medical și cel financiar.
+- Să creați și să testați o aplicație MCP cu instrumente, resurse și prompturi.
+- Să distingeți capabilitățile protocolului de politicile gazdei, ale furnizorului și de autorizare.
+- Să evaluați o implementare externă pe baza surselor și a dovezilor executabile.
+- Să concepeți experimente pentru rutare, gestionarea prompturilor și generarea supusă revizuirii.
 
-O corporație multinațională a implementat o soluție bazată pe MCP pentru a standardiza interacțiunile AI în sistemele lor de asistență pentru clienți. Acest lucru le-a permis să:
+## Rulați aplicația de învățare
 
-- Creeze o interfață unificată pentru mai mulți furnizori LLM
-- Mențină o gestionare consecventă a prompturilor între departamente
-- Implementeze controale robuste de securitate și conformitate
-- Schimbe ușor între diferite modele AI în funcție de nevoi specifice
+Începeți cu exemplul [Python](samples/python/README.md). Folosește doar
+`mcp==2.3.0` SDK-ul oficial și date sintetice. Nu sunt necesare cont, cheie API, descărcare de model,
+fișă de pacient, bază de date sau resursă contra cost.
 
-**Implementare Tehnică:**
+Serverul [server](../../../07-LessonsfromEarlyAdoption/samples/python/server.py) expune trei instrumente doar pentru citire, o resursă
+și un prompt. Clientul [client](../../../07-LessonsfromEarlyAdoption/samples/python/client.py) pornește serverul prin
+intrare și ieșire standard (stdio), îi descoperă capabilitățile și apelează fiecare
+funcționalitate. Urmați README-ul exemplului pentru a-l rula o dată, apoi păstrați deschisă ieșirea JSON
+în timp ce citiți scenariile de mai jos. Dacă descoperirea expiră, consultați
+secțiunea de depanare a exemplului și folosiți valorile așteptate enumerate pentru a urmări
+conceptele în timp ce investigați eroarea.
 
-```python
-# Implementare server MCP Python pentru suport clienți
-import logging
-import asyncio
-from modelcontextprotocol import create_server, ServerConfig
-from modelcontextprotocol.server import MCPServer
-from modelcontextprotocol.transports import create_http_transport
-from modelcontextprotocol.resources import ResourceDefinition
-from modelcontextprotocol.prompts import PromptDefinition
-from modelcontextprotocol.tool import ToolDefinition
+Un singur limbaj executabil face ca lecțiile din domeniu să fie comparabile. Pentru alte limbaje,
+studiați implementările funcționale din versiunile
+[C# ale exemplului](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/csharp)
+și [Java](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/java/containerapp).
+Acestea sunt artefacte distincte ale Modulului 04, nu implementări în C sau#/Java ale
+scenariilor din Modulul 07.
 
-# Configurează jurnalizarea
-logging.basicConfig(level=logging.INFO)
+### Ce s-a schimbat în protocol
 
-async def main():
-    # Creează configurația serverului
-    config = ServerConfig(
-        name="Enterprise Customer Support Server",
-        version="1.0.0",
-        description="MCP server for handling customer support inquiries"
-    )
-    
-    # Inițializează serverul MCP
-    server = create_server(config)
-    
-    # Înregistrează resursele bazei de cunoștințe
-    server.resources.register(
-        ResourceDefinition(
-            name="customer_kb",
-            description="Customer knowledge base documentation"
-        ),
-        lambda params: get_customer_documentation(params)
-    )
-    
-    # Înregistrează șabloanele prompturilor
-    server.prompts.register(
-        PromptDefinition(
-            name="support_template",
-            description="Templates for customer support responses"
-        ),
-        lambda params: get_support_templates(params)
-    )
-    
-    # Înregistrează uneltele de suport
-    server.tools.register(
-        ToolDefinition(
-            name="ticketing",
-            description="Create and update support tickets"
-        ),
-        handle_ticketing_operations
-    )
-    
-    # Pornește serverul cu transport HTTP
-    transport = create_http_transport(port=8080)
-    await server.run(transport)
+Jurnalul de modificări [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+descrie modificările relevante pentru aceste exemple. SDK-ul gestionează mesajele protocolului,
+permițând codului aplicației să se concentreze asupra instrumentelor și datelor sale.
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
+- Solicitările moderne sunt autonome; nu necesită o
+  `initialize`/`notifications/initialized` negociere inițială sau o sesiune la nivelul protocolului.
+- `server/discover` anunță versiunile și capabilitățile acceptate.
+- Fiecare solicitare include versiunea protocolului și capabilitățile clientului în `_meta`.
+  Rezultatele includ `resultType` pentru a-și indica tipul. Pentru rezultatele care pot fi memorate în cache,
+  `ttlMs` indică timpul de prospețime în milisecunde, iar `cacheScope` arată
+  dacă răspunsul este destinat să fie public sau privat.
+- Resursele lipsă folosesc JSON-RPC `-32602`; reviziile neacceptate folosesc `-32022`.
+- Solicitările Streamable HTTP necesită `Mcp-Method` și, după caz, `Mcp-Name`.
+  Acest exemplu folosește stdio și **nu testează antetele HTTP sau autorizarea la distanță**.
+- Aplicațiile noi nu ar trebui să adopte Roots, Sampling sau Logging, care sunt învechite.
+  Păstrați apelurile către furnizorii de modele în aplicație, iar mesajele de diagnosticare stdio pe stderr.
 
-**Rezultate:** Reducere de 30% a costurilor modelelor, îmbunătățire de 45% a coerenței răspunsurilor și o conformitate sporită în operațiunile globale.
+SDK-ul gestionează plicurile. Python `Client(mode="2026-07-28")` de unul singur nu constituie
+dovadă a descoperirii: acel mod inițializează un rezultat local de descoperire. Exemplul
+trimite explicit cererea de descoperire către procesul secundar și adoptă răspunsul validat.
+SDK-ul poate accepta și clienți mai vechi; acesta nu este un exemplu de respingere a versiunilor vechi.
 
-### Studiu de Caz 2: Asistent Diagnostic Medical
+## Trei scenarii ilustrative
 
-Un furnizor de servicii medicale a dezvoltat o infrastructură MCP pentru a integra mai multe modele AI medicale specializate, asigurând în același timp protecția datelor sensibile ale pacienților:
+Acestea sunt **scenarii de instruire inventate**, nu relatări despre clienți nominalizați sau anonimi
+. Nu există dovezi privind reducerea costurilor, îmbunătățiri clinice,
+accelerarea implementării sau certificarea conformității.
 
-- Comutare fluentă între modele medicale generaliste și specializate
-- Controale stricte de confidențialitate și trasee de audit
-- Integrare cu sistemele existente de Evidență Electronică a Sănătății (EHR)
-- Inginerie consistentă a prompturilor pentru terminologia medicală
+### Scenariul 1: Asistență pentru clienții unei întreprinderi
 
-**Implementare Tehnică:**
+**Problemă:** Echipe diferite de asistență doresc răspunsuri consecvente, experimentând în același timp
+cu furnizori diferiți de modele. Cunoștințele comune nu ar trebui să depindă de datele de
+antrenare ale unui model și nici să-i permită acestuia să actualizeze conturile clienților.
 
-```csharp
-// C# MCP host application implementation in healthcare application
-using Microsoft.Extensions.DependencyInjection;
-using ModelContextProtocol.SDK.Client;
-using ModelContextProtocol.SDK.Security;
-using ModelContextProtocol.SDK.Resources;
+**Proiectarea aplicației:** Puneți articolele de asistență aprobate la dispoziție printr-un instrument doar pentru citire,
+faceți vizibile reviziile lor și expuneți un prompt de revizuire reutilizabil. Gazda
+alege modelul și prezintă răspunsul propus unui evaluator. Un instrument separat pentru
+scrierea tichetelor, dacă va fi adăugat ulterior, necesită propria politică de autorizare și confirmare;
+un prompt care solicită aprobare nu este un mecanism de aplicare a regulilor.
 
-public class DiagnosticAssistant
+**Încercați:** În ieșirea clientului, găsiți `support`. Clientul apelează
+`lookup_support_article` cu `topic="billing"`.
+Rezultatul conține articolul `KB-DEMO-001`, revizia acestuia, îndrumările fixe și
+`requires_human_review=true`. Subiectul `account_access` avertizează să nu se solicite
+parole sau tokenuri de acces. Subiectele necunoscute generează erori explicite ale instrumentului.
+
+Promptul `review_support_response` include articolul și revizia selectate.
+Preluarea unui prompt nu rulează un model și nu trimite un răspuns clientului. Resursa
+`training://scenarios` descrie setul de date fix și limitele datelor.
+
+**Lecție:** MCP standardizează interfața pentru contextul aprobat. Rutarea modelelor,
+stocarea acreditărilor, izolarea cache-ului, aplicarea revizuirii și
+permisiunile sistemului de tichete rămân responsabilități ale aplicației. Adnotările instrumentelor sunt indicii,
+nu controale de acces.
+
+**Exercițiu de proiectare:** Propuneți o cheie de cache care să conțină locatarul, revizia articolului,
+contextul de autorizare și configurația modelului. Explicați cum revocarea accesului
+invalidează răspunsurile din cache. Nu memorați în cache textul clienților doar pentru că două
+solicitări par similare.
+
+**Măsurați înainte de a afirma că există o îmbunătățire:** Folosiți aceleași întrebări sintetice și
+aceleași criterii de evaluare pentru fiecare furnizor. Înregistrați separat corectitudinea răspunsurilor, atribuirea surselor,
+latența, numărul de tokenuri și datele efective de tarifare. Exemplul nu face apeluri către modele,
+deci nu oferă dovezi despre costurile modelelor sau calitatea răspunsurilor.
+
+### Scenariul 2: Referințe medicale și evaluare umană
+
+**Problemă:** O echipă clinică dorește să exerseze evaluarea rezumatelor generate de IA
+fără a expune date despre pacienți sau a confunda preluarea referințelor cu diagnosticul.
+
+**Proiectarea aplicației:** Începeți cu un caz fictiv fix și cu proveniența precizată explicit.
+O implementare reală ar necesita verificarea identității, autorizarea la nivel de dosar,
+accesul limitat la strictul necesar, reguli de păstrare și evenimente de audit
+protejate corespunzător. O organizație medicală trebuie să evalueze independent cerințele juridice,
+clinice și contractuale aplicabile; o setare a SDK-ului nu poate certifica
+conformitatea cu HIPAA.
+
+**Încercați:** Găsiți `healthcare` în ieșirea clientului. Clientul apelează
+`get_training_case` cu `case_id="DEMO-001"` și returnează un
+flux de lucru fictiv și trei pași de revizuire: confirmați setul de date fix, comparați-l cu
+o sursă aprobată și solicitați o evaluare clinică de specialitate pentru interpretare.
+Nu acceptă simptome, antecedente, identificatori de pacienți sau interogări arbitrare.
+Alte ID-uri de caz și argumentele obligatorii lipsă generează erori.
+
+**Lecție:** Definiți limitele datelor înainte de a adăuga un conector pentru dosare electronice de sănătate
+(DES) . Acest exemplu preia o referință de instruire; nu
+diagnostichează, nu recomandă tratament, nu se integrează cu un DES și nu demonstrează
+eficacitatea clinică.
+
+**Exercițiu de proiectare:** Desenați limitele autorizării dintre gazdă, serverul MCP
+și depozitul DES. Decideți unde se verifică accesul profesionistului care face solicitarea
+la **fiecare solicitare**. Descrieți evenimente de audit utile fără a include
+textul pacientului în jurnalele de diagnosticare.
+
+**Măsurați înainte de a afirma că există o îmbunătățire:** Cu seturi de date sintetice
+aprobate de clinicieni, evaluați fidelitatea față de sursă și informațiile omise. Exemplul nu
+demonstrează siguranța clinică, eficacitatea în condiții reale sau conformitatea legală: nu au fost realizate
+studii clinice, implementări reale sau evaluări ale conformității.
+
+### Scenariul 3: Calcule aritmetice pentru riscuri financiare
+
+**Problemă:** Mai multe departamente au nevoie de un calcul reproductibil, cu date de intrare explicite
+și o formulă trasabilă, nu de cifre generate de un model și neverificate.
+
+**Proiectarea aplicației:** Păstrați calculele deterministe în codul aplicației.
+Expuneți prin MCP date de intrare limitate și rezultate structurate. Versiunea formulei
+trebuie gestionată independent de protocol, iar proveniența trebuie păstrată suficient pentru evaluare.
+
+**Încercați:** Găsiți `finance` în ieșirea clientului. Clientul apelează
+`estimate_demo_expected_loss` cu aceste argumente de tip șir:
+
+```json
 {
-    private readonly MCPHostClient _mcpClient;
-    private readonly PatientContext _patientContext;
-    
-    public DiagnosticAssistant(PatientContext patientContext)
-    {
-        _patientContext = patientContext;
-        
-        // Configure MCP client with healthcare-specific settings
-        var clientOptions = new ClientOptions
-        {
-            Name = "Healthcare Diagnostic Assistant",
-            Version = "1.0.0",
-            Security = new SecurityOptions
-            {
-                Encryption = EncryptionLevel.Medical,
-                AuditEnabled = true
-            }
-        };
-        
-        _mcpClient = new MCPHostClientBuilder()
-            .WithOptions(clientOptions)
-            .WithTransport(new HttpTransport("https://healthcare-mcp.example.org"))
-            .WithAuthentication(new HIPAACompliantAuthProvider())
-            .Build();
-    }
-    
-    public async Task<DiagnosticSuggestion> GetDiagnosticAssistance(
-        string symptoms, string patientHistory)
-    {
-        // Create request with appropriate resources and tool access
-        var resourceRequest = new ResourceRequest
-        {
-            Name = "patient_records",
-            Parameters = new Dictionary<string, object>
-            {
-                ["patientId"] = _patientContext.PatientId,
-                ["requestingProvider"] = _patientContext.ProviderId
-            }
-        };
-        
-        // Request diagnostic assistance using appropriate prompt
-        var response = await _mcpClient.SendPromptRequestAsync(
-            promptName: "diagnostic_assistance",
-            parameters: new Dictionary<string, object>
-            {
-                ["symptoms"] = symptoms,
-                patientHistory = patientHistory,
-                relevantGuidelines = _patientContext.GetRelevantGuidelines()
-            });
-            
-        return DiagnosticSuggestion.FromMCPResponse(response);
-    }
+  "exposure_usd": "1000.00",
+  "default_probability": "0.02",
+  "recovery_rate": "0.40"
 }
 ```
 
-**Rezultate:** Sugestii diagnostice îmbunătățite pentru medici, menținând conformitatea completă cu HIPAA și reducând semnificativ comutarea contextelor între sisteme.
-
-### Studiu de Caz 3: Analiză de Risc în Serviciile Financiare
-
-O instituție financiară a implementat MCP pentru a standardiza procesele de analiză a riscului în diverse departamente:
-
-- A creat o interfață unificată pentru modelele de risc de credit, detectare a fraudelor și risc de investiții
-- A implementat controale stricte de acces și versionarea modelelor
-- A asigurat auditabilitatea tuturor recomandărilor AI
-- A menținut formatul consecvent al datelor în sisteme diverse
-
-**Implementare Tehnică:**
-
-```java
-// Server Java MCP pentru evaluarea riscului financiar
-import org.mcp.server.*;
-import org.mcp.security.*;
-
-public class FinancialRiskMCPServer {
-    public static void main(String[] args) {
-        // Creează un server MCP cu funcționalități de conformitate financiară
-        MCPServer server = new MCPServerBuilder()
-            .withModelProviders(
-                new ModelProvider("risk-assessment-primary", new AzureOpenAIProvider()),
-                new ModelProvider("risk-assessment-audit", new LocalLlamaProvider())
-            )
-            .withPromptTemplateDirectory("./compliance/templates")
-            .withAccessControls(new SOCCompliantAccessControl())
-            .withDataEncryption(EncryptionStandard.FINANCIAL_GRADE)
-            .withVersionControl(true)
-            .withAuditLogging(new DatabaseAuditLogger())
-            .build();
-            
-        server.addRequestValidator(new FinancialDataValidator());
-        server.addResponseFilter(new PII_RedactionFilter());
-        
-        server.start(9000);
-        
-        System.out.println("Financial Risk MCP Server running on port 9000");
-    }
-}
-```
-
-**Rezultate:** Conformitate sporită cu reglementările, cicluri de implementare a modelelor cu 40% mai rapide și o consistență mai bună a evaluării riscurilor între departamente.
-
-### Studiu de Caz 4: Serverul MCP Microsoft Playwright pentru Automatizarea Browserului
-
-Microsoft a dezvoltat [serverul MCP Playwright](https://github.com/microsoft/playwright-mcp) pentru a permite automatizarea browserelor în mod securizat și standardizat prin Protocolul Contextului Modelului. Acest server gata pentru producție permite agenților AI și LLM-urilor să interacționeze cu browsere web într-un mod controlat, auditat și extensibil — facilitând cazuri de utilizare precum testarea web automatizată, extragerea datelor și fluxurile de lucru end-to-end.
-
-> **🎯 Unealtă Gata pentru Producție**
-> 
-> Acest studiu de caz prezintă un server MCP real pe care îl puteți folosi astăzi! Aflați mai multe despre Serverul MCP Playwright și alte 9 servere Microsoft MCP gata pentru producție în ghidul nostru [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#8--playwright-mcp-server).
-
-**Caracteristici Cheie:**
-- Expune capabilități de automatizare a browserului (navigare, completare formulare, captură de ecran, etc.) ca unelte MCP
-- Implementează controale stricte de acces și sandboxing pentru prevenirea acțiunilor neautorizate
-- Furnizează jurnale detaliate de audit pentru toate interacțiunile cu browserul
-- Suportă integrarea cu Azure OpenAI și alți furnizori LLM pentru automatizare condusă de agenți
-- Alimentează agentul de codare GitHub Copilot cu capacități de navigare web
-
-**Implementare Tehnică:**
-
-```typescript
-// TypeScript: Înregistrarea instrumentelor de automatizare a browserului Playwright într-un server MCP
-import { createServer, ToolDefinition } from 'modelcontextprotocol';
-import { launch } from 'playwright';
-
-const server = createServer({
-  name: 'Playwright MCP Server',
-  version: '1.0.0',
-  description: 'MCP server for browser automation using Playwright'
-});
-
-// Înregistrează un instrument pentru navigarea către un URL și capturarea unei capturi de ecran
-server.tools.register(
-  new ToolDefinition({
-    name: 'navigate_and_screenshot',
-    description: 'Navigate to a URL and capture a screenshot',
-    parameters: {
-      url: { type: 'string', description: 'The URL to visit' }
-    }
-  }),
-  async ({ url }) => {
-    const browser = await launch();
-    const page = await browser.newPage();
-    await page.goto(url);
-    const screenshot = await page.screenshot();
-    await browser.close();
-    return { screenshot };
-  }
-);
-
-// Pornește serverul MCP
-server.listen(8080);
-```
-
-**Rezultate:**
-
-- A permis automatizarea programatică securizată a browserului pentru agenți AI și LLM-uri
-- A redus efortul de testare manuală și a îmbunătățit acoperirea testelor pentru aplicațiile web
-- A oferit un cadru reutilizabil și extensibil pentru integrarea uneltelor bazate pe browser în medii enterprise
-- Alimentează capabilitățile de navigare web ale GitHub Copilot
-
-**Referințe:**
-
-- [Repositorio GitHub Playwright MCP Server](https://github.com/microsoft/playwright-mcp)
-- [Soluții Microsoft AI și Automatizare](https://azure.microsoft.com/en-us/products/ai-services/)
-
-### Studiu de Caz 5: Azure MCP – Protocol Context Model Enterprise ca Serviciu
-
-Azure MCP Server ([https://aka.ms/azmcp](https://aka.ms/azmcp)) este implementarea gestionată de Microsoft, de nivel enterprise, a Protocolului Contextului Modelului, proiectată pentru a oferi capabilități scalabile, securizate și conforme ale serverului MCP ca serviciu cloud. Azure MCP permite organizațiilor să implementeze rapid, să gestioneze și să integreze servere MCP cu serviciile Azure AI, date și securitate, reducând costurile operaționale și accelerând adoptarea AI.
-
-> **🎯 Unealtă Gata pentru Producție**
-> 
-> Acesta este un server MCP real pe care îl puteți folosi astăzi! Aflați mai multe despre Serverul Microsoft Foundry MCP în ghidul nostru [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md).
-
-
-- Găzduire complet gestionată a serverului MCP cu scalare, monitorizare și securitate integrate
-- Integrare nativă cu Azure OpenAI, Azure AI Search și alte servicii Azure
-- Autentificare și autorizare enterprise prin Microsoft Entra ID
-- Suport pentru unelte personalizate, șabloane de prompturi și conectori de resurse
-- Conformitate cu cerințele de securitate și reglementare enterprise
-
-**Implementare Tehnică:**
-
-```yaml
-# Example: Azure MCP server deployment configuration (YAML)
-apiVersion: mcp.microsoft.com/v1
-kind: McpServer
-metadata:
-  name: enterprise-mcp-server
-spec:
-  modelProviders:
-    - name: azure-openai
-      type: AzureOpenAI
-      endpoint: https://<your-openai-resource>.openai.azure.com/
-      apiKeySecret: <your-azure-keyvault-secret>
-  tools:
-    - name: document_search
-      type: AzureAISearch
-      endpoint: https://<your-search-resource>.search.windows.net/
-      apiKeySecret: <your-azure-keyvault-secret>
-  authentication:
-    type: EntraID
-    tenantId: <your-tenant-id>
-  monitoring:
-    enabled: true
-    logAnalyticsWorkspace: <your-log-analytics-id>
-```
-
-**Rezultate:**  
-- Reducerea timpului până la valoare pentru proiectele AI enterprise oferind o platformă MCP gata de utilizat și conformă
-- Integrare simplificată a LLM-urilor, uneltelor și surselor de date enterprise
-- Securitate sporită, observabilitate și eficiență operațională pentru sarcinile MCP
-- Calitate îmbunătățită a codului cu bune practici SDK Azure și modele actuale de autentificare
-
-**Referințe:**  
-- [Documentația Azure MCP](https://aka.ms/azmcp)
-- [Repositorio GitHub Azure MCP Server](https://github.com/Azure/azure-mcp)
-- [Servicii Azure AI](https://azure.microsoft.com/en-us/products/ai-services/)
-- [Centrul Microsoft MCP](https://mcp.azure.com)
-
-## Studiu de Caz 6: NLWeb 
-MCP (Protocolul Contextului Modelului) este un protocol emergent pentru Chatbots și asistenți AI de a interacționa cu instrumente. Fiecare instanță NLWeb este de asemenea un server MCP, care suportă o metodă principală, ask, folosită pentru a pune întrebări unui site web în limbaj natural. Răspunsul primit folosește schema.org, un vocabular larg utilizat pentru descrierea datelor web. Pe scurt, MCP este pentru NLWeb ceea ce este Http pentru HTML. NLWeb combină protocoale, formate Schema.org și cod exemplu pentru a ajuta site-urile să creeze rapid aceste endpoint-uri, beneficiind atât oamenii prin interfețe conversaționale, cât și mașinile prin interacțiune naturală între agenți.
-
-Există două componente distincte ale NLWeb.
-- Un protocol, foarte simplu la început, pentru a interfața cu un site în limbaj natural și un format, folosind json și schema.org pentru răspunsul primit. Consultați documentația API-ului REST pentru mai multe detalii.
-- O implementare directă a (1) care folosește marcaj existent, pentru site-uri care pot fi abstractizate ca liste de elemente (produse, rețete, atracții, recenzii, etc.). Împreună cu un set de widget-uri de interfață, site-urile pot furniza ușor interfețe conversaționale pentru conținutul lor. Consultați documentația Life of a chat query pentru mai multe detalii despre cum funcționează acest lucru.
- 
-**Referințe:**  
-- [Documentația Azure MCP](https://aka.ms/azmcp)
-- [NLWeb](https://github.com/microsoft/NlWeb)
+Formula demonstrativă este expunerea înmulțită cu probabilitatea de neplată,
+înmulțită cu unu minus rata de recuperare. Pierderea așteptată este de `"12.00"` USD.
+Rezultatul include șirurile de intrare, `formula_version="demo-el-v1"`,
+`synthetic=true`și o limitare care precizează că acesta nu este un model de risc
+calibrat și nici consultanță financiară.
 
-### Studiu de Caz 7: Server Microsoft Foundry MCP – Integrarea Agenților AI Enterprise
-
-Serverele Microsoft Foundry MCP demonstrează modul în care MCP poate fi folosit pentru a orchestra și gestiona agenți AI și fluxuri de lucru în medii enterprise. Prin integrarea MCP cu Microsoft Foundry, organizațiile pot standardiza interacțiunile agenților, pot valorifica gestionarea fluxurilor de lucru din Foundry și pot asigura implementări securizate și scalabile.
+Sumele sunt șiruri zecimale între zero și `999999999.99`, cu cel mult două
+zecimale. Probabilitățile și ratele de recuperare sunt între zero și unu, cu
+cel mult patru zecimale. Notația științifică, valorile nefinite și
+valorile din afara intervalului sunt respinse. `Decimal` aritmetica evită erorile de precizie ale
+virgulei mobile binare; suma finală se rotunjește la cenți, jumătatea în sus.
 
-> **🎯 Unealtă Gata pentru Producție**
-> 
-> Acesta este un server MCP real pe care îl puteți folosi astăzi! Aflați mai multe despre Serverul Microsoft Foundry MCP în ghidul nostru [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#9--microsoft-foundry-mcp-server).
+**Lecție:** O formulă reproductibilă nu demonstrează calibrarea modelului,
+echitatea, aprobarea de reglementare sau adecvarea pentru creditare ori investiții.
+Acestea necesită dovezi și guvernanță independente.
 
-**Caracteristici Cheie:**
-- Acces cuprinzător la ecosistemul AI Azure, inclusiv cataloage de modele și gestionarea implementărilor
-- Indexare de cunoștințe cu Azure AI Search pentru aplicații RAG
-- Unelte de evaluare a performanței modelelor AI și asigurarea calității
-- Integrare cu Microsoft Foundry Catalog și Labs pentru modele de cercetare de ultimă oră
-- Capacități de management și evaluare a agenților pentru scenarii de producție
-
-**Rezultate:**
-- Prototipare rapidă și monitorizare robustă a fluxurilor de lucru ale agenților AI
-- Integrare fluidă cu serviciile Azure AI pentru scenarii avansate
-- Interfață unificată pentru construire, implementare și monitorizare a canalelor agenților
-- Securitate îmbunătățită, conformitate și eficiență operațională pentru enterprise
-- Accelerarea adoptării AI menținând controlul asupra proceselor complexe conduse de agenți
+**Exercițiu de proiectare:** Adăugați o a doua versiune a formulei folosind seturi de date sintetice.
+Solicitați selectarea explicită a versiunii și cazuri de regresie pentru limitele de rotunjire.
+Explicați cum ar putea un auditor să distingă între o formulă modificată și date de intrare modificate.
 
-**Referințe:**
-- [Repositorio GitHub Server Microsoft Foundry MCP](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Integrarea Agenților Azure AI cu MCP (Blog Microsoft Foundry)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
+**Măsurați înainte de a afirma că există o îmbunătățire:** Verificați rezultatele cunoscute, cazurile-limită
+și comportamentul la respingere. Testele verifică aritmetica și comportamentul transportului,
+nu acuratețea predictivă a riscului, detectarea fraudei sau conformitatea cu reglementările.
 
-### Studiu de Caz 8: Terenul de Joacă Foundry MCP – Experimentare și Prototipare
+## Învățați din proiecte externe documentate
 
-Terenul de joacă Foundry MCP oferă un mediu gata de utilizat pentru experimentarea cu servere MCP și integrarea Microsoft Foundry. Dezvoltatorii pot prototipa rapid, testa și evalua modele AI și fluxuri de lucru ale agenților folosind resurse din catalogul și laboratoarele Microsoft Foundry. Terenul de joacă simplifică configurarea, oferă proiecte exemplu și susține dezvoltarea colaborativă, facilitând explorarea celor mai bune practici și noi scenarii cu un cost redus. Este util mai ales pentru echipele care doresc să valideze idei, să partajeze experimente și să accelereze învățarea fără infrastructură complexă. Prin reducerea barierei la intrare, terenul de joacă încurajează inovația și contribuțiile comunității în ecosistemul MCP și Microsoft Foundry.
+Citiți [ghidul serverelor MCP Microsoft](microsoft-mcp-servers.md) pentru a consulta sursele,
+limitele configurării și starea compatibilității fiecărui server. Un depozit public
+sau o pagină web accesibilă nu demonstrează `2026-07-28` compatibilitatea la nivel de protocol.
 
-**Referințe:**
+### Automatizarea browserului cu Playwright MCP
 
-- [Repositorio GitHub Foundry MCP Playground](https://github.com/azure-ai-foundry/foundry-mcp-playground)
+Sursa [Playwright MCP](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
+descrie instrumente pentru browser care folosesc instantanee structurate de accesibilitate.
+O instantanee de accesibilitate reprezintă elementele accesibile ale paginii și
+relațiile dintre acestea sub formă de date structurate.
+Folosiți implementarea editorului, în loc să o reconstruiți cu un API
+inventat `createServer` .
 
-### Studiu de Caz 9: Server Microsoft Learn Docs MCP – Acces Documentație AI
+Pentru un experiment de învățare, folosiți un profil de browser izolat și o pagină locală temporară.
+Solicitați mai întâi navigarea și inspectarea, apoi comparați orice test generat
+cu aserțiuni explicite. Tratați conținutul paginilor ca intrare nefiabilă.
+Accesul la browser poate expune acreditări și poate efectua modificări; MCP în sine nu
+izolează un browser într-un sandbox și nu face fiecare interacțiune auditabilă.
 
-Serverul Microsoft Learn Docs MCP este un serviciu găzduit în cloud care oferă asistenților AI acces în timp real la documentația oficială Microsoft prin Protocolul Contextului Modelului. Acest server gata de producție se conectează la ecosistemul complet Microsoft Learn și permite căutarea semantică în toate sursele oficiale Microsoft.
+Înainte de a vă baza pe Playwright MCP, verificați reviziile de protocol acceptate și
+comportamentul browserului pentru versiunea folosită; evaluați separat efectele asupra
+productivității.
 
-> **🎯 Unealtă Gata pentru Producție**
-> 
-> Acesta este un server MCP real pe care îl puteți folosi astăzi! Aflați mai multe despre Serverul Microsoft Learn Docs MCP în ghidul nostru [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#1--microsoft-learn-docs-mcp-server).
+### Azure MCP și găzduirea sunt aspecte diferite
 
-**Caracteristici Cheie:**
-- Acces în timp real la documentația oficială Microsoft, documentația Azure și cea Microsoft 365
-- Capacități avansate de căutare semantică care înțeleg contextul și intenția
-- Informații mereu actualizate pe măsură ce conținutul Microsoft Learn este publicat
-- Acoperire cuprinzătoare a Microsoft Learn, documentației Azure și surselor Microsoft 365
-- Returnează până la 10 bucăți de conținut de înaltă calitate cu titluri de articole și URL-uri
+README-ul [Azure MCP](https://github.com/microsoft/mcp/blob/8806958dde090bd85d11f4a27c3bb5f2bed37db6/servers/Azure.Mcp.Server/README.md)
+descrie instrumente pentru serviciile Azure și opțiuni distincte de găzduire la distanță.
+Azure MCP Server nu este sinonim cu găzduirea gestionată a unor aplicații MCP arbitrare.
+Dacă decideți să implementați, folosiți șabloanele de implementare documentate;
+în această lecție nu există nicio resursă `mcp.microsoft.com/v1` personalizată executabilă.
 
-**De ce este critic:**
-- Rezolvă problema „cunoștințelor AI învechite” pentru tehnologiile Microsoft
-- Asigură accesul asistenților AI la cele mai recente funcții .NET, C#, Azure și Microsoft 365
-- Oferă informații autoritare, de primă parte, pentru generarea de cod precisă
-- Esențial pentru dezvoltatorii care lucrează cu tehnologii Microsoft în rapida evoluție
+Pentru un experiment, identificați o singură operațiune doar pentru citire și rolul cu cele mai mici privilegii
+necesare înainte de a conecta un cont. Nu activați operațiuni de scriere
+doar pentru a explora catalogul.
 
-**Rezultate:**
-- Precizie mult îmbunătățită a codului generat AI pentru tehnologiile Microsoft
-- Timp redus petrecut în căutarea documentației curente și a celor mai bune practici
-- Productivitate sporită a dezvoltatorilor prin recuperarea de documentație conștientă de context
-- Integrare lină cu fluxurile de lucru de dezvoltare fără a părăsi IDE-ul
+Verificați accesul la serviciile Azure, implementarea, configurarea identității, limitele
+permisiunilor cloud și reviziile protocolului pentru mediul dumneavoastră.
 
-**Referințe:**
-- [Repositorio GitHub Server Microsoft Learn Docs MCP](https://github.com/MicrosoftDocs/mcp)
-- [Documentația Microsoft Learn](https://learn.microsoft.com/)
-
-## Proiecte Practice
-
-### Proiect 1: Construiește un Server MCP Multi-Furnizor
-
-**Obiectiv:** Creează un server MCP care poate direcționa cereri către mai mulți furnizori de modele AI pe baza unor criterii specifice.
-
-**Cerințe:**
-
-- Suport pentru cel puțin trei furnizori diferiți de modele (ex: OpenAI, Anthropic, modele locale)
-- Implementarea unui mecanism de rutare bazat pe metadatele cererilor
-- Crearea unui sistem de configurare pentru gestionarea acreditărilor furnizorilor
-- Adăugarea de caching pentru optimizarea performanței și a costurilor
-- Construirea unui dashboard simplu pentru monitorizarea utilizării
-
-**Pași de Implementare:**
-
-1. Configurează infrastructura de bază a serverului MCP
-2. Implementează adaptoare pentru fiecare serviciu AI model
-3. Creează logica de rutare bazată pe atributele cererii
-4. Adaugă mecanisme de caching pentru cererile frecvente
-5. Dezvoltă dashboard-ul de monitorizare
-6. Testează folosind diverse tipare de cereri
-
-**Tehnologii:** Alege din Python (.NET/Java/Python în funcție de preferințe), Redis pentru caching și un framework web simplu pentru dashboard.
-
-### Proiect 2: Sistem Enterprise de Management al Prompturilor
-
-**Obiectiv:** Dezvoltă un sistem bazat pe MCP pentru gestionarea, versionarea și implementarea șabloanelor de prompturi în cadrul unei organizații.
-
-**Cerințe:**
-
-
-- Creați un depozit centralizat pentru șabloane de prompturi
-- Implementați versionarea și fluxurile de aprobare
-- Construiți capacități de testare a șabloanelor cu intrări de probă
-- Dezvoltați controale de acces bazate pe roluri
-- Creați o API pentru recuperarea și implementarea șabloanelor
-
-**Pași de implementare:**
-
-1. Proiectați schema bazei de date pentru stocarea șabloanelor
-2. Creați API-ul principal pentru operațiuni CRUD ale șabloanelor
-3. Implementați sistemul de versionare
-4. Construiți fluxul de aprobare
-5. Dezvoltați cadrul de testare
-6. Creați o interfață web simplă pentru gestionare
-7. Integrați cu un server MCP
-
-**Tehnologii:** Alegerea dvs. de framework backend, bază de date SQL sau NoSQL și un framework frontend pentru interfața de gestionare.
-
-### Proiectul 3: Platformă de Generare Conținut bazată pe MCP
-
-**Obiectiv:** Dezvoltați o platformă de generare de conținut care folosește MCP pentru a oferi rezultate consistente în diferite tipuri de conținut.
-
-**Cerințe:**
-
-- Suport pentru formate multiple de conținut (articole de blog, social media, copywriting pentru marketing)
-- Implementați generarea bazată pe șabloane cu opțiuni de personalizare
-- Creați un sistem de revizuire și feedback pentru conținut
-- Monitorizați metrici de performanță ale conținutului
-- Suport pentru versionarea și iterarea conținutului
-
-**Pași de implementare:**
-
-1. Configurați infrastructura client MCP
-2. Creați șabloane pentru diferite tipuri de conținut
-3. Construiți fluxul de generare a conținutului
-4. Implementați sistemul de revizuire
-5. Dezvoltați sistemul de monitorizare a metricilor
-6. Creați o interfață utilizator pentru gestionarea șabloanelor și generarea conținutului
-
-**Tehnologii:** Limbajul de programare preferat, framework web și sistemul de baze de date.
-
-## Direcții viitoare pentru tehnologia MCP
-
-### Tendințe emergente
-
-1. **MCP Multi-Modal**
-   - Extinderea MCP pentru a standardiza interacțiunile cu modele de imagine, audio și video
-   - Dezvoltarea capacităților de raționament cross-modal
-   - Formate standardizate de prompturi pentru diferite modalități
-
-2. **Infrastructură MCP Federată**
-   - Rețele MCP distribuite care pot partaja resurse între organizații
-   - Protocoale standardizate pentru partajare securizată a modelelor
-   - Tehnici de calcul care protejează confidențialitatea
-
-3. **Piețe MCP**
-   - Ecosisteme pentru partajarea și monetizarea șabloanelor MCP și pluginurilor
-   - Procese de asigurare a calității și certificare
-   - Integrare cu piețe de modele
-
-4. **MCP pentru Edge Computing**
-   - Adaptarea standardelor MCP pentru dispozitive edge cu resurse limitate
-   - Protocoale optimizate pentru medii cu bandă redusă
-   - Implementări specializate MCP pentru ecosisteme IoT
-
-5. **Cadruri de reglementare**
-   - Dezvoltarea extensiilor MCP pentru conformitate reglementară
-   - Trasee de audit standardizate și interfețe pentru explicabilitate
-   - Integrare cu cadre emergente de guvernanță AI
-
-### Soluții MCP de la Microsoft
-
-Microsoft și Azure au dezvoltat mai multe depozite open-source pentru a ajuta dezvoltatorii să implementeze MCP în diverse scenarii:
-
-#### Organizația Microsoft
-
-1. [playwright-mcp](https://github.com/microsoft/playwright-mcp) - Un server Playwright MCP pentru automatizarea browser-ului și testare
-2. [files-mcp-server](https://github.com/microsoft/files-mcp-server) - O implementare a serverului MCP pentru OneDrive pentru testare locală și contribuții comunitare
-3. [NLWeb](https://github.com/microsoft/NlWeb) - NLWeb este o colecție de protocoale deschise și unelte open source asociate. Se concentrează pe stabilirea unui strat fundamental pentru AI Web
-
-#### Organizația Azure-Samples
-
-1. [mcp](https://github.com/Azure-Samples/mcp) - Legături către exemple, unelte și resurse pentru construirea și integrarea serverelor MCP pe Azure folosind mai multe limbaje
-2. [mcp-auth-servers](https://github.com/Azure-Samples/mcp-auth-servers) - Servere MCP de referință care demonstrează autentificarea conform specificației actuale Model Context Protocol
-3. [remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions) - Pagina de deschidere pentru implementări Remote MCP Server în Azure Functions cu legături către depozite specifice limbajelor
-4. [remote-mcp-functions-python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Șablon quickstart pentru construirea și implementarea serverelor MCP remote personalizate folosind Azure Functions cu Python
-5. [remote-mcp-functions-dotnet](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Șablon quickstart pentru construirea și implementarea serverelor MCP remote personalizate folosind Azure Functions cu .NET/C#
-6. [remote-mcp-functions-typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Șablon quickstart pentru construirea și implementarea serverelor MCP remote personalizate folosind Azure Functions cu TypeScript
-7. [remote-mcp-apim-functions-python](https://github.com/Azure-Samples/remote-mcp-apim-functions-python) - Azure API Management ca Poartă AI către servere MCP remote folosind Python
-8. [AI-Gateway](https://github.com/Azure-Samples/AI-Gateway) - Experimente APIM ❤️ AI incluzând capabilități MCP, integrând Azure OpenAI și AI Foundry
-
-Aceste depozite oferă diverse implementări, șabloane și resurse pentru lucrul cu Model Context Protocol în diferite limbaje de programare și servicii Azure. Acoperă o gamă de utilizări de la implementări simple de servere la autentificare, implementare în cloud și scenarii de integrare enterprise.
-
-#### Director de Resurse MCP
-
-Directorul [MCP Resources](https://github.com/microsoft/mcp/tree/main/Resources) din depozitul oficial Microsoft MCP oferă o colecție curată de resurse exemplu, șabloane de prompturi și definiții de unelte pentru a fi utilizate cu serverele Model Context Protocol. Acest director este conceput pentru a ajuta dezvoltatorii să înceapă rapid cu MCP oferind blocuri reutilizabile și exemple de bune practici pentru:
-
-- **Șabloane de prompturi:** Șabloane gata de utilizare pentru sarcini și scenarii comune AI, care pot fi adaptate pentru propriile implementări MCP.
-- **Definiții de unelte:** Scheme exemplu de unelte și metadate pentru a standardiza integrarea și invocarea uneltelor între diferite servere MCP.
-- **Resurse exemplu:** Definiții exemplu pentru conectarea la surse de date, API-uri și servicii externe în cadrul MCP.
-- **Implementări de referință:** Exemple practice care demonstrează cum să structurați și să organizați resurse, prompturi și unelte în proiecte MCP reale.
-
-Aceste resurse accelerează dezvoltarea, promovează standardizarea și ajută la asigurarea celor mai bune practici în construirea și implementarea soluțiilor bazate pe MCP.
-
-#### Director de Resurse MCP
-
-- [Resurse MCP (Șabloane de prompturi, unelte și definiții de resurse)](https://github.com/microsoft/mcp/tree/main/Resources)
-
-### Oportunități de Cercetare
-
-- Tehnici eficiente de optimizare a prompturilor în cadrul MCP
-- Modele de securitate pentru implementări MCP multi-chiriaș
-- Benchmarking de performanță pentru diferite implementări MCP
-- Metode de verificare formală pentru serverele MCP
-
-## Concluzie
-
-Protocolul Model Context (MCP) modelează rapid viitorul integrării AI standardizate, securizate și interoperabile în industrii. Prin studiile de caz și proiectele practice din această lecție, ați văzut cum adoptatorii timpurii—incluzând Microsoft și Azure—valorifică MCP pentru a rezolva provocări reale, a accelera adoptarea AI și a asigura conformitatea, securitatea și scalabilitatea. Abordarea modulară MCP permite organizațiilor să conecteze modele mari de limbaj, unelte și date enterprise într-un cadru unificat, auditat. Pe măsură ce MCP continuă să evolueze, implicarea în comunitate, explorarea resurselor open-source și aplicarea celor mai bune practici vor fi esențiale pentru construirea de soluții AI robuste, pregătite pentru viitor.
+### NLWeb și Foundry
+
+README-ul [NLWeb](https://github.com/nlweb-ai/NLWeb/blob/b423f15d9aeaa023ce75993ac9deed2354597043/README.md)
+descrie interfețe conversaționale pentru site-uri web, care folosesc conținut web structurat și
+o capabilitate compatibilă cu MCP `ask` . Prezintă implementări demonstrative de concept,
+nu o garanție generală pentru fiecare implementare.
+
+Vechiul depozit experimental [Foundry](https://github.com/microsoft-foundry/mcp-foundry/blob/93bc2600ad0e65f6aac4de319347236be8bed580/README.md)
+îndrumă acum utilizatorii către o versiune preliminară a serverului MCP Foundry la distanță. Nu urmați
+vechile instrucțiuni experimentale de lansare ca și cum ar descrie serviciul actual.
+
+Verificați compatibilitatea cu protocolul și pregătirea pentru producție pentru o anumită implementare;
+nu presupuneți că vreunul dintre proiecte a măsurat rezultatele pentru clienți.
+
+## Proiecte practice
+
+Acestea sunt exerciții de extindere, nu exemple suplimentare finalizate sau testate.
+Începeți local, folosind seturi de date sintetice și furnizori simulați.
+
+### Proiectul 1: Creați rutarea între mai mulți furnizori
+
+**Obiectiv:** Păstrați o singură interfață MCP, comparând în același timp trei adaptoare de modele.
+
+Implementați o politică de rutare pe partea gazdei, cu ID-uri explicite pentru furnizori și modele.
+Începeți cu trei substituenți locali deterministici, apoi testați furnizorii indisponibili,
+expirarea timpului de așteptare și formatele de răspuns diferite. Păstrați acreditările furnizorilor în afara
+solicitărilor și a sistemului de control al versiunilor. Adăugați o memorie cache cu separare pe chiriași numai după ce specificați regulile de
+invalidare. Raportați deciziile de rutare, latența și erorile fără a
+înregistra corpurile solicitărilor care conțin informații sensibile.
+
+**Dovezi de acceptare:** Rulați același set de cazuri de testare prin fiecare adaptor; arătați
+care furnizor a gestionat fiecare solicitare, testați propagarea expirării timpului de așteptare și demonstrați
+că o intrare din memoria cache nu poate fi partajată între chiriași sau peste limitele de autorizare. Un tablou de bord
+este util numai dacă reflectă aceste măsurători, nu economii inventate.
+
+### Proiectul 2: Gestionarea versiunilor aprobate ale solicitărilor
+
+**Obiectiv:** Gestionați versiunile, revizuiți și preluați solicitările printr-un API consecvent.
+
+Extindeți scenariul de asistență cu un depozit de solicitări cu versiuni. Separați versiunile ciornă de cele
+aprobate, impuneți aprobarea în codul aplicației și autorizați separat citirile
+și modificările. Includeți versiunea solicitării în înregistrările evaluărilor.
+Pentru MCP modern, nu faceți catalogul de instrumente dependent de solicitările anterioare ale unei conexiuni;
+impuneți accesul la datele protejate în momentul execuției.
+
+**Dovezi de acceptare:** Arătați că o modificare neautorizată eșuează, că o versiune neaprobată
+nu poate fi furnizată ca aprobată și că o evaluare poate fi reprodusă
+pentru o versiune specificată. Folosiți numai un depozit local de testare.
+
+### Proiectul 3: Generarea de conținut cu revizuire
+
+**Obiectiv:** Construiți un flux de lucru pentru generare, cu revizuire, feedback și proveniență.
+
+Folosiți instrumentul și solicitarea de asistență pentru a pregăti contextul pentru un substituent local de model.
+Păstrați conținutul preluat separat de instrucțiunile de încredere. Stocați revizia sursei,
+configurația modelului și decizia recenzentului împreună cu fiecare ciornă.
+Faceți din publicare o operație separată, autorizată explicit; nu adăugați scrieri reale
+de e-mailuri, tichete sau postări pe rețelele sociale în acest exercițiu.
+
+**Dovezi de acceptare:** Demonstrați generarea ciornelor, fluxurile de revizuire respinse și aprobate
+și o intrare care conține instrucțiuni încorporate înșelătoare.
+Măsurați concordanța factuală cu articolele prestabilite, nu doar fluența răspunsului.
+
+## Direcții viitoare și cercetare
+
+Tratați-le ca întrebări de investigat, nu ca garanții implementate ale protocolului:
+
+- Cum ar trebui să interacționeze autorizarea și prospețimea memoriei cache între organizații?
+- Ce fluxuri de lucru multimodale beneficiază de resurse MCP în locul intrărilor instrumentelor?
+- Cum poate o gazdă să compare modificările de schemă, permisiuni și versiuni înainte de a activa
+  un server actualizat?
+- Ce dovezi ar trebui să solicite un registru, pe lângă descrierea editorului?
+- Cum ar trebui ca o implementare la marginea rețelei să echilibreze limitele de resurse cu latența răspunsului?
+
+Comparați propunerile cu
+[specificația actuală](https://modelcontextprotocol.io/specification/2026-07-28/)
+și [extensiile](https://modelcontextprotocol.io/extensions/overview).
+Nu descrieți o extensie de conformitate propusă sau un proces de certificare ca pe o
+funcționalitate care există deja.
+
+## Verificați-vă înțelegerea
+
+1. În rezultatul clientului, ce câmp arată că exemplul din domeniul sănătății este
+   sintetic? De ce nu demonstrează acest rezultat eficacitatea clinică?
+2. Verificați dacă `finance.expected_loss_usd` este `"12.00"`. Calculați
+   1,000 × 0.02 × (1 − 0.40) și comparați-l cu rezultatul.
+3. Dacă o solicitare cere aprobarea unei persoane, ce altceva trebuie să facă aplicația
+   înainte de a publica un răspuns?
+
+**Verificați:** Obiectul din domeniul sănătății are câmpul `synthetic` cu valoarea `true`; un caz de testare fictiv
+nu este un studiu clinic. Calculul este de 12 USD. Aplicația
+trebuie să impună ea însăși revizuirea și autorizarea: doar textul solicitării nu
+împiedică o scriere.
+
+## Exerciții suplimentare
+
+1. Înlocuiți politica aplicației dintr-un scenariu, păstrând interfața MCP.
+   Identificați testele care ar trebui să se schimbe și pe cele care ar trebui să rămână neschimbate.
+2. Scrieți o specificație tehnică pentru unul dintre proiectele practice, incluzând limitele
+   datelor, comportamentul în caz de eșec și criterii de acceptare executabile.
+3. Alegeți un server extern din ghidul însoțitor. Înregistrați versiunea exactă,
+   versiunea gazdei, transportul, răspunsul de descoperire și rezultatul unui instrument cu acces doar pentru citire.
+   Înregistrați orice pas pe care nu îl puteți executa și explicați de ce.
+4. Propuneți un experiment într-o altă industrie. Separați obiectivele ilustrative de
+   rezultatele măsurate și precizați ce v-ar infirma ipoteza.
 
 ## Resurse suplimentare
 
-- [Depozitul GitHub MCP Foundry](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Foundry MCP Playground](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-- [Integrarea Agenților Azure AI cu MCP (Blog Microsoft Foundry)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-- [Depozitul GitHub MCP (Microsoft)](https://github.com/microsoft/mcp)
-- [Directorul Resurselor MCP (Șabloane de prompturi, unelte și definiții de resurse)](https://github.com/microsoft/mcp/tree/main/Resources)
-- [Comunitatea MCP & Documentație](https://modelcontextprotocol.io/introduction)
-- [Specificația MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Documentația Azure MCP](https://aka.ms/azmcp)
-- [Top 10 OWASP MCP](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Cele mai bune practici de securitate
-- [Depozitul GitHub Playwright MCP Server](https://github.com/microsoft/playwright-mcp)
-- [Files MCP Server (OneDrive)](https://github.com/microsoft/files-mcp-server)
-- [Azure-Samples MCP](https://github.com/Azure-Samples/mcp)
-- [Servere MCP Auth (Azure-Samples)](https://github.com/Azure-Samples/mcp-auth-servers)
-- [Funcții MCP Remote (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions)
-- [Funcții MCP Remote Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-python)
-- [Funcții MCP Remote .NET (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-dotnet)
-- [Funcții MCP Remote TypeScript (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-typescript)
-- [Funcții MCP APIM Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
-- [AI-Gateway (Azure-Samples)](https://github.com/Azure-Samples/AI-Gateway)
-- [Soluții AI și de Automatizare Microsoft](https://azure.microsoft.com/en-us/products/ai-services/)
+- [SDK-ul Python oficial v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/2118f14f8a19bc158d8a1cf90af58d85d187f849)
+- [Ciclul de viață din 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Autorizarea din 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Directorul de proiecte MCP al Microsoft](https://github.com/microsoft/mcp)
 
-## Exerciții
+## Rezumat și pașii următori
 
-1. Analizați unul dintre studiile de caz și propuneți o abordare alternativă de implementare.
-2. Alegeți una dintre ideile de proiect și creați o specificație tehnică detaliată.
-3. Cercetați o industrie neacoperită în studiile de caz și schițați modul în care MCP ar putea aborda provocările specifice.
-4. Explorați una dintre direcțiile viitoare și creați un concept pentru o nouă extensie MCP care să o susțină.
+Exemplul folosește MCP pentru a expune referințe sintetice și operații aritmetice
+deterministe. Aplicația rămâne responsabilă de permisiuni, revizuire și orice apeluri
+către modele. Descrierile surselor serverelor externe nu demonstrează compatibilitatea
+sau siguranța.
 
-## Ce urmează
-
-Explorați mai mult: [Microsoft MCP Servers](./microsoft-mcp-servers.md)
-
-Continuați la: [Modulul 8: Cele mai bune practici](../08-BestPractices/README.md)
+Opțional, explorați [ghidul serverelor Microsoft](microsoft-mcp-servers.md), sau
+continuați parcursul ghidat cu [Modulul 10: Construirea fluxurilor de lucru MCP](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ---
 

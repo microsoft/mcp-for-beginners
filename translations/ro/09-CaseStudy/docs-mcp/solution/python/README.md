@@ -1,100 +1,211 @@
-# Generator de Plan de Studiu cu Chainlit & Microsoft Learn Docs MCP
+# Căutare în documentație și planuri de studiu cu MCP
 
-## Cerințe preliminare
+Utilizează SDK-ul oficial MCP pentru Python pentru a căuta documentația și a construi un
+plan de studiu săptămână de săptămână. Ambele scenarii din linia de comandă rulează implicit cu un server
+MCP local real, fără acreditări sau acces la rețea după instalare.
+Aceiași clienți acceptă endpointuri HTTP Streamable la distanță.
 
-- Python 3.8 sau versiune superioară
-- pip (gestionarul de pachete Python)
-- Acces la internet pentru conectarea la serverul Microsoft Learn Docs MCP
+Această lecție vizează [Specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Instalare
+Această soluție este destinată [cazului de documentare](../../README.md), un
+exercițiu de nivel intermediar estimat la 45–90 de minute, fără a include configurarea. Parcurgeți
+această [introducere pentru client](../../../../03-GettingStarted/02-client/README.md)
+mai întâi. Clientul solicită o căutare; serverul local furnizează un set mic de
+referințe atent selectate. Ghidul de mai jos se conectează la serverul local
+prin Streamable HTTP, folosind `--server`. `--server` (sau cu
+`--server demo`), clientul pornește serverul local și comunică prin
+intrarea și ieșirea standard (stdio) în schimb.
 
-1. Clonează acest depozit sau descarcă fișierele proiectului.
-2. Instalează dependențele necesare:
+## Cerințe preliminare și instalare
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+Folosiți Python 3.10 sau o versiune ulterioară. Acest exemplu a fost testat cu Python 3.13.17 și
+`mcp==2.3.0`. Din acest director:
 
-## Utilizare
-
-### Scenariul 1: Interogare simplă către Docs MCP
-Un client din linia de comandă care se conectează la serverul Docs MCP, trimite o interogare și afișează rezultatul.
-
-1. Rulează scriptul:
-   ```bash
-   python scenario1.py
-   ```
-2. Introdu întrebarea ta privind documentația la prompt.
-
-### Scenariul 2: Generator plan de studiu (aplicație web Chainlit)
-O interfață web (folosind Chainlit) care permite utilizatorilor să genereze un plan de studiu personalizat, săptămână cu săptămână, pentru orice subiect tehnic.
-
-1. Pornește aplicația Chainlit:
-   ```bash
-   chainlit run scenario2.py
-   ```
-2. Deschide adresa URL locală afișată în terminalul tău (de exemplu, http://localhost:8000) în browser.
-3. În fereastra de chat, introdu subiectul de studiu și numărul de săptămâni pentru care dorești să studiezi (de exemplu, „certificare AI-900, 8 săptămâni”).
-4. Aplicația va răspunde cu un plan de studiu săptămânal, incluzând linkuri către documentația relevantă Microsoft Learn.
-
-**Variabile de mediu necesare:**
-
-Pentru a folosi Scenariul 2 (aplicația web Chainlit cu Azure OpenAI), trebuie să setezi următoarele variabile de mediu într-un fișier `.env` în directorul `python`:
-
-```
-AZURE_OPENAI_CHAT_DEPLOYMENT_NAME=
-AZURE_OPENAI_API_KEY=
-AZURE_OPENAI_ENDPOINT=
-AZURE_OPENAI_API_VERSION=
+```shell
+python -m venv .venv
 ```
 
-Completează aceste valori cu detaliile resursei tale Azure OpenAI înainte de a rula aplicația.
+Activați mediul:
 
-> [!TIP]
-> Poți implementa cu ușurință propriile modele folosind [Microsoft Foundry](https://ai.azure.com/).
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+```
 
-### Scenariul 3: Documentație în editor cu server MCP în VS Code
+```bash
+# macOS or Linux
+source .venv/bin/activate
+```
 
-În loc să schimbi tab-urile browserului pentru a căuta documentație, poți aduce Microsoft Learn Docs direct în VS Code folosind serverul MCP. Acest lucru îți permite să:
-- Cauți și să citești documentația în interiorul VS Code fără să părăsești mediul tău de codare.
-- Să referențiezi documentația și să inserezi linkuri direct în fișierele README sau de curs.
-- Să folosești GitHub Copilot și MCP împreună pentru un flux de lucru AI integrat și eficient.
+```shell
+python -m pip install -r requirements.txt
+python -m pip check
+```
 
-**Exemple de utilizare:**
-- Adaugă rapid linkuri de referință într-un README în timp ce scrii documentația pentru un curs sau proiect.
-- Folosește Copilot pentru a genera cod și MCP pentru a găsi și cita instant documentația relevantă.
-- Rămâi concentrat în editor și crește productivitatea.
+Nu este necesar niciun model Azure OpenAI, nicio acreditare Azure și nicio implementare plătită.
 
-> [!IMPORTANT]
-> Asigură-te că ai un fișier valid [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) în spațiul tău de lucru (locația este `.vscode/mcp.json`).
+## Porniți serverul offline
 
-## De ce Chainlit pentru Scenariul 2?
+Din acest director, porniți demonstrația pe loopback într-un terminal cu mediul activat:
 
-Chainlit este un cadru modern open-source pentru construirea aplicațiilor web conversaționale. Face ușoară crearea interfețelor utilizator bazate pe chat care se conectează la servicii backend precum serverul Microsoft Learn Docs MCP. Acest proiect utilizează Chainlit pentru a oferi o modalitate simplă și interactivă de a genera planuri personalizate de studiu în timp real. Prin folosirea Chainlit, poți construi rapid și implementa unelte chat care îmbunătățesc productivitatea și procesul de învățare.
+```shell
+python -c "from demo_server import server; server.run(transport='streamable-http', host='127.0.0.1', port=8000)"
+```
 
-## Ce face această aplicație
+Lăsați-l să ruleze pe durata exercițiilor și executați comenzile client de mai jos într-un
+al doilea terminal activat în același director. Opriți serverul apăsând Ctrl+C
+după ce ați terminat. Loopback acceptă conexiuni numai de la mașina dvs.; această demonstrație
+nu are autentificare și nu este o implementare pentru producție.
 
-Această aplicație permite utilizatorilor să creeze un plan de studiu personalizat pur și simplu introducând un subiect și o durată. Aplicația interpretează inputul tău, interoghează serverul Microsoft Learn Docs MCP pentru conținut relevant și organizează rezultatele într-un plan structurat săptămână cu săptămână. Recomandările pentru fiecare săptămână sunt afișate în chat, facilitând urmărirea progresului. Integrarea asigură că primești întotdeauna cele mai noi și relevante resurse de învățare.
+## Scenariul 1: Căutarea documentației
 
-## Exemple de interogări
+Rulați o căutare interactivă:
 
-Încearcă aceste interogări în fereastra de chat pentru a vedea cum răspunde aplicația:
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp
+```
 
-- `certificare AI-900, 8 săptămâni`
-- `Învață Azure Functions, 4 săptămâni`
-- `Azure DevOps, 6 săptămâni`
-- `Inginierie de date pe Azure, 10 săptămâni`
-- `Fundamente de securitate Microsoft, 5 săptămâni`
-- `Power Platform, 7 săptămâni`
-- `Servicii Azure AI, 12 săptămâni`
-- `Arhitectură cloud, 9 săptămâni`
+Introduceți `Azure Functions`, `Key Vault`, sau `MCP`; introduceți `exit` sau `quit` pentru a opri.
+Pentru o interogare unică reproductibilă:
 
-Aceste exemple demonstrează flexibilitatea aplicației pentru obiective și perioade de învățare diferite.
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
+```
 
-## Referințe
+Serverul `demo_server.py` oferă instrumentul `microsoft_docs_search` folosind
+`MCPServer`. Caută un set restrâns de referințe selectate și etichetează
+fiecare răspuns `OFFLINE DEMO`; nu pretinde că recuperează conținut Learn în timp real.
+Un subiect fără potriviri produce mesajul explicit „Nu există referințe locale care să corespundă”.
+Pentru comanda cu o singură interogare, așteptați `MCP 2026-07-28: server discovery verified.`
+și un `OFFLINE DEMO` rezultat care conține adresa URL a prezentării generale Azure Functions.
 
-- [Documentația Chainlit](https://docs.chainlit.io/)
-- [Documentația MCP](https://github.com/MicrosoftDocs/mcp)
+## Scenariul 2: Generați un plan de studiu
+
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
+
+Omiteți argumentele pentru a introduce interactiv subiectul și durata. Durata este
+limitată la 1-12 săptămâni pentru a restricționa solicitările la distanță. Clientul caută
+noțiuni fundamentale în săptămâna 1, tutoriale în săptămânile intermediare și o evaluare a proiectului/în
+ultima săptămână. Un plan de o săptămână începe cu noțiuni fundamentale.
+
+Rezultatul include câte o secțiune pentru fiecare săptămână și conținutul documentației instrumentului,
+inclusiv orice URL-uri sursă. Acesta este un plan determinist, bazat pe căutare, **nu**
+un răspuns generat de un LLM sau o programă de certificare verificată. Rezultatele se pot suprapune
+de la o săptămână la alta; demonstrația offline are în mod intenționat doar câteva referințe. Consultați
+sursele și adaptați exercițiile la obiectivele dvs. de învățare.
+Pentru comanda de mai sus, verificați dacă există `# Study plan: Azure Functions` și secțiuni
+`## Week 1` până la `## Week 4`. O valoare de zero săptămâni este respinsă înainte de conectare.
+
+## Depanare
+
+- **`No module named mcp`:** Activați mediul virtual și rulați din nou
+  comenzile de instalare de mai sus folosind același `python` executabil.
+- **Activarea este blocată în PowerShell:** Rulați
+  direct interpretorul mediului virtual cu `-m pip` pentru instalare și pentru ambele comenzi ale serverului
+  și ale clientului de mai sus, înlocuind `python` cu `.\.venv\Scripts\python.exe`.
+- **Nu există referințe locale potrivite:** Încercați `Azure Functions`, `Key Vault`sau `MCP`.
+  Demonstrația offline nu caută subiecte arbitrare.
+- **Descoperirea la distanță eșuează:** Verificați URL-ul și revizia acceptată de furnizor.
+  Folosiți `--legacy-server` în mod deliberat doar pentru un endpoint mai vechi; acest lucru nu
+  dovedește compatibilitatea cu protocolul actual.
+- **Instrumentul de căutare lipsește:** Confirmați că serverul selectat expune
+  `microsoft_docs_search`; nu toate serverele MCP oferă acest instrument.
+- **Descoperirea locală prin stdio expiră:** Pe Windows cu Python 3.13.14 și
+  `mcp==2.3.0`demonstrația implicită a expirat în timpul `server/discover` într-un
+  mediu. Setarea `$env:PYTHONUNBUFFERED = "1"` în PowerShell a permis
+  unor apeluri stdio să reușească în acel mediu, dar nu a eliminat toate
+  expirările. Folosiți [serverul HTTP de buclă locală](#start-the-offline-server) în schimb
+  dacă un apel tot eșuează. Rezultatele pot diferi în alte configurații.
+
+## Servere la distanță moderne
+
+Selectați propriul endpoint modern cu `--server`:
+
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "MCP"
+```
+
+Serverul [offline](#start-the-offline-server) de mai sus este un exemplu. Păstrați-l
+conectat la interfața loopback; nu are autentificare.
+
+Clientul utilizează **MCP 2026-07-28** în mod explicit. Transmite `server/discover`,
+validează `supportedVersions`serverului, adoptă acel rezultat, enumeră instrumentele și
+apoi apelează `microsoft_docs_search`. Doar modul de dată al SDK-ului poate iniția descoperirea
+local, așadar, antetul explicit `send_discover` este important la verificarea unui server.
+Nu există un modern `initialize` handshake. SDK-ul furnizează metadate pentru fiecare solicitare
+și antete de rutare HTTP, inclusiv `Mcp-Method` și `Mcp-Name` pentru apelurile de instrumente.
+
+O descoperire respinsă eșuează cu un cod de ieșire nenul al procesului. Clientul nu
+face automat downgrade. Conținutul text nu este considerat implicit JSON; rezultatele exclusiv structurate
+sunt serializate, iar erorile instrumentelor, rezultatele goale și conținutul non-text nesuportat
+eșuează în mod explicit în loc să devină un plan de studiu reușit.
+
+## Microsoft Learn: Interoperabilitate explicită cu sisteme legacy
+
+La **3 decembrie 2026**, o solicitare SDK reală către
+`https://learn.microsoft.com/api/mcp` a returnat
+`Method 'server/discover' is not available.` căutare live și un plan pe două săptămâni
+a reușit doar cu interoperabilitate legacy explicită, negociind **2025-06-18**.
+Acest lucru nu dovedește că serviciul extern acceptă MCP 2026-07-28.
+
+Aceste [observații de pe fir din 5 decembrie](../../../../03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md)
+păstrează eroarea modernă de detectare și un handshake legacy separat/catalog
+listare. Au observat din nou 2025-06-18, fără să apeleze la vreun instrument. Aceste observații datate
+capturi completează, fără să înlocuiască, observația din 3 decembrie.
+
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions best practices"
+python scenario2.py --server https://learn.microsoft.com/api/mcp --legacy-server --topic "Azure Functions" --weeks 2
+```
+
+Acestea sunt apeluri de rețea doar pentru citire. `--legacy-server` afișează revizia negociată efectiv
+la stderr și necesită un endpoint selectat explicit. Folosiți-l numai atunci când
+intenționați să testați un server extern mai vechi, nu să certificați compatibilitatea modernă.
+Când furnizorul face upgrade, eliminați indicatorul și reluați verificarea strictă a descoperirii.
+Pentru aceste interogări Learn nu este necesară nicio cheie API sau niciun cont Azure.
+
+## Validare offline reproductibilă
+
+Din rădăcina depozitului, după instalarea dependențelor necesare pentru acest exemplu:
+
+```shell
+python -m unittest discover -s 09-CaseStudy/docs-mcp/solution/python -p "test_*.py" -v
+python -m compileall -q 09-CaseStudy/docs-mcp/solution/python
+```
+
+Testele pornesc `MCPServer` instanțe reale, folosesc versiunea instalată `Client`, și
+Testele HTTP inspectează cererile efectiv
+trimise prin loopback: descoperirea, listarea instrumentelor/apelarea, metadatele versiunii,
+`Mcp-Method`, `Mcp-Name`și absența unui handshake de inițializare sau a unui antet de sesiune
+antet. De asemenea, testează subprocesele CLI, valoarea implicită stdio, săptămânal
+conținutul, limitele de intrare și propagarea erorilor. Nu contactează servicii cloud.
+
+Testele offline nu demonstrează că VS Code, furnizorii autentificați sau
+implementările cloud ale terților acceptă revizia țintă.
+
+## Scenariul 3: Documentație în editor
+
+Pentru configurarea nativă a Copilot, consultați `mcpServers` exemplul din
+[turul ghidat în editor](../scenario3/README.md). Fișierul
+[de configurare](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) utilizează `servers`
+formatul gestionat de editor, doar pentru compatibilitatea cu harness-ul Local existent; nu-l utilizați ca format nativ de
+rădăcină a spațiului de lucru `.mcp.json`.
+configurația singură nu confirmă suportul pentru revizia țintă.
+
+## Surse
+
+- [SDK-ul oficial Python la v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Implementarea clientului](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/client.py)
+- [Implementarea descoperirii sesiunilor](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/session.py)
+- [Versionarea MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Serverul MCP Microsoft Learn](https://github.com/MicrosoftDocs/mcp)
+
+## Ce urmează
+
+Reveniți la [studiul de caz](../../README.md#check-your-understanding) pentru a compara
+căutările locale și la distanță sau încercați opționala [ramură VS Code](../scenario3/README.md).
 
 ---
 

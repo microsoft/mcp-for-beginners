@@ -1,49 +1,66 @@
-# Context Engineering: Novovznikajúci koncept v ekosystéme MCP
+# Kontextové inžinierstvo v ekosystéme MCP
+
+Táto lekcia vychádza zo [špecifikácie MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Spustiteľné príklady kontextu používajú Python **3.13.17** a oficiálny
+`mcp` SDK **2.3.0**, uzamknutý vo verzii v súbore [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
+
+**Fáza 5 · Pokročilá úroveň · Odhadovaný čas 60–120 minút**, bez času na nastavenie, sťahovanie
+a zriaďovanie cloudových zdrojov. Dokončite [Modul 09](../../09-CaseStudy/README.md)
+a lekciu o [explicitnom kontexte](../mcp-root-contexts/README.md).
+Tokenizácia rozdeľuje text na jednotky, ktoré model spracúva; tokeny nie vždy
+zodpovedajú jednotlivým slovám.
+
+MCP implicitne neuchováva konverzáciu ani neinicializuje protokolovú reláciu.
+Vybraný kontext odovzdávajte v argumentoch nástrojov alebo URI zdrojov a používajte autorizované
+identifikátory spravované serverom pre stav aplikácie zdieľaný medzi volaniami. Lekcia o
+[explicitnom kontexte](../mcp-root-contexts/README.md) ukazuje alternatívy
+k zastaranému Roots. Prevádzkové záznamy smerujte do stderr alebo
+OpenTelemetry, nie do zastaranej protokolovej funkcie Logging.
 
 ## Prehľad
 
-Context engineering je novovznikajúci koncept v oblasti AI, ktorý skúma, ako je informácia štruktúrovaná, doručovaná a udržiavaná počas interakcií medzi klientmi a AI službami. Ako sa ekosystém Model Context Protocol (MCP) vyvíja, porozumenie tomu, ako efektívne spravovať kontext, naberá na význame. Tento modul predstavuje koncept kontextového inžinierstva a skúma jeho potenciálne použitia v implementáciách MCP.
+Kontextové inžinierstvo je nový pojem v oblasti umelej inteligencie, ktorý skúma, ako sa informácie štruktúrujú, poskytujú a spravujú počas interakcií medzi klientmi a službami umelej inteligencie. S vývojom ekosystému Model Context Protocol (MCP) rastie dôležitosť efektívnej správy kontextu. Tento modul predstavuje pojem kontextového inžinierstva a skúma jeho možné uplatnenie v implementáciách MCP.
 
-## Ciele učenia
+## Ciele vzdelávania
 
-Na konci tohto modulu budete schopní:
+Na konci tohto modulu budete vedieť:
 
-- Pochopiť novovznikajúci koncept kontextového inžinierstva a jeho potenciálnu úlohu v aplikáciách MCP
-- Identifikovať kľúčové výzvy v správe kontextu, ktoré rieši návrh protokolu MCP
-- Preskúmať techniky na zlepšenie výkonu modelu cez lepšiu správu kontextu
-- Zvážiť prístupy k meraniu a hodnoteniu efektívnosti kontextu
-- Aplikovať tieto novovznikajúce koncepty na zlepšenie AI zážitkov prostredníctvom rámca MCP
+- porozumieť novému pojmu kontextového inžinierstva a jeho možnej úlohe v aplikáciách MCP
+- identifikovať kľúčové výzvy správy kontextu, ktorými sa zaoberá návrh protokolu MCP
+- preskúmať techniky zlepšovania výkonu modelu prostredníctvom lepšej práce s kontextom
+- zvážiť spôsoby merania a vyhodnocovania účinnosti kontextu
+- uplatniť tieto nové koncepty na zlepšenie používateľských skúseností s umelou inteligenciou prostredníctvom rámca MCP
 
 ## Úvod do kontextového inžinierstva
 
-Kontextové inžinierstvo je novovznikajúci koncept zameraný na úmyselný návrh a správu toku informácií medzi používateľmi, aplikáciami a AI modelmi. Na rozdiel od etablovaných oblastí ako prompt engineering, kontextové inžinierstvo je ešte definované praktikmi, ktorí sa snažia vyriešiť jedinečné výzvy poskytovania AI modelom správnych informácií v správnom čase.
+Kontextové inžinierstvo je nová oblasť zameraná na zámerný návrh a správu toku informácií medzi používateľmi, aplikáciami a modelmi umelej inteligencie. Na rozdiel od etablovaných oblastí, ako je prompt engineering, sa kontextové inžinierstvo stále formuje a odborníci hľadajú riešenia jedinečných výziev spojených s poskytovaním správnych informácií modelom umelej inteligencie v správnom čase.
 
-Ako sa veľké jazykové modely (LLM) vyvíjajú, dôležitosť kontextu sa stáva čoraz zrejmejšou. Kvalita, relevantnosť a štruktúra poskytnutého kontextu priamo ovplyvňujú výstupy modelu. Kontextové inžinierstvo skúma tento vzťah a usiluje sa vyvinúť princípy efektívnej správy kontextu.
+S vývojom veľkých jazykových modelov (LLM) sa čoraz viac ukazuje dôležitosť kontextu. Kvalita, relevantnosť a štruktúra kontextu, ktorý poskytujeme, priamo ovplyvňujú výstupy modelu. Kontextové inžinierstvo skúma tento vzťah a snaží sa vytvoriť zásady efektívnej správy kontextu.
 
-> „V roku 2025 sú modely veľmi inteligentné. Ale ani ten najinteligentnejší človek nedokáže svoju prácu efektívne vykonať bez kontextu toho, čo má robiť... ‚Kontextové inžinierstvo‘ je ďalšia úroveň prompt engineering. Ide o to robiť to automaticky v dynamickom systéme.“ — Walden Yan, Cognition AI
+> „Modely, ktoré máme v roku 2025, sú mimoriadne inteligentné. Ani ten najinteligentnejší človek však nebude schopný účinne pracovať bez kontextu toho, čo sa od neho žiada... ‚Kontextové inžinierstvo‘ je ďalšou úrovňou prompt engineeringu. Ide o automatizáciu tohto procesu v dynamickom systéme.“ — Walden Yan, Cognition AI
 
 Kontextové inžinierstvo môže zahŕňať:
 
 1. **Výber kontextu**: Určenie, ktoré informácie sú relevantné pre danú úlohu
-2. **Štruktúrovanie kontextu**: Organizovanie informácií na maximalizáciu porozumenia modelu
-3. **Doručenie kontextu**: Optimalizácia spôsobu a času odoslania informácií modelom
-4. **Udržiavanie kontextu**: Správa stavu a vývoja kontextu v čase
-5. **Hodnotenie kontextu**: Meranie a zlepšovanie efektívnosti kontextu
+2. **Štruktúrovanie kontextu**: Usporiadanie informácií tak, aby model čo najlepšie porozumel
+3. **Poskytovanie kontextu**: Optimalizácia spôsobu a načasovania odosielania informácií modelom
+4. **Údržba kontextu**: Správa stavu a vývoja kontextu v čase
+5. **Vyhodnocovanie kontextu**: Meranie a zlepšovanie účinnosti kontextu
 
-Tieto oblasti sú obzvlášť relevantné pre ekosystém MCP, ktorý poskytuje štandardizovaný spôsob, ako aplikácie môžu poskytovať kontext veľkým jazykovým modelom.
+Tieto oblasti sú mimoriadne relevantné pre ekosystém MCP, ktorý aplikáciám poskytuje štandardizovaný spôsob odovzdávania kontextu LLM.
 
 
-## Perspektíva cesty kontextu
+## Pohľad na cestu kontextu
 
-Jedným zo spôsobov, ako si predstaviť kontextové inžinierstvo, je sledovať cestu, ktorú informácia prechádza systémom MCP:
+Jedným zo spôsobov, ako znázorniť kontextové inžinierstvo, je sledovať cestu informácií systémom MCP:
 
 ```mermaid
 graph LR
-    A[Vstup používateľa] --> B[Zostavenie kontextu]
-    B --> C[Spracovanie modelu]
-    C --> D[Generovanie odpovede]
-    D --> E[Správa stavu]
-    E -->|Ďalšia interakcia| A
+    A[User Input] --> B[Context Assembly]
+    B --> C[Model Processing]
+    C --> D[Response Generation]
+    D --> E[State Management]
+    E -->|Next Interaction| A
     
     style A fill:#A8D5BA,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#7FB3D5,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -52,34 +69,37 @@ graph LR
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-### Kľúčové fázy na ceste kontextu:
+### Kľúčové fázy cesty kontextu:
 
-1. **Vstup používateľa**: Surové informácie od používateľa (text, obrázky, dokumenty)
-2. **Zostavenie kontextu**: Kombinovanie vstupu používateľa so systémovým kontextom, históriou konverzácií a inými získanými informáciami
-3. **Spracovanie modelom**: AI model spracuje zostavený kontext
+1. **Vstup používateľa**: Pôvodné informácie od používateľa (text, obrázky, dokumenty)
+2. **Zostavenie kontextu**: Spojenie vstupu používateľa so systémovým kontextom, históriou konverzácie a ďalšími získanými informáciami
+3. **Spracovanie modelom**: Model umelej inteligencie spracúva zostavený kontext
 4. **Generovanie odpovede**: Model vytvára výstupy na základe poskytnutého kontextu
 5. **Správa stavu**: Systém aktualizuje svoj interný stav na základe interakcie
 
-Táto perspektíva zdôrazňuje dynamickú povahu kontextu v AI systémoch a otvára dôležité otázky o tom, ako najlepšie spravovať informácie v každej fáze.
+Tento pohľad zdôrazňuje dynamickú povahu kontextu v systémoch umelej inteligencie a vyvoláva dôležité otázky o tom, ako najlepšie spravovať informácie v každej fáze.
 
-## Novovznikajúce princípy kontextového inžinierstva
+## Nové zásady kontextového inžinierstva
 
-Ako sa formuje oblasť kontextového inžinierstva, niektoré skoré princípy sa začínajú objavovať u praktikujúcich. Tieto princípy môžu pomôcť pri rozhodovaní o implementácii MCP:
+S formovaním oblasti kontextového inžinierstva sa medzi odborníkmi začínajú objavovať prvé zásady. Tieto zásady môžu pomôcť pri rozhodovaní o implementácii MCP:
 
-### Princíp 1: Zdieľajte kontext kompletne
+### Zásada 1: Zdieľajte relevantný a autorizovaný kontext
 
-Kontext by mal byť zdieľaný úplne vo všetkých častiach systému, a nie roztrieštený medzi viacerými agentmi alebo procesmi. Keď je kontext distribuovaný, rozhodnutia prijaté v jednej časti systému môžu byť v rozpore s rozhodnutiami z iných častí.
+Zabezpečte, aby jednotlivé komponenty mali konzistentné podklady potrebné na rozhodnutie a boli
+oprávnené toto rozhodnutie prijať. Nezdieľajte celé histórie, prihlasovacie údaje
+ani súkromné dokumenty len preto, aby ste predišli fragmentácii. Vyberte relevantné podklady,
+zachovajte ich pôvod a uplatňujte oprávnenia každého príjemcu.
 
 ```mermaid
 graph TD
-    subgraph "Prístup s fragmentovaným kontextom"
-    A1[Agent 1] --- C1[Kontext 1]
-    A2[Agent 2] --- C2[Kontext 2]
-    A3[Agent 3] --- C3[Kontext 3]
+    subgraph "Fragmented Context Approach"
+    A1[Agent 1] --- C1[Context 1]
+    A2[Agent 2] --- C2[Context 2]
+    A3[Agent 3] --- C3[Context 3]
     end
     
-    subgraph "Prístup s jednotným kontextom"
-    B1[Agent] --- D1[Zdielaný kompletný kontext]
+    subgraph "Unified Context Approach"
+    B1[Agent] --- D1[Authorized shared evidence]
     end
     
     style A1 fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -92,82 +112,86 @@ graph TD
     style D1 fill:#D7BDE2,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-V aplikáciách MCP to naznačuje navrhnúť systémy tak, aby kontext plynule prechádzal celým procesom namiesto jeho rozdeľovania.
+V aplikáciách MCP odovzdávajte explicitné balíky podkladov medzi autorizovanými
+hranicami. Konzistentnosť neprevažuje nad zásadou najmenších oprávnení.
 
-### Princíp 2: Uznajte, že akcie nesú implicitné rozhodnutia
+### Zásada 2: Uvedomte si, že každá akcia zahŕňa implicitné rozhodnutia
 
-Každá akcia modelu obsahuje implicitné rozhodnutia o tom, ako interpretovať kontext. Keď viaceré komponenty pracujú na rôznych kontextoch, tieto implicitné rozhodnutia môžu byť v konflikte, čo vedie ku nekonzistentným výsledkom.
+Každá akcia modelu zahŕňa implicitné rozhodnutia o tom, ako interpretovať kontext. Keď rôzne komponenty pracujú s odlišnými kontextmi, tieto implicitné rozhodnutia môžu byť v rozpore a viesť k nekonzistentným výsledkom.
 
-Tento princíp má dôležité dôsledky pre aplikácie MCP:
-- Uprednostňovať lineárne spracovanie komplexných úloh pred paralelným vykonávaním s roztriešteným kontextom
-- Zabezpečiť, aby všetky rozhodovacie body mali prístup k rovnakým kontextovým informáciám
-- Navrhovať systémy tak, aby neskoršie kroky mohli vidieť celý kontext skorších rozhodnutí
+Táto zásada má pre aplikácie MCP dôležité dôsledky:
+- Pri zložitých úlohách uprednostňujte lineárne spracovanie pred paralelným vykonávaním s roztriešteným kontextom
+- Každému rozhodovaciemu bodu poskytnite relevantné informácie, ktoré je oprávnený čítať
+- Zachovajte predchádzajúce rozhodnutia a identifikátory zdrojov bez odovzdávania tajomstiev
 
-### Princíp 3: Vyvážiť hĺbku kontextu s obmedzeniami okien
+### Zásada 3: Vyvažujte hĺbku kontextu a obmedzenia kontextového okna
 
-Ako sa konverzácie a procesy predlžujú, okná kontextu sa nakoniec zaplnia. Efektívne kontextové inžinierstvo skúma prístupy, ako zvládnuť napätie medzi komplexnosťou kontextu a technickými obmedzeniami.
+Keď sa konverzácie a procesy predlžujú, kontextové okná sa napokon zaplnia. Efektívne kontextové inžinierstvo skúma spôsoby, ako riešiť napätie medzi úplnosťou kontextu a technickými obmedzeniami.
 
-Potenciálne prístupy, ktoré sa skúmajú, zahŕňajú:
-- Kompresiu kontextu, ktorá zachováva podstatné informácie a zároveň znižuje použitie tokenov
-- Postupné načítavanie kontextu na základe relevantnosti pre aktuálne potreby
-- Zhrnutie predchádzajúcich interakcií s uchovaním kľúčových rozhodnutí a faktov
+Medzi skúmané možné prístupy patria:
+- Kompresia kontextu, ktorá zachová podstatné informácie a zároveň zníži počet tokenov
+- Postupné načítavanie kontextu podľa jeho relevantnosti pre aktuálne potreby
+- Zhrnutie predchádzajúcich interakcií so zachovaním kľúčových rozhodnutí a faktov
 
-## Výzvy kontextu a návrh protokolu MCP
+## Výzvy v oblasti kontextu a návrh protokolu MCP
 
-Model Context Protocol (MCP) bol navrhnutý s uvedomením si jedinečných výziev správy kontextu. Pochopenie týchto výziev pomáha vysvetliť kľúčové aspekty návrhu protokolu MCP:
+Protokol Model Context (MCP) bol navrhnutý s ohľadom na jedinečné výzvy správy kontextu. Ich pochopenie pomáha vysvetliť kľúčové prvky návrhu protokolu MCP:
 
 
-### Výzva 1: Obmedzenia okna kontextu
-Väčšina AI modelov má pevne stanovenú veľkosť okna kontextu, čo limituje množstvo informácií, ktoré môžu spracovať naraz.
+### Výzva 1: Obmedzenia kontextového okna
+Väčšina modelov umelej inteligencie má pevnú veľkosť kontextového okna, čo obmedzuje množstvo informácií, ktoré dokážu naraz spracovať.
 
-**Odpoveď návrhu MCP:** 
-- Protokol podporuje štruktúrovaný kontext založený na zdrojoch, ktoré možno efektívne odkazovať
-- Zdroje môžu byť stránkované a načítavané postupne
+**Riešenie v návrhu MCP:** 
+- Protokol podporuje štruktúrovaný kontext založený na zdrojoch, na ktorý možno efektívne odkazovať
+- Zdroje možno stránkovať a načítavať postupne
 
 ### Výzva 2: Určenie relevantnosti
-Určenie, ktorá informácia je najrelevantnejšia na zahrnutie do kontextu, je náročné.
+Je ťažké určiť, ktoré informácie sú najrelevantnejšie na zahrnutie do kontextu.
 
-**Odpoveď návrhu MCP:**
-- Flexibilné nástroje umožňujú dynamické získavanie informácií podľa potreby
-- Štruktúrované prompt-y umožňujú konzistentnú organizáciu kontextu
+**Riešenie v návrhu MCP:**
+- Flexibilné nástroje umožňujú dynamicky získavať potrebné informácie
+- Štruktúrované prompty umožňujú konzistentne organizovať kontext
 
-### Výzva 3: Pretrvávanie kontextu
-Správa stavu počas interakcií vyžaduje dôkladné sledovanie kontextu.
+### Výzva 3: Uchovávanie kontextu
+Správa stavu medzi interakciami si vyžaduje dôsledné sledovanie kontextu.
 
-**Odpoveď návrhu MCP:**
-- Štandardizovaná správa relácií
-- Jasne definované vzory interakcií pre evolúciu kontextu
+**Riešenie v návrhu MCP:**
+- Žiadna implicitná protokolová relácia ani história konverzácie
+- Explicitný stav aplikácie sa odovzdáva ako argumenty alebo autorizované identifikátory
+- Opätovná autorizácia, skončenie platnosti a odvolanie pri načítaní uloženého identifikátora
 
 ### Výzva 4: Multimodálny kontext
-Rôzne typy dát (text, obrázky, štruktúrované dáta) vyžadujú rôzne zaobchádzanie.
+Rôzne typy údajov (text, obrázky, štruktúrované údaje) si vyžadujú odlišné spracovanie.
 
-**Odpoveď návrhu MCP:**
-- Návrh protokolu prispôsobuje rôznym typom obsahu
-- Štandardizovaná reprezentácia multimodálnych informácií
+**Riešenie v návrhu MCP:**
+- Návrh protokolu podporuje rôzne typy obsahu
+- Štandardizované zastúpenie multimodálnych informácií
 
-### Výzva 5: Bezpečnosť a súkromie
-Kontext často obsahuje citlivé informácie, ktoré je potrebné chrániť.
+### Výzva 5: Bezpečnosť a ochrana súkromia
+Kontext často obsahuje citlivé informácie, ktoré treba chrániť.
 
-**Odpoveď návrhu MCP:**
+**Riešenie v návrhu MCP:**
 - Jasné hranice medzi zodpovednosťami klienta a servera
-- Možnosti lokálneho spracovania na minimalizáciu vystavenia dát
+- Možnosti lokálneho spracovania na minimalizáciu odhalenia údajov
 
-Pochopenie týchto výziev a spôsobov, ako ich MCP rieši, poskytuje základ pre skúmanie pokročilých techník kontextového inžinierstva.
+Pochopenie týchto výziev a spôsobov, akými sa nimi MCP zaoberá, vytvára základ na skúmanie pokročilejších techník kontextového inžinierstva.
 
-## Novovznikajúce prístupy ku kontextovému inžinierstvu
+## Nové prístupy ku kontextovému inžinierstvu
 
-Ako sa oblasť kontextového inžinierstva vyvíja, objavujú sa viaceré sľubné prístupy. Tieto predstavujú aktuálne myslenie, nie zavedené osvedčené postupy, a pravdepodobne sa budú meniť s pribúdajúcimi skúsenosťami s implementáciami MCP.
+S rozvojom oblasti kontextového inžinierstva sa objavuje niekoľko sľubných prístupov. Odrážajú súčasné úvahy, nie zavedené osvedčené postupy, a pravdepodobne sa budú vyvíjať s tým, ako získame viac skúseností s implementáciami MCP.
 
-### 1. Lineárne spracovanie jedným vláknom
+### 1. Lineárne spracovanie v jednom vlákne
 
-Na rozdiel od viacagentových architektúr, ktoré rozdeľujú kontext, niektorí praktici zistili, že lineárne spracovanie jedným vláknom prináša konzistentnejšie výsledky. Toto korešponduje s princípom udržiavania jednotného kontextu.
+Niektorí odborníci zisťujú, že lineárne spracovanie v jednom vlákne prináša konzistentnejšie výsledky než architektúry s viacerými agentmi, ktoré rozdeľujú kontext. Zodpovedá to zásade zachovania jednotného kontextu.
+Nasledujúci diagram znázorňuje úlohu, ktorá prechádza tromi po sebe nasledujúcimi krokmi
+spracovania, než vytvorí výsledok.
 
 ```mermaid
 graph TD
-    A[Začiatok úlohy] --> B[Procesný krok 1]
-    B --> C[Procesný krok 2]
-    C --> D[Procesný krok 3]
-    D --> E[Výsledok]
+    A[Task Start] --> B[Process Step 1]
+    B --> C[Process Step 2]
+    C --> D[Process Step 3]
+    D --> E[Result]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -176,36 +200,54 @@ graph TD
     style E fill:#D2B4DE,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Aj keď sa tento prístup môže zdať menej efektívny ako paralelné spracovanie, často vedie k koherentnejším a spoľahlivejším výsledkom, pretože každý krok vychádza z úplného pochopenia predchádzajúcich rozhodnutí.
+Pri lineárnom spracovaní každý krok dostáva výsledky predchádzajúceho kroku. To, či je
+spoľahlivejšie alebo efektívnejšie než paralelné spracovanie, závisí od úlohy;
+porovnajte oba prístupy s použitím rovnakej vyhodnocovacej množiny.
 
-### 2. Členenie a prioritizácia kontextu
+### 2. Rozdelenie kontextu na časti a stanovenie priorít
 
-Rozdelenie veľkých kontextov na spravovateľné časti a uprednostnenie tých najdôležitejších.
+Rozdeľovanie veľkých kontextov na zvládnuteľné časti a uprednostňovanie najdôležitejších informácií.
 
-```python
-# Konceptuálny príklad: Rozdelenie kontextu na časti a prioritizácia
-def process_with_chunked_context(documents, query):
-    # 1. Rozdeľte dokumenty na menšie časti
-    chunks = chunk_documents(documents)
-    
-    # 2. Vypočítajte skóre relevantnosti pre každú časť
-    scored_chunks = [(chunk, calculate_relevance(chunk, query)) for chunk in chunks]
-    
-    # 3. Zoradiť časti podľa skóre relevantnosti
-    sorted_chunks = sorted(scored_chunks, key=lambda x: x[1], reverse=True)
-    
-    # 4. Použite najrelevantnejšie časti ako kontext
-    context = create_context_from_chunks([chunk for chunk, score in sorted_chunks[:5]])
-    
-    # 5. Spracujte s prioritizovaným kontextom
-    return generate_response(context, query)
+Začnite spustiteľným [kontextovým serverom](../../../../05-AdvancedTopics/samples/advanced_server.py) a
+[klientom](../../../../05-AdvancedTopics/samples/advanced_client.py). Server sprístupňuje zoznam povolených položiek
+a šablónu zdroja dokumentu; klient vyberie dokument a
+medzi volaniami nástrojov odovzdá explicitný identifikátor. Ukážkový príklad neimplementuje delenie na časti, hodnotenie ani generovanie.
+
+Pri väčšom korpuse najprv autorizujte dokumenty a až potom ich ohodnoťte, rozdeľte na
+časti s obmedzenou veľkosťou, zoraďte podľa dopytu a pri
+zostavovaní vybraného kontextu zachovajte identifikátory zdrojov. Vyhodnoťte úplnosť a využitie tokenov na základe
+pevnej vyhodnocovacej množiny. Ide o logiku získavania informácií v aplikácii, nie o
+funkciu MCP. Zdieľajte iba relevantný, autorizovaný kontext, nie každý dostupný
+dokument.
+
+V časti `05-AdvancedTopics`spustite príklad:
+
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-Koncept uvedený vyššie znázorňuje, ako môžeme rozdeliť veľké dokumenty na spravovateľné časti a vybrať len najrelevantnejšie kúsky pre kontext. Tento prístup pomáha pracovať v rámci obmedzení okna kontextu a zároveň využívať rozsiahle znalostné bázy.
+Ukážkový príklad používa verejné lokálne dokumenty; nevyhľadáva v živom indexe
+ani nevyhodnocuje výstup modelu. Ak ich chcete posúdiť samostatne, nakonfigurujte
+poskytovateľov a porovnajte výsledky s vyhodnocovacou množinou.
 
-### 3. Postupné načítanie kontextu
+Skontrolujte, či výstup obsahuje položky katalógu `security` a `weather`, po
+ktorých nasleduje vybraný dokument o počasí a stručný úvodný prehľad. Identifikátor kontextu
+odkazuje na stav uložený na serveri; nie je to prihlasovací údaj ani protokolová relácia.
+Ak klient nedokáže importovať `mcp`, aktivujte prostredie podľa pokynov v časti
+[nastavenia modulu](../README.md#run-and-validate) a spustite ho znova.
 
-Načítavanie kontextu postupne podľa potreby namiesto všetkého naraz.
+Vyskúšajte túto kontrolu: ak sa otázka týka počasia, ktorú ukážkovú položku by ste
+mali vybrať a mali by ste odoslať celý katalóg ako súkromný kontext? Vyberte
+`weather` a odosielajte iba relevantné a autorizované informácie. Katalóg je
+syntetický; jeho výber nedokazuje kvalitu živého systému na získavanie informácií.
+
+### 3. Postupné načítavanie kontextu
+
+Postupné načítavanie kontextu podľa potreby namiesto načítania všetkého naraz.
+V nasledujúcom diagrame aplikácia odošle úvodnú požiadavku, server odošle modelu
+požiadavku s minimálnym kontextom a v prípade potreby doplní kontext predtým, než
+vráti používateľovi konečnú odpoveď.
 
 ```mermaid
 sequenceDiagram
@@ -214,34 +256,34 @@ sequenceDiagram
     participant MCP Server
     participant AI Model
 
-    User->>App: Položiť otázku
-    App->>MCP Server: Počiatočná požiadavka
-    MCP Server->>AI Model: Minimálny kontext
-    AI Model->>MCP Server: Počiatočná odpoveď
+    User->>App: Ask Question
+    App->>MCP Server: Initial Request
+    MCP Server->>AI Model: Minimal Context
+    AI Model->>MCP Server: Initial Response
     
-    alt Potrebuje viac kontextu
-        MCP Server->>MCP Server: Identifikovať chýbajúci kontext
-        MCP Server->>MCP Server: Načítať ďalší kontext
-        MCP Server->>AI Model: Rozšírený kontext
-        AI Model->>MCP Server: Konečná odpoveď
+    alt Needs More Context
+        MCP Server->>MCP Server: Identify Missing Context
+        MCP Server->>MCP Server: Load Additional Context
+        MCP Server->>AI Model: Enhanced Context
+        AI Model->>MCP Server: Final Response
     end
     
-    MCP Server->>App: Odpoveď
-    App->>User: Odpoveď
+    MCP Server->>App: Response
+    App->>User: Answer
 ```
 
-Postupné načítavanie kontextu začína minimálnym kontextom a rozširuje sa len keď je to potrebné. Toto môže významne znížiť používanie tokenov pri jednoduchých otázkach a zároveň zachovať schopnosť riešiť zložité dotazy.
+Postupné načítavanie kontextu začína minimálnym kontextom a rozširuje ho iba vtedy, keď je to potrebné. Pri jednoduchých dopytoch to môže výrazne znížiť počet tokenov a zároveň zachovať schopnosť odpovedať na zložité otázky.
 
-### 4. Kompresia a zhrnutie kontextu
+### 4. Kompresia a sumarizácia kontextu
 
-Znižovanie veľkosti kontextu pri zachovaní kľúčových informácií.
+Zmenšenie kontextu so zachovaním podstatných informácií.
 
 ```mermaid
 graph TD
-    A[Plný kontext] --> B[Model kompresie]
-    B --> C[Komprimovaný kontext]
-    C --> D[Hlavný spracovateľský model]
-    D --> E[Odpoveď]
+    A[Full Context] --> B[Compression Model]
+    B --> C[Compressed Context]
+    C --> D[Main Processing Model]
+    D --> E[Response]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -251,142 +293,148 @@ graph TD
 ```
 
 Kompresia kontextu sa zameriava na:
-- Odstraňovanie redundantných informácií
-- Zhrnutie rozsiahleho obsahu
-- Extrahovanie kľúčových faktov a detailov
+- Odstraňovanie nadbytočných informácií
+- Súhrn rozsiahleho obsahu
+- Získavanie kľúčových faktov a podrobností
 - Zachovanie kritických prvkov kontextu
-- Optimalizáciu z hľadiska efektivity tokenov
+- Optimalizáciu využitia tokenov
 
-Tento prístup môže byť mimoriadne hodnotný pre udržanie dlhých konverzácií v rámci okien kontextu alebo pre efektívne spracovanie veľkých dokumentov. Niektorí praktici používajú špecializované modely práve na kompresiu kontextu a zhrnutie histórie konverzácií.
+Tento prístup môže byť obzvlášť užitočný pri udržiavaní dlhých konverzácií v rámci kontextových okien alebo pri efektívnom spracovaní rozsiahlych dokumentov. Niektorí odborníci používajú špecializované modely určené na kompresiu kontextu a sumarizáciu histórie konverzácie.
 
 
-## Prieskumné úvahy pri kontextovom inžinierstve
+## Úvahy pri skúmaní kontextového inžinierstva
 
-Pri skúmaní novovznikajúcej oblasti kontextového inžinierstva stojí za zváženie niekoľko úvah pri práci s implementáciami MCP. Nie sú to preskriptívne osvedčené postupy, ale oblasti skúmania, ktoré môžu priniesť zlepšenia vo vašom konkrétnom prípade použitia.
+Pri skúmaní novej oblasti kontextového inžinierstva sa pri práci s implementáciami MCP oplatí zohľadniť niekoľko vecí. Nejde o záväzné osvedčené postupy, ale o oblasti skúmania, ktoré môžu priniesť zlepšenia v konkrétnych prípadoch použitia.
 
-### Zvážte svoje ciele kontextu
+### Zvážte svoje ciele v oblasti kontextu
 
-Pred zavedením komplexných riešení správy kontextu jasne definujte, čo sa snažíte dosiahnuť:
-- Aké konkrétne informácie model potrebuje na úspech?
-- Ktoré informácie sú podstatné a ktoré doplnkové?
+Pred implementáciou zložitých riešení na správu kontextu si jasne stanovte, čo chcete dosiahnuť:
+- Aké konkrétne informácie model potrebuje na úspešné splnenie úlohy?
+- Ktoré informácie sú nevyhnutné a ktoré iba doplnkové?
 - Aké sú vaše výkonnostné obmedzenia (latencia, limity tokenov, náklady)?
 
 ### Preskúmajte vrstvené prístupy ku kontextu
 
-Niektorí praktici dosahujú úspechy s kontextom usporiadaným do konceptuálnych vrstiev:
-- **Jadrová vrstva**: Nevyhnutné informácie, ktoré model vždy potrebuje
-- **Situacionálna vrstva**: Kontext špecifický pre aktuálnu interakciu
-- **Podporná vrstva**: Dodatočné informácie, ktoré môžu byť užitočné
-- **Núdzová vrstva**: Informácie prístupné iba v prípade potreby
+Niektorí odborníci dosahujú dobré výsledky usporiadaním kontextu do tematických vrstiev:
+- **Základná vrstva**: Základné informácie, ktoré model potrebuje vždy
+- **Situačná vrstva**: Kontext špecifický pre aktuálnu interakciu
+- **Podporná vrstva**: Ďalšie informácie, ktoré môžu byť užitočné
+- **Záložná vrstva**: Informácie, ku ktorým sa pristupuje iba v prípade potreby
 
 ### Preskúmajte stratégie získavania informácií
 
-Efektívnosť vášho kontextu často závisí od spôsobu, akým získavate informácie:
-- Sémantické vyhľadávanie a embeddings na vyhľadávanie konceptuálne relevantných informácií
-- Vyhľadávanie podľa kľúčových slov pre konkrétne faktické detaily
-- Hybridné prístupy kombinujúce viaceré metódy získavania
-- Filtrovanie metadát na zužovanie rozsahu na základe kategórií, dátumov alebo zdrojov
+Účinnosť kontextu často závisí od spôsobu získavania informácií:
+Vektorová reprezentácia je číselné vyjadrenie, ktoré sa používa na porovnávanie sémantickej podobnosti.
 
-### Experimentujte s koherenciou kontextu
+- Sémantické vyhľadávanie a vektorové reprezentácie na hľadanie pojmovo relevantných informácií
+- Vyhľadávanie podľa kľúčových slov na nájdenie konkrétnych faktických údajov
+- Hybridné prístupy kombinujúce viaceré metódy získavania informácií
+- Filtrovanie metadát na zúženie rozsahu podľa kategórií, dátumov alebo zdrojov
 
-Štruktúra a tok vášho kontextu môžu ovplyvniť porozumenie modelu:
-- Zoskupovanie súvisiacich informácií dohromady
-- Používanie konzistentného formátovania a organizácie
-- Udržiavanie logického alebo chronologického poradia, kde je to vhodné
-- Vyhýbanie sa protirečivým informáciám
+### Experimentujte so súdržnosťou kontextu
 
-### Zvážte kompromisy multiagentových architektúr
+Štruktúra a tok kontextu môžu ovplyvniť, ako mu model porozumie:
+- Zoskupujte súvisiace informácie
+- Používajte konzistentné formátovanie a usporiadanie
+- V prípade potreby zachovávajte logické alebo chronologické poradie
+- Vyhýbajte sa protichodným informáciám
 
-Hoci multiagentové architektúry sú populárne v mnohých AI rámcoch, prinášajú značné výzvy pre správu kontextu:
-- Fragmentácia kontextu môže viesť k nekonzistentným rozhodnutiam medzi agentmi
-- Paralelné spracovanie môže zavádzať konflikty ťažko zlučiteľné
-- Komunikačné náklady medzi agentmi môžu znižovať výkonnostné zisky
-- Na udržanie koherencie je potrebná komplexná správa stavu
+### Zvážte kompromisy spojené s architektúrami s viacerými agentmi
 
-V mnohých prípadoch môže singleagentový prístup s komplexnou správou kontextu prinášať spoľahlivejšie výsledky než viacero špecializovaných agentov s roztriešteným kontextom.
+Hoci sú architektúry s viacerými agentmi obľúbené v mnohých rámcoch umelej inteligencie, prinášajú značné výzvy v oblasti správy kontextu:
+- Fragmentácia kontextu môže viesť k nekonzistentným rozhodnutiam jednotlivých agentov
+- Paralelné spracovanie môže vyvolávať konflikty, ktoré sa ťažko riešia
+- Náklady na komunikáciu medzi agentmi môžu vyvážiť zvýšenie výkonu
+- Na zachovanie súdržnosti je potrebná zložitá správa stavu
 
-### Vyvíjajte metódy hodnotenia
+V mnohých prípadoch môže prístup s jediným agentom a komplexnou správou kontextu priniesť spoľahlivejšie výsledky než viacero špecializovaných agentov s roztriešteným kontextom.
 
-Na zlepšenie kontextového inžinierstva v priebehu času zvažujte, ako budete merať úspešnosť:
-- A/B testovanie rôznych štruktúr kontextu
-- Monitorovanie používania tokenov a časov odozvy
-- Sledovanie spokojnosti používateľov a mier dokončenia úloh
-- Analýzu, kedy a prečo kontextové stratégie zlyhávajú
+### Vytvorte metódy vyhodnocovania
 
-Tieto úvahy predstavujú aktívne oblasti skúmania v priestore kontextového inžinierstva. Ako sa pole vyvíja, pravdepodobne sa objavia definovanejšie vzory a postupy.
+Ak chcete časom zlepšovať kontextové inžinierstvo, zvážte, ako budete merať úspech:
+- A/B/testovanie rôznych štruktúr kontextu
+- Sledovanie využitia tokenov a času odozvy
+- Sledovanie spokojnosti používateľov a miery dokončenia úloh
+- Analýza toho, kedy a prečo stratégie kontextu zlyhávajú
 
-## Meranie efektívnosti kontextu: Vyvíjajúce sa rámce
+Tieto úvahy predstavujú aktívne oblasti skúmania kontextového inžinierstva. S dozrievaním tejto oblasti sa pravdepodobne objavia ustálenejšie vzory a postupy.
 
-Ako kontextové inžinierstvo vzniká ako koncept, praktici začínajú skúmať, ako by sa jeho efektívnosť mohla merať. Zatiaľ neexistuje zavedený rámec, ale uvažujú sa rôzne metriky, ktoré by mohli nasmerovať budúcu prácu.
+## Meranie účinnosti kontextu: vyvíjajúci sa rámec
 
-### Potenciálne rozmery merania
+S tým, ako sa kontextové inžinierstvo formuje ako pojem, odborníci začínajú skúmať, ako by sa dala merať jeho účinnosť. Zatiaľ neexistuje zavedený rámec, no zvažujú sa rôzne metriky, ktoré by mohli pomôcť usmerniť budúcu prácu.
+
+### Možné dimenzie merania
 
 
 #### 1. Úvahy o efektívnosti vstupu
 
-- **Pomer kontext - odpoveď**: Koľko kontextu je potrebné vzhľadom na veľkosť odpovede?
-- **Využitie tokenov**: Aké percento poskytnutých tokenov kontextu ovplyvňuje odpoveď?
-- **Redukcia kontextu**: Ako efektívne môžeme komprimovať surové informácie?
+- **Pomer kontextu k odpovedi**: Koľko kontextu je potrebné vzhľadom na dĺžku odpovede?
+- **Využitie tokenov**: Aké percento tokenov poskytnutých v kontexte má vplyv na odpoveď?
+- **Redukcia kontextu**: Ako efektívne môžeme komprimovať nespracované informácie?
 
-#### 2. Výkonnostné úvahy
+#### 2. Aspekty výkonu
 
 - **Vplyv na latenciu**: Ako správa kontextu ovplyvňuje čas odozvy?
-- **Tokenová ekonomika**: Optimalizujeme používanie tokenov efektívne?
-- **Presnosť získavania**: Ako relevantná je získaná informácia?
+- **Hospodárnosť tokenov**: Optimalizujeme využitie tokenov efektívne?
+- **Presnosť vyhľadávania**: Nakoľko relevantné sú vyhľadané informácie?
 - **Využitie zdrojov**: Aké výpočtové zdroje sú potrebné?
 
-#### 3. Úvahy o kvalite
+#### 3. Aspekty kvality
 
-- **Relevantnosť odpovede**: Ako dobre odpoveď adresuje otázku?
-- **Faktuálna presnosť**: Zlepšuje správa kontextu faktickú presnosť?
-- **Konzistencia**: Sú odpovede konzistentné pri podobných otázkach?
-- **Miera halucinácií**: Znižuje lepší kontext halucinácie modelu?
+- **Relevantnosť odpovede**: Nakoľko dobre odpoveď reaguje na otázku?
+- **Faktická presnosť**: Zlepšuje správa kontextu faktickú správnosť?
+- **Konzistentnosť**: Sú odpovede konzistentné pri podobných otázkach?
+- **Miera halucinácií**: Znižuje lepší kontext počet halucinácií modelu?
 
-#### 4. Úvahy o používateľskom zážitku
+#### 4. Aspekty používateľskej skúsenosti
 
-- **Miera opakovaných otázok**: Ako často používatelia potrebujú ďalšie objasnenie?
-- **Dokončenie úloh**: Dokážu používatelia úspešne dokončiť svoje ciele?
-- **Ukazovatele spokojnosti**: Ako používatelia hodnotia svoj zážitok?
+- **Miera doplňujúcich otázok**: Ako často potrebujú používatelia objasnenie?
+- **Dokončenie úloh**: Darí sa používateľom úspešne dosahovať ich ciele?
+- **Ukazovatele spokojnosti**: Ako používatelia hodnotia svoju skúsenosť?
 
 ### Prieskumné prístupy k meraniu
 
-Pri experimentoch s kontextovým inžinierstvom v implementáciách MCP uvažujte o týchto prieskumných prístupoch:
+Pri experimentovaní s kontextovým inžinierstvom v implementáciách MCP zvážte tieto prieskumné prístupy:
 
-1. **Základné porovnania**: Stanovte základné hodnoty s jednoduchými prístupmi ku kontextu pred testovaním sofistikovanejších metód
+1. **Porovnanie so základným stavom**: Pred testovaním sofistikovanejších metód stanovte základný stav pomocou jednoduchých prístupov ku kontextu
 
-2. **Inkrementálne zmeny**: Meníte jeden aspekt správy kontextu naraz, aby sa izolovali jeho účinky
+2. **Postupné zmeny**: Meňte vždy iba jeden aspekt správy kontextu, aby ste oddelili jeho účinky
 
-3. **Hodnotenie z pohľadu používateľa**: Kombinujte kvantitatívne metriky s kvalitatívnou spätnou väzbou používateľov
+3. **Hodnotenie zamerané na používateľa**: Kombinujte kvantitatívne metriky s kvalitatívnou spätnou väzbou od používateľov
 
-4. **Analýza zlyhaní**: Preskúmajte prípady, kde kontextové stratégie zlyhali, aby ste pochopili možné zlepšenia
+4. **Analýza zlyhaní**: Preskúmajte prípady, keď stratégie kontextu zlyhávajú, aby ste zistili, čo možno zlepšiť
 
-5. **Viacdimenziálne hodnotenie**: Zvážte kompromisy medzi efektívnosťou, kvalitou a používateľským zážitkom
+5. **Viacrozmerné hodnotenie**: Zvážte kompromisy medzi efektívnosťou, kvalitou a používateľskou skúsenosťou
 
-Tento experimentálny, viacrozmerný prístup k meraniu korešponduje s novovznikajúcou povahou kontextového inžinierstva.
+Tento experimentálny a viacrozmerný prístup k meraniu zodpovedá vznikajúcej povahe kontextového inžinierstva.
 
-## Záverečné myšlienky
+## Záverečné úvahy
 
-Kontextové inžinierstvo je novovznikajúca oblasť skúmania, ktorá by mohla byť kľúčová pre efektívne aplikácie MCP. Starostlivým zvážením toku informácií vo vašom systéme môžete potenciálne vytvoriť AI zážitky, ktoré sú efektívnejšie, presnejšie a hodnotnejšie pre používateľov.
+Kontextové inžinierstvo je novou oblasťou skúmania, ktorá sa môže ukázať ako kľúčová pre efektívne aplikácie MCP. Premysleným zvážením toho, ako informácie prúdia vaším systémom, môžete vytvoriť zážitky s AI, ktoré budú efektívnejšie, presnejšie a pre používateľov hodnotnejšie.
 
-Techniky a prístupy popísané v tomto module predstavujú skoré myslenie v tejto oblasti, nie zavedené praktiky. Kontextové inžinierstvo sa môže vyvinúť do definovanejšej disciplíny, ako sa možnosti AI zlepšujú a naše poznatky prehlbujú. Zatiaľ sa zdá, že najproduktívnejším prístupom je experimentovanie spojené so starostlivým meraním.
+Techniky a prístupy opísané v tomto module predstavujú počiatočné úvahy v tejto oblasti, nie zavedené postupy. Kontextové inžinierstvo sa môže s vývojom schopností AI a prehlbovaním našich poznatkov vyvinúť na jasnejšie vymedzenú disciplínu. Zatiaľ sa ako najproduktívnejší prístup javí experimentovanie spojené s dôkladným meraním.
 
-## Potenciálne budúce smerovania
+## Možné budúce smerovania
 
-Oblasť kontextového inžinierstva je stále v raných štádiách, ale objavujú sa viaceré sľubné smery:
+Oblasť kontextového inžinierstva je stále v počiatočnom štádiu, no objavuje sa niekoľko sľubných smerovaní:
 
-- Princípy kontextového inžinierstva môžu výrazne ovplyvniť výkon modelu, efektívnosť, používateľský zážitok a spoľahlivosť
-- Jednovláknové prístupy s komplexnou správou kontextu môžu prekonať multiagentové architektúry v mnohých prípadoch použitia
-- Špecializované modely na kompresiu kontextu sa môžu stať štandardnými súčasťami AI pipeline
-- Napätie medzi úplnosťou kontextu a obmedzeniami tokenov pravdepodobne podnieti inováciu v správe kontextu
-- Ako sa modely stávajú schopnejšími efektívnej komunikácie podobnej ľudskému jazyku, skutočná multi-agentná spolupráca môže byť životaschopnejšia
-- Implementácie MCP sa môžu vyvíjať tak, aby štandardizovali vzory správy kontextu vychádzajúce zo súčasných experimentov
+- Princípy kontextového inžinierstva môžu výrazne ovplyvniť výkon modelu, efektívnosť, používateľskú skúsenosť a spoľahlivosť
+- Jednovláknové prístupy s komplexnou správou kontextu môžu v mnohých prípadoch použitia prekonať architektúry s viacerými agentmi
+- Špecializované modely na kompresiu kontextu sa môžu stať štandardnou súčasťou kanálov AI
+- Napätie medzi úplnosťou kontextu a obmedzeniami počtu tokenov bude pravdepodobne podnecovať inovácie v spracovaní kontextu
+- Keď budú modely schopnejšie efektívne komunikovať podobne ako ľudia, skutočná spolupráca viacerých agentov môže byť uskutočniteľnejšia
+- Implementácie MCP sa môžu vyvíjať smerom k štandardizácii vzorcov správy kontextu, ktoré vzniknú na základe súčasných experimentov
+
+Nasledujúci diagram znázorňuje cyklus: skúmanie vedie k vznikajúcim
+vzorcom, validácia k zavedeným postupom, uplatnenie k novým výzvam
+a inovácie späť k skúmaniu.
 
 ```mermaid
 graph TD
-    A[Počiatočné prieskumy] -->|Experimentovanie| B[Vznikajúce vzory]
-    B -->|Overovanie| C[Zavedené praktiky]
-    C -->|Aplikácia| D[Nové výzvy]
-    D -->|Inovácia| A
+    A[Early Explorations] -->|Experimentation| B[Emerging Patterns]
+    B -->|Validation| C[Established Practices]
+    C -->|Application| D[New Challenges]
+    D -->|Innovation| A
     
     style A fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A9DFBF,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -397,36 +445,36 @@ graph TD
 ## Zdroje
 
 ### Oficiálne zdroje MCP
-- [Stránka Model Context Protocol](https://modelcontextprotocol.io/)
+- [Webová lokalita Model Context Protocol](https://modelcontextprotocol.io/)
 - [Špecifikácia Model Context Protocol](https://github.com/modelcontextprotocol/modelcontextprotocol)
-
-- [MCP Dokumentácia](https://modelcontextprotocol.io/docs)
+- [Dokumentácia MCP](https://modelcontextprotocol.io/docs)
 - [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-- [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-- [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Nástroj na vizuálne testovanie pre MCP servery
+- [MCP SDK pre Python](https://github.com/modelcontextprotocol/python-sdk)
+- [MCP SDK pre TypeScript](https://github.com/modelcontextprotocol/typescript-sdk)
+- [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Vizuálny nástroj na testovanie serverov MCP
 
 ### Články o kontextovom inžinierstve
-- [Nestavajte multi-agentov: Princípy kontextového inžinierstva](https://cognition.ai/blog/dont-build-multi-agents) - Pohľady Waldena Yana na princípy kontextového inžinierstva
-- [Praktický návod na tvorbu agentov](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - Sprievodca spoločnosti OpenAI o efektívnom návrhu agentov
+- [Nestavajte systémy s viacerými agentmi: princípy kontextového inžinierstva](https://cognition.ai/blog/dont-build-multi-agents) - Postrehy Waldena Yana o princípoch kontextového inžinierstva
+- [Praktická príručka na tvorbu agentov](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - Príručka OpenAI o efektívnom návrhu agentov
 - [Tvorba efektívnych agentov](https://www.anthropic.com/engineering/building-effective-agents) - Prístup spoločnosti Anthropic k vývoju agentov
 
 ### Súvisiaci výskum
-- [Dynamické zosilnenie vyhľadávania pre veľké jazykové modely](https://arxiv.org/abs/2310.01487) - Výskum dynamických prístupov k vyhľadávaniu
-- [Stratení uprostred: Ako jazykové modely využívajú dlhé kontexty](https://arxiv.org/abs/2307.03172) - Dôležitý výskum o vzoroch spracovania kontextu
-- [Hierarchická generácia obrázkov na základe textu s CLIP latentmi](https://arxiv.org/abs/2204.06125) - Článok o DALL-E 2 s pohľadmi na štruktúrovanie kontextu
-- [Preskúmanie úlohy kontextu v architektúrach veľkých jazykových modelov](https://aclanthology.org/2023.findings-emnlp.124/) - Nedávny výskum o spracovaní kontextu
-- [Spolupráca viacerých agentov: Prehľad](https://arxiv.org/abs/2304.03442) - Výskum systémov viacerých agentov a ich výziev
+- [Dynamické rozšírenie vyhľadávania pre veľké jazykové modely](https://arxiv.org/abs/2310.01487) - Výskum dynamických prístupov k vyhľadávaniu
+- [Stratení uprostred: Ako jazykové modely pracujú s dlhými kontextmi](https://arxiv.org/abs/2307.03172) - Dôležitý výskum vzorcov spracovania kontextu
+- [Hierarchické generovanie obrázkov podmienené textom pomocou latentných reprezentácií CLIP](https://arxiv.org/abs/2204.06125) - Článok o DALL-E 2 s poznatkami o štruktúrovaní kontextu
+- [Skúmanie úlohy kontextu v architektúrach veľkých jazykových modelov](https://aclanthology.org/2023.findings-emnlp.124/) - Nedávny výskum spracovania kontextu
+- [Spolupráca viacerých agentov: prehľad](https://arxiv.org/abs/2304.03442) - Výskum systémov s viacerými agentmi a ich výziev
 
 ### Ďalšie zdroje
-- [Techniky optimalizácie kontextového okna](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/context-window)
-- [Pokročilé techniky RAG](https://www.microsoft.com/en-us/research/blog/retrieval-augmented-generation-rag-and-frontier-models/)
+- [Správa histórie konverzácie a kontextových okien](https://learn.microsoft.com/azure/foundry/openai/how-to/chatgpt)
+- [GraphRAG: dynamický výber komunít](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)
 - [Dokumentácia Semantic Kernel](https://github.com/microsoft/semantic-kernel)
-- [AI Toolkit pre správu kontextu](https://github.com/microsoft/aitoolkit)
+- [Súprava nástrojov Microsoft Foundry pre Visual Studio Code](https://github.com/microsoft/foundry-dev-tools)
 
-## Čo nasleduje 
+## Čo ďalej 
 
-- [5.15 MCP vlastná doprava](../mcp-transport/README.md)
+**Predchádzajúce:** [Integrácia agenta Foundry](../mcp-foundry-agent-integration/README.md) ·
+**Ďalej:** [Vlastný prenos MCP](../mcp-transport/README.md).
 
 ---
 

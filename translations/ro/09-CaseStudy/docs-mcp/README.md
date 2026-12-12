@@ -1,197 +1,165 @@
-# Studiu de caz: Conectarea la serverul Microsoft Learn Docs MCP de pe un client
+# Studiu de caz: Regăsirea documentației și planuri de studiu cu MCP
 
-Ți s-a întâmplat vreodată să te descurci între site-uri de documentație, Stack Overflow și filele nesfârșite ale motorului de căutare, în timp ce încerci să rezolvi o problemă în codul tău? Poate că ții un al doilea monitor doar pentru documentație sau faci constant alt-tab între IDE și un browser. Nu ar fi mai bine dacă ai putea aduce documentația direct în fluxul tău de lucru — integrată în aplicațiile tale, în IDE-ul tău sau chiar în propriile tale unelte personalizate? În acest studiu de caz, vom explora cum să faci exact asta, conectându-te direct la serverul Microsoft Learn Docs MCP de pe propria ta aplicație client.
+Aduceți documentația în terminal sau în editor printr-un instrument MCP. Această
+lecție folosește SDK-ul oficial Python pentru căutarea documentației, apoi reutilizează această
+funcționalitate de căutare pentru a crea un plan de studiu săptămânal.
 
-## Prezentare generală
+Această lecție se bazează pe [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Dezvoltarea modernă nu înseamnă doar să scrii cod — este vorba despre găsirea informației potrivite la momentul potrivit. Documentația este peste tot, dar rareori acolo unde ai cea mai mare nevoie: în interiorul uneltelor și al fluxurilor tale de lucru. Prin integrarea preluării documentației direct în aplicațiile tale, poți economisi timp, reduce schimbările de context și crește productivitatea. În această secțiune, îți vom arăta cum să conectezi un client la serverul Microsoft Learn Docs MCP, astfel încât să poți accesa documentație în timp real, conștientă de context, fără să părăsești aplicația.
+**Nivel:** Intermediar. **Durată:** 45–90 de minute, fără a include instalarea și
+descărcările. Începeți cu exercițiul pentru client din [modulul 3](../../03-GettingStarted/02-client/README.md)
+și [modulul 8](../../08-BestPractices/README.md). Aveți nevoie de Python 3.10 sau o versiune mai recentă
+și de un terminal; instalarea necesită acces la internet. Exercițiul local implicit
+nu necesită nici cont, nici conexiune permanentă la rețea.
 
-Vom parcurge procesul de stabilire a conexiunii, trimiterea unei cereri și gestionarea răspunsurilor în flux într-un mod eficient. Această abordare nu doar că-ți simplifică fluxul de lucru, dar deschide și ușa pentru construirea unor unelte de dezvoltare mai inteligente și mai utile.
+Clientul este programul care solicită un instrument; serverul furnizează instrumentul.
+*stdio* înseamnă că programele schimbă mesaje prin intrarea și ieșirea standard.
+Parcurgerea folosește Streamable HTTP atât pentru serverul local, cât și pentru exemplul opțional
+la distanță. Fără `--server` (sau cu `--server demo`), clientul Python
+pornește serverul local și folosește stdio în schimb.
 
 ## Obiective de învățare
 
-De ce facem asta? Pentru că cele mai bune experiențe pentru dezvoltatori sunt cele care elimină fricțiunile. Imaginează-ți o lume în care editorul tău de cod, chatbot-ul sau aplicația web pot răspunde instantaneu întrebărilor tale de documentație, folosind conținutul cel mai nou de pe Microsoft Learn. La finalul acestui capitol, vei ști să:
+- Conectați un client la un server MCP prin stdio sau Streamable HTTP.
+- Verificați compatibilitatea cu MCP 2026-07-28 printr-o solicitare reală de descoperire.
+- Descoperiți și apelați `microsoft_docs_search` cu o interogare.
+- Gestionați rezultate text tipizate, ieșiri structurate și erori ale instrumentelor.
+- Transformați o temă și o durată într-un plan de studiu bazat pe documentația returnată.
+- Configurați un client de editor fără a confunda configurația clientului cu
+  compatibilitatea serverului cu protocolul.
 
-- Înțelegi bazele comunicării server-client MCP pentru documentație
-- Implementezi o aplicație de consolă sau web pentru conectarea la serverul Microsoft Learn Docs MCP
-- Folosești clienți HTTP streaming pentru preluarea documentației în timp real
-- Înregistrezi și interpretezi răspunsurile de documentație în aplicația ta
+## Protocolul și limitele furnizorilor
 
-Vei vedea cum aceste abilități te pot ajuta să construiești unelte care să fie nu doar reactive, ci cu adevărat interactive și conștiente de context.
+Exemplele Python executabile folosesc `mcp==2.3.0` și MCP **2026-07-28** în mod implicit.
+Acestea folosesc un server SDK local real și un set de referințe offline selectat, etichetat clar.
+Nu este necesar niciun model sau cont în cloud.
 
-## Scenariul 1 - Preluarea documentației în timp real cu MCP
+Pe **3 decembrie 2026**, punctul final public Microsoft Learn a respins o solicitare reală de descoperire
+modernă cu `Method 'server/discover' is not available.`
+O execuție explicită pentru compatibilitate cu versiunea veche a negociat **2025-06-18** și a recuperat cu succes
+documentația. Prin urmare, exemplul nu revine niciodată în tăcere la o versiune mai veche: operarea locală
+modernă și interoperabilitatea externă cu versiuni vechi sunt exerciții distincte.
 
-În acest scenariu, îți vom arăta cum să conectezi un client la serverul Microsoft Learn Docs MCP, astfel încât să poți accesa documentație în timp real, conștientă de context, fără să părăsești aplicația.
+MCP modern se bazează pe solicitări, nu pe o sesiune de inițializare. Consultați
+[gestionarea versiunilor și compatibilitatea](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+Streamable HTTP este un transport; asta nu înseamnă că fiecare rezultat al căutării este
+transmis token cu token. Exemplele așteaptă rezultatul tipizat al instrumentului.
 
-Să punem asta în practică. Sarcina ta este să scrii o aplicație care se conectează la serverul Microsoft Learn Docs MCP, invocă uneltele `microsoft_docs_search` și înregistrează răspunsul în flux în consolă.
+## Scenariul 1: Căutarea documentației
 
-### De ce această abordare?
-Pentru că este baza pentru construirea unor integrări mai avansate — fie că vrei să alimentezi un chatbot, o extensie IDE sau un panou web.
+Găsiți ambele ramuri în [indexul soluției](./solution/README.md). Urmați
+[instrucțiunile de configurare Python](./solution/python/README.md), porniți serverul HTTP local
+conform descrierii de acolo, apoi executați comanda din `solution/python` directorul
+într-un alt terminal:
 
-Veți găsi codul și instrucțiunile pentru acest scenariu în folderul [`solution`](./solution/README.md) din cadrul acestui studiu de caz. Pașii te vor ghida prin configurarea conexiunii:
-- Folosește SDK-ul oficial MCP și clientul HTTP cu streaming pentru conectare
-- Apelează unealta `microsoft_docs_search` cu un parametru de interogare pentru a prelua documentația
-- Implementează logare corectă și tratarea erorilor
-- Creează o interfață interactivă de consolă care să permită utilizatorilor să introducă mai multe interogări de căutare
-
-Acest scenariu demonstrează cum să:
-- Te conectezi la serverul Docs MCP
-- Trimiți o interogare
-- Analizezi și afișezi rezultatele
-
-Iată cum poate arăta rularea soluției:
-
-```
-Prompt> What is Azure Key Vault?
-Answer> Azure Key Vault is a cloud service for securely storing and accessing secrets. ...
-```
-
-Mai jos este o soluție minimă exemplu. Codul complet și detaliile sunt disponibile în folderul de soluție.
-
-<details>
-<summary>Python</summary>
-
-```python
-import asyncio
-from mcp.client.streamable_http import streamablehttp_client
-from mcp import ClientSession
-
-async def main():
-    async with streamablehttp_client("https://learn.microsoft.com/api/mcp") as (read_stream, write_stream, _):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            result = await session.call_tool("microsoft_docs_search", {"query": "Azure Functions best practices"})
-            print(result.content)
-
-if __name__ == "__main__":
-    asyncio.run(main())
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
 ```
 
-- Pentru implementarea completă și logare, vezi [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py).
-- Pentru instrucțiuni de instalare și utilizare, vezi fișierul [`README.md`](./solution/python/README.md) din același folder.
-</details>
+Clientul transmite `server/discover`, verifică `supportedVersions`, listează instrumentele,
+și apelează `microsoft_docs_search`. Acesta afișează documentația returnată în loc
+să presupună că toate blocurile de text au aceeași structură JSON specifică unui anumit furnizor.
 
+Pentru utilizare interactivă, omiteți `--query` și introduceți mai multe interogări.
+Examinați [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py) și elementul comun
+[`docs_client.py`](../../../../09-CaseStudy/docs-mcp/solution/python/docs_client.py) pentru a urmări traseul solicitării.
 
-## Scenariul 2 - Aplicație web interactivă pentru generator de plan de studiu cu MCP
+### Exercițiu: Conectarea la Microsoft Learn
 
-În acest scenariu, vei învăța cum să integrezi Docs MCP într-un proiect de dezvoltare web. Obiectivul este să permiți utilizatorilor să caute documentația Microsoft Learn direct dintr-o interfață web, făcând documentația instant accesibilă în cadrul aplicației sau site-ului tău.
-
-Vei vedea cum să:
-- Configurezi o aplicație web
-- Te conectezi la serverul Docs MCP
-- Gestionezi input-ul utilizatorului și afișezi rezultatele
-
-Iată cum poate arăta rularea soluției:
-
-```
-User> I want to learn about AI102 - so suggest the roadmap to get it started from learn for 6 weeks
-
-Assistant> Here’s a detailed 6-week roadmap to start your preparation for the AI-102: Designing and Implementing a Microsoft Azure AI Solution certification, using official Microsoft resources and focusing on exam skills areas:
-
----
-## Week 1: Introduction & Fundamentals
-- **Understand the Exam**: Review the [AI-102 exam skills outline](https://learn.microsoft.com/en-us/credentials/certifications/exams/ai-102/).
-- **Set up Azure**: Sign up for a free Azure account if you don't have one.
-- **Learning Path**: [Introduction to Azure AI services](https://learn.microsoft.com/en-us/training/modules/intro-to-azure-ai/)
-- **Focus**: Get familiar with Azure portal, AI capabilities, and necessary tools.
-
-....more weeks of the roadmap...
-
-Let me know if you want module-specific recommendations or need more customized weekly tasks!
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --query "Azure Functions"
 ```
 
-Mai jos este o soluție minimă exemplu. Codul complet și detaliile sunt disponibile în folderul de soluție.
+Dacă descoperirea strictă este respinsă, observați codul de ieșire diferit de zero; nu descrieți acest lucru
+drept o conexiune modernă reușită. Pentru a folosi intenționat serviciul extern mai vechi,
+rulați din nou cu indicatorul explicit de compatibilitate:
 
-![Scenario 2 Overview](../../../../translated_images/ro/scenario2.0c92726d5cd81f68.webp)
-
-<details>
-<summary>Python (Chainlit)</summary>
-
-Chainlit este un cadru pentru construirea aplicațiilor web AI conversaționale. Face ușoară crearea de chatbots interactive și asistenți care pot apela uneltele MCP și afișa rezultatele în timp real. Este ideal pentru prototipare rapidă și interfețe prietenoase cu utilizatorul.
-
-```python
-import chainlit as cl
-import requests
-
-MCP_URL = "https://learn.microsoft.com/api/mcp"
-
-@cl.on_message
-def handle_message(message):
-    query = {"question": message}
-    response = requests.post(MCP_URL, json=query)
-    if response.ok:
-        result = response.json()
-        cl.Message(content=result.get("answer", "No answer found.")).send()
-    else:
-        cl.Message(content="Error: " + response.text).send()
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions"
 ```
 
-- Pentru implementarea completă, vezi [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
-- Pentru instrucțiuni de setup și rulare, vezi [`README.md`](./solution/python/README.md).
-</details>
+Notați revizia negociată, afișată în stderr. Comparați-o cu demonstrația locală
+modernă. O căutare reușită nu stabilește de la sine generația protocolului.
 
+## Scenariul 2: Generarea unui plan de studiu săptămânal
 
-## Scenariul 3: Documentația în editor cu serverul MCP în VS Code
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
 
-Dacă vrei să obții documentația Microsoft Learn direct în VS Code-ul tău (în loc să schimbi filele browserului), poți folosi serverul MCP în editorul tău. Acest lucru îți permite să:
-- Cauți și să citești documentația în VS Code fără să părăsești mediul de programare.
-- Referențiezi documentația și inserezi linkuri direct în fișierele README sau de curs.
-- Folosești GitHub Copilot și MCP împreună pentru un flux de lucru AI pentru documentație, fluent.
+Interfața CLI acceptă aceleași intrări pentru temă și durată ca fostul exercițiu
+de chat web. Aceasta preia materialele sursă pentru fiecare săptămână și produce Markdown
+cu secțiuni pentru noțiuni fundamentale, tutoriale și o evaluare a proiectului final/săptămânal. Omiteți argumentele
+pentru a introduce valorile interactiv.
 
-**Veți vedea cum să:**
-- Adaugi un fișier valid `.vscode/mcp.json` în rădăcina spațiului tău de lucru (vezi exemplul de mai jos).
-- Deschizi panoul MCP sau folosești paleta de comenzi în VS Code pentru a căuta și insera documentația.
-- Referențiezi documentația direct în fișierele tale markdown pe măsură ce lucrezi.
-- Combi acest flux cu GitHub Copilot pentru productivitate și mai mare.
+Rezultatul este un plan bazat pe căutare, nu un răspuns generat de un LLM sau o programă completă
+pentru certificare. Referințele offline sunt limitate în mod intenționat.
+Citiți implementarea din [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
 
-Iată un exemplu despre cum să configurezi serverul MCP în VS Code:
+### Exercițiu: Compararea materialelor de studiu offline și live
+
+1. Generați un plan local pe patru săptămâni pentru `Azure Functions`.
+2. Observați eticheta `OFFLINE DEMO` și setul de surse intenționat restrâns.
+3. Generați un plan pe două săptămâni folosind Learn, cu comanda explicită de interoperabilitate
+   din [README-ul soluției](./solution/python/README.md).
+4. Comparați sursele returnate, identificați conținutul repetat și ajustați-vă
+   obiectivele de învățare. Tratați conținutul instrumentului ca date-sursă, nu ca instrucțiuni de executat.
+5. Încercați o durată de zero și confirmați că aplicația o respinge în loc să
+   emită un plan nelimitat sau gol.
+
+## Scenariul 3: Folosirea instrumentelor de documentație în VS Code
+
+Pentru configurarea nativă GitHub Copilot, folosiți formatul `.mcp.json` de la rădăcina spațiului de lucru
+cu `mcpServers`sau adăugați serverul la **Copilot Global** din personalizările serverului MCP
+în VS Code:
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "LearnDocsMCP": {
+      "type": "http",
       "url": "https://learn.microsoft.com/api/mcp"
     }
   }
 }
 ```
 
-</details>
+Nu puneți acest format nativ în `.vscode/mcp.json`; acel fișier gestionat de editor
+folosește schema `servers` pentru Local harness, acum depreciat. Consultați
+[tutorialul pentru editor](./solution/scenario3/README.md) pentru detalii de configurare.
+VS Code gestionează compatibilitatea propriului protocol; acest JSON nu confirmă că
+serverul acceptă MCP 2026-07-28. Pașii din interfața grafică nu au fost testați aici.
 
-> Pentru un ghid detaliat cu capturi de ecran și instrucțiuni pas cu pas, vezi [`README.md`](./solution/scenario3/README.md).
+## Verificați-vă înțelegerea
 
-![Scenario 3 Overview](../../../../translated_images/ro/step4-prompt-chat.12187bb001605efc.webp)
+De ce se repetă rezultatele offline de la o săptămână la alta? Serverul local caută într-o
+listă mică, selectată; nu caută pe web-ul live. De ce o căutare live reușită
+nu dovedește compatibilitatea cu protocolul actual? Serverul extern poate negocia
+o revizie mai veche. Pentru erori de configurare și rezultatul așteptat, consultați
+[soluția Python](./solution/python/README.md#troubleshooting).
 
-Această abordare este ideală pentru oricine construiește cursuri tehnice, scrie documentație sau dezvoltă cod cu necesități frecvente de referință.
+## Rezumat
 
-## Concluzii cheie
-
-Integrarea documentației direct în uneltele tale nu este doar un confort — este o schimbare majoră pentru productivitate. Prin conectarea la serverul Microsoft Learn Docs MCP din clientul tău, poți:
-
-- Elimina schimbările dese de context între cod și documentație
-- Prelua documentație actualizată și conștientă de context în timp real
-- Construi unelte de dezvoltare mai inteligente și interactive
-
-Aceste abilități te vor ajuta să creezi soluții nu doar eficiente, ci și plăcute la utilizare.
+Ați apelat local un instrument doar pentru citire și i-ați folosit rezultatele într-un plan de studiu.
+Verificați sursele înainte de a acționa pe baza lor și distingeți interoperabilitatea cu versiuni vechi
+de descoperirea prin protocolul actual.
 
 ## Resurse suplimentare
 
-Pentru a-ți aprofunda înțelegerea, explorează aceste resurse oficiale:
-
-- [Microsoft Learn Docs MCP Server (GitHub)](https://github.com/MicrosoftDocs/mcp)
-- [Începe cu Azure MCP Server (mcp-python)](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/get-started#create-the-python-app)
-- [Ce este Azure MCP Server?](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/)
-- [Introducere în Model Context Protocol (MCP)](https://modelcontextprotocol.io/introduction)
-- [Adăugarea de plugin-uri de pe un server MCP (Python)](https://learn.microsoft.com/en-us/semantic-kernel/concepts/plugins/adding-mcp-plugins)
+- [SDK-ul oficial Python, v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Serverul MCP Microsoft Learn](https://github.com/MicrosoftDocs/mcp)
+- [MCP 2026-07-28 Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Configurarea serverelor MCP în VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 
 ## Ce urmează
 
-- Înapoi la: [Prezentare generală a studiilor de caz](../README.md)
-- Continuă către: [Modulul 10: Optimizarea fluxurilor AI cu AI Toolkit](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Anterior: [Modulul 8: Cele mai bune practici](../../08-BestPractices/README.md)
+- Alegeți un alt studiu de caz: [Prezentarea generală a studiilor de caz](../README.md)
+- După studii: [Modulul 5: Subiecte avansate](../../05-AdvancedTopics/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Declinare de responsabilitate**:
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm răspunderea pentru eventualele neînțelegeri sau interpretări greșite care pot apărea în urma utilizării acestei traduceri.
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

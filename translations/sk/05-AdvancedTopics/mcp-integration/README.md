@@ -1,307 +1,120 @@
-# Podniková integrácia
+# Integrácia MCP so službami podnikovej umelej inteligencie
 
-Pri vytváraní serverov MCP v podnikateľskom kontexte často potrebujete integrovať existujúce AI platformy a služby. Táto sekcia pokrýva, ako integrovať MCP s podnikových systémami, ako sú Azure OpenAI a Microsoft AI Foundry, čo umožňuje pokročilé AI schopnosti a organizáciu nástrojov.
+Táto lekcia je určená pre [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Použite Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**,
+`azure-identity` **1.27.0**, `azure-ai-projects` **2.10.0**, a
+`azure-ai-ml` **1.35.2**, pripnuté v súbore [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Úvod
+**Fáza 5 · Pokročilá úroveň · Odhadovaný čas: 60–120 minút**, bez nastavenia, sťahovania
+a zriaďovania cloudových zdrojov. Dokončite [modul 09](../../09-CaseStudy/README.md)
+až potom sa vráťte k tejto lekcii. Pri nastavovaní lokálneho testovacieho prostredia postupujte podľa pokynov v
+[nastavení modulu](../README.md#run-and-validate).
+Riadenie prístupu na základe rolí (RBAC) udeľuje oprávnenia prostredníctvom priradených rolí.
+Microsoft Foundry poskytuje služby na vytváranie aplikácií umelej inteligencie. Azure
+Machine Learning (Azure ML) poskytuje služby na správu úloh a modelov strojového učenia.
 
-V tejto lekcii sa naučíte, ako integrovať Model Context Protocol (MCP) s podnikmi AI systémami, so zameraním na Azure OpenAI a Microsoft AI Foundry. Tieto integrácie vám umožnia využiť silné AI modely a nástroje a zároveň zachovať flexibilitu a rozšíriteľnosť MCP.
+## Ciele vzdelávania
 
-## Ciele učenia
+- Vyvolať nakonfigurovaný model Azure OpenAI/Foundry z nástroja MCP.
+- Pripojiť agenta Microsoft Foundry k nástrojom prostredníctvom oficiálneho klienta MCP.
+- Odoslať operátorom nakonfigurovanú pipeline Azure ML a sprístupniť metadáta modelu.
+- Ponechať cloudové poverenia a výber zdrojov mimo vstupu ovládaného modelom.
 
-Na konci tejto lekcie budete schopní:
+## Výber príkladu
 
-- Integrovať MCP s Azure OpenAI na využitie jeho AI možností.
-- Implementovať organizáciu nástrojov MCP s Azure OpenAI.
-- Kombinovať MCP s Microsoft AI Foundry pre pokročilé schopnosti AI agentov.
-- Využiť Azure Machine Learning (ML) na spúšťanie ML pipelín a registráciu modelov ako nástrojov MCP.
+Tieto zdrojové súbory používajú aktuálne súpravy SDK. Ich testy používajú simulovaných poskytovateľov a
+oficiálnych klientov MCP:
 
-## Integrácia Azure OpenAI
+| Integrácia | Zdrojový súbor | Hranica |
+| --- | --- | --- |
+| Priame generovanie modelom | [generation_server.py](../../../../05-AdvancedTopics/samples/generation_server.py) | Nástroj MCP vyvoláva nakonfigurované nasadenie Responses API |
+| Orchestrácia agenta Foundry | [foundry_bridge.py](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) | Hostiteľ mapuje schválené volania funkcií na moderné MCP |
+| Azure Machine Learning | [ml_server.py](../../../../05-AdvancedTopics/samples/ml_server.py) | Lokálny server sprístupňuje skontrolovanú úlohu a presnú verziu registrovaného modelu |
 
-Azure OpenAI poskytuje prístup k silným AI modelom, ako je GPT-4 a ďalšie. Integrácia MCP s Azure OpenAI vám umožňuje využiť tieto modely a zároveň zachovať flexibilitu organizácie nástrojov MCP.
+MCP prenáša požiadavky, schémy a výsledky. Inferencia modelu, stav konverzácie agenta
+a výpočtové prostriedky ML zostávajú službami mimo protokolu.
+Samotné vyhľadávanie ani anotácia nástroja neudeľujú oprávnenie na ich použitie.
 
-### Implementácia v C#
+## Priame nastavenie modelu a agenta
 
-V tomto úryvku kódu demonštrujeme, ako integrovať MCP s Azure OpenAI pomocou Azure OpenAI SDK.
+Postupujte podľa pokynov na [generovanie prostredníctvom priameho poskytovateľa](../mcp-sampling/README.md) pre
+koncový bod kompatibilný s OpenAI a podľa pokynov na [integráciu Foundry](../mcp-foundry-agent-integration/README.md)
+pre koncový bod projektu. Použite skutočný názov nasadenia z vášho prostriedku,
+nie názov modelu skopírovaný z návodu. Typy koncových bodov nie sú vzájomne zameniteľné.
 
-```csharp
-// .NET Azure OpenAI Integration
-using Microsoft.Mcp.Client;
-using Azure.AI.OpenAI;
-using Microsoft.Extensions.Configuration;
-using System.Threading.Tasks;
+`DefaultAzureCredential` používa vašu autorizovanú vývojársku identitu alebo
+spravovanú identitu nasadenia. Každej službe udeľte iba potrebné roly.
+Token bearer služby modelu nie je prístupový token MCP; nepreposielajte ho
+ďalšiemu prostriedku.
 
-namespace EnterpriseIntegration
-{
-    public class AzureOpenAiMcpClient
-    {
-        private readonly string _endpoint;
-        private readonly string _apiKey;
-        private readonly string _deploymentName;
-        
-        public AzureOpenAiMcpClient(IConfiguration config)
-        {
-            _endpoint = config["AzureOpenAI:Endpoint"];
-            _apiKey = config["AzureOpenAI:ApiKey"];
-            _deploymentName = config["AzureOpenAI:DeploymentName"];
-        }
-        
-        public async Task<string> GetCompletionWithToolsAsync(string prompt, params string[] allowedTools)
-        {
-            // Create OpenAI client
-            var client = new OpenAIClient(new Uri(_endpoint), new AzureKeyCredential(_apiKey));
-            
-            // Create completion options with tools
-            var completionOptions = new ChatCompletionsOptions
-            {
-                DeploymentName = _deploymentName,
-                Messages = { new ChatMessage(ChatRole.User, prompt) },
-                Temperature = 0.7f,
-                MaxTokens = 800
-            };
-            
-            // Add tool definitions
-            foreach (var tool in allowedTools)
-            {
-                completionOptions.Tools.Add(new ChatCompletionsFunctionToolDefinition
-                {
-                    Name = tool,
-                    // In a real implementation, you'd add the tool schema here
-                });
-            }
-            
-            // Get completion response
-            var response = await client.GetChatCompletionsAsync(completionOptions);
-            
-            // Handle tool calls in the response
-            foreach (var toolCall in response.Value.Choices[0].Message.ToolCalls)
-            {
-                // Implementation to handle Azure OpenAI tool calls with MCP
-                // ...
-            }
-            
-            return response.Value.Choices[0].Message.Content;
-        }
-    }
-}
+## Konfigurácia Azure ML
+
+Príklad ML neprijíma v argumentoch nástroja ľubovoľné predplatné, model, cestu k súboru
+ani spustiteľnú úlohu. Operátor nastaví:
+
+| Premenná | Hodnota |
+| --- | --- |
+| `AZURE_SUBSCRIPTION_ID` | Predplatné obsahujúce pracovný priestor |
+| `AZURE_RESOURCE_GROUP` | Skupina prostriedkov pracovného priestoru |
+| `AZURE_ML_WORKSPACE` | Existujúci pracovný priestor |
+| `AZURE_ML_JOB_FILE` | Absolútna cesta ku skontrolovanej úlohe/YAML pipeline |
+| `AZURE_ML_MODEL_NAME` | Názov existujúceho registrovaného modelu |
+| `AZURE_ML_MODEL_VERSION` | Presná verzia registrovaného modelu |
+
+Z `05-AdvancedTopics`, s nainštalovanými pripnutými závislosťami a
+autorizovanou identitou:
+
+```powershell
+python samples\ml_server.py
 ```
 
-V predchádzajúcom kóde sme:
+Nakonfigurujte hostiteľa MCP tak, aby spúšťal tento príkaz stdio. `model_metadata` číta
+identitu a verziu nakonfigurovaného modelu. `submit_pipeline` volá
+`MLClient.jobs.create_or_update` s úlohou načítanou pomocou `load_job`; nástroj
+vráti názov, ID a stav odoslanej úlohy, nie tvrdenie, že je dokončená.
+Skontrolovaný YAML musí odkazovať na autorizované výpočtové prostriedky, prostredia a vstupy.
 
-- Nakonfigurovali klienta Azure OpenAI s endpointom, názvom deployu a API kľúčom.
-- Vytvorili metódu `GetCompletionWithToolsAsync` na získavanie doplnení s podporou nástrojov.
-- Spracovali volania nástrojov v odpovedi.
+**Odoslanie pipeline je vedľajší účinok a môže byť spoplatnené.** Pred vykonaním vyžadujte schválenie hostiteľa
+a Azure RBAC. Deštruktívne/neidempotentné
+anotácie sú len upozornenia, nie mechanizmus vynucovania. Tento lokálny
+proces nesprístupňujte ako neautentifikovanú vzdialenú službu ani automaticky
+neopakujte odoslanie, pri ktorom nie je istý jeho výsledok. Nasadenie nového online koncového bodu modelu je zámerne
+úlohou operátora, nie vedľajším účinkom skrytým vo vyhľadávaní modelov.
 
-Odporúča sa implementovať skutočnú logiku spracovania nástrojov podľa konkrétnej konfigurácie vášho MCP servera.
+## Overenie a praktické cvičenie
 
-## Integrácia Microsoft Foundry
-
-Microsoft Foundry poskytuje platformu na vytváranie a nasadzovanie AI agentov. Integrácia MCP s Microsoft Foundry vám umožňuje využiť jeho schopnosti a zároveň zachovať flexibilitu MCP.
-
-V nižšie uvedenom kóde vyvíjame integráciu Agenta, ktorá spracováva požiadavky a spracováva volania nástrojov pomocou MCP.
-
-### Implementácia v Java
-
-```java
-// Integrácia agenta Java AI Foundry
-package com.example.mcp.enterprise;
-
-import com.microsoft.aifoundry.AgentClient;
-import com.microsoft.aifoundry.AgentToolResponse;
-import com.microsoft.aifoundry.models.AgentRequest;
-import com.microsoft.aifoundry.models.AgentResponse;
-import com.mcp.client.McpClient;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-
-public class AIFoundryMcpBridge {
-    private final AgentClient agentClient;
-    private final McpClient mcpClient;
-    
-    public AIFoundryMcpBridge(String aiFoundryEndpoint, String mcpServerUrl) {
-        this.agentClient = new AgentClient(aiFoundryEndpoint);
-        this.mcpClient = new McpClient.Builder()
-            .setServerUrl(mcpServerUrl)
-            .build();
-    }
-    
-    public AgentResponse processAgentRequest(AgentRequest request) {
-        // Spracovanie požiadavky agenta AI Foundry
-        AgentResponse initialResponse = agentClient.processRequest(request);
-        
-        // Skontrolujte, či agent požiadal o použitie nástrojov
-        if (initialResponse.getToolCalls() != null && !initialResponse.getToolCalls().isEmpty()) {
-            // Pre každý volanie nástroja ho nasmerujte na príslušný nástroj MCP
-            for (AgentToolCall toolCall : initialResponse.getToolCalls()) {
-                String toolName = toolCall.getName();
-                Map<String, Object> parameters = toolCall.getArguments();
-                
-                // Spustite nástroj pomocou MCP
-                ToolResponse mcpResponse = mcpClient.executeTool(toolName, parameters);
-                
-                // Vytvorte odpoveď nástroja pre AI Foundry
-                AgentToolResponse toolResponse = new AgentToolResponse(
-                    toolCall.getId(),
-                    mcpResponse.getResult()
-                );
-                
-                // Odoslať odpoveď nástroja späť agentovi
-                initialResponse = agentClient.submitToolResponse(
-                    request.getConversationId(), 
-                    toolResponse
-                );
-            }
-        }
-        
-        return initialResponse;
-    }
-}
+```powershell
+python -m pytest tests\test_providers.py -q
 ```
 
-V predchádzajúcom kóde sme:
+Testy používajú aktuálne typy modelov súprav SDK a simulácie platených/cloudových operácií.
+Netestujú živé generovanie vo Foundry, vytváranie agentov, odosielanie úloh Azure ML,
+prístup k modelom ani nasadenie. Testujte ich s povereniami a
+zriadenými prostriedkami; simulované správanie nedokazuje, že máte oprávnenia v živom prostredí ani že je model
+dostupný.
 
-- Vytvorili triedu `AIFoundryMcpBridge`, ktorá integruje AI Foundry a MCP.
-- Implementovali metódu `processAgentRequest`, ktorá spracúva požiadavky AI Foundry agenta.
-- Spracovali volania nástrojov vykonaním pomocou MCP klienta a odoslaním výsledkov späť AI Foundry agentovi.
+Vyberte jednu integráciu a znázornite hranice identity, súhlasu, uchovávania údajov a
+nákladov. Pred živým cvičením otestujte zlyhanie poskytovateľa a zamietnutú operáciu.
+Uchovajte vrátené ID úloh, aby ich operátor mohol skontrolovať alebo
+zrušiť bez opätovného odoslania.
 
-## Integrácia MCP s Azure ML
+## Kontrola a zhrnutie
 
-Integrácia MCP s Azure Machine Learning (ML) vám umožňuje využiť silné ML schopnosti Azure a zároveň zachovať flexibilitu MCP. Táto integrácia sa môže využiť na spúšťanie ML pipelín, registráciu modelov ako nástrojov a správu výpočtových zdrojov.
+Ak `submit_pipeline` vráti ID úlohy, je už tréning dokončený? Nie. Toto ID
+potvrdzuje odoslanie, nie dokončenie; stav úlohy skontrolujte samostatne. Hostiteľ
+musí schváliť vedľajší účinok a cloudové poverenia zostávajú oddelené od
+autorizácie MCP.
 
-### Implementácia v Pythone
+## Zdroje
 
-```python
-# Python integrácia Azure AI
-from mcp_client import McpClient
-from azure.ai.ml import MLClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.ml.entities import Environment, AmlCompute
-import os
-import asyncio
+- [Azure ML SDK 1.35.2](https://learn.microsoft.com/python/api/overview/azure/ai-ml-readme)
+- [Volanie funkcií vo Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Podpora súpravy SDK Azure OpenAI](https://learn.microsoft.com/azure/foundry/openai/supported-languages)
 
-class EnterpriseAiIntegration:
-    def __init__(self, mcp_server_url, subscription_id, resource_group, workspace_name):
-        # Nastaviť MCP klienta
-        self.mcp_client = McpClient(server_url=mcp_server_url)
-        
-        # Nastaviť Azure ML klienta
-        self.credential = DefaultAzureCredential()
-        self.ml_client = MLClient(
-            self.credential,
-            subscription_id,
-            resource_group,
-            workspace_name
-        )
-    
-    async def execute_ml_pipeline(self, pipeline_name, input_data):
-        """Executes an ML pipeline in Azure ML"""
-        # Najskôr spracovať vstupné údaje pomocou MCP nástrojov
-        processed_data = await self.mcp_client.execute_tool(
-            "dataPreprocessor",
-            {
-                "data": input_data,
-                "operations": ["normalize", "clean", "transform"]
-            }
-        )
-        
-        # Odoslať pipeline do Azure ML
-        pipeline_job = self.ml_client.jobs.create_or_update(
-            entity={
-                "name": pipeline_name,
-                "display_name": f"MCP-triggered {pipeline_name}",
-                "experiment_name": "mcp-integration",
-                "inputs": {
-                    "processed_data": processed_data.result
-                }
-            }
-        )
-        
-        # Vrátiť informácie o úlohe
-        return {
-            "job_id": pipeline_job.id,
-            "status": pipeline_job.status,
-            "creation_time": pipeline_job.creation_context.created_at
-        }
-    
-    async def register_ml_model_as_tool(self, model_name, model_version="latest"):
-        """Registers an Azure ML model as an MCP tool"""
-        # Získať detaily modelu
-        if model_version == "latest":
-            model = self.ml_client.models.get(name=model_name, label="latest")
-        else:
-            model = self.ml_client.models.get(name=model_name, version=model_version)
-        
-        # Vytvoriť prostredie pre nasadenie
-        env = Environment(
-            name="mcp-model-env",
-            conda_file="./environments/inference-env.yml"
-        )
-        
-        # Nastaviť výpočtové zdroje
-        compute = self.ml_client.compute.get("mcp-inference")
-        
-        # Nasadiť model ako online endpoint
-        deployment = self.ml_client.online_deployments.create_or_update(
-            endpoint_name=f"mcp-{model_name}",
-            deployment={
-                "name": f"mcp-{model_name}-deployment",
-                "model": model.id,
-                "environment": env,
-                "compute": compute,
-                "scale_settings": {
-                    "scale_type": "auto",
-                    "min_instances": 1,
-                    "max_instances": 3
-                }
-            }
-        )
-        
-        # Vytvoriť schému MCP nástroja na základe schémy modelu
-        tool_schema = {
-            "type": "object",
-            "properties": {},
-            "required": []
-        }
-        
-        # Pridať vstupné vlastnosti na základe schémy modelu
-        for input_name, input_spec in model.signature.inputs.items():
-            tool_schema["properties"][input_name] = {
-                "type": self._map_ml_type_to_json_type(input_spec.type)
-            }
-            tool_schema["required"].append(input_name)
-        
-        # Registrovať ako MCP nástroj
-        # V skutočnej implementácii by ste vytvorili nástroj, ktorý volá endpoint
-        return {
-            "model_name": model_name,
-            "model_version": model.version,
-            "endpoint": deployment.endpoint_uri,
-            "tool_schema": tool_schema
-        }
-    
-    def _map_ml_type_to_json_type(self, ml_type):
-        """Maps ML data types to JSON schema types"""
-        mapping = {
-            "float": "number",
-            "int": "integer",
-            "bool": "boolean",
-            "str": "string",
-            "object": "object",
-            "array": "array"
-        }
-        return mapping.get(ml_type, "string")
-```
+## Čo ďalej
 
-V predchádzajúcom kóde sme:
-
-- Vytvorili triedu `EnterpriseAiIntegration`, ktorá integruje MCP s Azure ML.
-- Implementovali metódu `execute_ml_pipeline`, ktorá spracováva vstupné dáta pomocou MCP nástrojov a spúšťa ML pipeline v Azure ML.
-- Implementovali metódu `register_ml_model_as_tool`, ktorá registruje Azure ML model ako MCP nástroj, vrátane vytvorenia potrebného prostredia pre deployment a výpočtových zdrojov.
-- Namapovali dátové typy Azure ML na JSON schémy pre registráciu nástrojov.
-- Použili asynchrónne programovanie na spracovanie potenciálne dlhodobých operácií, ako je vykonávanie ML pipeline a registrácia modelu.
-
-## Čo bude ďalej
-
-- [5.2 Multi modalita](../mcp-multi-modality/README.md)
+**Predchádzajúce:** [Prípadová štúdia modulu 09](../../09-CaseStudy/README.md) ·
+**Nasledujúce:** [multimodálny obsah](../mcp-multi-modality/README.md).
 
 ---
 

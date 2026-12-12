@@ -1,661 +1,118 @@
-# Concepte Fundamentale ale Arhitecturii
+# Concepte de arhitectură de bază
+
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Folosiți CPython **3.13.17**, **mcp 2.3.0**, și Inspector opțional **2.18.0**.
+Aceasta este o lecție de arhitectură pentru [aplicația partajată](../solution/README.md),
+nu un al doilea server autonom.
+Alocați 45–90 de minute, fără a include configurarea și descărcările. Citiți mai întâi
+[introducerea](../00-Introduction/README.md) ; exercițiul offline
+necesită și [configurarea soluției](../solution/README.md#run-without-external-services).
+
+## Obiective de învățare
+
+- Analizați straturile de protocol, de business, de date și de infrastructură.
+- Explicați responsabilitatea fiecărei componente.
+- Proiectați o schemă relațională multi-locatar.
+- Implementați gestionarea pool-urilor și a duratei de viață a resurselor.
+- Aplicați modele de tratare a erorilor și de înregistrare în jurnal.
+- Evaluați compromisurile arhitecturale.
+
+## Urmăriți graful dependențelor
+
+| Fișier | Responsabilitate | Consultați-l pentru |
+| --- | --- | --- |
+| [server.py](../../../../11-MCPServerHandsOnLabs/solution/server.py) | `MCPServer`, instrumente, verificări ale principalului, MRTR | Limitele cererilor |
+| [retail.py](../../../../11-MCPServerHandsOnLabs/solution/retail.py) | Setări, protocoale pentru depozit și generatorul de vectori, adaptoare reale | Durata de viață a resurselor și SQL |
+| [schema.sql](../../../../11-MCPServerHandsOnLabs/solution/schema.sql) | Tabelele de retail, chei, RLS și indexuri | Integritatea datelor |
+| [client.py](../../../../11-MCPServerHandsOnLabs/solution/client.py) | Client oficial, descoperire și apeluri explicite | Fluxul protocolului pe partea gazdei |
+| [ingest.py](../../../../11-MCPServerHandsOnLabs/solution/ingest.py) | Ingestia de vectori, rezervată operatorului | Separarea autorității de citire de cea de scriere |
+
+`create_server(repository, embedder, principal)` combină SDK-ul oficial cu
+dependențe externe injectate. În producție, adaptoarele reale sunt construite în
+`dependencies`; testele construiesc substitute în pachetul de teste. Nu există o variabilă de mediu de producție
+care să dezactiveze securitatea sau să înlocuiască baza de date cu date fictive.
+
+La pornire, aplicația de producție deschide un pool și un client HTTP, pe care le închide la
+oprire. Fiecare operație cu baza de date își obține propria conexiune și tranzacție.
+Nu păstrați o conexiune împrumutată, selecția magazinului sau un token bearer într-un obiect global de proces de tip
+„utilizator curent”.
+
+## Separați durata de viață a transportului de autoritate
+
+Cererile MCP 2026-07-28 sunt autonome. Reutilizarea unei conexiuni HTTP sau a unui flux stdio
+nu autentifică o operație nouă. Principalul procesului local este
+stabilit de operatorul de încredere, în timp ce fiecare apel de instrument furnizează magazinul și
+parametrii interogării.
+
+Pentru operarea de la distanță cu mai mulți utilizatori, derivați un principal dintr-un token validat la
+**fiecare cerere HTTP**, apoi folosiți principalul limitat la acea cerere în aceeași
+limită a serviciului. Nu faceți principalul `ALLOWED_STORES` controlat de client și nu folosiți un antet redirecționat
+drept identitate fără un contract protejat și autentificat pentru gateway.
+
+Nu este necesar niciun identificator de aplicație comun mai multor apeluri pentru aceste interogări cu domeniu limitat. Dacă
+adăugați paginare sau o sarcină de raportare, faceți identificatorul explicit, opac, cu durată de viață scurtă,
+revocabil și asociat apelantului autentificat, locatarului, operației și
+argumentelor normalizate. Reautorizați fiecare căutare. Un identificator nu este o acreditare
+bearer și nici o permisiune de a schimba magazinul.
+
+## Proiectați stratul bazei de date
+
+Fiecare tabel deținut de un locatar include `store_id`. Cheile străine compuse împiedică
+un element de linie dintr-un magazin să facă referire la produsul sau vânzarea altui magazin.
+Interogările includ un predicat explicit pentru magazin **și** folosesc RLS ca strat suplimentar de apărare.
+
+`PostgresRepository.connection` deschide `transaction(readonly=True)` și apelează
+`set_config('app.store_id', $1, true)`. Valoarea `true` face contextul
+local tranzacției. Commit-ul, rollback-ul și anularea trebuie toate să elibereze
+conexiunea fără a lăsa magazinul apelantului următor atașat.
+
+Rolul de execuție nu este proprietarul unui tabel, superutilizator sau `BYPASSRLS` rol. Are doar privilegii
+SELECT. Pool-ul limitează la cinci numărul conexiunilor concurente și
+impune un timeout de comandă de zece/secunde pentru instrucțiuni. Acestea sunt limite de exemplu,
+nu recomandări universale de dimensionare.
+
+## Alegeți erori și telemetrie utile
+
+Erorile așteptate de intrare, autorizare și dependență devin erori ale instrumentului,
+nu rapoarte de succes goale. Detaliile bazei de date/și ale furnizorului rămân în diagnosticele operatorului
+doar sub forma unor tipuri de eșec sanitizate. Numele instrumentelor și timpul scurs sunt
+etichete operaționale sigure; solicitările brute, valorile SQL, tokenurile și rândurile clienților
+nu sunt.
+
+Instrumentul de raportare scrie un număr de rânduri sanitizat în stderr prin modulul Python
+`logging` modulul. Nu trimite notificări de jurnal MCP: înregistrarea în jurnal la nivel de protocol
+(`logging/setLevel`, `notifications/message`) este depreciată în 2026-07-28, așa că
+exemplul nu depinde de funcția ajutătoare depreciată pentru jurnal din SDK. O cerere care
+furnizează cheia de `io.modelcontextprotocol/logLevel` metadate tot nu primește nicio notificare de jurnal la nivel de
+protocol. Jurnalele operatorului rămân pe stderr, astfel încât stdout să rămână MCP
+JSON-RPC.
+
+## Exercițiu
+
+Rulați [suita offline](../solution/README.md#run-without-external-services).
+Urmăriți în codul sursă și în teste un raport reușit și o eroare a bazei de date.
+Apoi schițați propria limită între straturi pentru un principal autentificat de la distanță cu token,
+fără a modifica interfața depozitului.
+
+Comparați o arhitectură RLS cu schemă partajată și baze de date separate pentru fiecare locatar. Discutați
+numărul de conexiuni, migrările, recuperarea copiilor de rezervă, greșelile operatorilor și
+raza de impact. Explicați de ce forțarea scanărilor de index sau mărirea unui pool fără măsurători
+poate înrăutăți performanța.
 
-## 🎯 Ce Acoperă Acest Laborator
+Verificați-vă răspunsul: o setare a magazinului locală tranzacției expiră la încheierea tranzacției,
+în timp ce pool-ul poate reutiliza conexiunea. O bază de date separată pentru fiecare locatar oferă
+o limită de izolare diferită, dar adaugă muncă de configurare și migrare.
 
-Acest laborator oferă o explorare detaliată a modelelor de arhitectură ale serverului MCP, principiilor de proiectare a bazelor de date și strategiilor de implementare tehnică care susțin aplicațiile AI integrate cu baze de date, robuste și scalabile.
+## Ce ați învățat
 
-## Prezentare Generală
-
-Construirea unui server MCP pregătit pentru producție, cu integrare de baze de date, necesită decizii arhitecturale atente. Acest laborator descompune componentele cheie, modelele de proiectare și considerațiile tehnice care fac soluția noastră de analiză Zava Retail robustă, sigură și scalabilă.
-
-Vei înțelege cum interacționează fiecare strat, de ce au fost alese anumite tehnologii și cum să aplici aceste modele în propriile implementări MCP.
-
-## Obiective de Învățare
-
-Până la finalul acestui laborator, vei putea:
-
-- **Analiza** arhitectura stratificată a unui server MCP cu integrare de baze de date
-- **Înțelege** rolul și responsabilitățile fiecărei componente arhitecturale
-- **Proiecta** scheme de baze de date care susțin aplicații MCP multi-chiriaș
-- **Implementa** strategii de gestionare a conexiunilor și resurselor
-- **Aplica** modele de gestionare a erorilor și logare pentru sisteme de producție
-- **Evalua** compromisurile între diferite abordări arhitecturale
-
-## 🏗️ Straturile Arhitecturii Serverului MCP
-
-Serverul nostru MCP implementează o **arhitectură stratificată** care separă preocupările și promovează ușurința în întreținere:
-
-### Strat 1: Strat Protocol (FastMCP)
-**Responsabilitate**: Gestionarea comunicării protocolului MCP și rutarea mesajelor
-
-```python
-# FastMCP server setup
-from fastmcp import FastMCP
-
-mcp = FastMCP("Zava Retail Analytics")
-
-# Tool registration with type safety
-@mcp.tool()
-async def execute_sales_query(
-    ctx: Context,
-    postgresql_query: Annotated[str, Field(description="Well-formed PostgreSQL query")]
-) -> str:
-    """Execute PostgreSQL queries with Row Level Security."""
-    return await query_executor.execute(postgresql_query, ctx)
-```
-
-**Caracteristici Cheie**:
-- **Conformitate Protocol**: Suport complet pentru specificația MCP
-- **Siguranța Tipurilor**: Modele Pydantic pentru validarea cererilor/răspunsurilor
-- **Suport Async**: I/O non-blocant pentru concurență ridicată
-- **Gestionarea Erorilor**: Răspunsuri standardizate la erori
-
-### Strat 2: Strat Logică de Business
-**Responsabilitate**: Implementarea regulilor de business și coordonarea între stratul protocol și stratul de date
-
-```python
-class SalesAnalyticsService:
-    """Business logic for retail analytics operations."""
-    
-    async def get_store_performance(
-        self, 
-        store_id: str, 
-        time_period: str
-    ) -> Dict[str, Any]:
-        """Calculate store performance metrics."""
-        
-        # Validate business rules
-        if not self._validate_store_access(store_id):
-            raise UnauthorizedError("Access denied for store")
-        
-        # Coordinate data retrieval
-        sales_data = await self.db_provider.get_sales_data(store_id, time_period)
-        metrics = self._calculate_metrics(sales_data)
-        
-        return {
-            "store_id": store_id,
-            "period": time_period,
-            "metrics": metrics,
-            "insights": self._generate_insights(metrics)
-        }
-```
-
-**Caracteristici Cheie**:
-- **Aplicarea Regulilor de Business**: Validarea accesului la magazin și integritatea datelor
-- **Coordonarea Serviciilor**: Orchestrare între baza de date și serviciile AI
-- **Transformarea Datelor**: Convertirea datelor brute în informații utile
-- **Strategie de Cache**: Optimizarea performanței pentru interogări frecvente
-
-### Strat 3: Strat Acces la Date
-**Responsabilitate**: Gestionarea conexiunilor la baza de date, execuția interogărilor și maparea datelor
-
-```python
-class PostgreSQLProvider:
-    """Data access layer for PostgreSQL operations."""
-    
-    def __init__(self, connection_config: Dict[str, Any]):
-        self.connection_pool: Optional[Pool] = None
-        self.config = connection_config
-    
-    async def execute_query(
-        self, 
-        query: str, 
-        rls_user_id: str
-    ) -> List[Dict[str, Any]]:
-        """Execute query with RLS context."""
-        
-        async with self.connection_pool.acquire() as conn:
-            # Set RLS context
-            await conn.execute(
-                "SELECT set_config('app.current_rls_user_id', $1, false)",
-                rls_user_id
-            )
-            
-            # Execute query with timeout
-            try:
-                rows = await asyncio.wait_for(
-                    conn.fetch(query),
-                    timeout=30.0
-                )
-                return [dict(row) for row in rows]
-            except asyncio.TimeoutError:
-                raise QueryTimeoutError("Query execution exceeded timeout")
-```
-
-**Caracteristici Cheie**:
-- **Pooling de Conexiuni**: Gestionarea eficientă a resurselor
-- **Gestionarea Tranzacțiilor**: Conformitate ACID și gestionarea rollback-urilor
-- **Optimizarea Interogărilor**: Monitorizarea și optimizarea performanței
-- **Integrarea RLS**: Gestionarea contextului de securitate la nivel de rând
-
-### Strat 4: Strat Infrastructură
-**Responsabilitate**: Gestionarea preocupărilor transversale precum logarea, monitorizarea și configurarea
-
-```python
-class InfrastructureManager:
-    """Infrastructure concerns management."""
-    
-    def __init__(self):
-        self.logger = self._setup_logging()
-        self.metrics = self._setup_metrics()
-        self.config = self._load_configuration()
-    
-    def _setup_logging(self) -> Logger:
-        """Configure structured logging."""
-        logging.basicConfig(
-            level=logging.INFO,
-            format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-            handlers=[
-                logging.StreamHandler(),
-                logging.FileHandler('mcp_server.log')
-            ]
-        )
-        return logging.getLogger(__name__)
-    
-    async def track_query_execution(
-        self, 
-        query_type: str, 
-        duration: float, 
-        success: bool
-    ):
-        """Track query performance metrics."""
-        self.metrics.counter('query_total').labels(
-            type=query_type,
-            status='success' if success else 'error'
-        ).inc()
-        
-        self.metrics.histogram('query_duration').labels(
-            type=query_type
-        ).observe(duration)
-```
-
-## 🗄️ Modele de Proiectare a Bazelor de Date
-
-Schema noastră PostgreSQL implementează mai multe modele cheie pentru aplicațiile MCP multi-chiriaș:
-
-### 1. Proiectarea Schemelor Multi-Chiriaș
-
-```sql
--- Core retail entities with store-based partitioning
-CREATE TABLE retail.stores (
-    store_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(100) NOT NULL,
-    location VARCHAR(200) NOT NULL,
-    manager_id UUID NOT NULL,
-    created_at TIMESTAMP DEFAULT NOW()
-);
-
-CREATE TABLE retail.customers (
-    customer_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    store_id UUID REFERENCES retail.stores(store_id),
-    first_name VARCHAR(50) NOT NULL,
-    last_name VARCHAR(50) NOT NULL,
-    email VARCHAR(100) UNIQUE,
-    created_at TIMESTAMP DEFAULT NOW()
-);
-
-CREATE TABLE retail.orders (
-    order_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    customer_id UUID REFERENCES retail.customers(customer_id),
-    store_id UUID REFERENCES retail.stores(store_id),
-    order_date TIMESTAMP DEFAULT NOW(),
-    total_amount DECIMAL(10,2) NOT NULL,
-    status VARCHAR(20) DEFAULT 'pending'
-);
-```
-
-**Principii de Proiectare**:
-- **Consistența Cheilor Străine**: Asigurarea integrității datelor între tabele
-- **Propagarea ID-ului Magazinului**: Fiecare tabel tranzacțional include store_id
-- **Chei Primare UUID**: Identificatori globali unici pentru sisteme distribuite
-- **Urmărirea Timpului**: Istoric pentru toate modificările de date
-
-### 2. Implementarea Securității la Nivel de Rând
-
-```sql
--- Enable RLS on multi-tenant tables
-ALTER TABLE retail.customers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE retail.orders ENABLE ROW LEVEL SECURITY;
-ALTER TABLE retail.order_items ENABLE ROW LEVEL SECURITY;
-
--- Store manager can only see their store's data
-CREATE POLICY store_manager_customers ON retail.customers
-    FOR ALL TO store_managers
-    USING (store_id = get_current_user_store());
-
-CREATE POLICY store_manager_orders ON retail.orders
-    FOR ALL TO store_managers
-    USING (store_id = get_current_user_store());
-
--- Regional managers see multiple stores
-CREATE POLICY regional_manager_orders ON retail.orders
-    FOR ALL TO regional_managers
-    USING (store_id = ANY(get_user_store_list()));
-
--- Support function for RLS context
-CREATE OR REPLACE FUNCTION get_current_user_store()
-RETURNS UUID AS $$
-BEGIN
-    RETURN current_setting('app.current_rls_user_id')::UUID;
-EXCEPTION WHEN OTHERS THEN
-    RETURN '00000000-0000-0000-0000-000000000000'::UUID;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-```
-
-**Beneficii RLS**:
-- **Filtrare Automată**: Baza de date impune izolarea datelor
-- **Simplicitatea Aplicației**: Fără necesitatea unor WHERE complexe
-- **Securitate Implicită**: Imposibilitatea accesării accidentale a datelor greșite
-- **Conformitate Audit**: Limite clare de acces la date
-
-### 3. Schema de Căutare Vectorială
-
-```sql
--- Product embeddings for semantic search
-CREATE TABLE retail.product_description_embeddings (
-    product_id UUID PRIMARY KEY REFERENCES retail.products(product_id),
-    description_embedding vector(1536),
-    last_updated TIMESTAMP DEFAULT NOW()
-);
-
--- Optimize vector similarity search
-CREATE INDEX idx_product_embeddings_vector 
-ON retail.product_description_embeddings 
-USING ivfflat (description_embedding vector_cosine_ops);
-
--- Semantic search function
-CREATE OR REPLACE FUNCTION search_products_by_description(
-    query_embedding vector(1536),
-    similarity_threshold FLOAT DEFAULT 0.7,
-    max_results INTEGER DEFAULT 20
-)
-RETURNS TABLE(
-    product_id UUID,
-    name VARCHAR,
-    description TEXT,
-    similarity_score FLOAT
-) AS $$
-BEGIN
-    RETURN QUERY
-    SELECT 
-        p.product_id,
-        p.name,
-        p.description,
-        (1 - (pde.description_embedding <=> query_embedding)) AS similarity_score
-    FROM retail.products p
-    JOIN retail.product_description_embeddings pde ON p.product_id = pde.product_id
-    WHERE (pde.description_embedding <=> query_embedding) <= (1 - similarity_threshold)
-    ORDER BY similarity_score DESC
-    LIMIT max_results;
-END;
-$$ LANGUAGE plpgsql;
-```
-
-## 🔌 Modele de Gestionare a Conexiunilor
-
-Gestionarea eficientă a conexiunilor la baza de date este esențială pentru performanța serverului MCP:
-
-### Configurarea Pool-ului de Conexiuni
-
-```python
-class ConnectionPoolManager:
-    """Manages PostgreSQL connection pools."""
-    
-    async def create_pool(self) -> Pool:
-        """Create optimized connection pool."""
-        return await asyncpg.create_pool(
-            host=self.config.db_host,
-            port=self.config.db_port,
-            database=self.config.db_name,
-            user=self.config.db_user,
-            password=self.config.db_password,
-            
-            # Pool configuration
-            min_size=2,          # Minimum connections
-            max_size=10,         # Maximum connections
-            max_inactive_connection_lifetime=300,  # 5 minutes
-            
-            # Query configuration
-            command_timeout=30,   # Query timeout
-            server_settings={
-                "application_name": "zava-mcp-server",
-                "jit": "off",          # Disable JIT for stability
-                "work_mem": "4MB",     # Limit work memory
-                "statement_timeout": "30s"
-            }
-        )
-    
-    async def execute_with_retry(
-        self, 
-        query: str, 
-        params: Tuple = None,
-        max_retries: int = 3
-    ) -> List[Dict[str, Any]]:
-        """Execute query with automatic retry logic."""
-        
-        for attempt in range(max_retries):
-            try:
-                async with self.pool.acquire() as conn:
-                    if params:
-                        rows = await conn.fetch(query, *params)
-                    else:
-                        rows = await conn.fetch(query)
-                    return [dict(row) for row in rows]
-                    
-            except (ConnectionError, InterfaceError) as e:
-                if attempt == max_retries - 1:
-                    raise
-                
-                # Exponential backoff
-                await asyncio.sleep(2 ** attempt)
-                logger.warning(f"Database connection failed, retrying ({attempt + 1}/{max_retries})")
-```
-
-### Gestionarea Ciclică a Resurselor
-
-```python
-class MCPServerManager:
-    """Manages MCP server lifecycle and resources."""
-    
-    async def startup(self):
-        """Initialize server resources."""
-        # Create database connection pool
-        self.db_pool = await self.pool_manager.create_pool()
-        
-        # Initialize AI services
-        self.ai_client = await self.create_ai_client()
-        
-        # Setup monitoring
-        self.metrics_collector = MetricsCollector()
-        
-        logger.info("MCP server startup complete")
-    
-    async def shutdown(self):
-        """Cleanup server resources."""
-        try:
-            # Close database connections
-            if self.db_pool:
-                await self.db_pool.close()
-            
-            # Cleanup AI client
-            if self.ai_client:
-                await self.ai_client.close()
-            
-            # Flush metrics
-            await self.metrics_collector.flush()
-            
-            logger.info("MCP server shutdown complete")
-            
-        except Exception as e:
-            logger.error(f"Error during shutdown: {e}")
-    
-    async def health_check(self) -> Dict[str, str]:
-        """Verify server health status."""
-        status = {}
-        
-        # Check database connection
-        try:
-            async with self.db_pool.acquire() as conn:
-                await conn.fetchval("SELECT 1")
-            status["database"] = "healthy"
-        except Exception as e:
-            status["database"] = f"unhealthy: {e}"
-        
-        # Check AI service
-        try:
-            await self.ai_client.health_check()
-            status["ai_service"] = "healthy"
-        except Exception as e:
-            status["ai_service"] = f"unhealthy: {e}"
-        
-        return status
-```
-
-## 🛡️ Modele de Gestionare a Erorilor și Reziliență
-
-Gestionarea robustă a erorilor asigură funcționarea fiabilă a serverului MCP:
-
-### Tipuri Ierarhice de Erori
-
-```python
-class MCPError(Exception):
-    """Base MCP server error."""
-    def __init__(self, message: str, error_code: str = "MCP_ERROR"):
-        self.message = message
-        self.error_code = error_code
-        super().__init__(message)
-
-class DatabaseError(MCPError):
-    """Database operation errors."""
-    def __init__(self, message: str, query: str = None):
-        super().__init__(message, "DATABASE_ERROR")
-        self.query = query
-
-class AuthorizationError(MCPError):
-    """Access control errors."""
-    def __init__(self, message: str, user_id: str = None):
-        super().__init__(message, "AUTHORIZATION_ERROR")
-        self.user_id = user_id
-
-class QueryTimeoutError(DatabaseError):
-    """Query execution timeout."""
-    def __init__(self, query: str):
-        super().__init__(f"Query timeout: {query[:100]}...", query)
-        self.error_code = "QUERY_TIMEOUT"
-
-class ValidationError(MCPError):
-    """Input validation errors."""
-    def __init__(self, field: str, value: Any, constraint: str):
-        message = f"Validation failed for {field}: {constraint}"
-        super().__init__(message, "VALIDATION_ERROR")
-        self.field = field
-        self.value = value
-```
-
-### Middleware pentru Gestionarea Erorilor
-
-```python
-@contextmanager
-async def error_handling_context(operation_name: str, user_id: str = None):
-    """Centralized error handling for operations."""
-    start_time = time.time()
-    
-    try:
-        yield
-        
-        # Success metrics
-        duration = time.time() - start_time
-        metrics.operation_success.labels(operation=operation_name).inc()
-        metrics.operation_duration.labels(operation=operation_name).observe(duration)
-        
-    except ValidationError as e:
-        logger.warning(f"Validation error in {operation_name}: {e.message}", extra={
-            "operation": operation_name,
-            "user_id": user_id,
-            "error_type": "validation",
-            "field": e.field
-        })
-        metrics.operation_error.labels(operation=operation_name, type="validation").inc()
-        raise
-        
-    except AuthorizationError as e:
-        logger.warning(f"Authorization error in {operation_name}: {e.message}", extra={
-            "operation": operation_name,
-            "user_id": user_id,
-            "error_type": "authorization"
-        })
-        metrics.operation_error.labels(operation=operation_name, type="authorization").inc()
-        raise
-        
-    except DatabaseError as e:
-        logger.error(f"Database error in {operation_name}: {e.message}", extra={
-            "operation": operation_name,
-            "user_id": user_id,
-            "error_type": "database",
-            "query": e.query[:100] if e.query else None
-        })
-        metrics.operation_error.labels(operation=operation_name, type="database").inc()
-        raise
-        
-    except Exception as e:
-        logger.error(f"Unexpected error in {operation_name}: {str(e)}", extra={
-            "operation": operation_name,
-            "user_id": user_id,
-            "error_type": "unexpected"
-        }, exc_info=True)
-        metrics.operation_error.labels(operation=operation_name, type="unexpected").inc()
-        raise MCPError(f"Internal server error in {operation_name}")
-```
-
-## 📊 Strategii de Optimizare a Performanței
-
-### Monitorizarea Performanței Interogărilor
-
-```python
-class QueryPerformanceMonitor:
-    """Monitor and optimize query performance."""
-    
-    def __init__(self):
-        self.slow_query_threshold = 1.0  # seconds
-        self.query_stats = defaultdict(list)
-    
-    @contextmanager
-    async def monitor_query(self, query: str, operation_type: str = "unknown"):
-        """Monitor query execution time and performance."""
-        start_time = time.time()
-        query_hash = hashlib.md5(query.encode()).hexdigest()[:8]
-        
-        try:
-            yield
-            
-            duration = time.time() - start_time
-            
-            # Record performance metrics
-            self.query_stats[operation_type].append(duration)
-            
-            # Log slow queries
-            if duration > self.slow_query_threshold:
-                logger.warning(f"Slow query detected", extra={
-                    "query_hash": query_hash,
-                    "duration": duration,
-                    "operation_type": operation_type,
-                    "query": query[:200]
-                })
-            
-            # Update metrics
-            metrics.query_duration.labels(type=operation_type).observe(duration)
-            
-        except Exception as e:
-            duration = time.time() - start_time
-            logger.error(f"Query failed", extra={
-                "query_hash": query_hash,
-                "duration": duration,
-                "operation_type": operation_type,
-                "error": str(e)
-            })
-            raise
-    
-    def get_performance_summary(self) -> Dict[str, Any]:
-        """Generate performance summary report."""
-        summary = {}
-        
-        for operation_type, durations in self.query_stats.items():
-            if durations:
-                summary[operation_type] = {
-                    "count": len(durations),
-                    "avg_duration": sum(durations) / len(durations),
-                    "max_duration": max(durations),
-                    "min_duration": min(durations),
-                    "slow_queries": len([d for d in durations if d > self.slow_query_threshold])
-                }
-        
-        return summary
-```
-
-### Strategie de Cache
-
-```python
-class QueryCache:
-    """Intelligent query result caching."""
-    
-    def __init__(self, redis_url: str = None):
-        self.cache = {}  # In-memory fallback
-        self.redis_client = redis.Redis.from_url(redis_url) if redis_url else None
-        self.cache_ttl = 300  # 5 minutes default
-    
-    async def get_cached_result(
-        self, 
-        cache_key: str, 
-        query_func: Callable,
-        ttl: int = None
-    ) -> Any:
-        """Get result from cache or execute query."""
-        ttl = ttl or self.cache_ttl
-        
-        # Try cache first
-        cached_result = await self._get_from_cache(cache_key)
-        if cached_result is not None:
-            metrics.cache_hit.labels(type="query").inc()
-            return cached_result
-        
-        # Execute query
-        metrics.cache_miss.labels(type="query").inc()
-        result = await query_func()
-        
-        # Cache result
-        await self._set_in_cache(cache_key, result, ttl)
-        
-        return result
-    
-    def _generate_cache_key(self, query: str, user_context: str) -> str:
-        """Generate consistent cache key."""
-        key_data = f"{query}:{user_context}"
-        return hashlib.sha256(key_data.encode()).hexdigest()
-```
-
-## 🎯 Concluzii Cheie
-
-După finalizarea acestui laborator, ar trebui să înțelegi:
-
-✅ **Arhitectura Stratificată**: Cum să separi preocupările în proiectarea serverului MCP  
-✅ **Modele de Baze de Date**: Proiectarea schemelor multi-chiriaș și implementarea RLS  
-✅ **Gestionarea Conexiunilor**: Pooling eficient și ciclul de viață al resurselor  
-✅ **Gestionarea Erorilor**: Tipuri ierarhice de erori și modele de reziliență  
-✅ **Optimizarea Performanței**: Monitorizare, caching și optimizarea interogărilor  
-✅ **Pregătirea pentru Producție**: Preocupări de infrastructură și modele operaționale  
-
-## 🚀 Ce Urmează
-
-Continuă cu **[Lab 02: Securitate și Multi-Chiriaș](../02-Security/README.md)** pentru a aprofunda:
-
-- Detalii despre implementarea Securității la Nivel de Rând  
-- Modele de autentificare și autorizare  
-- Strategii de izolare a datelor multi-chiriaș  
-- Considerații privind auditul de securitate și conformitatea  
-
-## 📚 Resurse Suplimentare
-
-### Modele de Arhitectură
-- [Clean Architecture in Python](https://github.com/cosmic-python/code) - Modele arhitecturale pentru aplicații Python
-- [Database Design Patterns](https://en.wikipedia.org/wiki/Database_design) - Principii de proiectare a bazelor de date relaționale
-- [Microservices Patterns](https://microservices.io/patterns/) - Modele de arhitectură pentru microservicii
-
-### Subiecte Avansate PostgreSQL
-- [PostgreSQL Performance Tuning](https://wiki.postgresql.org/wiki/Performance_Optimization) - Ghid de optimizare a bazelor de date
-- [Connection Pooling Best Practices](https://www.postgresql.org/docs/current/runtime-config-connection.html) - Gestionarea conexiunilor
-- [Query Planning and Optimization](https://www.postgresql.org/docs/current/planner-optimizer.html) - Performanța interogărilor
-
-### Modele Async în Python
-- [AsyncIO Best Practices](https://docs.python.org/3/library/asyncio.html) - Modele de programare asincronă
-- [FastAPI Architecture](https://fastapi.tiangolo.com/advanced/) - Arhitectură modernă pentru web în Python
-- [Pydantic Models](https://pydantic-docs.helpmanual.io/) - Validarea și serializarea datelor
+Partajați infrastructura, nu autoritatea implicită asupra utilizatorilor.
+[Anterior: introducere](../00-Introduction/README.md) |
+[Următorul: securitate și multi-locatar](../02-Security/README.md).
 
 ---
 
-**Următorul Pas**: Pregătit să explorezi modelele de securitate? Continuă cu [Lab 02: Securitate și Multi-Chiriaș](../02-Security/README.md)
-
----
-
-**Declinare de responsabilitate**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim să asigurăm acuratețea, vă rugăm să fiți conștienți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa natală ar trebui considerat sursa autoritară. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care pot apărea din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

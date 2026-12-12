@@ -1,239 +1,315 @@
-# Najlepšie bezpečnostné postupy MCP - aktualizácia september 2026
+# Osvedčené bezpečnostné postupy pre MCP
 
-> **Dôležité:** Tento dokument odráža
-> [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
-> a oficiálne
-> [Najlepšie bezpečnostné postupy MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28][mcp-spec].
 
-## 🏔️ Praktický bezpečnostný tréning
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-Pre získanie praktických skúseností s implementáciou odporúčame **[workshop MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/)** – komplexnú riadenú expedíciu za zabezpečením MCP serverov v Azure. Workshop pokrýva všetky riziká OWASP MCP Top 10 cez metodiku „zraniteľný → zneužitie → oprava → overenie“.
+**Úroveň:** Referenčný materiál pre stredne pokročilých až pokročilých. **Odhadovaný čas:** 30 minút,
+bez času na nastavenie.
 
-Všetky postupy v tomto dokumente zodpovedajú **[sprievodcovi MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/)**, ktorý poskytuje usmernenia špecifické pre Azure.
+**Predpoklady:** Najprv absolvujte [bezpečnostnú lekciu](./README.md) .
+**JWT** je formát tokenu, ktorý obsahuje nároky; jeho publikum označuje zamýšľanú
+službu a rozsah označuje povolené operácie.
+[Pokročilé pojmy](./README.md#terms-for-the-advanced-references) vysvetľujú MRTR,
+PKCE a registráciu klientov.
+
+## Ciele vzdelávania
+
+Po prečítaní tejto príručky budete vedieť:
+
+- Rozlišovať medzi overovaním tokenov, vlastníctvom stavu a kontrolami obsahu nástrojov.
+- Vybrať časti bezpečnostného kontrolného zoznamu, ktoré sa vzťahujú na revíziu servera.
+
+## Vyberte si postup kontroly
+
+Začnite zabezpečením tokenov, identifikátormi stavu, hrozbami špecifickými pre AI a oprávneniami
+(časti 1–4). Časti 5–12 sa venujú voliteľným prevádzkovým a podnikovým
+postupom. Pri každom opatrení určte komponent, ktorý ho vynucuje, a
+dôkazy, ktoré by ste preskúmali; samotný kontrolný zoznam server nezabezpečí.
+
+**Kontrola:** Ak volajúci predloží platný token určený pre iný server, mal by
+ho tento server prijať? Nie. Token musí byť vydaný pre tento server a musí spĺňať jeho
+požiadavky na autorizáciu vrátane prípadného povinného rozsahu.
+
+> **Dôležité:** Tento dokument vychádza z
+> [špecifikácie MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
+> a oficiálnych
+> [Osvedčených bezpečnostných postupov MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+
+Postupujte podľa [špecifikácie autorizácie](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+a [aktuálneho kontrolného zoznamu modelu požiadaviek](./README.md#secure-the-current-request-model).
+Použite [spustiteľný príklad autorizácie](./samples/cimd-dcr-auth/README.md) na
+precvičenie overovania JWT pri každej požiadavke a rozsahov špecifických pre jednotlivé operácie.
+
+## Aktuálne hranice protokolu
+
+MCP `2026-07-28` je bezstavový: nepoužíva `initialize`, hlavičky protokolových relácií ani
+samostatný prúd GET. Možnosti zisťujte pomocou `server/discover` a pri každej požiadavke posielajte
+vyhradené `_meta` polia. Pri HTTP zrkadlite verziu,
+metódu a pomenovanú operáciu v `MCP-Protocol-Version`, `Mcp-Method`a
+`Mcp-Name`. Overte `Host` a prípadnú prítomnú `Origin`.
+
+Výsledky obsahujú `resultType`; rady o ukladaní do vyrovnávacej pamäte závislé od volajúceho uchovávajte v súkromí a
+opätovne autorizujte čítania z vyrovnávacej pamäte. Ďalšie vstupy používajú MRTR, nie nezávislé
+požiadavky iniciované serverom. Integritu chránené `requestState` naviažte na
+volajúceho, pôvodnú operáciu a čas vypršania platnosti; opakované pokusy znova autorizujte a v prípade potreby vynucujte
+jednorazové použitie.
+
+## 🏔️ Praktické bezpečnostné školenie
+
+Na získanie praktických skúseností s implementáciou odporúčame **[workshop MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/)** – komplexnú komentovanú výpravu za zabezpečením serverov MCP v Azure. Workshop sa venuje všetkým rizikám z OWASP MCP Top 10 prostredníctvom metodiky „zraniteľné → zneužiť → opraviť → overiť“.
+
+Všetky postupy v tomto dokumente sú v súlade s **[bezpečnostnou príručkou OWASP MCP pre Azure](https://microsoft.github.io/mcp-azure-security-guide/)** s odporúčaniami na implementáciu špecifickú pre Azure.
 
 ## Základné bezpečnostné postupy pre implementácie MCP
 
 Model Context Protocol prináša jedinečné bezpečnostné výzvy, ktoré presahujú
-tradičnú softvérovú bezpečnosť. Tieto postupy riešia základné
-požiadavky a špecifické hrozby MCP vrátane injekcie promptov, otravy nástrojov,
-prebratia stavových identifikátorov, problémov s nejednoznačnými správami (confused deputy) a
-zraniteľností pri prenose tokenov.
+rámec tradičného zabezpečenia softvéru. Tieto postupy sa venujú základným
+požiadavkám a hrozbám špecifickým pre MCP vrátane vkladania pokynov do promptov,
+otrávenia nástrojov, únosu identifikátorov stavu, problému zmäteného zástupcu a
+zraniteľností spočívajúcich v prepúšťaní tokenov.
 
-### **POVINNÉ bezpečnostné požiadavky**
+### **POVINNÉ bezpečnostné požiadavky** 
 
-**Kritické požiadavky zo špecifikácie MCP:**
+**Kľúčové požiadavky špecifikácie MCP:**
 
-> **NESMIE**: MCP servery **NESMÚ** akceptovať žiadne tokeny, ktoré neboli explicitne vydané pre MCP server
->
-> **MUSÍ**: MCP servery implementujúce autorizáciu **MUSIA** overovať VŠETKY prichádzajúce požiadavky
+> **NESMÚ**: Servery MCP **NESMÚ** prijímať žiadne tokeny, ktoré neboli výslovne vydané pre server MCP
+> 
+> **MUSIA**: Servery MCP implementujúce autorizáciu **MUSIA** overovať VŠETKY prichádzajúce požiadavky
 >  
-> **NESMIE**: MCP servery **NESMÚ** používať relácie na autentifikáciu
+> **NESMÚ**: Servery MCP **NESMÚ** považovať samotné vlastníctvo identifikátora stavu za autentifikáciu
 >
-> **MUSÍ**: MCP proxy servery používajúce statické klientské ID tretej strany **MUSIA**
-> získať súhlas pre každý MCP klient pred odoslaním autorizácie
+> **MUSIA**: Proxy servery MCP používajúce statické ID klienta tretej strany **MUSIA**
+> získať súhlas pre každého klienta MCP pred preposlaním autorizácie
 
 ---
 
-## 1. **Bezpečnosť tokenov a autentifikácia**
+## 1. **Zabezpečenie tokenov a autentifikácia**
 
-**Kontroly autentifikácie a autorizácie:**
-   - **Dôkladná revízia autorizácie**: Vykonávajte komplexné audity autorizačnej logiky MCP servera, aby ste zabezpečili, že k zdrojom majú prístup iba zamýšľaní používatelia a klienti
-   - **Integrácia s externým poskytovateľom identity**: Používajte zavedených poskytovateľov identity ako Microsoft Entra ID namiesto implementácie vlastnej autentifikácie
-   - **Validácia publika tokenu**: Vždy overujte, že tokeny boli explicitne vydané pre váš MCP server – nikdy neprijímajte tokeny z iných zdrojov
-   - **Správny životný cyklus tokenu**: Implementujte bezpečné rotovanie tokenov, politiky vypršania platnosti a predchádzajte opakovaniu útokov s tokenmi
+**Opatrenia na autentifikáciu a autorizáciu:**
+   - **Dôkladná kontrola autorizácie**: Vykonávajte komplexné audity logiky autorizácie servera MCP, aby ste zabezpečili prístup k prostriedkom len pre zamýšľaných používateľov a klientov
+   - **Integrácia externého poskytovateľa identity**: Používajte zavedených poskytovateľov identity, ako je Microsoft Entra ID, namiesto vytvárania vlastného overovania
+   - **Overovanie publika tokenu**: Vždy overte, že tokeny boli výslovne vydané pre váš server MCP – nikdy neprijímajte nadradené tokeny
+   - **Správny životný cyklus tokenov**: Zaveďte bezpečnú rotáciu tokenov a pravidlá ich vypršania a zabráňte opakovanému použitiu tokenov
+   - **Zisťovanie prostriedku**: Zverejnite metadáta RFC 9728 a `resource_metadata`
+     výzvu; zahrňte RFC 8707 `resource` do autorizačných požiadaviek a požiadaviek na token
+   - **Naviazanie na vydavateľa**: Ukladajte registrácie a tokeny s kľúčom podľa vydavateľa a
+     pri výbere nového autorizačného servera vykonajte registráciu znova
 
-**Chránené ukladanie tokenov:**
-   - Používajte Azure Key Vault alebo podobné bezpečné úložiská pre všetky tajomstvá
-   - Implementujte šifrovanie tokenov počas ukladania aj prenosu
-   - Pravidelná rotácia poverení a monitorovanie neoprávneného prístupu
+**Bezpečné ukladanie tokenov:**
+   - Na ukladanie všetkých tajomstiev používajte Azure Key Vault alebo podobné bezpečné úložiská poverení
+   - Šifrujte tokeny pri ukladaní aj prenose
+   - Pravidelne rotujte poverenia a monitorujte neoprávnený prístup
 
-## 2. **Správa stavebných identifikátorov a bezpečnosť prenosu**
+## 2. **Zabezpečenie identifikátorov stavu a prenosu**
 
-**Postupy zabezpečenia aplikačného stavu:**
+**Postupy bezpečnej správy stavu aplikácie:**
 
-- **Nepriehľadné stavebné identifikátory**: Používajte bezpečné, nedeterministické identifikátory pre
-   aplikačný stav, ktorý pretrváva cez požiadavky
-- **Väzba na používateľa**: Väzba identifikátorov na strane servera na autentifikovanú
-   entitu a odmietanie opätovného použitia medzi používateľmi
-- **Správa životného cyklu**: Vypršanie a odvolanie identifikátorov na obmedzenie
+- **Nepriehľadné identifikátory stavu**: Používajte bezpečné, nedeterministické identifikátory pre
+   stav aplikácie, ktorý pretrváva medzi požiadavkami
+- **Naviazanie na konkrétneho používateľa**: Naviažte identifikátory na strane servera na autentifikovaného
+   používateľa a odmietajte ich opätovné použitie iným používateľom
+- **Správa životného cyklu**: Nechajte platnosť identifikátorov vypršať a odvolávajte ich, aby ste obmedzili obdobia
    zraniteľnosti
-- **Autorizácia pri každej požiadavke**: Nikdy nespoľahlive na stavový identifikátor ako na autentifikáciu;
-   autorizujte každú požiadavku, ktorá ho predstavuje
+- **Autorizácia pri každej požiadavke**: Nikdy nepovažujte identifikátor stavu za autentifikáciu;
+   autorizujte každú požiadavku, ktorá ho obsahuje
 
-**Bezpečnosť vrstvy prenosu:**
+**Zabezpečenie transportnej vrstvy:**
 
-- Vyžadujte HTTPS pre vzdialený HTTP prenos v produkcii
-- Používajte izoláciu procesov a poverenia prostredia pre miestne stdio servery
-- Konfigurujte moderné TLS s riadnou rotáciou a validáciou certifikátov
+- V produkčnom prostredí vyžadujte HTTPS pre vzdialené prenosy HTTP
+- Pre lokálne servery stdio používajte izoláciu procesov a poverenia z prostredia
+- Nakonfigurujte moderné TLS so správnou rotáciou a overovaním certifikátov
 
+## 3. **Ochrana pred hrozbami špecifickými pre AI** 🤖
 
-## 3. **Ochrana špecifická pre AI** 🤖
+**Ochrana pred vkladaním pokynov do promptov:**
+   - **Microsoft Prompt Shields**: Nasaďte AI Prompt Shields na rozšírené zisťovanie a filtrovanie škodlivých pokynov
+   - **Overovanie vstupu**: Overujte argumenty a vynucujte autorizáciu; samotné overovanie vstupu nezabráni každému útoku založenému na vkladaní pokynov do promptov ani každému útoku typu zmätený zástupca
+   - **Hranice obsahu**: S výstupmi nástrojov, textom prostriedkov a metadátami zaobchádzajte ako s
+     nedôveryhodnými údajmi. Oddeľovače ani klasifikátory nie sú autorizačné mechanizmy
 
-**Obrana proti Prompt Injection:**
-   - **Microsoft Prompt Shields**: Nasadenie AI Prompt Shields pre pokročilú detekciu a filtrovanie škodlivých inštrukcií
-   - **Sanitizácia vstupov**: Validácia a sanitizácia všetkých vstupov na prevenciu injekčných útokov a problémov s zmätenými zástupcami
-   - **Obsahové hranice**: Použitie systémov oddeľovačov a označovania dát na rozlíšenie dôveryhodných inštrukcií a externého obsahu
+**Prevencia otrávenia nástrojov:**
+   - **Overovanie metadát nástrojov**: Zavádzajte kontroly integrity definícií nástrojov a sledujte neočakávané zmeny
+   - **Dynamické monitorovanie nástrojov**: Monitorujte správanie počas behu a nastavte upozornenia na neočakávané vzorce vykonávania
+   - **Procesy schvaľovania**: Vyžadujte výslovné schválenie používateľa pri úpravách nástrojov a zmenách možností
 
-**Prevencia pred otravovaním nástrojov:**
-   - **Validácia metadát nástrojov**: Implementácia kontrol integrity definícií nástrojov a monitorovanie neočakávaných zmien
-   - **Dynamické monitorovanie nástrojov**: Sledovanie správania v čase behu a nastavenie upozornení na neočakávané vzory vykonávania
-   - **Schvaľovacie pracovné postupy**: Vyžadovanie explicitného súhlasu používateľa pri zmenách nástrojov a ich schopností
+## 4. **Riadenie prístupu a oprávnenia**
 
-## 4. **Riadenie prístupu & oprávnenia**
+**Princíp najnižších oprávnení:**
+   - Udeľujte serverom MCP iba minimálne oprávnenia potrebné na zamýšľanú funkčnosť
+   - Zaveďte riadenie prístupu na základe rolí (RBAC) s podrobnými oprávneniami
+   - Pravidelne kontrolujte oprávnenia a priebežne sledujte eskaláciu privilégií
 
-**Princíp najmenších právomocí:**
-   - Udeľovať MCP serverom iba minimálne oprávnenia potrebné na zamýšľanú funkcionalitu
-   - Implementovať riadenie prístupu na základe rolí (RBAC) s jemnozrnnými oprávneniami
-   - Pravidelné prehodnocovanie oprávnení a nepretržité monitorovanie eskalácie oprávnení
+**Riadenie oprávnení za behu:**
+   - Uplatňujte limity prostriedkov, aby ste zabránili útokom vyčerpávajúcim prostriedky
+   - Na prostredia vykonávania nástrojov používajte izoláciu kontajnerov  
+   - Po kanonikalizácii a vyriešení symbolických odkazov obmedzte prístup k súborovému systému;
+     explicitné argumenty ciest ani URI prostriedkov neudeľujú oprávnenie
+   - Pre administratívne funkcie zavádzajte prístup just-in-time
 
-**Ovládanie oprávnení za behu:**
-   - Použiť limity zdrojov na prevenciu útokov vyčerpania zdrojov
-   - Použiť izoláciu kontajnerov pre prostredia vykonávania nástrojov  
-   - Implementovať prístup presne na čas pre administratívne funkcie
-
-## 5. **Bezpečnosť obsahu & monitorovanie**
+## 5. **Bezpečnosť obsahu a monitorovanie**
 
 **Implementácia bezpečnosti obsahu:**
-   - **Integrácia Azure Content Safety**: Použiť Azure Content Safety na detekciu škodlivého obsahu, pokusov o jailbreak a porušení pravidiel
-   - **Behaviorálna analýza**: Implementovať monitorovanie správania za behu na detekciu anomálií v MCP serveri a vykonávaní nástrojov
-   - **Komplexné zaznamenávanie**: Logovať všetky pokusy o autentifikáciu, spustenia nástrojov a bezpečnostné udalosti s bezpečným, nezmeniteľným úložiskom
+   - **Integrácia Azure Content Safety**: Používajte Azure Content Safety na zisťovanie škodlivého obsahu, pokusov o prelomenie ochrany a porušení zásad
+   - **Analýza správania**: Zaveďte monitorovanie správania za behu na zisťovanie anomálií pri vykonávaní servera MCP a nástrojov
+   - **Komplexné zaznamenávanie udalostí**: Zaznamenávajte všetky pokusy o autentifikáciu, vyvolania nástrojov a bezpečnostné udalosti do zabezpečeného úložiska odolného voči neoprávneným zmenám
 
-**Neustále monitorovanie:**
-   - Upozorňovanie v reálnom čase na podozrivé vzory a neautorizované pokusy o prístup  
-   - Integrácia so SIEM systémami pre centralizované riadenie bezpečnostných udalostí
-   - Pravidelné bezpečnostné audity a penetračné testy implementácií MCP
+**Priebežné monitorovanie:**
+   - Upozorňovanie v reálnom čase na podozrivé vzorce a pokusy o neoprávnený prístup  
+   - Integrácia so systémami SIEM na centralizovanú správu bezpečnostných udalostí
+   - Pravidelné bezpečnostné audity a penetračné testovanie implementácií MCP
 
-## 6. **Bezpečnosť dodávateľského reťazca**
+## 6. **Zabezpečenie dodávateľského reťazca**
 
 **Overovanie komponentov:**
-   - **Skenovanie závislostí**: Použiť automatizované skenovanie zraniteľností všetkých softvérových závislostí a AI komponentov
-   - **Validácia pôvodu**: Overiť pôvod, licencovanie a integritu modelov, dátových zdrojov a externých služieb
-   - **Podpísané balíčky**: Použiť kryptograficky podpísané balíčky a overiť podpisy pred nasadením
+   - **Kontrola závislostí**: Používajte automatizované skenovanie zraniteľností všetkých softvérových závislostí a komponentov AI
+   - **Overovanie pôvodu**: Overujte pôvod, licencie a integritu modelov, zdrojov údajov a externých služieb
+   - **Podpísané balíky**: Používajte balíky podpísané kryptografickými prostriedkami a pred nasadením overujte ich podpisy
 
-**Bezpečný vývojový proces:**
-   - **GitHub Advanced Security**: Implementovať skenovanie tajomstiev, analýzu závislostí a statickú analýzu CodeQL
-   - **Bezpečnosť CI/CD**: Integrovať bezpečnostnú validáciu počas celého automatizovaného deploymentu
-   - **Integrita artefaktov**: Implementovať kryptografické overovanie nasadených artefaktov a konfigurácií
+**Zabezpečený vývojový proces:**
+   - **GitHub Advanced Security**: Zaveďte skenovanie tajomstiev, analýzu závislostí a statickú analýzu CodeQL
+   - **CI/Zabezpečenie CD**: Integrujte overovanie zabezpečenia do celého procesu automatizovaného nasadzovania
+   - **Integrita artefaktov**: Zaveďte kryptografické overovanie nasadených artefaktov a konfigurácií
 
-## 7. **OAuth bezpečnosť a prevencia zmätených zástupcov**
+## 7. **Zabezpečenie OAuth a prevencia problému zmäteného zástupcu**
 
 **Implementácia OAuth 2.1:**
-   - **Implementácia PKCE**: Použiť Proof Key for Code Exchange (PKCE) pri všetkých autorizačných požiadavkách
-    - **Registrácia klienta**: Preferovať dokumenty metadát Client ID alebo
-       predregistráciu; použitie zastaraného Dynamic Client Registration len ako
-       záložnú kompatibilitu
-    - **Explicitný súhlas**: MCP proxy používajúce statický third-party client ID musia
-       získať súhlas pre každého MCP klienta pred odoslaním autorizácie
-   - **Validácia URI presmerovania**: Implementovať prísne overovanie redirect URI a identifikátorov klientov
 
-**Bezpečnosť proxy:**
-   - Zabrániť obchádzaniu autorizácie zneužitím statického client ID
-   - Implementovať správne pracovné postupy na súhlas pre prístup k API tretích strán
-   - Monitorovať krádež autorizačných kódov a neautorizovaný prístup k API
+- **PKCE**: Používajte tok autorizačného kódu s **S256**
+- **Registrácia klienta**: Uprednostňujte dokumenty metadát ID klienta alebo
+  predbežnú registráciu; zastaranú dynamickú registráciu klientov používajte iba ako
+  záložnú možnosť kompatibility
+- **Výslovný súhlas**: Proxy servery MCP používajúce statické ID klienta tretej strany musia
+  získať súhlas pre každého klienta MCP pred preposlaním autorizácie
+- **Overovanie URI presmerovania**: Vyžadujte presnú kontrolu URI presmerovania a ID klienta
+- **Vydavateľ odpovede**: Ak je prítomný RFC 9207, porovnajte ho `iss` presne s
+  overeným vydavateľom zaznamenaným pred presmerovaním, aj keď nebol oznámený.
+  Odmietnite chýbajúci `iss` pred výmenou kódu, ak bola podpora oznámená
+- **CIMD a SSRF pri zisťovaní**: Overujte identitu metadát a URI presmerovania.
+  Obmedzte odchádzajúce pripojenia, vyriešené IP adresy, presmerovania, zmeny DNS, veľkosť odpovedí a
+  časové limity; nepredpokladajte, že načítanie HTTPS URL je bezpečné
+
+### Poznámky k zastaraným prvkom
+
+[Roots, Sampling, Logging a DCR sú zastarané](https://modelcontextprotocol.io/specification/2026-07-28/deprecated),
+a v tejto revízii neboli odstránené. Uprednostňujte explicitné argumenty ciest s obmedzeným prístupom,
+priame API poskytovateľov, stderr/OpenTelemetry a CIMD alebo predbežnú registráciu.
+Ak sa protokolové zaznamenávanie zachová, nastavte `io.modelcontextprotocol/logLevel` v
+každej požiadavke `_meta`; nepoužívajte trvalé nastavenie úrovne zaznamenávania.
+
+**Zabezpečenie proxy serverov:**
+
+- Zabráňte obídeniu autorizácie zneužitím statického ID klienta
+- Zaveďte správne procesy súhlasu pri prístupe k API tretích strán
+- Sledujte krádež autorizačných kódov a neoprávnený prístup k API
 
 ## 8. **Reakcia na incidenty a obnova**
 
-
-**Schopnosti rýchlej reakcie:** 
-
-   - **Automatická odpoveď**: Implementovať automatizované systémy na rotáciu poverení a obmedzenie hrozieb
-   - **Postupy vrátenia späť**: Schopnosť rýchlo sa vrátiť k overeným konfiguráciám a komponentom
-   - **Forenzné schopnosti**: Podrobné auditné stopy a protokolovanie na vyšetrovanie incidentov
+**Schopnosť rýchlej reakcie:**
+   - **Automatizovaná reakcia**: Zaveďte automatizované systémy na rotáciu poverení a obmedzenie hrozieb
+   - **Postupy vrátenia zmien**: Možnosť rýchlo obnoviť známe bezpečné konfigurácie a komponenty
+   - **Forenzné možnosti**: Podrobné záznamy auditu a udalostí na vyšetrovanie incidentov
 
 **Komunikácia a koordinácia:**
    - Jasné postupy eskalácie bezpečnostných incidentov
-   - Integrácia s organizačnými tímami na reakciu na incidenty
-   - Pravidelné simulácie bezpečnostných incidentov a cvičenia za stolom
+   - Integrácia s tímami organizácie pre reakciu na incidenty
+   - Pravidelné simulácie bezpečnostných incidentov a stolové cvičenia
 
-## 9. **Zhodnosť a správa**
+## 9. **Súlad a správa**
 
-**Regulačná zhoda:**
-   - Zabezpečiť, aby implementácie MCP spĺňali špecifické požiadavky odvetvia (GDPR, HIPAA, SOC 2)
-   - Implementovať klasifikáciu dát a kontrolu súkromia pre spracovanie údajov AI
-   - Udržiavať komplexnú dokumentáciu pre audit zhody
+**Súlad s predpismi:**
+   - Zabezpečte, aby implementácie MCP spĺňali požiadavky konkrétneho odvetvia (GDPR, HIPAA, SOC 2)
+   - Zaveďte klasifikáciu údajov a opatrenia na ochranu súkromia pri spracovaní údajov AI
+   - Udržiavajte komplexnú dokumentáciu na účely auditov súladu
 
 **Riadenie zmien:**
-   - Formálne procesy bezpečnostného preskúmania všetkých zmien systémov MCP
-   - Riadenie verzií a pracovné toky schválenia pre zmeny konfigurácie
-   - Pravidelné hodnotenia zhody a analýza medzier
+   - Formálne procesy bezpečnostnej kontroly všetkých úprav systémov MCP
+   - Správa verzií a procesy schvaľovania zmien konfigurácie
+   - Pravidelné hodnotenia súladu a analýza nedostatkov
 
-## 10. **Pokročilé bezpečnostné kontroly**
+## 10. **Pokročilé bezpečnostné opatrenia**
 
-**Architektúra Zero Trust:**
-   - **Nikdy neveriť, vždy overovať**: Neustála verifikácia používateľov, zariadení a pripojení
-   - **Mikrosegmentácia**: Granulárne sieťové kontroly izolujúce jednotlivé komponenty MCP
-   - **Podmienečný prístup**: Riadenie prístupu založené na riziku prispôsobujúce sa aktuálnemu kontextu a správaniu
+**Architektúra nulovej dôvery:**
+   - **Nikdy nedôverujte, vždy overujte**: Priebežné overovanie používateľov, zariadení a pripojení
+   - **Mikrosegmentácia**: Podrobné sieťové riadenie izolujúce jednotlivé komponenty MCP
+   - **Podmienený prístup**: Riadenie prístupu podľa rizika, ktoré sa prispôsobuje aktuálnemu kontextu a správaniu
 
-**Ochrana aplikácií počas behu:**
-   - **Runtime Application Self-Protection (RASP)**: Nasadenie techník RASP na detekciu hrozieb v reálnom čase
-   - **Monitorovanie výkonu aplikácií**: Monitorovať výkonnostné anomálie, ktoré môžu indikovať útoky
-   - **Dynamické bezpečnostné politiky**: Implementovať bezpečnostné politiky, ktoré sa prispôsobujú aktuálnemu bezpečnostnému prostrediu
+**Ochrana aplikácií za behu:**
+   - **Vlastná ochrana aplikácie za behu (RASP)**: Zaveďte techniky RASP na zisťovanie hrozieb v reálnom čase
+   - **Monitorovanie výkonu aplikácií**: Sledujte anomálie výkonu, ktoré môžu signalizovať útoky
+   - **Dynamické bezpečnostné zásady**: Zaveďte bezpečnostné zásady, ktoré sa prispôsobujú aktuálnym hrozbám
 
-## 11. **Integrácia s Microsoft bezpečnostným ekosystémom**
+## 11. **Integrácia s ekosystémom zabezpečenia Microsoft**
 
-**Komplexná bezpečnosť Microsoft:**
-   - **Microsoft Defender for Cloud**: Správa bezpečnostného postavenia cloudu pre pracovné záťaže MCP
-   - **Azure Sentinel**: Nativný cloudový SIEM a SOAR pre pokročilú detekciu hrozieb
-   - **Microsoft Purview**: Správa dát a zhoda pre AI workflowy a dátové zdroje
+**Komplexné zabezpečenie Microsoft:**
+   - **Microsoft Defender for Cloud**: Správa stavu zabezpečenia cloudu pri úlohách MCP
+   - **Azure Sentinel**: Natívne cloudové možnosti SIEM a SOAR na rozšírené zisťovanie hrozieb
+   - **Microsoft Purview**: Správa údajov a súlad pre pracovné postupy AI a zdroje údajov
 
-**Riadenie identity a prístupu:**
-   - **Microsoft Entra ID**: Podnikové riadenie identity s pravidlami podmienečného prístupu
-   - **Privileged Identity Management (PIM)**: Prístup „just-in-time“ a pracovné toky schválení pre administratívne funkcie
-   - **Ochrana identity**: Podmienečný prístup založený na riziku a automatická odpoveď na hrozby
+**Správa identít a prístupu:**
+   - **Microsoft Entra ID**: Podniková správa identít so zásadami podmieneného prístupu
+   - **Správa privilegovaných identít (PIM)**: Prístup just-in-time a procesy schvaľovania administratívnych funkcií
+   - **Ochrana identít**: Podmienený prístup založený na riziku a automatizovaná reakcia na hrozby
 
-## 12. **Neustály vývoj bezpečnosti**
+## 12. **Neustály vývoj zabezpečenia**
 
-**Byť v obraze:**
-   - **Monitorovanie špecifikácií**: Pravidelné prehliadanie aktualizácií špecifikácií MCP a zmien bezpečnostných odporúčaní
-   - **Hrozbová inteligencia**: Integrácia špecifických hrozbových zdrojov AI a indikátorov kompromitácie
+**Udržiavanie aktuálnych znalostí:**
+   - **Sledovanie špecifikácie**: Pravidelne kontrolujte aktualizácie špecifikácie MCP a zmeny bezpečnostných odporúčaní
+   - **Spravodajské informácie o hrozbách**: Integrácia informačných kanálov hrozieb špecifických pre AI a indikátorov kompromitácie
    - **Zapojenie do bezpečnostnej komunity**: Aktívna účasť v bezpečnostnej komunite MCP a programoch zverejňovania zraniteľností
 
-**Adaptívna bezpečnosť:**
-   - **Bezpečnosť strojového učenia**: Použiť detekciu anomálií založenú na ML na identifikáciu nových vzorov útokov
-   - **Prediktívna bezpečnostná analytika**: Implementovať prediktívne modely pre proaktívnu identifikáciu hrozieb
-   - **Automatizácia bezpečnosti**: Automatické aktualizácie bezpečnostných politík na základe hrozbovej inteligencie a zmien špecifikácií
+**Adaptívne zabezpečenie:**
+   - **Zabezpečenie strojového učenia**: Používajte detekciu anomálií založenú na strojovom učení na identifikáciu nových vzorcov útokov
+   - **Prediktívna analýza zabezpečenia**: Zaveďte prediktívne modely na proaktívnu identifikáciu hrozieb
+   - **Automatizácia zabezpečenia**: Automatizované aktualizácie bezpečnostných zásad na základe informácií o hrozbách a zmien špecifikácie
 
 ---
 
-## **Kritické bezpečnostné zdroje**
+## **Kľúčové bezpečnostné zdroje**
 
 ### **Oficiálna dokumentácia MCP**
-- [MCP Špecifikácia (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [MCP Bezpečnostné najlepšie postupy](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
-- [MCP Špecifikácia autorizácie](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Špecifikácia MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [Bezpečnostné osvedčené postupy MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+- [Špecifikácia autorizácie MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 
-### **OWASP MCP bezpečnostné zdroje**
-- [OWASP MCP Azure bezpečnostný sprievodca](https://microsoft.github.io/mcp-azure-security-guide/) - Kompletný OWASP MCP Top 10 s implementáciou Azure
-- [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/) - Oficiálne bezpečnostné riziká OWASP MCP
-- [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) - Praktické bezpečnostné školenie pre MCP na Azure
+### **Zdroje OWASP pre zabezpečenie MCP**
+- [Sprievodca zabezpečením OWASP MCP v Azure](https://microsoft.github.io/mcp-azure-security-guide/) - Komplexný OWASP MCP Top 10 s implementáciou v Azure
+- [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/) - Oficiálne bezpečnostné riziká MCP od OWASP
+- [Workshop summitu o bezpečnosti MCP (Sherpa)](https://azure-samples.github.io/sherpa/) - Praktické školenie o zabezpečení MCP v Azure
 
-### **Microsoft bezpečnostné riešenia**
+### **Bezpečnostné riešenia spoločnosti Microsoft**
 - [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
 - [Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/)
-- [Microsoft Entra ID bezpečnosť](https://learn.microsoft.com/entra/identity-platform/secure-least-privileged-access)
+- [Zabezpečenie Microsoft Entra ID](https://learn.microsoft.com/entra/identity-platform/secure-least-privileged-access)
 - [GitHub Advanced Security](https://github.com/security/advanced-security)
 
 ### **Bezpečnostné štandardy**
-- [OAuth 2.0 Najlepšie bezpečnostné postupy (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
+- [Osvedčené postupy zabezpečenia OAuth 2.0 (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
 - [OWASP Top 10 pre veľké jazykové modely](https://genai.owasp.org/)
-- [NIST AI rámec pre riadenie rizík](https://www.nist.gov/itl/ai-risk-management-framework)
+- [Rámec riadenia rizík AI od NIST](https://www.nist.gov/itl/ai-risk-management-framework)
 
-### **Implementačné príručky**
-- [Azure API Management MCP autentifikačná brána](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690)
-- [Microsoft Entra ID s MCP servermi](https://den.dev/blog/mcp-server-auth-entra-id-session/)
+### **Sprievodcovia implementáciou**
+- [Brána overovania MCP v Azure API Management](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690)
+- [Microsoft Entra ID so servermi MCP](https://den.dev/blog/mcp-server-auth-entra-id-session/)
 
 ---
 
-> **Bezpečnostné upozornenie:** Bezpečnostné praktiky MCP sa rýchlo vyvíjajú. Vždy overte
-> podľa aktuálnej [špecifikácie MCP](https://modelcontextprotocol.io/specification/2026-07-28/)
-> a [oficiálnej bezpečnostnej dokumentácie](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+> **Bezpečnostné upozornenie:** Bezpečnostné postupy MCP sa rýchlo vyvíjajú. Vždy si overte súlad
+> s aktuálnou [špecifikáciou MCP](https://modelcontextprotocol.io/specification/2026-07-28/)
+> a [oficiálnou bezpečnostnou dokumentáciou](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 > pred implementáciou.
+
+## Zhrnutie
+
+Overovanie tokenov, rozhodovanie o prístupe, kontroly vlastníctva stavu a kontrola obsahu chránia rôzne hranice.
+Žiadna z nich nenahrádza ostatné.
 
 ## Čo ďalej
 
-- Prečítajte si: [MCP bezpečnostné kontroly](./mcp-security-controls.md)
-- Vráťte sa na: [Prehľad bezpečnostného modulu](./README.md)
-- Pokračujte na: [Modul 3: Začíname](../03-GettingStarted/README.md)
+- Predchádzajúce: [Stručný prehľad zabezpečenia](./mcp-best-practices.md)
+- Voliteľný ďalší krok: [Bezpečnostné opatrenia MCP](./mcp-security-controls.md)
+- Späť na: [Prehľad modulu zabezpečenia](./README.md)
+- Pokračujte v základnej ceste: [Jednoduché overovanie](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

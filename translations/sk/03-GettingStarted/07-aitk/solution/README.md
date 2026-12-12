@@ -1,10 +1,25 @@
-# 📘 Riešenie úlohy: Rozšírenie vášho kalkulačkového MCP servera o nástroj na druhú odmocninu
+# 📘 Riešenie zadania: Rozšírenie servera Calculator MCP o nástroj na výpočet druhej odmocniny
+
+Táto lekcia vychádza zo špecifikácie [špecifikácia MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Najprv dokončite [cvičenie Foundry Toolkit](../README.md) . Python
+fragment nižšie rozširuje server kalkulačky; nejde o úplnú aplikáciu
+kým nepridáte blok na spustenie.
+
+## Čo sa naučíte
+
+Zaregistrujete nástroj na výpočet druhej odmocniny a ošetríte záporné vstupy.
+
+## Predpoklady
+
+Použite Python 3.13.17 a prostredie opísané v dokumente
+[nastavenie kalkulačky v Pythone](../../samples/python/README.md).
 
 ## Prehľad
-V tejto úlohe ste rozšírili svoj kalkulačkový MCP server pridaním nového nástroja, ktorý vypočíta druhú odmocninu čísla. Toto rozšírenie umožňuje vášmu AI agentovi riešiť pokročilejšie matematické otázky, ako napríklad „Aká je druhá odmocnina z 16?“ alebo „Vypočítaj √49“ pomocou prirodzených jazykových príkazov.
+V tomto zadaní ste rozšírili svoj server MCP kalkulačky pridaním nového nástroja na výpočet druhej odmocniny čísla. Vďaka tomu môže váš agent AI spracovať aj pokročilejšie matematické otázky, napríklad „Aká je druhá odmocnina zo 16?“ alebo „Vypočítaj √49“, zadané v prirodzenom jazyku.
 
-## 🛠️ Implementácia nástroja na druhú odmocninu
-Na pridanie tejto funkcie ste definovali novú funkciu nástroja v súbore server.py. Tu je implementácia:
+## 🛠️ Implementácia nástroja na výpočet druhej odmocniny
+Ak chcete pridať túto funkciu, definujte v súbore server.py novú funkciu nástroja. Jej implementácia vyzerá takto:
 
 ```python
 """
@@ -14,10 +29,11 @@ This module demonstrates how to create a simple MCP server with calculator tools
 that can perform basic arithmetic operations (add, subtract, multiply, divide).
 """
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 import math
 
-server = FastMCP("calculator")
+server = MCPServer("calculator")
 
 @server.tool()
 def add(a: float, b: float) -> float:
@@ -38,12 +54,12 @@ def multiply(a: float, b: float) -> float:
 def divide(a: float, b: float) -> float:
     """
     Divide a by b and return the result.
-    
+
     Raises:
-        ValueError: If b is zero
+        ToolError: If b is zero
     """
     if b == 0:
-        raise ValueError("Cannot divide by zero")
+        raise ToolError("Cannot divide by zero")
     return a / b
 
 @server.tool()
@@ -52,42 +68,75 @@ def sqrt(a: float) -> float:
     Return the square root of a.
 
     Raises:
-        ValueError: If a is negative.
+        ToolError: If a is negative.
     """
     if a < 0:
-        raise ValueError("Cannot compute the square root of a negative number.")
+        raise ToolError("Cannot compute the square root of a negative number.")
     return math.sqrt(a)
 ```
 
+Ak chcete tento príklad spustiť ako server stdio, uložte kód ako `server.py` a pridajte:
+
+```python
+if __name__ == "__main__":
+    server.run()
+```
+
+Použite [nastavenie kalkulačky v Pythone](../../samples/python/README.md) na vytvorenie
+virtuálneho prostredia a nainštalovanie pripnutej verzie SDK. Spustite ho `python server.py` z
+adresára obsahujúceho váš súbor. Čaká na klienta MCP na štandardnom
+vstupe; neotvára webovú stránku.
+
 ## 🔍 Ako to funguje
 
-- **Import modulu `math`**: Na vykonávanie matematických operácií nad rámec základnej aritmetiky Python poskytuje vstavaný modul `math`. Tento modul obsahuje množstvo matematických funkcií a konštánt. Importovaním pomocou `import math` získate prístup k funkciám ako `math.sqrt()`, ktorá vypočíta druhú odmocninu čísla.
-- **Definícia funkcie**: Dekorátor `@server.tool()` zaregistruje funkciu `sqrt` ako nástroj, ktorý môže používať váš AI agent.
+- **Importujte `math` modul**: Na vykonávanie matematických operácií nad rámec základnej aritmetiky poskytuje Python vstavaný `math` modul. Tento modul obsahuje rôzne matematické funkcie a konštanty. Jeho importovaním pomocou `import math`, získate prístup k funkciám, ako je `math.sqrt()`, ktorá počíta druhú odmocninu čísla.
+- **Definícia funkcie**: Dekorátor `@server.tool()` registruje funkciu `sqrt` ako nástroj dostupný vášmu agentovi AI.
 - **Vstupný parameter**: Funkcia prijíma jeden argument `a` typu `float`.
-- **Spracovanie chýb**: Ak je `a` záporné, funkcia vyvolá výnimku `ValueError`, aby zabránila výpočtu druhej odmocniny zo záporného čísla, čo funkcia `math.sqrt()` nepodporuje.
-- **Návratová hodnota**: Pre nezáporné vstupy funkcia vráti druhú odmocninu čísla `a` pomocou vstavaného Pythonovho `math.sqrt()`.
+- **Spracovanie chýb**: Ak `a` je záporné, funkcia vyvolá výnimku `ToolError`
+  namiesto volania `math.sqrt()` s nepodporovanou hodnotou. Skontrolujte
+  výsledok nástroja vo svojom klientovi, aby ste zistili, ako zobrazuje chybu.
+- **Návratová hodnota**: Pre nezáporné vstupy funkcia vráti druhú odmocninu z `a` pomocou vstavanej funkcie Pythonu `math.sqrt()` metódy.
 
 ## 🔄 Reštartovanie servera
-Po pridaní nového nástroja `sqrt` je nevyhnutné reštartovať váš MCP server, aby agent rozpoznal a mohol využívať novú funkciu.
+Po pridaní nového `sqrt` nástroja je nevyhnutné reštartovať server MCP, aby agent rozpoznal a mohol využívať novú funkciu.
 
-## 💬 Príklady príkazov na otestovanie nového nástroja
-Tu je niekoľko prirodzených jazykových príkazov, ktoré môžete použiť na otestovanie funkcie druhej odmocniny:
+## 💬 Príklady pokynov na otestovanie nového nástroja
+Tu je niekoľko pokynov v prirodzenom jazyku, ktorými môžete otestovať výpočet druhej odmocniny:
 
 - „Aká je druhá odmocnina z 25?“
 - „Vypočítaj druhú odmocninu z 81.“
 - „Nájdi druhú odmocninu z 0.“
 - „Aká je druhá odmocnina z 2,25?“
 
-Tieto príkazy by mali spustiť volanie nástroja `sqrt` a vrátiť správne výsledky.
+Agent sa môže rozhodnúť zavolať `sqrt`; skontrolujte podrobnosti volania nástroja.
+Napríklad, `sqrt(25)` vracia `5.0`; záporný vstup vyvolá `ToolError`.
+
+## Riešenie problémov
+
+Ak klient nevidí `sqrt`, po uložení zmien reštartujte server
+a skontrolujte, či klient spúšťa aktualizovaný `server.py`.
+
+## Overte si, čo ste sa naučili
+
+Čo sa stane, ak `sqrt` dostane záporné číslo? Vyvolá `ToolError`
+namiesto vrátenia číselného výsledku.
 
 ## ✅ Zhrnutie
-Splnením tejto úlohy ste:
+Dokončením tohto zadania ste:
 
-- Rozšírili svoj kalkulačkový MCP server o nový nástroj `sqrt`.
-- Umožnili svojmu AI agentovi riešiť výpočty druhej odmocniny pomocou prirodzených jazykových príkazov.
-- Precvičili si pridávanie nových nástrojov a reštartovanie servera na integráciu ďalších funkcií.
+- Rozšírili server MCP kalkulačky o nový `sqrt` nástroj.
+- Umožnili agentovi AI počítať druhé odmocniny pomocou pokynov v prirodzenom jazyku.
+- Precvičili pridávanie nových nástrojov a reštartovanie servera na integráciu ďalších funkcií.
 
-Neváhajte experimentovať ďalej a pridávať ďalšie matematické nástroje, ako sú umocňovanie alebo logaritmické funkcie, aby ste ešte viac rozšírili schopnosti svojho agenta!
+Pokojne ďalej experimentujte pridaním ďalších matematických nástrojov, napríklad umocňovania alebo logaritmických funkcií, a rozširujte tak možnosti svojho agenta!
 
-**Vyhlásenie o zodpovednosti**:  
-Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, prosím, majte na pamäti, že automatizované preklady môžu obsahovať chyby alebo nepresnosti. Originálny dokument v jeho pôvodnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za akékoľvek nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+## Čo ďalej
+
+Vráťte sa na [lekciu Foundry Toolkit](../README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vyhlásenie o zodpovednosti**:
+Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, vezmite prosím na vedomie, že automatické preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho natívnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za žiadne nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

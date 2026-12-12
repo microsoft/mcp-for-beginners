@@ -1,68 +1,103 @@
-# Prípadová štúdia: Zverejnenie REST API v API Management ako MCP server
+# Prípadová štúdia: Sprístupnenie rozhrania REST API v API Management ako servera MCP
 
-Azure API Management je služba, ktorá poskytuje bránu nad vašimi API Endpoints. Funguje tak, že Azure API Management pôsobí ako proxy pred vašimi API a môže rozhodovať, čo robiť s prichádzajúcimi požiadavkami.
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Používaním pridáte množstvo funkcií, ako napríklad:
+**Úroveň:** Stredne pokročilá. **Čas:** 20 – 40 minút, bez započítania nastavenia konta a
+zriaďovania cloudových zdrojov. Dokončite [dokumentačný prípad](./docs-mcp/README.md)
+a najprv si prečítajte [informácie o zabezpečení](../02-Security/README.md) . Nižšie uvedené bezplatné cvičenie
+vyžaduje iba ukážkový scenár; voliteľný postup na portáli
+vyžaduje predplatné Azure, inštanciu API Management, importované rozhranie REST
+API, VS Code a prístup k službe Copilot. Za zdroje Azure sa môžu účtovať poplatky.
 
-- **Bezpečnosť**, môžete použiť všetko od API kľúčov, JWT až po spravovanú identitu.
-- **Obmedzenie rýchlosti (Rate limiting)**, skvelá funkcia, ktorá umožňuje rozhodnúť, koľko volaní prejde za určitú časovú jednotku. Pomáha zabezpečiť, aby mali všetci používatelia skvelý zážitok a zároveň aby vaša služba nebola preťažená požiadavkami.
-- **Škálovanie a vyrovnávanie záťaže**. Môžete nastaviť počet endpointov na rozloženie záťaže a tiež rozhodnúť, ako sa bude vykonávať „load balancing“.
-- **Funkcie AI ako sémantické cachovanie**, limit tokenov a monitorovanie tokenov a ďalšie. Tieto skvelé funkcie zlepšujú odozvu a zároveň pomáhajú mať prehľad o vašom míňaní tokenov. [Čítajte viac tu](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
+Koncový bod API je adresa operácie. Brána sa nachádza pred rozhraním
+API a uplatňuje nakonfigurované pravidlá na požiadavky. Webový token JSON (JWT) môže obsahovať
+nároky používané na autorizáciu; limit požiadaviek obmedzuje ich počet v rámci časového intervalu.
+
+## Ciele vzdelávania
+
+- Vysvetliť, ako sa operácia API prostredníctvom brány zmení na nástroj MCP.
+- Vybrať operáciu určenú iba na čítanie a určiť jej požiadavky na prístup a obmedzenie počtu požiadaviek.
+
+Azure API Management umiestňuje pred rozhrania API bránu. V závislosti od
+vašej konfigurácie môže kontrolovať poverenia, obmedzovať počet požiadaviek a smerovať
+požiadavky na koncové body backendu. Ponúka aj možnosti
+[brány AI](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
 
 ## Prečo MCP + Azure API Management?
 
-Model Context Protocol sa rýchlo stáva štandardom pre agentné AI aplikácie a spôsob, ako konzistentne zverejňovať nástroje a dáta. Azure API Management je prirodzená voľba, keď potrebujete „spravovať“ API. MCP servery často integrujú iné API na vyriešenie požiadaviek, napríklad na nástroj. Preto kombinácia Azure API Management a MCP dáva veľký zmysel.
+Nástroj MCP môže používať existujúcu operáciu API. API Management sprístupňuje vybraté
+operácie prostredníctvom servera MCP a zároveň uplatňuje nakonfigurované pravidlá brány.
 
 ## Prehľad
 
-V tejto konkrétnej prípadovej štúdii sa naučíme zverejniť API endpointy ako MCP server. Týmto spôsobom môžeme ľahko spraviť tieto endpointy súčasťou agentnej aplikácie a zároveň využiť funkcie Azure API Management.
+Tento prípad ukazuje, ako sprístupniť vybraté operácie API ako nástroje MCP.
+
+Voliteľný postup na portáli sa riadi pokynmi pre
+[API Management](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+Podporu cieľovej revízie vo vašom nasadení treba otestovať samostatne.
+Ak chcete overiť podporu MCP 2026-07-28 pre koncový bod Streamable HTTP,
+použite klienta s prísnym moderným SDK
+na odosielanie `server/discover`, kontrolu `supportedVersions`a testovanie
+`tools/list` a operácie iba na čítanie `tools/call`.
+[Dokumentačný klient](./docs-mcp/solution/python/README.md) predstavuje hranicu zisťovania; nasadenie APIM si vyžaduje aj vlastné nastavenie overovania.
+hranice zisťovania; nasadenie APIM si vyžaduje aj vlastné nastavenie overovania.
 
 ## Kľúčové funkcie
 
-- Vyberiete metódy endpointu, ktoré chcete zverejniť ako nástroje.
-- Ďalšie funkcie, ktoré získate, závisia od toho, čo nastavíte v sekcii politiky pre vaše API. Tu vám ukážeme, ako pridať obmedzenie rýchlosti (rate limiting).
+- Výber operácií, ktoré sa sprístupnia ako nástroje.
+- Konfigurácia pravidiel, napríklad obmedzenia počtu požiadaviek, pre tieto operácie.
 
-## Predkrok: import API
+## Precvičenie bez nasadzovania
 
-Ak už máte API v Azure API Management, skvelé, tento krok môžete preskočiť. Ak nie, pozrite si tento odkaz: [import API do Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
+Predstavte si rozhranie API s `GET /orders/{id}` a `DELETE /orders/{id}`. Ako prvý nástroj vyberte
+operáciu určenú iba na čítanie `GET` a zapíšte si požadované ID objednávky,
+požadované povolenie volajúceho a to, čo sa má stať, keď objednávka
+neexistuje. Obmedzenie počtu požiadaviek chráni kapacitu, ale neudeľuje prístup; operáciu odstránenia
+nesprístupňujte bez výslovnej obchodnej potreby a schválenia.
 
-## Zverejnenie API ako MCP server
+## Voliteľné: Import rozhrania API
 
-Na zverejnenie API endpointov postupujte podľa týchto krokov:
+Ak vaša inštancia API Management neobsahuje rozhranie API, postupujte podľa pokynov
+[Import a publikovanie rozhrania API backendu](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
 
-1. Prejdite do Azure portálu na adresu <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
-Prejdite na svoju inštanciu API Management.
+## Voliteľné: Sprístupnenie rozhrania API ako servera MCP
 
-1. V ľavom menu vyberte APIs > MCP Servers > + Vytvoriť nový MCP Server.
+Ak chcete sprístupniť koncové body API, postupujte takto:
 
-1. V API vyberte REST API, ktoré chcete zverejniť ako MCP server.
+1. Prejdite na Azure Portal a na túto adresu <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
+Prejdite do svojej inštancie API Management.
 
-1. Vyberte jednu alebo viac operácií API, ktoré chcete zverejniť ako nástroje. Môžete vybrať všetky operácie alebo len určité.
+1. V ponuke vľavo vyberte položku APIs > MCP Servers > + Create new MCP Server.
 
-    ![Vyberte metódy na zverejnenie](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
+1. V časti API vyberte rozhranie REST API, ktoré chcete sprístupniť ako server MCP.
+
+1. Vyberte jednu alebo viac operácií API, ktoré chcete sprístupniť ako nástroje. Môžete vybrať všetky operácie alebo iba konkrétne operácie.
+
+    ![Vyberte metódy, ktoré chcete sprístupniť](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
 
 
-1. Vyberte **Vytvoriť**.
+1. Vyberte možnosť **Create**.
 
-1. Prejdite do menu **APIs** a **MCP Servers**, mali by ste vidieť nasledujúce:
+1. Prejdite na položku ponuky **APIs** a **MCP Servers**, mali by ste vidieť toto:
 
-    ![Zobrazte MCP Server v hlavnej časti](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
+    ![Zobrazenie servera MCP na hlavnom paneli](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    MCP server je vytvorený a operácie API sú zverejnené ako nástroje. MCP server je uvedený v paneli MCP Servers. Stĺpec URL zobrazuje endpoint MCP servera, ktorý môžete volať na testovanie alebo v klientskej aplikácii.
+    Server MCP je vytvorený a operácie API sú sprístupnené ako nástroje. Server MCP je uvedený na paneli MCP Servers. Stĺpec URL zobrazuje koncový bod servera MCP, ktorý môžete volať na testovanie alebo v klientskej aplikácii.
 
-## Voliteľné: Konfigurácia politík
+## Voliteľné: Konfigurácia pravidiel
 
-Azure API Management má základný koncept politík, v ktorých nastavujete rôzne pravidlá pre vaše endpointy, napríklad obmedzenie rýchlosti alebo sémantické cachovanie. Tieto politiky sa píšu v XML.
+Pravidlá sú pravidlá XML, ktoré sa uplatňujú na požiadavky. Nasledujúci príklad obmedzuje počet volaní
+podľa IP adresy klienta. Obmedzenie počtu požiadaviek nenahrádza overovanie ani autorizáciu.
 
-Takto môžete nastaviť politiku na obmedzenie rýchlosti vášho MCP servera:
+Tu je postup nastavenia pravidla na obmedzenie počtu požiadaviek na server MCP:
 
-1. V portáli, pod APIs, vyberte **MCP Servers**.
+1. Na portáli v časti APIs vyberte položku **MCP Servers**.
 
-1. Vyberte MCP server, ktorý ste vytvorili.
+1. Vyberte server MCP, ktorý ste vytvorili.
 
-1. V ľavom menu, pod MCP, vyberte **Policies**.
+1. V ponuke vľavo v časti MCP vyberte položku **Policies**.
 
-1. V editore politiky pridajte alebo upravte politiky, ktoré chcete aplikovať na nástroje MCP servera. Politiky sú definované v XML formáte. Napríklad môžete pridať politiku na obmedzenie volaní nástrojov MCP servera (v tomto príklade 5 volaní za 30 sekúnd na IP adresu klienta). Tu je XML, ktorý to spôsobí obmedzenie rýchlosti:
+1. V editore pravidiel pridajte alebo upravte pravidlá, ktoré chcete uplatniť na nástroje servera MCP. Pravidlá sú definované vo formáte XML. Môžete napríklad pridať pravidlo na obmedzenie počtu volaní nástrojov servera MCP (v tomto príklade 5 volaní za 30 sekúnd na jednu IP adresu klienta). Tu je XML, ktoré obmedzí počet požiadaviek:
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -72,124 +107,136 @@ Takto môžete nastaviť politiku na obmedzenie rýchlosti vášho MCP servera:
     />
     ```
 
-    Tu je obrázok editora politík:
+    Tu je obrázok editora pravidiel:
 
-    ![Editor politík](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
+    ![Policy editor](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
  
-## Vyskúšajte to
+## Vyskúšajte si to
 
-Uistime sa, že náš MCP server funguje podľa očakávania.
+Overme, či náš server MCP funguje podľa očakávania.
 
 > [!NOTE]
-> Azure API Management aktuálne zverejňuje tento server cez Streamable
-> HTTP `/mcp` endpoint. Starší HTTP+SSE `/sse` prenos je zastaraný a
-> mal by sa používať iba s legacy klientmi.
+> Azure API Management v súčasnosti sprístupňuje tento server prostredníctvom koncového bodu Streamable
+> HTTP `/mcp` . Starší prenos HTTP+SSE `/sse` je zastaraný a
+> mal by sa používať iba so staršími klientmi.
 
-Na to použijeme Visual Studio Code a GitHub Copilot a jeho agentný režim. Pridáme MCP server do súboru *mcp.json*. Týmto spôsobom bude Visual Studio Code fungovať ako klient s agentnými schopnosťami a koncoví používatelia budú môcť zadať prompt a komunikovať s daným serverom.
+Aplikácia VS Code so službou GitHub Copilot je hostiteľská aplikácia; pre každý nakonfigurovaný server vytvorí klienta MCP
+. Na natívne nastavenie použite **MCP: Add Server** a uložte
+server do **Copilot Global** alebo, ak je táto možnosť k dispozícii, do koreňového priečinka pracovného priestoru `.mcp.json`.
+. Tieto natívne umiestnenia používajú schému `mcpServers` :
 
-Pozrime sa, ako pridať MCP server vo Visual Studio Code:
-
-1. Použite príkaz MCP: **Add Server z Command Palette**.
-
-1. Keď budete vyzvaní, vyberte typ servera: **HTTP (HTTP alebo Server Sent Events)**.
-
-1. Zadajte Streamable HTTP URL zobrazené pre MCP server v API Management.
-    Napríklad:
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`.
-
-1. Zadajte ID servera podľa vlastného výberu. Nie je to dôležitá hodnota, ale pomôže vám zapamätať si, čo táto inštancia servera je.
-
-1. Vyberte, či chcete uložiť konfiguráciu do nastavení pracovného priestoru alebo používateľa.
-
-  - **Nastavenia pracovného priestoru** - Konfigurácia servera sa uloží do súboru .vscode/mcp.json, ktorý je dostupný len v aktuálnom pracovnom priestore.
-
-    *mcp.json*
-
-    ```json
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp"
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
     }
-    ```
+  }
+}
+```
 
-  - **Nastavenia používateľa** - Konfigurácia servera sa pridá do vášho globálneho súboru *settings.json* a je dostupná vo všetkých pracovných priestoroch. Konfigurácia vyzerá podobne ako nasledujúco:
+Nepoužívajte `.vscode/mcp.json` pri nastavovaní nového prostredia Copilot. Tento súbor spravovaný editorom
+používa `servers` schému zastaraného lokálneho nástroja. Pozrite si
+[príručku ku konfigurácii MCP v VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+s aktuálnymi umiestneniami a informáciami o kompatibilite.
 
-    ![Nastavenie používateľa](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
+Ak váš produkt APIM vyžaduje kľúč predplatného, nakonfigurujte
+**Ocp-Apim-Subscription-Key**. Tento mechanizmus prístupu špecifický pre APIM nie je
+token nositeľa OAuth. Zadajte kľúč bez `Bearer` predpony a neukladajte ho do
+zdieľaného konfiguračného súboru. Natívna konfigurácia môže odkazovať na
+premennú prostredia:
 
-1. Tiež musíte pridať konfiguráciu, hlavičku, aby sa zabezpečila správna autentifikácia voči Azure API Management. Používa hlavičku s názvom **Ocp-Apim-Subscription-Key**.
-
-    - Takto ju môžete pridať do nastavení:
-
-    ![Pridanie hlavičky na autentifikáciu](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png), toto spôsobí zobrazenie promptu, ktorý si vyžiada hodnotu API kľúča, ktorú nájdete v portáli Azure pre vašu inštanciu Azure API Management.
-
-   - Ak ju chcete pridať do *mcp.json*, môžete ju pridať takto:
-
-    ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
-        }
     }
-    ```
+  }
+}
+```
 
-### Použitie agentného režimu
+Nastavte `APIM_KEY` v prostredí dostupnom hostiteľskej aplikácii Copilot. V prípade nasadenia MCP chráneného protokolom
+OAuth postupujte podľa
+[pokynov APIM na zabezpečenie MCP](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+a [aktuálnej špecifikácie autorizácie MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization);
+; kľúč predplatného nenahrádza autorizáciu používateľa.
 
-Teraz sme pripravení v nastaveniach alebo v *.vscode/mcp.json*. Vyskúšajme to.
+Prepojené snímky obrazovky APIM zobrazujú staršie nastavenie spravované editorom a nemusia
+zodpovedať aktuálnemu používateľskému rozhraniu Copilot. Kroky v používateľskom rozhraní VS Code ani vzdialený koncový bod
+neboli v tejto lekcii otestované.
 
-Mala by sa zobraziť ikona Nástroje, kde sú uvedené zverejnené nástroje z vášho servera:
+### Použitie režimu Agent
+
+Po pridaní servera prostredníctvom natívneho umiestnenia Copilot otvorte režim Agent
+a skontrolujte, či sú uvedené jeho nástroje. Aktuálne používateľské rozhranie sa môže líšiť od
+prepojených snímok obrazovky, ktoré zobrazujú starší postup nastavenia.
+
+Mala by sa zobraziť ikona Nástroje, ako je znázornené nižšie, so zoznamom sprístupnených nástrojov zo servera:
 
 ![Nástroje zo servera](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
 
-1. Kliknite na ikonu nástrojov a mali by ste vidieť zoznam nástrojov ako takýto:
+1. Kliknite na ikonu nástrojov a mal by sa zobraziť ich zoznam, ako je znázornené nižšie:
 
     ![Nástroje](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
 
-1. Zadajte prompt v chate na vyvolanie nástroja. Napríklad, ak ste vybrali nástroj na získanie informácií o objednávke, môžete sa agenta opýtať na objednávku. Tu je príklad promptu:
+1. Zadajte do chatu výzvu na vyvolanie nástroja. Ak ste napríklad vybrali nástroj na získavanie informácií o objednávke, môžete sa agenta opýtať na objednávku. Tu je príklad výzvy:
 
     ```text
     get information from order 2
     ```
 
-    Teraz sa vám zobrazí ikona nástrojov s výzvou pokračovať vo volaní nástroja. Vyberte pokračovanie v spustení nástroja, mali by ste vidieť výstup ako takýto:
+    Teraz sa zobrazí ikona nástrojov s výzvou na potvrdenie volania nástroja. Výberom možnosti pokračovať spustíte nástroj; potom by sa mal zobraziť výstup, ako je znázornené nižšie:
 
-    ![Výsledok z promptu](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
+    ![Result from prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **Čo vidíte vyššie, závisí od toho, aké nástroje ste nastavili, ale ide o to, že dostanete textovú odpoveď ako vyššie**
+    **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
+
+## Kontrola a riešenie problémov
+
+Pri nástroji na čítanie objednávky očakávajte odpoveď týkajúcu sa objednávky, ktorú je volajúci
+oprávnený čítať, alebo výslovnú chybu, ak neexistuje. Presná odpoveď
+závisí od backendu; nie je zaručené, že ukážkové ID objednávky existuje.
+Ak server nie je uvedený vo VS Code, skontrolujte URL a konfiguráciu podľa pokynov
+[v príručke ku konfigurácii MCP v VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+. V prípade zamietnutej požiadavky skontrolujte predplatné APIM a pravidlá autorizácie;
+nikdy nevkladajte kľúče do súborov sledovaných v systéme správy verzií. Ak zisťovanie zlyhá, overte
+podporovanú verziu protokolu nasadenej brány namiesto predpokladu, že koncový bod
+HTTP používa aktuálnu verziu.
+
+## Súhrn
+
+Brána sprístupňuje vybraté operácie API ako nástroje a uplatňuje nakonfigurované
+pravidlá. Výber, autorizácia a obmedzenie počtu požiadaviek sú samostatné rozhodnutia.
+Po skončení cvičenia odstráňte vytvorené zdroje, ak ich už nepotrebujete, v súlade
+so zásadami vašej organizácie pre čistenie a uchovávanie.
 
 
 ## Referencie
 
-Tu sa môžete dozvedieť viac:
+Ďalšie informácie nájdete tu:
 
-- [Návod na Azure API Management a MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
-- [Python príklad: Bezpečné vzdialené MCP servery pomocou Azure API Management (experimentálne)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
+- [Kurz o Azure API Management a MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
+- [Ukážka v Pythone: Zabezpečenie vzdialených serverov MCP pomocou Azure API Management (experimentálna)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
 
-- [Laboratórium na autorizáciu MCP klienta](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
+- [Laboratórium autorizácie klienta MCP](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
 
-- [Použite rozšírenie Azure API Management pre VS Code na import a správu API](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
+- [Import a správa rozhraní API pomocou rozšírenia Azure API Management pre VS Code](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
 
-- [Registrácia a zisťovanie vzdialených MCP serverov v Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
-- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) Skvelé repozitár, ktorý ukazuje mnohé AI funkcie s Azure API Management
-- [AI Gateway workshopy](https://azure-samples.github.io/AI-Gateway/) Obsahuje workshopy využívajúce Azure Portal, čo je skvelý spôsob, ako začať hodnotiť AI funkcie.
+- [Registrácia a zisťovanie vzdialených serverov MCP v Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
+- [Brána AI](https://github.com/Azure-Samples/AI-Gateway) Skvelé úložisko s množstvom ukážok možností Azure API Management pre AI
+- [Workshopy o bráne AI](https://azure-samples.github.io/AI-Gateway/)  Obsahuje workshopy s použitím Azure Portal, čo je skvelý spôsob, ako začať skúmať možnosti AI.
 
-## Čo bude ďalej
+## Čo ďalej
 
+- Predchádzajúci voliteľný prípad: [Azure DevOps a YouTube](./UpdateADOItemsFromYT.md)
+- Nasledujúci voliteľný prípad: [Publikovanie na sociálnych sieťach](./publora-social-publishing.md)
 - Späť na: [Prehľad prípadových štúdií](./README.md)
-- Ďalej: [Azure AI cestovné agenti](./travelagentsample.md)
 
 ---
 

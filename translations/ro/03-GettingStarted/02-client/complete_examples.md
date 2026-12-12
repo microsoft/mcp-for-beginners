@@ -1,162 +1,175 @@
-# Exemple Complete de Clienți MCP
+# Exemple autonome de client MCP
 
-Acest director conține exemple complete și funcționale de clienți MCP în diferite limbaje de programare. Fiecare client demonstrează întreaga funcționalitate descrisă în tutorialul principal din README.md.
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Clienți Disponibili
+Aceste exemple autonome completează [tutorialul clientului](./README.md).
+Alegeți un limbaj pentru a vedea cum un client descoperă un server și îi apelează instrumentele.
+Exemplele nu oferă toate aceleași operațiuni.
+
+## Ce veți învăța
+
+Identificați transportul, porniți un client și examinați rezultatele instrumentelor sale.
+
+## Cerințe preliminare
+
+Parcurgeți lecțiile despre [primul server](../01-first-server/README.md) și
+[primul client](./README.md) . Instalați mediul de execuție al limbajului și
+dependențele indicate pentru exemplul ales. Java se conectează la un server deja
+în funcțiune; celelalte exemple își pornesc serverul prin intrarea standard și
+ieșirea (stdio).
+
+## Clienți disponibili
 
 ### 1. Client Java (`client_example_java.java`)
 
-- **Transport**: SSE (Evenimente Trimise de Server) prin HTTP
-- **Server Țintă**: `http://localhost:8080`
+- **Transport**: Streamable HTTP
+- **Server țintă**: `http://127.0.0.1:8080/mcp`
 - **Funcționalități**:
-  - Stabilirea conexiunii și ping
-  - Listarea uneltelor
-  - Operații ale calculatorului (adunare, scădere, înmulțire, împărțire, ajutor)
-  - Gestionarea erorilor și extragerea rezultatelor
+  - Descoperire modernă și capabilități ale serverului
+  - Listarea instrumentelor
+  - Operațiuni cu calculatorul (adunare, scădere, înmulțire, împărțire, ajutor)
+  - Afișează rezultatele instrumentelor
 
-**Pentru a rula:**
+**Pentru a rula::**
 
-```bash
-# Ensure your MCP server is running on localhost:8080
-javac client_example_java.java
-java client_example_java
+Fișierul declară `SDKClient` și utilizează SDK-ul Java modern oficial 2.2.0.
+Porniți primul server Java, apoi compilați această copie autonomă cu Java 25
+și Maven 3.9.16 din acest director. Acest exemplu PowerShell folosește un director
+temporar de ieșire fără a înlocui sursa soluției:
+
+```powershell
+mvn -B -ntp -f solution/java/pom.xml dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+$classpath = Get-Content solution/java/target/classpath.txt -Raw
+$output = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+New-Item $output -ItemType Directory | Out-Null
+Copy-Item client_example_java.java "$output/SDKClient.java"
+javac -cp $classpath -d $output "$output/SDKClient.java"
+java -cp "$output$([System.IO.Path]::PathSeparator)$classpath" com.microsoft.mcp.sample.client.SDKClient
 ```
 
-### 2. Client C# (`client_example_csharp.cs`)
+Ștergeți acel director temporar după ce ați terminat.
+Ieșirea include instrumentele disponibile și rezultatele operațiunilor
+calculatorului și ale instrumentului de ajutor.
 
-- **Transport**: Stdio (Intrare/Ieșire Standard)
-- **Server Țintă**: Server MCP local .NET prin dotnet run
+### 2. C# Client (`client_example_csharp.cs`)
+
+- **Transport**: stdio (Intrare standard/Ieșire)
+- **Server țintă**: Primul server .NET compilat, pornit cu `dotnet`
 - **Funcționalități**:
-  - Pornirea automată a serverului prin transport stdio
-  - Listarea uneltelor și resurselor
-  - Operații ale calculatorului
-  - Parsarea rezultatelor JSON
-  - Gestionare completă a erorilor
+  - Pornirea automată a serverului prin transportul stdio
+  - Listarea instrumentelor
+  - Instrumentul `add` este disponibil (SDK-ul C# publică metoda `Add` drept `add`)
+  - Extragerea rezultatului textual din `CallToolResult`
 
-**Pentru a rula:**
+**Pentru a rula::** utilizați .NET SDK 10.0.404. Din acest director, compilați serverul,
+apoi creați un proiect de consolă lângă exemplu:
 
 ```bash
+dotnet build ../01-first-server/solution/dotnet/dotnet.csproj --configuration Debug
+dotnet new console -f net10.0 -o csharp-example
+cd csharp-example
+dotnet add package ModelContextProtocol --version 2.4.1
+cp ../client_example_csharp.cs Program.cs
 dotnet run
 ```
 
+Lista instrumentelor și rezultatele `Add 5 + 3 = Sum 8` apar în ieșire.
+Alegeți un director nou `csharp-example` ca să nu suprascrieți fișierele existente.
+
 ### 3. Client TypeScript (`client_example_typescript.ts`)
 
-- **Transport**: Stdio (Intrare/Ieșire Standard)
-- **Server Țintă**: Server MCP local Node.js
+- **Transport**: stdio (Intrare standard/Ieșire)
+- **Server țintă**: Serverul TypeScript din `01-first-server/solution/typescript`
 - **Funcționalități**:
-  - Suport complet pentru protocolul MCP
-  - Operații cu unelte, resurse și prompturi
-  - Operații ale calculatorului
-  - Citirea resurselor și executarea prompturilor
-  - Gestionare robustă a erorilor
+  - Listarea instrumentelor și instrumentul `add` de
+  - Listarea și citirea șabloanelor de resurse `greeting://World`
+  - Listarea prompturilor și promptul `review-code` de
+  - Închide conexiunea, astfel încât procesul să se încheie
 
-**Pentru a rula:**
+**Pentru a rula::** cu Node.js 26.14.0, clientul pornește serverul folosind
+`node build/index.js`, așadar rulați-l din proiectul TypeScript first-server.
+Verificați dacă `src/client_example_typescript.ts` nu există înainte de copiere:
 
 ```bash
-# First compile TypeScript (if needed)
+cd ../01-first-server/solution/typescript
+npm ci
+cp ../../../02-client/client_example_typescript.ts src/
 npm run build
-
-# Then run the client
-npm run client
-# or
-node client_example_typescript.js
+node build/client_example_typescript.js
 ```
+
+Ieșirea include `Add 5 + 3 = 8`, o resursă de salut și promptul de recenzie.
+Copia rămâne în directorul `src` proiectului first-server.
 
 ### 4. Client Python (`client_example_python.py`)
 
-- **Transport**: Stdio (Intrare/Ieșire Standard)  
-- **Server Țintă**: Server MCP local Python
+- **Transport**: stdio (Intrare standard/Ieșire)  
+- **Server țintă**: Serverul Python din `01-first-server/solution/python`
 - **Funcționalități**:
-  - Model async/await pentru operații
-  - Descoperirea uneltelor și resurselor
-  - Testarea operațiilor calculatorului
-  - Citirea conținutului resurselor
-  - Organizare bazată pe clase
+  - Model asincron/await pentru operațiuni
+  - Descoperirea instrumentelor și instrumentele `add` și `subtract` de
+  - Listarea și citirea șabloanelor de resurse `greeting://World`
 
-**Pentru a rula:**
+**Pentru a rula::** din acest director, utilizați CPython 3.13.17 și un mediu virtual
+cu SDK-ul Python MCP instalat. Consultați ghidul
+[primului server Python](../01-first-server/solution/python/README.md).
 
 ```bash
+python -m pip install "mcp==2.3.0"
 python client_example_python.py
 ```
 
-## Funcționalități Comune Tuturor Clienților
+Ieșirea listează instrumentele, rezultatele adunării și scăderii, precum și un salut.
+Reprezentarea exactă a rezultatelor structurate depinde de SDK.
 
-Fiecare implementare de client demonstrează:
+## Diferențe cheie între implementări
 
-1. **Gestionarea Conexiunii**
-   - Stabilirea conexiunii cu serverul MCP
-   - Gestionarea erorilor de conexiune
-   - Curățare corespunzătoare și gestionarea resurselor
+| Limbaj | Transport | Pornirea serverului | Execuție | SDK |
+| --- | --- | --- | --- | --- |
+| Java | Streamable HTTP | Externă | Sincronă | SDK MCP Java |
+| C# | stdio | Automată | Async/await | SDK MCP .NET |
+| TypeScript | stdio | Automată | Async/await | SDK MCP Node |
+| Python | stdio | Automată | AsyncIO | SDK MCP Python |
 
-2. **Descoperirea Serverului**
-   - Listarea uneltelor disponibile
-   - Listarea resurselor disponibile (unde este suportat)
-   - Listarea prompturilor disponibile (unde este suportat)
+## Verificați-vă înțelegerea
 
-3. **Invocarea Uneltelor**
-   - Operații de bază ale calculatorului (adunare, scădere, înmulțire, împărțire)
-   - Comanda de ajutor pentru informații despre server
-   - Transmiterea corectă a argumentelor și gestionarea rezultatelor
+Care exemplu necesită pornirea separată a unui server? Clientul Java; clienții
+stdio își pornesc serverele.
 
-4. **Gestionarea Erorilor**
-   - Erori de conexiune
-   - Erori de execuție a uneltelor
-   - Eșecuri gestionate elegant și feedback pentru utilizator
+## Rezumat
 
-5. **Procesarea Rezultatelor**
-   - Extragerea conținutului text din răspunsuri
-   - Formatarea ieșirii pentru lizibilitate
-   - Gestionarea diferitelor formate de răspuns
+Acești clienți demonstrează descoperirea și apelarea instrumentelor prin HTTP sau stdio.
 
-## Cerințe Prealabile
+## Ce urmează
 
-Înainte de a rula acești clienți, asigurați-vă că aveți:
-
-1. **Serverul MCP corespunzător pornit** (din `../01-first-server/`)
-2. **Dependențele necesare instalate** pentru limbajul ales
-3. **Conectivitate de rețea corespunzătoare** (pentru transporturile bazate pe HTTP)
-
-## Diferențe Cheie Între Implementări
-
-| Limbaj     | Transport | Pornirea Serverului | Model Async | Biblioteci Cheie    |
-|------------|-----------|---------------------|-------------|---------------------|
-| Java       | SSE/HTTP  | Extern              | Sincron     | WebFlux, MCP SDK    |
-| C#         | Stdio     | Automat             | Async/Await | .NET MCP SDK        |
-| TypeScript | Stdio     | Automat             | Async/Await | Node MCP SDK        |
-| Python     | Stdio     | Automat             | AsyncIO     | Python MCP SDK      |
-| Rust       | Stdio     | Automat             | Async/Await | Rust MCP SDK, Tokio |
-
-## Pași Următori
-
-După ce explorați aceste exemple de clienți:
-
-1. **Modificați clienții** pentru a adăuga funcționalități sau operații noi
-2. **Creați propriul server** și testați-l cu acești clienți
-3. **Experimentați cu diferite transporturi** (SSE vs. Stdio)
-4. **Construiți o aplicație mai complexă** care integrează funcționalitatea MCP
+Continuați cu lecția despre [clientul LLM](../03-llm-client/README.md).
 
 ## Depanare
 
-### Probleme Comune
+### Probleme frecvente
 
-1. **Conexiune refuzată**: Asigurați-vă că serverul MCP rulează pe portul/calea așteptată
-2. **Modulul nu a fost găsit**: Instalați SDK-ul MCP necesar pentru limbajul dvs.
+1. **Conexiune refuzată**: Pentru Java, verificați serverul și punctul final.
+2. **Modulul nu a fost găsit**: Instalați SDK-ul MCP necesar pentru limbajul ales
 3. **Permisiune refuzată**: Verificați permisiunile fișierelor pentru transportul stdio
-4. **Unealta nu a fost găsită**: Verificați dacă serverul implementează uneltele așteptate
+4. **Instrumentul nu a fost găsit**: Verificați dacă serverul implementează instrumentele așteptate
 
-### Sfaturi pentru Debugging
+### Sfaturi pentru depanare
 
-1. **Activați jurnalizarea detaliată** în SDK-ul MCP
+1. **Activați înregistrarea detaliată** în SDK-ul MCP
 2. **Verificați jurnalele serverului** pentru mesaje de eroare
-3. **Asigurați-vă că numele și semnăturile uneltelor** se potrivesc între client și server
+3. **Verificați dacă numele și semnăturile instrumentelor** coincid între client și server
 4. **Testați mai întâi cu MCP Inspector** pentru a valida funcționalitatea serverului
 
-## Documentație Aferentă
+## Documentație asociată
 
-- [Tutorial Principal pentru Clienți](./README.md)
-- [Exemple de Server MCP](../../../../03-GettingStarted/01-first-server)
-- [MCP cu Integrare LLM](../../../../03-GettingStarted/03-llm-client)
-- [Documentația Oficială MCP](https://modelcontextprotocol.io/)
+- [Tutorialul principal despre clienți](./README.md)
+- [Exemple de servere MCP](../01-first-server/README.md)
+- [MCP cu integrare LLM](../03-llm-client/README.md)
+- [Documentația oficială MCP](https://modelcontextprotocol.io/)
 
-**Declinarea responsabilității**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși depunem eforturi pentru a asigura acuratețea, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă ar trebui considerat sursa autoritară. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm răspunderea pentru eventualele neînțelegeri sau interpretări greșite care pot apărea din utilizarea acestei traduceri.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->
