@@ -1,153 +1,226 @@
-## テストとデバッグ
+# テストとデバッグ
 
-MCPサーバーのテストを始める前に、利用可能なツールとデバッグのベストプラクティスを理解することが重要です。効果的なテストはサーバーが期待通りに動作することを保証し、問題を迅速に特定して解決するのに役立ちます。以下のセクションではMCPの実装を検証するための推奨される方法について説明します。
+このレッスンは [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**レベル:** 中級。 **所要時間の目安:** セットアップ時間を除き45～90分。
+**前提条件:** [Inspector](../13-mcp-inspector/README.md) とセキュリティ
+で説明したステージ [学習パス](../README.md#your-learning-path).
+
+**学習の流れ:**
+[前へ：Entra](../../05-AdvancedTopics/mcp-security-entra/README.md) |
+[次へ：デプロイ](../09-deployment/README.md).
+
+MCPサーバーのテストを始める前に、デバッグに利用できるツールとベストプラクティスを理解しておくことが重要です。効果的にテストすることで、サーバーが期待どおりに動作することを確認でき、問題をすばやく特定して解決できます。以下のセクションでは、MCP実装を検証するための推奨アプローチを説明します。
 
 ## 概要
 
-このレッスンでは、適切なテストアプローチの選択方法と最も効果的なテストツールについて取り上げます。
+このレッスンでは、適切なテスト方法と、最も効果的なテストツールの選び方を扱います。
+
+ピン留めされた [上流のゲート](../../.github/conformance/README.md) では、
+両方の役割が検証されます。必須のサーバーシナリオが37件、必須のPython SDKクライアントシナリオが32件あり、ネガティブコントロールと保持されたワイヤー証跡も含まれます。
+合格した
+ベースラインを考慮するサーバージョブでも、既知の失敗は報告されます。クリーンな
+適合性テストの合格ではありません。クライアントゲートには失敗ベースラインがなく、文書化されている
+レガシーモックの例外は、7月のワイヤー証跡ではありません。
 
 ## 学習目標
 
-このレッスンの終了時には、以下ができるようになります：
+このレッスンを終えると、次のことができるようになります。
 
-- さまざまなテストアプローチを説明する。
-- 異なるツールを使って効果的にコードをテストする。
+- さまざまなテスト方法を説明する。
+- さまざまなツールを使って、コードを効果的にテストする。
 
 
 ## MCPサーバーのテスト
 
-MCPはサーバーのテストとデバッグを支援するツールを提供しています：
+MCPには、サーバーのテストとデバッグに役立つツールが用意されています。
 
-- **MCP Inspector**：CLIツールとしてもビジュアルツールとしても実行できるコマンドラインツール。
-- <strong>マニュアルテスト</strong>：curlのようなHTTPリクエストを実行できるツールを使えますが、HTTPを実行できるツールなら何でも構いません。
-- <strong>ユニットテスト</strong>：好きなテストフレームワークを使ってサーバーとクライアントの機能をテストすることが可能です。
+- **MCP Inspector**: CLIツールとしてもビジュアルツールとしても実行できるコマンドラインツールです。
+- <strong>手動テスト</strong>: curlなどのツールでWebリクエストを実行できますが、HTTPを実行できるツールであれば何でもかまいません。
+- <strong>単体テスト</strong>: 好みのテストフレームワークを使って、サーバーとクライアントの両方の機能をテストできます。
 
-### MCP Inspectorの使用方法
+### MCP Inspectorの使用
 
-このツールの使い方は前のレッスンで説明しましたが、ここでは概略に触れます。Node.jsで作られており、`npx`実行ファイルを呼び出すことで使用できます。これによりツール自体が一時的にダウンロードおよびインストールされ、実行後に自動的に片付けられます。
+InspectorはNode.jsで構築されています。 `npx` コマンドを実行すると、
+ローカルに存在しない場合はパッケージがダウンロードされることがあります。npmがダウンロードしたパッケージをキャッシュする場合もあります。
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector)は以下のことを支援します：
+MCP [Inspector](https://github.com/modelcontextprotocol/inspector) を使うと、次のことができます。
 
-- <strong>サーバー機能の発見</strong>：利用可能なリソース、ツール、プロンプトを自動検出
-- <strong>ツールの実行テスト</strong>：異なるパラメータを試し、リアルタイムで応答を見ることが可能
-- <strong>サーバーメタデータの表示</strong>：サーバー情報、スキーマ、設定を調査
+- <strong>サーバーの機能を検出</strong>: 利用可能なリソース、ツール、プロンプトを自動的に検出する
+- <strong>ツールの実行をテスト</strong>: さまざまなパラメーターを試し、応答をリアルタイムで確認する
+- <strong>サーバーメタデータを表示</strong>: サーバー情報、スキーマ、構成を調べる
 
-ツールの典型的な実行例は以下の通りです：
+次の [TypeScript first server](../01-first-server/solution/typescript/README.md)
+をビルドし、そのディレクトリから次のコマンドを実行します。
 
 ```bash
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-上記のコマンドはMCPとそのビジュアルインターフェイスを起動し、ブラウザでローカルのウェブインターフェイスを立ち上げます。ダッシュボードには登録済みのMCPサーバー、その利用可能なツール、リソース、プロンプトが表示されます。インターフェイスはツールの実行をインタラクティブにテストし、サーバーメタデータの検査やリアルタイムの応答確認を可能にし、MCPサーバーの実装検証とデバッグを容易にします。
+このコマンドはInspectorと、選択したローカルサーバーを起動します。表示された
+リンクからWebインターフェイスを開き、最新のプロトコル世代を選択して、
+接続し、サーバーのツール、リソース、プロンプトを調べます。
 
-以下のように表示されます： ![Inspector](../../../../translated_images/ja/connect.141db0b2bd05f096.webp)
+次の画像は、ローカルサーバーに接続する前のInspector 0.10.2を示しています。
+現在のインターフェイスとは異なる場合があります。
 
-このツールはCLIモードでも実行可能で、その場合は`--cli`属性を追加します。以下はツールを"CLI"モードで実行し、サーバー上の全ツールを一覧表示する例です：
+![切断状態のNode stdioサーバーを表示する、以前のInspector。](../../../../translated_images/ja/connect.141db0b2bd05f096.webp)
+
+このツールはCLIモードでも実行できます。その場合は `--cli` 属性を追加します。以下は、サーバー上のすべてのツールを一覧表示するCLIモードでの実行例です。
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### マニュアルテスト
+npmレジストリでInspector 2.18.0が見つからない場合は、
+[ソースからビルドする手順](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+を参照して、CLIのみの代替方法を使用してください。
 
-インスペクターツールを使ってサーバーの機能をテストする以外に、curlのようなHTTPを使えるクライアントを実行する方法もあります。
+### 手動テスト
 
-curlを使えばHTTPリクエストで直接MCPサーバーをテストできます：
+Inspectorツールを実行してサーバーの機能をテストするほか、curlなどHTTPを利用できるクライアントを実行する方法もあります。
+
+最新のHTTPリクエストは独立しています。初期化ハンドシェイクも
+プロトコルセッションIDもありません。 [基本認証を使用するTypeScriptサーバー](../11-simple-auth/code/basic/typescript/README.md)
+を `http://127.0.0.1:8000/mcp`で起動し、 `MCP_TOKEN` 両方のシェルでローカルに生成した
+シークレットを設定します。以下のBashの例ではcurlを使用しています。PowerShellでは、
+を使用し、 `curl.exe` 対応する環境変数の構文を使ってください。
 
 ```bash
-# 例：テストサーバのメタデータ
-curl http://localhost:3000/v1/metadata
-
-# 例：ツールを実行する
-curl -X POST http://localhost:3000/v1/tools/execute \
+# Discovery, including the mandatory per-request metadata.
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "calculator", "parameters": {"expression": "2+2"}}'
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/list" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/call" \
+  -H "Mcp-Name: get-current-time" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get-current-time","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
 ```
 
-上のcurlの使用例からわかるように、ツールの名前とそのパラメータを含むペイロードでPOSTリクエストを送ってツールを呼び出します。自分に合った方法を使ってください。CLIツールは一般に高速で使いやすく、スクリプト化に向いており、CI/CD環境で役立ちます。
+成功したワイヤー応答には `resultType: "complete"`が含まれます。ディスカバリーと一覧にも、
+などのキャッシュメタデータが含まれます。 `ttlMs` および `cacheScope`。InspectorやSDKの
+便利なメソッドでは、これらのフィールドが正規化されて除去されることがあります。ワイヤー契約を検証する場合は、生の応答を
+確認してください。サポート対象外のリビジョンではエラー
+`-32022`が返されます。認証情報がない場合はHTTP 401が返され、拒否されたHostとOriginでは
+403が返されます。このサンプルは、単独のGETストリームを公開しません。
 
-### ユニットテスト
+クラウド認証情報なしでこれらの契約を再現可能な方法で [確認するには、自動化されたJS/TSプロトコルスイート](../tests/javascript/README.md) を
+使用してください。
 
-ツールとリソースが期待通りに動作することを確認するためにユニットテストを作成しましょう。以下はテストコードの例です。
+### 単体テスト
+
+ツールとリソースが期待どおりに動作することを確認するため、単体テストを作成しましょう。以下にテストコードの例を示します。
+共有Pythonテスト要件を [インストールし、](../tests/python/README.md),
+この例を `test_example.py`として保存して、同じ環境で実行します。
+
+```sh
+python -m pytest -q test_example.py
+```
+
+実行に成功すると、テストが1件報告されます。
 
 ```python
+from mcp.types import DiscoverResult
 import pytest
+from mcp import Client
+from mcp.server import MCPServer
 
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.memory import (
-    create_connected_server_and_client_session as create_session,
-)
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
 
-# モジュール全体を非同期テスト用にマークする
-pytestmark = pytest.mark.anyio
+@pytest.mark.anyio
+async def test_modern_tools():
+    server = MCPServer("test")
 
+    @server.tool()
+    def add(a: int, b: int) -> int:
+        return a + b
 
-async def test_list_tools_cursor_parameter():
-    """Test that the cursor parameter is accepted for list_tools.
-
-    Note: FastMCP doesn't currently implement pagination, so this test
-    only verifies that the cursor parameter is accepted by the client.
-    """
-
- server = FastMCP("test")
-
-    # いくつかのテストツールを作成する
-    @server.tool(name="test_tool_1")
-    async def test_tool_1() -> str:
-        """First test tool"""
-        return "Result 1"
-
-    @server.tool(name="test_tool_2")
-    async def test_tool_2() -> str:
-        """Second test tool"""
-        return "Result 2"
-
-    async with create_session(server._mcp_server) as client_session:
-        # カーソルパラメータなしでテスト（省略）
-        result1 = await client_session.list_tools()
-        assert len(result1.tools) == 2
-
-        # cursor=Noneでテストする
-        result2 = await client_session.list_tools(cursor=None)
-        assert len(result2.tools) == 2
-
-        # 文字列としてのカーソルでテストする
-        result3 = await client_session.list_tools(cursor="some_cursor_value")
-        assert len(result3.tools) == 2
-
-        # 空文字列のカーソルでテストする
-        result4 = await client_session.list_tools(cursor="")
-        assert len(result4.tools) == 2
-    
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        assert "2026-07-28" in discovery.supported_versions
+        first = await client.list_tools()
+        second = await client.list_tools()
+        assert [tool.name for tool in first.tools] == ["add"]
+        assert first.model_dump() == second.model_dump()
+        result = await client.call_tool("add", {"a": 2, "b": 3})
+        assert not result.is_error
+        assert result.structured_content == {"result": 5}
+        assert (await client.call_tool("add", {"a": "invalid", "b": 3})).is_error
 ```
 
-上記のコードで行っていることは以下の通りです：
+上記のコードでは、次の処理を行っています。
 
-- pytestフレームワークを利用しており、関数としてテストを作成しassert文を使います。
-- 2つの異なるツールを持つMCPサーバーを作成します。
-- `assert`文を使って一定の条件が満たされていることを確認します。
+- pytestフレームワークを利用して、関数としてテストを作成し、assert文を使用できるようにする。
+- 次の `add` ツールを持つMCPサーバーを作成する。
+- を使用して、 `assert` 条件が満たされていることを確認する。
 
-[こちらのファイル全体](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)も参照してください。
+さらに例を見るには、 [Python SDKのlistメソッドのテスト](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py).
 
-上記ファイル例に基づいて自身のサーバーをテストし、機能が正しく作成されているか確認できます。
+上記のファイルを使って、自分のサーバーをテストし、機能が想定どおりに作成されていることを確認できます。
 
-主要なSDKには同様のテスト用セクションがあるので、使用しているランタイムに合わせて調整してください。
+主要なSDKには同様のテストセクションがあるため、選択したランタイムに合わせて調整できます。
 
-## サンプル
+### 3つのツール、3つの問い
+
+あるツールで良好な結果が出ても、別のツールが答える問いまで解決するわけではありません。
+
+| 証拠 | 答えられる問い | 証明できないこと |
+| --- | --- | --- |
+| Inspector 2.18.0での呼び出しが成功 | このクライアントはこのサーバーに接続し、1回でも結果を取得できるか？ | どのプロトコルリビジョンが実行されたか、またはサーバーが不正な入力をどう処理するか |
+| パッケージの復元 | ピン留めされたSDKバージョンはインストールされたか？ | コードが最新APIを使用していることや、ネゴシエーションを行うこと `2026-07-28` |
+| 上流の適合性シナリオに合格 | サーバーは、指定された仕様要件を満たしているか？ | ツールが正しいことや、実行していないシナリオに合格すること |
+
+このリポジトリでは、CIで上流の適合性ゲートをピン留めして実行しています。
+[適合性ゲートのガイド](../../.github/conformance/README.md) には、正確な
+パッケージバージョン、コミット、シナリオが記載されており、ジョブを必ず失敗させる意図的に壊した
+サーバーも含まれています。自分のCIを構築する際のモデルとして活用してください。スイートをピン留めし、
+実行したシナリオを記録し、ネガティブフィクスチャを1つ用意しましょう。
+
+## 理解度を確認する
+
+無効なツール引数をテストするのはなぜですか？無効な入力が成功結果と誤認されず、
+エラーになることを確認できるからです。
+
+## まとめ
+
+対話的な探索にはInspector、ワイヤーの詳細確認には生のHTTP、
+再現可能なチェックには自動テストを使用します。
+
+## サンプル 
 
 - [Java Calculator](../samples/java/calculator/README.md)
-- [.NET Calculator](../../../../03-GettingStarted/samples/csharp)
+- [.NET Calculator](../samples/csharp/README.md)
 - [JavaScript Calculator](../samples/javascript/README.md)
 - [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
+- [Python Calculator](../samples/python/README.md)
 
 ## 追加リソース
 
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 
-## 次に進む
+## 次のステップ
 
-- 次： [デプロイメント](../09-deployment/README.md)
+- 次へ： [デプロイ](../09-deployment/README.md)
 
 ---
 

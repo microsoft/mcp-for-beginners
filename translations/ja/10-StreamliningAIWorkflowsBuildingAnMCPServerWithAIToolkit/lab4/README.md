@@ -1,208 +1,112 @@
-# 🐙 モジュール 4: 実践的 MCP 開発 - カスタム GitHub クローンサーバー
+# ラボ4：GitHubとVS Codeのワークフローを自動化する
 
-![Duration](https://img.shields.io/badge/Duration-30_minutes-blue?style=flat-square)
-![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-orange?style=flat-square)
-![MCP](https://img.shields.io/badge/MCP-Custom%20Server-purple?style=flat-square&logo=github)
-![VS Code](https://img.shields.io/badge/VS%20Code-Integration-blue?style=flat-square&logo=visualstudiocode)
-![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-Agent%20Mode-green?style=flat-square&logo=github)
+明示的に承認されたGitHubリポジトリを複製し、
+MCP SDK 2.3.0を使って、複製したフォルダーをVS Codeで開くMCPツールを構築します。 **2.3.0**.
+このレッスンの対象は [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**レベル:** 中級。 **所要時間:** 45～90分（セットアップ、ダウンロード、
+クラウドのプロビジョニングを除く）。
 
-> **⚡ クイックスタート:** たった30分で、GitHubリポジトリのクローンとVS Code統合を自動化する本番対応のMCPサーバーを構築しましょう！
+## 学習目標
 
-## 🎯 学習目標
+- モデルの意図とオペレーターの承認を区別する。
+- エージェントにツールを追加する前に、ファイルシステムとプロセスへのアクセスを制限する。
+- 型付きの結果と明示的な実行エラーを返す。
+- 分離されたフィクスチャを使い、実際のMCPルート経由で副作用のあるツールをテストする。
+- 学習用のローカルコードと、認証済みの本番サービスを区別する。
 
-このラボの終了時に、以下のことができるようになります：
+## 前提条件
 
-- ✅ 実際の開発ワークフロー向けカスタムMCPサーバーの作成
-- ✅ MCP経由でのGitHubリポジトリクローン機能の実装
-- ✅ カスタムMCPサーバーをVS CodeおよびAgent Builderと統合
-- ✅ カスタムMCPツールでGitHub Copilot Agent Modeを使用
-- ✅ 本番環境でのカスタムMCPサーバーのテストとデプロイ
+次を完了してください： [ラボ1～3](../README.md#learning-path)。CPython **3.13.17**
+とGitをインストールしてください。実際にエディターを起動するには、VS CodeまたはVS Code
+Insidersと、オペレーターによる明示的な承認も必要です。デバッグには、任意でdebugpy
+**1.8.22** と [Inspector **2.18.0**](../inspector/README.md).
+を使用できます。テストにモデルのサブスクリプションは必要ありません。
 
-## 📋 前提条件
+## ツールを設計する
 
-- ラボ1～3（MCPの基本と高度な開発）の完了
-- GitHub Copilotサブスクリプション（[無料登録はこちら](https://github.com/github-copilot/signup)）
-- Microsoft Foundry ToolkitとGitHub Copilot拡張機能がインストールされたVS Code
-- Git CLIがインストールされ設定済み
+を確認してください。 [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/server.py)。ここでは
+`git_clone_repo` および `open_in_vscode`を提供します。コピーされた天気ツールは削除済みです。
+ツールはPydanticモデルを返すため、クライアントは機械可読な出力を受け取れます。
 
-## 🏗️ プロジェクト概要
+オペレーターは (サーバーを実行する人) 専用の既存の
+`MCP_WORKSPACE`を設定します。許可リストとは、許可する値を明示的に列挙したものです。
+要求されたフォルダーはすべて、厳密にその範囲内に解決される必要があります。さらに複製には、
+に指定された正確なHTTPS GitHub URLが必要です。 `MCP_ALLOWED_REPOSITORIES`.
+既存の保存先は拒否されます。Gitプロセスはサブモジュールを再帰的に取得せず、
+タイムアウトにも上限があります。シェルは使用しません。
 
-### <strong>実際の開発課題</strong>
-開発者はGitHubからリポジトリをクローンし、VS CodeやVS Code Insidersで開く作業を日常的に行います。この手動プロセスには：
+プロジェクトを開くことは、別個の副作用です。次を必須にしてください： `MCP_ALLOW_EDITOR=1`
+および、信頼できるネイティブ実行ファイルを `MCP_VSCODE_EXE` または
+`MCP_VSCODE_INSIDERS_EXE`に指定します。ツールはモデルが指定したパスをシェルコマンドに変換せず、
+Windowsのファイル関連付けにも依存しません。
 
-1. ターミナル/コマンドプロンプトを開く
-2. 目的のディレクトリに移動
-3. `git clone`コマンドの実行
-4. クローンしたディレクトリでVS Codeを開く
+たとえば `destructiveHint: false` のようなアノテーションは説明用のメタデータであり、
+承認を与えるものではありません。認証済みのデプロイであっても、複製やエディターの起動前に、ユーザーごとの
+権限と確認フローが必要です。
 
-**当社のMCPソリューションは、これを1つのインテリジェントなコマンドに簡素化します！**
+## サンプルを実行する
 
-### <strong>構築するもの</strong>
-**GitHub Clone MCP サーバー** (`git_mcp_server`) は下記を提供します：
+に従ってください。 [サンプルのセットアップ手順とコマンドを正確に実行してください](code/github_mcp_server/README.md).
+デフォルトでは、検出は機能しますが、どちらのツールも副作用を拒否します。Inspectorでスキーマとエラー結果を確認する間は、
+このデフォルト設定を維持してください。
+次を試してください： `git_clone_repo` HTTPSのGitHub URLと、新しい相対フォルダーを指定して
+許可リストを設定せずに実行してください。リポジトリが
+にないというエラーが表示されます。 `MCP_ALLOWED_REPOSITORIES`複製は開始されません。
 
-| 機能 | 説明 | 利点 |
-|---------|-------------|---------|
-| 🔄 <strong>スマートリポジトリクローン</strong> | GitHubリポジトリの検証付きクローン | エラー検知の自動化 |
-| 📁 <strong>インテリジェントなディレクトリ管理</strong> | ディレクトリの安全な確認と作成 | 上書き防止 |
-| 🚀 **クロスプラットフォームVS Code統合** | VS Code/Insidersでプロジェクトを開く | シームレスなワークフロー移行 |
-| 🛡️ <strong>堅牢なエラーハンドリング</strong> | ネットワーク・権限・パス問題の処理 | 本番環境対応の信頼性 |
+デスクトップ版Agent BuilderまたはCopilotのエージェントモードでは、ローカルの
+Streamable HTTPエンドポイントを手動で追加するか、stdioプロセスを設定してください。対象のプロトコルに対応した
+バージョンのホストのみを使用し、意図したツールだけを承認してください。
+アカウントで利用できるモデルを選択してください。
+以前のワークショップで使われていたモデル名に依存しないでください。
 
----
+オペレーターがワークスペース、リポジトリの許可リスト、エディターを設定したら、
+次のようなプロンプトを使用できます：
 
-## 📖 ステップバイステップ実装
-
-### ステップ 1: Agent BuilderでGitHubエージェントを作成
-
-1. Microsoft Foundry Toolkit拡張機能から **Agent Builder** を起動
-2. 以下の設定で **新しいエージェントを作成：**
-   ```
-   Agent Name: GitHubAgent
-   ```
-
-3. **カスタムMCPサーバーの初期化：**
-   - <strong>ツール</strong> → <strong>ツールを追加</strong> → **MCPサーバー**
-   - **「新しい MCP サーバーを作成」** を選択
-   - 柔軟性のために **Pythonテンプレート** を選択
-   - **サーバー名:** `git_mcp_server`
-
-### ステップ 2: GitHub Copilot Agent Modeの設定
-
-1. VS Codeで **GitHub Copilot** を開く（Ctrl/Cmd + Shift + P → "GitHub Copilot: Open"）
-2. Copilotのインターフェースで **Agent Model** を選択
-3. 高度な推論機能のために **Claude 3.7モデル** を選択
-4. ツールアクセスのために **MCP統合を有効化**
-
-> **💡 プロのヒント:** Claude 3.7は開発ワークフロー理解とエラー処理パターンの把握に優れています。
-
-### ステップ 3: 核心となるMCPサーバー機能の実装
-
-**GitHub Copilot Agent Modeで以下の詳細プロンプトを使用：**
-
-```
-Create two MCP tools with the following comprehensive requirements:
-
-🔧 TOOL A: clone_repository
-Requirements:
-- Clone any GitHub repository to a specified local folder
-- Return the absolute path of the successfully cloned project
-- Implement comprehensive validation:
-  ✓ Check if target directory already exists (return error if exists)
-  ✓ Validate GitHub URL format (https://github.com/user/repo)
-  ✓ Verify git command availability (prompt installation if missing)
-  ✓ Handle network connectivity issues
-  ✓ Provide clear error messages for all failure scenarios
-
-🚀 TOOL B: open_in_vscode
-Requirements:
-- Open specified folder in VS Code or VS Code Insiders
-- Cross-platform compatibility (Windows/Linux/macOS)
-- Use direct application launch (not terminal commands)
-- Auto-detect available VS Code installations
-- Handle cases where VS Code is not installed
-- Provide user-friendly error messages
-
-Additional Requirements:
-- Follow MCP 1.9.3 best practices
-- Include proper type hints and documentation
-- Implement logging for debugging purposes
-- Add input validation for all parameters
-- Include comprehensive error handling
+```text
+Clone the approved repository into a new lesson-project folder.
+Show the result and ask before opening that folder in the editor.
+Don't change, commit, push, or deploy anything in the cloned repository.
 ```
 
-### ステップ 4: MCPサーバーのテスト
+ツールへのプロンプトは、ホストが強制する確認の代わりにはなりません。
+自動検証中に認証情報を渡したり、このプロンプトを実際のリポジトリに対して実行したりしないでください。
+。
 
-#### 4a. Agent Builderでのテスト
+## 外部への変更を加えずにテストする
 
-1. Agent Builderのデバッグ構成を起動
-2. 以下のシステムプロンプトでエージェントを設定：
+から [モジュールルートの検証環境](../README.md#install-and-test-the-complete-module):
 
-```
-SYSTEM_PROMPT:
-You are my intelligent coding repository assistant. You help developers efficiently clone GitHub repositories and set up their development environment. Always provide clear feedback about operations and handle errors gracefully.
-```
-
-3. 現実的なユーザーシナリオでテスト：
-
-```
-USER_PROMPT EXAMPLES:
-
-Scenario : Basic Clone and Open
-"Clone {Your GitHub Repo link such as https://github.com/kinfey/GHCAgentWorkshop
- } and save to {The global path you specify}, then open it with VS Code Insiders"
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
 ```
 
-![Agent Builder Testing](../../../../translated_images/ja/DebugAgent.81d152370c503241.webp)
+Gitテストでは、一時的なローカルリポジトリを作成して複製します。置き換えるのはリモートのGitHubソースだけなので、
+実際のGitとファイルシステムの動作はフィクスチャ内で実行されます。エディターテストでは、アプリケーションを開かずに、
+ネイティブプロセスの呼び出し内容を正確に記録します。保存先の重複、無効なURL、パスの範囲外指定、
+権限、タイムアウトのケースでは、MCP経由で明示的なエラーが返されます。
+。
 
-**期待される結果：**
-- ✅ 正常にクローンされパスが確認される
-- ✅ 自動でVS Codeが起動される
-- ✅ 誤ったシナリオで明確なエラーメッセージが表示
-- ✅ エッジケースが適切に処理される
+これらのテストは、実際のGitHubリポジトリの複製やデスクトップGUIの動作を証明するものではありません。
+そのような検証は、別途許可を得たうえで専用のディレクトリ内でのみ実施してください。デプロイ前に
+[本番環境での境界](../README.md#connect-and-deploy-safely) を確認してください。
+プロセスを起動するサービスをデプロイする前に。
 
-#### 4b. MCP Inspectorでのテスト
+## 確認とトラブルシューティング
 
+なぜサンプルのプロンプトだけでは承認として不十分なのですか？モデルはツールを要求できますが、
+サーバーはワークスペース、URLの許可リスト、エディターの切り替えを強制します。
+本番環境のホストにも、ユーザーごとの確認が必要です。承認後に呼び出しが
+拒否された場合は、正確なURL、既存のワークスペース、相対フォルダーを
+で示された [サンプルの手順](code/github_mcp_server/README.md#troubleshooting).
 
-![MCP Inspector Testing](../../../../translated_images/ja/DebugInspector.eb5c95f94c69a8ba.webp)
+## ワークショップの成果
 
----
-
-**🎉 おめでとうございます！** 実務的で本番対応可能なMCPサーバーを完成させ、開発ワークフローの課題を解決しました。あなたのカスタムGitHubクローンサーバーは、開発者の生産性向上を自動化・強化するMCPの力を示しています。
-
-### 🏆 実績解除：
-- ✅ **MCP開発者** - カスタムMCPサーバーを作成
-- ✅ <strong>ワークフロー自動化者</strong> - 開発プロセスの効率化  
-- ✅ <strong>統合エキスパート</strong> - 複数開発ツールを連携
-- ✅ <strong>本番対応</strong> - デプロイ可能なソリューションを構築
-
----
-
-## 🎓 ワークショップ修了: Model Context Protocolでのあなたの旅
-
-**ワークショップ参加者の皆さまへ、**
-
-Model Context Protocolワークショップの全4モジュール修了、おめでとうございます！ Microsoft Foundry Toolkitの基本から始まり、実務で使える本番対応のMCPサーバー構築まで大きく成長しました。
-
-### 🚀 あなたの学習経路の振り返り：
-
-**[モジュール 1](../lab1/README.md)**：Microsoft Foundry Toolkitの基礎、モデルテスト、最初のAIエージェント作成を学びました。
-
-**[モジュール 2](../lab2/README.md)**：MCPアーキテクチャ、Playwright MCP統合、最初のブラウザ自動化エージェント開発を習得。
-
-**[モジュール 3](../lab3/README.md)**：Weather MCPサーバーでカスタムMCP開発を進め、デバッグツールをマスター。
-
-**[モジュール 4](../lab4/README.md)**：実践的なGitHubリポジトリワークフロー自動化ツールを構築。
-
-### 🌟 マスターしたこと：
-
-- ✅ **Microsoft Foundry Toolkitエコシステム**：モデル、エージェント、統合パターン
-- ✅ **MCPアーキテクチャ**：クライアント・サーバー設計、トランスポートプロトコル、セキュリティ
-- ✅ <strong>開発者ツール</strong>：PlaygroundからInspector、本番デプロイまで
-- ✅ <strong>カスタム開発</strong>：自分でMCPサーバーの構築、テスト、デプロイ
-- ✅ <strong>実践アプリケーション</strong>：AIで現実のワークフロー問題を解決
-
-### 🔮 次のステップ：
-
-1. **自分のMCPサーバー構築**：スキルを活かし独自ワークフローを自動化
-2. **MCPコミュニティ参加**：作品を共有し他者から学ぶ
-3. <strong>高度な統合に挑戦</strong>：企業システムとMCPサーバーを連携
-4. <strong>オープンソースに貢献</strong>：MCPツールとドキュメントの改善に協力
-
-本ワークショップは始まりに過ぎません。Model Context Protocolのエコシステムは急速に進化中であり、あなたはAI駆動開発ツールの最前線にいます。
-
-**ご参加と熱心な学習に感謝します！**
-
-このワークショップが、開発の旅でAIツールを構築し活用する新たなアイデアのきっかけとなることを願っています。
-
-**良いコーディングを！**
-
----
-
-## 次に進む
-
-モジュール10の全ラボ完了、おめでとうございます！
-
-- 戻る: [モジュール 10 概要](../README.md)
-- 続ける: [モジュール 11: MCPサーバー ハンズオンラボ](../../11-MCPServerHandsOnLabs/README.md)
+モデルの選択、最新のツール検出、ブラウザー自動化、
+型付きの天気機能、承認を考慮したワークフローツールを実践しました。
+前へ： [ラボ3：天気サーバーの構築とデバッグ](../lab3/README.md).
+続いて
+[モジュール11](../../11-MCPServerHandsOnLabs/README.md)へ進むか、
+[モジュール10の概要](../README.md).
 
 ---
 

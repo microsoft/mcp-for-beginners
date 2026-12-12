@@ -1,660 +1,127 @@
-> [अप्रचलित: 2026-07-28 रिलीज़ कैंडिडेट](https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/#roots-sampling-and-logging-are-deprecated)
+# स्पष्ट संदर्भ और सर्वर द्वारा जारी किए गए हैंडल
 
-# MCP रूट संदर्भ
+यह पाठ लक्षित करता है [MCP स्पेसिफिकेशन 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+उदाहरण में Python का उपयोग किया गया है **3.13.17** और आधिकारिक `mcp` SDK **2.3.0**.
 
-> **अप्रचलन सूचना:** `2026-07-28` MCP विशेषता रिलीज़ कैंडिडेट रूट्स को टूल पैरामीटर, संसाधन URI, या सर्वर कॉन्फ़िगरेशन के पक्ष में अप्रचलित घोषित करता है। रूट्स `2025-11-25` में और किसी भी औपचारिक अप्रचलन के कम से कम एक साल बाद तक काम करते रहेंगे, इसलिए इस पाठ में सब कुछ मान्य रहता है - लेकिन नए सर्वर डिज़ाइनों को प्रतिस्थापन पैटर्न का मूल्यांकन करना चाहिए। देखें [MCP में क्या बदल रहा है: 2026-07-28 रिलीज़ कैंडिडेट](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
-
-रूट संदर्भ मॉडल संदर्भ प्रोटोकॉल में एक मौलिक अवधारणा हैं जो कई अनुरोधों और सत्रों में बातचीत इतिहास और साझा स्थिति बनाए रखने के लिए एक स्थायी परत प्रदान करते हैं।
-
-## परिचय
-
-इस पाठ में, हम MCP में रूट संदर्भ कैसे बनाएं, प्रबंधित करें, और उपयोग करें, इसका अन्वेषण करेंगे।
+**चरण 5 · उन्नत · अनुमानित 60–120 मिनट**, सेटअप और डाउनलोड को छोड़कर,
+और क्लाउड प्रोविज़निंग। पूरा करें [मॉड्यूल 09](../../09-CaseStudy/README.md)
+और तैयार करें [स्थानीय परीक्षण परिवेश](../README.md#run-and-validate).
+हैंडल एक अपारदर्शी पहचानकर्ता है, जिसका उपयोग सर्वर पर रखी स्थिति को संदर्भित करने के लिए किया जाता है। OS का अर्थ है
+ऑपरेटिंग सिस्टम।
 
 ## सीखने के उद्देश्य
 
-इस पाठ के अंत तक, आप सक्षम होंगे:
+- टूल आर्ग्युमेंट और रिसोर्स URI के माध्यम से संदर्भ स्पष्ट रूप से पास करें।
+- संदर्भ चुनने और डेटा तक पहुँचने की अनुमति के बीच अंतर करें।
+- अपारदर्शी संदर्भ हैंडल बनाएँ, उनका उपयोग करें, उन्हें समाप्त करें और निरस्त करें।
+- प्रोटोकॉल सेशन के बिना अलग-अलग कॉल के बीच स्थिति डिज़ाइन करें।
 
-- रूट संदर्भों का उद्देश्य और संरचना समझना
-- MCP क्लाइंट लाइब्रेरीज़ का उपयोग करके रूट संदर्भ बनाना और प्रबंधित करना
-- .NET, Java, JavaScript, और Python अनुप्रयोगों में रूट संदर्भ लागू करना
-- मल्टी-टर्न बातचीत और स्थिति प्रबंधन के लिए रूट संदर्भ का उपयोग करना
-- रूट संदर्भ प्रबंधन के लिए बेहतरीन प्रथाओं को लागू करना
+## यह Roots की जगह क्यों लेता है
 
-## रूट संदर्भों को समझना
+किसी एप्लिकेशन को अक्सर एक ही दस्तावेज़ का संदर्भ देने के लिए कई कॉल की ज़रूरत होती है। इसके लिए
+क्लाइंट द्वारा फ़ाइल सिस्टम रूट की जानकारी देना या सर्वर द्वारा
+आरंभ किए गए कनेक्शन को याद रखना ज़रूरी नहीं है। इन तीन मौजूदा पैटर्न में से एक चुनें:
 
-रूट संदर्भ ऐसे कंटेनर के रूप में कार्य करते हैं जो संबंधित इंटरैक्शनों की एक श्रृंखला के लिए इतिहास और स्थिति को धारण करते हैं। वे सक्षम करते हैं:
+| आवश्यकता | पैटर्न |
+| --- | --- |
+| छोटा संदर्भ | अनुमत सूची में शामिल दस्तावेज़ का नाम आर्ग्युमेंट के रूप में पास करें |
+| पते से प्राप्त की जा सकने वाली सामग्री | पढ़ें `lesson://documents/weather` |
+| अलग-अलग कॉल के बीच स्थिति | सर्वर द्वारा जारी किया गया अपारदर्शी हैंडल आर्ग्युमेंट के रूप में पास करें |
 
-- **बातचीत की स्थिरता**: सुसंगत मल्टी-टर्न वार्तालाप बनाए रखना
-- **मेमोरी प्रबंधन**: इंटरैक्शनों के बीच जानकारी संग्रहीत और पुनः प्राप्त करना
-- **स्थिति प्रबंधन**: जटिल कार्यप्रवाह में प्रगति को ट्रैक करना
-- **संदर्भ साझा करना**: कई क्लाइंट्स को एक ही बातचीत स्थिति तक पहुंचने की अनुमति देना
+URI और हैंडल, दोनों में से कोई भी प्राधिकरण का निर्णय नहीं है। दिया गया फ़ाइल सिस्टम
+पथ उस पथ को पढ़ने की अनुमति नहीं देता।
 
-MCP में, रूट संदर्भों के ये मुख्य लक्षण होते हैं:
+## उदाहरण चलाएँ
 
-- प्रत्येक रूट संदर्भ की एक अद्वितीय पहचान होती है।
-- वे बातचीत का इतिहास, उपयोगकर्ता वरीयताएँ, और अन्य मेटाडेटा रख सकते हैं।
-- इन्हें आवश्यकतानुसार बनाया, एक्सेस किया, और संग्रहित किया जा सकता है।
-- वे सूक्ष्म पहुँच नियंत्रण और अनुमतियों का समर्थन करते हैं।
+से `05-AdvancedTopics`, इंस्टॉल करें [पिन की गई निर्भरताएँ](../../../../05-AdvancedTopics/requirements.txt)
+वर्चुअल एनवायरनमेंट में, फिर चलाएँ:
 
-## रूट संदर्भ जीवनचक्र
-
-```mermaid
-flowchart TD
-    A[रूट संदर्भ बनाएँ] --> B[मेटाडेटा के साथ प्रारंभ करें]
-    B --> C[संदर्भ ID के साथ अनुरोध भेजें]
-    C --> D[परिणामों के साथ संदर्भ अपडेट करें]
-    D --> C
-    D --> E[पूरा होने पर संदर्भ संग्रहित करें]
+```powershell
+python samples\advanced_client.py
 ```
 
-## रूट संदर्भों के साथ काम करना
+यह [सर्वर](../../../../05-AdvancedTopics/samples/advanced_server.py) मनमाने फ़ाइल सिस्टम पथ स्वीकार करने के बजाय सार्वजनिक दस्तावेज़ों की एक छोटी
+अनुमत सूची का उपयोग करता है।
+[क्लाइंट](../../../../05-AdvancedTopics/samples/advanced_client.py) खोलता है `weather`, लौटाए गए
+हैंडल को `read_context`पास करता है, और इसे एक `finally` ब्लॉक में बंद करता है। यह उपयोग करता है
+`Client(..., mode="2026-07-28")`; आरंभीकरण हैंडशेक नहीं होता।
 
-यहाँ बताया गया है कि कैसे रूट संदर्भ बनाएं और प्रबंधित करें।
+यह `ContextStore` हर हैंडल को स्थानीय OS प्रिंसिपल से बाँधता है, उसे 60 सेकंड बाद समाप्त करता है
+और हर रीड पर दस्तावेज़ों की अनुमत सूची फिर से जाँचता है। निरस्तीकरण से
+हैंडल हट जाता है। अज्ञात, समाप्त, गलत मालिक वाले और निरस्त हैंडल एक ही त्रुटि
+देते हैं, ताकि कॉल करने वाले किसी दूसरे उपयोगकर्ता का हैंडल पहचान न सकें।
 
-### C# कार्यान्वयन
+यह **केवल stdio वाला संदर्भ उदाहरण है**. इसका OS-उपयोगकर्ता बंधन उपयुक्त है
+स्थानीय रूप से लॉन्च किए गए सबप्रोसेस के लिए, साझा रिमोट HTTP सर्वर के लिए नहीं। तैनात
+संस्करण में प्रिंसिपल की पहचान सत्यापित प्रमाणीकरण मिडलवेयर से प्राप्त होनी चाहिए,
+न कि किसी टूल आर्ग्युमेंट, क्लाइंट मेटाडेटा या मनमाने अनुरोध हेडर से।
+अगर कई प्रतिकृतियों को हैंडल चाहिए, तो उन्हें किसी अधिकृत साझा बैकएंड में रखें।
+हैंडल क्रिप्टोग्राफ़िक रूप से अप्रत्याशित होने पर भी समाप्ति और प्रति-ऑपरेशन
+प्राधिकरण जाँच जारी रखें।
 
-```csharp
-// .NET Example: Root Context Management
-using Microsoft.Mcp.Client;
-using System;
-using System.Threading.Tasks;
-using System.Collections.Generic;
+## साबित करें कि कॉलर A के हैंडल को कॉलर B के लिए अस्वीकार किया जाता है
 
-public class RootContextExample
-{
-    private readonly IMcpClient _client;
-    private readonly IRootContextManager _contextManager;
-    
-    public RootContextExample(IMcpClient client, IRootContextManager contextManager)
-    {
-        _client = client;
-        _contextManager = contextManager;
-    }
-    
-    public async Task DemonstrateRootContextAsync()
-    {
-        // 1. Create a new root context
-        var contextResult = await _contextManager.CreateRootContextAsync(new RootContextCreateOptions
-        {
-            Name = "Customer Support Session",
-            Metadata = new Dictionary<string, string>
-            {
-                ["CustomerName"] = "Acme Corporation",
-                ["PriorityLevel"] = "High",
-                ["Domain"] = "Cloud Services"
-            }
-        });
-        
-        string contextId = contextResult.ContextId;
-        Console.WriteLine($"Created root context with ID: {contextId}");
-        
-        // 2. First interaction using the context
-        var response1 = await _client.SendPromptAsync(
-            "I'm having issues scaling my web service deployment in the cloud.", 
-            new SendPromptOptions { RootContextId = contextId }
-        );
-        
-        Console.WriteLine($"First response: {response1.GeneratedText}");
-        
-        // Second interaction - the model will have access to the previous conversation
-        var response2 = await _client.SendPromptAsync(
-            "Yes, we're using containerized deployments with Kubernetes.", 
-            new SendPromptOptions { RootContextId = contextId }
-        );
-        
-        Console.WriteLine($"Second response: {response2.GeneratedText}");
-        
-        // 3. Add metadata to the context based on conversation
-        await _contextManager.UpdateContextMetadataAsync(contextId, new Dictionary<string, string>
-        {
-            ["TechnicalEnvironment"] = "Kubernetes",
-            ["IssueType"] = "Scaling"
-        });
-        
-        // 4. Get context information
-        var contextInfo = await _contextManager.GetRootContextInfoAsync(contextId);
-        
-        Console.WriteLine("Context Information:");
-        Console.WriteLine($"- Name: {contextInfo.Name}");
-        Console.WriteLine($"- Created: {contextInfo.CreatedAt}");
-        Console.WriteLine($"- Messages: {contextInfo.MessageCount}");
-        
-        // 5. When the conversation is complete, archive the context
-        await _contextManager.ArchiveRootContextAsync(contextId);
-        Console.WriteLine($"Archived context {contextId}");
-    }
-}
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` में
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) एक ही प्रक्रिया में दो
+क्लाइंट एक साझा `ContextStore`के विरुद्ध चलाता है, जिनकी पहचानें `alice` और `bob`,
+के साथ बातचीत करता है। ऐलिस संदर्भ खोलती है और उसे एक हैंडल मिलता है। बॉब `2026-07-28`उस सटीक हैंडल को फिर से भेजता है और उसे वही
+त्रुटि मिलती है जो `Context unavailable` जाली हैंडल पर मिलती है, इसलिए त्रुटि यह नहीं बताती कि हैंडल मौजूद है। बॉब का
+भी विफल होता है, और ऐलिस उसके बाद भी पढ़ सकती है।
+`close_context` में जाँच हटाएँ
+`entry.principal != principal` और यह परीक्षण `ContextStore.read` विफल हो जाता है। हैंडल स्थिति का नाम बताता है; यह कॉल करने वाले को कभी अधिकृत नहीं करता।
+MRTR कोई सेशन नहीं है
+
+## जब किसी टूल को अधिक गैर-संवेदनशील इनपुट चाहिए, तो एक
+
+लौटाएँ `InputRequiredResult`
+और क्लाइंट को मूल ऑपरेशन दोबारा आज़माने दें `inputResponses`.
+यह [प्रोटोकॉल पाठ](../mcp-protocol-features/README.md) इस प्रवाह का अभ्यास कराता है।
+अगर आप `requestState`का उपयोग करते हैं, तो अखंडता-सुरक्षित स्थिति को प्रिंसिपल,
+ऑपरेशन, पैरामीटर और कम अवधि की समाप्ति से बाँधें; और जहाँ ऑपरेशन को इसकी
+ज़रूरत हो, वहाँ सर्वर-साइड एकल उपयोग लागू करें। इस उदाहरण को `requestState` की ज़रूरत नहीं है, क्योंकि इसका
+दर्शक-विकल्प केवल पढ़ने योग्य ब्रीफ़ को प्रभावित करता है।
+
+## अभ्यास
+
+संदर्भ परीक्षण चलाएँ, फिर सर्वर की अनुमत सूची में तीसरा दस्तावेज़ जोड़ें।
+पुष्टि करें कि अज्ञात नाम, पथ-ट्रैवर्सल स्ट्रिंग, गलत मालिक, समाप्त हैंडल
+और बंद हैंडल विफल होते हैं। रिमोट परिनियोजन में प्रमाणीकरण पहचान कहाँ देगा, यह
+समझाएँ।
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-ऊपर दिए गए कोड में हमने:
+## इतिहास: Roots पहले कैसे काम करता था
 
-1. ग्राहक सहायता सत्र के लिए एक रूट संदर्भ बनाया।
-1. उस संदर्भ के भीतर कई संदेश भेजे, जिससे मॉडल स्थिति बनाए रख सके।
-1. बातचीत के आधार पर प्रासंगिक मेटाडेटा के साथ संदर्भ को अपडेट किया।
-1. बातचीत के इतिहास को समझने के लिए संदर्भ जानकारी प्राप्त की।
-1. बातचीत पूरी होने पर संदर्भ को संग्रहित किया।
+> [!NOTE]
+> इससे पहले कि `2026-07-28`कोई सर्वर बिना अनुरोध के `roots/list` अनुरोध भेज सकता था
+> यह जानने के लिए कि क्लाइंट ने कौन-सी डायरेक्टरी उपलब्ध कराई थीं। Roots को
+> `2026-07-28` अप्रचलित घोषित किया गया है और 2027-07-28 को या उसके बाद हटाने के लिए पात्र हो जाएगा; यह
+> तारीख हटाने का वादा नहीं है। Roots की अब भी ज़रूरत वाले सर्वर
+> संगतता के लिए उन्हें MRTR `input_required` नतीजे के भीतर माँगते हैं, न कि
+> सर्वर द्वारा शुरू किए गए अनुरोध के रूप में। Roots कभी भी पहुँच-नियंत्रण की सीमा नहीं थे:
+> क्लाइंट उन्हें लागू नहीं करता, इसलिए सर्वर को अब भी हर पथ के लिए प्राधिकरण देना होता है।
+> इसके बजाय स्पष्ट आर्ग्युमेंट, रिसोर्स URI और सर्वर द्वारा जारी हैंडल सिखाएँ,
+> जैसा कि यह पाठ करता है।
 
-## उदाहरण: वित्तीय विश्लेषण के लिए रूट संदर्भ कार्यान्वयन
+## जाँचें और दोहराएँ
 
-इस उदाहरण में, हम एक वित्तीय विश्लेषण सत्र के लिए एक रूट संदर्भ बनाएंगे, जो दिखाएगा कि कैसे कई इंटरैक्शनों में स्थिति बनाए रखी जाए।
+क्या हैंडल होने से यह साबित होता है कि कॉलर दस्तावेज़ पढ़ सकता है? नहीं।
+सर्वर को हर रीड पर कॉलर और समाप्ति की जाँच करनी चाहिए। यह स्थानीय उदाहरण
+हैंडल को ऑपरेटिंग-सिस्टम उपयोगकर्ता से बाँधता है; साझा सेवा के लिए प्रमाणित
+प्रिंसिपल और उपयुक्त साझा संग्रहण की ज़रूरत होती है।
 
-### Java कार्यान्वयन
+## संदर्भ
 
-```java
-// जावा उदाहरण: रूट संदर्भ कार्यान्वयन
-package com.example.mcp.contexts;
+- [अप्रचलित सुविधाएँ और उनके विकल्प](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [स्टेटलेस जीवनचक्र](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [कई राउंड-ट्रिप वाले अनुरोध](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-import com.mcp.client.McpClient;
-import com.mcp.client.ContextManager;
-import com.mcp.models.RootContext;
-import com.mcp.models.McpResponse;
+## आगे क्या
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
-public class RootContextsDemo {
-    private final McpClient client;
-    private final ContextManager contextManager;
-    
-    public RootContextsDemo(String serverUrl) {
-        this.client = new McpClient.Builder()
-            .setServerUrl(serverUrl)
-            .build();
-            
-        this.contextManager = new ContextManager(client);
-    }
-    
-    public void demonstrateRootContext() throws Exception {
-        // संदर्भ मेटाडेटा बनाएं
-        Map<String, String> metadata = new HashMap<>();
-        metadata.put("projectName", "Financial Analysis");
-        metadata.put("userRole", "Financial Analyst");
-        metadata.put("dataSource", "Q1 2025 Financial Reports");
-        
-        // 1. एक नया रूट संदर्भ बनाएं
-        RootContext context = contextManager.createRootContext("Financial Analysis Session", metadata);
-        String contextId = context.getId();
-        
-        System.out.println("Created context: " + contextId);
-        
-        // 2. पहला इंटरैक्शन
-        McpResponse response1 = client.sendPrompt(
-            "Analyze the trends in Q1 financial data for our technology division",
-            contextId
-        );
-        
-        System.out.println("First response: " + response1.getGeneratedText());
-        
-        // 3. प्रतिक्रिया से प्राप्त महत्वपूर्ण जानकारी के साथ संदर्भ अपडेट करें
-        contextManager.addContextMetadata(contextId, 
-            Map.of("identifiedTrend", "Increasing cloud infrastructure costs"));
-        
-        // दूसरा इंटरैक्शन - समान संदर्भ का उपयोग करते हुए
-        McpResponse response2 = client.sendPrompt(
-            "What's driving the increase in cloud infrastructure costs?",
-            contextId
-        );
-        
-        System.out.println("Second response: " + response2.getGeneratedText());
-        
-        // 4. विश्लेषण सत्र का सारांश बनाएं
-        McpResponse summaryResponse = client.sendPrompt(
-            "Summarize our analysis of the technology division financials in 3-5 key points",
-            contextId
-        );
-        
-        // सारांश को संदर्भ मेटाडेटा में स्टोर करें
-        contextManager.addContextMetadata(contextId, 
-            Map.of("analysisSummary", summaryResponse.getGeneratedText()));
-            
-        // अपडेटेड संदर्भ जानकारी प्राप्त करें
-        RootContext updatedContext = contextManager.getRootContext(contextId);
-        
-        System.out.println("Context Information:");
-        System.out.println("- Created: " + updatedContext.getCreatedAt());
-        System.out.println("- Last Updated: " + updatedContext.getLastUpdatedAt());
-        System.out.println("- Analysis Summary: " + 
-            updatedContext.getMetadata().get("analysisSummary"));
-            
-        // 5. काम पूरा होने पर संदर्भ को संग्रहित करें
-        contextManager.archiveContext(contextId);
-        System.out.println("Context archived");
-    }
-}
-```
-
-ऊपर दिए गए कोड में हमने:
-
-1. वित्तीय विश्लेषण सत्र के लिए एक रूट संदर्भ बनाया।
-2. उस संदर्भ के भीतर कई संदेश भेजे, जिससे मॉडल स्थिति बनाए रख सके।
-3. बातचीत के आधार पर प्रासंगिक मेटाडेटा के साथ संदर्भ को अपडेट किया।
-4. विश्लेषण सत्र का सारांश उत्पन्न किया और उसे संदर्भ मेटाडेटा में संग्रहीत किया।
-5. बातचीत पूरी होने पर संदर्भ को संग्रहित किया।
-
-## उदाहरण: रूट संदर्भ प्रबंधन
-
-बातचीत इतिहास और स्थिति बनाए रखने के लिए प्रभावी ढंग से रूट संदर्भों का प्रबंधन आवश्यक है। नीचे रूट संदर्भ प्रबंधन को लागू करने का एक उदाहरण है।
-
-### JavaScript कार्यान्वयन
-
-```javascript
-// JavaScript उदाहरण: MCP रूट संदर्भ प्रबंधित करना
-const { McpClient, RootContextManager } = require('@mcp/client');
-
-class ContextSession {
-  constructor(serverUrl, apiKey = null) {
-    // MCP क्लाइंट को प्रारंभ करें
-    this.client = new McpClient({
-      serverUrl,
-      apiKey
-    });
-    
-    // संदर्भ प्रबंधक को प्रारंभ करें
-    this.contextManager = new RootContextManager(this.client);
-  }
-  
-  /**
-   * Create a new conversation context
-   * @param {string} sessionName - Name of the conversation session
-   * @param {Object} metadata - Additional metadata for the context
-   * @returns {Promise<string>} - Context ID
-   */
-  async createConversationContext(sessionName, metadata = {}) {
-    try {
-      const contextResult = await this.contextManager.createRootContext({
-        name: sessionName,
-        metadata: {
-          ...metadata,
-          createdAt: new Date().toISOString(),
-          status: 'active'
-        }
-      });
-      
-      console.log(`Created root context '${sessionName}' with ID: ${contextResult.id}`);
-      return contextResult.id;
-    } catch (error) {
-      console.error('Error creating root context:', error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Send a message in an existing context
-   * @param {string} contextId - The root context ID
-   * @param {string} message - The user's message
-   * @param {Object} options - Additional options
-   * @returns {Promise<Object>} - Response data
-   */
-  async sendMessage(contextId, message, options = {}) {
-    try {
-      // निर्दिष्ट संदर्भ का उपयोग करके संदेश भेजें
-      const response = await this.client.sendPrompt(message, {
-        rootContextId: contextId,
-        temperature: options.temperature || 0.7,
-        allowedTools: options.allowedTools || []
-      });
-      
-      // वैकल्पिक रूप से बातचीत से महत्वपूर्ण अंतर्दृष्टि संग्रहीत करें
-      if (options.storeInsights) {
-        await this.storeConversationInsights(contextId, message, response.generatedText);
-      }
-      
-      return {
-        message: response.generatedText,
-        toolCalls: response.toolCalls || [],
-        contextId
-      };
-    } catch (error) {
-      console.error(`Error sending message in context ${contextId}:`, error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Store important insights from a conversation
-   * @param {string} contextId - The root context ID
-   * @param {string} userMessage - User's message
-   * @param {string} aiResponse - AI's response
-   */
-  async storeConversationInsights(contextId, userMessage, aiResponse) {
-    try {
-      // संभावित अंतर्दृष्टि निकालें (वास्तविक ऐप में यह और अधिक परिष्कृत होगा)
-      const combinedText = userMessage + "\n" + aiResponse;
-      
-      // संभावित अंतर्दृष्टि पहचानने के लिए सरल हीयूरिस्टिक
-      const insightWords = ["important", "key point", "remember", "significant", "crucial"];
-      
-      const potentialInsights = combinedText
-        .split(".")
-        .filter(sentence => 
-          insightWords.some(word => sentence.toLowerCase().includes(word))
-        )
-        .map(sentence => sentence.trim())
-        .filter(sentence => sentence.length > 10);
-      
-      // संदर्भ मेटाडेटा में अंतर्दृष्टि संग्रहीत करें
-      if (potentialInsights.length > 0) {
-        const insights = {};
-        potentialInsights.forEach((insight, index) => {
-          insights[`insight_${Date.now()}_${index}`] = insight;
-        });
-        
-        await this.contextManager.updateContextMetadata(contextId, insights);
-        console.log(`Stored ${potentialInsights.length} insights in context ${contextId}`);
-      }
-    } catch (error) {
-      console.warn('Error storing conversation insights:', error);
-      // गैर-गंभीर त्रुटि, इसलिए केवल चेतावनी लॉग करें
-    }
-  }
-  
-  /**
-   * Get summary information about a context
-   * @param {string} contextId - The root context ID
-   * @returns {Promise<Object>} - Context information
-   */
-  async getContextInfo(contextId) {
-    try {
-      const contextInfo = await this.contextManager.getContextInfo(contextId);
-      
-      return {
-        id: contextInfo.id,
-        name: contextInfo.name,
-        created: new Date(contextInfo.createdAt).toLocaleString(),
-        lastUpdated: new Date(contextInfo.lastUpdatedAt).toLocaleString(),
-        messageCount: contextInfo.messageCount,
-        metadata: contextInfo.metadata,
-        status: contextInfo.status
-      };
-    } catch (error) {
-      console.error(`Error getting context info for ${contextId}:`, error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Generate a summary of the conversation in a context
-   * @param {string} contextId - The root context ID
-   * @returns {Promise<string>} - Generated summary
-   */
-  async generateContextSummary(contextId) {
-    try {
-      // अब तक की बातचीत का सारांश बनाने के लिए मॉडल से पूछें
-      const response = await this.client.sendPrompt(
-        "Please summarize our conversation so far in 3-4 sentences, highlighting the main points discussed.",
-        { rootContextId: contextId, temperature: 0.3 }
-      );
-      
-      // संदर्भ मेटाडेटा में सारांश संग्रहीत करें
-      await this.contextManager.updateContextMetadata(contextId, {
-        conversationSummary: response.generatedText,
-        summarizedAt: new Date().toISOString()
-      });
-      
-      return response.generatedText;
-    } catch (error) {
-      console.error(`Error generating context summary for ${contextId}:`, error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Archive a context when it's no longer needed
-   * @param {string} contextId - The root context ID
-   * @returns {Promise<Object>} - Result of the archive operation
-   */
-  async archiveContext(contextId) {
-    try {
-      // संग्रहण से पहले अंतिम सारांश बनाएँ
-      const summary = await this.generateContextSummary(contextId);
-      
-      // संदर्भ को संग्रहित करें
-      await this.contextManager.archiveContext(contextId);
-      
-      return {
-        status: "archived",
-        contextId,
-        summary
-      };
-    } catch (error) {
-      console.error(`Error archiving context ${contextId}:`, error);
-      throw error;
-    }
-  }
-}
-
-// उदाहरण उपयोग
-async function demonstrateContextSession() {
-  const session = new ContextSession('https://mcp-server-example.com');
-  
-  try {
-    // 1. उत्पाद सहायता बातचीत के लिए नया संदर्भ बनाएं
-    const contextId = await session.createConversationContext(
-      'Product Support - Database Performance',
-      {
-        customer: 'Globex Corporation',
-        product: 'Enterprise Database',
-        severity: 'Medium',
-        supportAgent: 'AI Assistant'
-      }
-    );
-    
-    // 2. बातचीत में पहला संदेश
-    const response1 = await session.sendMessage(
-      contextId,
-      "I'm experiencing slow query performance on our database cluster after the latest update.",
-      { storeInsights: true }
-    );
-    console.log('Response 1:', response1.message);
-    
-    // उसी संदर्भ में अनुसरण संदेश
-    const response2 = await session.sendMessage(
-      contextId,
-      "Yes, we've already checked the indexes and they seem to be properly configured.",
-      { storeInsights: true }
-    );
-    console.log('Response 2:', response2.message);
-    
-    // 3. संदर्भ के बारे में जानकारी प्राप्त करें
-    const contextInfo = await session.getContextInfo(contextId);
-    console.log('Context Information:', contextInfo);
-    
-    // 4. बातचीत सारांश उत्पन्न करें और प्रदर्शित करें
-    const summary = await session.generateContextSummary(contextId);
-    console.log('Conversation Summary:', summary);
-    
-    // 5. कार्य पूरा होने पर संदर्भ संग्रहित करें
-    const archiveResult = await session.archiveContext(contextId);
-    console.log('Archive Result:', archiveResult);
-    
-    // 6. किसी भी त्रुटि को सहजता से संभालें
-  } catch (error) {
-    console.error('Error in context session demonstration:', error);
-  }
-}
-
-demonstrateContextSession();
-```
-
-ऊपर दिए गए कोड में हमने:
-
-1. फ़ंक्शन `createConversationContext` के साथ उत्पाद सहायता बातचीत के लिए एक रूट संदर्भ बनाया। इस मामले में संदर्भ डेटाबेस प्रदर्शन मुद्दों के बारे में है।
-
-1. फ़ंक्शन `sendMessage` के साथ उस संदर्भ के भीतर कई संदेश भेजे। भेजे जा रहे संदेश धीमी क्वेरी प्रदर्शन और इंडेक्स कॉन्फ़िगरेशन के बारे में हैं।
-
-1. बातचीत के आधार पर प्रासंगिक मेटाडेटा के साथ संदर्भ को अपडेट किया।
-
-1. फ़ंक्शन `generateContextSummary` के साथ बातचीत का सारांश उत्पन्न किया और संदर्भ मेटाडेटा में संग्रहीत किया।
-
-1. फ़ंक्शन `archiveContext` के साथ बातचीत पूरी होने पर संदर्भ को संग्रहित किया।
-
-1. मजबूती सुनिश्चित करने के लिए त्रुटियों को सहजता से संभाला।
-
-## मल्टी-टर्न सहायता के लिए रूट संदर्भ
-
-इस उदाहरण में, हम मल्टी-टर्न सहायता सत्र के लिए एक रूट संदर्भ बनाएंगे, जो दिखाएगा कि कैसे कई इंटरैक्शनों में स्थिति बनाए रखी जाए।
-
-### Python कार्यान्वयन
-
-```python
-# Python उदाहरण: मल्टी-टर्न सहायता के लिए रूट संदर्भ
-import asyncio
-from datetime import datetime
-from mcp_client import McpClient, RootContextManager
-
-class AssistantSession:
-    def __init__(self, server_url, api_key=None):
-        self.client = McpClient(server_url=server_url, api_key=api_key)
-        self.context_manager = RootContextManager(self.client)
-    
-    async def create_session(self, name, user_info=None):
-        """Create a new root context for an assistant session"""
-        metadata = {
-            "session_type": "assistant",
-            "created_at": datetime.now().isoformat(),
-        }
-        
-        # यदि प्रदान किया गया हो तो उपयोगकर्ता जानकारी जोड़ें
-        if user_info:
-            metadata.update({f"user_{k}": v for k, v in user_info.items()})
-            
-        # रूट संदर्भ बनाएँ
-        context = await self.context_manager.create_root_context(name, metadata)
-        return context.id
-    
-    async def send_message(self, context_id, message, tools=None):
-        """Send a message within a root context"""
-        # संदर्भ आईडी के साथ विकल्प बनाएं
-        options = {
-            "root_context_id": context_id
-        }
-        
-        # यदि निर्दिष्ट हो तो उपकरण जोड़ें
-        if tools:
-            options["allowed_tools"] = tools
-        
-        # संदर्भ के भीतर प्रॉम्प्ट भेजें
-        response = await self.client.send_prompt(message, options)
-        
-        # बातचीत की प्रगति के साथ संदर्भ मेटाडेटा अपडेट करें
-        await self.context_manager.update_context_metadata(
-            context_id,
-            {
-                f"message_{datetime.now().timestamp()}": message[:50] + "...",
-                "last_interaction": datetime.now().isoformat()
-            }
-        )
-        
-        return response
-    
-    async def get_conversation_history(self, context_id):
-        """Retrieve conversation history from a context"""
-        context_info = await self.context_manager.get_context_info(context_id)
-        messages = await self.client.get_context_messages(context_id)
-        
-        return {
-            "context_info": context_info,
-            "messages": messages
-        }
-    
-    async def end_session(self, context_id):
-        """End an assistant session by archiving the context"""
-        # पहले एक सारांश प्रॉम्प्ट बनाएं
-        summary_response = await self.client.send_prompt(
-            "Please summarize our conversation and any key points or decisions made.",
-            {"root_context_id": context_id}
-        )
-        
-        # मेटाडेटा में सारांश संग्रहीत करें
-        await self.context_manager.update_context_metadata(
-            context_id,
-            {
-                "summary": summary_response.generated_text,
-                "ended_at": datetime.now().isoformat(),
-                "status": "completed"
-            }
-        )
-        
-        # संदर्भ का अभिलेख
-        await self.context_manager.archive_context(context_id)
-        
-        return {
-            "status": "completed",
-            "summary": summary_response.generated_text
-        }
-
-# उदाहरण उपयोग
-async def demo_assistant_session():
-    assistant = AssistantSession("https://mcp-server-example.com")
-    
-    # 1. सत्र बनाएं
-    context_id = await assistant.create_session(
-        "Technical Support Session",
-        {"name": "Alex", "technical_level": "advanced", "product": "Cloud Services"}
-    )
-    print(f"Created session with context ID: {context_id}")
-    
-    # 2. पहली बातचीत
-    response1 = await assistant.send_message(
-        context_id, 
-        "I'm having trouble with the auto-scaling feature in your cloud platform.",
-        ["documentation_search", "diagnostic_tool"]
-    )
-    print(f"Response 1: {response1.generated_text}")
-    
-    # उसी संदर्भ में दूसरी बातचीत
-    response2 = await assistant.send_message(
-        context_id,
-        "Yes, I've already checked the configuration settings you mentioned, but it's still not working."
-    )
-    print(f"Response 2: {response2.generated_text}")
-    
-    # 3. इतिहास प्राप्त करें
-    history = await assistant.get_conversation_history(context_id)
-    print(f"Session has {len(history['messages'])} messages")
-    
-    # 4. सत्र समाप्त करें
-    end_result = await assistant.end_session(context_id)
-    print(f"Session ended with summary: {end_result['summary']}")
-
-if __name__ == "__main__":
-    asyncio.run(demo_assistant_session())
-```
-
-ऊपर दिए गए कोड में हमने:
-
-1. फ़ंक्शन `create_session` के साथ एक तकनीकी समर्थन सत्र के लिए एक रूट संदर्भ बनाया। संदर्भ में उपयोगकर्ता जानकारी जैसे नाम और तकनीकी स्तर शामिल हैं।
-
-1. फ़ंक्शन `send_message` के साथ उस संदर्भ के भीतर कई संदेश भेजे। भेजे जा रहे संदेश ऑटो-स्केलिंग फीचर की समस्याओं के बारे में हैं।
-
-1. फ़ंक्शन `get_conversation_history` का उपयोग करके बातचीत इतिहास प्राप्त किया, जो संदर्भ जानकारी और संदेश प्रदान करता है।
-
-1. फ़ंक्शन `end_session` के साथ संदर्भ को संग्रहित कर और सारांश उत्पन्न करके सत्र समाप्त किया। सारांश बातचीत के मुख्य बिंदुओं को कैप्चर करता है।
-
-## रूट संदर्भ बेहतरीन प्रथाएँ
-
-यहाँ रूट संदर्भों का प्रभावी प्रबंधन करने के लिए कुछ बेहतरीन प्रथाएँ हैं:
-
-- **केन्द्रित संदर्भ बनाएँ**: स्पष्टता बनाए रखने के लिए विभिन्न बातचीत उद्देश्यों या क्षेत्रों के लिए अलग-अलग रूट संदर्भ बनाएँ।
-
-- **समय सीमा नीतियाँ सेट करें**: संग्रहित या पुराने संदर्भों को हटाने की नीतियाँ लागू करें ताकि संग्रहण प्रबंधित हो सके और डेटा प्रतिधारण नीतियों का पालन हो सके।
-
-- **प्रासंगिक मेटाडेटा संग्रहित करें**: बातचीत के बारे में महत्वपूर्ण जानकारी संग्रहीत करने के लिए संदर्भ मेटाडेटा का उपयोग करें जो बाद में उपयोगी हो सकती है।
-
-- **संदर्भ आईडी का निरंतर उपयोग करें**: एक बार संदर्भ बनने के बाद, सभी संबंधित अनुरोधों के लिए उसकी ID का लगातार उपयोग करें ताकि निरंतरता बनी रहे।
-
-- **सारांश उत्पन्न करें**: जब संदर्भ बड़ा हो जाये, तो आवश्यक जानकारी कैप्चर करने के लिए सारांश उत्पन्न करना विचार करें, ताकि संदर्भ का आकार प्रबंधित किया जा सके।
-
-- **एक्सेस नियंत्रण लागू करें**: बहु-उपयोगकर्ता प्रणालियों के लिए, बातचीत संदर्भों की गोपनीयता और सुरक्षा सुनिश्चित करने के लिए उचित एक्सेस नियंत्रण लागू करें।
-
-- **संदर्भ सीमाओं को संभालें**: संदर्भ के आकार की सीमाओं के प्रति जागरूक रहें और बहुत लंबी बातचीतों को संभालने के लिए रणनीतियाँ लागू करें।
-
-- **पूरा होने पर संग्रहित करें**: बातचीत पूरी होने पर संदर्भों को संग्रहित करें ताकि संसाधन मुक्त हों और बातचीत इतिहास सुरक्षित रहे।
-
-## अगला क्या है
-
-- [5.5 रूटिंग](../mcp-routing/README.md)
+**पिछला:** [मल्टीमॉडल सामग्री](../mcp-multi-modality/README.md) ·
+**अगला:** [रूटिंग](../mcp-routing/README.md).
 
 ---
 

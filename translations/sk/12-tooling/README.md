@@ -1,33 +1,66 @@
-# 🚀 Nástroje MCP
+# Nástroje MCP
 
-## 🧠 Prehľad učebnej cesty integrácie databázy MCP
+Táto lekcia sa zameriava na [Špecifikácia MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Tu sa naučíte, ako používať nástroje, ktoré využívajú MCP. Vaše skúsenosti s používaním týchto nástrojov sa zlepšia, keď k nim pripojíte MCP servery.
+## Tvoja záverečná fáza: Choď ešte ďalej
 
-## 🔗 Oficiálne zdroje MCP
+**Predchádzajúce:** [Laboratóriá databázy MCP a RAG](../11-MCPServerHandsOnLabs/README.md)
 
-- 📘 [Dokumentácia MCP](https://modelcontextprotocol.io/) – Podrobné návody a používateľské príručky
-- 📜 [Špecifikácia MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Architektúra protokolu a technické odkazy
-- 🧑‍💻 [GitHub repozitár MCP](https://github.com/modelcontextprotocol) – Open-source SDK, nástroje a ukážky kódu
-- 🌐 [Komunita MCP](https://github.com/orgs/modelcontextprotocol/discussions) – Pridajte sa k diskusiám a prispievajte do komunity
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Najlepšie bezpečnostné postupy a mitigácie rizík
+**Úroveň:** Stredne pokročilá. **Čas:** 20–40 minút na preskúmanie tohto prehľadu a
+jeho zdrojov, bez započítania inštalácie, sťahovania a zriaďovania cloudových služieb.
 
+Túto voliteľnú záverečnú fázu použite po cvičeniach s databázou a RAG na prepojenie MCP
+serverov s hostiteľskou aplikáciou, teda
+programom, ktorý sprístupňuje nástroje servera agentovi AI. Nepotrebujete
+nasadenie v Azure ani spustenú databázu na tieto cvičenia.
 
+Pojmy klienti, servery, nástroje a bezpečné používanie nástrojov by ste už mali poznať z
+[základných konceptov](../01-CoreConcepts/README.md) a
+[bezpečnosti](../02-Security/README.md). Ak vám niektorý z týchto pojmov nie je známy,
+najprv si preštudujte tieto moduly.
 
-## 🌟 Komunita a podpora
+## Vyberte si ďalší krok
+
+1. Riaďte sa návodom [Používanie serverov MCP v aplikácii GitHub Copilot](./01-copilot-app/README.md)
+   a pripojte verejný server dokumentácie a lokálnu kalkulačku a potom preskúmajte
+   skutočný výsledok nástroja. Návod trvá 45 až 90 minút bez započítania prípravy.
+2. Jedno
+   úspešné volanie nástroja samo osebe nedokazuje, ktorá verzia protokolu bola použitá.
+3. Na preskúmanie servera relevantného pre vašu prácu použite zdroje uvedené nižšie. Pred pripojením si preštudujte
+   jeho vydavateľa, povolenia a bezpečnostné pokyny.
+
+## Overte si, či ste porozumeli
+
+Pred pokračovaním vysvetlite rozdiel medzi odpoveďou AI a nástrojovým
+výsledkom. Odpoveď môže byť vygenerovaná bez volania servera; výsledok nástroja
+zobrazuje volanie servera a údaje, ktoré vrátil.
+
+## Oficiálne zdroje MCP
+
+- 📘 [Dokumentácia MCP](https://modelcontextprotocol.io/) –
+  Podrobné návody a používateľské príručky
+- 📜 [Špecifikácia MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+  Architektúra protokolu a technické referencie
+- 🧑‍💻 [Organizácia MCP na GitHube](https://github.com/modelcontextprotocol) –
+  Open source SDK, nástroje a ukážky kódu
+- 🌐 [Komunita MCP](https://modelcontextprotocol.io/community/communication) –
+  Zapojte sa do diskusií a prispejte do komunity
+- 🔒 [Bezpečnostná príručka MCP pre Azure](https://microsoft.github.io/mcp-azure-security-guide/mcp/)
+  Osvedčené bezpečnostné postupy a opatrenia na zmiernenie rizík
+
+## Komunita a podpora
 
 ### Získajte pomoc
 
-- **Azure AI Discord**: [Pripojte sa pre odbornú podporu](https://discord.com/invite/ByRwuEEgH4)
-- **Komunita MCP**: [Pridajte sa k širším diskusiám MCP](https://github.com/orgs/modelcontextprotocol/discussions)
+- **Azure AI Discord**: [Pridajte sa a získajte odbornú podporu](https://discord.com/invite/ByRwuEEgH4)
+- **Komunita MCP**: [Pridajte sa k širším diskusiám o MCP](https://modelcontextprotocol.io/community/communication)
 
-## 🚀 Ste pripravení začať?
+## Dokončite cestu
 
-Začnite svoju cestu s **[GitHub Copilot aplikáciou](./01-copilot-app/README.md)**
-
----
-
-*Ovládnite tieto nástroje pomocou MCP pre zvýšenú produktivitu a plynulú integráciu.*
+Po prehliadke si vyberte úlohu, ktorú chcete vylepšiť pomocou MCP, a identifikujte
+minimálne nástroje a údaje, ktoré potrebuje, a pred pripojením
+servera. Vráťte sa na [domovskú stránku kurikula](../README.md) a znova si prejdite tému alebo
+sa podeľte o to, čo ste sa naučili, s komunitou uvedenou vyššie.
 
 ---
 

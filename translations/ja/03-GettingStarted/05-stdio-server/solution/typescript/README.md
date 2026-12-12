@@ -1,124 +1,74 @@
-# MCP stdioサーバー - TypeScriptソリューション
+# TypeScript stdioサーバー
 
-> **⚠️ 重要**: このソリューションは、MCP仕様2025-06-18で推奨されている**stdioトランスポート**を使用するように更新されています。従来のSSEトランスポートは非推奨となりました。
+このレッスンが対象とするのは [2026-07-28版MCP仕様です](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 概要
+標準入力と標準出力を介して通信するローカルMCPサーバーを実行します。
+ホストはサーバーをサブプロセスとして起動し、構造化されたJSON-RPC
+リクエストとレスポンスをこれらのストリーム経由でやり取りします。
 
-このTypeScriptソリューションは、現在のstdioトランスポートを使用してMCPサーバーを構築する方法を示しています。stdioトランスポートは、非推奨となったSSEアプローチよりもシンプルで安全性が高く、パフォーマンスも向上しています。
+## 学べること
+
+stdioトランスポートを使ってツールを検出し、呼び出します。
 
 ## 前提条件
 
-- Node.js 18以上
-- npmまたはyarnパッケージマネージャー
+Node.js 26.14.0 LTSとモジュール型SDK 2.4.0を使用します。
+このサンプルは [stdioレッスンに付属しています](../../README.md).
 
-## セットアップ手順
+## セットアップと実行
 
-### ステップ1: 依存関係をインストールする
+このディレクトリで実行します:
 
-```bash
-npm install
-```
-
-### ステップ2: プロジェクトをビルドする
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## サーバーの実行
-
-stdioサーバーは、従来のSSEサーバーとは異なる方法で動作します。ウェブサーバーを起動する代わりに、stdin/stdoutを通じて通信します:
-
-```bash
-npm start
-```
-
-**重要**: サーバーが「ハング」しているように見えるかもしれませんが、これは正常です！stdinからのJSON-RPCメッセージを待機しています。
-
-## サーバーのテスト
-
-### 方法1: MCPインスペクターを使用する（推奨）
-
-```bash
 npm run inspector
 ```
 
-これにより以下が実行されます:
-1. サーバーをサブプロセスとして起動
-2. テスト用のウェブインターフェースを開く
-3. すべてのサーバーツールを対話的にテスト可能
+Inspectorで新しいプロトコル世代を選択します。CLIのみで確認する場合:
 
-### 方法2: コマンドラインで直接テスト
-
-インスペクターを直接起動してテストすることもできます:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### 利用可能なツール
+ツール一覧には `add`, `multiply`, `get_greeting`および `get_server_info`.
+たとえば、 `add` に `a` を `2` に設定し、 `b` を `3` に設定すると、次を返します
+`2 + 3 = 5`.
 
-サーバーは以下のツールを提供します:
+パッケージレジストリでInspector 2.18.0が見つからない場合は、
+[ソースからビルドする手順](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+を使うと、CLIのみで代替できます。
 
-- **add(a, b)**: 2つの数値を加算
-- **multiply(a, b)**: 2つの数値を乗算  
-- **get_greeting(name)**: 個別の挨拶を生成
-- **get_server_info()**: サーバー情報を取得
+次を呼び出します: `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`および `get_server_info()`.
+`serveStdio(createServer)` はディスカバリーと最新のリクエストエンベロープを処理します
+(各リクエストに付随する情報)。SDKはワイヤー `resultType`
+とキャッシュのフィールドを追加して、応答の完全性と再利用を示します。呼び出し側は
+MCPセッションを初期化しません。起動時の診断情報はstderrに出力され、stdoutには出力されません。
 
-### Claude Desktopでのテスト
+`npm start` はJSON-RPC入力を待ち受け、HTTPポートを開きません。ホストは
+通常、このプロセスを自ら起動します。ディスカバリーに対応するホストを使用し、 `2026-07-28`
+のバージョンを固定して、SDKの既定値を前提にしないでください。
 
-このサーバーをClaude Desktopで使用するには、以下の設定を`claude_desktop_config.json`に追加してください:
+## トラブルシューティング
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+Inspectorでサーバーを起動できない場合は、 `npm ci` と `npm run build`
+がこのディレクトリで完了していることを確認してから、再試行してください。
 
-## プロジェクト構成
+## 理解度チェック
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+次の質問です: `npm start` はHTTPポートを開きますか？いいえ。サーバーはstdioメッセージを待ち受けます。
 
-## SSEとの主な違い
+## まとめ
 
-**stdioトランスポート（現在）:**
-- ✅ シンプルなセットアップ - HTTPサーバー不要
-- ✅ 高いセキュリティ - HTTPエンドポイント不要
-- ✅ サブプロセスベースの通信
-- ✅ stdin/stdoutを介したJSON-RPC
-- ✅ 優れたパフォーマンス
+MCPホストはサーバーをサブプロセスとして起動し、stdio経由でメッセージをやり取りします。
 
-**SSEトランスポート（非推奨）:**
-- ❌ Expressサーバーのセットアップが必要
-- ❌ 複雑なルーティングとセッション管理が必要
-- ❌ 依存関係が多い（Express、HTTP処理）
-- ❌ 追加のセキュリティ考慮が必要
-- ❌ MCP 2025-06-18で非推奨
+## 次のステップ
 
-## 開発のヒント
-
-- ログには`console.error()`を使用（`console.log()`はstdoutに書き込むため使用しない）
-- テスト前に`npm run build`でビルドする
-- インスペクターを使用して視覚的にデバッグする
-- すべてのJSONメッセージが正しくフォーマットされていることを確認する
-- サーバーはSIGINT/SIGTERMでの正常なシャットダウンを自動的に処理
-
-このソリューションは、現在のMCP仕様に従い、TypeScriptを使用したstdioトランスポート実装のベストプラクティスを示しています。
+次は [Streamable HTTPに進みます](../../../06-http-streaming/README.md).
 
 ---
 
-**免責事項**:  
-この文書はAI翻訳サービス[Co-op Translator](https://github.com/Azure/co-op-translator)を使用して翻訳されています。正確性を追求しておりますが、自動翻訳には誤りや不正確な部分が含まれる可能性があります。元の言語で記載された文書を正式な情報源としてご参照ください。重要な情報については、専門の人間による翻訳を推奨します。この翻訳の使用に起因する誤解や誤解釈について、当方は一切の責任を負いません。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責事項**：
+本書類は AI 翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を期していますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知おきください。原文の原語版が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や解釈違いについても、当方は責任を負いかねます。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

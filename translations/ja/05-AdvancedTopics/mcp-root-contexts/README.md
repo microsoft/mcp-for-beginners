@@ -1,660 +1,127 @@
-> [非推奨: 2026-07-28 リリース候補](https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/#roots-sampling-and-logging-are-deprecated)
+# 明示的なコンテキストとサーバーが発行するハンドル
 
-# MCP ルートコンテキスト
+このレッスンの対象は [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+この例ではPythonと **3.13.17** 公式の `mcp` SDK **2.3.0**.
 
-> **非推奨通知:** MCP 仕様の `2026-07-28` リリース候補では、ルートはツールパラメーター、リソースURI、またはサーバー構成に置き換えられるものとして非推奨とされています。ルートは `2025-11-25` バージョンおよび正式な廃止後少なくとも1年間機能するため、このレッスンの内容はすべて有効ですが、新しいサーバーデザインでは置換パターンの評価が推奨されます。詳細は [MCPの変更点: 2026-07-28 リリース候補](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md) を参照してください。
-
-ルートコンテキストは、複数のリクエストやセッションにわたって会話履歴と共有状態を保持するための持続的なレイヤーを提供する、Model Context Protocolの基本的な概念です。
-
-## はじめに
-
-本レッスンでは、MCPにおけるルートコンテキストの作成、管理、活用方法を探ります。
+**ステージ5 · 上級 · 所要時間の目安：60～120分**, セットアップ、ダウンロード、
+クラウドのプロビジョニングを除きます。 [モジュール09](../../09-CaseStudy/README.md)
+を完了し、 [ローカルテスト環境](../README.md#run-and-validate).
+ハンドルとは、サーバー側に保持された状態を参照するために使う不透明な識別子です。OSとは
+オペレーティングシステムのことです。
 
 ## 学習目標
 
-本レッスンの終了時には、以下が可能になります:
+- ツール引数とリソースURIを使ってコンテキストを明示的に渡す。
+- コンテキストの選択とデータへのアクセス許可を区別する。
+- 不透明なコンテキストハンドルを作成、使用、期限切れにし、取り消す。
+- プロトコルセッションを使わずに、呼び出しをまたぐ状態を設計する。
 
-- ルートコンテキストの目的と構造の理解
-- MCPクライアントライブラリを用いたルートコンテキストの作成と管理
-- .NET、Java、JavaScript、Pythonアプリケーションでのルートコンテキスト実装
-- 複数ターンの会話および状態管理のためのルートコンテキストの活用
-- ルートコンテキスト管理のベストプラクティスの実装
+## Rootsに代わる方法
 
-## ルートコンテキストの理解
+アプリケーションでは、複数の呼び出しで同じドキュメントを参照する必要があることがよくあります。それに
+クライアントがファイルシステムのルートを通知したり、サーバーが
+初期化済みの接続を記憶したりする必要はありません。現在よく使われる次の3つのパターンから選びます。
 
-ルートコンテキストは関連する一連の対話の履歴と状態を保持するコンテナとして機能します。これによって次のことが可能です:
+| 要件 | パターン |
+| --- | --- |
+| 小さなコンテキスト | 許可リストにあるドキュメント名を引数として渡す |
+| アドレス指定可能なコンテンツ | 読み取る `lesson://documents/weather` |
+| 呼び出しをまたぐ状態 | サーバーが発行する不透明なハンドルを引数として渡す |
 
-- <strong>会話の永続性</strong>: 一貫した複数ターンの会話の維持
-- <strong>メモリ管理</strong>: 対話をまたいだ情報の保存と取得
-- <strong>状態管理</strong>: 複雑なワークフローの進行状況の追跡
-- <strong>コンテキスト共有</strong>: 複数のクライアントが同じ会話状態にアクセス可能にすること
+URIもハンドルも、それ自体は認可の判断ではありません。ファイルシステムの
+パスを渡しても、そのパスを読み取る許可は得られません。
 
-MCPにおけるルートコンテキストの主要な特徴は以下の通りです:
+## サンプルを実行する
 
-- 各ルートコンテキストは一意の識別子を持っています。
-- 会話履歴、ユーザーの設定、その他のメタデータを含めることができます。
-- 必要に応じて作成、アクセス、アーカイブが可能です。
-- 詳細なアクセス制御と権限をサポートしています。
+から `05-AdvancedTopics`、 [固定バージョンの要件パッケージ](../../../../05-AdvancedTopics/requirements.txt)
+を仮想環境にインストールし、次を実行します。
 
-## ルートコンテキストのライフサイクル
-
-```mermaid
-flowchart TD
-    A[ルートコンテキストを作成] --> B[メタデータで初期化]
-    B --> C[コンテキストIDを使ってリクエストを送信]
-    C --> D[結果でコンテキストを更新]
-    D --> C
-    D --> E[完了時にコンテキストをアーカイブ]
+```powershell
+python samples\advanced_client.py
 ```
 
-## ルートコンテキストの操作方法
+この [サーバー](../../../../05-AdvancedTopics/samples/advanced_server.py) は、任意のファイルシステムパスを受け入れる代わりに、小規模な公開ドキュメントの
+許可リストを使います。
+[クライアント](../../../../05-AdvancedTopics/samples/advanced_client.py) は `weather`を開き、返された
+ハンドルを `read_context`に渡し、 `finally` ブロック内で閉じます。
+`Client(..., mode="2026-07-28")`を使っており、初期化のハンドシェイクはありません。
 
-ルートコンテキストの作成と管理の例を示します。
+この `ContextStore` は、各ハンドルをローカルOSの主体に結び付け、60秒後に期限切れにします。
+また、読み取りのたびにドキュメントの許可リストを再確認します。取り消すと
+ハンドルは削除されます。不明、期限切れ、所有者不一致、取り消し済みのハンドルには
+同じエラーを返すため、呼び出し元は他のユーザーのハンドルを見分けられません。
 
-### C#による実装
+これは **stdio専用のコンテキスト例**. です。OSユーザーへのバインドは、ローカルで起動するサブプロセスには適していますが、
+共有のリモートHTTPサーバーには適しません。デプロイ版では、主体を検証済みの認証ミドルウェアから取得し、
+ツール引数、クライアントメタデータ、任意のリクエストヘッダーから取得してはいけません。
+複数のレプリカでハンドルを共有する必要がある場合は、認可された共有バックエンドに保存してください。
+有効期限と操作ごとの認可チェックは、ハンドルが
+暗号学的に予測困難であっても、
+必ず維持してください。
 
-```csharp
-// .NET Example: Root Context Management
-using Microsoft.Mcp.Client;
-using System;
-using System.Threading.Tasks;
-using System.Collections.Generic;
+## 呼び出し元Aのハンドルが呼び出し元Bに拒否されることを確認する
 
-public class RootContextExample
-{
-    private readonly IMcpClient _client;
-    private readonly IRootContextManager _contextManager;
-    
-    public RootContextExample(IMcpClient client, IRootContextManager contextManager)
-    {
-        _client = client;
-        _contextManager = contextManager;
-    }
-    
-    public async Task DemonstrateRootContextAsync()
-    {
-        // 1. Create a new root context
-        var contextResult = await _contextManager.CreateRootContextAsync(new RootContextCreateOptions
-        {
-            Name = "Customer Support Session",
-            Metadata = new Dictionary<string, string>
-            {
-                ["CustomerName"] = "Acme Corporation",
-                ["PriorityLevel"] = "High",
-                ["Domain"] = "Cloud Services"
-            }
-        });
-        
-        string contextId = contextResult.ContextId;
-        Console.WriteLine($"Created root context with ID: {contextId}");
-        
-        // 2. First interaction using the context
-        var response1 = await _client.SendPromptAsync(
-            "I'm having issues scaling my web service deployment in the cloud.", 
-            new SendPromptOptions { RootContextId = contextId }
-        );
-        
-        Console.WriteLine($"First response: {response1.GeneratedText}");
-        
-        // Second interaction - the model will have access to the previous conversation
-        var response2 = await _client.SendPromptAsync(
-            "Yes, we're using containerized deployments with Kubernetes.", 
-            new SendPromptOptions { RootContextId = contextId }
-        );
-        
-        Console.WriteLine($"Second response: {response2.GeneratedText}");
-        
-        // 3. Add metadata to the context based on conversation
-        await _contextManager.UpdateContextMetadataAsync(contextId, new Dictionary<string, string>
-        {
-            ["TechnicalEnvironment"] = "Kubernetes",
-            ["IssueType"] = "Scaling"
-        });
-        
-        // 4. Get context information
-        var contextInfo = await _contextManager.GetRootContextInfoAsync(contextId);
-        
-        Console.WriteLine("Context Information:");
-        Console.WriteLine($"- Name: {contextInfo.Name}");
-        Console.WriteLine($"- Created: {contextInfo.CreatedAt}");
-        Console.WriteLine($"- Messages: {contextInfo.MessageCount}");
-        
-        // 5. When the conversation is complete, archive the context
-        await _contextManager.ArchiveRootContextAsync(contextId);
-        Console.WriteLine($"Archived context {contextId}");
-    }
-}
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` には
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) を使い、1つの共有された
+に対してインプロセスのクライアントを2つ実行します。主体は `ContextStore`と `alice` で、 `bob`,
+をネゴシエートします。アリスがコンテキストを開いてハンドルを取得します。ボブは `2026-07-28`そのハンドルをそのまま再利用し、同じ
+エラーを受け取ります。 `Context unavailable` 偽造されたハンドルの場合と同じなので、ハンドルが存在することはエラーからわかりません。ボブの
+も失敗し、その後もアリスは読み取ることができます。
+`close_context` のチェックを
+`entry.principal != principal` から削除すると、このテストは `ContextStore.read` 失敗します。ハンドルが示すのは状態であり、呼び出し元を認可するものではありません。
+MRTRはセッションではない
+
+## ツールで機微ではない追加情報が必要になった場合は、
+
+を返し、クライアントに元の操作を `InputRequiredResult`
+で再試行させます。 `inputResponses`.
+この [プロトコルのレッスン](../mcp-protocol-features/README.md) では、このフローを実習します。
+を使う場合は、完全性が保護された状態を主体、 `requestState`操作、パラメーター、短い有効期限に結び付け、操作に必要であればサーバー側で一度だけ使用できるようにしてください。この例では
+は不要です。
+これは `requestState` 対象の選択が読み取り専用の概要にしか影響しないためです。
+演習
+
+## コンテキストのテストを実行してから、サーバーの許可リストに3つ目のドキュメントを追加します。
+
+不明な名前、パストラバーサル文字列、所有者不一致、期限切れのハンドル、
+閉じたハンドルが失敗することを確認します。リモート環境で認証によってどこでIDが提供されるか、
+説明してください。
+Rootsの旧来の仕組み
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-先のコードでは以下を行いました:
+## 以前は、
 
-1. カスタマーサポートセッションのためのルートコンテキストを作成。
-1. そのコンテキスト内で複数のメッセージを送信し、モデルによる状態維持を実現。
-1. 会話に基づいて関連メタデータでコンテキストを更新。
-1. 会話履歴を理解するためにコンテキスト情報を取得。
-1. 会話完了後にコンテキストをアーカイブ。
+> [!NOTE]
+> サーバーが、クライアントに公開されているディレクトリを知るために、予告なしの `2026-07-28`リクエストを送ることがありました。Rootsは非推奨となっており、 `roots/list` 以降は2027-07-28以降に削除可能になります。この
+> 日付は削除を約束するものではありません。Rootsをまだ必要とするサーバーは、
+> `2026-07-28` 互換性のために、MRTRの
+> 結果の中でRootsを要求します。サーバー起点のリクエストとして要求するのではありません。Rootsはアクセス制御の境界ではありませんでした。
+> クライアントはRootsを強制しないため、サーバーは引き続きすべてのパスを認可する必要があります。 `input_required` このレッスンのように、明示的な引数、リソースURI、サーバーが発行するハンドルを教えてください。
+> 確認とまとめ
+> ハンドルを持っているだけで、呼び出し元がドキュメントを読み取れると証明できますか？いいえ。サーバーは
+> 読み取りのたびに呼び出し元と有効期限を確認する必要があります。このローカルの例では、
+> ハンドルをOSユーザーに結び付けています。共有サービスでは、認証済みの主体と適切な共有ストレージが必要です。
 
-## 例：金融分析におけるルートコンテキスト実装
+## 参考資料
 
-本例では、金融分析セッションのためのルートコンテキストを作成し、複数の対話をまたいだ状態の維持方法を示します。
+非推奨機能と代替機能
+ステートレスなライフサイクル
+複数回の往復を伴うリクエスト
+次のトピック
 
-### Javaによる実装
+## 前へ
 
-```java
-// Javaの例：ルートコンテキストの実装
-package com.example.mcp.contexts;
+- [マルチモーダルコンテンツ](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [次へ](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [ルーティング](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-import com.mcp.client.McpClient;
-import com.mcp.client.ContextManager;
-import com.mcp.models.RootContext;
-import com.mcp.models.McpResponse;
+## 次の項目
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
-public class RootContextsDemo {
-    private final McpClient client;
-    private final ContextManager contextManager;
-    
-    public RootContextsDemo(String serverUrl) {
-        this.client = new McpClient.Builder()
-            .setServerUrl(serverUrl)
-            .build();
-            
-        this.contextManager = new ContextManager(client);
-    }
-    
-    public void demonstrateRootContext() throws Exception {
-        // コンテキストメタデータを作成する
-        Map<String, String> metadata = new HashMap<>();
-        metadata.put("projectName", "Financial Analysis");
-        metadata.put("userRole", "Financial Analyst");
-        metadata.put("dataSource", "Q1 2025 Financial Reports");
-        
-        // 1. 新しいルートコンテキストを作成する
-        RootContext context = contextManager.createRootContext("Financial Analysis Session", metadata);
-        String contextId = context.getId();
-        
-        System.out.println("Created context: " + contextId);
-        
-        // 2. 最初の対話
-        McpResponse response1 = client.sendPrompt(
-            "Analyze the trends in Q1 financial data for our technology division",
-            contextId
-        );
-        
-        System.out.println("First response: " + response1.getGeneratedText());
-        
-        // 3. 応答から得た重要な情報でコンテキストを更新する
-        contextManager.addContextMetadata(contextId, 
-            Map.of("identifiedTrend", "Increasing cloud infrastructure costs"));
-        
-        // 2回目の対話 - 同じコンテキストを使用
-        McpResponse response2 = client.sendPrompt(
-            "What's driving the increase in cloud infrastructure costs?",
-            contextId
-        );
-        
-        System.out.println("Second response: " + response2.getGeneratedText());
-        
-        // 4. 分析セッションの要約を生成する
-        McpResponse summaryResponse = client.sendPrompt(
-            "Summarize our analysis of the technology division financials in 3-5 key points",
-            contextId
-        );
-        
-        // 要約をコンテキストメタデータに保存する
-        contextManager.addContextMetadata(contextId, 
-            Map.of("analysisSummary", summaryResponse.getGeneratedText()));
-            
-        // 更新されたコンテキスト情報を取得する
-        RootContext updatedContext = contextManager.getRootContext(contextId);
-        
-        System.out.println("Context Information:");
-        System.out.println("- Created: " + updatedContext.getCreatedAt());
-        System.out.println("- Last Updated: " + updatedContext.getLastUpdatedAt());
-        System.out.println("- Analysis Summary: " + 
-            updatedContext.getMetadata().get("analysisSummary"));
-            
-        // 5. 完了したらコンテキストをアーカイブする
-        contextManager.archiveContext(contextId);
-        System.out.println("Context archived");
-    }
-}
-```
-
-先のコードでは以下を行いました:
-
-1. 金融分析セッションのためのルートコンテキストを作成。
-2. そのコンテキスト内で複数のメッセージを送信し、モデルによる状態維持を実現。
-3. 会話に基づいて関連メタデータでコンテキストを更新。
-4. 分析セッションの概要を生成し、コンテキストメタデータに保存。
-5. 会話完了後にコンテキストをアーカイブ。
-
-## 例：ルートコンテキスト管理
-
-ルートコンテキストを効果的に管理することは、会話履歴と状態の維持に不可欠です。以下はルートコンテキスト管理の実装例です。
-
-### JavaScriptによる実装
-
-```javascript
-// JavaScriptの例：MCPルートコンテキストの管理
-const { McpClient, RootContextManager } = require('@mcp/client');
-
-class ContextSession {
-  constructor(serverUrl, apiKey = null) {
-    // MCPクライアントを初期化する
-    this.client = new McpClient({
-      serverUrl,
-      apiKey
-    });
-    
-    // コンテキストマネージャを初期化する
-    this.contextManager = new RootContextManager(this.client);
-  }
-  
-  /**
-   * Create a new conversation context
-   * @param {string} sessionName - Name of the conversation session
-   * @param {Object} metadata - Additional metadata for the context
-   * @returns {Promise<string>} - Context ID
-   */
-  async createConversationContext(sessionName, metadata = {}) {
-    try {
-      const contextResult = await this.contextManager.createRootContext({
-        name: sessionName,
-        metadata: {
-          ...metadata,
-          createdAt: new Date().toISOString(),
-          status: 'active'
-        }
-      });
-      
-      console.log(`Created root context '${sessionName}' with ID: ${contextResult.id}`);
-      return contextResult.id;
-    } catch (error) {
-      console.error('Error creating root context:', error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Send a message in an existing context
-   * @param {string} contextId - The root context ID
-   * @param {string} message - The user's message
-   * @param {Object} options - Additional options
-   * @returns {Promise<Object>} - Response data
-   */
-  async sendMessage(contextId, message, options = {}) {
-    try {
-      // 指定されたコンテキストを使ってメッセージを送信する
-      const response = await this.client.sendPrompt(message, {
-        rootContextId: contextId,
-        temperature: options.temperature || 0.7,
-        allowedTools: options.allowedTools || []
-      });
-      
-      // 会話から重要な洞察を任意で保存する
-      if (options.storeInsights) {
-        await this.storeConversationInsights(contextId, message, response.generatedText);
-      }
-      
-      return {
-        message: response.generatedText,
-        toolCalls: response.toolCalls || [],
-        contextId
-      };
-    } catch (error) {
-      console.error(`Error sending message in context ${contextId}:`, error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Store important insights from a conversation
-   * @param {string} contextId - The root context ID
-   * @param {string} userMessage - User's message
-   * @param {string} aiResponse - AI's response
-   */
-  async storeConversationInsights(contextId, userMessage, aiResponse) {
-    try {
-      // 潜在的な洞察を抽出する（実際のアプリではより高度になる）
-      const combinedText = userMessage + "\n" + aiResponse;
-      
-      // 潜在的な洞察を特定するための単純なヒューリスティック
-      const insightWords = ["important", "key point", "remember", "significant", "crucial"];
-      
-      const potentialInsights = combinedText
-        .split(".")
-        .filter(sentence => 
-          insightWords.some(word => sentence.toLowerCase().includes(word))
-        )
-        .map(sentence => sentence.trim())
-        .filter(sentence => sentence.length > 10);
-      
-      // 洞察をコンテキストのメタデータに保存する
-      if (potentialInsights.length > 0) {
-        const insights = {};
-        potentialInsights.forEach((insight, index) => {
-          insights[`insight_${Date.now()}_${index}`] = insight;
-        });
-        
-        await this.contextManager.updateContextMetadata(contextId, insights);
-        console.log(`Stored ${potentialInsights.length} insights in context ${contextId}`);
-      }
-    } catch (error) {
-      console.warn('Error storing conversation insights:', error);
-      // 重大でないエラーなので警告としてログに記録するだけ
-    }
-  }
-  
-  /**
-   * Get summary information about a context
-   * @param {string} contextId - The root context ID
-   * @returns {Promise<Object>} - Context information
-   */
-  async getContextInfo(contextId) {
-    try {
-      const contextInfo = await this.contextManager.getContextInfo(contextId);
-      
-      return {
-        id: contextInfo.id,
-        name: contextInfo.name,
-        created: new Date(contextInfo.createdAt).toLocaleString(),
-        lastUpdated: new Date(contextInfo.lastUpdatedAt).toLocaleString(),
-        messageCount: contextInfo.messageCount,
-        metadata: contextInfo.metadata,
-        status: contextInfo.status
-      };
-    } catch (error) {
-      console.error(`Error getting context info for ${contextId}:`, error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Generate a summary of the conversation in a context
-   * @param {string} contextId - The root context ID
-   * @returns {Promise<string>} - Generated summary
-   */
-  async generateContextSummary(contextId) {
-    try {
-      // モデルにこれまでの会話の要約を生成させる
-      const response = await this.client.sendPrompt(
-        "Please summarize our conversation so far in 3-4 sentences, highlighting the main points discussed.",
-        { rootContextId: contextId, temperature: 0.3 }
-      );
-      
-      // 要約をコンテキストのメタデータに保存する
-      await this.contextManager.updateContextMetadata(contextId, {
-        conversationSummary: response.generatedText,
-        summarizedAt: new Date().toISOString()
-      });
-      
-      return response.generatedText;
-    } catch (error) {
-      console.error(`Error generating context summary for ${contextId}:`, error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Archive a context when it's no longer needed
-   * @param {string} contextId - The root context ID
-   * @returns {Promise<Object>} - Result of the archive operation
-   */
-  async archiveContext(contextId) {
-    try {
-      // アーカイブ前に最終的な要約を作成する
-      const summary = await this.generateContextSummary(contextId);
-      
-      // コンテキストをアーカイブする
-      await this.contextManager.archiveContext(contextId);
-      
-      return {
-        status: "archived",
-        contextId,
-        summary
-      };
-    } catch (error) {
-      console.error(`Error archiving context ${contextId}:`, error);
-      throw error;
-    }
-  }
-}
-
-// 利用例
-async function demonstrateContextSession() {
-  const session = new ContextSession('https://mcp-server-example.com');
-  
-  try {
-    // 1. 製品サポートの会話用に新しいコンテキストを作成する
-    const contextId = await session.createConversationContext(
-      'Product Support - Database Performance',
-      {
-        customer: 'Globex Corporation',
-        product: 'Enterprise Database',
-        severity: 'Medium',
-        supportAgent: 'AI Assistant'
-      }
-    );
-    
-    // 2. 会話の最初のメッセージ
-    const response1 = await session.sendMessage(
-      contextId,
-      "I'm experiencing slow query performance on our database cluster after the latest update.",
-      { storeInsights: true }
-    );
-    console.log('Response 1:', response1.message);
-    
-    // 同じコンテキストのフォローアップメッセージ
-    const response2 = await session.sendMessage(
-      contextId,
-      "Yes, we've already checked the indexes and they seem to be properly configured.",
-      { storeInsights: true }
-    );
-    console.log('Response 2:', response2.message);
-    
-    // 3. コンテキストの情報を取得する
-    const contextInfo = await session.getContextInfo(contextId);
-    console.log('Context Information:', contextInfo);
-    
-    // 4. 会話の要約を生成して表示する
-    const summary = await session.generateContextSummary(contextId);
-    console.log('Conversation Summary:', summary);
-    
-    // 5. 終了時にコンテキストをアーカイブする
-    const archiveResult = await session.archiveContext(contextId);
-    console.log('Archive Result:', archiveResult);
-    
-    // 6. エラーを適切に処理する
-  } catch (error) {
-    console.error('Error in context session demonstration:', error);
-  }
-}
-
-demonstrateContextSession();
-```
-
-先のコードでは以下を行いました:
-
-1. 関数 `createConversationContext` を使い、製品サポートの会話のためのルートコンテキストを作成。今回はデータベースのパフォーマンス問題に関する内容です。
-
-1. 関数 `sendMessage` を使い、そのコンテキスト内で複数のメッセージを送信し、モデルによる状態維持を実現。送信されたメッセージは遅いクエリパフォーマンスとインデックス設定に関するものです。
-
-1. 会話に基づいて関連メタデータでコンテキストを更新。
-
-1. 関数 `generateContextSummary` を使い、会話の概要を生成してコンテキストメタデータに保存。
-
-1. 会話完了後に関数 `archiveContext` でコンテキストをアーカイブ。
-
-1. エラー処理を適切に行い堅牢性を確保。
-
-## 複数ターンアシスタンスのためのルートコンテキスト
-
-本例では、複数ターンアシスタンスセッションのためのルートコンテキストを作成し、複数対話をまたいだ状態の維持方法を示します。
-
-### Pythonによる実装
-
-```python
-# Python例：マルチターン支援のルートコンテキスト
-import asyncio
-from datetime import datetime
-from mcp_client import McpClient, RootContextManager
-
-class AssistantSession:
-    def __init__(self, server_url, api_key=None):
-        self.client = McpClient(server_url=server_url, api_key=api_key)
-        self.context_manager = RootContextManager(self.client)
-    
-    async def create_session(self, name, user_info=None):
-        """Create a new root context for an assistant session"""
-        metadata = {
-            "session_type": "assistant",
-            "created_at": datetime.now().isoformat(),
-        }
-        
-        # 提供された場合、ユーザー情報を追加
-        if user_info:
-            metadata.update({f"user_{k}": v for k, v in user_info.items()})
-            
-        # ルートコンテキストを作成
-        context = await self.context_manager.create_root_context(name, metadata)
-        return context.id
-    
-    async def send_message(self, context_id, message, tools=None):
-        """Send a message within a root context"""
-        # コンテキストIDを使用してオプションを作成
-        options = {
-            "root_context_id": context_id
-        }
-        
-        # 指定された場合、ツールを追加
-        if tools:
-            options["allowed_tools"] = tools
-        
-        # コンテキスト内でプロンプトを送信
-        response = await self.client.send_prompt(message, options)
-        
-        # 会話の進行状況でコンテキストメタデータを更新
-        await self.context_manager.update_context_metadata(
-            context_id,
-            {
-                f"message_{datetime.now().timestamp()}": message[:50] + "...",
-                "last_interaction": datetime.now().isoformat()
-            }
-        )
-        
-        return response
-    
-    async def get_conversation_history(self, context_id):
-        """Retrieve conversation history from a context"""
-        context_info = await self.context_manager.get_context_info(context_id)
-        messages = await self.client.get_context_messages(context_id)
-        
-        return {
-            "context_info": context_info,
-            "messages": messages
-        }
-    
-    async def end_session(self, context_id):
-        """End an assistant session by archiving the context"""
-        # まず要約プロンプトを生成
-        summary_response = await self.client.send_prompt(
-            "Please summarize our conversation and any key points or decisions made.",
-            {"root_context_id": context_id}
-        )
-        
-        # 要約をメタデータに保存
-        await self.context_manager.update_context_metadata(
-            context_id,
-            {
-                "summary": summary_response.generated_text,
-                "ended_at": datetime.now().isoformat(),
-                "status": "completed"
-            }
-        )
-        
-        # コンテキストをアーカイブ
-        await self.context_manager.archive_context(context_id)
-        
-        return {
-            "status": "completed",
-            "summary": summary_response.generated_text
-        }
-
-# 使用例
-async def demo_assistant_session():
-    assistant = AssistantSession("https://mcp-server-example.com")
-    
-    # 1. セッションを作成
-    context_id = await assistant.create_session(
-        "Technical Support Session",
-        {"name": "Alex", "technical_level": "advanced", "product": "Cloud Services"}
-    )
-    print(f"Created session with context ID: {context_id}")
-    
-    # 2. 最初のやり取り
-    response1 = await assistant.send_message(
-        context_id, 
-        "I'm having trouble with the auto-scaling feature in your cloud platform.",
-        ["documentation_search", "diagnostic_tool"]
-    )
-    print(f"Response 1: {response1.generated_text}")
-    
-    # 同じコンテキストでの2回目のやり取り
-    response2 = await assistant.send_message(
-        context_id,
-        "Yes, I've already checked the configuration settings you mentioned, but it's still not working."
-    )
-    print(f"Response 2: {response2.generated_text}")
-    
-    # 3. 履歴を取得
-    history = await assistant.get_conversation_history(context_id)
-    print(f"Session has {len(history['messages'])} messages")
-    
-    # 4. セッションを終了
-    end_result = await assistant.end_session(context_id)
-    print(f"Session ended with summary: {end_result['summary']}")
-
-if __name__ == "__main__":
-    asyncio.run(demo_assistant_session())
-```
-
-先のコードでは以下を行いました:
-
-1. 関数 `create_session` を使い、技術サポートセッションのためのルートコンテキストを作成。コンテキストには名前や技術レベルなどのユーザー情報が含まれます。
-
-1. 関数 `send_message` を使い、そのコンテキスト内で複数のメッセージを送信し、モデルによる状態維持を実現。メッセージはオートスケーリング機能の問題に関するものです。
-
-1. 関数 `get_conversation_history` を使い、コンテキスト情報とメッセージを取得。
-
-1. 関数 `end_session` を使ってセッションを終了し、コンテキストをアーカイブし概要を生成。概要には会話の重要ポイントが含まれます。
-
-## ルートコンテキストのベストプラクティス
-
-ルートコンテキストを効果的に管理するためのベストプラクティスを以下に示します:
-
-- <strong>集中的なコンテキスト作成</strong>: 明確さを保つために、異なる会話目的やドメインごとに別々のルートコンテキストを作成する。
-
-- <strong>有効期限ポリシーの設定</strong>: 古いコンテキストをアーカイブまたは削除するポリシーを実装し、ストレージ管理およびデータ保持ポリシーに準拠する。
-
-- <strong>関連メタデータの保存</strong>: 会話に関する重要情報を後で利用できるようにコンテキストメタデータに保存する。
-
-- **コンテキストIDの一貫した使用**: 一度作成したコンテキストは、そのIDを関連リクエスト全てに一貫して使用し、連続性を維持する。
-
-- <strong>概要の生成</strong>: コンテキストが大きくなった場合は概要を生成し、重要情報を捕捉しつつコンテキストサイズを管理する。
-
-- <strong>アクセス制御の実装</strong>: 複数ユーザーシステムでは、会話コンテキストのプライバシーとセキュリティを確保するため適切なアクセス制御を実装する。
-
-- <strong>コンテキストの制限への対応</strong>: コンテキストサイズ制限を意識し、非常に長い会話に対する処理戦略を実装する。
-
-- <strong>完了時のアーカイブ</strong>: 会話が完了したらコンテキストをアーカイブし、会話履歴を保存しつつリソースを解放する。
-
-## 次に学ぶこと
-
-- [5.5 ルーティング](../mcp-routing/README.md)
+**前へ:** [マルチモーダルコンテンツ](../mcp-multi-modality/README.md) ·
+**次へ:** [ルーティング](../mcp-routing/README.md).
 
 ---
 

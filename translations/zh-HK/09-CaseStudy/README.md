@@ -2,183 +2,160 @@
 
 [![MCP 實戰：真實案例研究](../../../translated_images/zh-HK/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
 
-_(點擊上圖觀看本課程影片)_
+_(點擊上方圖片觀看本課程影片)_
 
-Model Context Protocol（MCP）正在改變 AI 應用程式與數據、工具及服務互動的方式。本節展示了多個真實案例，示範 MCP 在各類企業場景中的實際應用。
+模型上下文協定 (MCP) 正在改變 AI 應用程式與資料、工具及服務互動的方式。本節會介紹真實案例研究，展示 MCP 在各種企業情境中的實際應用。
 
 ## 概覽
 
-本節展示了具體 MCP 實作範例，突顯企業如何利用此協議解決複雜的商業挑戰。透過這些案例研究，您將深入了解 MCP 在真實場景中的多功能性、擴展性以及實用效益。
+本節展示 MCP 實作的具體例子，說明不同機構如何運用此協定解決複雜的業務挑戰。透過研究這些案例，你將了解 MCP 在真實情境中的靈活性、可擴展性及實際效益。
+
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+外部伺服器可能支援不同的修訂版本；連線前請檢查其相容性
+。本地文件範例支援目標修訂版本。
+
+## 如何選擇案例
+
+完成 [第 8 模組](../08-BestPractices/README.md)後，先從
+[文件檢索案例](./docs-mcp/README.md)開始：其離線練習需要 Python
+，但毋須雲端帳戶。之後選擇你感興趣的案例。其他案例
+主要是設計探討；其可選的即時工作流程需要使用外部服務，
+並可能產生費用。
+
+| 案例 | 你將練習的內容 | 程度及時間 |
+|---|---|---|
+| [文件檢索](./docs-mcp/README.md) | 執行本地用戶端，並比較離線結果與即時文件搜尋結果。 | 中級，45–90 分鐘 |
+| [旅遊代理程式](./travelagentsample.md) | 追蹤請求在應用程式與 MCP 工具之間的流轉。 | 中級，20–40 分鐘 |
+| [Azure DevOps 和 YouTube](./UpdateADOItemsFromYT.md) | 設計經批准並經修訂版本檢查的更新。 | 中級，20–40 分鐘 |
+| [API Management](./apimsample.md) | 將 REST 操作公開為工具，並考慮存取控制。 | 中級，20–40 分鐘 |
+| [社交平台發布](./publora-social-publishing.md) | 為會更改外部資料的工具設計安全措施。 | 中級，20–40 分鐘 |
+| [GitHub MCP 目錄](#7-github-mcp-registry--accelerating-agentic-integration) | 在信任某項整合前先作評估。 | 中級，20–40 分鐘 |
+
+時間估算不包括安裝、下載、帳戶設定及雲端
+資源佈建。索引僅供導覽，並非額外的計時課程。
+開始前，請完成
+[第 3 模組](../03-GettingStarted/README.md) 中的核心伺服器及用戶端練習，並重溫
+[安全性](../02-Security/README.md)。MCP <em>主機</em> 是指
+使用 MCP 用戶端與伺服器通訊的應用程式； <em>工具</em> 則是伺服器公開的
+操作。重溫 [核心概念](../01-CoreConcepts/README.md) 以加深了解。
 
 ## 主要學習目標
 
-透過探索這些案例，您將能：
+透過探索這些案例研究，你將能夠：
 
-- 理解 MCP 如何應用於解決特定業務問題
-- 學習不同的整合模式與建築方法
-- 掌握在企業環境中落實 MCP 的最佳實踐
-- 獲得真實實作中遇到的挑戰與解決方案洞見
-- 識別在自身專案中應用類似模式的機會
+- 了解如何運用 MCP 解決特定業務問題
+- 認識不同的整合模式及架構方法
+- 掌握在企業環境中實作 MCP 的最佳做法
+- 深入了解真實實作中遇到的挑戰及解決方案
+- 找出可在自己的項目中應用類似模式的機會
 
 ## 精選案例研究
 
-### 1. [Azure AI 旅遊代理人 — 參考實作](./travelagentsample.md)
+### 1. [Azure AI 旅遊代理程式——參考實作](./travelagentsample.md)
 
-本案例研究探討微軟的完整參考解決方案，展示如何利用 MCP、Azure OpenAI 及 Azure AI 搜尋來建構多代理人驅動的 AI 旅遊規劃應用。專案亮點包括：
+追蹤旅遊請求如何經過應用程式協調器及獨立
+託管的 MCP 工具。協調器負責協調代理程式；MCP 則提供
+用戶端與伺服器之間的工具界線。
 
-- 透過 MCP 進行多代理人協同編排
-- 使用 Azure AI 搜尋實現企業數據整合
-- 採用 Azure 服務保障安全且可擴展的架構
-- 可擴展的工具與可重用 MCP 元件
-- 由 Azure OpenAI 支援的對話式用戶體驗
+### 2. [根據 YouTube 資料更新 Azure DevOps 項目](./UpdateADOItemsFromYT.md)
 
-架構與實作細節為構建以 MCP 作為協調層的複雜多代理人系統提供有價值的洞見。
+規劃根據 YouTube 觀看次數更新 Azure DevOps 工作項目，
+並在執行任何寫入操作前檢查來源、次數、時間戳記及項目修訂版本。
 
-### 2. [從 YouTube 資料更新 Azure DevOps 項目](./UpdateADOItemsFromYT.md)
+### 3. [使用 MCP 即時檢索文件](./docs-mcp/README.md)
 
-本案例展示 MCP 在自動化工作流程中的實際應用，說明如何利用 MCP 工具：
+使用 Python 用戶端連接本地、經篩選的文件伺服器。你也可以
+使用明確的舊版相容模式，將結果與即時 Microsoft Learn 搜尋
+結果作比較。
 
-- 從線上平台（YouTube）擷取數據
-- 更新 Azure DevOps 系統中的工作項目
-- 創建可重複使用的自動化流程
-- 跨異構系統整合數據
+### 4. [使用 MCP 的互動式學習計劃產生器](./docs-mcp/README.md)
 
-此範例示範即使是相對簡單的 MCP 實作，也能通過自動化例行任務及提升系統間數據一致性帶來顯著效率提升。
+在同一個文件案例中，輸入主題及所需時間，根據搜尋結果建立每週
+章節。輸出並非由 LLM 產生的答案，也不是經核實的認證課程大綱。
+」
 
-### 3. [使用 MCP 實現即時文件檢索](./docs-mcp/README.md)
+### 5. [在 VS Code 編輯器中使用 MCP 伺服器查閱文件](./docs-mcp/README.md)
 
-本案例指導您如何將 Python 控制台客戶端連接至 Model Context Protocol（MCP）伺服器，以檢索並記錄即時且具上下文感知的微軟文件。您將學習如何：
+同一個文件案例亦提供可選的 VS Code 操作示範。設定
+遠端伺服器，提出唯讀搜尋要求，並檢查其來源。
 
-- 使用 Python 客戶端及官方 MCP SDK 連接 MCP 伺服器
-- 運用串流 HTTP 客戶端達成高效即時數據檢索
-- 呼叫伺服器端文件工具並將響應直接記錄至控制台
-- 無需離開終端機即可整合最新微軟文件進入工作流程
+### 6. [建立 APIM MCP 伺服器](./apimsample.md)
 
-本章包含實務練習、最小可行程式碼範例及進一步學習資源連結。詳見連結章節的完整步驟與程式碼，體驗 MCP 如何改變文件存取與開發人員生產力於控制台環境中。
+選擇要公開為工具的 API 操作，並考慮存取控制。
+可選的操作示範會使用 Azure API Management (APIM)，而這可能會產生費用。
 
-### 4. [基於 MCP 的互動式學習計劃生成器 Web 應用](./docs-mcp/README.md)
+### 7. [GitHub MCP Registry——加速代理式整合](https://github.com/mcp)
 
-本案例示範如何運用 Chainlit 與 Model Context Protocol（MCP）開發互動式 Web 應用，為任意主題生成個性化學習計劃。用戶可指定主題（如「AI-900 認證」）及學習時長（例如 8 週），應用將提供逐週內容建議。Chainlit 提供對話式聊天介面，提升互動性及適應性。
+GitHub MCP 目錄可協助你尋找伺服器整合。
 
-- 由 Chainlit 支援的對話式 Web 應用
-- 用戶驅動的主題及時長輸入
-- 透過 MCP 提供逐週內容推薦
-- 聊天介面中的即時自適應回應
-
-此專案展示對話式 AI 與 MCP 如何結合，打造動態且用戶驅動的現代網頁教育工具。
-
-### 5. [在 VS Code 編輯器中使用 MCP 伺服器呈現文件](./docs-mcp/README.md)
-
-本案例展示如何透過 MCP 伺服器，將微軟 Learn 文件直接帶入 VS Code 環境，無需切換瀏覽器分頁！您將看到如何：
-
-- 使用 MCP 面板或命令面板在 VS Code 內即時搜尋與閱讀文件
-- 參考文件並直接插入連結到 README 或課程 Markdown 檔案
-- 結合 GitHub Copilot 與 MCP 實現無縫 AI 支援文件與程式流程
-- 透過即時回饋與微軟準確資料驗證與強化文件
-- 將 MCP 整合入 GitHub 工作流程以持續文件驗證
-
-實作內容包含：
-
-- 便捷設定的 `.vscode/mcp.json` 範例配置
-- 基於截圖的編輯器內體驗演示
-- 關於結合 Copilot 與 MCP 以提升生產力的技巧
-
-此情境適合課程作者、文件撰寫者及開發者，他們希望工作時能專注於編輯器內，使用 MCP 支援的文件、Copilot 及驗證工具。
-
-### 6. [APIM MCP 伺服器建立](./apimsample.md)
-
-本案例提供如何透過 Azure API Management（APIM）建立 MCP 伺服器的逐步指南，涵蓋：
-
-- 在 Azure API Management 中設置 MCP 伺服器
-- 將 API 操作公開為 MCP 工具
-- 配置速率限制與安全性政策
-- 使用 Visual Studio Code 與 GitHub Copilot 測試 MCP 伺服器
-
-此範例說明如何運用 Azure 能力創建強健的 MCP 伺服器，強化 AI 系統與企業 API 的整合。
-
-### 7. [GitHub MCP Registry — 加速代理整合](https://github.com/mcp)
-
-本案例探討 GitHub 於 2025 年 9 月推出的 MCP Registry，解決 AI 生態圈中關於分散 MCP 伺服器發現與部署的核心問題。
-
-#### 概述
-**MCP Registry** 解決了散落於各個程式庫和註冊中心的 MCP 伺服器管理難題，過去這造成整合過程緩慢且易出錯。這些伺服器使 AI 代理能與外部系統（如 API、資料庫及文件來源）互動。
+#### 概覽
+伺服器會將應用程式連接至外部工具及資料。目錄可協助
+你尋找合適的選項，但不能證明其安全或相容。
 
 #### 問題陳述
-建置代理工作流程的開發者面臨多項挑戰：
-- 各平台 MCP 伺服器的 <strong>發現性差</strong>
-- 散布於論壇與文件中的 <strong>重複設定問題</strong>
-- 來自未經驗證且不可信來源的 <strong>安全風險</strong>
-- 伺服器品質及相容性 <strong>缺乏標準化</strong>
+不同伺服器的發佈者、權限、質素及支援的協定版本各有不同。
+連線至不熟悉的整合前，必須先作檢查。
 
 #### 解決方案架構
-GitHub MCP Registry 集中管理受信 MCP 伺服器，具備以下特色：
-- 透過 VS Code 一鍵安裝，簡化設定流程
-- 以星標、活躍度及社群驗證進行訊號過濾排序
-- 與 GitHub Copilot 及其他 MCP 相容工具直接整合
-- 採開放貢獻模式，允許社群及企業夥伴參與
+檢查項目資料、發佈者的來源及設定指示。連線前，請確認
+所要求的權限，以及與你的用戶端是否相容。
 
-#### 商業影響
-該註冊中心帶來多項可量化成效：
-- 使用 Microsoft Learn MCP Server 等工具，實現更快開發者上手，直接串流官方文件至代理
-- 利用如 `github-mcp-server` 專用伺服器提升生產力，實現自然語言 GitHub 自動化（PR 建立、CI 重跑、程式碼掃描）
-- 透過精選清單與透明配置標準，建立更強健的生態系信任
+#### 潛在效益
+項目資料可讓你更容易找到設定詳情。它們是評估的
+起點，並非認可。
 
 #### 策略價值
-對專注於代理生命週期管理及可複現工作流程的從業人員而言，MCP Registry 提供：
-- 具標準化元件的模組化代理部署能力
-- 以註冊中心為基礎的評估管線，確保測試及驗證一致性
-- 跨工具互操作性，促進不同 AI 平台的無縫整合
+記錄你檢查過的版本及權限，以便其他人
+重複進行評估。
 
-本案例證明 MCP Registry 不僅是目錄，更是可擴展且實務導向的模型整合與代理系統部署基石平台。
+#### 試試看：評估一個項目
 
-### 8. [從代理發佈至社群網絡](./publora-social-publishing.md)
+開啟 [GitHub MCP 目錄](https://github.com/mcp)，選擇一個項目，
+並記錄其發佈者、來源儲存庫、所要求的權限，以及
+文件列明的協定版本。本練習毋須安裝項目。如有任何
+資料缺漏，請標記為未知，並在連線前檢查發佈者的
+文件。目錄項目只協助你尋找整合，並不能
+證明伺服器安全，或支援特定協定修訂版本。
 
-本案例介紹一個 **可寫入的遠端 MCP 伺服器** — 其工具可代表用戶執行不可逆的操作 — 並以社群發佈為示範範例。代理草擬貼文，經人工核准後，伺服器將於多個網絡排程發布。
+### 8. [透過代理程式向社交網絡發布內容](./publora-social-publishing.md)
 
-有趣之處在於發佈所施加的設計限制，且適用於任何寫入伺服器：
+此案例研究會以社交平台發布作為實例，探討具備 **寫入能力的遠端 MCP 伺服器** ——即其工具
+可以執行外部操作——並介紹草稿、人手批准及排程，毋須真正發布帖文。
+」
 
-- **開放發現，驗證執行** — `tools/list` 無需憑證即可回答，方便註冊中心與客戶端檢視；而每次 `tools/call` 呼叫需憑證，否則回傳帶有 `WWW-Authenticate` 標頭的 `401` 錯誤
-- **無需離帶步驟的 OAuth 註冊** — 動態客戶端註冊，`2026-07-28` 規範指向 Client ID Metadata Documents
-- <strong>工具註解</strong>（`readOnlyHint`、`destructiveHint`、`idempotentHint`），使客戶端判斷需確認的操作 — 以提示為主，不強制執行，為連接器目錄審核所期待
-- <strong>不可捏造識別碼</strong>，使幻覺值明顯失敗而非基於仿真值行動
-- <strong>貼文工具所用冪等鍵</strong>，避免代理運行時重試產生重複發布
-- <strong>工具架構中描述的無操作目標</strong>，用於審核與 CI，執行整個寫入流程卻不發布任何內容
+考慮授權、人手批准、安全重試及隔離測試。
+工具註釋只是提示，並不會強制執行權限。
 
-本章末附有短小檢查表，方便您評估自己構建的伺服器。
+## 總結
 
-## 結語
-
-這八個全面的案例研究展現了 Model Context Protocol 在多元真實場景中驚人的多功能性及實用性。從複雜的多代理旅行規劃系統及企業 API 管理，到流暢的文件工作流程及革新的 GitHub MCP Registry，這些案例展示 MCP 如何以標準化且可擴展的方式連接 AI 系統與必需的工具、數據和服務，帶來卓越價值。
-
-案例範疇涵蓋 MCP 實作的多個層面：
-- <strong>企業整合</strong>：Azure API 管理與 Azure DevOps 自動化
-- <strong>多代理編排</strong>：協調式 AI 代理的旅遊規劃
-- <strong>開發者生產力</strong>：VS Code 整合與即時文件存取
-- <strong>生態系發展</strong>：GitHub MCP Registry 作為核心平台
-- <strong>教育應用</strong>：互動式學習計劃生成器與對話式介面
-
-透過研究這些實作，您將獲得關鍵洞見：
-- 適用不同規模與用例的建築模式
-- 平衡功能性與可維護性的實作策略
-- 生產部署中的安全及擴展性考量
-- MCP 伺服器開發與客戶端整合的最佳實踐
-- 以生態思維構建互聯的 AI 驅動解決方案
-
-這些案例共同說明 MCP 不僅是理論框架，而是一個成熟且生產就緒的協議，使解決複雜的商業問題成為可能。無論您是在開發簡單自動化工具或先進多代理系統，此處展示的模式與方法都將成為您 MCP 專案的堅實基礎。
+這些案例展示 MCP 的不同用途：閱讀文件、連接
+現有 API，以及協調可能會更改外部資料的工作。請將這些
+模式視為起點，而非已符合正式環境要求的認證。
+請在打算執行各項整合的環境中，核實所選的協定修訂版本、SDK、服務供應商行為及授權方式。
+」
 
 ## 其他資源
 
-- [Azure AI 旅遊代理人 GitHub 程式庫](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [Azure AI Travel Agents GitHub 儲存庫](https://github.com/Azure-Samples/azure-ai-travel-agents)
 - [Azure DevOps MCP 工具](https://github.com/microsoft/azure-devops-mcp)
 - [Playwright MCP 工具](https://github.com/microsoft/playwright-mcp)
 - [Microsoft Docs MCP 伺服器](https://github.com/MicrosoftDocs/mcp)
-- [GitHub MCP Registry — 加速代理整合](https://github.com/mcp)
+- [GitHub MCP Registry——加速代理式整合](https://github.com/mcp)
 - [MCP 社群範例](https://github.com/microsoft/mcp)
 
-## 接下來
+## 檢查你的理解
 
-- 上一節：[模組 8：最佳實踐](../08-BestPractices/README.md)
-- 下一節：[模組 10：簡化 AI 工作流程：利用 AI 工具組建構 MCP 伺服器](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+選擇一個案例，並說明哪個應用程式負責協調工作、哪項
+操作屬於 MCP 工具，以及該工具需要甚麼權限。例如，在
+文件案例中，Python 用戶端會呼叫唯讀搜尋工具；伺服器
+不會負責協調學習計劃。
+
+## 下一步
+
+- 上一頁： [第 8 模組：最佳做法](../08-BestPractices/README.md)
+- 開始： [文件檢索](./docs-mcp/README.md)
+- 完成案例後： [第 5 模組：進階主題](../05-AdvancedTopics/README.md)
+- 之後可選的實驗： [第 10 模組：AI 工作流程](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
 
 ---
 

@@ -1,208 +1,112 @@
-# 🐙 模組 4：實戰 MCP 開發 - 自訂 GitHub 複製伺服器
+# 實驗室 4：自動化 GitHub 與 VS Code 工作流程
 
-![Duration](https://img.shields.io/badge/Duration-30_minutes-blue?style=flat-square)
-![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-orange?style=flat-square)
-![MCP](https://img.shields.io/badge/MCP-Custom%20Server-purple?style=flat-square&logo=github)
-![VS Code](https://img.shields.io/badge/VS%20Code-Integration-blue?style=flat-square&logo=visualstudiocode)
-![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-Agent%20Mode-green?style=flat-square&logo=github)
+建置 MCP 工具，以複製明確獲授權的 GitHub 儲存庫，並在 VS Code 中開啟
+產生的資料夾；使用 MCP SDK 2.3.0。 **2.3.0**.
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**程度:** 中級。 **時間:** 45–90 分鐘，不包括設定、下載
+及雲端佈建。
 
-> **⚡ 快速開始：** 在短短 30 分鐘內建置生產環境就緒的 MCP 伺服器，自動執行 GitHub 倉庫複製並整合 VS Code！
+## 學習目標
 
-## 🎯 學習目標
+- 將模型意圖與操作者授權分開。
+- 在向代理程式新增工具之前，限制其檔案系統及程序存取權限。
+- 傳回具型別的結果及明確的執行錯誤。
+- 使用隔離的測試樣本，透過實際 MCP 路由測試會產生副作用的工具。
+- 區分本機教學程式碼與經身份驗證的正式環境服務。
 
-完成本實驗後，您將能夠：
+## 先決條件
 
-- ✅ 建立用於真實開發工作流程的自訂 MCP 伺服器
-- ✅ 透過 MCP 實作 GitHub 倉庫複製功能
-- ✅ 將自訂 MCP 伺服器整合至 VS Code 與 Agent Builder
-- ✅ 使用 GitHub Copilot Agent Mode 搭配自訂 MCP 工具
-- ✅ 在生產環境中測試與部署自訂 MCP 伺服器
+完成 [實驗室 1–3](../README.md#learning-path)。安裝 CPython **3.13.17**
+及 Git。實際啟動編輯器亦需要 VS Code 或 VS Code
+Insiders，並須獲得操作者明確批准。偵錯時可選用 debugpy
+**1.8.22** 及 [Inspector **2.18.0**](../inspector/README.md).
+測試不需要模型訂閱。
 
-## 📋 預備條件
+## 設計工具
 
-- 完成第一至三單元實驗（MCP 基礎與進階開發）
-- GitHub Copilot 訂閱（[提供免費註冊](https://github.com/github-copilot/signup)）
-- 已安裝並設定 Microsoft Foundry Toolkit 及 GitHub Copilot 擴充功能的 VS Code
-- 已安裝並設定 Git CLI
+閱讀 [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/server.py)。它提供
+`git_clone_repo` 及 `open_in_vscode`；複製過來的天氣工具已移除。
+工具會傳回 Pydantic 模型，讓用戶端接收可供機器讀取的輸出。
 
-## 🏗️ 專案概覽
+操作者 (（執行伺服器的人）) 會設定一個專用的現有
+`MCP_WORKSPACE`。允許清單是明確列出的許可值集合。
+每個要求的資料夾都必須嚴格位於該清單範圍內。複製儲存庫時亦
+必須在 `MCP_ALLOWED_REPOSITORIES`.
+中提供完全相符的 HTTPS GitHub URL。目標資料夾如已存在則會拒絕操作。Git 程序不會遞迴處理子模組
+，並設有逾時上限。過程不會使用 shell。
 
-### <strong>真實開發挑戰</strong>
-作為開發者，我們經常在 GitHub 上複製倉庫並在 VS Code 或 VS Code Insiders 中開啟。此手動流程包含：
-1. 開啟終端機/命令提示字元
-2. 移動至目標目錄
-3. 執行 `git clone` 指令
-4. 在複製的目錄中開啟 VS Code
+開啟專案是另一項會產生副作用的操作。必須要求 `MCP_ALLOW_EDITOR=1`
+，並要求可信任的原生可執行檔位於 `MCP_VSCODE_EXE` 或
+`MCP_VSCODE_INSIDERS_EXE`。這些工具不會將模型提供的路徑轉換成
+shell 指令，也不會依賴 Windows 檔案關聯。
 
-**我們的 MCP 解決方案將此流程整合為一個智慧型指令！**
+例如 `destructiveHint: false` 之類的註釋只是描述性中繼資料，並非
+授權許可。經身份驗證的部署仍須設定每位使用者的權限，並在複製儲存庫或啟動編輯器前加入確認流程。
+授權許可。經身份驗證的部署仍須設定每位使用者的權限，並在複製儲存庫或啟動編輯器前加入確認流程。
 
-### <strong>您將建置的內容</strong>
-一個 **GitHub 複製 MCP 伺服器**（`git_mcp_server`），具備：
+## 執行範例
 
-| 功能 | 描述 | 優點 |
-|---------|-------------|---------|
-| 🔄 <strong>智慧倉庫複製</strong> | 複製 GitHub 倉庫並進行驗證 | 自動錯誤檢查 |
-| 📁 <strong>智慧目錄管理</strong> | 安全檢查並建立目錄 | 避免覆寫檔案 |
-| 🚀 **跨平台 VS Code 整合** | 在 VS Code/Insiders 開啟專案 | 流程無縫轉換 |
-| 🛡️ <strong>強健的錯誤處理</strong> | 處理網路、權限與路徑問題 | 生產環境穩定性 |
+按照 [範例中的確切設定步驟及指令](code/github_mcp_server/README.md).
+預設情況下，工具探索功能可用，但兩項工具都會拒絕執行有副作用的操作。探索結構描述及錯誤結果時，請保留此預設設定
+，並在 Inspector 中進行探索。
+試用 `git_clone_repo` ，提供 HTTPS GitHub URL 及新的相對資料夾
+，但不要設定允許清單。預期會收到指出儲存庫不在
+之內 `MCP_ALLOWED_REPOSITORIES`的錯誤；不應開始複製。
 
----
+如要使用桌面版 Agent Builder 或 Copilot 代理程式模式，請手動新增本機
+Streamable HTTP 端點，或設定 stdio 程序。只使用支援目標協定的主機版本，並只批准預期使用的工具。
+選擇帳戶中可用的模型；不要依賴舊工作坊中提及的模型名稱。
+選擇帳戶中可用的模型；不要依賴舊工作坊中提及的模型名稱。
+選擇帳戶中可用的模型；不要依賴舊工作坊中提及的模型名稱。
 
-## 📖 逐步實作
+操作者設定好工作區、儲存庫允許清單及編輯器後，
+提示範例如下：
 
-### 第 1 步：在 Agent Builder 建立 GitHub Agent
-
-1. 透過 Microsoft Foundry Toolkit 擴充功能啟動 Agent Builder
-2. 以以下設定建立新代理：
-   ```
-   Agent Name: GitHubAgent
-   ```
-
-3. 初始化自訂 MCP 伺服器：
-   - 導覽至 <strong>工具</strong> → <strong>新增工具</strong> → **MCP 伺服器**
-   - 選擇 **"建立全新 MCP 伺服器"**
-   - 選擇 **Python 範本** 以獲得最大彈性
-   - **伺服器名稱:** `git_mcp_server`
-
-### 第 2 步：設定 GitHub Copilot Agent Mode
-
-1. 在 VS Code 中開啟 GitHub Copilot（Ctrl/Cmd + Shift + P → "GitHub Copilot: Open"）
-2. 在 Copilot 介面中選擇 Agent 模型
-3. 選擇具備強化推理能力的 Claude 3.7 模型
-4. 啟用 MCP 整合以利存取工具
-
-> **💡 專家提示：** Claude 3.7 提供更優異的開發流程理解與錯誤處理模式。
-
-### 第 3 步：實作核心 MCP 伺服器功能
-
-**請使用 GitHub Copilot Agent Mode 輸入以下詳細提示：**
-
-```
-Create two MCP tools with the following comprehensive requirements:
-
-🔧 TOOL A: clone_repository
-Requirements:
-- Clone any GitHub repository to a specified local folder
-- Return the absolute path of the successfully cloned project
-- Implement comprehensive validation:
-  ✓ Check if target directory already exists (return error if exists)
-  ✓ Validate GitHub URL format (https://github.com/user/repo)
-  ✓ Verify git command availability (prompt installation if missing)
-  ✓ Handle network connectivity issues
-  ✓ Provide clear error messages for all failure scenarios
-
-🚀 TOOL B: open_in_vscode
-Requirements:
-- Open specified folder in VS Code or VS Code Insiders
-- Cross-platform compatibility (Windows/Linux/macOS)
-- Use direct application launch (not terminal commands)
-- Auto-detect available VS Code installations
-- Handle cases where VS Code is not installed
-- Provide user-friendly error messages
-
-Additional Requirements:
-- Follow MCP 1.9.3 best practices
-- Include proper type hints and documentation
-- Implement logging for debugging purposes
-- Add input validation for all parameters
-- Include comprehensive error handling
+```text
+Clone the approved repository into a new lesson-project folder.
+Show the result and ask before opening that folder in the editor.
+Don't change, commit, push, or deploy anything in the cloned repository.
 ```
 
-### 第 4 步：測試您的 MCP 伺服器
+工具提示不能取代由主機強制執行的確認程序。請勿提供
+憑證，也不要在自動化驗證期間對真實儲存庫執行此提示。
+憑證，也不要在自動化驗證期間對真實儲存庫執行此提示。
 
-#### 4a. 在 Agent Builder 測試
+## 在不造成外部變更的情況下進行測試
 
-1. 啟動 Agent Builder 的除錯組態
-2. 使用以下系統提示設定您的代理：
+在 [模組根目錄驗證環境](../README.md#install-and-test-the-complete-module):
 
-```
-SYSTEM_PROMPT:
-You are my intelligent coding repository assistant. You help developers efficiently clone GitHub repositories and set up their development environment. Always provide clear feedback about operations and handle errors gracefully.
-```
-
-3. 以真實使用場景執行測試：
-
-```
-USER_PROMPT EXAMPLES:
-
-Scenario : Basic Clone and Open
-"Clone {Your GitHub Repo link such as https://github.com/kinfey/GHCAgentWorkshop
- } and save to {The global path you specify}, then open it with VS Code Insiders"
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
 ```
 
-![Agent Builder Testing](../../../../translated_images/zh-MO/DebugAgent.81d152370c503241.webp)
+中執行。Git 測試會建立並複製一個暫存本機儲存庫。測試只會替換
+遠端 GitHub 來源，因此實際的 Git 及檔案系統操作都會在測試樣本中執行。編輯器測試會擷取確切的原生程序呼叫
+，但不會開啟應用程式。重複目標、無效 URL、路徑逸出、
+權限及逾時等情況，都會透過 MCP 傳回明確錯誤。
+權限及逾時等情況，都會透過 MCP 傳回明確錯誤。
 
-**預期結果：**
-- ✅ 成功複製並確認路徑
-- ✅ 自動啟動 VS Code
-- ✅ 對無效情境顯示清晰錯誤訊息
-- ✅ 妥善處理邊界案例
+這些測試不能證明已成功複製真實的 GitHub 儲存庫，亦不能證明桌面 GUI 運作正常。只可在已獲獨立許可並使用專用資料夾時執行這類檢查。請參閱
+正式環境界線
+[正式環境界線](../README.md#connect-and-deploy-safely) 再部署
+任何會啟動程序的服務。
 
-#### 4b. 在 MCP Inspector 測試
+## 檢查及疑難排解
 
-![MCP Inspector Testing](../../../../translated_images/zh-MO/DebugInspector.eb5c95f94c69a8ba.webp)
+為甚麼範例提示不足以構成授權？模型可以要求使用工具，但伺服器會強制執行工作區、URL 允許清單及編輯器
+選擇；正式環境主機亦須加入針對個別使用者的確認程序。如果呼叫在批准後仍遭拒絕，請根據
+範例指示
+檢查確切的 URL、現有工作區及
+相對資料夾，並參閱 [範例指示](code/github_mcp_server/README.md#troubleshooting).
 
----
+## 工作坊成果
 
-
-
-**🎉 恭喜！** 您已成功建置一個實用且生產環境就緒的 MCP 伺服器，解決真實開發流程挑戰。您的自訂 GitHub 複製伺服器彰顯 MCP 自動化與提升開發生產力的強大能力。
-
-### 🏆 成就解鎖：
-- ✅ **MCP 開發者** - 建立自訂 MCP 伺服器
-- ✅ <strong>流程自動化師</strong> - 精簡開發流程  
-- ✅ <strong>整合專家</strong> - 串接多種開發工具
-- ✅ <strong>生產就緒</strong> - 建置可部署解決方案
-
----
-
-## 🎓 工作坊完成：您與 Model Context Protocol 的旅程
-
-**親愛的工作坊參與者，**
-
-恭喜您完成 Model Context Protocol 工作坊的全部四個模組！您已從瞭解 Microsoft Foundry Toolkit 基礎，到建置解決真實開發挑戰的生產環境 MCP 伺服器，走過一段不凡旅程。
-
-### 🚀 您的學習路徑回顧：
-
-**[模組 1](../lab1/README.md)**：由探索 Microsoft Foundry Toolkit 基礎、模型測試到建立第一個 AI 代理。
-
-**[模組 2](../lab2/README.md)**：學習 MCP 架構，整合 Playwright MCP，並建置首個瀏覽器自動化代理。
-
-**[模組 3](../lab3/README.md)**：進階進入自訂 MCP 伺服器開發，以天氣 MCP 伺服器及除錯工具精進技能。
-
-**[模組 4](../lab4/README.md)**：將所學應用於建置實戰 GitHub 倉庫流程自動化工具。
-
-### 🌟 您的掌握重點：
-
-- ✅ **Microsoft Foundry Toolkit 生態系統**：模型、代理及整合模式
-- ✅ **MCP 架構**：客戶端-伺服器設計、傳輸協定與安全性
-- ✅ <strong>開發工具</strong>：從 Playground、Inspector 到生產部署
-- ✅ <strong>自訂開發</strong>：建立、測試及部署自訂 MCP 伺服器
-- ✅ <strong>實戰應用</strong>：以 AI 解決真實工作流程挑戰
-
-### 🔮 您的下一步：
-
-1. **建置您的 MCP 伺服器**：運用這些技能自動化您的專屬工作流程
-2. **加入 MCP 社群**：分享創作並向他人學習
-3. <strong>探索進階整合</strong>：將 MCP 伺服器串接企業系統
-4. <strong>貢獻開源</strong>：協助提升 MCP 工具與文件
-
-請記住，這只是開始。Model Context Protocol 生態系統正在快速演進，您現在已具備站在 AI 驅動開發工具前沿的能力。
-
-**感謝您的參與與學習熱忱！**
-
-我們希望本工作坊激發您創意，改變您在開發旅程中如何建置及互動 AI 工具。
-
-**祝編程愉快！**
-
----
-
-## 下一步
-
-恭喜完成所有模組 10 的實驗！
-
-- 返回：[模組 10 概述](../README.md)
-- 繼續：[模組 11：MCP 伺服器實作實驗](../../11-MCPServerHandsOnLabs/README.md)
+你已練習模型選擇、新式工具探索、瀏覽器自動化、具型別的天氣功能，以及具授權意識的工作流程工具。
+你已練習模型選擇、新式工具探索、瀏覽器自動化、具型別的天氣功能，以及具授權意識的工作流程工具。
+上一課： [實驗室 3：建置及偵錯天氣伺服器](../lab3/README.md).
+繼續前往
+[模組 11](../../11-MCPServerHandsOnLabs/README.md)，或重溫
+[模組 10 概覽](../README.md).
 
 ---
 

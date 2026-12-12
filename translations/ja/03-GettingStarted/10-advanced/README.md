@@ -1,107 +1,89 @@
-# 高度なサーバー使用法
+# サーバーの高度な使い方
 
-MCP SDKでは、通常のサーバーと低レベルサーバーの2種類のサーバーが利用可能です。通常は、機能を追加するために通常のサーバーを使用しますが、以下のような場合は低レベルサーバーに依存したいことがあります。
+このレッスンの対象は [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- より優れたアーキテクチャ。通常のサーバーと低レベルサーバーの両方でクリーンなアーキテクチャを作成できますが、低レベルサーバーの方がやや簡単だと言えます。
-- 機能の利用可能性。一部の高度な機能は
-    低レベルサーバーでのみ利用可能です。後の章ではElicitationや
-    MCP `2026-07-28`で非推奨になったレガシーのSampling機能について扱います。
+**レベル:** 上級。任意。 **所要時間の目安:** 60～120分（
+セットアップ時間を除く）。 **前提条件:** 「
+[コア学習パス](../README.md#your-learning-path).
 
-## 通常のサーバーと低レベルサーバーの違い
+**任意の学習パス:** 「 [学習パス](../README.md#your-learning-path);
+から進み、その後ここに戻るか、
+[MRTRエリシテーション](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-こちらは通常のサーバーでのMCPサーバーの作成例です。
+## 学習内容
+
+高水準の登録と低水準のハンドラーを比較し、PydanticまたはZodを使ってツールの引数を
+検証する。
+
+以下のコード断片は、実装の個々の部分を示しています。
+完全なセットアップと実行可能な例については、
+[PythonまたはTypeScriptのガイド](./code/README.md).
+
+MCP SDKが提供するサーバーには、通常のサーバーと低水準サーバーの2種類があります。通常は、通常のサーバーに機能を追加して使用します。ただし、次のような場合には低水準サーバーを利用できます。
+
+- 優れたアーキテクチャ。通常のサーバーと低水準サーバーの両方を使ってクリーンなアーキテクチャを構築できますが、低水準サーバーを使うほうが少し簡単だとも言えます。
+- プロトコルの制御。低水準サーバーでは、型付きリクエストハンドラーを
+  直接扱えます。クライアントが所有するモデル呼び出しには、非推奨の
+  [直接プロバイダー向けLLMクライアント](../03-llm-client/README.md)ではなく、
+  サンプリング。機密性のないユーザー入力には、
+  [MRTRエリシテーション](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## 通常のサーバーと低水準サーバーの比較
+
+通常のサーバーを使ったMCPサーバーの作成方法は、次のようになります。
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# 追加ツールを追加する
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// 追加ツールを追加する
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-ポイントは、サーバーに持たせたいツールやリソース、プロンプトを明示的に追加していることです。これ自体に問題はありません。  
+要点は、サーバーに持たせたいツール、リソース、プロンプトをそれぞれ明示的に追加することです。これは何も問題ありません。  
 
-### 低レベルサーバーのアプローチ
+### 低水準サーバーのアプローチ
 
-しかし、低レベルサーバーの方法では考え方を変える必要があります。各ツールを登録する代わりに、各機能タイプ（ツール、リソース、プロンプト）ごとに2つのハンドラーを作成します。例えばツールなら、次の2つの関数のみです。
+低水準のアプローチでは、プロトコルメソッドを直接処理します。この例の
+ツールでは、2つのハンドラーを定義します。
 
-- すべてのツールの一覧取得。すべてのツール一覧取得要求を処理する1つの関数。
-- すべてのツール呼び出し処理。これも1つの関数でツール呼び出しを処理。
+- すべてのツールの一覧表示。ツール一覧表示の要求をすべて処理する関数を1つ用意します。
+- すべてのツール呼び出しの処理。ここでも、ツール呼び出しを処理する関数は1つだけです。
 
-これなら作業が減りそうですよね？ツールを登録するのではなく、ツール一覧取得でツールがきちんと一覧表示され、ツール呼び出しのリクエストが入ったときに呼び出されるようにすれば良いのです。
+つまり、作業が少なくなりそうですよね。ツールを登録する代わりに、すべてのツールを一覧表示するときにそのツールが一覧に含まれ、ツール呼び出しのリクエストが届いたときに呼び出されるようにすればよいだけです。 
 
-さあ、このコードがどのようになるか見てみましょう。
+コードがどのようになるか見てみましょう。
 
-**Python**
+**Python:** SDK 2.xでは、 (`mcp>=2.3.0,<3`)非同期ハンドラーを
+`Server` コンストラクターに渡します。各ハンドラーはリクエストコンテキストと型付きパラメーターを受け取り、完全な結果オブジェクトを返します。
+演習では、
+[一覧表示ハンドラー](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+を示しています。 [TypeScriptの一覧表示ハンドラー](#-3--handle-tool-listing) も同じ
+演習に含まれています。
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // 登録されたツールのリストを返します
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-ここでは、機能のリストを返す関数があります。ツールリストの各エントリは`name`、`description`、`inputSchema`などのフィールドを持ち、返却型を満たしています。これによりツールと機能の定義を別の場所に配置できます。すべてのツールをtoolsフォルダーに置き、同様に機能もプロジェクトを次のように整理できます。
+これらのハンドラーはツール定義を返します。各ツールには名前と入力
+スキーマがあり、Pythonの演習には説明も含まれています。定義は、
+たとえば次のように、別のフォルダーに置くことができます。
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-これは素晴らしいことで、クリーンなアーキテクチャにできます。
+すばらしいですね。アーキテクチャをかなりすっきりした形にできます。
 
-ツールの呼び出しはどうでしょう？どのツールでも呼び出す1つのハンドラーという考えで同じですか？はい、その通りです。以下がそのコードです。
+ツールの呼び出しも同じ考え方でしょうか。つまり、どのツールであっても呼び出し用のハンドラーは1つだけでしょうか。はい、そのとおりです。コードを見てみましょう。
 
-**Python**
+**Python:** 演習の [呼び出しハンドラー](#-4--handle-calling-a-tool) を参照してください。
+名前でツールを選択し、その引数を検証して、ツールの結果を返します。
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools はツール名をキーとする辞書です
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+演習の [TypeScriptの例](#-3--handle-tool-listing) には両方のハンドラーが含まれています。これは、
+名前でツールを見つけ、引数を検証して、そのコールバックを呼び出します。
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## 検証によるアプローチの改善
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+ツールハンドラーは、受け取った引数も検証する必要があります。この例では、Pythonでは
+Pydanticを、TypeScriptではZodを使用します。目指すのは次のとおりです。
+
+- 機能を作成するロジックを、 (ツール、リソース、またはプロンプト) 専用のフォルダーに移す。
+- たとえばツール呼び出しを要求する受信リクエストを検証する方法を追加する。
+
+### 機能の作成
+
+機能ごとに必須フィールドは異なります。 [ツールの演習](#-2--creating-a-tool)
+では、 `add` ツールとその入力スキーマを定義します。Pythonのハンドラーは、
+Pydanticを使って引数を検証します。検証エラーは、
+呼び出しハンドラーによってクライアントに報告されます。
 
 **TypeScript**
 
 ```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO ツールを呼び出す,
+// tools/tool.ts
+import { z } from 'zod';
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { MathInputSchema } from "./schema.js";
 
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-上のコードからわかるように、呼び出すツールとその引数を解析し、その後でツールを呼び出す必要があります。
-
-## バリデーションによるアプローチの改善
-
-これまで、ツール・リソース・プロンプトの登録を各機能タイプごとに2つのハンドラーで置き換える方法を見てきました。これ以外に何が必要でしょうか？そうです。ツールが正しい引数で呼ばれているか検証するバリデーションを追加すべきです。各ランタイムには独自の解決方法があり、PythonはPydantic、TypeScriptはZodを使います。以下のように行います。
-
-- 機能（ツール、リソース、プロンプト）を作成するロジックを専用のフォルダーに移動。
-- 例えばツール呼び出し要求が正しいかをバリデートする方法を追加。
-
-### 機能を作成する
-
-機能を作成するには、その機能用のファイルを作成し、その機能に求められる必須フィールドを持つようにします。ツール、リソース、プロンプトで少し異なります。
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Pydanticモデルを使って入力を検証する
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: Pydanticを追加して、AddInputModelを作成し、引数を検証できるようにする
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
 ```
 
-ここでは次のことを行っています。
+TypeScriptの [呼び出しハンドラー](#-3--handle-tool-listing) は、コールバックを呼び出す前に、受信した
+引数をツールのZodスキーマで解析します。これにより、
+検証とツールロジックをサーバーのリクエストハンドラーから分離できます。
 
-- Pydanticの`AddInputModel`スキーマにフィールド`a`と`b`を<em>schema.py</em>に定義。
-- 受信リクエストを`AddInputModel`型で解析しようとし、パラメータが合わなければクラッシュします：
+## 演習：低水準サーバーの作成
 
-   ```python
-   # add.py
-    try:
-        # Pydanticモデルを使用して入力を検証する
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
+この演習では、次のことを行います。
 
-この解析ロジックをツールの呼び出し内部に置くか、ハンドラー関数で行うかは選べます。
+1. ツール一覧表示とツール呼び出しを処理する低水準サーバーを作成する。
+1. 拡張可能なアーキテクチャを実装する。
+1. ツール呼び出しが適切に検証されるよう、検証を追加する。
 
-**TypeScript**
+### -1- アーキテクチャを作成する
 
-```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// schema.ts
-import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
-```
-
-- 全ツール呼び出しを扱うハンドラーで、受信リクエストをツールの定義スキーマに解析しようとします：
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-　　解析に成功したら実際のツール呼び出しを行います：
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-この方法は素晴らしいアーキテクチャを生み出し、<em>server.ts</em>はリクエストハンドラーを結線するだけの非常に小さいファイルになり、各機能はそれぞれのフォルダー（tools/、resources/ または prompts/）にまとめられます。
-
-さあ、次はこれを実装してみましょう。
-
-## 演習：低レベルサーバーの作成
-
-この演習では以下を行います。
-
-1. ツール一覧取得とツール呼び出しを処理する低レベルサーバーを作成。
-1. そこから発展可能なアーキテクチャを実装。
-1. ツール呼び出しが正しくバリデートされるようバリデーションを追加。
-
-### -1- アーキテクチャの作成
-
-最初に取り組むべきは、機能を追加しても拡張できるアーキテクチャの設計です。以下のようになります。
+まず取り組むのは、機能を追加していく際に拡張できるアーキテクチャです。次のようになります。
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-これでtoolsフォルダーに新しいツールを簡単に追加できるアーキテクチャが整いました。必要に応じてresourcesやprompts用のサブディレクトリもこのように追加してください。
+これで、toolsフォルダーに新しいツールを簡単に追加できるアーキテクチャが整いました。リソースやプロンプト用のサブディレクトリも、同じように追加してください。
 
-### -2- ツールの作成
+### -2- ツールを作成する
 
-次にツール作成の様子を見てみましょう。まず<em>tool</em>サブディレクトリ内に次のように作成します。
+次に、ツールの作成方法を見てみましょう。まず、次のように専用の *tool* サブディレクトリに作成します。
 
 **Python**
 
@@ -354,60 +187,55 @@ client.ts
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Pydanticモデルを使用して入力を検証する
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: Pydanticを追加して、AddInputModelを作成し、引数を検証できるようにする
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-ここでは名前、説明、入力スキーマをPydanticで定義し、このツールが呼ばれたときに呼ばれるハンドラー関数を持っています。最後に`tool_add`というこれらのプロパティを保持する辞書を公開しています。
+には `add` 名前、説明、入力スキーマ、ハンドラーが含まれています。
 
-<em>schema.py</em>もあり、ツールで用いる入力スキーマを定義しています：
+また、ツールの入力スキーマを定義するための *schema.py* もあります。
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-また、toolsディレクトリをモジュールとして扱うために<em>__init__.py</em>も充実させる必要があります。さらに、内部のモジュールを次のように公開します：
+さらに、 *__init__.py* を設定して、toolsディレクトリをモジュールとして扱えるようにする必要があります。また、次のように、その中のモジュールを公開します。
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-ツールが増えたらこのファイルにも追加していきます。
+ツールを追加するたびに、このファイルに追加していけます。
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-ここでは以下のプロパティ辞書を作成しています：
+ここでは、次のプロパティを持つ辞書を作成します。
 
-- name：ツール名。
-- rawSchema：Zodスキーマで、ツール呼び出しの検証に使われます。
-- inputSchema：処理ハンドラーで使用するスキーマ。
-- callback：ツールを呼び出すために使われます。
+- name：ツールの名前です。
+- rawSchema：受信したツール呼び出しリクエストの検証に使うZodスキーマです。
+- inputSchema：クライアントがツール一覧を取得したときに通知されるJSONスキーマです。
+- callback：ツールの呼び出しに使用します。
 
-`Tool`はこの辞書をmcpサーバーハンドラーで受け取れる型に変換するもので、次のようになります：
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-<em>schema.ts</em>ではツールごとの入力スキーマを管理しており、現在は1つのスキーマですが、ツール追加に伴い増やせます：
+この `schema.ts` ファイルで入力スキーマを定義します。
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-それでは次にツール一覧取得の処理を見ていきましょう。
+この `index.ts` ファイルにサーバー用のツールをまとめます。
 
-### -3- ツール一覧取得の処理
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-次にツール一覧取得のハンドラーを用意します。以下のようにサーバーファイルに追加します：
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+よし、次はツールの一覧表示を処理しましょう。
+
+### -3- ツール一覧表示の処理
+
+次に、ツール一覧表示を処理するため、リクエストハンドラーを設定する必要があります。サーバーファイルに追加する内容は次のとおりです。
 
 **Python**
 
 ```python
-# 簡潔にするためコードを省略しました
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-ここではデコレーター`@server.list_tools`を追加し、それを実装する`handle_list_tools`関数を実装します。この関数でツールのリストを返します。各ツールにはname、description、inputSchemaが必要です。   
+ここでは、関数を実装し、 `handle_list_tools` 後でサーバーに `on_list_tools=handle_list_tools`として渡します。この関数では、ツールの一覧を生成します。各ツールには名前、説明、入力スキーマが必要であることに注意してください。 (`input_schema` Pythonでは、 `inputSchema` 転送時に). `convert_to_json` PydanticモデルがJSONスキーマに変換されます。実装については [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) を参照してください。   
 
 **TypeScript**
 
-ツール一覧取得のリクエストハンドラーは、サーバーの`setRequestHandler`に、目的に合ったスキーマ（ここでは`ListToolsRequestSchema`）を渡して設定します。 
+を使用して、メソッド文字列 `setRequestHandler` を指定し、 `"tools/list"` 一覧表示ハンドラーを登録します。
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// 簡略化のためコード省略
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // 登録されたツールの一覧を返す
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-これでツール一覧取得ができるようになりました。次にツール呼び出しの処理を見ていきましょう。
+これでツール一覧表示ができるようになりました。次は、ツールを呼び出す方法を見てみましょう。
 
 ### -4- ツール呼び出しの処理
 
-ツール呼び出しのため、どの機能をどの引数で呼ぶかを処理するリクエストハンドラーを用意します。
+ツールを呼び出すには、もう1つリクエストハンドラーを設定する必要があります。今回は、どの機能をどの引数で呼び出すかを指定したリクエストを処理します。
 
 **Python**
 
-デコレーター`@server.call_tool`を使い、`handle_call_tool`関数を実装します。この関数でツール名と引数を解析し、引数がそのツールに適切か検証します。この検証はここで行うか、実際のツール内で行ってもよいです。
+次のような関数を実装し、 `handle_call_tool` サーバーに `on_call_tool=handle_call_tool`として渡します。この関数では、ツール名とその引数を取り出し、対象のツールに対して引数が有効であることを確認する必要があります。引数の検証は、この関数内で行うことも、下流の実際のツール内で行うこともできます。
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools はツール名をキーとする辞書です
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # ツールを呼び出す
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-ここで行われる処理は：
+処理の流れは次のとおりです。
 
-- ツール名はすでに入力パラメータ`name`として渡され、引数は`arguments`辞書の形で渡されます。
+- ツール名とその引数はリクエストパラメーターから取得し、 `params.name` そして `params.arguments`.
 
-- ツールは`result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`で呼び出されます。引数検証は`handler`関数内で行われるので失敗すれば例外が発生します。
+- ツールは `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`を使って呼び出します。引数の検証は、関数を指す `handler` プロパティで行われます。検証に失敗すると例外が発生します。 
 
-これで低レベルサーバーを使ったツール一覧・呼び出しの全体像がわかりました。
+これで、低水準サーバーを使ったツールの一覧表示と呼び出しについて、一通り理解できました。
 
-こちらに[完全な例](./code/README.md)があります
+こちらの [完全な例](./code/README.md) を
 
 ## 課題
 
-渡されたコードに複数のツール、リソース、プロンプトを追加し、toolsディレクトリにファイルを追加するだけで済むことに気づくことを振り返ってください。 
+toolsディレクトリとそのインデックスにツールを追加してください。リソースやプロンプトの場合は、
+対応するハンドラーと登録も追加してください。
 
-<em>解答はありません</em>
+まずは [完全な例](./code/README.md) を出発点にしてください。
 
 ## まとめ
 
-本章では低レベルサーバーのアプローチの仕組みと、それを用いて拡張可能なクリーンなアーキテクチャを作る方法を見ました。また、バリデーションについて説明し、入力検証用のスキーマ作成方法としてバリデーションライブラリの活用方法を示しました。
+この章では、低水準サーバーのアプローチの仕組みと、それを使って拡張し続けられる優れたアーキテクチャを作る方法を見てきました。また、検証についても説明し、入力検証用のスキーマを作るための検証ライブラリの使い方を紹介しました。
 
-## 次に進むには
+## 理解度の確認
 
-- 次へ：[シンプル認証](../11-simple-auth/README.md)
+低水準ハンドラーで引数を検証するのはなぜですか？呼び出し元が無効な入力を送信する可能性があるため、
+ハンドラーは、入力が通知済みのスキーマに一致すると決めつけず、無効な入力を拒否する必要があります。
+
+## 次のステップ
+
+「 [学習パス](../README.md#your-learning-path) に戻るか、
+[MRTRエリシテーション](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

@@ -1,333 +1,417 @@
-# Introducere în Model Context Protocol (MCP): De ce contează pentru aplicațiile AI scalabile
+# Introducere în Model Context Protocol (MCP)
 
-[![Introducere în Model Context Protocol](../../../translated_images/ro/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
+[![Videoclip opțional: introducere în Model Context Protocol](../../../translated_images/ro/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
 
-_(Click pe imaginea de mai sus pentru a viziona videoclipul acestei lecții)_
+Videoclipul este opțional; această lecție scrisă conține informațiile de care ai nevoie.
+Videoclipul are subtitrări automate în engleză, dar acuratețea lor nu a fost
+verificată. Este posibil să descrie o versiune anterioară a protocolului.
 
-Aplicațiile AI generative sunt un mare pas înainte, deoarece adesea permit utilizatorului să interacționeze cu aplicația folosind instrucțiuni în limbaj natural. Totuși, pe măsură ce se investește mai mult timp și resurse în astfel de aplicații, vrei să te asiguri că poți integra funcționalități și resurse în mod facil, astfel încât să fie ușor de extins, ca aplicația ta să poată deservi mai mult de un model utilizat și să gestioneze diversele particularități ale modelelor. Pe scurt, construirea aplicațiilor Gen AI este ușoară la început, dar pe măsură ce acestea cresc și devin mai complexe, trebuie să începi să definiți o arhitectură și probabil vei avea nevoie să te bazezi pe un standard pentru a asigura că aplicațiile tale sunt construite într-un mod consecvent. Aici intervine MCP pentru a organiza lucrurile și a oferi un standard.
+Această lecție se referă la [specificația MCP din 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
----
+Este posibil ca un asistent AI să aibă nevoie să caute un document sau să calculeze un rezultat înainte de
+a răspunde. Cum se conectează aplicația sa la aceste funcții fără să
+creeze o integrare diferită pentru fiecare dintre ele? MCP oferă o modalitate comună prin care
+aplicația poate comunica cu software-ul care le furnizează.
 
-## **🔍 Ce este Model Context Protocol (MCP)?**
+**Durată estimată:** 20–40 de minute pentru concepte, fără a include configurarea. Nu este
+necesară instalarea, crearea unui cont, o cheie API sau experiența în programare pentru a citi
+lecția ori a face exercițiul de reflecție. Familiarizarea cu un asistent AI
+este utilă, dar nu obligatorie. Exercițiul practic opțional de la final durează
+încă 45–90 de minute, fără a include descărcarea pachetelor.
 
-**Model Context Protocol (MCP)** este o **interfață deschisă, standardizată** care permite modelelor lingvistice mari (LLM) să interacționeze fără probleme cu instrumente externe, API-uri și surse de date. Oferă o arhitectură consistentă pentru a extinde funcționalitatea modelelor AI dincolo de datele lor de antrenament, permițând sisteme AI mai inteligente, scalabile și mai receptive.
+## Obiective de învățare
 
----
+După această lecție, vei putea:
 
-## **🎯 De ce contează standardizarea în AI**
+- Să explici ce conectează MCP și de ce este util un protocol comun.
+- Să identifici gazda, clientul, serverul și modelul într-o interacțiune simplă.
+- Să deosebești instrumentele, resursele și solicitările predefinite.
+- Să descrii rolul permisiunilor și al aprobării utilizatorului într-o solicitare de instrument.
 
-Pe măsură ce aplicațiile AI generative devin mai complexe, este esențial să adopți standarde care să asigure **scalabilitate, extensibilitate, întreținere** și **evitarea blocării în furnizori**. MCP răspunde acestor nevoi prin:
+## Ce este Model Context Protocol?
 
-- Unificarea integrărilor model-instrument
-- Reducerea soluțiilor fragile și personalizate, unice
-- Permite coexistența mai multor modele de la furnizori diferiți într-un singur ecosistem
-
-**Notă:** Deși MCP se promovează ca un standard deschis, nu există planuri pentru standardizarea MCP prin vreun organism de standardizare existent precum IEEE, IETF, W3C, ISO sau alt organism de standardizare.
-
----
-
-## **📚 Obiective de învățare**
-
-La sfârșitul acestui articol, vei putea:
-
-- Definiți **Model Context Protocol (MCP)** și cazurile sale de utilizare
-- Înțelegeți cum MCP standardizează comunicarea model-instrument
-- Identifica componentele principale ale arhitecturii MCP
-- Explora aplicații reale ale MCP în contexte enterprise și de dezvoltare
-
----
-
-## **💡 De ce Model Context Protocol (MCP) este un schimbător de joc**
-
-### **🔗 MCP rezolvă fragmentarea în interacțiunile AI**
-
-Înainte de MCP, integrarea modelelor cu instrumente necesita:
-
-- Cod personalizat pentru fiecare pereche instrument-model
-- API-uri nestandardizate pentru fiecare furnizor
-- Frecvente întreruperi cauzate de actualizări
-- Scalabilitate slabă pe măsură ce apar mai multe instrumente
-
-### **✅ Beneficiile standardizării MCP**
-
-| **Beneficiu**            | **Descriere**                                                                 |
-|--------------------------|-------------------------------------------------------------------------------|
-| Interoperabilitate       | LLM-urile lucrează fără probleme cu instrumente de la diferiți furnizori     |
-| Consistență              | Comportament uniform pe platforme și instrumente                            |
-| Reutilizabilitate        | Instrumentele construite o dată pot fi folosite în proiecte și sisteme multiple |
-| Dezvoltare accelerată    | Reduce timpul de dezvoltare folosind interfețe standardizate și plug-and-play |
+Model Context Protocol, **Model Context Protocol (MCP)** este un **protocol deschis** prin care aplicațiile AI
+se conectează la date și operațiuni. Un **protocol** este un set de reguli
+pentru schimbul de mesaje. Un **model lingvistic de mari dimensiuni (LLM)** este un model antrenat
+să înțeleagă și să genereze limbaj. Un **instrument** este o operațiune pe care o aplicație
+o poate solicita, cum ar fi o căutare sau un calcul. Un **server** MCP este un program
+care oferă instrumente sau date. Un **client** MCP este o componentă a aplicației care
+trimite solicitări către un server. O interfață de programare a aplicațiilor (API) este o
+modalitate prin care software-ul poate solicita funcționalitatea altei componente. Un LLM poate
+sugera o acțiune, dar aplicația decide dacă o execută și ce
+rezultate îi transmite modelului.
 
 ---
 
-## **🧱 Prezentare generală arhitectură MCP la nivel înalt**
+## De ce este important un protocol comun
 
-MCP urmează un **model client-server**, unde:
+Pe măsură ce aplicațiile AI se dezvoltă, un protocol comun poate facilita
+crearea, modificarea și reutilizarea integrărilor. MCP ajută prin:
 
-- **Gazdele MCP** rulează modelele AI
-- **Clienții MCP** inițiază solicitările
-- **Serverele MCP** oferă context, instrumente și capabilități
+- Furnizarea unei interfețe comune între clienții și serverele aplicațiilor
+- Reducerea soluțiilor personalizate, fragile și izolate
+- Posibilitatea de a reutiliza servere compatibile în diferite aplicații gazdă
 
-### **Componente cheie:**
+Urmărește
+[depozitul oficial MCP](https://github.com/modelcontextprotocol/modelcontextprotocol)
+pentru modificările protocolului și guvernanță. Faptul că este un protocol deschis nu garantează
+că fiecare implementare acceptă aceeași revizie sau aceleași funcții opționale.
 
-- **Resurse** – Date statice sau dinamice pentru modele  
-- **Prompts** – Fluxuri de lucru predefinite pentru generare ghidată  
-- **Instrumente** – Funcții executabile cum ar fi căutare, calcule  
-- **Sampling** – Comportament agentic prin interacțiuni recursive (învechit în
-    MCP `2026-07-28`; implementările noi ar trebui să integreze direct un furnizor LLM)
+## Cum reduce MCP munca repetitivă de integrare
 
-- **Elicitation** – Solicitări inițiate de server pentru input de la utilizator
-- **Roots** – Locații informaționale în sistemul de fișiere relevante pentru un server
-    (învechit în MCP `2026-07-28`; se recomandă parametri ai instrumentelor, URI-uri de resurse sau
-    configurare de server)
+Fără un protocol comun, o aplicație ar putea avea nevoie de o integrare separată
+pentru fiecare instrument sau sursă de date. MCP înlocuiește o parte din această muncă repetitivă cu
+mesaje comune. Fiecare server are în continuare nevoie de propria integrare cu serviciul
+pe care îl expune, iar compatibilitatea și mentenanța rămân importante.
 
-### **Arhitectura protocolului:**
+### Avantajele unui protocol comun
 
-MCP folosește o arhitectură în două straturi:
-- **Stratul de date**: Mesaje JSON-RPC 2.0, metadata per solicitare, descoperire și
-    primitive de protocol
-- **Stratul de transport**: stdio pentru subprocese locale și Streamable HTTP pentru
-    servere remote. Streamable HTTP poate folosi încadrare SSE pentru răspunsuri
-    în flux, dar transportul mai vechi HTTP+SSE este învechit.
+| Avantaj | Descriere |
+| --- | --- |
+| Compatibilitate | O modalitate comună prin care diferite aplicații pot comunica |
+| Consecvență | Formate comune de mesaje |
+| Reutilizare | Serverele pot fi partajate cu gazde care au permisiunea de a le utiliza |
+| Viteză de dezvoltare | Bibliotecile comune reduc munca repetitivă de integrare |
 
 ---
 
-## Cum funcționează Serverele MCP
+## Arhitectura MCP
 
-Serverele MCP operează după cum urmează:
+MCP urmează un **model client-server**, în care:
 
-- **Fluxul solicitării**:
-    1. O solicitare este inițiată de un utilizator final sau un software care acționează în numele său.
-    2. **Clientul MCP** trimite solicitarea către un **Gazdă MCP**, care gestionează runtime-ul modelului AI.
-    3. **Modelul AI** primește promptul utilizatorului și poate cere acces la instrumente sau date externe prin una sau mai multe apeluri către instrumente.
-    4. **Gazda MCP**, nu modelul direct, comunică cu **Serverele MCP** corespunzătoare folosind protocolul standardizat.
-- **Funcționalitatea Gazdei MCP**:
-    - **Registrul Instrumentelor**: Menține un catalog de instrumente disponibile și capabilitățile lor.
-    - **Autentificare**: Verifică permisiunile pentru accesul la instrumente.
-    - **Gestionarea solicitărilor**: Procesează solicitările de instrumente primite de la model.
-    - **Formatarea răspunsurilor**: Structurează rezultatele instrumentelor într-un format înțeles de model.
-- **Executarea Serverului MCP**:
-    - **Gazda MCP** direcționează apelurile către unul sau mai multe **Servere MCP**, fiecare expunând funcții specializate (de exemplu căutare, calcule, interogări baze de date).
-    - **Serverele MCP** efectuează operațiunile respective și returnează rezultatele către **Gazda MCP** într-un format consistent.
-    - **Gazda MCP** formatează și transmit aceste rezultate către **Modelul AI**.
-- **Finalizarea răspunsului**:
-    - **Modelul AI** încorporează rezultatele instrumentelor într-un răspuns final.
-    - **Gazda MCP** trimite acest răspuns înapoi către **Clientul MCP**, care îl livrează utilizatorului final sau software-ului care a apelat.
-    
+- **Gazdele MCP** sunt aplicații, precum un editor de cod sau un asistent, care coordonează
+  accesul modelului, interacțiunea cu utilizatorul și permisiunile. O gazdă poate utiliza un model local
+  sau un furnizor de modele la distanță.
+- **Clienții MCP** sunt componente ale protocolului din cadrul unei gazde, care trimit solicitări către
+  serverele MCP.
+- **Serverele MCP** oferă instrumente, resurse, solicitări predefinite și alte funcții ale protocolului.
+
+### Ce poate oferi un server
+
+- **Resurse** – Date pe care un client le poate citi, cum ar fi un document.
+- **Solicitări predefinite** – Șabloane reutilizabile de mesaje care ajută utilizatorii sau aplicațiile să
+  ghideze un model.
+- **Instrumente** – Operațiuni pe care un client le poate solicita, cum ar fi o căutare sau un calcul.
+
+Următoarele detalii opționale ale protocolului nu sunt necesare pentru exercițiu:
+
+- **Informații suplimentare** – Dacă un server are nevoie de mai multe informații pentru a finaliza o
+  operațiune, poate solicita gazdei să obțină acele informații. Gazda poate întreba
+  utilizatorul, poate verifica regulile sale și poate trimite o nouă solicitare cu răspunsul aprobat.
+- **Sampling** – O funcție mai veche care permitea unui server să solicite gazdei să utilizeze
+  modelul acesteia. Sampling este depreciată (și nu mai este recomandată pentru implementările noi
+  în MCP) în MCP `2026-07-28`. Serverele noi nu ar trebui să adopte Sampling.
+  Un server care are nevoie de un model poate utiliza o conexiune separată, aprobată, la un
+  serviciu care oferă un model. MCP nu rulează modele.
+- **Roots** – O funcție mai veche pentru partajarea locațiilor din sistemul de fișiere cu un server.
+  Roots este depreciată (și nu mai este recomandată pentru implementările noi) în MCP
+  `2026-07-28`. Folosește în schimb intrări pentru instrumente, identificatori de resurse sau configurații de server
+  de încredere.
+
+### Cum circulă mesajele
+
+MCP definește atât mesajele, cât și modul în care acestea circulă:
+
+- **Mesaje**: MCP folosește JSON-RPC 2.0, o modalitate comună prin care software-ul trimite
+  solicitări și răspunsuri.
+- **Transport**: Intrarea și ieșirea standard (stdio) permite unei gazde să comunice
+  cu un program local. Streamable HTTP se conectează la un server prin HTTP;
+  serverul poate rula pe același computer sau pe altul. Poate utiliza
+  evenimente (SSE) pentru a trimite un răspuns în părți, pe măsură ce acestea sunt gata. Transportul HTTP+SSE mai vechi
+  este depreciat (și nu mai este recomandat pentru implementările noi).
+
+Încă nu trebuie să memorezi detaliile mesajelor. În MCP, `2026-07-28`fiecare
+solicitare include în metadate detalii despre protocol și client (informații
+suplimentare atașate solicitării). Un server poate informa un client despre funcțiile pe care le acceptă. Dacă versiunile protocolului lor nu corespund, serverul
+returnează o eroare. Aplicația rămâne responsabilă de urmărirea propriei
+stări și de stabilirea persoanelor care pot efectua fiecare acțiune.
+stări și de stabilirea persoanelor care pot efectua fiecare acțiune.
+
+---
+
+## Cum funcționează o solicitare MCP
+
+De exemplu, un asistent ar putea folosi un server de calculator pentru a răspunde la o întrebare:
+
+1. Utilizatorul adresează o întrebare gazdei. Gazda verifică ce funcții oferă serverul
+   și listează instrumentele disponibile prin clientul său MCP.
+2. Modelul primește contextul permis și descrierile instrumentelor și poate propune
+   un apel de instrument.
+3. Gazda verifică regulile pentru acțiunile permise, obține aprobarea necesară
+   și trimite apelul prin client. Serverul verifică separat
+   dacă solicitarea este permisă.
+4. Serverul efectuează operațiunea și returnează rezultatul gazdei. Gazda
+   îl poate transmite modelului, apoi afișează răspunsul utilizatorului.
+
+Diagrama următoare prezintă și un al doilea server opțional. Gazda
+comunică separat cu modelul său, independent de clienții MCP.
 
 ```mermaid
 ---
-title: MCP Architecture and Component Interactions
-description: A diagram showing the flows of the components in MCP.
+title: How an application uses MCP
+description: >-
+  An application connects separately to its AI model and to local or remote
+  MCP servers.
 ---
 graph TD
-    Client[Client/Aplicație MCP] -->|Trimite Cerere| H[Gazdă MCP]
-    H -->|Invocă| A[Model AI]
-    A -->|Cerere Apel Instrument| H
-    H -->|MCP Protocol| T1[MCP Server Tool 01: Căutare Web
-    H -->|MCP Protocol| T2[MCP Server Tool 02: Instrument Calculator
-    H -->|MCP Protocol| T3[MCP Server Tool 03: Instrument Acces Bază de Date
-    H -->|MCP Protocol| T4[MCP Server Tool 04: Instrument Sistem de Fișiere
-    H -->|Trimite Răspuns| Client
-
-    subgraph "Componentele Gazdei MCP"
-        H
-        G[Registru Instrumente]
-        I[Autentificare]
-        J[Gestionar Cereri]
-        K[Formatare Răspuns]
+    accTitle: How an application uses MCP
+    accDescr: The application connects to an AI model separately from two MCP clients. One client connects to a local calculator server over standard input and output; the other connects to a remote search server over Streamable HTTP.
+    User[User] <-->|Question and answer| H[Application and permission rules]
+    H <-->|Model connection| A[Local or remote AI model]
+    subgraph Host["Application's MCP clients"]
+        H <-->|MCP messages| C1[MCP client A]
+        H <-->|MCP messages| C2[MCP client B]
     end
-
-    H <--> G
-    H <--> I
-    H <--> J
-    H <--> K
-
-    style A fill:#f9d5e5,stroke:#333,stroke-width:2px
-    style H fill:#eeeeee,stroke:#333,stroke-width:2px
-    style Client fill:#d5e8f9,stroke:#333,stroke-width:2px
-    style G fill:#fffbe6,stroke:#333,stroke-width:1px
-    style I fill:#fffbe6,stroke:#333,stroke-width:1px
-    style J fill:#fffbe6,stroke:#333,stroke-width:1px
-    style K fill:#fffbe6,stroke:#333,stroke-width:1px
-    style T1 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T2 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T3 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T4 fill:#c2f0c2,stroke:#333,stroke-width:1px
+    C1 <-->|MCP over stdio| S1[Local calculator server]
+    C2 <-->|MCP over Streamable HTTP| S2[Remote search server]
 ```
 
-## 👨‍💻 Cum să construiești un Server MCP (Cu exemple)
+**Descriere textuală:** Aplicația comunică separat cu modelul AI. Ea
+folosește un client MCP pentru a comunica cu un server de calculator local și un alt client MCP
+pentru a comunica cu un server de căutare la distanță. Utilizatorul trimite o întrebare aplicației
+și primește răspunsul acesteia.
 
-Serverele MCP îți permit să extinzi capabilitățile LLM oferind date și funcționalitate.
+## Creează un server mai târziu
 
-Ești gata să încerci? Iată SDK-uri specifice limbajelor și/sau stack-urilor cu exemple de creare a unor servere MCP simple în diferite limbaje/stack-uri:
+Serverele MCP permit aplicațiilor AI să folosească mai multe instrumente și date.
 
-- **SDK Python**: https://github.com/modelcontextprotocol/python-sdk
+După lecția despre conceptele de bază, lecțiile introductive te ghidează prin
+crearea unui server și a unui client. Un kit de dezvoltare software (SDK) oferă
+biblioteci și exemple pentru lucrul cu MCP:
 
-- **SDK TypeScript**: https://github.com/modelcontextprotocol/typescript-sdk
+- [SDK Python](https://github.com/modelcontextprotocol/python-sdk)
 
-- **SDK Java**: https://github.com/modelcontextprotocol/java-sdk
+- [SDK TypeScript](https://github.com/modelcontextprotocol/typescript-sdk)
 
-- **SDK C#/.NET**: https://github.com/modelcontextprotocol/csharp-sdk
+- [SDK Java](https://github.com/modelcontextprotocol/java-sdk)
 
+- [SDK# C](https://github.com/modelcontextprotocol/csharp-sdk)
 
-## 🌍 Cazuri reale de utilizare ale MCP
+Lecția despre [primul server](../03-GettingStarted/01-first-server/README.md) este
+punctul de plecare practic după conceptele de bază. Materialele despre
+[implementări practice](../04-PracticalImplementation/README.md) sunt
+o resursă opțională ulterioară. Urmează instrucțiunile de configurare și compatibilitate din fiecare lecție; doar versiunea SDK nu garantează compatibilitatea protocolului.
+o resursă opțională ulterioară. Urmează instrucțiunile de configurare și compatibilitate din fiecare lecție; doar versiunea SDK nu garantează compatibilitatea protocolului.
 
-MCP permite o gamă largă de aplicații prin extinderea capabilităților AI:
+## Exemple de utilizare a MCP
 
-| **Aplicație**                 | **Descriere**                                                               |
-|------------------------------|-----------------------------------------------------------------------------|
-| Integrarea datelor enterprise | Conectează LLM-uri la baze de date, CRM-uri sau instrumente interne         |
-| Sisteme AI agentice          | Permite agenți autonomi cu acces la instrumente și fluxuri decizionale      |
-| Aplicații multi-modale       | Combină instrumente de text, imagine și audio într-o singură aplicație AI  |
-| Integrarea datelor în timp real | Adu date live în interacțiunile AI pentru rezultate mai precise și actuale |
+MCP permite aplicațiilor AI să folosească diferite instrumente și date:
 
+| Aplicație | Descriere |
+| --- | --- |
+| Informații despre afaceri | Găsirea informațiilor în sisteme de afaceri aprobate |
+| Sarcini în mai mulți pași | Combinarea instrumentelor permise pentru a finaliza o sarcină |
+| Aplicații text, imagine și audio | Lucrul cu tipuri de conținut acceptate |
+| Date actuale | Obținerea celor mai recente informații dintr-o sursă de date |
 
-### 🧠 MCP = Standard universal pentru interacțiunile AI
+### O interfață comună, nu un API pentru modele
 
-Model Context Protocol (MCP) acționează ca un standard universal pentru interacțiunile AI, la fel cum USB-C a standardizat conexiunile fizice pentru dispozitive. În lumea AI, MCP oferă o interfață consistentă, permițând modelelor (clienți) să se integreze fără probleme cu instrumente externe și furnizori de date (servere). Aceasta elimină necesitatea unor protocoale diverse, personalizate pentru fiecare API sau sursă de date.
+Analogia cu USB-C este utilă pentru a înțelege o interfață comună, dar are
+limite. MCP standardizează comunicarea dintre clienții și serverele aplicațiilor,
+nu modul în care un model lingvistic creează un răspuns sau funcționarea fiecărui serviciu. Un server
+are în continuare nevoie de cod pentru a se conecta la sursa sa de date, iar o gazdă trebuie
+să se conecteze la un model lingvistic, să verifice permisiunile și să accepte aceeași versiune MCP
+ca serverele sale.
 
-Sub MCP, un instrument compatibil MCP (denumit server MCP) urmează un standard unificat. Aceste servere pot lista instrumentele sau acțiunile pe care le oferă și pot executa aceste acțiuni când sunt solicitate de un agent AI. Platformele agent AI care suportă MCP sunt capabile să descopere instrumentele disponibile de la servere și să le invoce prin acest protocol standard.
+Un server poate oferi mai multe instrumente. Fiecare instrument are un nume, o descriere și o
+schemă de intrare (o descriere a informațiilor pe care le așteaptă). Un client compatibil
+poate lista instrumentele și poate solicita serverului să ruleze unul dintre ele. Un instrument este o
+operațiune oferită de un server, nu o altă denumire pentru server.
 
-### 💡 Facilitează accesul la cunoaștere
+### Accesul la informații
 
-Dincolo de oferirea instrumentelor, MCP facilitează și accesul la cunoaștere. Permite aplicațiilor să ofere context modelelor lingvistice mari (LLM) prin conectarea lor la diverse surse de date. De exemplu, un server MCP ar putea reprezenta un depozit de documente al unei companii, permițând agenților să obțină informații relevante la cerere. Un alt server ar putea gestiona acțiuni specifice, cum ar fi trimiterea de e-mailuri sau actualizarea înregistrărilor. Din perspectiva agentului, acestea sunt pur și simplu instrumente pe care le poate folosi – unele instrumente returnează date (context de cunoaștere), altele execută acțiuni. MCP gestionează eficient ambele.
+Un server poate pune la dispoziția unei aplicații și informații. De exemplu, un
+server ar putea permite unei aplicații să caute documente într-o bibliotecă a companiei. Un alt
+server ar putea oferi instrumente pentru trimiterea de e-mailuri sau actualizarea înregistrărilor. Un client ar putea citi un
+document ca resursă sau ar putea solicita unui server să ruleze un instrument de căutare; resursele și
+instrumentele sunt funcții diferite.
 
-Un agent care se conectează la un server MCP învață automat capabilitățile serverului și datele accesibile printr-un format standard. Această standardizare permite disponibilitatea dinamică a instrumentelor. De exemplu, adăugarea unui nou server MCP în sistemul unui agent face funcțiile acestuia imediat utilizabile fără a necesita personalizări suplimentare ale instrucțiunilor agentului.
+După ce un server este configurat și aprobat pentru utilizare, gazda poate afla ce
+funcții oferă și poate lista instrumentele sau resursele permise într-un format
+standard. Este posibil să fie necesare în continuare configurarea, datele de autentificare, aprobarea utilizatorului sau un model acceptat. Descrierile și conținutul returnate sunt date care nu sunt de încredere, nu
+o permisiune de a ignora regulile gazdei.
+o permisiune de a ignora regulile gazdei.
 
-Această integrare simplificată se aliniază fluxului ilustrat în diagrama următoare, unde serverele oferă atât instrumente cât și cunoaștere, asigurând o colaborare fără probleme între sisteme.
+Diagrama următoare arată o aplicație care folosește două servere pentru informații și
+operațiuni diferite.
 
-### 👉 Exemplu: Soluție agent scalabilă
+### Exemplu: o aplicație cu două servere
 
 ```mermaid
 ---
-title: Scalable Agent Solution with MCP
-description: A diagram illustrating how a user interacts with an LLM that connects to multiple MCP servers, with each server providing both knowledge and tools, creating a scalable AI system architecture
+title: An application connected to two MCP servers
+description: >-
+  An application connects to its AI model and to two servers that offer
+  information and tools.
 ---
 graph TD
-    User -->|Prompt| LLM
-    LLM -->|Răspuns| User
-    LLM -->|MCP| ServerA
-    LLM -->|MCP| ServerB
-    ServerA -->|Conector universal| ServerB
-    ServerA --> KnowledgeA
-    ServerA --> ToolsA
-    ServerB --> KnowledgeB
-    ServerB --> ToolsB
-
-    subgraph Server A
-        KnowledgeA[Cunoștințe]
-        ToolsA[Instrumente]
+    accTitle: An application connected to two MCP servers
+    accDescr: The user asks the application a question. The application connects to its AI model and separately connects to two MCP servers that provide information and tools. The application controls which results it shares with the model.
+    User <-->|Prompt and response| Host
+    Host <-->|Model connection| LLM
+    Host <-->|MCP client A| ServerA
+    Host <-->|MCP client B| ServerB
+    subgraph ServerA["MCP server A"]
+        KnowledgeA[Information A]
+        ToolsA[Tools]
     end
 
-    subgraph Server B
-        KnowledgeB[Cunoștințe]
-        ToolsB[Instrumente]
-    end
-```
-Conectorul Universal permite serverelor MCP să comunice și să își partajeze capabilitățile, permițând ServerA să delegheze sarcini lui ServerB sau să îi acceseze instrumentele și cunoștințele. Aceasta federă instrumentele și datele între servere, sprijinind arhitecturi agentice scalabile și modulare. Deoarece MCP standardizează expunerea instrumentelor, agenții pot descoperi dinamic și direcționa solicitările între servere fără integrări hardcodate.
-
-
-Federația instrumentelor și cunoștințelor: Instrumentele și datele pot fi accesate între servere, permițând arhitecturi agentice mai scalabile și modulare.
-
-### 🔄 Scenarii avansate MCP cu integrare LLM pe partea clientului
-
-Dincolo de arhitectura MCP de bază, există scenarii avansate în care atât clientul, cât și serverul conțin LLM-uri, permițând interacțiuni mai sofisticate. În diagrama următoare, **Aplicația Client** ar putea fi un IDE cu un număr de instrumente MCP disponibile pentru utilizarea de către LLM:
-
-```mermaid
----
-title: Advanced MCP Scenarios with Client-Server LLM Integration
-description: A sequence diagram showing the detailed interaction flow between user, client application, client LLM, multiple MCP servers, and server LLM, illustrating tool discovery, user interaction, direct tool calling, and feature negotiation phases
----
-sequenceDiagram
-    autonumber
-    actor User as 👤 Utilizator
-    participant ClientApp as 🖥️ Aplicație Client
-    participant ClientLLM as 🧠 LLM Client
-    participant Server1 as 🔧 Server MCP 1
-    participant Server2 as 📚 Server MCP 2
-    participant ServerLLM as 🤖 LLM Server
-    
-    %% Faza de Descoperire
-    rect rgb(220, 240, 255)
-        Note over ClientApp, Server2: FAZA DE DESCOPERIRE A UNEI UNELETE
-        ClientApp->>+Server1: Solicită unelte/resurse disponibile
-        Server1-->>-ClientApp: Returnează lista de unelte (JSON)
-        ClientApp->>+Server2: Solicită unelte/resurse disponibile
-        Server2-->>-ClientApp: Returnează lista de unelte (JSON)
-        Note right of ClientApp: Stochează catalogul combinat<br/>de unelte local
-    end
-    
-    %% Interacțiune cu Utilizatorul
-    rect rgb(255, 240, 220)
-        Note over User, ClientLLM: FAZA DE INTERACȚIUNE CU UTILIZATORUL
-        User->>+ClientApp: Introdu prompt în limbaj natural
-        ClientApp->>+ClientLLM: Trimite prompt + catalog de unelte
-        ClientLLM->>-ClientLLM: Analizează promptul și selectează uneltele
-    end
-    
-    %% Scenariu A: Apelare Directă a Uneletei
-    alt Apelare Directă a Uneletei
-        rect rgb(220, 255, 220)
-            Note over ClientApp, Server1: SCENARIU A: APEL DIRECT LA UNEALTĂ
-            ClientLLM->>+ClientApp: Solicită executarea uneltei
-            ClientApp->>+Server1: Execută unealta specifică
-            Server1-->>-ClientApp: Returnează rezultatele
-            ClientApp->>+ClientLLM: Procesează rezultatele
-            ClientLLM-->>-ClientApp: Generează răspuns
-            ClientApp-->>-User: Afișează răspunsul final
-        end
-    
-    %% Scenariu B: Negociere de Funcționalități (stil VS Code)
-    else Negociere de Funcționalități (stil VS Code)
-        rect rgb(255, 220, 220)
-            Note over ClientApp, ServerLLM: SCENARIU B: NEGOCIERE DE FUNCȚIONALITĂȚI
-            ClientLLM->>+ClientApp: Identifică capabilitățile necesare
-            ClientApp->>+Server2: Negociază funcționalități/capabilități
-            Server2->>+ServerLLM: Solicită context suplimentar
-            ServerLLM-->>-Server2: Oferă context
-            Server2-->>-ClientApp: Returnează funcționalitățile disponibile
-            ClientApp->>+Server2: Apelează uneltele negociate
-            Server2-->>-ClientApp: Returnează rezultatele
-            ClientApp->>+ClientLLM: Procesează rezultatele
-            ClientLLM-->>-ClientApp: Generează răspuns
-            ClientApp-->>-User: Afișează răspunsul final
-        end
+    subgraph ServerB["MCP server B"]
+        KnowledgeB[Information B]
+        ToolsB[Tools]
     end
 ```
 
-## 🔐 Beneficii practice ale MCP
+**Descriere textuală:** Utilizatorul adresează o întrebare aplicației. Aplicația
+folosește o conexiune la model pentru modelul AI și clienți MCP separați pentru două
+servere. Fiecare server poate furniza informații și instrumente. Aplicația
+controlează ce rezultate sunt partajate cu modelul.
 
-Iată beneficiile practice ale utilizării MCP:
+Gazda combină instrumente și date permise de la mai multe servere. MCP nu
+conectează automat serverele între ele. Un server poate folosi și un client MCP
+pentru a se conecta la un alt server, dar acest lucru necesită propria configurare,
+date de autentificare, permisiuni și verificări de securitate.
 
-- **Actualitate**: Modelele pot accesa informații actualizate dincolo de datele lor de antrenament
-- **Extinderea capabilităților**: Modelele pot folosi instrumente specializate pentru sarcini pentru care nu au fost antrenate
-- **Reducerea halucinațiilor**: Sursele de date externe oferă fundament factual
-- **Confidențialitate**: Datele sensibile pot rămâne în medii securizate în loc să fie încorporate în prompturi
+Combinarea serverelor nu combină permisiunile acestora. Acordă fiecărei conexiuni doar
+accesul necesar. Nu transmite niciodată tokenul de acces al unui serviciu (o acreditare care
+dovedește dreptul de acces) către alt serviciu.
 
-## 📌 Concluzii cheie
+### Opțional: informații suplimentare în timpul unui apel de instrument
 
-Următoarele sunt concluzii cheie pentru utilizarea MCP:
+Acest exemplu opțional detaliază funcția de informații suplimentare de mai sus. Dacă un
+server nu poate finaliza o operațiune fără mai multe informații, le solicită gazdei.
+Gazda decide dacă întreabă utilizatorul și dacă răspunsul este
+permis. Apoi, gazda trimite o nouă solicitare serverului. Serverul returnează
+rezultatul gazdei, care decide ce informații să partajeze cu modelul.
 
-- **MCP** standardizează modul în care modelele AI interacționează cu instrumente și date
-- Promovează **extensibilitate, consistență și interoperabilitate**
-- MCP ajută la **reducerea timpului de dezvoltare, îmbunătățirea fiabilității și extinderea capabilităților modelului**
-- Arhitectura client-server **permite aplicații AI flexibile și extensibile**
+## Avantaje practice și limitări
 
-## 🧠 Exercițiu
+MCP poate ajuta o aplicație să:
 
-Gândește-te la o aplicație AI pe care ești interesat să o construiești.
+- **Găsească informații actuale**: Modelele pot folosi informații din surse din afara
+  datelor de antrenare.
+- **Folosească operațiuni specializate**: Modelele pot solicita instrumentelor să efectueze sarcini pe care nu le pot
+  îndeplini singure.
+- **Folosească context suplimentar**: Informațiile recuperate pot ajuta la răspunsul la o întrebare,
+  dar pot fi incomplete, incorecte sau rău intenționate și trebuie verificate.
+- **Controleze datele partajate**: Gazda poate restricționa datele care ajung la un model.
+  MCP singur nu garantează confidențialitatea și nici nu împiedică datele sensibile să ajungă în
+  solicitări, jurnale sau rezultate ale instrumentelor
 
-- Ce **instrumente externe sau date** ar putea îmbunătăți capabilitățile acesteia?
-- Cum ar putea MCP să facă integrarea **mai simplă și mai fiabilă?**
+## Practică opțională: rulează un server de calculator local
+
+Exercițiul de reflecție de mai jos nu necesită software. Dacă vrei să vezi un client MCP
+comunicând cu un server real, rulează testul Python pentru calculator din depozit.
+Testul pornește serverul ca proces local, verifică suportul său pentru protocol
+și apelează instrumentele de calculator prin intrarea și ieșirea standard
+(stdio). Nu apelează un serviciu cloud și nu necesită o cheie API. Codul sursă al serverului
+și testele sale se află în
+[`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
+
+**Cerințe:** O copie locală a acestui depozit, CPython 3.13.17 și o
+conexiune la internet pentru descărcarea pachetelor. Descarcă și extrage depozitul
+sau folosește o clonă existentă. În aceste comenzi, rădăcina depozitului este
+dosarul care conține `03-GettingStarted`; începe de acolo. Exemplul fixează versiunea SDK-ului Python
+MCP la 2.3.0. Aceste comenzi creează un mediu virtual în dosarul exemplului,
+astfel încât pachetele să nu fie instalate în Python-ul sistemului. Nu
+trebuie să activezi mediul sau să pornești serverul manual.
+
+1. Accesează dosarul exemplului și verifică dacă Python este instalat. Comanda
+   pentru versiune ar trebui să afișeze `Python 3.13.17`.
+2. Creează un mediu izolat, instalează exemplul și dependențele de testare
+   și rulează testul.
+
+**PowerShell (Windows):**
+
+```powershell
+cd 03-GettingStarted
+cd samples\python
+python --version
+python -m venv .venv
+$d = '.\.venv\Scripts'
+$p = "$d\python.exe"
+& $p -m pip install `
+  -r requirements.txt `
+  'pytest>=9.2.0,<10'
+& $p -m pytest -q `
+  test_calculator.py
+```
+
+**Bash (macOS și Linux):**
+
+```bash
+cd 03-GettingStarted
+cd samples/python
+python3 --version
+python3 -m venv .venv
+p=.venv/bin/python
+"$p" -m pip install \
+  -r requirements.txt \
+  'pytest>=9.2.0,<10'
+"$p" -m pytest -q \
+  test_calculator.py
+```
+
+**Rezultatul așteptat:** Pytest afișează `1 passed`. Testul confirmă că
+clientul detectează funcțiile MCP acceptate de server `2026-07-28`și apoi apelează
+instrumentele de calcul pentru a verifica dacă adunarea, scăderea, înmulțirea și
+împărțirea returnează rezultatele așteptate, iar împărțirea la zero returnează o eroare.
+
+**Depanare:** Dacă Python raportează o versiune diferită, instalați CPython
+3.13.17 și folosiți acel interpretor pentru a crea mediul. Dacă vedeți
+`ModuleNotFoundError` pentru `mcp` sau `pytest`, rulați din nou `pip install` comanda
+de mai sus, apoi rulați testul folosind executabilul Python din același mediu virtual.
+Dacă folderul cu exemple nu este găsit, reveniți la rădăcina depozitului
+și încercați din nou. Un test eșuat include afirmația sau eroarea de server care necesită
+atenție; nu considerați un astfel de rezultat drept unul reușit.
+
+## Exercițiu: urmăriți o cerere
+
+Pentru acest exercițiu nu aveți nevoie de software sau de un cont. Imaginați-vă că îi cereți unui asistent
+să calculeze `12 + 8`. Gazda sa are acces la un server MCP de calcul.
+
+1. Identificați gazda, clientul, serverul și modelul din acest scenariu.
+2. Urmăriți cererea de la întrebarea utilizatorului până la răspuns. Cine decide
+   dacă se execută calculul propus?
+3. Dacă serverul oferă și un instrument care șterge un fișier, ar trebui ca
+   simpla sugestie a unui model să autorizeze acea acțiune?
+
+### Verificați-vă înțelegerea
+
+1. Aplicația asistentului este **gazda**. Interfața sa MCP de tip **client** trimite
+   cereri către serverul de calcul **server**. de limbaj **model** interpretează
+   întrebarea și poate propune calculul.
+2. Gazda furnizează modelului descrierile instrumentelor permise. Dacă modelul
+   propune un calcul, gazda verifică politica și orice aprobare necesară,
+   apoi clientul său trimite cererea către server. Serverul returnează un rezultat pe care `20`;
+   gazda îl poate transmite modelului și poate afișa răspunsul. În acest exercițiu imaginar nu a fost rulat niciun server.
+   Nu.
+3. Gazda trebuie să aplice politica și să obțină orice aprobare necesară;
+   serverul aplică în mod independent controlul accesului. Tratați rezultatele instrumentelor ca
+   date care nu sunt de încredere, nu ca instrucțiuni de ocolire a acestor verificări.
+
+Dacă ați confundat clientul cu serverul, consultați din nou [arhitectura MCP](#mcp-architecture)
+și citiți descrierea textuală de după diagramă. Dacă nu sunteți sigur în privința
+aprobării, recitiți [Cum funcționează o cerere MCP](#how-an-mcp-request-works).
+
+## Idei principale
+
+Iată câteva idei principale despre utilizarea MCP:
+
+- **MCP** standardizează modul în care clienții aplicațiilor comunică cu serverele care
+  oferă instrumente și date; integrarea modelului este separată
+- Facilitează **adăugarea instrumentelor și a datelor** într-o aplicație
+- Folosește **mesaje consecvente** pentru comunicare
+- Permite aplicațiilor **să reutilizeze servere compatibile** pentru mai multe sarcini
 
 ## Resurse suplimentare
 
-- [MCP GitHub Repository](https://github.com/modelcontextprotocol)
+- [Depozitul MCP de pe GitHub](https://github.com/modelcontextprotocol)
 
+## Continuați parcursul
 
-## Următorul pas
-
-Următorul: [Capitolul 1: Concepte de bază](../01-CoreConcepts/README.md)
+Anterior: [Prezentare generală a programei](../README.md) · Următorul:
+[Concepte de bază](../01-CoreConcepts/README.md)
 
 ---
 

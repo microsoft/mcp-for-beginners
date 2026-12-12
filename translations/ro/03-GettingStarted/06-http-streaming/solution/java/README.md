@@ -1,193 +1,120 @@
-# Calculator HTTP Streaming Demo
+# Transmiterea progresului calculelor MCP prin HTTP
 
-Acest proiect demonstrează streaming HTTP folosind Server-Sent Events (SSE) cu Spring Boot WebFlux. Este format din două aplicații:
+Această lecție vizează [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: Un serviciu web reactiv care efectuează calcule și transmite rezultatele folosind SSE
-- **Calculator Client**: O aplicație client care consumă endpoint-ul de streaming
+Rulați un server și un client Java care transmit progresul calculelor prin HTTP.
 
 ## Cerințe preliminare
 
-- Java 17 sau versiune superioară
-- Maven 3.6 sau versiune superioară
+Folosiți Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 și MCP Java SDK 2.2.0.
+Consultați [lecția despre Streamable HTTP](../../README.md) mai întâi.
 
-## Structura proiectului
+## Ce veți învăța
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Expuneți operații aritmetice ca instrument MCP real prin Streamable HTTP.
+- Trimiteți notificări de progres înainte ca un calcul să se încheie.
+- Consumați progresul transmis în flux și rezultatul final folosind SDK-ul oficial.
+- Returnați erori explicite ale instrumentului pentru operații nevalide.
 
-## Cum funcționează
+**Notă despre versiunea veche:** Demonstrația ad-hoc anterioară `GET /calculate` demonstrația SSE a
+fost înlocuită de `POST /mcp`. SSE încă încadrează răspunsul unei cereri POST transmise în flux; aceasta
+nu este un transport legacy separat sau o conexiune GET reluabilă.
 
-1. **Calculator Server** expune un endpoint `/calculate` care:
-   - Primește parametrii de interogare: `a` (număr), `b` (număr), `op` (operație)
-   - Operații suportate: `add`, `sub`, `mul`, `div`
-   - Returnează Server-Sent Events cu progresul calculului și rezultatul
+## Configurare
 
-2. **Calculator Client** se conectează la server și:
-   - Trimite o cerere pentru a calcula `7 * 5`
-   - Consumă răspunsul în streaming
-   - Afișează fiecare eveniment în consolă
+În `calculator-server` director:
 
-## Rularea aplicațiilor
-
-### Opțiunea 1: Folosind Maven (recomandat)
-
-#### 1. Pornește Calculator Server
-
-Deschide un terminal și navighează în directorul serverului:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-Serverul va porni la `http://localhost:8080`
+Serverul se leagă de `127.0.0.1:8080` și acceptă numai antete Host și Origin de tip loopback
+. Nu necesită o sesiune sau un handshake de inițializare.
+Acest exemplu local nu are autentificare; nu îl expuneți public.
 
-Ar trebui să vezi o ieșire similară cu:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+Într-un alt terminal, din `calculator-client`:
 
-#### 2. Rulează Calculator Client
-
-Deschide un **terminal nou** și navighează în directorul clientului:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Clientul se va conecta la server, va efectua calculul și va afișa rezultatele în streaming.
+Pe macOS și Linux, folosiți `/` în căile JAR.
 
-### Opțiunea 2: Folosind Java direct
+## Cum funcționează transmiterea în flux
 
-#### 1. Compilează și rulează serverul:
+`CalculatorController.calculate` este o `@McpTool` metodă. Parametrul său
+`McpSyncNotifier` îi indică lui Spring AI să transmită răspunsul în flux.
+`notifier.progress` emite notificări de progres înainte ca instrumentul să returneze un
+rezultat MCP final. SDK-ul gestionează încadrarea HTTP și metadatele cererii.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+Clientul descoperă serverul și apelează:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Compilează și rulează clientul:
+Veți vedea `Calculating: 7.0 mul 5.0`, `Calculation complete`, apoi un
+rezultat final al instrumentului care conține `35.0`. Fiecare rezultat poartă `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## Operații și erori
+
+Instrumentul `calculate` necesită un argument numeric `a`, un argument numeric `b`și un argument de tip `op` șir:
+`add`, `sub`, `mul`, sau `div`. Împărțirea la zero și operațiile necunoscute generează
+erori ale instrumentului, nu un rezultat reușit `NaN`.
+
+## Teste
+
+`mvn clean verify` din directorul serverului pornește pe un port local aleatoriu și rulează un client
+care folosește SDK-ul oficial. Verifică descoperirea, lista de instrumente, toate cele patru operații,
+evenimentele de progres în ordine, cazurile de eroare și listele goale de resurse și/prompturi.
+Nu sunt necesare acreditări sau servicii externe.
+
+Cu serverul în funcțiune, inspectați instrumentul din linia de comandă:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Testarea serverului manual
+Era explicită a protocolului evită valoarea implicită mai veche a Inspectorului pentru ținte ad-hoc
+țintelor. Conținutul final al instrumentului este `35.0`.
 
-Poți testa serverul și folosind un browser web sau curl:
-
-### Folosind un browser web:
-Accesează: `http://localhost:8080/calculate?a=10&b=5&op=add`
-
-### Folosind curl:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
-
-## Ieșire așteptată
-
-Când rulezi clientul, ar trebui să vezi o ieșire în streaming similară cu:
-
-```
-event:info
-data:Calculating: 7.0 mul 5.0
-
-event:result
-data:35.0
-```
-
-## Operații suportate
-
-- `add` - Adunare (a + b)
-- `sub` - Scădere (a - b)
-- `mul` - Înmulțire (a * b)
-- `div` - Împărțire (a / b, returnează NaN dacă b = 0)
-
-## Referință API
-
-### GET /calculate
-
-**Parametri:**
-- `a` (obligatoriu): Primul număr (double)
-- `b` (obligatoriu): Al doilea număr (double)
-- `op` (obligatoriu): Operația (`add`, `sub`, `mul`, `div`)
-
-**Răspuns:**
-- Content-Type: `text/event-stream`
-- Returnează Server-Sent Events cu progresul calculului și rezultatul
-
-**Exemplu de cerere:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Exemplu de răspuns:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
+Clientul folosește `127.0.0.1:8080` ca adresă fixă. Dacă portul 8080 este
+ocupat, opriți celălalt serviciu dacă vă aparține, apoi porniți serverul. Opriți
+aplicațiile apăsând Ctrl+C în terminalele în care rulează.
 
 ## Depanare
 
-### Probleme comune
+Dacă clientul nu se poate conecta, verificați dacă serverul rulează pe
+`127.0.0.1:8080`. Dacă comenzile Maven nu sunt găsite, instalați Maven 3.9.16 și
+verificați dacă se află în calea de căutare.
 
-1. **Portul 8080 este deja folosit**
-   - Oprește orice altă aplicație care folosește portul 8080
-   - Sau schimbă portul serverului în `calculator-server/src/main/resources/application.yml`
+## Verificați ce ați înțeles
 
-2. **Conexiune refuzată**
-   - Asigură-te că serverul este pornit înainte de a porni clientul
-   - Verifică dacă serverul a pornit cu succes pe portul 8080
+Când primește clientul notificările de progres? În timpul cererii,
+înaintea rezultatului final al instrumentului.
 
-3. **Probleme cu numele parametrilor**
-   - Proiectul include configurarea Maven pentru compilator cu flag-ul `-parameters`
-   - Dacă întâmpini probleme la legarea parametrilor, asigură-te că proiectul este construit cu această configurație
+## Rezumat
 
-### Oprirea aplicațiilor
+Serverul transmite notificări de progres înainte de a returna un rezultat al instrumentului.
 
-- Apasă `Ctrl+C` în terminalul unde rulează fiecare aplicație
-- Sau folosește `mvn spring-boot:stop` dacă rulezi ca proces în fundal
+## Ce urmează
 
-## Tehnologii folosite
+Continuați cu [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-- **Spring Boot 3.3.1** - Framework pentru aplicații
-- **Spring WebFlux** - Framework web reactiv
-- **Project Reactor** - Bibliotecă pentru fluxuri reactive
-- **Netty** - Server I/O non-blocant
-- **Maven** - Instrument de build
-- **Java 17+** - Limbaj de programare
+---
 
-## Pași următori
-
-Încearcă să modifici codul pentru a:
-- Adăuga mai multe operații matematice
-- Include gestionarea erorilor pentru operații invalide
-- Adăuga logare pentru cereri/răspunsuri
-- Implementa autentificare
-- Adăuga teste unitare
-
-**Declinare de responsabilitate**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm răspunderea pentru eventualele neînțelegeri sau interpretări greșite rezultate din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

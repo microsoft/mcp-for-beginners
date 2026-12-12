@@ -1,230 +1,167 @@
-# 精簡 AI 工作流程：使用 Microsoft Foundry Toolkit 建立 MCP 伺服器
-
-[![MCP Spec](https://img.shields.io/badge/MCP%20Spec-2025--11--25-blue.svg)](https://modelcontextprotocol.io/specification/2025-11-25/)
-[![Python](https://img.shields.io/badge/Python-3.10+-green.svg)](https://python.org)
-[![VS Code](https://img.shields.io/badge/VS%20Code-Latest-orange.svg)](https://code.visualstudio.com/)
-
-![logo](../../../translated_images/zh-MO/logo.ec93918ec338dadd.webp)
-
-## 🎯 概覽
-
-[![在 VS Code 中建立 AI 代理：結合 MCP 與 Microsoft Foundry Toolkit 的 4 個實作課程](../../../translated_images/zh-MO/11.0f6db6a0fb606885.webp)](https://youtu.be/r34Csn3rkeQ)
-
-_(點擊上方圖片觀看本課程教學影片)_
-
-歡迎參加 **模型語境協定 (MCP) 工作坊**！此全面的實作工作坊結合兩項尖端技術，革新 AI 應用程式開發：
-
-> <strong>相容性說明：</strong>本工作坊程式碼已使用 MCP
-> `2025-11-25` 版本建置與測試，詳見上方徽章。請使用
-> [最新 `2026-07-28` 規範](https://modelcontextprotocol.io/specification/2026-07-28/)
-> 來進行新協定實作，並於
-> 進行實作遷移前審閱 SDK 版本說明。
-
-- **🔗 模型語境協定 (MCP)**：無縫整合 AI 工具的開放標準
-- **🛠️ Microsoft Foundry Toolkit VS Code 擴充功能**：微軟功能強大的 AI 開發擴充套件
-
-### 🎓 你將學習
-
-於本工作坊結束時，你將精通建構連結 AI 模型與實務工具及服務的智慧應用程式藝術。從自動化測試至自訂 API 整合，你將獲得實務技能以解決複雜的商業挑戰。
-
-## 🏗️ 技術堆疊
-
-### 🔌 模型語境協定 (MCP)
-
-MCP 是 AI 的 **「USB-C」** — 一種將 AI 模型連接至外部工具與資料來源的通用標準。
-
-**✨ 主要特色：**
-
-- 🔄 <strong>標準化整合</strong>：AI 工具連接的通用介面
-- 🏛️ <strong>彈性架構</strong>：本地端與遠端伺服器透過 stdio/SSE 傳輸
-- 🧰 <strong>豐富生態系</strong>：工具、提示與資源整合於同一協定
-- 🔒 <strong>企業級</strong>：內建安全性與可靠性
-
-**🎯 MCP 重要性：**
-就如同 USB-C 擺脫線材混亂，MCP 擺脫 AI 整合複雜性。一個協定，無限可能。
-
-### 🤖 Microsoft Foundry Toolkit VS Code 擴充功能
-
-微軟旗艦的 AI 開發擴充套件，將 VS Code 轉變為 AI 強大平台。
-
-**🚀 核心功能：**
-
-- 📦 <strong>模型目錄</strong>：存取 Azure AI、GitHub、Hugging Face、Ollama 等模型
-- ⚡ <strong>本地推理</strong>：ONNX 優化的 CPU/GPU/NPU 執行
-- 🏗️ <strong>代理建構器</strong>：具 MCP 整合的視覺化 AI 代理開發
-- 🎭 <strong>多模態</strong>：文字、視覺與結構化輸出支援
-
-**💡 開發優勢：**
-
-- 零設定模型部署
-- 視覺化提示工程
-- 即時測試平台
-- 無縫 MCP 伺服器整合
-
-## 📚 學習旅程
-
-### [🚀 模組 1：Microsoft Foundry Toolkit 基礎](./lab1/README.md)
-
-<strong>時長</strong>：15 分鐘
-
-- 🛠️ 安裝並配置 Microsoft Foundry Toolkit for VS Code
-- 🗂️ 探索模型目錄（超過 100 個來自 GitHub、ONNX、OpenAI、Anthropic、Google 的模型）
-- 🎮 精通互動式遊樂場，進行即時模型測試
-- 🤖 建立你的第一個 AI 代理，使用代理建構器
-- 📊 使用內建指標評估模型表現（F1、關連性、相似度、連貫性）
-- ⚡ 學習批次處理與多模態支援功能
-
-**🎯 學習成果**：建立功能完善的 AI 代理，全面理解 Microsoft Foundry Toolkit 功能
-
-### [🌐 模組 2：Microsoft Foundry Toolkit 的 MCP 基礎](./lab2/README.md)
-
-<strong>時長</strong>：20 分鐘
-
-- 🧠 精通模型語境協定(MCP)架構與概念
-- 🌐 探索微軟 MCP 伺服器生態系統
-- 🤖 使用 Playwright MCP 伺服器建立瀏覽器自動化代理
-- 🔧 將 MCP 伺服器整合至 Microsoft Foundry Toolkit 代理建構器
-- 📊 在代理中設定與測試 MCP 工具
-- 🚀 匯出並部署以 MCP 為動力的代理，投入生產使用
-
-**🎯 學習成果**：部署以 MCP 超強外部工具驅動的 AI 代理
-
-### [🔧 模組 3：進階 MCP 開發與 Microsoft Foundry Toolkit](./lab3/README.md)
-
-<strong>時長</strong>：20 分鐘
-
-- 💻 使用 Microsoft Foundry Toolkit 建立自訂 MCP 伺服器
-- 🐍 配置並使用最新 MCP Python SDK（v1.9.3）
-- 🔍 設定並使用 MCP Inspector 進行除錯
-- 🛠️ 建立具專業除錯流程的天氣 MCP 伺服器
-- 🧪 在代理建構器與 Inspector 環境中除錯 MCP 伺服器
-
-**🎯 學習成果**：使用現代工具開發與除錯自訂 MCP 伺服器
-
-### [🐙 模組 4：實務 MCP 開發 - 自訂 GitHub Clone 伺服器](./lab4/README.md)
-
-<strong>時長</strong>：30 分鐘
-
-- 🏗️ 建立實務使用的 GitHub Clone MCP 伺服器以支援開發工作流程
-- 🔄 實作具驗證與錯誤處理的智能版本庫克隆
-- 📁 創建智慧目錄管理並整合 VS Code
-- 🤖 使用 GitHub Copilot 代理模式搭配自訂 MCP 工具
-- 🛡️ 應用生產級可靠性與跨平台相容性
-
-**🎯 學習成果**：部署生產準備好的 MCP 伺服器，精簡真實開發工作流程
-
-## 💡 實務應用與影響
-
-### 🏢 企業應用案例
-
-#### 🔄 DevOps 自動化
-
-以智慧自動化改造你的開發流程：
-
-- <strong>智慧版本庫管理</strong>：AI 驅動的程式碼審查與合併決策
-- **智慧 CI/CD**：基於程式碼變更的自動化流水線優化
-- <strong>問題分流</strong>：自動錯誤分類與指派
-
-#### 🧪 品質保證革新
-
-以 AI 驅動的自動化提升測試品質：
-
-- <strong>智慧測試生成</strong>：自動建立完整測試套件
-- <strong>視覺回歸測試</strong>：AI 驅動的 UI 變更偵測
-- <strong>效能監控</strong>：主動問題識別與排解
-
-#### 📊 資料流程智能化
-
-
-建立更智能的數據處理工作流程：
-
-- **自適應 ETL 流程**：自我優化的數據轉換
-- <strong>異常檢測</strong>：實時數據質量監控
-- <strong>智能路由</strong>：智能數據流管理
-
-#### 🎧 客戶體驗提升
-
-創造卓越的客戶互動：
-
-- <strong>上下文感知支持</strong>：擁有客戶歷史記錄的 AI 代理
-- <strong>主動問題解決</strong>：預測性客戶服務
-- <strong>多渠道整合</strong>：跨平台統一的 AI 體驗
-
-## 🛠️ 前置條件與設定
-
-### 💻 系統需求
-
-| 元件 | 需求 | 備註 |
-|-----------|-------------|-------|
-| <strong>作業系統</strong> | Windows 10+、macOS 10.15+、Linux | 任何現代作業系統 |
-| **Visual Studio Code** | 最新穩定版本 | Microsoft Foundry Toolkit 所需 |
-| **Node.js** | v18.0+ 及 npm | 用於 MCP 伺服器開發 |
-| **Python** | 3.10+ | Python MCP 伺服器的選用項目 |
-| <strong>記憶體</strong> | 至少 8GB RAM | 本地模型建議 16GB |
-
-### 🔧 開發環境
-
-#### 推薦的 VS Code 擴充功能
-
-- **Microsoft Foundry Toolkit** (ms-windows-ai-studio.windows-ai-studio)
-- **Python** (ms-python.python)
-- **Python 除錯器** (ms-python.debugpy)
-- **GitHub Copilot** (GitHub.copilot) - 選用但有幫助
-
-#### 選用工具
-
-- **uv**：現代 Python 套件管理器
-- **MCP Inspector**：MCP 伺服器的視覺除錯工具
-- **Playwright**：用於網頁自動化示例
-
-## 🎖️ 學習成果與認證路徑
-
-### 🏆 技能掌握檢查表
-
-完成本工作坊後，您將掌握：
-
-#### 🎯 核心能力
-
-- [ ] **MCP 協議精通**：深入瞭解架構與實作模式
-- [ ] **Microsoft Foundry Toolkit 熟練**：專家級快速開發工具使用
-- [ ] <strong>客製伺服器開發</strong>：建置、部署及維護生產環境 MCP 伺服器
-- [ ] <strong>工具整合卓越</strong>：無縫連接 AI 與現有開發工作流程
-- [ ] <strong>問題解決應用</strong>：將所學技能應用於實際商業挑戰
-
-#### 🔧 技術技能
-
-- [ ] 在 VS Code 中設置與配置 Microsoft Foundry Toolkit
-- [ ] 設計與實作客製 MCP 伺服器
-- [ ] 將 GitHub 模型整合到 MCP 架構
-- [ ] 使用 Playwright 建立自動化測試工作流程
-- [ ] 部署 AI 代理於生產環境
-- [ ] 除錯並優化 MCP 伺服器效能
-
-#### 🚀 進階能力
-
-- [ ] 規劃企業級 AI 整合架構
-- [ ] 實施 AI 應用安全最佳實務
-- [ ] 設計可擴展的 MCP 伺服器架構
-- [ ] 為特定領域打造客製化工具鏈
-- [ ] 指導他人掌握 AI 原生開發
-
-## 📖 其他資源
-
-- [MCP 規範 (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Microsoft Foundry Toolkit GitHub 倉庫](https://github.com/microsoft/vscode-ai-toolkit)
-- [MCP 伺服器範例集](https://github.com/modelcontextprotocol/servers)
-- [最佳實務指南](https://modelcontextprotocol.io/docs/best-practices)
-- [OWASP MCP 十大](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - 安全最佳實務
-
----
-
-**🚀 準備好革新您的 AI 開發工作流程了嗎？**
-
-讓我們與 MCP 及 Microsoft Foundry Toolkit 一同打造智能應用的未來！
-
-## 接下來是
-
-繼續至：[第11單元：MCP 伺服器實作實驗室](../11-MCPServerHandsOnLabs/README.md)
+# 使用 Microsoft Foundry Toolkit 建立 MCP 工作流程
+
+上一課程： [模組 07：早期採用的經驗](../07-LessonsfromEarlyAdoption/README.md).
+將其 MCP 概念應用於瀏覽器代理程式、天氣伺服器，以及
+已授權的 Git/編輯器工作流程。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+本課程是 <strong>中級</strong> 進階課程。請先完成
+有關 MCP 用戶端、伺服器和工具的前置課程。每個實驗需時
+**45–90 分鐘**, 不包括軟件設定、下載及任何雲端
+資源佈建。各實驗會逐步建基於之前的內容；Inspector 頁面是
+實驗 2–4 使用的選讀參考資料。
+
+代理程式 <strong>代理程式</strong> 是使用模型和工具執行
+任務的應用程式。 <strong>主機</strong> 會執行代理程式；MCP <strong>用戶端</strong> 會將其連接至
+<strong>伺服器</strong>, 而伺服器會提供工具等功能。工具會執行
+操作；資源會提供資料；提示詞則會提供可重複使用的訊息
+範本。 <strong>部署</strong> 是服務提供者所命名的模型執行個體。
+例如，瀏覽器實驗中的 Python 代理程式是主機， `mcp.Client` 則是
+用戶端，而瀏覽器介接器是伺服器。
+**stdio** 會透過標準輸入和輸出連接本機用戶端與伺服器。
+Streamable HTTP 則改用 HTTP 要求； `127.0.0.1` 是目前
+電腦的迴送位址，而非公開網絡位址。
+
+## 學習路徑
+
+| 實驗 | 學習內容 | 可執行範例 |
+| --- | --- | --- |
+| [1：探索模型和代理程式](lab1/README.md) | 比較部署、設計提示詞，以及識別主機/用戶端/伺服器的界線 | 此純介面操作練習不會使用 MCP 伺服器 |
+| [2：連接瀏覽器代理程式](lab2/README.md) | 探索工具、自動操作 Chromium，並將工具呼叫轉換為模型服務提供者所需的格式 | [瀏覽器介接器和代理程式](lab2/code/README.md) |
+| [3：建立天氣伺服器](lab3/README.md) | 發佈具型別的工具、資源和提示詞；除錯 stdio 和 HTTP | [天氣範例](lab3/code/weather_mcp/README.md) |
+| [4：自動化開發工作流程](lab4/README.md) | 授權 GitHub 複製及啟動編輯器；在不向外部寫入資料的情況下進行測試 | [Git/編輯器範例](lab4/code/github_mcp_server/README.md) |
+
+原有的 [工作坊影片](https://youtu.be/r34Csn3rkeQ) 和螢幕截圖
+早於本次遷移。請使用已簽入的程式碼和命令，而不要
+嘗試還原舊版 Toolkit 範本檔案。
+
+## 版本和先決條件
+
+可重現的基準版本為 CPython **3.13.17**, MCP Python SDK **2.3.0**,
+OpenAI Python SDK **3.65.0**, Playwright **1.65.2**, debugpy **1.8.22**,
+pytest **9.2.0**, 以及選用的 Inspector **2.18.0** 搭配 Node.js **26.14.0 LTS**.
+模型服務提供者和瀏覽器程式庫所釘選的版本，都是經測試可用的版本，
+並非聲稱它們是最新發佈的套件。
+
+請先安裝 Python 和 Git。進行視覺化練習時，請安裝 VS Code、
+Python 和 Python Debugger 擴充功能，以及
+[Microsoft Foundry Toolkit](https://github.com/microsoft/foundry-dev-tools).
+GitHub Copilot 為選用項目。預設的瀏覽器及
+天氣流程/和自動化測試均不需要 Azure 資源或認證。
+
+**Microsoft Foundry** 是目前的產品名稱。Toolkit 介面標籤和
+服務提供者的可用性視擴充功能版本及帳戶而定。模型
+部署名稱屬於你的資源；不要以舊螢幕截圖中的模型名稱取代它。選用的代理程式會使用
+Microsoft Foundry Models 中 Azure OpenAI 的
+[v1 API](https://learn.microsoft.com/azure/foundry/openai/api-version-lifecycle)
+，位於 `/openai/v1/`，而非已淘汰的 GitHub Models 端點或過時的預覽 API。
+
+## 安裝並測試完整模組
+
+請在此目錄中執行以下 PowerShell 命令。較短的虛擬環境
+路徑可避開 Windows 的舊式最大路徑長度限制，影響 `pywin32` 相依性。
+請使用新的環境，不要重用其他專案的直譯器。
+
+```powershell
+python --version
+python -m venv "$env:TEMP\mcp10-env"
+$python = "$env:TEMP\mcp10-env\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python -m playwright install chromium
+& $python -m pytest -q tests
+& $python .\lab2\code\agent.py
+```
+
+預期會有非零的測試數目，而且不會有失敗項目。代理程式預設會啟動
+Chromium、瀏覽隨附頁面，並輸出 `resultType: "complete"` 並使用
+`structuredContent.title` 等於 `MCP browser lesson`。它不會呼叫模型。
+在 macOS/和 Linux 上，請使用 `python3`，例如較短的路徑 `/tmp/mcp10-env`，並使用該
+環境的 `bin/python`；Playwright 在 Linux 上可能需要系統先決條件
+`python -m playwright install --with-deps chromium`.
+
+已提交的鎖定檔會記錄確切的相依性版本和雜湊值。你亦可選擇使用 pip 以外的方式，
+安裝 uv **0.13.10** 並執行：
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-uv"
+uv sync --frozen --extra dev --python 3.13.17
+uv run --frozen python -m playwright install chromium
+uv run --frozen python -m pytest -q tests
+```
+
+這些是直接執行原始碼的課程，並非已安裝的 Python 發佈套件。如果
+套件主機無法使用，請使用獲批准的鏡像站，或解決 TLS
+問題；不要停用憑證驗證。請參閱
+[Inspector 設定](inspector/README.md) 了解選用的原始碼建置方式。
+
+### 變更相依性
+
+請保持 `pyproject.toml`, `uv.lock`、和 `requirements.lock` 同步。若要
+有意變更相依性，請使用文件所述版本的 uv，從此目錄重新產生
+兩個鎖定檔：
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+有需要時請更新上述版本基準。範例驗證工作流程會
+檢查資訊清單是否與 `uv.lock` 一致，以及經雜湊檢查的
+requirements 是否符合已凍結的匯出檔。接着，它會在不同的全新環境中測試兩種文件所述的安裝
+路徑，包括本機 HTTP 用戶端/伺服器
+測試，以及瀏覽器代理程式預設的本機頁面流程。這些檢查不會
+驗證選用的即時模型存取、Azure 登入或對外部 GitHub 的寫入操作。
+
+## 了解連線方式
+
+在這些範例中，用戶端可透過探索功能了解伺服器的身分、
+支援的版本和功能。用戶端會使用
+`Client(..., mode="2026-07-28")` 接着使用
+`client.session.send_discover("2026-07-28")`，驗證具型別的回應，
+並採用該回應。這會略過由明確版本模式填入的模擬探索快取，
+檢查所公告的版本，而且絕不會回退至
+。SDK 2.3.0 會處理每項要求的版本、用戶端功能、 `initialize`身分中繼資料、HTTP
+標頭、伺服器身分、 `Mcp-Method`/`Mcp-Name` 快取提示，以及
+。每項 HTTP 要求都是獨立的；這些 `resultType`範例不會使用
+、可恢復的 SSE，或隱含的連線狀態。 `Mcp-Session-Id`測試會涵蓋 SDK 中工具、資源和提示詞的路由。測試使用
+
+模擬天氣、臨時本機 Git 儲存庫、擷取到的編輯器
+呼叫，以及模擬的服務提供者回應。它們不會建立 GitHub
+儲存庫、開啟編輯器、部署至 Azure，或產生模型費用。
+安全地連接和部署
+
+## 桌面工具宜優先使用 stdio。HTTP 只會繫結至
+
+；其 Host `127.0.0.1`和 Origin/允許清單已啟用。託管於雲端的代理程式無法連接你的本機迴送
+位址。實驗中的 HTTP 伺服器沒有驗證機制，亦非正式環境
+服務。請勿透過公開通道將它們公開，或更改繫結位址
+作為捷徑
+。 `0.0.0.0` 正式環境應實作 TLS、使用受眾限制權杖的 MCP 授權、
+
+每位使用者的工具權限、明確的來源允許清單、配額、逾時設定，
+以及隔離的工作者。請勿將服務提供者認證轉發給 MCP 伺服器，亦不要
+將伺服器
+頁面文字視為執行變更操作的授權。部署前請參閱/MCP 安全最佳做法
+[。](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+疑難排解
+
+## 如果
+
+- 不是 3.13.17，請安裝該版本，並在安裝鎖定檔之前重新建立 `python --version` 環境。
+  如果尚未安裝 Chromium，請使用相同的
+- 命令 `playwright install chromium` 重新執行
+  ，並使用執行代理程式時所用的同一個 `$python` 直譯器。
+- 如果連接埠 3001 已在使用中，請先停止其他伺服器，再啟動
+  下一個伺服器；或設定 `PORT` 並更新用戶端 URL。
+- 如果 `server/discover` 逾時，請檢查 Python 版本、環境和
+  伺服器錯誤。探索程序完成之前，執行尚未成功。
+- 使用測試裝置的測試，並不能證明即時服務提供者、GitHub 複製操作
+  或桌面主機可正常運作。請另外按照各實驗的選用即時操作步驟進行。
+
+## 後續步驟
+
+請從 [實驗 1](lab1/README.md)開始。完成實驗 4 後，請繼續
+[模組 11：MCP 伺服器實作實驗](../11-MCPServerHandsOnLabs/README.md).
 
 ---
 

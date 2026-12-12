@@ -1,229 +1,167 @@
-# AIワークフローの効率化：Microsoft Foundry ToolkitでMCPサーバーを構築する
-
-[![MCP Spec](https://img.shields.io/badge/MCP%20Spec-2025--11--25-blue.svg)](https://modelcontextprotocol.io/specification/2025-11-25/)
-[![Python](https://img.shields.io/badge/Python-3.10+-green.svg)](https://python.org)
-[![VS Code](https://img.shields.io/badge/VS%20Code-Latest-orange.svg)](https://code.visualstudio.com/)
-
-![logo](../../../translated_images/ja/logo.ec93918ec338dadd.webp)
-
-## 🎯 概要
-
-[![Build AI Agents in VS Code: 4 Hands-On Labs with MCP and Microsoft Foundry Toolkit](../../../translated_images/ja/11.0f6db6a0fb606885.webp)](https://youtu.be/r34Csn3rkeQ)
-
-_(上の画像をクリックするとこのレッスンのビデオを視聴できます)_
-
-<strong>Model Context Protocol (MCP) ワークショップ</strong>へようこそ！この充実したハンズオンワークショップでは、2つの最先端技術を組み合わせてAIアプリケーション開発を革新します：
-
-> **互換性についての注意:** ワークショップコードは上のバッジに示されているようにMCP
-> `2025-11-25` で構築・テストされています。新しいプロトコル実装には
-> [最新の `2026-07-28` 仕様](https://modelcontextprotocol.io/specification/2026-07-28/)
-> を使用し、SDKのリリースノートを確認のうえ
-> ラボを移行してください。
-
-- **🔗 Model Context Protocol (MCP)**: シームレスなAIツール統合のためのオープン標準
-- **🛠️ Microsoft Foundry Toolkit Extension for VS Code**: Microsoftによる強力なAI開発拡張機能
-
-### 🎓 学習内容
-
-ここでのワークショップ終了時には、AIモデルと現実のツール・サービスを橋渡しするインテリジェントアプリケーションの構築方法を習得します。自動テストからカスタムAPI統合まで、複雑な事業課題を解決する実践的なスキルが身につきます。
-
-## 🏗️ 技術スタック
-
-### 🔌 Model Context Protocol (MCP)
-
-MCPは<strong>「AIのためのUSB-C」</strong> — AIモデルを外部ツールやデータソースに接続するユニバーサル標準です。
-
-**✨ 主な特徴：**
-
-- 🔄 <strong>標準化された統合</strong>: AIツール接続のためのユニバーサルインターフェース
-- 🏛️ <strong>柔軟なアーキテクチャ</strong>: stdio/SSE通信によるローカル & リモートサーバー対応
-- 🧰 <strong>充実したエコシステム</strong>: ツール、プロンプト、リソースを一つのプロトコルで提供
-- 🔒 <strong>エンタープライズ対応</strong>: セキュリティと信頼性を内蔵
-
-**🎯 なぜMCPが重要なのか：**
-USB-Cがケーブルの混乱を解消したように、MCPはAI統合の複雑さをなくします。ひとつのプロトコルで無限の可能性。
-
-### 🤖 Microsoft Foundry Toolkit Extension for VS Code
-
-Microsoftの代表的なAI開発拡張機能で、VS CodeをAI開発の強力なプラットフォームに変えます。
-
-**🚀 コア機能：**
-
-- 📦 <strong>モデルカタログ</strong>: Azure AI、GitHub、Hugging Face、Ollamaのモデルにアクセス
-- ⚡ <strong>ローカル推論</strong>: ONNX最適化済みのCPU/GPU/NPU実行
-- 🏗️ <strong>エージェントビルダー</strong>: MCP統合の視覚的AIエージェント開発
-- 🎭 <strong>マルチモーダル</strong>: テキスト、ビジョン、構造化出力対応
-
-**💡 開発のメリット:**
-
-- 設定不要のモデル展開
-- 視覚的プロンプトエンジニアリング
-- リアルタイムのテストプレイグラウンド
-- シームレスなMCPサーバー統合
-
-## 📚 学習の旅
-
-### [🚀 モジュール1：Microsoft Foundry Toolkit基礎](./lab1/README.md)
-
-<strong>所要時間</strong>：15分
-
-- 🛠️ Microsoft Foundry ToolkitのインストールとVS Codeへの設定
-- 🗂️ Model Catalogを探検（GitHub、ONNX、OpenAI、Anthropic、Googleの100以上のモデル）
-- 🎮 リアルタイムモデルテスト用インタラクティブプレイグラウンドをマスター
-- 🤖 Agent Builderで最初のAIエージェントを構築
-- 📊 F1、関連性、類似性、一貫性などの内蔵メトリクスでモデル性能を評価
-- ⚡ バッチ処理とマルチモーダル対応機能を学習
-
-**🎯 学習成果**：Microsoft Foundry Toolkitの機能を総合的に理解して、実用的なAIエージェントを作成
-
-### [🌐 モジュール2：Microsoft Foundry ToolkitとMCP基礎](./lab2/README.md)
-
-<strong>所要時間</strong>：20分
-
-- 🧠 Model Context Protocol（MCP）のアーキテクチャと概念を習得
-- 🌐 MicrosoftのMCPサーバーエコシステムを探る
-- 🤖 Playwright MCPサーバーを使ったブラウザ自動化エージェントを構築
-- 🔧 MCPサーバーをMicrosoft Foundry Toolkit Agent Builderに統合
-- 📊 エージェント内でのMCPツールの設定とテスト
-- 🚀 MCP対応のエージェントをエクスポートし、本番環境に展開
-
-**🎯 学習成果**：外部ツールを活用したMCP連携によるAIエージェントを展開
-
-### [🔧 モジュール3：Microsoft Foundry Toolkitと高度なMCP開発](./lab3/README.md)
-
-<strong>所要時間</strong>：20分
-
-- 💻 Microsoft Foundry Toolkitを使ったカスタムMCPサーバーの作成
-- 🐍 最新のMCP Python SDK（v1.9.3）の設定と利用
-- 🔍 MCP Inspectorを設定しデバッグに活用
-- 🛠️ プロフェッショナルなデバッグワークフローを備えた天気MCPサーバーを構築
-- 🧪 Agent BuilderおよびInspector環境でMCPサーバーをデバッグ
-
-**🎯 学習成果**：最新のツールを用いてカスタムMCPサーバーの開発とデバッグを行う
-
-### [🐙 モジュール4：実践的MCP開発 - カスタムGitHubクローンサーバー](./lab4/README.md)
-
-<strong>所要時間</strong>：30分
-
-- 🏗️ 開発ワークフロー向けの実用的なGitHubクローンMCPサーバーを構築
-- 🔄 検証とエラーハンドリングを備えたスマートなリポジトリクローニングを実装
-- 📁 インテリジェントなディレクトリ管理とVS Code統合を作成
-- 🤖 GitHub CopilotエージェントモードをカスタムMCPツールで利用
-- 🛡️ 本番対応の信頼性とクロスプラットフォーム互換性を適用
-
-**🎯 学習成果**：実際の開発ワークフローを効率化する本番対応MCPサーバーを展開
-
-## 💡 実世界での応用と影響
-
-### 🏢 エンタープライズユースケース
-
-#### 🔄 DevOps自動化
-
-インテリジェントな自動化で開発ワークフローを変革：
-
-- <strong>スマートリポジトリ管理</strong>：AIによるコードレビューとマージ判断
-- **インテリジェントCI/CD**：コード変更に基づくパイプライン自動最適化
-- <strong>課題トリアージ</strong>：自動バグ分類と割り当て
-
-#### 🧪 品質保証の革新
-
-AI搭載自動化でテストを高度化：
-
-- <strong>インテリジェントテスト生成</strong>：包括的なテストスイートを自動作成
-- <strong>ビジュアル回帰テスト</strong>：AIによるUI変更検知
-- <strong>パフォーマンス監視</strong>：問題の早期特定と解決
-
-#### 📊 データパイプラインインテリジェンス
-
-賢いデータ処理ワークフローを構築：
-
-- **適応型ETLプロセス**：自己最適化するデータ変換
-- <strong>異常検知</strong>：リアルタイムのデータ品質モニタリング
-- <strong>インテリジェントルーティング</strong>：スマートなデータフロー管理
-
-#### 🎧 顧客体験の向上
-
-卓越した顧客交流を実現：
-
-- <strong>コンテキスト対応サポート</strong>：顧客履歴にアクセス可能なAIエージェント
-- <strong>先回りの問題解決</strong>：予測型カスタマーサービス
-- <strong>マルチチャネル統合</strong>：プラットフォーム横断の統合AI体験
-
-## 🛠️ 前提条件とセットアップ
-
-### 💻 システム要件
-
-| コンポーネント | 要件 | 備考 |
-|-----------|-------------|-------|
-| <strong>オペレーティングシステム</strong> | Windows 10以上、macOS 10.15以上、Linux | 任意の最新OS |
-| **Visual Studio Code** | 最新の安定版 | Microsoft Foundry Toolkit用に必須 |
-| **Node.js** | v18.0以上およびnpm | MCPサーバー開発用 |
-| **Python** | 3.10以上 | Python MCPサーバーはオプション |
-| <strong>メモリ</strong> | 最低8GB RAM | ローカルモデルは16GB推奨 |
-
-### 🔧 開発環境
-
-#### 推奨VS Code拡張機能
-
-- **Microsoft Foundry Toolkit** (ms-windows-ai-studio.windows-ai-studio)
-- **Python** (ms-python.python)
-- **Pythonデバッガー** (ms-python.debugpy)
-- **GitHub Copilot** (GitHub.copilot) - オプションだが有用
-
-#### オプションツール
-
-- **uv**：モダンなPythonパッケージマネージャー
-- **MCP Inspector**：MCPサーバー用の視覚的デバッグツール
-- **Playwright**：ウェブ自動化の例用
-
-## 🎖️ 学習成果と認定パス
-
-### 🏆 スキル習得チェックリスト
-
-このワークショップを修了すると、以下を習得できます：
-
-#### 🎯 コアコンピテンシー
-
-- [ ] **MCPプロトコルの習熟**：アーキテクチャと実装パターンを深く理解
-- [ ] **Microsoft Foundry Toolkitの熟練**：高速開発のための高度な活用
-- [ ] <strong>カスタムサーバー開発</strong>：本番用MCPサーバーの構築、展開、保守
-- [ ] <strong>ツール統合の卓越</strong>：AIと既存の開発ワークフローをシームレスに接続
-- [ ] <strong>問題解決の応用</strong>：学んだスキルを実ビジネスの課題に適用
-
-#### 🔧 技術スキル
-
-- [ ] VS CodeでMicrosoft Foundry Toolkitを設定・構成する
-- [ ] カスタムMCPサーバーを設計・実装
-- [ ] GitHubモデルをMCPアーキテクチャに統合
-- [ ] Playwrightでの自動テストワークフロー構築
-- [ ] AIエージェントを本番環境に展開
-- [ ] MCPサーバーのデバッグと最適化
-
-#### 🚀 高度な能力
-
-- [ ] エンタープライズ規模のAI統合を設計
-- [ ] AIアプリケーションのセキュリティベストプラクティスを実装
-- [ ] 拡張可能なMCPサーバーアーキテクチャを設計
-- [ ] 特定ドメイン向けのカスタムツールチェーンを作成
-- [ ] AIネイティブ開発における他者の指導
-
-## 📖 追加リソース
-
-- [MCP仕様書（2026-07-28）](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Microsoft Foundry Toolkit GitHubリポジトリ](https://github.com/microsoft/vscode-ai-toolkit)
-- [MCPサンプルサーバーコレクション](https://github.com/modelcontextprotocol/servers)
-- [ベストプラクティスガイド](https://modelcontextprotocol.io/docs/best-practices)
-- [OWASP MCPトップ10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - セキュリティベストプラクティス
-
----
-
-**🚀 AI開発ワークフローを革新する準備はできましたか？**
-
-MCPとMicrosoft Foundry Toolkitで、インテリジェントアプリケーションの未来を一緒に築きましょう！
+# Microsoft Foundry ToolkitでMCPワークフローを構築する
+
+前の学習レッスン： [モジュール07：早期導入から学んだこと](../07-LessonsfromEarlyAdoption/README.md).
+MCPの概念をブラウザーエージェント、天気サーバー、および
+認可されたGit/エディターのワークフローに応用します。
+このレッスンの対象は [MCP仕様2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+これは <strong>中級者向け</strong> の拡張編です。まず、
+MCPクライアント、サーバー、ツールに関する前のレッスンを完了してください。各ラボの所要時間は
+**45～90分**, で、ソフトウェアのセットアップ、ダウンロード、クラウドの
+プロビジョニングにかかる時間は含みません。各ラボは前の内容を踏まえて進みます。Inspectorのページは
+ラボ2～4で使用する任意の参考資料です。
+
+「 <strong>エージェント</strong> 」とは、モデルとツールを使用して
+タスクを実行するアプリケーションです。 <strong>ホスト</strong> はエージェントを実行し、MCP <strong>クライアント</strong> がエージェントを
+<strong>サーバー</strong>, に接続します。サーバーはツールなどの機能を公開します。ツールは
+操作を実行し、リソースはデータを提供し、プロンプトは再利用可能なメッセージ
+テンプレートを提供します。 <strong>デプロイメント</strong> とは、プロバイダーに登録されたモデルの名前付きインスタンスです。
+たとえば、ブラウザーラボのPythonエージェントがホストで、 `mcp.Client` が
+クライアント、ブラウザーアダプターがサーバーです。
+**stdio** は標準入力と標準出力を介してローカルクライアントとサーバーを接続します。
+Streamable HTTPでは代わりにHTTPリクエストを使用します。 `127.0.0.1` は現在の
+コンピューターのループバックアドレスであり、パブリックネットワークアドレスではありません。
+
+## 学習パス
+
+| ラボ | 学習内容 | 実行可能なサンプル |
+| --- | --- | --- |
+| [1：モデルとエージェントを調べる](lab1/README.md) | デプロイメントを比較し、プロンプトを設計し、ホストと/クライアント、/サーバーの境界を特定する | UIのみを使用するこの演習ではMCPサーバーを使用しません |
+| [2：ブラウザーエージェントを接続する](lab2/README.md) | ツールを見つけ、Chromiumを自動化し、ツール呼び出しをモデルプロバイダー向けに変換する | [ブラウザーアダプターとエージェント](lab2/code/README.md) |
+| [3：天気サーバーを構築する](lab3/README.md) | 型付きツール、リソース、プロンプトを公開し、stdioとHTTPをデバッグする | [天気サンプル](lab3/code/weather_mcp/README.md) |
+| [4：開発ワークフローを自動化する](lab4/README.md) | GitHubのクローンとエディターの起動を認可し、外部への書き込みなしでテストする | [Git/エディターのサンプル](lab4/code/github_mcp_server/README.md) |
+
+元の [ワークショップ動画](https://youtu.be/r34Csn3rkeQ) とスクリーンショットは
+この移行より前のものです。古いToolkitテンプレートファイルを再現するのではなく、
+チェックイン済みのコードとコマンドを使用してください。
+
+## バージョンと前提条件
+
+再現可能なベースラインはCPython **3.13.17**, MCP Python SDK **2.3.0**,
+OpenAI Python SDK **3.65.0**, Playwright **1.65.2**, debugpy **1.8.22**,
+pytest **9.2.0**, および任意のInspector **2.18.0** （Node.js **26.14.0 LTS**.
+を使用）です。モデルプロバイダーとブラウザーライブラリのバージョン固定は、
+テストで利用できたバージョンであり、公開済みの最新パッケージであることを示すものではありません。
+
+まずPythonとGitをインストールします。画面を使う演習では、VS Code、
+PythonおよびPython Debugger拡張機能、さらに
+[Microsoft Foundry Toolkit](https://github.com/microsoft/foundry-dev-tools).
+をインストールしてください。GitHub Copilotは任意です。既定のブラウザー／
+天気フロー/や自動テストには、Azureリソースも資格情報も必要ありません。
+
+**Microsoft Foundry** が現在の製品名です。ToolkitのUIラベルや
+プロバイダーの利用可否は、拡張機能のバージョンとアカウントによって異なります。モデル
+デプロイメント名は自分のリソースに属するものです。古いスクリーンショットにあるモデル名で
+置き換えないでください。任意のエージェントでは、
+[Microsoft Foundry ModelsのAzure OpenAI v1 API](https://learn.microsoft.com/azure/foundry/openai/api-version-lifecycle)
+を `/openai/v1/`使用します。廃止されたGitHub Modelsエンドポイントや古いプレビューAPIではありません。
+
+## モジュール全体をインストールしてテストする
+
+このディレクトリから次のPowerShellコマンドを実行します。仮想環境のパスは短くして、
+Windowsの従来の最大パス長制限を回避します。 `pywin32` 依存関係。
+他のプロジェクトのインタープリターを再利用せず、新しい環境を使用してください。
+
+```powershell
+python --version
+python -m venv "$env:TEMP\mcp10-env"
+$python = "$env:TEMP\mcp10-env\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python -m playwright install chromium
+& $python -m pytest -q tests
+& $python .\lab2\code\agent.py
+```
+
+テストが1件以上実行され、失敗がないことを確認します。エージェントを既定の設定で実行すると、
+Chromiumが起動し、同梱のページに移動して、 `resultType: "complete"` を
+`structuredContent.title` と等しい `MCP browser lesson`と出力します。モデルは呼び出しません。
+macOSや/Linuxでは、 `python3`を使用し、 `/tmp/mcp10-env`のような短いパスを指定して、
+その環境の `bin/python`を使用してください。PlaywrightのLinuxシステム前提条件のインストールが必要になる場合があります。
+`python -m playwright install --with-deps chromium`.
+
+コミット済みのロックファイルには、依存関係の正確なバージョンとハッシュが記録されています。pipの
+代わりにuvを **0.13.10** インストールして、次のコマンドを実行することもできます。
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-uv"
+uv sync --frozen --extra dev --python 3.13.17
+uv run --frozen python -m playwright install chromium
+uv run --frozen python -m pytest -q tests
+```
+
+これらはインストール済みのPythonディストリビューションではなく、ソースから実行するレッスンです。
+パッケージホストを利用できない場合は、承認済みのミラーを使用するか、TLSの
+問題を解決してください。証明書検証を無効にしないでください。
+[Inspectorのセットアップ](inspector/README.md) では、任意のソースビルド方法を説明しています。
+
+### 依存関係の変更
+
+次の項目を `pyproject.toml`, `uv.lock`および `requirements.lock` と同期させてください。依存関係を
+意図的に変更した後は、ドキュメントに記載されたバージョンのuvを使い、このディレクトリから
+両方のロックファイルを再生成します。
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+必要に応じて、上記のバージョンベースラインを更新してください。Sample検証ワークフローでは、
+マニフェストが `uv.lock` と一致すること、およびハッシュ検証済みの
+requirementsが固定されたエクスポートと一致することを確認します。次に、ドキュメントに記載された
+両方のインストール方法を、それぞれ別のクリーンな環境でテストします。テストにはローカルHTTPクライアント／/サーバー
+のテストと、ブラウザーエージェントの既定のローカルページフローが含まれます。これらのチェックでは、
+任意のライブモデルへのアクセス、Azureへのサインイン、外部GitHubへの書き込みは検証しません。
+
+## 接続の仕組みを理解する
+
+これらの例では、クライアントはディスカバリーを通じて、サーバーの識別情報、
+サポートされるバージョン、機能を確認します。クライアントは
+`Client(..., mode="2026-07-28")` を使用してから
+`client.session.send_discover("2026-07-28")`、型付きの応答を検証し、
+それを採用します。これにより、明示的なバージョンモードで設定される合成ディスカバリーキャッシュを経由しません。
+通知されたバージョンを確認し、
+へのフォールバックは `initialize`行いません。SDK 2.3.0は、リクエストごとのバージョン、クライアント機能、
+識別情報のメタデータ、HTTP `Mcp-Method`/`Mcp-Name` ヘッダー、サーバー識別情報、
+キャッシュヒント、および `resultType`を処理します。各HTTPリクエストは自己完結しており、
+この例では `Mcp-Session-Id`、再開可能なSSE、暗黙的な接続状態は使用しません。
+
+テストでは、ツール、リソース、プロンプトに関するSDKのルートを実行します。
+テストには、合成した天気情報、一時的なローカルGitリポジトリ、捕捉したエディター呼び出し、
+およびシミュレートされたプロバイダー応答を使用します。GitHubリポジトリの作成、
+エディターの起動、Azureへのデプロイ、モデル利用料の発生はありません。
+
+## 安全に接続してデプロイする
+
+デスクトップツールにはstdioを優先してください。HTTPは次のアドレスにのみバインドします： `127.0.0.1`。Hostと/Originの
+許可リストが有効になっています。クラウドでホストされたエージェントは、ローカルのループバック
+アドレスにアクセスできません。このラボのHTTPサーバーには認証機能がなく、本番用の
+サービスではありません。パブリックトンネルを介して公開したり、バインドアドレスを
+に `0.0.0.0` 変更して回避したりしないでください。
+
+本番環境では、TLS、オーディエンス制約付きトークンを用いたMCP認可、ユーザーごとのツール権限、
+明示的なオリジン許可リスト、クォータ、タイムアウト、
+および分離されたワーカーを実装してください。プロバイダーの資格情報をMCPサーバーに転送したり、
+サーバーの/ページテキストを変更操作の実行権限として受け入れたりしないでください。デプロイ前に
+[MCPセキュリティのベストプラクティス](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+を確認してください。
+
+## トラブルシューティング
+
+- が `python --version` 3.13.17でない場合は、そのバージョンをインストールし、ロックファイルをインストールする前に
+  環境を再作成してください。
+- Chromiumがインストールされていない場合は、エージェントの実行に使ったものと同じ `playwright install chromium` インタープリターを使って
+  コマンドを `$python` 再実行してください。
+- ポート3001がすでに使用中の場合は、次のサーバーを起動する前に他のサーバーを停止するか、
+  を設定して `PORT` クライアントURLを更新してください。
+- が `server/discover` タイムアウトする場合は、Pythonのバージョン、環境、サーバーのエラーを確認してください。
+  ディスカバリーが完了するまでは実行が成功したことになりません。
+- フィクスチャを使うテストでは、ライブプロバイダー、GitHubのクローン、
+  デスクトップホストが動作することは確認できません。各ラボの任意のライブ手順を個別に実施してください。
 
 ## 次のステップ
 
-続けて：[モジュール11：MCPサーバーハンズオンラボ](../11-MCPServerHandsOnLabs/README.md)
+まずは [ラボ1](lab1/README.md)から始めてください。ラボ4の後は、
+[モジュール11：MCPサーバー実践ラボ](../11-MCPServerHandsOnLabs/README.md).
 
 ---
 

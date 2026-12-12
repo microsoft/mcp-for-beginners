@@ -1,0 +1,735 @@
+# यह टोकन किसने जारी किया, और किसके लिए?
+
+> यह पाठ लक्षित करता है [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+हर एक्सेस टोकन दो सवालों के जवाब देता है: इसे किसने जारी किया, और यह किसके लिए है।
+इस प्रयोगशाला में आप MCP सर्वर के लिए टोकन पाने के तीन तरीकों को साथ-साथ चलाते हैं,
+स्थानीय फ़िक्स्चर के विरुद्ध। फिर आप हर टोकन के जारीकर्ता (`iss`), विषय
+(`sub`), और ऑडियंस (`aud`)को पढ़ते हैं, और देखते हैं कि सर्वर उन टोकनों को अस्वीकार कर देते हैं जो
+इनमें से किसी भी सवाल का गलत जवाब देते हैं।
+
+एक कार्यालय भवन की कल्पना करें। एक **आगंतुक बैज** उपयोगकर्ता प्रतिनिधिमंडल है: रिसेप्शन
+एक अतिथि के लिए, एक मंज़िल का बैज छापता है, अतिथि के साइन इन करने के बाद। एक **डिलीवरी
+वैन पास** क्लाइंट क्रेडेंशियल है: यह किसी वाहन को अंदर आने देता है, लेकिन उसके पीछे कोई व्यक्ति
+नहीं होता, इसलिए यह किसी का कार्यालय नहीं खोल सकता। एक **कर्मचारी बैज** मुख्यालय द्वारा जारी किया गया
+Enterprise-Managed Authorization (EMA)है: मुख्यालय
+कर्मचारी की पुष्टि करता है, और स्थानीय रिसेप्शन उस पत्र को मंज़िल के बैज से बदल देता है। कोई भी
+दरवाज़ा सीधे खोलने के लिए मुख्यालय के पत्र का इस्तेमाल नहीं करता।
+
+इस प्रयोगशाला में प्राधिकरण के दो Stable एक्सटेंशन, क्लाइंट मेटाडेटा कैसे
+खोजते हैं उसमें एक बदलाव, और टोकनों के दुरुपयोग को रोकने वाली जाँचें शामिल हैं:
+
+- [Enterprise-Managed Authorization](https://modelcontextprotocol.io/extensions/auth/enterprise-managed-authorization)
+  (`io.modelcontextprotocol/enterprise-managed-authorization`, SEP-990, Stable)
+- [OAuth Client Credentials](https://modelcontextprotocol.io/extensions/auth/oauth-client-credentials)
+  (`io.modelcontextprotocol/oauth-client-credentials`, SEP-1046, Stable)
+- [प्राधिकरण सर्वर की खोज](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery)
+  पाथ वाले जारीकर्ताओं के लिए (SEP-2351)
+- [रीफ़्रेश टोकन](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#refresh-tokens)
+  जिसे प्राधिकरण सर्वर जारी करने से मना कर सकता है (SEP-2207)
+- प्राधिकरण प्रतिक्रिया जारीकर्ता जाँचें
+  ([RFC 9207](https://datatracker.ietf.org/doc/html/rfc9207)), और प्रति जारीकर्ता रखे गए क्लाइंट
+  क्रेडेंशियल
+
+> [!IMPORTANT]
+> यहाँ सब कुछ शिक्षण के लिए बनाया गया फ़िक्स्चर है। पहचान प्रदाता, प्राधिकरण
+> सर्वर, और MCP सर्वर Python ऑब्जेक्ट हैं, जो अस्थायी
+> ES256 कुंजियों और एक स्थिर घड़ी से टोकन पर हस्ताक्षर करते हैं। अनुरोध प्रक्रिया से बाहर नहीं जाते। इन
+> फ़िक्स्चर को प्रोडक्शन में न इस्तेमाल करें। इसके बजाय अपने पहचान प्रदाता और MCP SDK का उपयोग करें।
+
+## सीखने के उद्देश्य
+
+- तीन प्रवाहों का चित्र बनाएँ: प्राधिकरण कोड और PKCE के साथ उपयोगकर्ता प्रतिनिधिमंडल,
+  मशीन-से-मशीन (M2M) क्लाइंट क्रेडेंशियल एक्सटेंशन के साथ, और EMA के
+  माध्यम से पहचान दावे का एक्सेस टोकन के लिए आदान-प्रदान।
+- हर प्रवाह में प्रत्येक टोकन के जारीकर्ता, विषय और ऑडियंस का नाम बताएँ, और
+  समझाएँ कि ID टोकन, ID-JAG और एक्सेस टोकन की ऑडियंस तीन
+  अलग-अलग क्यों होती हैं।
+- सेवा पहचान की तुलना एंटरप्राइज़ पहचान
+  प्रदाता (IdP).
+- के माध्यम से प्रतिनिधित्व किए गए उपयोगकर्ता से करें। पहचानें कि प्राधिकरण सर्वर किसी एक्सटेंशन का विज्ञापन नहीं करता, और
+  मुख्य प्रवाह पर लौटें या साफ़ तौर पर विफल हों।
+- पाथ वाले जारीकर्ता के लिए मेटाडेटा URL बनाएँ, MCP द्वारा आवश्यक क्रम में।
+- ऐसे प्राधिकरण सर्वर को संभालें जो रीफ़्रेश टोकन जारी करने से मना कर दे,
+  और अधिक एक्सेस माँगे बिना।
+- तीन जारीकर्ता जाँचों में अंतर बताएँ: मेटाडेटा जारीकर्ता, प्राधिकरण प्रतिक्रिया
+  जारीकर्ता, और एक्सेस टोकन जारीकर्ता।
+- क्लाइंट क्रेडेंशियल को प्राधिकरण सर्वर जारीकर्ता के अनुसार रखें, और पंजीकरण
+  अनुशंसित क्रम में करें।
+
+## पूर्वापेक्षाएँ
+
+OAuth के अनुभाग पढ़ें [MCP सुरक्षा](../../02-Security/README.md)के।
+[Entra ID पाठ](../mcp-security-entra/README.md) और
+[OAuth 2.0 डेमो](../mcp-oauth2-demo/README.md) एक वास्तविक टेनेंट और Spring प्राधिकरण
+सर्वर दिखाते हैं। इस प्रयोगशाला के लिए इनमें से किसी की ज़रूरत नहीं है।
+
+| भाषा | रनटाइम | पिन किया गया SDK | निर्देश |
+| --- | --- | --- | --- |
+| Python | Python 3.13.17 | `mcp==2.3.0` | [Python समाधान](solution/python/README.md) |
+| TypeScript | Node.js 26.14.0 | कोई नहीं; TypeScript `6.0.3` बिल्ड के लिए | [TypeScript समाधान](solution/typescript/README.md) |
+| HTTP | कोई भी Markdown व्यूअर | कोई नहीं | [प्रतिलेख](#run-the-lab) |
+
+क्लाउड संसाधनों, खातों या नेटवर्क एक्सेस की आवश्यकता नहीं है। TypeScript
+पोर्ट उसी स्थानीय जारीकर्ताओं के साथ मूल अनुबंध चलाता है। यह हर Python परीक्षण को
+दोहराता नहीं है; इसके README देखें।
+
+60 से 90 मिनट का समय रखें।
+
+## पक्षकारों से परिचित हों
+
+| पक्षकार | पहचानकर्ता | भूमिका |
+| --- | --- | --- |
+| एंटरप्राइज़ IdP | `https://idp.example.com` | उपयोगकर्ताओं को साइन इन कराता है और ID टोकन तथा ID-JAG जारी करता है |
+| MCP प्राधिकरण सर्वर, टेनेंट 1 | `https://auth.example.com/tenant1` | दोनों MCP सर्वरों के लिए एक्सेस टोकन जारी करता है। इसके जारीकर्ता में एक पाथ है। |
+| MCP प्राधिकरण सर्वर, टेनेंट 2 | `https://auth.example.com/tenant2` | केवल तब उपयोग होता है जब नोट्स सर्वर स्थानांतरित होता है |
+| MCP सर्वर A | `https://mcp.example.com/notes` | नोट्स टूल: `list_my_notes`, `create_note`, `index_stats` |
+| MCP सर्वर B | `https://mcp.example.com/reports` | रिपोर्ट टूल: `nightly_summary` |
+| उपयोगकर्ता | `00u-alice` (फ़ाइनेंस), `00u-bob` (सेल्स) | एंटरप्राइज़ नीति फ़ाइनेंस को पढ़ने और लिखने, तथा सेल्स को केवल पढ़ने की अनुमति देती है |
+
+क्लाइंट हैं `notes-desktop` (एक डेस्कटॉप ऐप जिसमें उपयोगकर्ता साइन इन करता है),
+`notes-agent` (एक AI एजेंट जिसकी एंटरप्राइज़ IdP पुष्टि करती है), और दो सेवाएँ
+जिनमें कोई उपयोगकर्ता नहीं है: `notes-indexer` और `nightly-report-bot`.
+
+## एक्सेस टोकन पाने के तीन तरीके
+
+### प्राधिकरण कोड और PKCE के साथ उपयोगकर्ता प्रतिनिधिमंडल
+
+यह मूल MCP प्रवाह है। Alice एक डेस्कटॉप ऐप का उपयोग करती है। ऐप उसका ब्राउज़र
+PKCE चुनौती के साथ MCP प्राधिकरण सर्वर पर भेजता है
+([RFC 7636](https://datatracker.ietf.org/doc/html/rfc7636)) और एक `resource`
+पैरामीटर ([RFC 8707](https://datatracker.ietf.org/doc/html/rfc8707)) जो
+MCP सर्वर का नाम बताता है। वापस आने वाला एक्सेस टोकन Alice के बारे में और उस एक
+सर्वर के लिए होता है।
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as Alice in a browser
+    participant C as notes-desktop
+    participant AS as MCP authorization server<br/>https://auth.example.com/tenant1
+    participant RS as MCP server<br/>https://mcp.example.com/notes
+    C->>RS: tools/call list_my_notes, no token
+    RS-->>C: 401 with resource_metadata URL
+    C->>RS: GET protected resource metadata (RFC 9728)
+    RS-->>C: authorization_servers, scopes_supported
+    C->>AS: GET authorization server metadata (SEP-2351 order)
+    C->>U: Open /authorize with code_challenge (S256)<br/>and resource=https://mcp.example.com/notes
+    U->>AS: Sign in and consent
+    AS-->>C: Redirect with code and iss=https://auth.example.com/tenant1
+    Note over C: Check iss (RFC 9207) before<br/>sending the code anywhere
+    C->>AS: POST /token with code, code_verifier, resource
+    AS-->>C: Access token, sub 00u-alice, aud the notes server
+    C->>RS: tools/call list_my_notes with Bearer token
+    RS-->>C: 200, acting for 00u-alice via notes-desktop
+```
+
+जब `create_note` वापस करता है `403 insufficient_scope`तो ऐप
+[स्टेप-अप प्रवाह](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#step-up-authorization-flow)
+चलाता है और पहले माँगी गई अनुमतियों तथा चुनौती में
+बताई गई अनुमतियों के मिलन को माँगता है (SEP-2350). देखें [प्रतिलेख 01](transcripts/01-user-delegation.md).
+
+### क्लाइंट क्रेडेंशियल एक्सटेंशन के साथ मशीन-से-मशीन
+
+एक रात में चलने वाले जॉब का कोई उपयोगकर्ता नहीं है। यह हस्ताक्षरित क्लाइंट
+दावे ([RFC 7523](https://datatracker.ietf.org/doc/html/rfc7523)) से अपनी पहचान साबित करता है और
+उस `client_credentials` grant का उपयोग करता है। कोई ब्राउज़र या सहमति स्क्रीन नहीं है।
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as nightly-report-bot
+    participant AS as MCP authorization server<br/>https://auth.example.com/tenant1
+    participant RS as MCP server<br/>https://mcp.example.com/reports
+    B->>RS: tools/call nightly_summary, no token
+    RS-->>B: 401 with resource_metadata URL
+    B->>RS: GET protected resource metadata (RFC 9728)
+    B->>AS: GET authorization server metadata (SEP-2351 order)
+    AS-->>B: grant_types_supported includes client_credentials
+    Note over B: Sign a client assertion<br/>iss and sub = nightly-report-bot<br/>aud = the authorization server issuer
+    B->>AS: POST /token, grant_type=client_credentials<br/>client_assertion, resource, scope=reports:read
+    AS-->>B: Access token, sub nightly-report-bot, no refresh token
+    B->>RS: tools/call nightly_summary with Bearer token
+    RS-->>B: 200, acting for nobody
+```
+
+देखें [प्रतिलेख 02](transcripts/02-client-credentials.md). इसमें
+`notes-indexer`एक दूसरी सेवा भी दिखाई गई है, जो क्लाइंट सीक्रेट से प्रमाणीकरण करती है।
+
+### एंटरप्राइज़-प्रबंधित प्राधिकरण
+
+Alice पहले ही अपनी कंपनी के IdP के ज़रिए AI एजेंट में साइन इन कर चुकी है, इसलिए एजेंट
+के पास उसका ID टोकन है। एजेंट IdP से उस ID टोकन का आदान-प्रदान करके एक
+पहचान दावा JWT प्राधिकरण ग्रांट (ID-JAG) टोकन एक्सचेंज का उपयोग करके
+([RFC 8693](https://datatracker.ietf.org/doc/html/rfc8693))माँगता है। फिर वह
+JWT bearer grant के साथ MCP प्राधिकरण सर्वर को ID-JAG प्रस्तुत करता है। Alice को
+कोई सहमति स्क्रीन नहीं दिखती, और IdP की नीति तय करती है कि एजेंट क्या कर सकता है।
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as notes-agent
+    participant IdP as Enterprise IdP<br/>https://idp.example.com
+    participant AS as MCP authorization server<br/>https://auth.example.com/tenant1
+    participant RS as MCP server<br/>https://mcp.example.com/notes
+    Note over A,IdP: Alice signed in to the agent with SSO.<br/>The agent holds her ID token.
+    A->>RS: tools/call list_my_notes, no token
+    RS-->>A: 401 with resource_metadata URL
+    A->>RS: GET protected resource metadata (RFC 9728)
+    A->>AS: GET authorization server metadata (SEP-2351 order)
+    AS-->>A: authorization_grant_profiles_supported includes id-jag
+    A->>IdP: POST /token, token exchange (RFC 8693)<br/>subject_token = ID token<br/>audience = https://auth.example.com/tenant1<br/>resource = https://mcp.example.com/notes
+    Note over IdP: Enterprise policy: may Alice use<br/>this agent with this server and scope?
+    IdP-->>A: ID-JAG, typ oauth-id-jag+jwt
+    A->>AS: POST /token, grant_type=jwt-bearer<br/>assertion = ID-JAG
+    Note over AS: Check signature, iss, aud,<br/>client_id, resource, expiry
+    AS-->>A: Access token, aud the notes server, no refresh token
+    A->>RS: tools/call list_my_notes with Bearer token
+    RS-->>A: 200, acting for 00u-alice via notes-agent
+```
+
+देखें [प्रतिलेख 03](transcripts/03-enterprise-managed-authorization.md). इसका
+आखिरी अनुरोध ID-JAG को सीधे MCP सर्वर को भेजता है, जो उसे अस्वीकार कर देता है।
+
+## हर टोकन के जारीकर्ता और ऑडियंस को पढ़ें
+
+### ID-JAG एक्सचेंज में जारीकर्ता और ऑडियंस
+
+तीन टोकन, दो जारीकर्ता, तीन ऑडियंस। हर टोकन केवल अगले
+हॉप पर मान्य है। लेबल फ़िक्स्चर में मौजूद वास्तविक क्लेम मान हैं, और एक परीक्षण
+उनकी वायर पर मौजूद टोकनों से तुलना करता है।
+
+```mermaid
+flowchart LR
+    idp(["Enterprise IdP<br/>https://idp.example.com"])
+    mas(["MCP authorization server<br/>https://auth.example.com/tenant1"])
+    rs(["MCP server<br/>https://mcp.example.com/notes"])
+    idt["ID token<br/>typ: jwt<br/>iss: https://idp.example.com<br/>sub: 00u-alice<br/>aud: notes-agent-sso"]
+    jag["ID-JAG<br/>typ: oauth-id-jag+jwt<br/>iss: https://idp.example.com<br/>sub: 00u-alice<br/>aud: https://auth.example.com/tenant1<br/>resource: https://mcp.example.com/notes"]
+    acc["Access token<br/>typ: at+jwt<br/>iss: https://auth.example.com/tenant1<br/>sub: 00u-alice<br/>aud: https://mcp.example.com/notes"]
+    idp -->|"issues at SSO"| idt
+    idt -->|"subject_token in token exchange at the IdP"| jag
+    jag -->|"assertion in the JWT bearer grant"| mas
+    mas -->|"issues"| acc
+    acc -->|"Authorization: Bearer"| rs
+    jag -.->|"sent directly: 401 invalid_token"| rs
+```
+
+- इस **ID टोकन**'की ऑडियंस SSO क्लाइंट है (`notes-agent-sso`). यह साबित करता है कि
+  Alice ने एजेंट में साइन इन किया। यह कहीं और काम नहीं आता।
+- इस **ID-JAG**'की ऑडियंस MCP प्राधिकरण सर्वर का जारीकर्ता है। EMA
+  विनिर्देश कहता है कि टोकन एक्सचेंज का `audience` "**MUST** रिसोर्स ऑथराइज़ेशन सर्वर का जारीकर्ता
+  पहचानकर्ता होना चाहिए", और `resource`यदि सेट किया गया हो, तो
+  "**MUST** MCP सर्वर का रिसोर्स आइडेंटिफ़ायर होना चाहिए"
+  ([EMA अनुभाग 4](https://github.com/modelcontextprotocol/ext-auth/blob/main/specification/stable/enterprise-managed-authorization/2026-07-28/enterprise-managed-authorization.mdx)).
+- इस **एक्सेस टोकन**'की ऑडियंस MCP सर्वर है। प्राधिकरण सर्वर को इसे
+  "**MUST**" "ID-JAG में दिए गए `resource` क्लेम
+  द्वारा पहचाने गए MCP सर्वर तक सीमित रखना चाहिए" (EMA अनुभाग 5.1).
+
+MCP सर्वर केवल `at+jwt` टोकन
+([RFC 9068](https://datatracker.ietf.org/doc/html/rfc9068)) को अपने ही
+प्राधिकरण सर्वर से स्वीकार करता है, और उसकी ऑडियंस स्वयं होता है। इसी कारण वह ID-JAG को कभी स्वीकार नहीं करता,
+भले ही दोनों का विषय Alice हो।
+
+### क्लाइंट क्रेडेंशियल अनुबंध में जारीकर्ता और ऑडियंस
+
+M2M में क्लाइंट अपना दावा स्वयं जारी करता है, और कहीं भी कोई उपयोगकर्ता नहीं होता।
+
+```mermaid
+flowchart LR
+    bot(["Service client<br/>nightly-report-bot"])
+    mas(["MCP authorization server<br/>https://auth.example.com/tenant1"])
+    rs(["MCP server<br/>https://mcp.example.com/reports"])
+    ca["Client assertion<br/>typ: client-authentication+jwt<br/>iss: nightly-report-bot<br/>sub: nightly-report-bot<br/>aud: https://auth.example.com/tenant1"]
+    acc["Access token<br/>typ: at+jwt<br/>iss: https://auth.example.com/tenant1<br/>sub: nightly-report-bot<br/>aud: https://mcp.example.com/reports"]
+    bot -->|"signs with its own key"| ca
+    ca -->|"client_assertion in the client_credentials grant"| mas
+    mas -->|"issues"| acc
+    acc -->|"Authorization: Bearer"| rs
+```
+
+क्लाइंट क्रेडेंशियल एक्सटेंशन कहता है कि दावे का `iss` और `sub` क्लाइंट ID
+होना चाहिए, और उसका `aud` प्राधिकरण सर्वर का जारीकर्ता पहचानकर्ता होना चाहिए, "
+एकमात्र मान के रूप में", टोकन एंडपॉइंट URL नहीं
+([OAuth Client Credentials](https://modelcontextprotocol.io/extensions/auth/oauth-client-credentials#jwt-bearer-assertions-recommended)).
+फ़िक्स्चर उस दावे को अस्वीकार करता है जिसका लक्ष्य टोकन एंडपॉइंट हो, और यह
+दोबारा इस्तेमाल किए गए दावे को भी अस्वीकार करता है।
+
+### प्रयोगशाला का हर टोकन
+
+| टोकन | जारीकर्ता (`iss`) | विषय (`sub`) | ऑडियंस (`aud`) | किसकी ओर से कार्य करता है | जाँचकर्ता |
+| --- | --- | --- | --- | --- | --- |
+| उपयोगकर्ता प्रतिनिधिमंडल एक्सेस टोकन | `https://auth.example.com/tenant1` | `00u-alice` | `https://mcp.example.com/notes` | Alice, इसके माध्यम से `notes-desktop` | MCP सर्वर A |
+| क्लाइंट दावा | `nightly-report-bot` | `nightly-report-bot` | `https://auth.example.com/tenant1` | कोई नहीं। यह क्लाइंट की पहचान साबित करता है। | MCP प्राधिकरण सर्वर |
+| क्लाइंट क्रेडेंशियल एक्सेस टोकन | `https://auth.example.com/tenant1` | `nightly-report-bot` | `https://mcp.example.com/reports` | स्वयं सेवा | MCP सर्वर B |
+| ID टोकन | `https://idp.example.com` | `00u-alice` | `notes-agent-sso` | Alice, एजेंट में साइन इन करते हुए | एजेंट |
+| ID-JAG | `https://idp.example.com` | `00u-alice` | `https://auth.example.com/tenant1` | Alice, इसके माध्यम से `notes-agent` | MCP प्राधिकरण सर्वर |
+| EMA एक्सेस टोकन | `https://auth.example.com/tenant1` | `00u-alice` | `https://mcp.example.com/notes` | Alice, इसके माध्यम से `notes-agent` | MCP सर्वर A |
+
+सर्वर B के लिए टोकन सर्वर A पर अस्वीकार कर दिया जाता है; ऐसा टोकन भी, जिसकी ऑडियंस में दोनों
+सर्वर हों, टेनेंट 2 का टोकन, रूट जारीकर्ता का नाम बताने वाला टोकन,
+`https://auth.example.com`और एक समय-सीमा समाप्त टोकन भी। हर एक को
+`401 invalid_token`.
+
+## सेवा पहचान बनाम उपयोगकर्ता प्रतिनिधिमंडल
+
+दोनों एक्सटेंशन ब्राउज़र को छोड़ देते हैं, इसलिए उन्हें लेकर भ्रम होना आसान है। अंतर यह है कि
+टोकन किसके बारे में है। यहाँ, `notes-indexer` क्लाइंट क्रेडेंशियल का उपयोग करता है और
+`notes-agent` उसी नोट्स सर्वर के विरुद्ध EMA का उपयोग करता है।
+
+| सवाल | क्लाइंट क्रेडेंशियल (सेवा पहचान) | एंटरप्राइज़-प्रबंधित प्राधिकरण (उपयोगकर्ता प्रतिनिधिमंडल) |
+| --- | --- | --- |
+| एक्सटेंशन | `io.modelcontextprotocol/oauth-client-credentials` (Stable) | `io.modelcontextprotocol/enterprise-managed-authorization` (Stable) |
+| इसे कौन शुरू करता है | एक निर्धारित जॉब, जिसमें कोई उपयोगकर्ता मौजूद नहीं है | Alice, एक ऐसे AI एजेंट के ज़रिए जिसमें उसने साइन इन किया है |
+| कॉलर की पुष्टि कौन करता है | क्लाइंट स्वयं, सीक्रेट या हस्ताक्षरित दावे के साथ | एंटरप्राइज़ IdP, Alice के बारे में ID-JAG के साथ |
+| MCP प्राधिकरण सर्वर पर ग्रांट | `client_credentials` | `urn:ietf:params:oauth:grant-type:jwt-bearer` |
+| ब्राउज़र रीडायरेक्ट | कोई नहीं | कोई नहीं। एजेंट MCP प्राधिकरण सर्वर के प्राधिकरण एंडपॉइंट पर कभी नहीं जाता। |
+| एक्सेस टोकन `sub` | `notes-indexer`, क्लाइंट | `00u-alice`, उपयोगकर्ता |
+| एक्सेस टोकन `client_id` | `notes-indexer` | `notes-agent` |
+| एक्सेस टोकन `aud` | `https://mcp.example.com/notes` | `https://mcp.example.com/notes` |
+| स्कोप की सीमा कौन तय करता है | उस क्लाइंट के लिए प्राधिकरण सर्वर की अनुमति (`notes:read`) | उपयोगकर्ता के समूह के लिए IdP नीति, फिर प्राधिकरण सर्वर |
+| `list_my_notes` (किसी उपयोगकर्ता की ओर से कार्य करता है) | 403 `user_delegation_required` | 200, की ओर से कार्यरत `00u-alice` |
+| `index_stats` (सेवा टूल) | 200, कोई उपयोगकर्ता नहीं: सेवा स्वयं के रूप में कार्य करती है | 200, की ओर से कार्य करते हुए `00u-alice` |
+| रीफ़्रेश टोकन | कोई नहीं। उन्हीं क्रेडेंशियल के साथ नए टोकन का अनुरोध करें। | कोई नहीं। IdP से नया ID-JAG प्राप्त करें। |
+
+क्लाइंट क्रेडेंशियल टोकन का `sub` बराबर `client_id`है। नोट्स सर्वर
+इसे “कोई उपयोगकर्ता नहीं” मानता है और ऐसे टूल इस्तेमाल करने से मना करता है जो किसी उपयोगकर्ता की ओर से काम करते हैं। यह सर्वर की
+इस लैब की नीति है, एक्सटेंशन का नियम नहीं। आपका सर्वर तय करता है कि कोई सेवा कौन-से
+टूल इस्तेमाल कर सकती है। कभी भी किसी ऐसे क्लाइंट ID को, जो संयोग से उपयोगकर्ता के
+subject से मेल खाता हो, उस उपयोगकर्ता के रूप में कार्य न करने दें; इस लैब का authorization server ऐसे क्लाइंट को
+रजिस्टर करने से मना करता है।
+
+EMA के ज़रिए भी नीति इसी तरह काम करती है। Bob बिक्री विभाग में है, इसलिए IdP उसे
+`notes:read` केवल देता है। जब `create_note` माँगता है `notes:write`तो एजेंट कदम
+बढ़ाता है, लेकिन IdP अब भी केवल पढ़ने की अनुमति देता है और एजेंट
+`403 insufficient_scope` के बजाय रुक जाता है।
+
+## एक्सटेंशन पर बातचीत करें, और अनुपलब्ध होने पर वैकल्पिक तरीके पर जाएँ
+
+एक्सटेंशन वैकल्पिक रूप से सक्रिय किए जाते हैं: “एक्सटेंशन वैकल्पिक हैं और डिफ़ॉल्ट रूप से कभी सक्रिय नहीं होते”
+([EMA](https://modelcontextprotocol.io/extensions/auth/enterprise-managed-authorization)).
+हर पक्ष बताता है कि वह किन चीज़ों का समर्थन करता है:
+
+- क्लाइंट प्रत्येक अनुरोध के
+  `_meta["io.modelcontextprotocol/clientCapabilities"].extensions`में एक्सटेंशन सूचीबद्ध करता है।
+  ट्रांसक्रिप्ट इसे हर `tools/call`.
+- EMA के लिए, क्लाइंट MCP authorization server के मेटाडेटा में जाँचता है कि
+  `urn:ietf:params:oauth:grant-profile:id-jag` में
+  `authorization_grant_profiles_supported` (EMA खंड 6)है, और IdP के
+  मेटाडेटा में `urn:ietf:params:oauth:token-type:id-jag` है
+  `identity_chaining_requested_token_types_supported`.
+- क्लाइंट क्रेडेंशियल के लिए, authorization server `client_credentials`
+  में सूचीबद्ध करता है `grant_types_supported`। MCP सर्वर एक्सटेंशन को
+  की `server/discover` क्षमताओं में भी घोषित कर सकता है; एक्सटेंशन इसे वैकल्पिक, लेकिन
+  अनुशंसित कहता है।
+
+जब कोई पक्ष किसी एक्सटेंशन का समर्थन नहीं करता, तो “समर्थन करने वाले पक्ष को
+या तो मूल प्रोटोकॉल के व्यवहार पर लौटना चाहिए या अनुरोध अस्वीकार कर देना चाहिए, और यदि एक्सटेंशन अनिवार्य हो तो
+उपयुक्त त्रुटि देनी चाहिए”
+([सुचारु रूप से वैकल्पिक तरीके पर जाना](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)).
+लैब दोनों परिणामों की जाँच करती है:
+
+| स्थिति | क्लाइंट क्या करता है | पहुँच प्रदान की गई |
+| --- | --- | --- |
+| Authorization server ID-JAG प्रोफ़ाइल घोषित नहीं करता, और एजेंट के पास वैकल्पिक तरीका है | मूल authorization code flow का उपयोग करता है। वह IdP को कभी कॉल नहीं करता। | वही `notes:read` जिसके लिए उसने अनुरोध किया होता |
+| वही, लेकिन एजेंट को EMA की आवश्यकता है | उत्पन्न करता है `ExtensionUnavailable` कोई भी token अनुरोध भेजने से पहले | कुछ नहीं |
+| Authorization server समर्थन नहीं करता `client_credentials` | उत्पन्न करता है `ExtensionUnavailable`। कोई क्रेडेंशियल नहीं भेजे जाते। | कुछ नहीं |
+| MCP सर्वर client credentials एक्सटेंशन घोषित नहीं करता | फिर भी काम करता है: authorization server का मेटाडेटा तय करता है | `reports:read` केवल |
+
+वैकल्पिक तरीके पर जाने का मतलब कभी भी अधिक माँगना नहीं होता। वैकल्पिक तरीके वाला क्लाइंट उन
+scopes का अनुरोध करता है जिन्हें MCP सर्वर ने नामित किया है, न कि किसी भी ऐसी चीज़ का जिसकी अनुमति एक्सटेंशन दे सकता हो। देखें
+[ट्रांसक्रिप्ट 04](transcripts/04-extension-not-advertised.md).
+
+## पाथ वाले issuer का मेटाडेटा खोजें
+
+Tenant 1 के issuer में एक पाथ है: `https://auth.example.com/tenant1`। इसे URL में डालने के दो
+तरीके हैं: किसी `/.well-known/` नाम को इस तरह के URL में शामिल करना:
+
+- **पाथ के बीच जोड़ना** well-known नाम को होस्ट और पाथ के बीच रखता है।
+- **पाथ के अंत में जोड़ना** well-known नाम को पाथ के बाद जोड़ता है।
+
+पाथ वाले issuer URL के लिए, “क्लाइंट **को** इस प्राथमिकता क्रम में
+एंडपॉइंट आज़माने
+([Authorization server discovery](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery),
+SEP-2351):
+
+1. पाथ के बीच जोड़ने के साथ OAuth 2.0 authorization server मेटाडेटा:
+   `https://auth.example.com/.well-known/oauth-authorization-server/tenant1`
+2. पाथ के बीच जोड़ने के साथ OpenID Connect discovery:
+   `https://auth.example.com/.well-known/openid-configuration/tenant1`
+3. पाथ के अंत में जोड़ने के साथ OpenID Connect discovery:
+   `https://auth.example.com/tenant1/.well-known/openid-configuration`
+
+बिना पाथ वाले issuer, जैसे IdP, के लिए क्लाइंट पहले आज़माता है
+`/.well-known/oauth-authorization-server` और फिर
+`/.well-known/openid-configuration` रूट पर।
+
+```python
+def authorization_server_metadata_urls(issuer: str) -> list[str]:
+    origin, path = _split_issuer(issuer)
+    if not path:
+        return [origin + OAUTH_SUFFIX, origin + OIDC_SUFFIX]
+    return [
+        origin + OAUTH_SUFFIX + path,
+        origin + OIDC_SUFFIX + path,
+        origin + path + OIDC_SUFFIX,
+    ]
+```
+
+फिक्स्चर tenant 1 का मेटाडेटा इन तीनों में से किसी भी URL पर दे सकता है। यह
+होस्ट रूट पर एक नकली दस्तावेज़ भी देता है, जो issuer `https://auth.example.com`
+का नाम बताता है और एक `notes:admin` scope देता है। क्लाइंट पहले `200`पर ही रुक जाता है, और कभी
+रूट URL का अनुरोध नहीं करता। साथ ही, वह ऐसे किसी भी दस्तावेज़ को अस्वीकार करता है जिसका `issuer` उस issuer से बिल्कुल मेल नहीं खाता
+जिसे उसने खोजा था। विनिर्देश कहता है कि यदि issuer अलग हों, तो
+“क्लाइंट **को** मेटाडेटा का उपयोग नहीं करना चाहिए”। MCP Python SDK भी यही
+सूची बनाता है, और एक परीक्षण दोनों की तुलना करता है। देखें
+[ट्रांसक्रिप्ट 05](transcripts/05-pathful-issuer-discovery.md), जहाँ पहले दो
+URL जवाब देते हैं `404`.
+
+## रीफ़्रेश टोकन मिलने की उम्मीद न रखें
+
+ये [रीफ़्रेश टोकन के नियम](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#refresh-tokens)
+(SEP-2207) क्लाइंट को अनुमति देते हैं, कोई वादा नहीं। क्लाइंट "**कर सकता है** जोड़ सकता है
+`offline_access` को `scope` पैरामीटर में, जब authorization server इसे सूचीबद्ध करता है
+में `scopes_supported`और उसे "**नहीं मानना चाहिए** कि रीफ़्रेश टोकन
+जारी किए जाएँगे; निर्णय का अधिकार AS के पास रहता है”। MCP सर्वर "**को**" सूचीबद्ध नहीं करना चाहिए
+`offline_access` अपने protected resource मेटाडेटा में।
+
+Tenant 1 सूचीबद्ध करता है `offline_access` और `refresh_token` grant, लेकिन इस
+परिदृश्य में वह टोकन जारी नहीं करने का निर्णय लेता है। वह देता है `notes:read` और छोड़ देता है
+`offline_access`.
+
+```mermaid
+flowchart TD
+    ask["Request notes:read offline_access"] --> got{"Refresh token in the response?"}
+    got -->|"No: granted notes:read only"| use["Use the access token until it expires"]
+    use --> again["Authorize again with the same scopes"]
+    got -->|"Yes"| refresh["Refresh with the same or fewer scopes"]
+    again --> ok["Same access as before, never more"]
+    refresh --> ok
+```
+
+क्लाइंट अतिरिक्त scopes के साथ दोबारा प्रयास नहीं करता, और ऐसा रीफ़्रेश
+अनुरोध नहीं भेजता जिसके लिए उसके पास टोकन नहीं है। जब access token की अवधि समाप्त होती है, तो वह फिर से प्राधिकरण प्राप्त करता है
+और ठीक उन्हीं scopes के साथ जिनका उसने पहली बार अनुरोध किया था। देखें
+[ट्रांसक्रिप्ट 06](transcripts/06-refresh-token-declined.md).
+
+पूरी लैब में दो संबंधित नियम लागू होते हैं:
+
+- रीफ़्रेश से scope कभी नहीं बढ़ता। यदि रीफ़्रेश अनुरोध मूल grant से अधिक माँगता है, तो उसे
+  अस्वीकार कर दिया जाता है `invalid_scope`
+  ([RFC 6749 खंड 6](https://datatracker.ietf.org/doc/html/rfc6749#section-6)),
+  रीफ़्रेश टोकन किसी दूसरे resource पर नहीं जा सकता, और हर बदला हुआ रीफ़्रेश
+  टोकन केवल एक बार काम करता है। अधिक scope का मतलब हमेशा उपयोगकर्ता से दोबारा पूछना है।
+- EMA access tokens के साथ कोई रीफ़्रेश टोकन नहीं आता। Authorization server को
+  ID-JAG के लिए “Refresh Token नहीं लौटाना चाहिए”, और access token की अवधि समाप्त होने पर क्लाइंट को नया
+  ID-JAG मिलता है
+  ([ID-JAG खंड 4.4.3](https://www.ietf.org/archive/id/draft-ietf-oauth-identity-assertion-authz-grant-04.html#section-4.4.3)).
+
+## तीन अलग-अलग issuer की जाँच करें
+
+“Issuer” तीन अलग-अलग जाँचों में आता है, और हर जाँच एक अलग
+हमले को रोकती है:
+
+| जाँच | तुलना | किससे | नियम | मेल न होने पर |
+| --- | --- | --- | --- | --- |
+| मेटाडेटा issuer | `issuer` मेटाडेटा दस्तावेज़ में | जिस issuer से आपने URL बनाया | [RFC 8414 खंड 3.3](https://datatracker.ietf.org/doc/html/rfc8414#section-3.3) | मेटाडेटा का उपयोग न करें |
+| Authorization response issuer | `iss` आपके ऐप पर वापस रीडायरेक्ट में | वह issuer जहाँ आपने उपयोगकर्ता को भेजा था | [RFC 9207 खंड 2.4](https://datatracker.ietf.org/doc/html/rfc9207#section-2.4) | कोड को रिडीम न करें और त्रुटि न दिखाएँ |
+| Access token issuer | `iss` टोकन में claim | MCP सर्वर का अपना authorization server | [RFC 9068 खंड 4](https://datatracker.ietf.org/doc/html/rfc9068#section-4) | `401 invalid_token` |
+
+दूसरी जाँच एक mix-up हमले को रोकती है, जिसमें कोई दुर्भावनापूर्ण authorization server
+आपके ऐप को दूसरे सर्वर का कोड उसे भेजने के लिए बहकाता है। MCP क्लाइंट को "**ज़रूर**
+टोकन एंडपॉइंट पर authorization code भेजने से पहले RFC9207 खंड 2.4 में दिए गए सत्यापन
+लागू करने चाहिए”, और वे साधारण string
+तुलना करते हैं—बिना अक्षरों का case बदले या अंत के slash को सामान्यीकृत किए
+([Authorization response सत्यापन](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#authorization-response-validation)).
+
+| `authorization_response_iss_parameter_supported` | `iss` response में | क्लाइंट की कार्रवाई |
+| --- | --- | --- |
+| `true` | मौजूद | दर्ज issuer से तुलना करें |
+| `true` | अनुपस्थित | response अस्वीकार करें |
+| `false` या अनुपस्थित | मौजूद | दर्ज issuer से तुलना करें |
+| `false` या अनुपस्थित | अनुपस्थित | आगे बढ़ें |
+
+लैब के परीक्षण MCP Python SDK के विरुद्ध उस तालिका की हर पंक्ति चलाते हैं और उसके
+`validate_authorization_response_iss`की जाँच करते हैं। वे यह भी सुनिश्चित करते हैं कि मेल न होने पर
+किसी भी token अनुरोध से पहले क्लाइंट रुक जाए।
+[MCP सुरक्षा](../../02-Security/samples/cimd-dcr-auth/README.md) में TypeScript नमूने में भी यही
+जाँचें
+[`flow.test.ts`](../../../../02-Security/samples/cimd-dcr-auth/test/flow.test.ts):
+“issuer का मेल न होने पर token exchange से पहले रुकना अनिवार्य है।”
+
+> [!WARNING]
+> टोकन का subject यह नहीं बताता कि उसे किसने जारी किया। ID-JAG और access
+> token, दोनों `00u-alice`के बारे में हैं। हमेशा जाँचें `iss`, `aud`और `typ`
+> दोनों की, और केवल उन्हीं issuer पर भरोसा करें जिन्हें आपने कॉन्फ़िगर किया है।
+
+## हर authorization server के लिए एक बार रजिस्टर करें
+
+हर विकल्प का समर्थन करने वाले क्लाइंट को "**चाहिए**" कि वे इस क्रम में रजिस्टर करें
+([क्लाइंट पंजीकरण](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration)):
+
+1. उस authorization server के लिए पहले से पंजीकृत क्लाइंट जानकारी।
+2. एक Client ID Metadata Document (CIMD), जब authorization server
+   `client_id_metadata_document_supported`.
+3. Dynamic Client Registration (DCR)सेट करता है, जो अब अप्रचलित है और
+   पिछली संगतता के लिए रखा गया है।
+4. उपयोगकर्ता से पूछें।
+
+क्रेडेंशियल उसी authorization server के होते हैं जिसने उन्हें जारी किया। क्लाइंट को
+"**ज़रूर** उन क्रेडेंशियल को उसी विशिष्ट authorization server से जोड़ना चाहिए
+जिसने उन्हें जारी किया था; इसके लिए authorization server का `issuer` identifier कुंजी के रूप में इस्तेमाल करें”, और
+"**कभी नहीं** किसी दूसरे authorization server के क्लाइंट क्रेडेंशियल का पुनः उपयोग करना चाहिए”
+(उसी पृष्ठ पर, Authorization Server Binding).
+
+में [ट्रांसक्रिप्ट 07](transcripts/07-client-registration.md)में, नोट्स सर्वर
+tenant 1 से tenant 2 पर चला जाता है। तीन डेस्कटॉप क्लाइंट के पास tenant 1 द्वारा जारी किए गए `notes-desktop`,
+हैं, इसलिए कोई भी उन्हें tenant 2 को नहीं भेजता:
+
+- CIMD क्लाइंट अपनी HTTPS क्लाइंट ID का उपयोग करता है, जो CIMD का समर्थन करने वाले किसी भी authorization
+  server पर काम करती है। वह पंजीकरण एंडपॉइंट को कभी कॉल नहीं करता।
+- DCR क्लाइंट, यदि `application_type` को छोड़ देता है, तो अस्वीकार कर दिया जाता है, क्योंकि OIDC
+  इसे `web` मानता है और एक `web` ऐप loopback redirect URI का उपयोग नहीं कर सकता। DCR
+  क्लाइंट को "**ज़रूर** उपयुक्त `application_type`".
+- निर्दिष्ट करना चाहिए। जो DCR क्लाइंट `application_type: "native"` भेजता है, वह सफल होता है और
+  नई client ID को tenant 2 के issuer के अंतर्गत संग्रहीत करता है।
+
+DCR सेवा पहचान भी नहीं बना सकता। इस
+लैब का authorization server केवल सार्वजनिक क्लाइंट को `authorization_code` और
+`refresh_token` grants के साथ रजिस्टर करता है, और CIMD दस्तावेज़ स्वयं को
+`client_credentials`.
+
+## ऐसा अनुरोध मेटाडेटा भेजें जिसकी जाँच सर्वर कर सके
+
+ट्रांसक्रिप्ट का हर MCP अनुरोध इन चीज़ों के साथ आता है `Mcp-Method` और `Mcp-Name`
+JSON-RPC body के साथ headers
+([Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)).
+फिक्स्चर MCP सर्वर पहले टोकन जाँचता है, फिर ऐसे अनुरोध को अस्वीकार कर देता है जिसके headers
+उसकी body से मेल नहीं खाते; इसके लिए HTTP `400` और JSON-RPC त्रुटि देता है `-32020`, इससे पहले कि वह
+कोई टूल चलाए।
+क्लाइंट प्रत्येक `_meta` अनुरोध पर अपना protocol version और client info भी
+में भेजता है, क्योंकि कोई session इन्हें याद नहीं रखता।
+
+## लैब चलाएँ
+
+सेटअप करने के लिए [Python समाधान](solution/python/README.md) का अनुसरण करें
+और फिर demo चलाएँ `solution/python`:
+
+```powershell
+python -W error demo.py
+```
+
+demo आठ परिदृश्य चलाता है और एक JSON रिपोर्ट प्रिंट करता है। कमिट किए गए HTTP
+ट्रांसक्रिप्ट में वही अनुरोध wire पर दिखते हैं:
+
+| ट्रांसक्रिप्ट | क्या देखना है |
+| --- | --- |
+| [01 उपयोगकर्ता की ओर से प्राधिकरण](transcripts/01-user-delegation.md) | PKCE, `resource`, `iss` रीडायरेक्ट पर, step-up `notes:read notes:write` |
+| [02 क्लाइंट क्रेडेंशियल](transcripts/02-client-credentials.md) | क्लाइंट assertion, `sub` के बराबर है `client_id`, `403 user_delegation_required` |
+| [03 एंटरप्राइज़-प्रबंधित प्राधिकरण](transcripts/03-enterprise-managed-authorization.md) | Token exchange `audience`, JWT bearer grant, MCP सर्वर द्वारा अस्वीकृत ID-JAG |
+| [04 एक्सटेंशन घोषित नहीं](transcripts/04-extension-not-advertised.md) | IdP को कोई अनुरोध नहीं, authorization code flow पर वापसी |
+| [05 पाथ वाले issuer की खोज](transcripts/05-pathful-issuer-discovery.md) | दो `404` जवाब, फिर तीसरे URL पर मेटाडेटा |
+| [06 रिफ़्रेश टोकन अस्वीकृत](transcripts/06-refresh-token-declined.md) | `offline_access` अनुरोधित, `notes:read` प्रदान की गई, पुनः प्राधिकरण |
+| [07 क्लाइंट पंजीकरण](transcripts/07-client-registration.md) | CIMD, अस्वीकृत DCR अनुरोध, फिर `application_type` `native` |
+
+### अपेक्षित आउटपुट
+
+यहाँ रिपोर्ट संक्षिप्त की गई है: कुछ कुंजियाँ छोड़ दी गई हैं, और दिखाया गया प्रत्येक मान
+डेमो से बिल्कुल मेल खाता है। एक परीक्षण इस ब्लॉक की तुलना `demo.py`.
+
+```json
+{
+  "user_delegation": {
+    "steps": ["authorize:pre-registered", "step-up", "authorize:pre-registered"],
+    "granted_scopes": ["notes:read", "notes:write"],
+    "create_note": {"status": 200, "acting_for": "00u-alice", "via_client": "notes-desktop"}
+  },
+  "client_credentials": {
+    "reports_server_extensions": ["io.modelcontextprotocol/oauth-client-credentials"],
+    "nightly_summary": {"status": 200, "acting_for": null, "via_client": "nightly-report-bot", "audience": "https://mcp.example.com/reports"},
+    "list_my_notes": {"status": 403, "error": "user_delegation_required"},
+    "refresh_tokens_issued": 0
+  },
+  "enterprise_managed": {
+    "steps": ["token-exchange", "jwt-bearer"],
+    "audiences": {
+      "id_token": "notes-agent-sso",
+      "id_jag": "https://auth.example.com/tenant1",
+      "access_token": "https://mcp.example.com/notes"
+    },
+    "id_jag_presented_to_mcp_server": {"status": 401, "error": "invalid_token"},
+    "refresh_tokens_issued": 0
+  },
+  "enterprise_policy": {
+    "alice_scopes": ["notes:read", "notes:write"],
+    "bob_create_note": {"status": 403, "error": "insufficient_scope"},
+    "bob_scopes": ["notes:read"]
+  },
+  "extension_not_advertised": {
+    "steps": ["fallback:authorization_code"],
+    "fallback_steps": ["authorize:pre-registered"],
+    "idp_requests": 0
+  },
+  "pathful_discovery": {
+    "metadata_requests": [
+      {"url": "https://auth.example.com/.well-known/oauth-authorization-server/tenant1", "status": 404},
+      {"url": "https://auth.example.com/.well-known/openid-configuration/tenant1", "status": 404},
+      {"url": "https://auth.example.com/tenant1/.well-known/openid-configuration", "status": 200}
+    ],
+    "root_decoy_requested": false
+  },
+  "refresh_declined": {
+    "requested_scopes": ["notes:read offline_access", "notes:read offline_access"],
+    "granted_scopes": ["notes:read", "notes:read"],
+    "refresh_token_issued": false,
+    "refresh_requests": 0,
+    "steps": ["authorize:pre-registered", "reauthorize", "authorize:pre-registered"]
+  },
+  "client_registration": {
+    "cimd": {"steps": ["authorize:cimd"], "client_id": "https://client.example.com/oauth/client-metadata.json"},
+    "dcr_native": {"steps": ["authorize:dcr"]},
+    "credentials_by_issuer": {
+      "https://auth.example.com/tenant1": "notes-desktop (pre-registered)",
+      "https://auth.example.com/tenant2": "tenant2-dcr-1 (dcr)"
+    },
+    "registration_requests": 2
+  }
+}
+```
+
+## व्यवहार सत्यापित करें
+
+से `solution/python`, चलाएँ:
+
+```powershell
+python -W error -m pytest -q
+```
+
+33 परीक्षण सफल होने की अपेक्षा करें। हर परीक्षण का अंत एक ऑडिट से होता है, जो अनुरोध
+लॉग पढ़ता है, जारी किए गए या स्वीकार किए गए प्रत्येक टोकन को सत्यापित करता है, और उसकी तुलना
+कॉन्फ़िगरेशन से ली गई सीमाओं से करता है: प्रत्येक MCP सर्वर द्वारा परिभाषित स्कोप, प्रत्येक
+सेवा की अनुमति, और प्रत्येक समूह की IdP नीति। रिफ़्रेश को भी उस ग्रांट के विरुद्ध जाँचा जाता है
+जिससे वह आया था। इसलिए कोई भी परीक्षण तब सफल नहीं हो सकता जब कोई फ़्लो चुपचाप
+पहुँच बढ़ा दे, और एक मेटा-परीक्षण साबित करता है कि ऑडिट हर प्रकार की पहुँच-वृद्धि पकड़ता है।
+
+| मानदंड | परीक्षण |
+| --- | --- |
+| ID-JAG एक्सचेंज आरेख में जारीकर्ता और ऑडियंस वास्तविक टोकन से मेल खाते हैं | `test_c1_id_jag_exchange_issuers_and_audiences` |
+| क्लाइंट क्रेडेंशियल अनुबंध आरेख में जारीकर्ता और ऑडियंस वास्तविक टोकन से मेल खाते हैं | `test_c1_client_credentials_contract_issuers_and_audiences` |
+| सेवा पहचान बनाम उपयोगकर्ता प्रतिनिधिमंडल तालिका फ़िक्स्चर से मेल खाती है | `test_c2_service_identity_versus_user_delegation_table` |
+| केवल स्थानीय मेटाडेटा, सॉकेट अक्षम | `test_c3_all_metadata_comes_from_local_fixtures` |
+| पाथयुक्त जारीकर्ता: पहले प्रविष्टि, फिर जोड़ना, SEP-2351 क्रम में | `test_c4_pathful_issuer_insertion_then_appending_order` |
+| प्राधिकरण सर्वर रिफ़्रेश टोकन अस्वीकार करता है, और क्लाइंट उन्हीं स्कोप के साथ फिर से प्राधिकरण करता है | `test_c5_as_declines_refresh_token_client_reauthorizes_same_scope` |
+| PKCE और `resource` | `test_user_delegation_auth_code_pkce_resource_indicator` |
+| तीन अलग-अलग ऑडियंस, और MCP सर्वर कभी भी ID-JAG स्वीकार नहीं करता | `test_c1_id_jag_exchange_issuers_and_audiences` |
+| गलत ऑडियंस वाला टोकन अस्वीकार किया जाता है | `test_wrong_audience_token_rejected` |
+| EMA का विज्ञापन न होने पर फ़ॉलबैक | `test_ema_not_advertised_falls_back_to_standard_user_delegation`, `test_ema_required_but_not_advertised_fails_cleanly` |
+| क्लाइंट क्रेडेंशियल समर्थित नहीं | `test_client_credentials_not_supported_fails_cleanly` |
+| RFC 9207 `iss` असंगति को टोकन अनुरोध से पहले अस्वीकार किया जाता है | `test_rfc9207_iss_mismatch_rejected_before_token_request`, `test_rfc9207_decision_table_matches_sdk` |
+| जारीकर्ता की तीन जाँचें अलग-अलग हैं | `test_three_issuer_checks_are_distinct` |
+| रिफ़्रेश कभी स्कोप का विस्तार नहीं करता | `test_refresh_never_broadens_scope` |
+| EMA, रिफ़्रेश टोकन के बजाय नए ID-JAG से नवीनीकरण करता है | `test_ema_access_token_has_no_refresh_and_renews_with_new_id_jag` |
+| प्राधिकरण सर्वर खराब ID-JAG अस्वीकार करता है: गलत `aud`, `resource`, `client_id`, `typ`, या हस्ताक्षर कुंजी, समय-सीमा समाप्त, विषय नहीं, या ID-JAG से अधिक स्कोप | `test_as_rejects_id_jag_claim_violations` |
+| IdP टोकन एक्सचेंज के समय समूह नीति और ऑडियंस नियम लागू करता है | `test_idp_enforces_policy_on_token_exchange` |
+| क्लाइंट क्रेडेंशियल प्रत्येक सेवा की अनुमति के भीतर रहते हैं | `test_client_credentials_limits`, `test_client_id_colliding_with_user_subject_is_refused` |
+| दोनों टोकन एंडपॉइंट HTTP 400 के साथ अनेक क्लाइंट प्रमाणीकरण विधियाँ अस्वीकार करते हैं `invalid_request` | `test_token_endpoints_reject_multiple_client_authentication_methods` |
+| `Mcp-Method` और `Mcp-Name` का बॉडी से मेल खाना आवश्यक है | `test_mcp_request_headers_must_match_body` |
+| जारीकर्ता के आधार पर कुंजीबद्ध क्रेडेंशियल | `test_credentials_keyed_by_issuer_after_server_moves` |
+| पंजीकरण क्रम, CIMD, और DCR `application_type` | `test_registration_priority_pre_registered_then_cimd_then_dcr`, `test_cimd_client_id_is_portable_and_preferred_over_dcr`, `test_dcr_application_type_native_for_loopback_redirect`, `test_dcr_cannot_register_a_service_identity` |
+| MCP Python SDK प्रदाता फ़िक्स्चर के साथ काम करते हैं | `test_sdk_client_credentials_provider_with_secret`, `test_sdk_private_key_jwt_provider`, `test_sdk_identity_assertion_provider`, `test_fixture_token_verifier_matches_sdk_protocol` |
+| ऑडिट पहुँच-वृद्धि पकड़ता है | `test_audit_detects_each_kind_of_broadening` |
+| ट्रांसक्रिप्ट और यह README फ़िक्स्चर से मेल खाते हैं | `test_transcripts_match_fixtures`, `test_readme_matches_fixtures` |
+
+यह [TypeScript पोर्ट](solution/typescript/README.md) के साथ परीक्षण चलाता है
+वही ऑडिट। `solution/typescript`से, चलाएँ `npm ci`, `npm run build`, और
+`npm test`। वे तीनों ऑडियंस, गलत-ऑडियंस अस्वीकृति,
+फ़ॉलबैक और उसकी साफ़ विफलता, RFC 9207 `iss` अस्वीकृति,
+रिफ़्रेश टोकन, पाथयुक्त खोज, और जारीकर्ता के आधार पर कुंजीबद्ध क्रेडेंशियल को शामिल करते हैं।
+
+## इसे किसी वास्तविक टेनेंट के साथ आज़माएँ
+
+किसी वास्तविक पहचान प्रदाता के विरुद्ध लैब दोहराने के लिए, पहले उसका प्रकाशित
+मेटाडेटा जाँचें। देखें कि `authorization_grant_profiles_supported` MCP पर
+प्राधिकरण सर्वर और `identity_chaining_requested_token_types_supported`
+IdP पर मौजूद है या नहीं। यदि इनमें से कोई भी अनुपस्थित है, तो प्रदाता EMA का समर्थन नहीं करता और आपके
+क्लाइंट को ट्रांसक्रिप्ट 04 की तरह फ़ॉलबैक करना चाहिए। फिर डिकोड किए गए टोकन की तुलना
+तालिका से करें [लैब का प्रत्येक टोकन](#every-token-in-the-lab).
+
+> [!NOTE]
+> यह लैब Microsoft Entra ID, Okta, या किसी अन्य
+> होस्ट किए गए IdP के विरुद्ध नहीं चलाई गई है। कोई दिया गया प्रदाता ID-JAG जारी करता है या नहीं, और किन दावों के साथ करता है, यह
+> **असत्यापित** है। [Entra ID पाठ](../mcp-security-entra/README.md)
+> वास्तविक टेनेंट के साथ उपयोगकर्ता प्रतिनिधिमंडल का काम करने वाला सेटअप दिखाता है।
+
+## यह लैब किन बातों को सत्यापित नहीं करती
+
+ये परीक्षणों के दायरे से बाहर हैं, और हर एक को **असत्यापित**:
+
+- वास्तविक पहचान प्रदाताओं का व्यवहार, जिनमें Microsoft Entra ID और Okta शामिल हैं।
+- वास्तविक नेटवर्किंग और TLS। सभी अनुरोध इन-प्रोसेस फ़ंक्शन कॉल हैं।
+- Python लैब के वे हिस्से जिन्हें TypeScript पोर्ट दोहराता नहीं है, जैसे
+  SDK प्रदाता परीक्षण और CIMD तथा DCR पंजीकरण। इनकी सूची इसके README में है।
+- इस README की Markdown लिंटिंग और Mermaid रेंडरिंग।
+- पूर्ण MCP सर्वर अनुरूपता। फ़िक्स्चर सर्वर केवल `tools/call` का उत्तर देता है।
+  इसका capabilities ऑब्जेक्ट वही है जो कोई `server/discover` परिणाम लेकर आएगा,
+  लेकिन यह `server/discover` विधि प्रदान नहीं करता।
+- टोकन एक्सचेंज विषय के रूप में SAML अभिकथन या IdP रिफ़्रेश टोकन।
+- उत्पादन में कुंजी प्रबंधन। फ़िक्स्चर स्टार्टअप पर अस्थायी कुंजियाँ बनाते हैं।
+
+## अन्य पाठों से इसका संबंध
+
+- [MCP सुरक्षा](../../02-Security/README.md) MCP के लिए OAuth का परिचय देता है और इसमें
+  TypeScript CIMD और DCR नमूना है।
+- [Entra ID](../mcp-security-entra/README.md) उपयोगकर्ता प्रतिनिधिमंडल के लिए सामान्य Entra एक्सेस
+  टोकन जारी करता है। इसमें ID-JAG एक्सचेंज नहीं दिखाया गया है।
+- [OAuth 2.0 डेमो](../mcp-oauth2-demo/README.md) Spring प्राधिकरण
+  सर्वर चलाता है `client_credentials`। यह क्लाइंट क्रेडेंशियल
+  एक्सटेंशन के अनुबंध, जैसे क्लाइंट अभिकथन ऑडियंस, से पुराना है।
+
+## स्रोत का उद्गम
+
+2026-12-03 को नीचे दिए गए प्रकाशित पृष्ठों के विरुद्ध जाँचा गया। दोनों प्राधिकरण
+एक्सटेंशन को **स्थिर** के रूप में
+[एक्सटेंशन अवलोकन](https://modelcontextprotocol.io/extensions/overview).
+
+### मानक स्रोत
+
+| विषय | स्रोत | स्थिति |
+| --- | --- | --- |
+| EMA: टोकन एक्सचेंज `audience` और `resource` (अनिवार्य), एक्सेस टोकन ऑडियंस (अनिवार्य), खोज के माध्यम से `authorization_grant_profiles_supported` | [EMA अवलोकन](https://modelcontextprotocol.io/extensions/auth/enterprise-managed-authorization), [EMA विनिर्देश 2026-07-28](https://github.com/modelcontextprotocol/ext-auth/blob/main/specification/stable/enterprise-managed-authorization/2026-07-28/enterprise-managed-authorization.mdx) अनुभाग 4, 5.1, 6 | SEP-990, स्थिर |
+| ID-JAG प्रारूप, `typ` `oauth-id-jag+jwt`, रिफ़्रेश टोकन नहीं (नहीं होना चाहिए), IdP मेटाडेटा | [draft-ietf-oauth-identity-assertion-authz-grant-04](https://www.ietf.org/archive/id/draft-ietf-oauth-identity-assertion-authz-grant-04.html) अनुभाग 4.4.1, 4.4.3, 7 | IETF इंटरनेट-ड्राफ़्ट |
+| क्लाइंट क्रेडेंशियल: अभिकथन `iss`, `sub`, और `aud` (केवल जारीकर्ता), क्लाइंट क्षमता `_meta`, वैकल्पिक सर्वर विज्ञापन | [OAuth क्लाइंट क्रेडेंशियल](https://modelcontextprotocol.io/extensions/auth/oauth-client-credentials), [विनिर्देश 2026-07-28](https://github.com/modelcontextprotocol/ext-auth/blob/main/specification/stable/oauth-client-credentials/2026-07-28/oauth-client-credentials.mdx) | SEP-1046, स्थिर |
+| एक्सटेंशन वैकल्पिक हैं; असमर्थित होने पर फ़ॉलबैक करें या अस्वीकार करें | [एक्सटेंशन अवलोकन](https://modelcontextprotocol.io/extensions/overview#graceful-degradation) | वर्तमान |
+| पाथयुक्त जारीकर्ता खोज क्रम (अनिवार्य), मेटाडेटा में जारीकर्ता का सटीक मिलान (अनिवार्य) | [प्राधिकरण सर्वर खोज](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery) | SEP-2351, 2026-07-28 |
+| `offline_access` (हो सकता है), रिफ़्रेश टोकन मानकर न चलें (नहीं होना चाहिए), संसाधन मेटाडेटा में नहीं (नहीं होना चाहिए) | [रिफ़्रेश टोकन](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#refresh-tokens) | SEP-2207, 2026-07-28 |
+| स्टेप-अप स्कोप का संघ अनुरोध करता है | [स्टेप-अप प्राधिकरण फ़्लो](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#step-up-authorization-flow) | SEP-2350, 2026-07-28 |
+| प्राधिकरण प्रतिक्रिया `iss` सत्यापन (अनिवार्य), सामान्यीकरण नहीं (नहीं होना चाहिए) | [प्राधिकरण प्रतिक्रिया सत्यापन](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#authorization-response-validation), [RFC 9207](https://datatracker.ietf.org/doc/html/rfc9207#section-2.4) | 2026-07-28 |
+| पंजीकरण क्रम (होना चाहिए), `application_type` (अनिवार्य), जारीकर्ता के आधार पर कुंजीबद्ध क्रेडेंशियल (अनिवार्य) | [क्लाइंट पंजीकरण](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration) | 2026-07-28; DCR अप्रचलित |
+| रिफ़्रेश स्कोप का विस्तार नहीं कर सकता | [RFC 6749 अनुभाग 6](https://datatracker.ietf.org/doc/html/rfc6749#section-6) | RFC |
+| मेटाडेटा URL और जारीकर्ता का मेल | [RFC 8414](https://datatracker.ietf.org/doc/html/rfc8414) अनुभाग 3.1 और 3.3 | RFC |
+| एक्सेस टोकन `typ` `at+jwt` और `iss` और `aud` जाँचें | [RFC 9068](https://datatracker.ietf.org/doc/html/rfc9068) अनुभाग 4 | RFC |
+| टोकन एक्सचेंज, JWT बेयरर ग्रांट और क्लाइंट अभिकथन, PKCE, संसाधन संकेतक, संरक्षित संसाधन मेटाडेटा | [RFC 8693](https://datatracker.ietf.org/doc/html/rfc8693), [RFC 7523](https://datatracker.ietf.org/doc/html/rfc7523), [RFC 7636](https://datatracker.ietf.org/doc/html/rfc7636), [RFC 8707](https://datatracker.ietf.org/doc/html/rfc8707), [RFC 9728](https://datatracker.ietf.org/doc/html/rfc9728) | RFC |
+
+### लैब का अभ्यास, विनिर्देश नहीं
+
+- यह `user_delegation_required` त्रुटि और यह नियम कि सेवा टोकन उपयोगकर्ता टूल को
+  कॉल नहीं कर सकते, इस लैब की सर्वर नीति हैं।
+- IdP की समूह नीति, प्रति-सेवा स्कोप अनुमतियाँ, और
+  को छोड़ने का प्राधिकरण सर्वर का विकल्प `offline_access` फ़िक्स्चर सेटिंग हैं।
+- रिफ़्रेश टोकन अस्वीकृत होने के बाद उन्हीं स्कोप के साथ फिर से प्राधिकरण करना एक सुरक्षित
+  अभ्यास है, जो ऊपर दिए गए अनिवार्य निषेध से निकलता है। विनिर्देश यह
+  निर्धारित नहीं करता कि क्लाइंट आगे क्या करे।
+- उपयोगकर्ता विषय से मेल खाने वाली क्लाइंट ID को अस्वीकार करना, दोबारा चलाए गए
+  अभिकथनों को अस्वीकार करना, और अभिकथन की अवधि को 300 सेकंड तक सीमित रखना, सुरक्षा मज़बूत करने के
+  विकल्प हैं।
+- `X-Fixture-User` ब्राउज़र सत्र का स्थानापन्न है। वास्तविक प्राधिकरण सर्वर
+  कुकी और साइन-इन पृष्ठ का उपयोग करते हैं।
+
+वापस जाएँ: [उन्नत विषय](../README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**अस्वीकरण**:
+इस दस्तावेज़ का अनुवाद AI अनुवाद सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) का उपयोग करके किया गया है। जबकि हम सटीकता के लिए प्रयास करते हैं, कृपया ध्यान दें कि स्वचालित अनुवादों में त्रुटियाँ या अशुद्धियाँ हो सकती हैं। मूल दस्तावेज़ अपनी मूल भाषा में ही प्रामाणिक स्रोत माना जाना चाहिए। महत्वपूर्ण जानकारी के लिए, पेशेवर मानव अनुवाद की सिफारिश की जाती है। इस अनुवाद के उपयोग से उत्पन्न किसी भी गलतफहमी या गलत व्याख्या के लिए हम उत्तरदायी नहीं हैं।
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

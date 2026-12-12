@@ -1,184 +1,161 @@
-# MCP în Acțiune: Studii de Caz din Lumea Reală
+# MCP în acțiune: studii de caz din lumea reală
 
-[![MCP în Acțiune: Studii de Caz din Lumea Reală](../../../translated_images/ro/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
+[![MCP în acțiune: studii de caz din lumea reală](../../../translated_images/ro/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
 
 _(Faceți clic pe imaginea de mai sus pentru a viziona videoclipul acestei lecții)_
 
-Protocolul Contextului Modelului (MCP) transformă modul în care aplicațiile AI interacționează cu date, instrumente și servicii. Această secțiune prezintă studii de caz din lumea reală care demonstrează aplicații practice ale MCP în diverse scenarii de întreprindere.
+Protocolul de context al modelului (MCP) transformă modul în care aplicațiile AI interacționează cu datele, instrumentele și serviciile. Această secțiune prezintă studii de caz din lumea reală, care demonstrează aplicații practice ale MCP în diverse scenarii de întreprindere.
 
 ## Prezentare generală
 
-Această secțiune evidențiază exemple concrete de implementări MCP, subliniind modul în care organizațiile valorifică acest protocol pentru a rezolva provocări complexe de business. Prin examinarea acestor studii de caz, veți dobândi perspective asupra versatilității, scalabilității și beneficiilor practice ale MCP în scenarii din lumea reală.
+Această secțiune prezintă exemple concrete de implementări MCP și evidențiază modul în care organizațiile folosesc acest protocol pentru a rezolva provocări complexe de afaceri. Studiind aceste cazuri, veți afla despre versatilitatea, scalabilitatea și beneficiile practice ale MCP în scenarii din lumea reală.
 
-## Obiective cheie de învățare
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Serverele externe pot accepta o revizie diferită; verificați compatibilitatea acestora
+înainte de conectare. Exemplul din documentația locală acceptă revizia vizată.
 
-Explorând aceste studii de caz, veți:
+## Parcursul dvs. prin studii de caz
 
-- Înțelege cum poate fi aplicat MCP pentru rezolvarea unor probleme specifice de business
+După [modulul 8](../08-BestPractices/README.md), începeți cu
+[studiul de caz despre documentație](./docs-mcp/README.md): exercițiul offline necesită Python
+dar nu și un cont cloud. Apoi alegeți un caz care vă interesează. Celelalte cazuri
+sunt în principal analize de proiectare; fluxurile de lucru live opționale necesită
+servicii externe și pot genera costuri.
+
+| Studiu de caz | Ce veți exersa | Nivel și durată |
+|---|---|---|
+| [Regăsirea documentației](./docs-mcp/README.md) | Rulați un client local și comparați rezultatele offline cu documentația live. | Intermediar, 45–90 de minute |
+| [Agenți de călătorie](./travelagentsample.md) | Urmăriți o solicitare printr-o aplicație și instrumentele MCP. | Intermediar, 20–40 de minute |
+| [Azure DevOps și YouTube](./UpdateADOItemsFromYT.md) | Proiectați o actualizare aprobată, cu revizia verificată. | Intermediar, 20–40 de minute |
+| [API Management](./apimsample.md) | Expuneți o operațiune REST ca instrument și analizați controalele de acces. | Intermediar, 20–40 de minute |
+| [Publicare pe rețelele sociale](./publora-social-publishing.md) | Proiectați măsuri de protecție pentru un instrument care modifică date externe. | Intermediar, 20–40 de minute |
+| [Directorul MCP GitHub](#7-github-mcp-registry--accelerating-agentic-integration) | Evaluați o integrare înainte de a avea încredere în ea. | Intermediar, 20–40 de minute |
+
+Estimările nu includ instalarea, descărcările, configurarea contului și
+provisionarea resurselor cloud. Indexul este destinat navigării, nu reprezintă o lecție suplimentară cu durată alocată.
+Înainte de a începe, parcurgeți exercițiile de bază pentru server și client din
+[modulul 3](../03-GettingStarted/README.md) și consultați
+[securitatea](../02-Security/README.md). O *gazdă* MCP este aplicația care
+folosește un client MCP pentru a comunica cu un server; un *instrument* este o operațiune pe care un
+server o expune. Consultați [conceptele de bază](../01-CoreConcepts/README.md) pentru o recapitulare.
+
+## Obiective-cheie de învățare
+
+Explorând aceste studii de caz, veți putea:
+
+- Înțelege cum poate fi aplicat MCP pentru a rezolva probleme specifice de afaceri
 - Afla despre diferite modele de integrare și abordări arhitecturale
-- Recunoaște bune practici pentru implementarea MCP în medii enterprise
-- Obține perspective asupra provocărilor și soluțiilor întâlnite în implementările din lumea reală
-- Identifica oportunități de aplicare a unor modele similare în propriile proiecte
+- Recunoaște cele mai bune practici pentru implementarea MCP în mediile de întreprindere
+- Înțelege provocările și soluțiile întâlnite în implementările din lumea reală
+- Identifica oportunități de a aplica modele similare în propriile proiecte
 
 ## Studii de caz prezentate
 
-### 1. [Agenți de Călătorie AI Azure – Implementare de Referință](./travelagentsample.md)
+### 1. [Agenți de călătorie Azure AI – implementare de referință](./travelagentsample.md)
 
-Acest studiu de caz analizează soluția completă de referință a Microsoft care demonstrează cum să construiești o aplicație de planificare a călătoriilor multi-agent, alimentată de AI, folosind MCP, Azure OpenAI și Azure AI Search. Proiectul scoate în evidență:
+Urmăriți o solicitare de călătorie printr-un orchestrator de aplicație și instrumente MCP
+găzduite independent. Orchestratorul coordonează agenții; MCP furnizează limita
+client-server pentru instrumente.
 
-- Orchestrarea multi-agent prin MCP
-- Integrarea datelor enterprise cu Azure AI Search
-- Arhitectură securizată și scalabilă folosind servicii Azure
-- Instrumente extensibile cu componente MCP reutilizabile
-- Experiență conversațională alimentată de Azure OpenAI
+### 2. [Actualizarea elementelor Azure DevOps cu date YouTube](./UpdateADOItemsFromYT.md)
 
-Arhitectura și detaliile implementării oferă perspective valoroase despre construirea unor sisteme complexe multi-agent cu MCP ca strat de coordonare.
+Planificați o actualizare aprobată a unui element de lucru Azure DevOps, folosind numărul de vizionări YouTube
+ca bază. Verificați sursa, numărul, marcajul temporal și revizia elementului înainte de orice scriere.
 
-### 2. [Actualizarea Elementelor Azure DevOps din Date YouTube](./UpdateADOItemsFromYT.md)
+### 3. [Regăsirea documentației în timp real cu MCP](./docs-mcp/README.md)
 
-Acest studiu de caz demonstrează o aplicație practică a MCP pentru automatizarea proceselor de workflow. Arată cum pot fi utilizate instrumentele MCP pentru a:
+Rulați un client Python împotriva unui server local, cu documentație selectată. Opțional,
+comparați rezultatul cu o căutare live în Microsoft Learn, folosind explicit
+compatibilitatea cu versiunile vechi.
 
-- Extrage date din platforme online (YouTube)
-- Actualiza elemente de lucru în sistemele Azure DevOps
-- Crea workflow-uri automate repetabile
-- Integra date între sisteme disparate
+### 4. [Generator interactiv de planuri de studiu cu MCP](./docs-mcp/README.md)
 
-Acest exemplu ilustrează cum chiar și implementările MCP relativ simple pot aduce câștiguri semnificative de eficiență prin automatizarea sarcinilor de rutină și îmbunătățirea consistenței datelor între sisteme.
+În același studiu de caz despre documentație, introduceți un subiect și o durată pentru a crea secțiuni săptămânale
+din rezultatele căutării. Rezultatul nu este un răspuns generat de un LLM și nici o
+programă de certificare verificată.
 
-### 3. [Recuperare Documentație în Timp Real cu MCP](./docs-mcp/README.md)
+### 5. [Documentație în editor cu serverul MCP în VS Code](./docs-mcp/README.md)
 
-Acest studiu de caz te ghidează prin conectarea unui client Python consolă la un server Model Context Protocol (MCP) pentru a recupera și a înregistra documentația Microsoft context-aware, în timp real. Vei învăța cum să:
+Același studiu de caz despre documentație include un parcurs opțional în VS Code. Configurați
+serverul la distanță, solicitați o căutare doar pentru citire și verificați sursele.
 
-- Te conectezi la un server MCP folosind un client Python și SDK-ul oficial MCP
-- Folosești clienți HTTP streaming pentru o recuperare eficientă și în timp real a datelor
-- Apelezi unelte de documentație pe server și să înregistrezi răspunsurile direct în consolă
-- Integrezi documentația Microsoft actualizată în workflow-ul tău fără a părăsi terminalul
+### 6. [Crearea unui server MCP APIM](./apimsample.md)
 
-Capitolul include o temă practică, un exemplu minimal de cod funcțional și linkuri către resurse suplimentare pentru o învățare mai profundă. Vezi ghidul complet și codul în capitolul legat pentru a înțelege cum MCP poate transforma accesul la documentație și productivitatea dezvoltatorilor în medii bazate pe consolă.
+Alegeți o operațiune API de expus ca instrument și analizați controalele de acces.
+Un parcurs opțional folosește Azure API Management (APIM), care poate genera costuri.
 
-### 4. [Generator Interactiv Plan de Studiu Web cu MCP](./docs-mcp/README.md)
+### 7. [Registrul MCP GitHub — accelerarea integrării agentice](https://github.com/mcp)
 
-Acest studiu de caz demonstrează cum să construiești o aplicație web interactivă folosind Chainlit și Model Context Protocol (MCP) pentru a genera planuri personalizate de studiu pentru orice subiect. Utilizatorii pot specifica un subiect (cum ar fi "certificare AI-900") și o durată de studiu (ex., 8 săptămâni), iar aplicația va oferi o defalcare săptămânală a conținutului recomandat. Chainlit permite o interfață de chat conversațională, făcând experiența captivantă și adaptativă.
-
-- Aplicație web conversațională alimentată de Chainlit
-- Prompt-uri determinate de utilizator pentru subiect și durată
-- Recomandări de conținut săptămânal folosind MCP
-- Răspunsuri adaptative în timp real într-o interfață de chat
-
-Proiectul ilustrează cum AI conversațional și MCP pot fi combinate pentru a crea instrumente educaționale dinamice, conduse de utilizator, într-un mediu web modern.
-
-### 5. [Documentație în Editor cu Server MCP în VS Code](./docs-mcp/README.md)
-
-Acest studiu de caz demonstrează cum poți aduce Microsoft Learn Docs direct în mediul tău VS Code folosind serverul MCP—fără să mai schimbi filele browserului! Vei vedea cum să:
-
-- Cauți și citești instantaneu documentația în interiorul VS Code folosind panoul MCP sau paleta de comenzi
-- Referențiezi documentația și inserezi linkuri direct în fișierele README sau markdown ale cursului
-- Folosești GitHub Copilot și MCP împreună pentru fluxuri de lucru fără întreruperi, alimentate de AI, pentru documentație și cod
-- Validezi și îmbunătățești documentația ta cu feedback în timp real și acuratețe provenind de la Microsoft
-- Integrezi MCP cu fluxurile GitHub pentru validarea continuă a documentației
-
-Implementarea include:
-
-- Configurație exemplu `.vscode/mcp.json` pentru o configurare ușoară
-- Pași vizuali cu capturi de ecran privind experiența în editor
-- Sfaturi pentru combinarea Copilot și MCP pentru productivitate maximă
-
-Acest scenariu este ideal pentru autorii de cursuri, scriitorii de documentație și dezvoltatori care vor să rămână concentrați în editorul lor în timp ce lucrează cu docuri, Copilot și unelte de validare—totul alimentat de MCP.
-
-### 6. [Crearea Serverului MCP APIM](./apimsample.md)
-
-Acest studiu de caz oferă un ghid pas cu pas despre cum să creezi un server MCP folosind Azure API Management (APIM). Acesta acoperă:
-
-- Configurarea unui server MCP în Azure API Management
-- Expunerea operațiunilor API ca unelte MCP
-- Configurarea politicilor de limitare a ratei și securitate
-- Testarea serverului MCP folosind Visual Studio Code și GitHub Copilot
-
-Exemplul ilustrează cum să profiți de capacitățile Azure pentru a crea un server MCP robust care poate fi folosit în diverse aplicații, sporind integrarea sistemelor AI cu API-urile enterprise.
-
-### 7. [GitHub MCP Registry — Accelerarea Integrării Agente](https://github.com/mcp)
-
-Acest studiu de caz analizează cum GitHub MCP Registry, lansat în septembrie 2025, abordează o provocare critică în ecosistemul AI: descoperirea fragmentată și implementarea serverelor Model Context Protocol (MCP).
+Directorul MCP GitHub vă ajută să găsiți integrări de servere.
 
 #### Prezentare generală
-**MCP Registry** rezolvă durerea crescândă a serverelor MCP dispersate prin depozite și registre, ceea ce anterior făcea integrarea lentă și predispusă la erori. Aceste servere permit agenților AI să interacționeze cu sisteme externe precum API-uri, baze de date și surse de documentație.
+Serverele conectează aplicațiile la instrumente și date externe. Un director vă poate ajuta
+să găsiți candidați; nu le certifică siguranța sau compatibilitatea.
 
-#### Definirea problemei
-Dezvoltatorii care construiau fluxuri agentice s-au confruntat cu mai multe provocări:
-- **Descoperire slabă** a serverelor MCP pe diferite platforme
-- **Întrebări redundante de configurare** găsite în forumuri și documentație
-- **Riscuri de securitate** provenind din surse neverificate și neîncrezătoare
-- **Lipsă de standardizare** în calitatea și compatibilitatea serverelor
+#### Enunțarea problemei
+Serverele diferă în privința editorului, permisiunilor, calității și versiunii de protocol acceptate.
+O integrare necunoscută trebuie verificată înainte de conectare.
 
 #### Arhitectura soluției
-GitHub MCP Registry centralizează serverele MCP de încredere cu caracteristici cheie:
-- **Instalare cu un singur clic** prin integrare VS Code pentru configurare simplificată
-- **Sortare signal-over-noise** după stele, activitate și validare comunitară
-- **Integrare directă** cu GitHub Copilot și alte unelte compatibile MCP
-- **Model deschis de contribuție** care permite atât comunității cât și partenerilor enterprise să contribuie
+Examinați listarea, sursa editorului și instrucțiunile de configurare. Verificați
+permisiunile solicitate și compatibilitatea cu clientul dvs. înainte de conectare.
 
-#### Impactul în business
-Registrul a adus îmbunătățiri măsurabile:
-- **Onboarding mai rapid** pentru dezvoltatori folosind unelte precum Microsoft Learn MCP Server, care transmite documentația oficială direct către agenți
-- **Productivitate îmbunătățită** prin servere specializate cum este `github-mcp-server`, care permite automatizarea GitHub în limbaj natural (creare PR, rerulări CI, scanare cod)
-- **Încredere sporită în ecosistem** prin listări selectate și standarde transparente de configurare
+#### Beneficii potențiale
+Listările pot facilita găsirea detaliilor de configurare. Ele sunt puncte
+de pornire pentru evaluare, nu recomandări.
 
-#### Valoarea strategică
-Pentru practicienii care se specializează în managementul cycle-ului de viață al agenților și fluxuri de lucru reproducibile, MCP Registry oferă:
-- **Capabilități modulare de implementare a agenților** cu componente standardizate
-- **Pipeline-uri de evaluare susținute de registru** pentru testare și validare consistente
-- **Interoperabilitate cross-tool** care permite integrare fără cusur între diferitele platforme AI
+#### Valoare strategică
+Notați versiunea și permisiunile pe care le-ați verificat, astfel încât altcineva să poată
+repeta evaluarea.
 
-Acest studiu de caz demonstrează că MCP Registry nu este doar un director—este o platformă fundamentală pentru integrarea scalabilă a modelelor din lumea reală și implementarea sistemelor agentice.
+#### Încercați: evaluați o listare
 
-### 8. [Publicare pe Rețele Sociale din Partea unui Agent](./publora-social-publishing.md)
+Deschideți [directorul MCP GitHub](https://github.com/mcp), alegeți o listare
+și notați editorul, depozitul sursă, permisiunile solicitate și
+versiunea de protocol documentată. Nu instalați integrarea pentru acest exercițiu. Dacă oricare dintre
+aceste detalii lipsește, marcați-o ca necunoscută și consultați documentația editorului
+înainte de conectare. O listare dintr-un director este un instrument de descoperire, nu
+o dovadă că un server este sigur sau acceptă o anumită revizie de protocol.
 
-Acest studiu de caz parcurge un **server MCP la distanță capabil de scriere** — ale cărui unelte fac acțiuni ireversibile în numele utilizatorului — folosind publicarea socială ca exemplu aplicat. Un agent redactează o postare, un om o aprobă, iar serverul o programează pe rețele.
+### 8. [Publicarea pe rețelele sociale de către un agent](./publora-social-publishing.md)
 
-Partea interesantă sunt constrângerile de proiectare pe care le impune publicarea, aplicabile oricărui server care scrie în loc să citească:
+Acest studiu de caz analizează un **server MCP la distanță cu capacități de scriere** — unul ale cărui instrumente
+pot efectua acțiuni externe — folosind publicarea pe rețelele sociale ca exemplu practic. Acesta
+analizează o ciornă, aprobarea umană și programarea, fără a necesita o postare reală.
 
-- **Descoperire deschisă, execuție autentificată** — `tools/list` răspunde fără credențiale pentru ca registrele și clienții să poată introspecta, în timp ce fiecare `tools/call` cere un token și altfel întoarce `401` cu un header `WWW-Authenticate`
-- **Înregistrare OAuth fără pas în afara benzii** — înregistrare dinamică a clientului astăzi, cu Documente Metadata Client ID ca direcție indicată de specificația `2026-07-28`
-- **Anotații de unelte** (`readOnlyHint`, `destructiveHint`, `idempotentHint`) pe care clienții le folosesc pentru a decide ce să confirme — indicii mai degrabă decât impuneri, și ceva ce directoarele de conectori acum așteaptă la revizuire
-- **Identificatori neinventabili**, astfel încât o valoare halucinată eșuează zgomotos în loc să acționeze pe una cu aspect plauzibil
-- **Chei de idempotentă pe uneltele de creare postări**, astfel încât o reluare a runtime-ului agentului să nu devină o publicație dublă
-- **Un țel no-op descris în schema uneltei** care exercită întreaga cale de scriere și nu publică nimic, pentru recenzenți și CI
-
-Capitolul se încheie cu o scurtă listă de verificare pe care o poți aplica unui server pe care îl construiești.
+Luați în considerare autorizarea, aprobarea umană, reîncercările sigure și testarea izolată.
+Adnotările instrumentelor sunt indicii, nu mecanisme de aplicare a permisiunilor.
 
 ## Concluzie
 
-Aceste opt studii de caz cuprinzătoare demonstrează versatilitatea remarcabilă și aplicațiile practice ale Model Context Protocol în diverse scenarii reale. De la sisteme complexe multi-agent de planificare a călătoriilor și management API enterprise la workflow-uri de documentație optimizate și revoluționarul GitHub MCP Registry, aceste exemple arată cum MCP oferă o modalitate standardizată, scalabilă de a conecta sistemele AI cu uneltele, datele și serviciile necesare pentru a oferi valoare excepțională.
-
-Studiile de caz acoperă multiple dimensiuni ale implementării MCP:
-- **Integrare Enterprise**: Azure API Management și automatizare Azure DevOps
-- **Orchestrare Multi-Agent**: planificare călătorii cu agenți AI coordonați
-- **Productivitatea Dezvoltatorilor**: integrare VS Code și acces la documentație în timp real
-- **Dezvoltarea Ecosistemului**: GitHub MCP Registry ca platformă fundamentală
-- **Aplicații Educaționale**: generatoare interactive de planuri de studiu și interfețe conversaționale
-
-Studiind aceste implementări, dobândești perspective critice asupra:
-- **Modele arhitecturale** pentru diferite scale și cazuri de utilizare
-- **Strategii de implementare** care echilibrează funcționalitatea cu ușurința în întreținere
-- **Considerații de securitate și scalabilitate** pentru implementări productive
-- **Bune practici** pentru dezvoltarea serverelor MCP și integrarea clienților
-- **Gândire ecologică** pentru construirea de soluții AI interconectate
-
-Aceste exemple demonstrează în ansamblu că MCP nu este doar un cadru teoretic, ci un protocol matur, pregătit pentru producție, ce permite soluții practice la provocări complexe de business. Fie că construiești unelte simple de automatizare sau sisteme sofisticate multi-agent, modelele și abordările ilustrate aici oferă o bază solidă pentru propriile tale proiecte MCP.
+Aceste cazuri ilustrează diferite utilizări ale MCP: citirea documentației, conectarea
+API-urilor existente și coordonarea activităților care pot modifica date externe. Folosiți
+aceste modele ca puncte de pornire, nu ca certificări de pregătire pentru producție.
+Verificați revizia de protocol selectată, SDK-ul, comportamentul furnizorului și autorizarea
+în mediul în care intenționați să rulați fiecare integrare.
 
 ## Resurse suplimentare
 
 - [Depozitul GitHub Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Unealtă MCP Azure DevOps](https://github.com/microsoft/azure-devops-mcp)
-- [Unealtă MCP Playwright](https://github.com/microsoft/playwright-mcp)
-- [Serverul MCP Microsoft Docs](https://github.com/MicrosoftDocs/mcp)
-- [GitHub MCP Registry — Accelerarea Integrării Agente](https://github.com/mcp)
-- [Exemple Comunitare MCP](https://github.com/microsoft/mcp)
+- [Instrumentul MCP Azure DevOps](https://github.com/microsoft/azure-devops-mcp)
+- [Instrumentul MCP Playwright](https://github.com/microsoft/playwright-mcp)
+- [Serverul Microsoft Docs MCP](https://github.com/MicrosoftDocs/mcp)
+- [Registrul MCP GitHub — accelerarea integrării agentice](https://github.com/mcp)
+- [Exemple din comunitatea MCP](https://github.com/microsoft/mcp)
+
+## Verificați-vă înțelegerea
+
+Alegeți un studiu de caz și explicați ce aplicație coordonează activitatea, care
+operațiune este un instrument MCP și de ce permisiune are nevoie instrumentul. De exemplu, în
+studiul de caz despre documentație, clientul Python apelează un instrument de căutare doar pentru citire;
+serverul nu coordonează un plan de studiu.
 
 ## Ce urmează
 
-- Anterior: [Modul 8: Cele mai bune practici](../08-BestPractices/README.md)
-- Următor: [Modul 10: Optimizarea Fluxurilor AI: Construirea unui Server MCP cu AI Toolkit](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Anterior: [Modulul 8: Cele mai bune practici](../08-BestPractices/README.md)
+- Începeți: [Regăsirea documentației](./docs-mcp/README.md)
+- După studiile de caz: [Modulul 5: Subiecte avansate](../05-AdvancedTopics/README.md)
+- Laborator opțional ulterior: [Modulul 10: Fluxuri de lucru AI](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
 
 ---
 

@@ -1,69 +1,100 @@
-# Weather MCP Server
+# Server MCP pentru vreme
 
-Acesta este un exemplu de MCP Server în Python care implementează unelte meteo cu răspunsuri simulative. Poate fi folosit ca schelet pentru propriul tău MCP Server. Include următoarele caracteristici:
+Aflați despre instrumentele, resursele și prompturile tipizate.
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Folosiți CPython **3.13.17**, SDK-ul MCP **2.3.0**, debugpy opțional **1.8.22**,
+și Inspector opțional **2.18.0**. Datele meteo sunt o mostră deterministă,
+nu o prognoză în timp real; nu este necesar niciun cont meteo extern.
 
-- **Unealtă Meteo**: O unealtă care oferă informații meteo simulate bazate pe locația dată.
-- **Conectare la Agent Builder**: O caracteristică care îți permite să conectezi MCP Serverul la Agent Builder pentru testare și depanare.
-- **Depanare în [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: O caracteristică care permite depanarea MCP Serverului folosind MCP Inspector.
+Acesta este materialul practic executabil care însoțește [Laboratorul 3](../../README.md). Un instrument execută
+căutarea vremii, o resursă explică datele de test, iar un prompt furnizează o
+solicitare reutilizabilă pentru un model.
 
-## Începe cu șablonul Weather MCP Server
+## Instalare și rulare
 
-> **Prerechizite**
->
-> Pentru a rula MCP Serverul pe mașina ta locală de dezvoltare, vei avea nevoie de:
->
-> - [Python](https://www.python.org/)
-> - (*Opțional - dacă preferi uv*) [uv](https://github.com/astral-sh/uv)
-> - [Extensia Python Debugger](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Din acest director, în PowerShell:
 
-## Pregătirea mediului
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Există două abordări pentru a configura mediul pentru acest proiect. Poți alege orice variantă în funcție de preferințele tale.
+Lăsați serverul pornit. Punctul său final este `http://127.0.0.1:3001/mcp`.
+Pentru stdio, rulați în schimb `& $python .\src\__init__.py stdio` printr-un client MCP
+; stdout este rezervat mesajelor de protocol. Opriți serverul HTTP cu
+Ctrl+C când ați terminat.
 
-> Notă: Reîncarcă VSCode sau terminalul pentru a te asigura că python din mediul virtual este folosit după ce ai creat mediul virtual.
+Pentru uv, setați `UV_PROJECT_ENVIRONMENT` la o cale scurtă, dedicată, cum ar fi
+`$env:TEMP\mcp10-weather-uv`. Pentru a folosi rezoluția tranzitivă inclusă în proiect, rulați
+`uv sync --frozen --extra dev
+--python 3.13.17`, apoi `uv run --frozen python src/__init__.py http`.
+Consultați [notele de configurare și platformă ale modulului](../../../README.md#install-and-test-the-complete-module).
 
-| Abordare | Pași |
-| -------- | ----- |
-| Folosind `uv` | 1. Creează mediul virtual: `uv venv` <br>2. Rulează comanda VSCode "***Python: Select Interpreter***" și selectează python din mediul virtual creat <br>3. Instalează dependențele (inclusiv dependențele de dezvoltare): `uv pip install -r pyproject.toml --extra dev` |
-| Folosind `pip` | 1. Creează mediul virtual: `python -m venv .venv` <br>2. Rulează comanda VSCode "***Python: Select Interpreter***" și selectează python din mediul virtual creat<br>3. Instalează dependențele (inclusiv dependențele de dezvoltare): `pip install -e .[dev]` |
+## Exersați toate capabilitățile
 
-După configurarea mediului, poți rula serverul pe mașina ta locală de dezvoltare prin Agent Builder ca MCP Client pentru a începe:
-1. Deschide panoul de depanare din VS Code. Selectează `Debug in Agent Builder` sau apasă `F5` pentru a începe depanarea MCP serverului.
-2. Folosește Microsoft Foundry Toolkit Agent Builder pentru a testa serverul cu [acest prompt](../../../../../../../../../../../open_prompt_builder). Serverul se va conecta automat la Agent Builder.
-3. Apasă `Run` pentru a testa serverul cu promptul.
+Urmați [configurarea partajată a Inspector](../../../inspector/README.md) în loc să
+instalați vechiul pachet de dependențe Inspector 2.0. Acesta este opțional și nu
+face parte din dependențele de execuție ale serverului.
 
-**Felicitări**! Ai rulat cu succes Weather MCP Server pe mașina ta locală de dezvoltare prin Agent Builder ca MCP Client.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| Operație | Intrare | Rezultat așteptat |
+| --- | --- | --- |
+| `server/discover` | Fără argumente | Include `2026-07-28` și identitatea serverului |
+| `tools/list` | Fără argumente | `get_weather` cu schemele de intrare și de ieșire |
+| `tools/call` | `get_weather`, Seattle | `temperature_c: 21`, `condition: Sunny`, și o sursă de date sintetice |
+| `resources/read` | `weather://guide` | Explică datele de test |
+| `prompts/get` | `weather_report`, Seattle | Mențiune privind datele sintetice |
 
-## Ce include șablonul
+Listați resursele și prompturile înainte de a le citi. Locațiile goale produc un
+rezultat al instrumentului cu `isError: true`; resursele inexistente generează eroarea JSON-RPC
+`-32602`. SDK-ul furnizează elementele obligatorii `resultType`, metadatele de identitate și
+indicii de cache fără serializare personalizată a protocolului.
 
-| Folder / Fișier | Conținut                                  |
-| --------------- | ----------------------------------------- |
-| `.vscode`       | Fișiere VSCode pentru depanare            |
-| `.aitk`         | Configurații pentru Microsoft Foundry Toolkit |
-| `src`           | Codul sursă pentru serverul weather mcp   |
+Pentru Agent Builder, adăugați manual punctul final local Streamable HTTP și
+selectați o implementare disponibilă. Nu este furnizată nicio configurație `.aitk` sau conexiune automată.
+Un agent găzduit în cloud nu poate accesa serverul de pe loopback-ul local.
 
-## Cum să depanezi Weather MCP Server
+## Depanare și testare
 
-> Note:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) este o unealtă vizuală pentru dezvoltatori pentru testarea și depanarea serverelor MCP.
-> - Toate modurile de depanare suportă puncte de întrerupere, astfel poți adăuga puncte de întrerupere în codul de implementare a uneltei.
+Opriți ascultătorul existent, selectați acest mediu în VS Code și porniți:
 
-| Mod de depanare | Descriere | Pași pentru depanare |
-| --------------- | --------- | -------------------- |
-| Agent Builder | Depanează MCP serverul în Agent Builder prin Microsoft Foundry Toolkit. | 1. Deschide panoul de depanare din VS Code. Selectează `Debug in Agent Builder` și apasă `F5` pentru a începe depanarea MCP serverului.<br>2. Folosește Microsoft Foundry Toolkit Agent Builder pentru a testa serverul cu [acest prompt](../../../../../../../../../../../open_prompt_builder). Serverul se va conecta automat la Agent Builder.<br>3. Apasă `Run` pentru a testa serverul cu promptul. |
-| MCP Inspector | Depanează MCP serverul folosind MCP Inspector. | 1. Instalează [Node.js](https://nodejs.org/)<br> 2. Configurează Inspector: `cd inspector` && `npm install` <br> 3. Deschide panoul de depanare din VS Code. Selectează `Debug SSE in Inspector (Edge)` sau `Debug SSE in Inspector (Chrome)`. Apasă F5 pentru a începe depanarea.<br> 4. Când MCP Inspector se lansează în browser, apasă butonul `Connect` pentru a conecta acest MCP server.<br> 5. Apoi poți `List Tools`, selecta o unealtă, introduce parametri, și `Run Tool` pentru a depana codul serverului.<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## Porturi implicite și personalizări
+Atașați Python Debugger la `127.0.0.1:5678`, setați un punct de întrerupere în `get_weather`,
+și conectați separat Inspector. Nu există un profil de lansare compus preconfigurat
+. Pentru validare automată, instalați mediul de testare din
+[rădăcina modulului](../../../README.md#install-and-test-the-complete-module),
+apoi rulați din directorul modulului:
 
-| Mod de depanare | Porturi | Definiții | Personalizări | Notă |
-| --------------- | ------- | --------- | ------------- | ----- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Editează [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) pentru a schimba porturile de mai sus. | N/A |
-| MCP Inspector | 3001 (Server); 5173 și 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Editează [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) pentru a schimba porturile de mai sus.| N/A |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## Feedback
+Testele acoperă instrumentul meteo, resursa și promptul prin SDK-ul real.
+Depanarea vizuală și conexiunile Agent Builder necesită o verificare interactivă.
 
-Dacă ai feedback sau sugestii pentru acest șablon, te rugăm să deschizi un issue pe [Microsoft Foundry Toolkit GitHub repository](https://github.com/microsoft/vscode-ai-toolkit/issues)
+## Configurarea sigură a HTTP
+
+Setați `PORT` înainte de pornire pentru a selecta alt port și actualizați URL-ul clientului.
+Serverul acceptă numai Host/Origin corespunzător pentru loopback. Nu are
+autentificare: nu-l expuneți printr-un tunel și nu-l legați la o adresă publică.
+Pentru autorizare, TLS, izolare și permisiuni per utilizator în producție, consultați
+limitele de [implementare](../../../README.md#connect-and-deploy-safely).
+
+## Depanare
+
+- Dacă ascultătorul nu poate porni deoarece portul 3001 este ocupat, opriți celălalt
+  server sau setați `PORT` și actualizați URL-ul clientului.
+- Dacă Inspector nu se poate conecta, verificați dacă serverul rulează și dacă ați
+  selectat HTTP pentru URL-ul loopback sau stdio pentru comanda Python.
+- Dacă un instrument raportează o locație nevalidă, furnizați un șir nevid de cel mult
+  120 de caractere. O resursă inexistentă este o eroare de protocol, nu date meteo.
+
+Reveniți la [Laboratorul 3](../../README.md).
 
 ---
 

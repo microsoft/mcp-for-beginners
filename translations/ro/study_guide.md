@@ -1,357 +1,342 @@
-# Protocolul Contextului Modelului (MCP) pentru Începători - Ghid de Studiu
+# Ghid de studiu MCP pentru începători
 
-Acest ghid de studiu oferă o prezentare generală a structurii și conținutului depozitului pentru curriculumul „Protocolul Contextului Modelului (MCP) pentru Începători”. Folosiți acest ghid pentru a naviga eficient în depozit și pentru a profita la maximum de resursele disponibile.
+Urmează cinci etape, de la înțelegerea MCP până la dezvoltarea, securizarea și aplicarea
+propriei integrări. Începe cu [README-ul principal](./README.md), folosește
+harta de mai jos pentru a-ți planifica studiul și păstrează
+[glosarul](./00-Introduction/glossary.md) la îndemână pentru termenii pe care nu îi cunoști.
 
-## Prezentare generală a depozitului
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Specificația și punctele de intrare din programa asociată au fost verificate la
+3 decembrie 2026. Revizia vizată de o lecție nu garantează că fiecare
+gazdă sau serviciu extern o acceptă; consultă notele de compatibilitate ale lecției.
 
-Protocolul Contextului Modelului (MCP) este un cadru standardizat pentru interacțiunile dintre modelele AI și aplicațiile client. Inițial creat de Anthropic, MCP este acum menținut de comunitatea largă MCP prin organizația oficială GitHub. Acest depozit oferă un curriculum cuprinzător cu exemple practice de cod în C#, Java, JavaScript, Python și TypeScript, destinat dezvoltatorilor AI, arhitecților de sisteme și inginerilor software.
+## Alege-ți traseul
 
-## Hartă vizuală a curriculumului
+- **Nu ai mai folosit MCP:** Începe cu [Înțelegerea](#stage-1-understand), apoi parcurge
+  [Dezvoltarea](#stage-2-build), [Securizarea](#stage-3-secure)și
+  [Aplicarea](#stage-4-apply) înainte de a alege un subiect de [Aprofundare](#stage-5-go-further) .
+- **Traseu rapid opțional:** [00](./00-Introduction/README.md) ->
+  [01](./01-CoreConcepts/README.md) ->
+  [03.01](./03-GettingStarted/01-first-server/README.md) ->
+  [03.02](./03-GettingStarted/02-client/README.md) ->
+  [03.13](./03-GettingStarted/13-mcp-inspector/README.md) ->
+  [02](./02-Security/README.md).
+  **Durată estimată: 180–345 de minute (aproximativ 3–6 ore), fără timpul de configurare.** Acest traseu
+  omite lecțiile de dezvoltare; revino la ele din [Etapa 2](#stage-2-build) înainte de a
+  te baza pe clienți LLM, integrări de gazdă sau transporturi la distanță.
+- **Ai dezvoltat deja un server local:** Verifică etapele de înțelegere și dezvoltare,
+  apoi începe cu securizarea. Alege un singur limbaj, nu toate implementările.
+- **Explorezi fără acces la cloud:** Parcurge înțelegerea și exercițiile locale cu
+  serverul/și clientul din etapa de dezvoltare. Exercițiile cu furnizori de modele, furnizori de identitate și
+  implementare au condiții preliminare separate; nu configura servicii
+  doar pentru a citi programa.
 
-```mermaid
-mindmap
-  root((MCP for Beginners))
-    00. Introduction
-      ::icon(fa fa-book)
-      (Protocol Overview)
-      (Standardization Benefits)
-      (Real-world Use Cases)
-      (AI Integration Fundamentals)
-    01. Core Concepts
-      ::icon(fa fa-puzzle-piece)
-      (Client-Server Architecture)
-      (Protocol Components)
-      (Messaging Patterns)
-      (Transport Mechanisms)
-      (Tasks - Experimental)
-      (Tool Annotations)
-    02. Security
-      ::icon(fa fa-shield)
-      (AI-Specific Threats)
-      (Best Practices 2025)
-      (Azure Content Safety)
-      (Auth & Authorization)
-      (Microsoft Prompt Shields)
-      (OWASP MCP Top 10)
-      (Sherpa Security Workshop)
-    03. Getting Started
-      ::icon(fa fa-rocket)
-      (First Server Implementation)
-      (Client Development)
-      (LLM Client Integration)
-      (VS Code Extensions)
-      (SSE Server Setup)
-      (HTTP Streaming)
-      (AI Toolkit Integration)
-      (Testing Frameworks)
-      (Advanced Server Usage)
-      (Simple Auth)
-      (Deployment Strategies)
-      (MCP Hosts Setup)
-      (MCP Inspector)
-    04. Practical Implementation
-      ::icon(fa fa-code)
-      (Multi-Language SDKs)
-      (Testing & Debugging)
-      (Prompt Templates)
-      (Sample Projects)
-      (Production Patterns)
-      (Pagination Strategies)
-    05. Advanced Topics
-      ::icon(fa fa-graduation-cap)
-      (Context Engineering)
-      (Foundry Agent Integration)
-      (Multi-modal AI Workflows)
-      (OAuth2 Authentication)
-      (Real-time Search)
-      (Streaming Protocols)
-      (Root Contexts)
-      (Routing Strategies)
-      (Sampling Techniques)
-      (Scaling Solutions)
-      (Security Hardening)
-      (Entra ID Integration)
-      (Web Search MCP)
-      (Protocol Features Deep Dive)
-      (Adversarial Multi-Agent Reasoning)
-      
-    06. Community
-      ::icon(fa fa-users)
-      (Code Contributions)
-      (Documentation)
-      (MCP Client Ecosystem)
-      (MCP Server Registry)
-      (Image Generation Tools)
-      (GitHub Collaboration)
-    07. Early Adoption
-      ::icon(fa fa-lightbulb)
-      (Production Deployments)
-      (Microsoft MCP Servers)
-      (Azure MCP Service)
-      (Enterprise Case Studies)
-      (Future Roadmap)
-    08. Best Practices
-      ::icon(fa fa-check)
-      (Performance Optimization)
-      (Fault Tolerance)
-      (System Resilience)
-      (Monitoring & Observability)
-    09. Case Studies
-      ::icon(fa fa-file-text)
-      (Azure API Management)
-      (AI Travel Agent)
-      (Azure DevOps Integration)
-      (Documentation MCP)
-      (GitHub MCP Registry)
-      (VS Code Integration)
-      (Real-world Implementations)
-    10. Hands-on Workshop
-      ::icon(fa fa-laptop)
-      (MCP Server Fundamentals)
-      (Advanced Development)
-      (AI Toolkit Integration)
-      (Production Deployment)
-      (4-Lab Structure)
-    11. Database Integration Labs
-      ::icon(fa fa-database)
-      (PostgreSQL Integration)
-      (Retail Analytics Use Case)
-      (Row Level Security)
-      (Semantic Search)
-      (Production Deployment)
-      (13-Lab Structure)
-      (Hands-on Learning)
-    12. Tooling
-      ::icon(fa fa-wrench)
-      (MCP in Copilot app)
-```
+## Înainte de a începe
 
-## Structura depozitului
+Etapa de înțelegere nu necesită experiență cu MCP sau un cont cloud. Pentru dezvoltare, trebuie să poți
+edita un fișier și rula o comandă în terminal într-unul dintre limbajele acceptate.
+Folosește [Noțiuni introductive](./03-GettingStarted/README.md) pentru a pregăti
+mediul de execuție, managerul de pachete și editorul pentru limbajul respectiv. Fiecare README de exemplu conține propriile
+dependențe și comenzi.
 
-Depozitul este organizat în douăsprezece secțiuni principale, fiecare concentrându-se pe diferite aspecte ale MCP:
+O [gazdă](./00-Introduction/glossary.md#host) gestionează accesul la modele și permisiunile;
+clienții săi [comunică cu](./00-Introduction/glossary.md#client) serverele
+[MCP](./00-Introduction/glossary.md#server). Modelul poate propune un
+[apel de instrument](./00-Introduction/glossary.md#tool) , dar nu este clientul MCP.
+Începe cu un calculator local înainte de a conecta date reale sau instrumente care pot modifica date.
 
-1. **Introducere (00-Introduction/)**
-   - Prezentare generală a Protocolului Contextului Modelului
-   - Importanța standardizării în pipeline-urile AI
-   - Cazuri practice și beneficii
+**Nivelurile descriu competențele necesare pentru a începe:** Începător înseamnă că nu ai mai lucrat cu MCP;
+intermediar înseamnă că poți dezvolta și inspecta un instrument local; avansat înseamnă că
+îl poți și testa și îi poți explica limitele de autorizare.
 
-2. **Concepte de bază (01-CoreConcepts/)**
-   - Arhitectura client-server
-   - Componente cheie ale protocolului
-   - Tipare de mesagerie în MCP
-   - Specificația curentă: [Ce s-a schimbat în MCP: Specificația 2026-07-28](./01-CoreConcepts/mcp-2026-07-28.md) — nucleul protocolului stateless, cadrul de Extensii și deprecările pentru Roots/Sampling/Logging
+**Toate duratele sunt estimări pentru planificare, nu durate măsurate de finalizare.** Alocă
+20–40 de minute pentru lectura unui concept sau studiu de caz, 45–90 de minute pentru o lecție practică obișnuită și
+60–120 de minute pentru o integrare avansată. Excepțiile sunt
+indicate mai jos. Duratele nu includ instalarea mediului de execuție, descărcările, configurarea serviciilor cloud
+și depanarea. Indicii de navigare și soluțiile alternative pentru limbaje
+nu sunt lecții suplimentare cu durată estimată.
 
-3. **Securitate (02-Security/)**
-   - Amenințări de securitate în sistemele bazate pe MCP
-   - Practici recomandate pentru implementări sigure
-   - Strategii de autentificare și autorizare
-   - Exercițiu practic [exemplu de autorizare CIMD și DCR](./02-Security/samples/cimd-dcr-auth/README.md)
-   - **Documentație cuprinzătoare de securitate**:
-     - Practici recomandate pentru securitatea MCP
-     - Ghid de implementare Azure Content Safety
-     - Controale și tehnici de securitate MCP
-     - Referință rapidă a celor mai bune practici MCP
-   - **Subiecte cheie de securitate**:
-     - Atacuri de injecție a prompturilor și otrăvire de instrumente
-     - Preluarea sesiunii și problemele cu înlocuitorul confuz
-     - Vulnerabilități de trecere a token-urilor
-     - Permisiuni excesive și controlul accesului
-     - Securitatea lanțului de aprovizionare pentru componente AI
-     - Integrarea Microsoft Prompt Shields
+## Traseu de învățare în cinci etape
 
-4. **Început rapid (03-GettingStarted/)**
-   - Configurarea și setarea mediului
-   - Crearea de servere și clienți MCP de bază
-   - Integrarea cu aplicații existente
-   - Include secțiuni pentru:
-     - Prima implementare a serverului
-     - Dezvoltarea clientului
-     - Integrarea clientului LLM
-     - Integrare VS Code
-     - Server de Evenimente Transmise (SSE)
-     - Utilizarea avansată a serverului
-     - Streaming HTTP
-     - Integrarea AI Toolkit
-     - Strategii de testare
-     - Linii directoare pentru implementare
+| Etapa | Obiectiv | Ești pregătit să continui când poți... |
+| --- | --- | --- |
+| [1. Înțelegere](#stage-1-understand) | Explica protocolul și limitele sale | Să deosebești gazda, clientul, serverul, instrumentul, resursa și promptul. |
+| [2. Dezvoltare](#stage-2-build) | Rulezi și inspectezi un server și un client local | Să apelezi un instrument, să-i inspectezi argumentele și rezultatul și să explici transportul. |
+| [3. Securizare](#stage-3-secure) | Protejezi accesul înainte de a partaja o integrare | Să deosebești autentificarea de autorizare și să respingi o operațiune neautorizată. |
+| [4. Aplicare](#stage-4-apply) | Testezi și folosești integrarea într-un scenariu real | Să demonstrezi un test reușit, să explici o eroare și să justifici controalele de implementare. |
+| [5. Aprofundare](#stage-5-go-further) | Alegi o specializare sau contribui | Să finalizezi o ramură aleasă și să-i documentezi presupunerile și limitările. |
 
-5. **Implementare practică (04-PracticalImplementation/)**
-   - Utilizarea SDK-urilor în diverse limbaje de programare
-   - Tehnici de depanare, testare și validare
-   - Crearea de șabloane și fluxuri reutilizabile pentru prompturi
-   - Proiecte exemplu cu exemple de implementare
+Fiecare lecție are o singură **etapă principală** mai jos. Numerele folderelor rămân neschimbate:
+ordinea de învățare nu coincide pur și simplu cu ordinea directoarelor. Fișierele README auxiliare cu exemple și soluții
+aparțin aceleiași etape ca lecția părinte. Referințele și
+glosarul pot fi consultate din nou în orice etapă.
 
-6. **Subiecte avansate (05-AdvancedTopics/)**
-   - Tehnici de inginerie a contextului
-   - Integrarea agentului Foundry
-   - Fluxuri de lucru AI multimodale
-   - Demonstrații de autentificare OAuth2
-   - Capacități de căutare în timp real
-   - Streaming în timp real
-   - Implementarea contextelor root
-   - Strategii de rutare
-   - Tehnici de eșantionare
-   - Abordări de scalare
-   - Considerații de securitate
-   - Integrarea securității Entra ID
-   - Integrare căutare web
-   - Raționament adversarial multi-agent (pattern-uri de dezbatere)
+## Etapa 1: Înțelegere
 
-7. **Contribuții din comunitate (06-CommunityContributions/)**
-   - Cum să contribui cu cod și documentație
-   - Colaborarea prin GitHub
-   - Îmbunătățiri și feedback conduse de comunitate
-   - Utilizarea diverselor clienți MCP (Claude Desktop, Cline, VSCode)
-   - Lucrul cu servere MCP populare, inclusiv generare de imagini
+**Nivel de intrare:** Nu este necesară experiență cu MCP. **Nivel:** Începător.
+Citește în această ordine; folosește glosarul ca material de referință, nu ca exercițiu de memorare.
 
-8. **Lecții din adopția timpurie (07-LessonsfromEarlyAdoption/)**
-   - Implementări reale și povești de succes
-   - Construirea și implementarea soluțiilor bazate pe MCP
-   - Tendințe și foaie de parcurs viitoare
-   - **Ghidul serverelor MCP Microsoft**: Ghid cuprinzător pentru 10 servere MCP Microsoft gata pentru producție, inclusiv:
-     - Server MCP Microsoft Learn Docs
-     - Server MCP Azure (peste 15 conectori specializați)
-     - Server MCP GitHub
-     - Server MCP Azure DevOps
-     - Server MCP MarkItDown
-     - Server MCP SQL Server
-     - Server MCP Playwright
-     - Server MCP Dev Box
-     - Server MCP Microsoft Foundry
-     - Server MCP Microsoft 365 Agents Toolkit
+| Ordine | Lecție | Durată estimată |
+| --- | --- | --- |
+| 1 | [00 Introducere](./00-Introduction/README.md) | 20–40 min |
+| 2 | [01 Concepte de bază](./01-CoreConcepts/README.md) | 20–40 min |
+| 3 | [Specificația 2026-07-28](./01-CoreConcepts/mcp-2026-07-28.md) | 20–40 min |
 
-9. **Cele mai bune practici (08-BestPractices/)**
-   - Optimizare și reglaj al performanței
-   - Proiectarea sistemelor MCP tolerante la erori
-   - Strategii de testare și reziliență
+**Punct de verificare:** Descrie cum folosește o gazdă un client pentru a apela un server și oferă
+câte un exemplu de [resursă](./00-Introduction/glossary.md#resource),
+[prompt](./00-Introduction/glossary.md#prompt)și instrument. Explică de ce o
+descriere a instrumentului nu acordă permisiunea de a-l executa. Continuă cu etapa de dezvoltare.
 
-10. **Studii de caz (09-CaseStudy/)**
-    - **Șapte studii de caz cuprinzătoare** demonstrând versatilitatea MCP în diverse scenarii:
-    - **Azure AI Travel Agents**: Orchestrare multi-agent cu Azure OpenAI și AI Search
-    - **Integrare Azure DevOps**: Automatizarea proceselor de workflow cu actualizări de date YouTube
-    - **Recuperare documentație în timp real**: Client consolă Python cu streaming HTTP
-    - **Generator interactiv de planuri de studiu**: Aplicație web Chainlit cu AI conversațional
-    - **Documentație în editor**: Integrare VS Code cu fluxuri de lucru GitHub Copilot
-    - **Azure API Management**: Integrare API corporate cu crearea serverului MCP
-    - **GitHub MCP Registry**: Dezvoltare ecosistem și platformă de integrare agentic
-    - Exemple de implementare acoperind integrare enterprise, productivitate dezvoltatori și dezvoltare ecosistem
+## Etapa 2: Dezvoltare
 
-11. **Atelier practic (10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/)**
-    - Atelier practic cuprinzător combinând MCP cu AI Toolkit
-    - Construirea aplicațiilor inteligente care leagă modelele AI de instrumente din lumea reală
-    - Module practice care acoperă fundamente, dezvoltare server personalizat și strategii de implementare în producție
-    - **Structura laboratorului**:
-      - Laborator 1: Fundamente MCP Server
-      - Laborator 2: Dezvoltare avansată MCP Server
-      - Laborator 3: Integrare AI Toolkit
-      - Laborator 4: Implementare în producție și scalare
-    - Abordare de învățare bazată pe laboratoare cu instrucțiuni pas cu pas
+**Nivel de intrare:** Punctul de verificare pentru înțelegere și un mediu de programare configurat.
+**Nivel:** Începător. Începe cu
+[configurarea mediului](./03-GettingStarted/README.md), apoi urmează ordinea de bază.
+Clientul LLM necesită configurarea furnizorului descrisă în lecția respectivă;
+nu include acreditările în fișierele sursă.
 
-12. **Lab-uri pentru integrarea bazelor de date ale serverului MCP (11-MCPServerHandsOnLabs/)**
-    - **Cale de învățare cuprinzătoare în 13 laboratoare** pentru construirea serverelor MCP gata pentru producție cu integrare PostgreSQL
-    - **Implementare reală de analiză retail** folosind cazul de utilizare Zava Retail
-    - **Pattern-uri de nivel enterprise** inclusiv Row Level Security (RLS), căutare semantică și acces multi-tenant la date
-    - **Structura completă a laboratorului**:
-      - **Laboratoarele 00-03: Fundamente** - Introducere, Arhitectură, Securitate, Configurare mediu
-      - **Laboratoarele 04-06: Construirea MCP Server** - Design bază de date, Implementare MCP Server, Dezvoltare instrument
+| Ordine | Lecție | Durată estimată |
+| --- | --- | --- |
+| 1 | [03.01 Primul tău server](./03-GettingStarted/01-first-server/README.md) | 45–90 min |
+| 2 | [03.02 Client](./03-GettingStarted/02-client/README.md) | 45–90 min |
+| 3 | [03.03 Client cu un LLM](./03-GettingStarted/03-llm-client/README.md) | 45–90 min |
+| 4 | [03.04 Integrare VS Code](./03-GettingStarted/04-vscode/README.md) | 45–90 min |
+| 5 | [03.05 Transport stdio](./03-GettingStarted/05-stdio-server/README.md) | 45–90 min |
+| 6 | [03.06 HTTP cu flux continuu](./03-GettingStarted/06-http-streaming/README.md) | 45–90 min |
+| 7 | [03.13 MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) | 30–45 min |
+| Opțional | [03.07 Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | 45–90 min |
+| Opțional | [03.12 Configurarea gazdelor MCP](./03-GettingStarted/12-mcp-hosts/README.md) | 45–90 min |
+| Opțional – necesită cloud | [03.16 Ce este Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (Azure, resurse cu plată) | 30–45 min |
 
-      - **Laboratoare 07-09: Funcționalități Avansate** - Căutare Semantică, Testare & Depanare, Integrare VS Code
-      - **Laboratoare 10-12: Producție & Cele Mai Bune Practici** - Implementare, Monitorizare, Optimizare
-    - **Tehnologii Acoperite**: cadrul FastMCP, PostgreSQL, Azure OpenAI, Azure Container Apps, Application Insights
-    - **Rezultate de Învățare**: Servere MCP pregătite pentru producție, modele de integrare a bazelor de date, analiză bazată pe AI, securitate la nivel enterprise
+Pentru 03.02, [exemplele complete de client](./03-GettingStarted/02-client/complete_examples.md)
+sunt materiale auxiliare opționale, nu o altă etapă de bază cu durată estimată.
 
-13. **Unelte (12-tooling/)**
-    - Aflați cum să utilizați MCP în aplicația Copilot și alte unelte
+Lecțiile opționale sunt exerciții alternative de/utilizare a instrumentelor gazdă, nu condiții preliminare
+pentru toate lecțiile ulterioare. Consultă cerințele indicate pentru editor și cont.
+Dacă nu ai un cont la un furnizor de modele, finalizează mai întâi lucrul local cu serverul/și clientul
+și transportul, apoi revino mai târziu la exercițiul LLM.
 
-## Resurse Suplimentare
+Pentru Inspector, folosește versiunea actualizată 2.18.0 și selectează protocolul modern.
+Dacă registrul tău nu conține acea versiune,
+[ghidul Inspector](./03-GettingStarted/13-mcp-inspector/README.md) trimite către o alternativă de CLI
+compilată din sursă. Nu o înlocui cu versiunea afectată 2.17.0.
 
-Repozitoriul include resurse de suport:
+**Punct de verificare:** Efectuează un apel către calculator prin clientul tău, inspectează rezultatul
+și explică diferența dintre [stdio](./00-Introduction/glossary.md#stdio) și
+[HTTP cu flux continuu](./00-Introduction/glossary.md#streamable-http).
+Dacă dorești, exersează acum verificările locale din [03.08 Testare](./03-GettingStarted/08-testing/README.md)
+, deși etapa principală a lecției este Aplicare. Păstrează local exemplele fără autentificare,
+apoi continuă cu Securizare înainte de a folosi date sensibile sau de a partaja un server.
 
-- **Folderul de imagini**: Conține diagrame și ilustrații utilizate pe parcursul curriculumului
-- **Traduceri**: Suport multilingv cu traduceri automate ale documentației
-- **Resurse Oficiale MCP**:
-  - [Documentația MCP](https://modelcontextprotocol.io/)
-  - [Specificația MCP](https://modelcontextprotocol.io/specification/2026-07-28/)
-  - [Repozitoriul GitHub MCP](https://github.com/modelcontextprotocol)
+## Etapa 3: Securizare
 
-## Cum să utilizați acest repozitoriu
+**Nivel de intrare:** Punctul de verificare pentru dezvoltare. **Nivel:** Intermediar pentru activitățile practice;
+prezentarea generală a securității este accesibilă începătorilor. Lecturile auxiliare au
+propriile niveluri indicate mai jos.
+Citește prezentarea generală înainte de a adăuga acreditări în aplicație.
 
-1. **Învățare Secvențială**: Urmați capitolele în ordine (00 până la 11) pentru o experiență de învățare structurată.
-2. **Focus pe limbaj specific**: Dacă sunteți interesat de un anumit limbaj de programare, explorați directoarele de exemple pentru implementări în limbajul preferat.
-3. **Implementare practică**: Începeți cu secțiunea „Început rapid” pentru a configura mediul și a crea primul server și client MCP.
-4. **Explorare avansată**: După ce vă familiarizați cu bazele, aprofundați subiectele avansate pentru a vă extinde cunoștințele.
-5. **Implicare în comunitate**: Alăturați-vă comunității MCP prin discuții GitHub și canale Discord pentru a vă conecta cu experți și alți dezvoltatori.
+| Ordine | Lecție | Durată estimată |
+| --- | --- | --- |
+| 1 | [02 Prezentare generală a securității](./02-Security/README.md) | 20–40 min |
+| 2 | [03.11 Autentificare simplă](./03-GettingStarted/11-simple-auth/README.md) | 60–120 min |
+| 3 | [05 Autorizare OAuth](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | 60–120 min |
+| 4 | [05 Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md) | 60–120 min |
 
-## Clienți și unelte MCP
+Exercițiul Entra necesită configurarea aplicației/în tenant, descrisă în fișierul
+README. Dacă nu ai accesul necesar, citește descrierea fără să configurezi resurse.
+Autentificarea de bază sau o demonstrație independentă cu
+[JWT](./00-Introduction/glossary.md#json-web-token-jwt) nu înlocuiește
+fluxul de autorizare HTTP al MCP.
 
-Curriculumul acoperă diverși clienți și unelte MCP:
+Folosește la nevoie aceste lecturi auxiliare; toate aparțin etapei de securizare. Listele de verificare pentru mediile enterprise
+sunt materiale de referință opționale, nu condiții preliminare pentru un prim server local.
 
-1. **Clienți oficiali**:
-   - Visual Studio Code 
-   - MCP în Visual Studio Code
-   - Claude Desktop
-   - Claude în VSCode 
-   - Claude API
+| Lectură sau exercițiu | Nivel | Durată estimată |
+| --- | --- | --- |
+| [Cele mai bune practici de securitate](./02-Security/mcp-security-best-practices.md) | Intermediar până la avansat | 30 min |
+| [Controale de securitate](./02-Security/mcp-security-controls.md) | Avansat | 40 min |
+| [Referință rapidă pentru bune practici](./02-Security/mcp-best-practices.md) | Intermediar | 30 min |
+| [Concepte Azure Content Safety](./02-Security/azure-content-safety.md) | Începător până la intermediar | 20 min |
+| [Implementarea Azure Content Safety](./02-Security/azure-content-safety-implementation.md) (referință de proiectare) | Intermediar | 20 min |
+| [Comparație între CIMD și DCR tradițional](./02-Security/samples/cimd-dcr-auth/README.md) | Avansat | 60–120 min |
 
-2. **Clienți comunitari**:
-   - Cline (bazat pe terminal)
-   - Cursor (editor de cod)
-   - ChatMCP
-   - Windsurf
+[CIMD](./00-Introduction/glossary.md#client-id-metadata-document-cimd) descrie
+metadatele clientului; [DCR](./00-Introduction/glossary.md#dynamic-client-registration-dcr)
+este alternativa de înregistrare învechită.
 
-3. **Unelte de gestionare MCP**:
-   - MCP CLI
-   - MCP Manager
-   - MCP Linker
-   - MCP Router
+**Punct de verificare:** Explică diferența dintre [autentificare](./00-Introduction/glossary.md#authentication)
+și [autorizare](./00-Introduction/glossary.md#authorization), identifică
+serviciul pentru care este destinat un token de acces și demonstrează respingerea unei
+cereri neautorizate în exercițiul local. Lecțiile OAuth și Entra sunt incluse
+aici, deși sunt stocate în modulul 05. Recitește-le înainte de lecția despre
+implementare și orice integrare de aprofundare care depinde de identitate.
 
-## Servere MCP populare
+## Etapa 4: Aplicare
 
-Repozitoriul introduce diverse servere MCP, inclusiv:
+**Nivel de intrare:** Punctul de verificare pentru securizare. **Nivel:** Intermediar.
+Revino la modulul 03 pentru testare și implementare, apoi aplică aceste competențe în
+modulul 04, consultă modulul 08 despre fiabilitate și alege un studiu de caz din modulul 09.
+Implementarea necesită condițiile preliminare specifice platformei, indicate în lecție, și poate
+genera costuri; descrierea unei implementări nu demonstrează că un mediu este pregătit.
 
-1. **Servere MCP oficiale Microsoft**:
-   - Microsoft Learn Docs MCP Server
-   - Azure MCP Server (15+ conectori specializați)
-   - GitHub MCP Server
-   - Azure DevOps MCP Server
-   - MarkItDown MCP Server
-   - SQL Server MCP Server
-   - Playwright MCP Server
-   - Dev Box MCP Server
-   - Microsoft Foundry MCP Server
-   - Microsoft 365 Agents Toolkit MCP Server
+| Ordine | Lecție | Durată estimată |
+| --- | --- | --- |
+| 1 | [03.08 Testare](./03-GettingStarted/08-testing/README.md) | 45–90 min |
+| 2 | [03.09 Implementare](./03-GettingStarted/09-deployment/README.md) | 60–120 min |
+| 3 | [04 Implementare practică](./04-PracticalImplementation/README.md) | 60–120 min |
+| 4 | [04 Paginare](./04-PracticalImplementation/pagination/README.md) | 45–90 min |
+| Exercițiu opțional | [04 Memorarea în cache](./04-PracticalImplementation/caching/README.md) | 30–45 min |
+| 5 | [08 Cele mai bune practici](./08-BestPractices/README.md) | 20–40 min |
+| Exercițiu opțional | [08 Componente auxiliare pentru fiabilitate](./08-BestPractices/reliability-sidecars/README.md) | 60–120 min |
+| Exercițiu opțional | [08 Proiectarea instrumentelor](./08-BestPractices/tool-design/README.md) | 60–90 min |
+| 6 | [09 Prezentare generală a studiilor de caz](./09-CaseStudy/README.md) | 20–40 min |
 
-2. **Servere de referință oficiale**:
-   - Filesystem
-   - Fetch
-   - Memorie
-   - Gândire secvențială
+Alege un studiu de caz după exercițiile de bază. Acestea sunt alternative, nu o
+cerință de a implementa fiecare serviciu menționat:
 
-3. **Generare de imagini**:
-   - Azure OpenAI DALL-E 3
-   - Stable Diffusion WebUI
-   - Replicate
+| Studiu de caz | Durată estimată |
+| --- | --- |
+| [Agenți de turism](./09-CaseStudy/travelagentsample.md) | 20–40 min |
+| [Azure DevOps și YouTube](./09-CaseStudy/UpdateADOItemsFromYT.md) | 20–40 min |
+| [Regăsirea documentației, planuri de studiu și integrarea cu editorul](./09-CaseStudy/docs-mcp/README.md) | 45–90 min |
+| [Azure API Management](./09-CaseStudy/apimsample.md) | 20-40 min |
+| [Registrul MCP GitHub](./09-CaseStudy/README.md#7-github-mcp-registry--accelerating-agentic-integration) | 20-40 min |
+| [Publicarea pe rețelele sociale](./09-CaseStudy/publora-social-publishing.md) | 20-40 min |
 
-4. **Unelte de dezvoltare**:
-   - Git MCP
-   - Control terminal
-   - Asistent de cod
+**Punct de verificare:** Rulează verificările pentru exemplul ales, explică o
+eroare preconizată și identifică cerințele privind serviciile externe și permisiunile.
+Înainte de a-l partaja, revino la Securitate și repetă Testarea după modificările
+de configurare. Continuă cu o ramură de aprofundare; nu trebuie să parcurgi toate ramurile.
 
-5. **Servere specializate**:
-   - Salesforce
-   - Microsoft Teams
-   - Jira & Confluence
+## Etapa 5: Aprofundare
 
-## Contribuții
+**Cerință de intrare:** Aplică punctul de verificare și îndeplinește cerințele preliminare de mai jos pentru ramură.
+Alege subiecte care te ajută să-ți atingi obiectivul, în loc să parcurgi toate lecțiile avansate
+în ordinea din director. Indexul [subiectelor avansate](./05-AdvancedTopics/README.md)
+și [indexul exemplelor](./05-AdvancedTopics/samples/README.md) fac legătura între lecturi și
+implementările lor. OAuth și Entra rămân incluse în Securitate.
 
-Acest repozitoriu primește cu plăcere contribuții din partea comunității. Consultați secțiunea Contribuții Comunitare pentru indicații despre cum să contribuiți eficient la ecosistemul MCP.
+### Extinde-ți implementarea
 
-----
+**Nivel:** Avansat. Folosește serverul local testat ca punct de plecare.
+Subiectele care folosesc furnizori necesită acreditările și resursele menționate în fiecare
+lecție; generarea directă de la furnizor nu este caracteristica MCP Sampling depreciată.
+Pentru exercițiul de generare directă, alege o implementare acceptată, compatibilă
+cu API-ul Responses și setările pentru efortul de raționare. Verifică cerințele preliminare și costurile lecției;
+testele locale nu necesită un cont cloud.
 
-*Acest ghid de studiu a fost actualizat ultima dată pe 9 septembrie 2026. Reflectă specificația MCP
-`2026-07-28`, revizia actuală a protocolului. Unele exemple practice
-sunt în continuare marcate explicit cu versiunea `2025-11-25` în timp ce SDK-urile și uneltele
-adoptă API-urile protocolului fără stare.*
+| Lecție | Cerință preliminară suplimentară sau subiect | Durată estimată |
+| --- | --- | --- |
+| [03.10 Utilizare avansată a serverului](./03-GettingStarted/10-advanced/README.md) | Instrumente, resurse și prompturi | 60-120 min |
+| [03.14 Întreabă un utilizator sau un model (mutată)](./03-GettingStarted/14-sampling/README.md) | Păstrată pentru marcajele vechi; trimite la 3.18 (întreabă un utilizator) și la 5.6 sau 3.3 pentru (întreabă un model) | 5 min |
+| [03.15 Aplicații MCP](./03-GettingStarted/15-mcp-apps/README.md) | Gazdă compatibilă cu suport pentru aplicații | 60-120 min |
+| [03.16 Ce este Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (opțional – necesită cloud) | Abonament Azure și un proiect Foundry cu un toolbox (resurse cu plată) | 30-45 min |
+| [03.17 Cereri fără stare și handle-uri explicite](./03-GettingStarted/17-stateless-core/README.md) | Primele lecții despre servere/și clienți; Python, TypeScript sau C# (Porturile Java și Rust acoperă doar schimbul de bază); nu depinde de cloud | 45-60 min |
+| [03.18 Intrare de la utilizator cu mai multe schimburi](./03-GettingStarted/18-multi-round-trip/README.md) | Cereri fără stare; Python, TypeScript sau C#; intrare locală nesensibilă; modul URL în Python, cu un client Java compatibil cu modul URL | 45-60 min |
+| [03.19 Abonamente și evenimente de modificare](./03-GettingStarted/19-subscriptions/README.md) | Cereri fără stare și laboratorul de memorare în cache; numai Python; nu depinde de cloud | 30-45 min |
+| [03.20 Migrează un peer din noiembrie și demonstrează ce protocol a rulat](./03-GettingStarted/20-migrate-legacy-peer/README.md) | Cereri fără stare; laborator Python, cu fișe de migrare pentru Python, TypeScript, C#, Java și Rust; nu depinde de cloud | 60-75 min |
+| [05 Integrarea cu Azure](./05-AdvancedTopics/mcp-integration/README.md) | Configurarea Azure pentru lucru efectiv | 60-120 min |
+| [05 Multimodalitate](./05-AdvancedTopics/mcp-multi-modality/README.md) | Suportul furnizorului de/modele pentru mediile selectate | 60-120 min |
+| [05 Anexă: proiectarea implementării OAuth](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (opțional) | [Lecția OAuth locală](./05-AdvancedTopics/mcp-oauth2-demo/README.md) și [studii de caz](./09-CaseStudy/README.md) | 60-120 min |
+| [05 Context explicit](./05-AdvancedTopics/mcp-root-contexts/README.md) | URI-uri de resurse și autorizare | 60-120 min |
+| [05 Rutare](./05-AdvancedTopics/mcp-routing/README.md) | Gestionarea cererilor și schemele instrumentelor | 60-120 min |
+| [05 Apelează direct un model](./05-AdvancedTopics/mcp-sampling/README.md) | Configurare explicită a furnizorului de modele, limite de cost și consimțământ | 60-120 min |
+| [05 Scalare](./05-AdvancedTopics/mcp-scaling/README.md) | Aplică lecțiile despre fiabilitate și implementare | 60-120 min |
+| [05 Consolidarea securității](./05-AdvancedTopics/mcp-security/README.md) | Reia mai întâi Securitatea | 60-120 min |
+| [05 Exemplu de instrument pentru căutare web](./05-AdvancedTopics/web-search-mcp/README.md) | Acreditări SerpAPI pentru căutare efectivă | 60-120 min |
+| [05 Transmitere în flux în timp real](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | HTTP cu fluxuri și anulare | 60-120 min |
+| [05 Căutare în timp real](./05-AdvancedTopics/mcp-realtimesearch/README.md) | Fluxul de lucru pentru căutare și gestionarea rezultatelor | 60-120 min |
+| [05 Integrarea agentului Foundry](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | Configurare Foundry pentru integrare efectivă | 60-120 min |
+| [05 Ingineria contextului](./05-AdvancedTopics/mcp-contextengineering/README.md) | Context explicit și rezultate ale instrumentelor | 60-120 min |
+| [05 Transporturi personalizate](./05-AdvancedTopics/mcp-transport/README.md) | Transporturi standard și JSON-RPC | 60-120 min |
+| [05 Funcționalități de protocol](./05-AdvancedTopics/mcp-protocol-features/README.md) | Descoperire, metadate și erori | 60-120 min |
+| [05 Raționament multi-agent adversarial](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Orchestrarea agenților și acces limitat la instrumente | 60-120 min |
+| [05.18 Agent găzduit cu Foundry Toolbox](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (opțional – necesită cloud) | Lecția 03.16; abonament Azure, un proiect Foundry cu un toolbox și un model implementat (resurse cu plată); numai Python sau .NET | 60-90 min |
+| [05.19 Extensii beta: Skills, Server Cards și Events](./05-AdvancedTopics/mcp-beta-extensions/README.md) (opțional) | Funcționalități de protocol; numai Python; dispozitiv local de testare Events în modul de interogare | 45-60 min |
+| [05.20 Extensia Tasks: returnează o sarcină, nu o promisiune](./05-AdvancedTopics/mcp-tasks/README.md) | Funcționalități de protocol; Python sau C#; depozit local de sarcini | 60-75 min |
+| [05.21 Politica gateway-ului: autorizează cererea pe care gateway-ul o transmite efectiv](./05-AdvancedTopics/mcp-gateway-policy/README.md) | Cereri fără stare și noțiuni de bază despre OAuth; Python sau TypeScript; emitent local; politica APIM opțională nu se aplică | 75-90 min |
+| [05.22 Autentificarea în mediul enterprise: cine a emis acest token și pentru cine?](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | Noțiuni de bază despre OAuth și lecția de [securitate](./02-Security/README.md); Python sau TypeScript; numai emitenți locali, fără tenant Entra sau Okta | 60-90 min |
+
+### Învață de la comunitate
+
+**Nivel:** Intermediar. Vino cu o întrebare concretă sau o mică modificare de discutat.
+Citește 06, apoi 07; folosește ghidul serverului ca material de referință, nu ca o aprobare
+a tuturor integrărilor enumerate.
+
+| Lecție | Durată estimată |
+| --- | --- |
+| [06 Contribuții ale comunității](./06-CommunityContributions/README.md) | 20-40 min |
+| [06 Descoperirea nu este același lucru cu încrederea](./06-CommunityContributions/discover-vs-trust/README.md) | 45-60 min |
+| [07 Lecții din primele etape de adoptare](./07-LessonsfromEarlyAdoption/README.md) | 20-40 min |
+| [07 Ghidul serverelor MCP Microsoft](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | 20-40 min |
+
+### Construiește un flux de lucru complet
+
+**Nivel:** Intermediar. Urmează
+[cerințele preliminare ale modulului 10](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+pentru Python, Git, editor și exercițiile cu modelul de browser/.
+Parcurge aceste laboratoare în ordine:
+
+| Laborator | Durată estimată |
+| --- | --- |
+| [10.1 Explorează modele și agenți](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | 45-90 min |
+| [10.2 Conectează un agent de browser](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | 45-90 min |
+| [10.3 Construiește un server meteo](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | 45-90 min |
+| [10.4 Automatizează un flux de lucru de dezvoltare](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | 45-90 min |
+
+### Adaugă regăsirea din baza de date
+
+**Nivel:** Avansat. Folosește
+[prezentarea generală a laboratorului despre baze de date și RAG](./11-MCPServerHandsOnLabs/README.md)
+pentru a alege exercițiile offline sau lucrul cu PostgreSQL configurat și/Azure.
+Învață despre [RAG](./00-Introduction/glossary.md#retrieval-augmented-generation-rag)
+și [embeddings](./00-Introduction/glossary.md#embedding) ca noțiuni de aplicație,
+nu ca primitive MCP suplimentare. Urmează laboratoarele în ordine; împreună construiesc o aplicație.
+
+| Laborator | Durată estimată |
+| --- | --- |
+| [11.00 Introducere](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | 45-90 min |
+| [11.01 Arhitectură](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | 45-90 min |
+| [11.02 Securitate](./11-MCPServerHandsOnLabs/02-Security/README.md) | 45-90 min |
+| [11.03 Configurare](./11-MCPServerHandsOnLabs/03-Setup/README.md) | 45-90 min |
+| [11.04 Bază de date](./11-MCPServerHandsOnLabs/04-Database/README.md) | 45-90 min |
+| [11.05 Server MCP](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | 45-90 min |
+| [11.06 Instrumente](./11-MCPServerHandsOnLabs/06-Tools/README.md) | 45-90 min |
+| [11.07 Căutare semantică](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | 45-90 min |
+| [11.08 Testare](./11-MCPServerHandsOnLabs/08-Testing/README.md) | 45-90 min |
+| [11.09 VS Code](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | 45-90 min |
+| [11.10 Implementare](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | 45-90 min |
+| [11.10 Opțional: două replici reale](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | 45-60 min |
+| [11.11 Monitorizare](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | 45-90 min |
+| [11.12 Cele mai bune practici](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | 45-90 min |
+
+### Explorează o altă gazdă
+
+**Nivel:** Intermediar. Folosește
+[prezentarea generală a instrumentelor](./12-tooling/README.md) și verifică revizia de protocol acceptată de gazdă, precum și modelul de permisiuni,
+înainte de a conecta un server.
+
+| Lecție | Durată estimată |
+| --- | --- |
+| [12.01 MCP în aplicația GitHub Copilot](./12-tooling/01-copilot-app/README.md) | 45-90 min |
+
+**Punct de verificare:** Explică ce adaugă ramura aleasă, reproduce exercițiul local
+dacă este disponibil și deosebește dispozitivele locale de testare de comportamentul
+furnizorului în mediul real. Revino la Testare și Securitate ori de câte ori schimbi transporturi,
+acreditări, accesul la date sau efectele secundare.
+
+## Continuă să înveți
+
+Folosește [glosarul](./00-Introduction/glossary.md) pentru definiții,
+[documentația oficială MCP](https://modelcontextprotocol.io/) pentru îndrumări despre protocol,
+iar [organizația GitHub MCP](https://github.com/modelcontextprotocol)
+pentru dezvoltarea SDK-urilor și a specificației.
+
+Pentru a contribui cu o mică îmbunătățire, urmează
+[Contribuții ale comunității](./06-CommunityContributions/README.md).
+Programa include exemple specifice limbajelor, ilustrații sursă și
+traduceri generate automat; folosește lecția în engleză și fișierul său README
+ca punct de plecare pentru o modificare a sursei.
 
 ---
 

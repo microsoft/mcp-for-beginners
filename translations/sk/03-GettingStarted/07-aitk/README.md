@@ -1,173 +1,220 @@
-# Konzumácia servera z rozšírenia AI Toolkit pre Visual Studio Code
+# Používanie servera s Microsoft Foundry Toolkit for Visual Studio Code
 
-Keď vytvárate AI agenta, nejde len o generovanie inteligentných odpovedí; ide aj o to, aby ste svojmu agentovi dali schopnosť konať. Práve tu prichádza na scénu Protokol kontextu modelu (Model Context Protocol, MCP). MCP uľahčuje agentom prístup k externým nástrojom a službám konzistentným spôsobom. Predstavte si to ako pripojenie vášho agenta do nástroja, ktorý môže *skutočne* používať.
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Povedzme, že pripojíte agenta k vášmu serveru MCP kalkulačky. Zrazu môže váš agent vykonávať matematické operácie len na základe výzvy ako „Koľko je 47 krát 89?“ — nie je nutné programovať logiku ani vytvárať vlastné API.
+**Úroveň:** Začiatočník; voliteľné. **Odhadovaný čas:** 45 – 90 minút, bez započítania
+nastavenia. **Predpoklad:** [Váš prvý server](../01-first-server/README.md).
+
+**Voliteľná cesta:** Od [vášho prvého servera](../01-first-server/README.md);
+a potom sa vráťte na [vzdelávaciu cestu](../README.md#your-learning-path).
+
+Pri vytváraní agenta s umelou inteligenciou nejde len o generovanie inteligentných odpovedí; ide aj o to, aby váš agent mohol vykonávať akcie. Práve na to slúži Model Context Protocol (MCP) . MCP umožňuje agentom jednoducho a konzistentne pristupovať k externým nástrojom a službám. Predstavte si to ako pripojenie agenta k súprave nástrojov, ktorú môže *skutočne* používať.
+Ide len o prirovnanie, nie o produkt Microsoft Foundry Toolbox; pozrite si
+[Toolkit, Toolbox a most](#toolkit-vs-toolbox-vs-bridge).
+
+Povedzme, že pripojíte agenta k serveru MCP s kalkulačkou. Váš agent zrazu dokáže vykonávať matematické operácie po zadaní výzvy, napríklad „Koľko je 47 krát 89?“ – nemusíte pevne zakódovať logiku ani vytvárať vlastné rozhrania API.
 
 ## Prehľad
 
-Táto lekcia pokrýva, ako pripojiť server MCP kalkulačky k agentovi pomocou rozšírenia [AI Toolkit](https://aka.ms/AIToolkit) vo Visual Studio Code, čo umožňuje vášmu agentovi vykonávať matematické operácie ako sčítanie, odčítanie, násobenie a delenie prostredníctvom prirodzeného jazyka.
+V tejto lekcii sa dozviete, ako pripojiť server MCP s kalkulačkou k agentovi pomocou
+[Microsoft Foundry Toolkit for Visual Studio Code](https://aka.ms/AIToolkit),
+a umožniť tak agentovi vykonávať matematické operácie pomocou prirodzeného jazyka.
 
-AI Toolkit je výkonné rozšírenie pre Visual Studio Code, ktoré zjednodušuje vývoj agentov. AI inžinieri môžu ľahko vytvárať AI aplikácie vývojom a testovaním generatívnych AI modelov — lokálne alebo v cloude. Rozšírenie podporuje väčšinu hlavných dostupných generatívnych modelov.
+Microsoft Foundry Toolkit zjednodušuje vývoj a testovanie generatívnych
+aplikácií umelej inteligencie s lokálnymi modelmi aj modelmi hostovanými v cloude.
 
-*Poznámka*: AI Toolkit momentálne podporuje Python a TypeScript.
+*Poznámka*: Toolkit v súčasnosti podporuje šablóny MCP pre Python a TypeScript.
 
-## Ciele učenia
+## Toolkit, Toolbox a most
 
-Na konci tejto lekcie budete schopní:
+Tri podobné názvy označujú rôzne veci
+([slovník pojmov](../../00-Introduction/glossary.md#foundry-toolkit)).
 
-- Konzumovať server MCP cez AI Toolkit.
-- Konfigurovať nastavenie agenta tak, aby vedel objaviť a využiť nástroje poskytované serverom MCP.
-- Využívať nástroje MCP prostredníctvom prirodzeného jazyka.
+| Názov | Čo to je | Kedy ho použiť | Ďalšie informácie |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | Rozšírenie pre VS Code, ktoré sa používa v tejto lekcii | Vyvíjate agentov a servery MCP v editore | [Prehľad nástroja Toolkit](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | Spravovaný koncový bod MCP v projekte Foundry pre množstvo nástrojov: servery MCP, OpenAPI, A2A, vyhľadávanie na webe a ďalšie | Viacerí agenti potrebujú jeden spravovaný koncový bod; vyžaduje Azure (platené zdroje) | [Prehľad nástroja Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **Most MCP** | Vzor používaný v kurze: kód hostiteľa poskytuje nástroje MCP agentovi Foundry ako funkčné nástroje | Chcete, aby váš kód schvaľoval a vykonával každé volanie | [Lekcia 5.13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) a [volanie funkcií](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
 
-## Prístup
+Toolkit dokáže vytvoriť základný kód pre toolbox. Nástroj Toolbox označený ako
+`require_approval=always` neblokuje `tools/call`, preto musí kód vášho agenta
+[najprv požiadať používateľa](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
 
-Tu je náš vysokúrovňový prístup:
+> **Poznámka k protokolu:** Kompatibilita nástroja Toolbox s MCP 2026-07-28 nebola
+> otestovaná; tento kurz neposkytuje žiadne tvrdenia o kompatibilite. Sledujte to v
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
-- Vytvoriť agenta a definovať jeho systémovú výzvu (prompt).
-- Vytvoriť server MCP s nástrojmi kalkulačky.
-- Pripojiť Agent Builder k serveru MCP.
-- Otestovať volanie nástrojov agenta cez prirodzený jazyk.
+## Ciele vzdelávania
 
-Výborne, teraz keď rozumieme postupu, nakonfigurujeme AI agenta tak, aby využíval externé nástroje cez MCP a rozšíril tak svoje schopnosti!
+Na konci tejto lekcie budete vedieť:
+
+- Používať server MCP pomocou Microsoft Foundry Toolkit.
+- Nakonfigurovať agenta tak, aby dokázal vyhľadávať a používať nástroje poskytované serverom MCP.
+- Používať nástroje MCP prostredníctvom prirodzeného jazyka.
+
+## Postup
+
+Tu je stručný prehľad postupu, ktorý použijeme:
+
+- Vytvoríme agenta a definujeme jeho systémovú výzvu.
+- Vytvoríme server MCP s nástrojmi kalkulačky.
+- Pripojíme Agent Builder k serveru MCP.
+- Otestujeme vyvolanie nástrojov agentom prostredníctvom prirodzeného jazyka.
+
+Výborne, teraz keď poznáme postup, nakonfigurujme agenta s umelou inteligenciou tak, aby prostredníctvom MCP využíval externé nástroje a rozšíril tak svoje možnosti!
 
 ## Predpoklady
 
 - [Visual Studio Code](https://code.visualstudio.com/)
-- [AI Toolkit pre Visual Studio Code](https://aka.ms/AIToolkit)
+- [Microsoft Foundry Toolkit for Visual Studio Code](https://aka.ms/AIToolkit)
+- Python 3.13.17 a projekt Microsoft Foundry s nasadeným modelom.
+  Požiadavky na model môžu byť spoplatnené.
 
-## Cvičenie: Konzumácia servera
+## Cvičenie: Používanie servera
 
-> [!WARNING]
-> Poznámka pre používateľov macOS. Momentálne skúmame problém, ktorý ovplyvňuje inštaláciu závislostí na macOS. V dôsledku toho používatelia macOS momentálne nemôžu dokončiť tento tutoriál. Návody aktualizujeme hneď, ako bude dostupné riešenie. Ďakujeme za vašu trpezlivosť a pochopenie!
+V tomto cvičení vytvoríte, spustíte a vylepšíte agenta s umelou inteligenciou pomocou nástrojov zo
+servera MCP vo Visual Studio Code s použitím Microsoft Foundry Toolkit.
 
-V tomto cvičení vybudujete, spustíte a vylepšíte AI agenta s nástrojmi zo servera MCP priamo vo Visual Studio Code pomocou AI Toolkit.
+### -0- Prípravný krok: pridanie nasadenia Microsoft Foundry GPT-5.1
 
-### -0- Predkrok, pridajte model OpenAI GPT-4o do Moje Modely
+Vytvorte prostriedok Microsoft Foundry, nasaďte **GPT-5.1**, a pridajte nasadenie
+do **My Models**. Pri výbere nasadenia si pozrite
+[plán vyraďovania modelov](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+.
 
-Cvičenie využíva model **GPT-4o**. Model by mal byť pridaný do **Moje Modely** pred vytvorením agenta.
+1. Otvorte **Microsoft Foundry Toolkit** na **paneli aktivít**.
+1. V časti **Katalóg** vyberte **Modely** a otvorte tak **Katalóg modelov**. Výberom položky **Modely** sa otvorí **Katalóg modelov** na novej karte editora.
+1. Pripojte svoj projekt Microsoft Foundry a vyberte nasadenie **GPT-5.1** .
+1. Kliknutím na tlačidlo **+ Pridať** pridajte nasadenie do zoznamu **My Models** .
+1. Na **paneli aktivít**, skontrolujte, či sa nasadenie zobrazuje v zozname.
 
-![Screenshot rozhrania výberu modelu v rozšírení AI Toolkit pre Visual Studio Code. Nadpis znie "Nájdite správny model pre vaše AI riešenie" s podnadpisom, ktorý vyzýva užívateľov objavovať, testovať a nasadzovať AI modely. Pod tým, v sekcii „Populárne modely“, je zobrazených šesť modelových kariet: DeepSeek-R1 (hostované na GitHub), OpenAI GPT-4o, OpenAI GPT-4.1, OpenAI o1, Phi 4 Mini (CPU - malý, rýchly) a DeepSeek-R1 (hostované na Ollama). Každá karta obsahuje možnosti „Pridať“ model alebo „Vyskúšať v Playground](../../../../translated_images/sk/aitk-model-catalog.2acd38953bb9c119.webp)
+### -1- Vytvorenie agenta
 
-1. Otvorte rozšírenie **AI Toolkit** z **Activity Bar**.
-1. V sekcii **Catalog** vyberte **Models** na otvorenie **Model Catalog**. Výberom **Models** sa **Model Catalog** otvorí v novej záložke editora.
-1. Do vyhľadávacieho poľa v **Model Catalog** zadajte **OpenAI GPT-4o**.
-1. Kliknite na **+ Add** pre pridanie modelu do vášho zoznamu **My Models**. Uistite sa, že ste vybrali model **hostovaný na GitHub**.
-1. Na **Activity Bar** potvrďte, že model **OpenAI GPT-4o** sa zobrazil v zozname.
+Nástroj **Agent (Prompt) Builder** vám umožňuje vytvárať a prispôsobovať vlastných agentov s umelou inteligenciou. V tejto časti vytvoríte nového agenta a priradíte mu model, ktorý bude poháňať konverzáciu.
 
-### -1- Vytvorte agenta
+1. Otvorte **Microsoft Foundry Toolkit** na **paneli aktivít**.
+1. V časti **Nástroje** vyberte **Agent (Prompt) Builder**. Výberom položky **Agent (Prompt) Builder** sa otvorí **Agent (Prompt) Builder** na novej karte editora.
+1. Kliknite na tlačidlo **+ New Agent** . Rozšírenie spustí sprievodcu nastavením prostredníctvom **palety príkazov**.
+1. Zadajte názov **Calculator Agent** a stlačte kláves **Enter**.
+1. V nástroji **Agent (Prompt) Builder**, vyberte nasadenie Foundry **GPT-5.1** .
 
-**Agent (Prompt) Builder** vám umožňuje vytvárať a prispôsobovať vlastných AI agentov. V tejto sekcii vytvoríte nového agenta a pridelíte model, ktorý bude poháňať konverzáciu.
+### -2- Vytvorenie systémovej výzvy pre agenta
 
-![Screenshot rozhrania tvorcu "Calculator Agent" v rozšírení AI Toolkit pre Visual Studio Code. Na ľavom paneli je vybraný model "OpenAI GPT-4o (cez GitHub)". Systémová výzva hovorí "You are a professor in university teaching math," a používateľská výzva "Explain to me the Fourier equation in simple terms." Ďalšie možnosti obsahujú tlačidlá pre pridanie nástrojov, povolenie MCP Server a výber štruktúrovaného výstupu. Dole je modré tlačidlo „Run“. Na pravom paneli, pod "Get Started with Examples," sú uvedení traja ukážkoví agenti: Web Developer (s MCP Server, Simplifier druháčka, a Dream Interpreter, každý s krátkym popisom svojich funkcií.](../../../../translated_images/sk/aitk-agent-builder.901e3a2960c3e477.webp)
+Po vytvorení základnej štruktúry agenta je čas definovať jeho osobnosť a účel. V tejto časti použijete funkciu **Generate system prompt** na opísanie zamýšľaného správania agenta – v tomto prípade agenta kalkulačky – a model za vás vytvorí systémovú výzvu.
 
-1. Otvorte rozšírenie **AI Toolkit** z **Activity Bar**.
-1. V sekcii **Tools** vyberte **Agent (Prompt) Builder**. Výberom sa **Agent (Prompt) Builder** otvorí v novej záložke editora.
-1. Kliknite na tlačidlo **+ New Agent**. Rozšírenie spustí inštalačný sprievodca cez **Command Palette**.
-1. Zadajte názov **Calculator Agent** a stlačte **Enter**.
-1. V **Agent (Prompt) Builder** v poli **Model** vyberte model **OpenAI GPT-4o (cez GitHub)**.
+1. V časti **Výzvy** kliknite na tlačidlo **Generate system prompt** . Toto tlačidlo otvorí nástroj na tvorbu výziev, ktorý pomocou umelej inteligencie vygeneruje systémovú výzvu pre agenta.
+1. V okne **Generate a prompt** zadajte nasledujúce: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. Kliknite na tlačidlo **Generovať** . V pravom dolnom rohu sa zobrazí oznámenie, že sa generuje systémová výzva. Po dokončení generovania sa výzva zobrazí v poli **System prompt** nástroja **Agent (Prompt) Builder**.
+1. Skontrolujte **System prompt** a v prípade potreby ho upravte.
 
-### -2- Vytvorte systémovú výzvu pre agenta
+### -3- Vytvorenie servera MCP
 
-Po vytvorení agenta je čas definovať jeho osobnosť a účel. V tejto sekcii použijete funkciu **Generate system prompt** na opísanie správania agenta — v tomto prípade agenta kalkulačky — a necháte model, aby systémovú výzvu za vás vytvoril.
+Teraz, keď ste definovali systémovú výzvu agenta, ktorá usmerňuje jeho správanie a odpovede, je čas vybaviť ho praktickými funkciami. V tejto časti vytvoríte server MCP s kalkulačkou a nástrojmi na sčítanie, odčítanie, násobenie a delenie. Tento server umožní agentovi vykonávať matematické operácie v reálnom čase na základe výziev v prirodzenom jazyku.
 
-![Screenshot rozhrania agenta "Calculator Agent" v AI Toolkit pre Visual Studio Code so zobrazeným modálnym oknom nazvaným "Generate a prompt." Modál vysvetľuje, že šablóna výzvy môže byť vygenerovaná zdieľaním základných údajov a obsahuje textové pole so vzorovou systémovou výzvou: "You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result." Pod textovým poľom sú tlačidlá "Close" a "Generate". V pozadí je viditeľná časť konfigurácie agenta so zvoleným modelom "OpenAI GPT-4o (cez GitHub)" a poľami systémovej a používateľskej výzvy.](../../../../translated_images/sk/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)
+![Snímka obrazovky spodnej časti rozhrania Calculator Agent v nástroji Microsoft Foundry Toolkit for Visual Studio Code.](../../../../translated_images/sk/aitk-add-mcp-server.9742cfddfe808353.webp)
 
-1. V sekcii **Prompts** kliknite na tlačidlo **Generate system prompt**. Toto tlačidlo otvorí generátor výzvy, ktorý využíva AI na vytvorenie systémovej výzvy pre agenta.
-1. V okne **Generate a prompt** zadajte nasledovné: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
-1. Kliknite na tlačidlo **Generate**. V pravom dolnom rohu sa zobrazí oznámenie o generovaní systémovej výzvy. Po dokončení generovania sa výzva zobrazí v poli **System prompt** vo **Agent (Prompt) Builder**.
-1. Skontrolujte **System prompt** a prípadne upravte.
+Microsoft Foundry Toolkit obsahuje šablóny na vytváranie serverov MCP. Použijeme
+šablónu Python pre server MCP s kalkulačkou.
 
-### -3- Vytvorte MCP server
+Počas tohto lokálneho cvičenia ponechajte server naviazaný na loopback. Do výziev neposielajte citlivé
+údaje ani nezdieľajte prihlasovacie údaje; poskytovateľ modelu dostáva výzvy.
 
-Teraz, keď ste definovali systémovú výzvu svojho agenta — ktorá riadi jeho správanie a odpovede — je čas vybaviť agenta praktickými schopnosťami. V tejto sekcii vytvoríte server MCP kalkulačky s nástrojmi na vykonávanie sčítania, odčítania, násobenia a delenia. Tento server umožní agentovi vykonávať matematické operácie v reálnom čase v reakcii na prirodzený jazyk.
+*Poznámka*: Toolkit v súčasnosti podporuje šablóny MCP pre Python a TypeScript.
 
-!["Screenshot spodnej časti rozhrania Calculator Agent v rozšírení AI Toolkit pre Visual Studio Code. Zobrazuje rozbaľovacie menu pre „Tools“ a „Structure output“ spolu s rozbaľovacím menu s označením „Choose output format“ nastaveným na „text.“ Vpravo je tlačidlo „+ MCP Server“ na pridanie Model Context Protocol servera. Nad sekciou Tools je ikonka obrázka.](../../../../translated_images/sk/aitk-add-mcp-server.9742cfddfe808353.webp)
-
-AI Toolkit je vybavený šablónami, ktoré uľahčujú vytvorenie vlastného servera MCP. Použijeme šablónu pre Python na vytvorenie servera MCP kalkulačky.
-
-*Poznámka*: AI Toolkit momentálne podporuje Python a TypeScript.
-
-1. V sekcii **Tools** vo **Agent (Prompt) Builder** kliknite na tlačidlo **+ MCP Server**. Rozšírenie spustí inštalačného sprievodcu cez **Command Palette**.
+1. V časti **Nástroje** nástroja **Agent (Prompt) Builder**, kliknite na tlačidlo **+ MCP Server** . Rozšírenie spustí sprievodcu nastavením prostredníctvom **palety príkazov**.
 1. Vyberte **+ Add Server**.
 1. Vyberte **Create a New MCP Server**.
-1. Vyberte šablónu **python-weather**.
-1. Vyberte **Default folder** pre uloženie šablóny servera MCP.
-1. Zadajte nasledujúci názov servera: **Calculator**
-1. Otvorí sa nové okno Visual Studio Code. Vyberte **Yes, I trust the authors**.
-1. Pomocou terminálu (**Terminal** > **New Terminal**) vytvorte virtuálne prostredie: `python -m venv .venv`
+1. Vyberte **python-weather** ako šablónu.
+1. Vyberte **Default folder** na uloženie šablóny servera MCP.
+1. Zadajte pre server nasledujúci názov: **Calculator**
+1. Otvorí sa nové okno Visual Studio Code. Vyberte možnosť **Yes, I trust the authors**.
+1. Pomocou terminálu (**Terminál** > **New Terminal**)vytvorte virtuálne prostredie: `python -m venv .venv`
 1. Pomocou terminálu aktivujte virtuálne prostredie:
-    1. Windows - `.venv\Scripts\activate`
-    1. macOS/Linux - `source .venv/bin/activate`
+    1. Windows PowerShell – `.\.venv\Scripts\Activate.ps1`
+    1. macOS/Linux – `source .venv/bin/activate`
+1. Otvorte **pyproject.toml** a skontrolujte, či je verzia závislosti pripnutá k súprave Python SDK verzie 2.x používanej v tejto lekcii: `mcp` závislosť `"mcp[cli]>=2.3.0,<3"`.
 1. Pomocou terminálu nainštalujte závislosti: `pip install -e .[dev]`
-1. V zobrazení **Explorer** v **Activity Bar** rozbaľte adresár **src** a vyberte **server.py** na otvorenie súboru v editore.
-1. Nahraďte kód v súbore **server.py** nasledovným a uložte:
+1. V zobrazení **Prieskumník** na **paneli aktivít**, rozbaľte priečinok **src** a vyberte súbor **server.py** , aby ste ho otvorili v editore.
+1. Nahraďte kód v súbore **server.py** nasledujúcim kódom a uložte ho:
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
     ```
 
-### -4- Spustite agenta so serverom MCP kalkulačky
+1. Otvorte **src/\_\_init\_\_.py**. V mcp 2.x sa `host` a `port` odovzdávajú do `server.run()` namiesto toho, aby sa nastavovali v `server.settings`. Ak šablóna obsahuje `server.settings.port = port` a `server.settings.host = "127.0.0.1"`, odstráňte tieto dva riadky a upravte volanie `server.run(...)` v tej istej vetve tak, aby server používal prenos Streamable HTTP (koncový bod `/mcp`) namiesto zastaraného prenosu SSE:
 
-Teraz, keď má váš agent nástroje, je čas ich použiť! V tejto sekcii pošlete agentovi výzvy, aby ste otestovali a overili, či agent využíva správny nástroj zo servera MCP kalkulačky.
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
 
-![Screenshot rozhrania Calculator Agent v rozšírení AI Toolkit pre Visual Studio Code. Na ľavom paneli, v sekcii „Tools“, je pridaný MCP server pomenovaný local-server-calculator_server so štyrmi dostupnými nástrojmi: add, subtract, multiply a divide. Odznak ukazuje, že štyri nástroje sú aktívne. Pod tým je zbalená sekcia „Structure output“ a modré tlačidlo „Run“. Na pravom paneli, pod „Model Response“, agent vyvoláva nástroje multiply a subtract s vstupmi {"a": 3, "b": 25} a {"a": 75, "b": 20}. Konečná „Tool Response“ je zobrazená ako 75,0. Dole sa nachádza tlačidlo „View Code“.](../../../../translated_images/sk/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+1. Otvorte **.aitk/mcp.json**. Ak položka servera používa `"type": "sse"` s adresou URL končiacou na `/sse`, upravte ju tak, aby sa Agent Builder pripájal ku koncovému bodu Streamable HTTP (názov servera a port ponechajte vygenerované šablónou):
 
-Bude sa spúšťať server MCP kalkulačky na vašom lokálnom vývojovom počítači cez **Agent Builder** ako MCP klienta.
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+    ```
 
-1. Stlačte `F5` na spustenie ladenia servera MCP. **Agent (Prompt) Builder** sa otvorí v novej záložke editora. Stav servera je viditeľný v termináli.
-1. Do poľa **User prompt** vo **Agent (Prompt) Builder** zadajte túto výzvu: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
-1. Kliknite na tlačidlo **Run** pre generovanie odpovede agenta.
-1. Skontrolujte výstup agenta. Model by mal dospieť k záveru, že ste zaplatili **55 dolárov**.
-1. Tu je prehľad toho, čo by sa malo udiať:
-    - Agent vyberie nástroje **multiply** a **subtract** na pomoc pri výpočte.
-    - Priradia sa príslušné hodnoty `a` a `b` pre nástroj **multiply**.
-    - Priradia sa príslušné hodnoty `a` a `b` pre nástroj **subtract**.
-    - Odpovede od každého nástroja sa zobrazia v príslušných poliach **Tool Response**.
-    - Konečný výstup modelu sa zobrazuje v konečnej odpovedi **Model Response**.
-1. Pošlite ďalšie výzvy na ďalšie testovanie agenta. Existujúcu výzvu v poli **User prompt** môžete upraviť kliknutím a zmenou textu.
-1. Keď dokončíte testovanie agenta, server môžete zastaviť cez **terminál** pomocou **CTRL/CMD+C** na ukončenie.
+### -4- Spustenie agenta so serverom MCP s kalkulačkou
+
+Teraz, keď má váš agent k dispozícii nástroje, je čas ich použiť! V tejto časti budete agentovi zadávať výzvy a testovať, či využíva vhodný nástroj zo servera MCP s kalkulačkou.
+
+![Snímka obrazovky agenta Calculator Agent, ktorý v nástroji Microsoft Foundry Toolkit vyvoláva nástroje MCP kalkulačky.](../../../../translated_images/sk/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+
+Server MCP s kalkulačkou spustíte na svojom lokálnom počítači. Nástroj **Agent
+Builder** hostí klienta MCP, ktorý sa k nemu pripája.
+
+1. Stlačením `F5` spustite ladenie servera MCP. Nástroj **Agent (Prompt) Builder** sa otvorí na novej karte editora. Stav servera sa zobrazuje v termináli.
+1. Do poľa **User prompt** nástroja **Agent (Prompt) Builder**, zadajte nasledujúcu výzvu: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. Kliknutím na tlačidlo **Spustiť** vygenerujte odpoveď agenta.
+1. Skontrolujte výstup agenta. Správny výsledok výpočtu je **$55**.
+1. Skontrolujte podrobnosti volania nástrojov. Model môže zvoliť iné nástroje alebo odpovedať
+   bez použitia nástroja. Spustenie s použitím nástrojov môže prebiehať takto:
+    - Agent vyberie nástroje **násobenia** a **odčítania** .
+    - Príslušné hodnoty `a` a `b` sa priradia nástroju **násobenia** .
+    - Príslušné hodnoty `a` a `b` sa priradia nástroju **odčítania** .
+    - Odpoveď každého nástroja sa zobrazí v príslušnej časti **Tool Response**.
+    - Konečný výstup modelu sa zobrazí v záverečnej časti **Model Response**.
+1. Zadávajte ďalšie výzvy a pokračujte v testovaní agenta. Existujúcu výzvu môžete upraviť v poli **User prompt** kliknutím do poľa a nahradením existujúcej výzvy.
+1. Po dokončení testovania agenta môžete server zastaviť v **termináli** zadaním **CTRL/CMD+C** a ukončiť ho.
+
+## Riešenie problémov
+
+Ak sa inštalácia závislostí nepodarí, skontrolujte verziu Pythonu a výstup
+terminálu a potom po aktivácii virtuálneho prostredia skúste inštaláciu znova. Ak sa agentovi
+nepodarí pripojiť, skontrolujte vygenerovaný port a výstup terminálu servera.
 
 ## Zadanie
 
-Skúste do súboru **server.py** pridať ďalší nástroj (napr. vrátiť druhú odmocninu z čísla). Pošlite ďalšie výzvy, ktoré budú vyžadovať využitie vášho nového alebo existujúcich nástrojov. Nezabudnite reštartovať server, aby sa nové nástroje načítali.
+Skúste do servera pridať ďalšiu položku nástroja **server.py** súbor (napr.: vrátiť druhú odmocninu čísla). Zadajte ďalšie výzvy, pri ktorých bude agent musieť využívať váš nový nástroj (alebo existujúce nástroje). Nezabudnite server reštartovať, aby sa načítali novo pridané nástroje.
 
 ## Riešenie
 
@@ -175,18 +222,25 @@ Skúste do súboru **server.py** pridať ďalší nástroj (napr. vrátiť druh�
 
 ## Kľúčové poznatky
 
-Z tejto kapitoly si vezmite nasledovné:
+Z tejto kapitoly vyplývajú tieto hlavné poznatky:
 
-- Rozšírenie AI Toolkit je skvelý klient, ktorý umožňuje konzumovať MCP servery a ich nástroje.
-- Môžete pridávať nové nástroje do MCP serverov, čím rozširujete schopnosti agenta podľa vyvíjajúcich sa požiadaviek.
-- AI Toolkit obsahuje šablóny (napr. python šablóny pre MCP servery) na zjednodušenie tvorby vlastných nástrojov.
+- Microsoft Foundry Toolkit dokáže používať servery MCP a ich nástroje.
+- Do serverov MCP môžete pridávať nové nástroje a rozširovať tak možnosti agenta podľa meniacich sa požiadaviek.
+- Microsoft Foundry Toolkit obsahuje šablóny serverov MCP na vytváranie vlastných nástrojov.
 
-## Dodatočné zdroje
+## Overte si svoje vedomosti
 
-- [Dokumentácia AI Toolkit](https://aka.ms/AIToolkit/doc)
+Čo treba urobiť po pridaní nástroja na spustený server? Reštartujte
+server a potom skontrolujte, či hostiteľ nový nástroj nájde a vyvolá.
+
+## Ďalšie zdroje
+
+- [Dokumentácia k Microsoft Foundry Toolkit](https://aka.ms/AIToolkit/doc)
 
 ## Čo ďalej
-- Ďalej: [Testovanie a ladenie](../08-testing/README.md)
+
+Vráťte sa na [vzdelávaciu cestu](../README.md#your-learning-path) a pokračujte v
+kľúčové lekcie a bezpečnostná fáza.
 
 ---
 

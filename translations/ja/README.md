@@ -1,34 +1,221 @@
+# モデルコンテキストプロトコル (MCP) 初心者向け
+
 ![MCP-for-beginners](../../translated_images/ja/mcp-beginners.2ce2b317996369ff.webp) 
 
-[![GitHub contributors](https://img.shields.io/github/contributors/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/graphs/contributors)
-[![GitHub issues](https://img.shields.io/github/issues/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/issues)
-[![GitHub pull-requests](https://img.shields.io/github/issues-pr/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/pulls)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
+[![GitHub のコントリビューター](https://img.shields.io/github/contributors/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/graphs/contributors)
+[![GitHub のイシュー](https://img.shields.io/github/issues/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/issues)
+[![GitHub のプルリクエスト](https://img.shields.io/github/issues-pr/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/pulls)
+[![プルリクエスト歓迎](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
 [![MCP Toplist](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
 
-[![GitHub watchers](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://GitHub.com/microsoft/mcp-for-beginners/watchers)
-[![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-[![GitHub stars](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://GitHub.com/microsoft/mcp-for-beginners/stargazers)
+[![GitHub のウォッチャー](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://github.com/microsoft/mcp-for-beginners)
+[![GitHub のフォーク](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
+[![GitHub のスター](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://github.com/microsoft/mcp-for-beginners)
 
 
 [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
 
-これらのリソースの使用を開始するには、以下の手順に従ってください:
-1. <strong>リポジトリをフォーク</strong>: クリック [![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-2. <strong>リポジトリをクローン</strong>:   `git clone https://github.com/microsoft/mcp-for-beginners.git`
-3. <strong>に参加する</strong> [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
+このオープンソースのカリキュラムでは、実際の事例を用いた複数の言語でのサンプルを通じて、モデルコンテキストプロトコルの基礎を紹介します (MCP) .NET における (C#)、Java、TypeScript、JavaScript、Rust、Python を学びます。開発者向けに設計されており、最初のリクエストベースのサーバーから、検出、認可、テスト、デプロイ、ルーティング、スケーリングまで、モジュール式でスケーラブルかつ安全な AI ワークフローを構築するための実践的な手法に焦点を当てています。
 
+## 学習内容
 
-### 🌐 多言語対応
+- MCP のホスト、クライアント、サーバーと、それらの機能について説明する。
+- MCP のステートレスなリクエストベースのモデルの仕組みを説明する。セッションを設定する必要はなく、サーバーは `server/discover`を使って自らを説明し、各リクエストには独自のメタデータが含まれる。
+- MCP サーバーを構築してテストし、クライアントを接続する。
+- MCP アプリケーションにセキュリティ対策を適用する。
+- 実践的なプロジェクトで MCP を使用し、高度なパターンを探る。
 
-#### GitHub Actionによるサポート（自動化および常に最新）
+## クイックスタート
+
+基本的なプログラミング知識に加え、 [Git](https://git-scm.com/downloads), [Visual Studio Code](https://code.visualstudio.com/)と [Node.js 26.14.0 LTS](https://nodejs.org/dist/v26.14.0/)（npm を含む）が必要です。
+
+1. リポジトリをクローンし、VS Code で開きます。
+
+   ```bash
+   git clone https://github.com/microsoft/mcp-for-beginners.git
+   cd mcp-for-beginners
+   code .
+   ```
+
+   翻訳を含めずにダウンロードするには、 [多言語サポート](#multi-language-support).
+2. を参照してスパースチェックアウトの手順に従ってください。 [TypeScript の最初のサーバーのサンプル](./03-GettingStarted/01-first-server/solution/typescript/README.md):
+
+   ```bash
+   cd 03-GettingStarted/01-first-server/solution/typescript
+   npm ci
+   npm run build
+   ```
+
+3. をインストールしてビルドします。 `npm run inspector` サンプルの説明に従って `add` を実行します。パッチ適用済みの Inspector 2.18.0 リリースを使い、最新のプロトコルを選択して接続し、 `1` を `2`で呼び出します。結果は `3`となるはずです。 [Inspector ガイド](./03-GettingStarted/13-mcp-inspector/README.md) では、このツールと 2.17.0 のセキュリティ勧告について説明しています。
+
+   Inspector パッケージを使用しているレジストリから入手できない場合は、 [ソースからビルドする手順](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md)に従い、サンプルのディレクトリから次のコマンドを実行します。 `<inspector-cli-path>` にはビルドした CLI のパスを指定してください。
+
+   ```bash
+   node "<inspector-cli-path>" node build/index.js stdio --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
+   ```
+4. 続いて [最初のサーバーのレッスン](./03-GettingStarted/01-first-server/README.md) と [学習の流れ](#your-learning-journey)に進みます。別の言語を使う場合は、 [電卓のサンプル](#basic-mcp-calculator-samples)（たとえば [Python の電卓](./03-GettingStarted/samples/python/README.md).
+
+## ）を選んでください。
+
+このカリキュラムの対象は [MCP 仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)です。MCP は日付ベースのプロトコルバージョンを使用します。詳しくは、 [仕様のバージョン管理](https://modelcontextprotocol.io/specification/versioning) と [MCP の変更点](./01-CoreConcepts/mcp-2026-07-28.md) をご覧ください。
+
+バージョン `2026-07-28` では `initialize` ハンドシェイクと `Mcp-Session-Id` プロトコルセッションが廃止されています。ツールを呼び出す前にセッションを開始する必要はありません。各リクエストにはプロトコルバージョンとクライアントの機能が含まれ、クライアントはまず `server/discover` を呼び出して、サーバーがサポートする機能を確認できます。アプリケーションが独自の状態を保持することは引き続き可能です。MCP では、プロトコルに状態を持たせる必要がなくなっただけです。意図的に古い動作を維持しているレッスンには、レガシーと表示されています。
+
+## 現在の状況
+
+2026 年 12 月 4 日時点で、モジュール 00～12 のレッスンと公式サンプルは MCP `2026-07-28`を対象としています。レッスンで紹介する外部サーバー、ホスト、プロバイダーは、別のリビジョンをサポートしている場合があります。
+
+- **自動チェック:** 「 [サンプル検証ワークフロー](https://github.com/microsoft/mcp-for-beginners/actions/runs/48531343374) ([」の定義](../../.github/workflows/samples-ci.yml)) では、 `main` のコミットで 60 件のジョブが成功しました `7977ad14`。条件付きジョブが 1 件スキップされました。対象には Rust、Java、JavaScript と TypeScript、.NET、Python が含まれます。一部のジョブは、複数のサンプルを対象とする共有テストスイートです。その後の変更は、それぞれのプルリクエストで検証されます。
+- **チェックで証明されないこと:** チェックではオフラインでのビルドとテストを実行します。レッスン内のすべてのコードスニペットを実行するわけではなく、実際のモデルやクラウドプロバイダー、サインインフロー、グラフィカルツールも検証しません。自分のアカウントやリソースが必要な手順については、各レッスンの前提条件を確認してください。
+- **詳細と履歴:** 「 [変更履歴](./changelog.md) 」には、カリキュラムの変更が日付ごとに記載されています。「 [修正レポート](./REMEDIATION_REPORT.md) 」には検証範囲と残っている課題が記録され、「 [監査レポート](./AUDIT_REPORT.md) 」は 12 月 2 日時点の過去のベースラインです。
+- **翻訳:** 英語ファイルのみ手動で更新されます。翻訳版は自動生成されるため、最近の英語版の変更が反映されていない場合があります。
+
+## 学習の流れ
+
+以下の段階を順番に進めるか、カリキュラム表からトピックを選んでください。
+
+1. **理解する:** まずは [概要](./00-Introduction/README.md) と [コアコンセプト](./01-CoreConcepts/README.md).
+2. **構築する:** 「 [最初のサーバー](./03-GettingStarted/01-first-server/README.md), [」と「クライアント](./03-GettingStarted/02-client/README.md)」、「 [LLM クライアント](./03-GettingStarted/03-llm-client/README.md)」を作成します。続いて、 [VS Code](./03-GettingStarted/04-vscode/README.md), [、](./03-GettingStarted/05-stdio-server/README.md), [stdio](./03-GettingStarted/06-http-streaming/README.md)、 [Streamable HTTP](./03-GettingStarted/13-mcp-inspector/README.md)、 [Inspector](./03-GettingStarted/07-aitk/README.md) を確認します。任意で [Foundry Toolkit](./03-GettingStarted/12-mcp-hosts/README.md).
+3. **やその他の:** MCP ホスト [も試してみてください。](./02-Security/README.md), [セキュリティを確保する](./03-GettingStarted/11-simple-auth/README.md), [「](./05-AdvancedTopics/mcp-oauth2-demo/README.md)セキュリティ [」、「](./05-AdvancedTopics/mcp-security-entra/README.md).
+4. **シンプルな認証:** 」、「 [OAuth](./03-GettingStarted/08-testing/README.md), [」を学び、](./03-GettingStarted/09-deployment/README.md), [Microsoft Entra ID](./04-PracticalImplementation/README.md), [を確認します。](./08-BestPractices/README.md)適用する [「](./09-CaseStudy/README.md).
+5. **テスト:** 」、「 [デプロイ](./05-AdvancedTopics/README.md), [」、「](./06-CommunityContributions/README.md), [実践的な実装](./07-LessonsfromEarlyAdoption/README.md), [」、「](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md), [ベストプラクティス](./11-MCPServerHandsOnLabs/README.md)」を確認し、 [ケーススタディ](./12-tooling/README.md)から学びます。 [さらに学ぶ](./03-GettingStarted/10-advanced/README.md), [残りの](./05-AdvancedTopics/mcp-protocol-features/README.md)高度なトピック [、コミュニティの貢献、早期導入者向けレッスン、ワークショップ、データベースの演習から選び、](./03-GettingStarted/15-mcp-apps/README.md).
+
+## ツール
+
+も確認します。任意で <strong>高度なサーバーの使い方</strong> 、 **MRTR のエリシテーション** 、 **MCP Apps** も学べます。
+
+| カリキュラム全体 | 所要時間はおおよその計画用の見積もりであり、実測値ではありません。セットアップ、ダウンロード、クラウドのプロビジョニングにかかる時間は含まれません。番号はナビゲーション用で、別途時間が設定されたレッスンを示すものではありません。 | モジュール | トピック | 説明 | リンク |
+|--------|-------|-------------|------|-------|----------------|
+| 00 | レベル | 推定時間 | [MCP の概要](./00-Introduction/README.md) | モデルコンテキストプロトコルの概要と、AI パイプラインにおける重要性 | 詳しく読む |
+| 0.1 | 初級 | 20～40 分 | [MCP 用語集](./00-Introduction/glossary.md) | ホスト、クライアント、サーバー、検出、認可、その他の主要用語を平易な言葉で解説 | 用語集 |
+| 01 | 初級 | 参考資料 | [コアコンセプトの解説](./01-CoreConcepts/README.md) | MCP の主要コンセプトを詳しく解説 | 詳しく読む |
+| 1.1 | 初級 (2026-07-28) | 20～40 分 | [MCP の変更点](./01-CoreConcepts/mcp-2026-07-28.md) | 現在の仕様におけるステートレスプロトコル、Extensions フレームワーク、機能の非推奨化 | ガイド |
+| 02 | 初級 | 20～40 分 | [MCP のセキュリティ](./02-Security/README.md) | セキュリティ上の脅威とベストプラクティス。エンタープライズ向けチェックリストは任意です。 | 詳しく読む |
+| 2.1 | 初級 | 20～40 分 | [CIMD と DCR による認可](./02-Security/samples/cimd-dcr-auth/README.md) | 保護された MCP サーバーを使い、推奨される CIMD 登録と、非推奨の DCR フォールバックを比較 | サンプル |
+| 03 | 上級 | 60～120 分/MCP を始める | [環境のセットアップ、基本的なサーバー](./03-GettingStarted/README.md) | クライアント、統合 | 詳しく読む |
+| 3.1 | 初級 | ナビゲーション | [最初のサーバー](./03-GettingStarted/01-first-server/README.md) | 最初の MCP サーバーを作成する | ガイド |
+| 3.2 | 初級 | 45～90 分 | [最初のクライアント](./03-GettingStarted/02-client/README.md) | 基本的な MCP クライアントを開発する | ガイド |
+| 3.3 | 初級 | 45～90 分 | [LLM 搭載クライアント](./03-GettingStarted/03-llm-client/README.md) | 大規模言語モデルを統合する | ガイド |
+| 3.4 | 初級 | 45～90 分 | [VS Code との統合](./03-GettingStarted/04-vscode/README.md) | VS Code で MCP サーバーを利用する | ガイド |
+| 3.5 | 初級 | 45～90 分 | [stdio サーバー](./03-GettingStarted/05-stdio-server/README.md) | stdio トランスポートを使ってサーバーを作成する | ガイド |
+| 3.6 | 初級 | 45～90 分 | [HTTP ストリーミング](./03-GettingStarted/06-http-streaming/README.md) | MCP で HTTP ストリーミングを実装する | ガイド |
+| 3.7 | 初級 | 45～90 分 | [Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | MCP で Microsoft Foundry Toolkit を使用する | ガイド |
+| 3.8 | 初級 | 45～90 分 | [テスト](./03-GettingStarted/08-testing/README.md) | MCP サーバーの実装をテストする | ガイド |
+| 3.9 | 中級 | 45～90 分 | [デプロイ](./03-GettingStarted/09-deployment/README.md) | MCP サーバーを本番環境にデプロイする | ガイド |
+| 3.10 | 中級 | 60～120 分 | [高度なサーバーの使い方](./03-GettingStarted/10-advanced/README.md) | 高度な機能の利用とアーキテクチャの改善のために、高度なサーバーを使用する | ガイド |
+| 3.11 | 上級 | 60～120 分 | [シンプルな認証](./03-GettingStarted/11-simple-auth/README.md) | 最初から認証と RBAC を解説する章 | ガイド |
+| 3.12 | 中級 | 60～120 分 | [MCP ホスト](./03-GettingStarted/12-mcp-hosts/README.md) | Claude Desktop、Cursor、Cline などの MCP ホストを設定する | ガイド |
+| 3.13 | 初級 | 45～90 分 | [MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) | Inspector ツールで MCP サーバーをデバッグしてテストする | ガイド |
+| 3.14 | 初級 (30～45 分) | ユーザーまたはモデルに質問する | [移動済み](./03-GettingStarted/14-sampling/README.md) | 古いブックマーク用に保持：ユーザーへの質問は 3.18、モデルへの質問は 5.6 または 3.3 | 次に進むには |
+| 3.15 | 参考資料 | 5 分 | [MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | MCP Apps を構築する | ガイド |
+| 3.16 | 上級 | **60～120 分.** Foundry Toolbox とは？ (任意 – クラウドが必要) | [MCP Inspector と Python を使って Microsoft Foundry toolbox のツールを一覧表示する。Azure の](./03-GettingStarted/16-foundry-toolbox/README.md) | 有料リソースが必要 | ガイド |
+| 3.17 | ステートレスなリクエストと明示的なハンドル | 検出、メタデータ、呼び出し元に紐づくバスケット、ラウンドロビンルーティングの背後にある2つのレプリカ；Python、TypeScript、C#、およびコア交換機能のJava、Rust移植版 | [ガイド](./03-GettingStarted/17-stateless-core/README.md) | 中級 | 45～60分 |
+| 3.18 | 複数回の往復を伴うユーザー入力 | Elicitation、明示的な同意、保護された継続状態、安全な再試行；URLモードでは認証情報を公開せずにブラウザーで要求；Python、TypeScript、C#、およびJava URLモードの互換クライアント | [ガイド](./03-GettingStarted/18-multi-round-trip/README.md) | 中級 | 45～60分 |
+| 3.19 | サブスクリプションと変更イベント | 変更を監視し、確認応答を返し、フィルター処理し、ストリーム切断後に再度リッスンし、操作キーで再試行の重複を排除；Python | [ガイド](./03-GettingStarted/19-subscriptions/README.md) | 中級 | 30～45分 |
+| 3.20 | 11月版ピアからの移行 | 旧ピアと新ピアを調査し、許可される場合に限りフォールバックし、認可エラー時には決してフォールバックせず、ワイヤートレースで実行されたリビジョンを証明；Pythonラボと、Python、TypeScript、C#、Java、Rust向けの移行カード | [ガイド](./03-GettingStarted/20-migrate-legacy-peer/README.md) | 上級 | 60～75分 |
+| 04 | 実践的な実装 | SDK、デバッグ、テスト、再利用可能なプロンプトテンプレート | [詳細を見る](./04-PracticalImplementation/README.md) | 中級 | 60～120分 |
+| 4.1 | ページネーション | カーソルベースのページネーションで大規模な結果セットを処理する | [ガイド](./04-PracticalImplementation/pagination/README.md) | 中級 | 45～90分 |
+| 4.2 | キャッシュ | テナントのデータを共有せずにカタログをキャッシュする： `ttlMs`, `cacheScope`、認可コンテキストごとのプライベートキャッシュ、および変更時の無効化 | [ガイド](./04-PracticalImplementation/caching/README.md) | 中級 | 30～45分 |
+| 05 | MCPの高度なトピック | マルチモーダルAI、スケーリング、エンタープライズでの利用 | [詳細を見る](./05-AdvancedTopics/README.md) | 上級 | ナビゲーション |
+| 5.1 | Azureとの統合 | AzureとのMCP統合 | [ガイド](./05-AdvancedTopics/mcp-integration/README.md) | 上級 | 60～120分 |
+| 5.2 | マルチモダリティ | 複数のモダリティを扱う | [ガイド](./05-AdvancedTopics/mcp-multi-modality/README.md) | 上級 | 60～120分 |
+| 5.3 | OAuth2のデモ | OAuth2認証を実装する | [ガイド](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | 中級 | 60～120分 |
+| 5.4 | 明示的なコンテキスト | 引数、リソースURI、サーバーが発行したハンドルを使用する；従来のRootsはMCPで非推奨 `2026-07-28` | [ガイド](./05-AdvancedTopics/mcp-root-contexts/README.md) | 上級 | 60～120分 |
+| 5.5 | ルーティング | MCPルーティング戦略 | [ガイド](./05-AdvancedTopics/mcp-routing/README.md) | 上級 | 60～120分 |
+| 5.6 | モデルを直接呼び出す | コスト上限と個別の同意を設け、モデルプロバイダーで直接生成する；従来のSamplingはMCPで非推奨 `2026-07-28` | [ガイド](./05-AdvancedTopics/mcp-sampling/README.md) | 上級 | 60～120分 |
+| 5.7 | スケーリング | MCP実装をスケーリングする | [ガイド](./05-AdvancedTopics/mcp-scaling/README.md) | 上級 | 60～120分 |
+| 5.8 | セキュリティ | 高度なセキュリティ上の考慮事項 | [ガイド](./05-AdvancedTopics/mcp-security/README.md) | 上級 | 60～120分 |
+| 5.9 | ウェブ検索 | ウェブ検索機能を実装する | [ガイド](./05-AdvancedTopics/web-search-mcp/README.md) | 上級 | 60～120分 |
+| 5.10 | リアルタイムストリーミング | リアルタイムストリーミング機能を構築する | [ガイド](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | 上級 | 60～120分 |
+| 5.11 | リアルタイム検索 | リアルタイム検索を実装する | [ガイド](./05-AdvancedTopics/mcp-realtimesearch/README.md) | 上級 | 60～120分 |
+| 5.12 | Entra ID認証 | Microsoft Entra IDによる認証 | [ガイド](./05-AdvancedTopics/mcp-security-entra/README.md) | 中級 | 60～120分 |
+| 5.13 | Foundryとの統合 | Microsoft Foundryと統合する | [ガイド](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | 上級 | 60～120分 |
+| 5.14 | コンテキストエンジニアリング | 効果的なコンテキストエンジニアリングの手法 | [ガイド](./05-AdvancedTopics/mcp-contextengineering/README.md) | 上級 | 60～120分 |
+| 5.15 | MCPカスタムトランスポート | カスタムトランスポートの実装 | [ガイド](./05-AdvancedTopics/mcp-transport/README.md) | 上級 | 60～120分 |
+| 5.16 | プロトコル機能 | 進捗通知、キャンセル、リソーステンプレート | [ガイド](./05-AdvancedTopics/mcp-protocol-features/README.md) | 上級 | 60～120分 |
+| 5.17 | 敵対的なマルチエージェント推論 | 2つのエージェントが共有MCPツールを使って反対の立場を主張し、審判役のエージェントが評価する | [ガイド](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | 上級 | 60～120分 |
+| 5.18 | Foundry Toolboxを使うホステッドエージェント | **任意 – クラウドが必要.** Foundry toolboxを使用するPythonまたは.NETのホステッドエージェント。呼び出し元側の承認チェック、バージョン固定、ツール検索を備える；Azureが必要 (有料リソース) | [ガイド](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) | 上級 | 60～90分 |
+| 5.19 | ベータ拡張機能 | **選択科目.** ライフサイクルの段階ごとにSkills、Server Cards、Eventsを比較し、ローカルのポーリングモードEventsフィクスチャを実行する | [ガイド](./05-AdvancedTopics/mcp-beta-extensions/README.md) | 上級 | 45～60分 |
+| 5.20 | Tasks拡張機能 | 約束ではなくタスクを返す：オプトイン、ポーリング、入力の提供、キャンセル、再起動後の再開 (ベータ拡張機能)；Python、C# | [ガイド](./05-AdvancedTopics/mcp-tasks/README.md) | 上級 | 60～75分 |
+| 5.21 | ゲートウェイポリシー | ゲートウェイが実際に転送するリクエストを認可する：ルーティングと `Mcp-Param-*` ヘッダーを本文と照合し、トークンに基づいて認可し、スコープを段階的に追加し、W3Cトレースコンテキストを伝搬し、失われた書き込みを安全に再試行する；Python、TypeScript；APIMポリシーは任意 | [ガイド](./05-AdvancedTopics/mcp-gateway-policy/README.md) | 上級 | 75～90分 |
+| 5.22 | エンタープライズ認証 (選択科目) | このトークンの発行者は誰で、誰のためのものか？ユーザー委任、クライアント資格情報 (M2M) およびEnterprise-Managed AuthorizationのID-JAG交換を、発行者とオーディエンスごとに比較する（ローカル発行者のみ）；Python、TypeScript | [ガイド](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | 上級 | 60～90分 |
+| 06 | コミュニティへの貢献 | MCPエコシステムへの貢献方法 | [ガイド](./06-CommunityContributions/README.md) | 中級 | 20～40分 |
+| 6.1 | 検出と信頼は別物 | レジストリの掲載情報を検証し、ツール定義を固定し、検出と権限付与を分離する | [ガイド](./06-CommunityContributions/discover-vs-trust/README.md) | 中級 | 45～60分 |
+| 07 | 早期導入から得られた知見 | 実際の実装事例 | [ガイド](./07-LessonsfromEarlyAdoption/README.md) | 中級 | 20～40分 |
+| 7.1 | Microsoft MCPサーバー | Microsoft MCPサーバーの例を探る | [ガイド](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | 中級 | 20～40分 |
+| 08 | MCPのベストプラクティス | パフォーマンス、フォールトトレランス、レジリエンス | [ガイド](./08-BestPractices/README.md) | 中級 | 20～40分 |
+| 8.1 | 信頼性サイドカー | 信頼性パターンを探る | [ガイド](./08-BestPractices/reliability-sidecars/README.md) | 中級 | 60～120分 |
+| 8.2 | ツール設計 | モデルが選択でき、クライアントが信頼できるツールを設計する：構造化された結果、スキーマ制限、定義の固定 | [ガイド](./08-BestPractices/tool-design/README.md) | 中級 | 60～90分 |
+| 09 | MCPの事例研究 | 実践的な実装例 | [ガイド](./09-CaseStudy/README.md) | 中級 | 20～40分 |
+| 9.1 | ドキュメントMCPの事例研究 | ドキュメントサーバーのシナリオを探る | [ガイド](./09-CaseStudy/docs-mcp/README.md) | 中級 | 45～90分 |
+| 10 | ハンズオンワークショップ | Microsoft Foundry ToolkitでMCPサーバーを構築する | [ワークショップ](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) | 中級 | ナビゲーション |
+| 10.1 | モデルとエージェント | モデルとエージェントを探る | [ラボ1](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | 中級 | 45～90分 |
+| 10.2 | ブラウザーエージェント | ブラウザーエージェントを接続する | [ラボ2](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | 中級 | 45～90分 |
+| 10.3 | 天気サーバー | 天気サーバーを構築する | [ラボ3](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | 中級 | 45～90分 |
+| 10.4 | 開発ワークフロー | Gitとエディターのワークフローを自動化する | [ラボ4](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | 中級 | 45～90分 |
+| 11 | MCPサーバーとデータベースの統合 | PostgreSQL統合のための、全13ラボからなる包括的なハンズオン学習パス | [ラボ](./11-MCPServerHandsOnLabs/README.md) | 上級 | ナビゲーション |
+| 11.1 | はじめに | データベース統合を用いたMCPの概要と、小売分析のユースケース | [ラボ00](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | 上級 | 各45～90分 |
+| 11.2 | コアアーキテクチャ | MCPサーバーアーキテクチャ、データベース層、セキュリティパターンを理解する | [ラボ01](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | 上級 | 各45～90分 |
+| 11.3 | セキュリティとマルチテナンシー | 行レベルセキュリティ、認証、マルチテナントのデータアクセス | [ラボ02](./11-MCPServerHandsOnLabs/02-Security/README.md) | 上級 | 各45～90分 |
+| 11.4 | 環境のセットアップ | 開発環境、Docker、Azureリソースをセットアップする | [ラボ03](./11-MCPServerHandsOnLabs/03-Setup/README.md) | 上級 | 各45～90分 |
+| 11.5 | データベース設計 | PostgreSQLのセットアップ、小売スキーマの設計、サンプルデータ | [ラボ04](./11-MCPServerHandsOnLabs/04-Database/README.md) | 上級 | 各45～90分 |
+| 11.6 | MCPサーバーの実装 | データベースと統合したサーバーを構築する | [ラボ05](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | 上級 | 各45～90分 |
+| 11.7 | ツール開発 | データベースクエリツールとスキーマイントロスペクションの作成 | [ラボ06](./11-MCPServerHandsOnLabs/06-Tools/README.md) | 上級 | 各45～90分 |
+| 11.8 | セマンティック検索 | Azure OpenAIとpgvectorを使ってベクトル埋め込みを実装する | [ラボ07](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | 上級 | 各45～90分 |
+| 11.9 | テストとデバッグ | テスト戦略、デバッグツール、検証方法 | [ラボ08](./11-MCPServerHandsOnLabs/08-Testing/README.md) | 上級 | 各45～90分 |
+| 11.10 | VS Codeとの統合 | VS CodeのMCP統合とAI Chatの使用を構成する | [ラボ09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | 上級 | 各45～90分 |
+| 11.11 | デプロイ戦略 | Dockerデプロイ、Azure Container Apps、スケーリングに関する考慮事項 | [ラボ10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | 上級 | 各45～90分 |
+| 11.11a | 2つの実レプリカ | **選択科目.** 共有ストアを使って2つのレプリカプロセスで同じ呼び出しを実行し、一方を再起動して安全に再試行し、トレースを相関付ける；予算上限付きAzureテンプレートは任意 | [ガイド](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | 上級 | 45～60分 |
+| 11.12 | 監視 | Application Insights、ログ記録、パフォーマンス監視 | [ラボ11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | 上級 | 各45～90分 |
+| 11.13 | ベストプラクティス | パフォーマンス最適化、セキュリティ強化、本番環境向けのヒント | [ラボ12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | 上級 | 各45～90分 |
+| 12 | ツール | MCPサーバーをホストアプリケーションに接続する | [ガイド](./12-tooling/README.md) | 中級 | 20～40分 |
+| 12.1 | Copilotアプリ | CopilotアプリでMCPサーバーを使用する | [ガイド](./12-tooling/01-copilot-app/README.md) | 中級 | 45～90分 |
+
+## サンプルコードプロジェクト
+
+まず電卓サンプルを選んでから、実践的な実装例を見ていきましょう。
+
+### 基本的なMCP電卓サンプル
+
+| 言語 | 説明 | リンク |
+|----------|-------------|------|
+| C# | MCPサーバーの例 | [コードを見る](./03-GettingStarted/samples/csharp/README.md) |
+| Java | MCP電卓 | [コードを見る](./03-GettingStarted/samples/java/calculator/README.md) |
+| JavaScript | MCPデモ | [コードを表示](./03-GettingStarted/samples/javascript/README.md) |
+| Python | MCPサーバー | [コードを表示](./03-GettingStarted/samples/python/README.md) |
+| TypeScript | MCPの例 | [コードを表示](./03-GettingStarted/samples/typescript/README.md) |
+| Rust | MCPの例 | [コードを表示](./03-GettingStarted/samples/rust/README.md) |
+
+### 高度なMCP実装
+
+| 言語 | 説明 | リンク |
+|----------|-------------|------|
+| C# | 高度なサンプル | [コードを表示](./04-PracticalImplementation/samples/csharp/README.md) |
+| Java（Spring） | コンテナーアプリの例 | [コードを表示](./04-PracticalImplementation/samples/java/containerapp/README.md) |
+| JavaScript | 高度なサンプル | [コードを表示](./04-PracticalImplementation/samples/javascript/README.md) |
+| Python | 複雑な実装 | [コードを表示](./04-PracticalImplementation/samples/python/README.md) |
+| TypeScript | コンテナーのサンプル | [コードを表示](./04-PracticalImplementation/samples/typescript/README.md) |
+
+## 知っておきたい基礎知識
+
+MCPはプロトコルです。情報を交換するための共通ルールの集合です。MCP <strong>ホスト</strong> は、モデルとのやり取りを管理し、接続先の各MCP <strong>クライアント</strong> を作成するアプリケーションです。各クライアントは1つのMCP <strong>サーバー</strong> とだけ通信します。サーバーは、ツール、リソース、プロンプトなどの機能を公開します。モデル自体はMCPクライアントではありません。
+
+## ヘルプとリソース
+
+- 視覚的なマップとおすすめの学習パスについては、 [学習ガイド](./study_guide.md) を、なじみのない用語については [用語集](./00-Introduction/glossary.md) を、カリキュラムの更新については [変更履歴](./changelog.md) をご覧ください。
+- MCPについて話し合うには、 [Microsoft Foundry Discord](https://discord.gg/nTYy5BXMWG) に参加するか、製品へのフィードバックや不具合の報告には [Microsoft Foundry Developer Forum](https://aka.ms/foundry/forum) をご利用ください。
+- 次の情報をご覧ください： [MCPドキュメント](https://modelcontextprotocol.io/) および [MCPコミュニティ](https://modelcontextprotocol.io/community/communication).
+
+### 多言語サポート
+
+#### 翻訳は次の協力により保守されています： [Co-op Translator](https://github.com/Azure/co-op-translator)
 
 <!-- CO-OP TRANSLATOR LANGUAGES TABLE START -->
-[Arabic](../ar/README.md) | [Bengali](../bn/README.md) | [Bulgarian](../bg/README.md) | [Burmese (Myanmar)](../my/README.md) | [Chinese (Simplified)](../zh-CN/README.md) | [Chinese (Traditional, Hong Kong)](../zh-HK/README.md) | [Chinese (Traditional, Macau)](../zh-MO/README.md) | [Chinese (Traditional, Taiwan)](../zh-TW/README.md) | [Croatian](../hr/README.md) | [Czech](../cs/README.md) | [Danish](../da/README.md) | [Dutch](../nl/README.md) | [Estonian](../et/README.md) | [Finnish](../fi/README.md) | [French](../fr/README.md) | [German](../de/README.md) | [Greek](../el/README.md) | [Hebrew](../he/README.md) | [Hindi](../hi/README.md) | [Hungarian](../hu/README.md) | [Indonesian](../id/README.md) | [Italian](../it/README.md) | [Japanese](./README.md) | [Kannada](../kn/README.md) | [Khmer](../km/README.md) | [Korean](../ko/README.md) | [Lithuanian](../lt/README.md) | [Malay](../ms/README.md) | [Malayalam](../ml/README.md) | [Marathi](../mr/README.md) | [Nepali](../ne/README.md) | [Nigerian Pidgin](../pcm/README.md) | [Norwegian](../no/README.md) | [Persian (Farsi)](../fa/README.md) | [Polish](../pl/README.md) | [Portuguese (Brazil)](../pt-BR/README.md) | [Portuguese (Portugal)](../pt-PT/README.md) | [Punjabi (Gurmukhi)](../pa/README.md) | [Romanian](../ro/README.md) | [Russian](../ru/README.md) | [Serbian (Cyrillic)](../sr/README.md) | [Slovak](../sk/README.md) | [Slovenian](../sl/README.md) | [Spanish](../es/README.md) | [Swahili](../sw/README.md) | [Swedish](../sv/README.md) | [Tagalog (Filipino)](../tl/README.md) | [Tamil](../ta/README.md) | [Telugu](../te/README.md) | [Thai](../th/README.md) | [Turkish](../tr/README.md) | [Ukrainian](../uk/README.md) | [Urdu](../ur/README.md) | [Vietnamese](../vi/README.md)
+[アラビア語](../ar/README.md) | [ベンガル語](../bn/README.md) | [ブルガリア語](../bg/README.md) | [ビルマ語 (ミャンマー)](../my/README.md) | [中国語 (簡体字)](../zh-CN/README.md) | [中国語 (繁体字（香港）)](../zh-HK/README.md) | [中国語 (繁体字（マカオ）)](../zh-MO/README.md) | [中国語 (繁体字（台湾）)](../zh-TW/README.md) | [クロアチア語](../hr/README.md) | [チェコ語](../cs/README.md) | [デンマーク語](../da/README.md) | [オランダ語](../nl/README.md) | [エストニア語](../et/README.md) | [フィンランド語](../fi/README.md) | [フランス語](../fr/README.md) | [ドイツ語](../de/README.md) | [ギリシャ語](../el/README.md) | [ヘブライ語](../he/README.md) | [ヒンディー語](../hi/README.md) | [ハンガリー語](../hu/README.md) | [インドネシア語](../id/README.md) | [イタリア語](../it/README.md) | [日本語](./README.md) | [カンナダ語](../kn/README.md) | [クメール語](../km/README.md) | [韓国語](../ko/README.md) | [リトアニア語](../lt/README.md) | [マレー語](../ms/README.md) | [マラヤーラム語](../ml/README.md) | [マラーティー語](../mr/README.md) | [ネパール語](../ne/README.md) | [ナイジェリア・ピジン語](../pcm/README.md) | [ノルウェー語](../no/README.md) | [ペルシャ語 (ファルシー語)](../fa/README.md) | [ポーランド語](../pl/README.md) | [ポルトガル語 (ブラジル)](../pt-BR/README.md) | [ポルトガル語 (ポルトガル)](../pt-PT/README.md) | [パンジャーブ語 (グルムキー文字)](../pa/README.md) | [ルーマニア語](../ro/README.md) | [ロシア語](../ru/README.md) | [セルビア語 (キリル文字)](../sr/README.md) | [スロバキア語](../sk/README.md) | [スロベニア語](../sl/README.md) | [スペイン語](../es/README.md) | [スワヒリ語](../sw/README.md) | [スウェーデン語](../sv/README.md) | [タガログ語 (フィリピン語)](../tl/README.md) | [タミル語](../ta/README.md) | [テルグ語](../te/README.md) | [タイ語](../th/README.md) | [トルコ語](../tr/README.md) | [ウクライナ語](../uk/README.md) | [ウルドゥー語](../ur/README.md) | [ベトナム語](../vi/README.md)
 
-> **ローカルでクローンを好みますか？**
+> **ローカルにクローンする場合?**
 >
-> このリポジトリには50以上の言語翻訳が含まれており、ダウンロードサイズが大幅に増加します。翻訳なしでクローンするには、スパースチェックアウトを使用してください:
+> このリポジトリには50以上の言語への翻訳が含まれているため、ダウンロードサイズが大幅に大きくなります。翻訳を含めずにクローンするには、スパースチェックアウトを使用してください：
 >
 > **Bash / macOS / Linux:**
 > ```bash
@@ -44,367 +231,81 @@
 > git sparse-checkout set --no-cone "/*" "!translations" "!translated_images"
 > ```
 >
-> これにより、コースを完了するために必要なものすべてが高速ダウンロードで取得できます。
+> これにより、ダウンロード時間を大幅に短縮しながら、コースの完了に必要なすべてのファイルを取得できます。
 <!-- CO-OP TRANSLATOR LANGUAGES TABLE END -->
-
-# 🚀 Model Context Protocol (MCP) 入門カリキュラム
-
-## **C#、Java、JavaScript、Rust、Python、TypeScript の実践的コード例で学ぶ MCP**
-
-## 🧠 Model Context Protocol カリキュラムの概要
-Model Context Protocolへの旅へようこそ！AIアプリケーションがさまざまなツールやサービスとどのように通信しているのか疑問に思ったことがあるなら、まさに開発者がインテリジェントなシステムを構築する方法を変革している洗練された解決策を発見しようとしています。
-
-MCPをAIアプリケーションのためのユニバーサルトランスレーターと考えてください。USBポートがどんなデバイスでもコンピュータに接続できるようにするのと同じように、MCPはAIモデルが標準化された方法でどのツールやサービスにも接続できるようにします。最初のチャットボットを作成する場合でも、複雑なAIワークフローに取り組む場合でも、MCPを理解することで、より有能で柔軟なアプリケーションを作成する力が得られます。
-
-このカリキュラムは、あなたの学びの旅に対する忍耐と配慮をもって設計されています。すでに理解している簡単な概念から始めて、好きなプログラミング言語での実践的な練習を通じて徐々に専門知識を積み重ねていきます。各ステップには明確な説明、実用的な例、そして豊富な励ましが含まれています。
-
-この旅を終える頃には、自分自身でMCPサーバーを構築し、人気のあるAIプラットフォームと統合し、この技術がAI開発の未来をどのように形成しているかを理解する自信を持つことができるでしょう。さあ、このエキサイティングな冒険を一緒に始めましょう！
-
-### 公式ドキュメントと仕様
-
-現在のプロトコル改訂は<strong>MCP Specification 2026-07-28</strong>です。MCP
-仕様は、プロトコル互換性を明確にするために日付ベースのバージョニング（YYYY-MM-DD形式）を使用しています。
-
-
-> **バージョン注記:** このカリキュラムは現在の `2026-07-28`
-> の概念、ステートレスリクエスト、Extensions フレームワーク、および
-> Roots、Sampling、Logging の非推奨を含む内容を教えます。いくつかの実践例は
-> SDKの対応が追いつくまで明示的に `2025-11-25` にバージョン指定されています。[変更履歴と移行ガイドについては、
-> [What's Changed in MCP: The 2026-07-28 Specification](./01-CoreConcepts/mcp-2026-07-28.md)
-> を参照してください。
-
-これらのリソースは理解が深まるにつれてより価値が増しますが、すべてをすぐに読む必要はありません。興味のある分野から始めてください！
-- 📘 [MCP Documentation](https://modelcontextprotocol.io/) – これは段階的なチュートリアルとユーザーガイドに最適なリソースです。初心者向けに書かれており、自分のペースでわかりやすい例を追いかけることができます。
-- 📜 [MCP Specification](https://modelcontextprotocol.io/specification/2026-07-28) – これは包括的なリファレンスマニュアルのようなものです。カリキュラムを進める中で、特定の詳細や高度な機能を調べるために何度もここに戻ってくるでしょう。
-- 📜 [MCP Specification Versioning](https://modelcontextprotocol.io/specification/versioning) – これはプロトコルのバージョン履歴とMCPが日付ベースのバージョニング（YYYY-MM-DD形式）をどのように使っているかの情報を含みます。
-- 🧑‍💻 [MCP GitHub Repository](https://github.com/modelcontextprotocol) – ここでは複数のプログラミング言語でのSDK、ツール、およびコードサンプルが見つかります。実用例やすぐに使えるコンポーネントの宝庫のような場所です。
-- 🌐 [MCP Community](https://github.com/orgs/modelcontextprotocol/discussions) – MCPに関する議論に参加し、他の学習者や経験豊富な開発者と交流しましょう。質問が歓迎され、知識が自由に共有される支援的なコミュニティです。
-  
-## 学習目標
-
-このカリキュラムを終えるころには、自分の新しい能力に自信を持ち、わくわくするでしょう。達成できることは次の通りです:
-
-• **MCPの基本を理解する**: Model Context Protocolとは何か、なぜAIアプリケーションの連携を革命的に変えているのかを、わかりやすい例えや例を使って把握します。
-
-• **最初のMCPサーバーを構築する**: 選んだプログラミング言語で動作するMCPサーバーを作成し、シンプルな例から技術を着実に伸ばします。
-
-• **AIモデルと実際のツールを接続する**: AIモデルと実際のサービスの橋渡し方法を学び、アプリケーションに強力な新機能を加えます。
-
-• <strong>セキュリティのベストプラクティスを実装する</strong>: MCPの実装を安全に保つ方法を理解し、アプリケーションとユーザーの両方を保護します。
-
-• <strong>自信を持って展開する</strong>: MCPプロジェクトを開発から本番へ移行する実用的な展開戦略を学びます。
-
-• **MCPコミュニティに参加する**: AIアプリケーション開発の未来を形作る開発者の増え続けるコミュニティの一員になります。
-
-## 必要な基礎知識
-
-MCPの詳細に入る前に、いくつかの基盤的な概念に慣れていることを確認しましょう。これらの分野の専門家でなくても心配いりません—必要なことはすべて進めながら説明します！
-
-### プロトコルの理解（基礎）
-
-プロトコルは会話のルールのようなものです。友達に電話をかけたとき、受話時に「こんにちは」と言い、話す順番を守り、終わったら「さようなら」と言いますよね。コンピュータプログラムも効果的に通信するために似たようなルールが必要です。
-
-MCPはプロトコルです—AIモデルとアプリケーションがツールやサービスと生産的に「会話」するのを助ける合意された一連のルールです。会話のルールが人間のコミュニケーションをスムーズにするように、MCPがAIアプリケーションのコミュニケーションをより信頼性が高く強力にします。
-
-### クライアント-サーバー関係（プログラムの連携）
-
-あなたは毎日クライアント-サーバー関係を使っています！ウェブブラウザ（クライアント）でウェブサイトにアクセスすると、そのページの内容を送るウェブサーバーに接続しています。ブラウザは情報を要求する方法を知り、サーバーは応答の方法を知っています。
-
-MCPでも同じような関係があります: AIモデルは情報やアクションを要求するクライアントとして働き、MCPサーバーがそれらの機能を提供します。それはAIが特定のタスクを実行するように頼める便利なアシスタント（サーバー）がいるようなものです。
-
-### 標準化の重要性（連携の実現）
-
-もし車のメーカー毎に異なる形のガスポンプを使っていたら、車ごとに違うアダプターが必要になりますよね！標準化とは、共通の方法を合意してすべてがスムーズに連携することを意味します。
-
-MCPはAIアプリケーションのためのこの標準化を提供します。すべてのAIモデルがあらゆるツールに対応するためにカスタムコードを書く代わりに、MCPはそれらが通信するための普遍的な方法を作ります。これにより開発者はツールを一度作れば多くの異なるAIシステムで使えるようになります。
-
-## 🧭 あなたの学習パス概要
-
-あなたのMCPの旅は自信と技術を徐々に積み上げるように慎重に構成されています。各フェーズは新しい概念を紹介しつつ、既に学んだことを強化します。
-
-### 🌱 基礎フェーズ: 基本の理解（モジュール0-2）
-
-ここから冒険が始まります！身近な例えや簡単な例を使ってMCPの概念を紹介します。MCPとは何か、なぜ存在するのか、そしてAI開発の世界でどのように位置づけられるかを理解します。
-
-
-• **モジュール0 - MCP入門**: MCPとは何か、なぜ現代のAIアプリケーションにとって重要なのかを探ります。実際のMCPの活用例を見て、開発者が直面する一般的な問題をどのように解決するかを理解します。
-
-• **モジュール1 - コアコンセプトの解説**: ここではMCPの必須の基礎を学びます。数多くの例え話や視覚的な例を用いて、これらの概念が自然で理解しやすくなるようにします。
-
-• **モジュール2 - MCPのセキュリティ**: セキュリティはやや難しそうに思えるかもしれませんが、MCPに組み込まれた安全機能や、アプリケーションを最初から保護するためのベストプラクティスを紹介します。
-
-### 🔨 ビルドフェーズ: 最初の実装を作成しよう（モジュール3）
-
-ここからが本番です！実際にMCPサーバーとクライアントを構築する実践的な経験を積みます。心配はいりません—シンプルなところから始めて、ステップごとにしっかりガイドします。
-
-このモジュールには、好みのプログラミング言語で練習できる複数のハンズオンガイドが含まれています。最初のサーバーを作り、接続用のクライアントを作成し、VS Codeなどの人気開発ツールとの統合も体験します。
-
-各ガイドには完全なコード例、トラブルシューティングのヒント、特定の設計上の選択を行う理由の説明が含まれています。このフェーズが終わる頃には、自信を持って動かせるMCP実装が完成しています！
-
-### 🚀 成長フェーズ: 上級コンセプトと実世界での応用（モジュール4-5）
-
-基本をマスターしたら、より高度なMCP機能を探求します。実践的な実装戦略、デバッグ技術、多モーダルAI統合などの高度なトピックを扱います。
-
-また、MCP実装を本番利用向けにスケールさせる方法や、Azureなどのクラウドプラットフォームとの統合も学びます。これらのモジュールは、実務的な要求に耐えうるMCPソリューション構築の準備を整えます。
-
-### 🌟 熟達フェーズ: コミュニティと専門分野（モジュール6-11）
-
-最終フェーズでは、MCPコミュニティへの参加と興味のある分野での専門性を深めます。オープンソースMCPプロジェクトへの貢献方法、高度な認証パターンの実装、包括的なデータベース統合ソリューションの構築を学びます。
-
-モジュール11は特に注目に値します—これはPostgreSQL統合による本番対応のMCPサーバー構築を学ぶ13課題のハンズオン学習パスで、学んだすべてをまとめる総仕上げのプロジェクトです！
-
-### 📚 完全カリキュラム構成
-
-| モジュール | トピック | 説明 | リンク |
-|--------|-------|-------------|------|
-| **モジュール0-3: 基礎** | | | |
-| 00 | MCP入門 | Model Context Protocolの概要とAIパイプラインにおける重要性 | [Read more](./00-Introduction/README.md) |
-| 01 | コアコンセプトの解説 | MCPのコアコンセプトの詳細解説 | [Read more](./01-CoreConcepts/README.md) |
-| 1.1 | MCPの変更点（2026-07-28） | 現行仕様におけるステートレスプロトコル、拡張フレームワーク、機能の廃止 | [Guide](./01-CoreConcepts/mcp-2026-07-28.md) |
-| 02 | MCPのセキュリティ | セキュリティ脅威とベストプラクティス | [Read more](./02-Security/README.md) |
-| 2.1 | CIMDとDCR認証 | 保護されたMCPサーバーを使った推奨されるCIMD登録と廃止予定のDCRフォールバックの比較 | [Sample](./02-Security/samples/cimd-dcr-auth/README.md) |
-| 03 | MCPの始め方 | 環境設定、基本サーバー/クライアント、統合 | [Read more](./03-GettingStarted/README.md) |
-| **モジュール3: 最初のサーバー＆クライアント構築** | | | |
-| 3.1 | 最初のサーバー | 初めてのMCPサーバーを作成 | [Guide](./03-GettingStarted/01-first-server/README.md) |
-| 3.2 | 最初のクライアント | 基本的なMCPクライアントを開発 | [Guide](./03-GettingStarted/02-client/README.md) |
-| 3.3 | LLM搭載クライアント | 大規模言語モデルと統合 | [Guide](./03-GettingStarted/03-llm-client/README.md) |
-| 3.4 | VS Code連携 | VS CodeでMCPサーバーを利用 | [Guide](./03-GettingStarted/04-vscode/README.md) |
-| 3.5 | stdioサーバー | stdioトランスポートを使ったサーバー構築 | [Guide](./03-GettingStarted/05-stdio-server/README.md) |
-| 3.6 | HTTPストリーミング | MCPにおけるHTTPストリーミングの実装 | [Guide](./03-GettingStarted/06-http-streaming/README.md) |
-| 3.7 | Microsoft Foundry Toolkit | MCPでMicrosoft Foundry Toolkitを使用 | [Guide](./03-GettingStarted/07-aitk/README.md) |
-| 3.8 | テスト | MCPサーバー実装のテスト | [Guide](./03-GettingStarted/08-testing/README.md) |
-| 3.9 | デプロイメント | MCPサーバーの本番環境への展開 | [Guide](./03-GettingStarted/09-deployment/README.md) |
-| 3.10 | 高度なサーバー使用法 | 高度な機能利用と改善されたアーキテクチャのための高度なサーバー利用 | [Guide](./03-GettingStarted/10-advanced/README.md) |
-| 3.11 | シンプル認証 | 認証の基礎とRBACを学ぶ章 | [Guide](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCPホスト | Claude Desktop、Cursor、ClineなどのMCPホスト設定 | [Guide](../../03-GettingStarted/12-mcp-hosts/README.md) |
-| 3.13 | MCPインスペクター | Inspectorツールを使ったMCPサーバーのデバッグとテスト | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) |
-| 3.14 | サンプリング | クライアントとの協働にサンプリングを利用 | [Guide](./03-GettingStarted/14-sampling/README.md) |
-| 3.15 | MCPアプリ | MCPアプリの構築 | [Guide](./03-GettingStarted/15-mcp-apps/README.md) |
-| **モジュール4-5: 実践的＆高度な内容** | | | |
-| 04 | 実践的な実装 | SDK、デバッグ、テスト、再利用可能なプロンプトテンプレート | [Read more](./04-PracticalImplementation/README.md) |
-| 4.1 | ページネーション | カーソルベースのページネーションで大規模結果セットを扱う | [Guide](./04-PracticalImplementation/pagination/README.md) |
-| 05 | MCPの高度なトピック | マルチモーダルAI、スケーリング、エンタープライズ利用 | [Read more](./05-AdvancedTopics/README.md) |
-| 5.1 | Azure統合 | AzureとのMCP統合 | [Guide](./05-AdvancedTopics/mcp-integration/README.md) |
-| 5.2 | マルチモダリティ | 複数のモダリティを扱う | [ガイド](./05-AdvancedTopics/mcp-multi-modality/README.md) |
-| 5.3 | OAuth2 デモ | OAuth2 認証の実装 | [ガイド](./05-AdvancedTopics/mcp-oauth2-demo/README.md) |
-| 5.4 | ルートコンテキスト | ルートコンテキストの理解と実装 | [ガイド](./05-AdvancedTopics/mcp-root-contexts/README.md) |
-| 5.5 | ルーティング | MCP ルーティング戦略 | [ガイド](./05-AdvancedTopics/mcp-routing/README.md) |
-| 5.6 | サンプリング | MCP のサンプリング技法 | [ガイド](./05-AdvancedTopics/mcp-sampling/README.md) |
-| 5.7 | スケーリング | MCP 実装のスケール | [ガイド](./05-AdvancedTopics/mcp-scaling/README.md) |
-| 5.8 | セキュリティ | 進んだセキュリティ考慮事項 | [ガイド](./05-AdvancedTopics/mcp-security/README.md) |
-| 5.9 | ウェブ検索 | ウェブ検索機能の実装 | [ガイド](./05-AdvancedTopics/web-search-mcp/README.md) |
-| 5.10 | リアルタイムストリーミング | リアルタイムストリーミング機能の構築 | [ガイド](./05-AdvancedTopics/mcp-realtimestreaming/README.md) |
-| 5.11 | リアルタイム検索 | リアルタイム検索の実装 | [ガイド](./05-AdvancedTopics/mcp-realtimesearch/README.md) |
-| 5.12 | Entra ID 認証 | Microsoft Entra ID を用いた認証 | [ガイド](./05-AdvancedTopics/mcp-security-entra/README.md) |
-| 5.13 | Foundry 統合 | Microsoft Foundry との統合 | [ガイド](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) |
-| 5.14 | コンテキストエンジニアリング | 効果的なコンテキストエンジニアリングの技法 | [ガイド](./05-AdvancedTopics/mcp-contextengineering/README.md) |
-| 5.15 | MCP カスタムトランスポート | カスタムトランスポートの実装 | [ガイド](./05-AdvancedTopics/mcp-transport/README.md) |
-| 5.16 | プロトコル機能 | 進行通知、キャンセル、リソーステンプレート | [ガイド](./05-AdvancedTopics/mcp-protocol-features/README.md) |
-| 5.17 | 反対エージェントによるマルチエージェント推論 | 共有MCPツールを使って相反する立場で議論し、審判エージェントが評価する | [ガイド](./05-AdvancedTopics/mcp-adversarial-agents/README.md) |
-| **モジュール 6-10: コミュニティ & ベストプラクティス** | | | |
-| 06 | コミュニティ貢献 | MCP エコシステムへの貢献方法 | [ガイド](./06-CommunityContributions/README.md) |
-| 07 | 初期採用からの洞察 | 実際の導入事例 | [ガイド](./07-LessonsfromEarlyAdoption/README.md) |
-| 08 | MCP におけるベストプラクティス | パフォーマンス、耐障害性、回復力 | [ガイド](./08-BestPractices/README.md) |
-| 09 | MCP ケーススタディ | 実践的な実装例 | [ガイド](./09-CaseStudy/README.md) |
-| 10 | ハンズオンワークショップ | Microsoft Foundry ツールキットで MCP サーバーを構築 | [ラボ](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
-| **モジュール 11: MCP サーバーハンズオンラボ** | | | |
-| 11 | MCP サーバーデータベース統合 | PostgreSQL 統合のための13のラボによる包括的ハンズオン学習パス | [ラボ](./11-MCPServerHandsOnLabs/README.md) |
-| 11.1 | はじめに | データベース統合と小売分析ユースケースを含む MCP の概要 | [ラボ 00](./11-MCPServerHandsOnLabs/00-Introduction/README.md) |
-| 11.2 | コアアーキテクチャ | MCP サーバーアーキテクチャ、データベース層、セキュリティパターンの理解 | [ラボ 01](./11-MCPServerHandsOnLabs/01-Architecture/README.md) |
-| 11.3 | セキュリティ & マルチテナンシー | 行レベルセキュリティ、認証、マルチテナントデータアクセス | [ラボ 02](./11-MCPServerHandsOnLabs/02-Security/README.md) |
-| 11.4 | 環境設定 | 開発環境、Docker、Azure リソースのセットアップ | [ラボ 03](./11-MCPServerHandsOnLabs/03-Setup/README.md) |
-| 11.5 | データベース設計 | PostgreSQL 設定、小売スキーマ設計、サンプルデータ | [ラボ 04](./11-MCPServerHandsOnLabs/04-Database/README.md) |
-| 11.6 | MCP サーバー実装 | データベース統合を伴う FastMCP サーバーの構築 | [ラボ 05](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) |
-| 11.7 | ツール開発 | データベースクエリツールとスキーマイントロスペクションの作成 | [ラボ 06](./11-MCPServerHandsOnLabs/06-Tools/README.md) |
-| 11.8 | セマンティックサーチ | Azure OpenAI と pgvector を用いたベクトル埋め込みの実装 | [ラボ 07](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) |
-| 11.9 | テスト & デバッグ | テスト戦略、デバッグツール、検証手法 | [ラボ 08](./11-MCPServerHandsOnLabs/08-Testing/README.md) |
-| 11.10 | VS Code 統合 | VS Code MCP 統合と AI チャット利用の設定 | [ラボ 09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) |
-| 11.11 | デプロイ戦略 | Docker デプロイ、Azure コンテナアプリ、スケーリングの考慮 | [ラボ 10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) |
-| 11.12 | モニタリング | Application Insights、ログ記録、パフォーマンス監視 | [ラボ 11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) |
-| 11.13 | ベストプラクティス | パフォーマンス最適化、セキュリティ強化、運用上のヒント | [ラボ 12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) |
-| **モジュール 12: MCP ツーリング** | | | |
-| 12.1 | ツーリング | Copilot アプリでの MCP 利用 | [ガイド](./12-tooling/README.md) |
-
-### 💻 サンプルコードプロジェクト
-
-
-MCPを学ぶ最もワクワクする部分の一つは、自分のコードスキルが段階的に成長していく様子を見ることです。私たちは、コード例をシンプルなものから始めて、理解が深まるにつれてより洗練されたものにしていくよう設計しています。ここでは、実際のMCPの原則を示す、理解しやすいコードで概念を紹介しており、このコードが何をするかだけでなく、なぜこのように構成されているのか、そしてより大きなMCPアプリケーションにどのように適合するのかを理解できます。
-
-#### 基本的なMCP電卓サンプル
-
-| 言語 | 説明 | リンク |
-|----------|-------------|------|
-| C# | MCPサーバー例 | [View Code](./03-GettingStarted/samples/csharp/README.md) |
-| Java | MCP電卓 | [View Code](./03-GettingStarted/samples/java/calculator/README.md) |
-| JavaScript | MCPデモ | [View Code](./03-GettingStarted/samples/javascript/README.md) |
-| Python | MCPサーバー | [View Code](../../03-GettingStarted/samples/python/mcp_calculator_server.py) |
-| TypeScript | MCP例 | [View Code](./03-GettingStarted/samples/typescript/README.md) |
-| Rust | MCP例 | [View Code](./03-GettingStarted/samples/rust/README.md) |
-
-#### 高度なMCP実装
-
-| 言語 | 説明 | リンク |
-|----------|-------------|------|
-| C# | 高度なサンプル | [View Code](./04-PracticalImplementation/samples/csharp/README.md) |
-| Java with Spring | コンテナアプリ例 | [View Code](./04-PracticalImplementation/samples/java/containerapp/README.md) |
-| JavaScript | 高度なサンプル | [View Code](./04-PracticalImplementation/samples/javascript/README.md) |
-| Python | 複雑な実装 | [View Code](./04-PracticalImplementation/samples/python/README.md) |
-| TypeScript | コンテナサンプル | [View Code](./04-PracticalImplementation/samples/typescript/README.md) |
-
-
-## 🎯 MCP学習の前提条件
-
-このカリキュラムから最大限の効果を得るためには、以下のことが望ましいです：
-
-- 以下のいずれかの言語での基本的なプログラミング知識：C#、Java、JavaScript、Python、またはTypeScript
-- クライアント-サーバーモデルとAPIの理解
-- RESTやHTTPの概念に慣れていること
-- （任意）AI/MLの基礎知識
-
-- コミュニティディスカッションへの参加によるサポート
-
-## 📚 学習ガイドとリソース
-
-このリポジトリには、効果的にナビゲートして学習するための様々なリソースが含まれています：
-
-### 学習ガイド
-
-包括的な[学習ガイド](./study_guide.md)があり、このリポジトリを効果的にナビゲートするのに役立ちます。この視覚的なカリキュラムマップは、すべてのトピックのつながりを示し、サンプルプロジェクトの効果的な使い方を案内します。特に大局を見ながら学習したい方に便利です。
-
-ガイドには以下が含まれます：
-- カバーするすべてのトピックを示す視覚的なカリキュラムマップ
-- リポジトリの各セクションの詳細な内訳
-- サンプルプロジェクトの使用方法に関するガイダンス
-- スキルレベル別の推奨学習パス
-- 学習を補完する追加リソース
-
-### 変更履歴
-
-カリキュラム資料に関する重要な更新を追跡する詳細な[変更履歴](./changelog.md)を維持しており、最新の改善や追加情報を把握できます。
-- 新コンテンツの追加
-- 構造の変更
-- 機能の改善
-- ドキュメントの更新
-
-## 🛠️ このカリキュラムを効果的に活用する方法
-
-このガイドの各レッスンには以下が含まれます：
-
-1. MCPの概念の明確な説明  
-2. 複数の言語によるライブコード例  
-3. 実際のMCPアプリケーションを構築する演習  
-4. 上級者向けの追加リソース
-
-### C#で学ぶMCP - チュートリアルシリーズ
-モデルコンテキストプロトコル（MCP）とは、AIモデルとクライアントアプリケーション間の相互作用を標準化するための最新のフレームワークです。この初心者に優しいセッションを通じて、MCPについて紹介し、最初のMCPサーバーの作成をガイドします。
-#### C#: [https://aka.ms/letslearnmcp-csharp](https://aka.ms/letslearnmcp-csharp)
-#### Java: [https://aka.ms/letslearnmcp-java](https://aka.ms/letslearnmcp-java)
-#### JavaScript: [https://aka.ms/letslearnmcp-javascript](https://aka.ms/letslearnmcp-javascript)
-#### Python: [https://aka.ms/letslearnmcp-python](https://aka.ms/letslearnmcp-python)
-
-## 🎓 あなたのMCPの旅が始まります
-
-おめでとうございます！プログラミング能力が広がり、AI開発の最先端とつながるエキサイティングな旅の第一歩を踏み出しました。
-
-### ここまでの成果
-
-この導入部分を読むことで、すでにMCPの知識基盤を築き始めています。MCPとは何か、なぜ重要か、このカリキュラムが学習のサポートになることを理解しています。これは大きな成果であり、この重要な技術における専門性の始まりです。
-
-### これからの冒険
-
-モジュールを進める中で、すべての専門家もかつては初心者だったことを思い出してください。今は複雑に見える概念も、練習して応用するうちに自然に身につきます。一歩一歩が強力な能力につながり、あなたの開発キャリアを通じて役立つでしょう。
-
-### あなたのサポートネットワーク
-
-あなたは、MCPに情熱を持ち、他の人の成功を助けたいと願う学習者と専門家のコミュニティに参加しています。コーディングの課題で詰まった時も、ブレークスルーを共有したい時も、このコミュニティはあなたの旅を支えます。
-
-AIアプリ構築に関して疑問や問題があれば、MCPについて学ぶ仲間や経験豊富な開発者と議論しましょう。質問が歓迎され、知識が自由に共有される支援的なコミュニティです。
-
-[![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
-
-製品フィードバックやエラー報告は以下をご利用ください：
-
-[![Microsoft Foundry Developer Forum](https://img.shields.io/badge/GitHub-Microsoft_Foundry_Developer_Forum-blue?style=for-the-badge&logo=github&color=000000&logoColor=fff)](https://aka.ms/foundry/forum)
-
-### 始める準備はできましたか？
-
-あなたのMCPアドベンチャーは今始まります！まずはモジュール0から始めて最初の実践的なMCP体験に飛び込み、またはサンプルプロジェクトを見て作るものを確認しましょう。すべての専門家は今あなたがいる場所からスタートし、忍耐と練習で驚くべき成果を上げています。
-
-モデルコンテキストプロトコル開発の世界へようこそ。一緒に素晴らしいものを作りましょう！
 
 ## 🤝 学習コミュニティへの貢献
 
-このカリキュラムは、あなたのような学習者からの貢献によってより強力になります！誤字訂正、分かりやすい説明の提案、新しい例の追加など、あなたの貢献は他の初心者の成功を助けます。
+あなたのような学習者の貢献によって、このカリキュラムはより充実したものになります! 誤字の修正、説明を分かりやすくする提案、新しい例の追加など、あなたの貢献はほかの初心者の学習に役立ちます。
 
-Microsoft Valued Professionalの[Shivam Goyal](https://www.linkedin.com/in/shivam2003/)にコードサンプルの提供を感謝します。
+貢献いただいたMicrosoft Valued Professionalの [Shivam Goyal](https://www.linkedin.com/in/shivam2003/) さんに、コードサンプルの提供について感謝します。
 
-貢献プロセスは歓迎的でサポート的に設計されています。ほとんどの貢献にはContributor License Agreement（CLA）が必要ですが、自動ツールがスムーズに案内します。
+貢献の手続きは、誰もが参加しやすく、支援を受けられるように設計されています。ほとんどの貢献にはContributor License Agreement（ (CLA)）が必要ですが、自動化されたツールが手続きをスムーズに案内します。
 
-## 📜 オープンソース学習
+## 📜 オープンソースの学習教材
 
-このカリキュラム全体はMIT [LICENSE](../../LICENSE)の下で公開されており、自由に使用・改変・共有できます。これは、MCP知識を全ての開発者に提供するという私たちの使命を支えています。
+このカリキュラム全体はMITライセンス（ [LICENSE](../../LICENSE)）のもとで公開されているため、自由に使用、変更、共有できます。これは、あらゆる場所の開発者がMCPの知識を利用できるようにするという私たちの使命を支えています。
 ## 🤝 貢献ガイドライン
 
-このプロジェクトは貢献や提案を歓迎します。ほとんどの貢献には
-Contributor License Agreement (CLA)への同意が必要で、
-貢献権利の使用を許諾していることを宣言するものです。詳細は <https://cla.opensource.microsoft.com> をご覧ください。
+このプロジェクトでは、貢献や提案を歓迎しています。ほとんどの貢献には、以下への同意が必要です：
+Contributor License Agreement (CLA) （Contributor License Agreement）これは、あなたが貢献内容を提供する権利を持ち、実際に私たちにその権利を許諾することを宣言するものです。
+貢献内容を使用する権利。詳細については、こちらをご覧ください： <https://cla.opensource.microsoft.com>.
 
-プルリクエストを送信すると、CLAボットが自動的にCLAの必要性を判定し、PRに適切なデコレーション（ステータスチェック、コメント等）を付けます。指示に従ってください。
-CLAはすべてのリポジトリで一度だけ必要です。
+プルリクエストを送信すると、CLAボットがCLAの提出が必要かどうかを自動的に判断し、
+必要な場合はPRに適切な表示を付けます (例：ステータスチェック、コメント)。ボットが
+提示する手順に従ってください。CLAを利用するすべてのリポジトリで必要となる手続きは、1回だけです。
 
-
-詳細は[Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/)をご覧いただくか、
-ご質問やご意見は[opencode@microsoft.com](mailto:opencode@microsoft.com)までご連絡ください。
-
+このプロジェクトでは、次の規範を採用しています： [Microsoftオープンソース行動規範](https://opensource.microsoft.com/codeofconduct/).
+詳しくは、 [行動規範に関するFAQ](https://opensource.microsoft.com/codeofconduct/faq/) をご覧いただくか、
+お問い合わせ [opencode@microsoft.com](mailto:opencode@microsoft.com) ください。ご質問やご意見をお寄せください。
 
 ---
 
-*MCPの旅を始める準備はできましたか？[モジュール00 - MCP入門](./00-Introduction/README.md)から始めて、モデルコンテキストプロトコル開発の世界に足を踏み入れましょう！*
+*MCPの学習を始める準備はできましたか？まずは [モジュール00 - MCPの紹介](./00-Introduction/README.md) から始めて、Model Context Protocol開発の世界への第一歩を踏み出しましょう!*
 
 
 
-## 🎒 他のコース
-私たちのチームは他のコースも提供しています！こちらをご覧ください：
+## 🎒 その他のコース
+私たちのチームでは、ほかにもさまざまなコースを制作しています! ぜひご覧ください：
 
 <!-- CO-OP TRANSLATOR OTHER COURSES START -->
 ### LangChain
-[![LangChain4j for Beginners](https://img.shields.io/badge/LangChain4j%20for%20Beginners-22C55E?style=for-the-badge&&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchain4j-for-beginners)
-[![LangChain.js for Beginners](https://img.shields.io/badge/LangChain.js%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchainjs-for-beginners?WT.mc_id=m365-94501-dwahlin)
-[![LangChain for Beginners](https://img.shields.io/badge/LangChain%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://github.com/microsoft/langchain-for-beginners?WT.mc_id=m365-94501-dwahlin)
+[![初心者向けLangChain4j](https://img.shields.io/badge/LangChain4j%20for%20Beginners-22C55E?style=for-the-badge&&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchain4j-for-beginners)
+[![初心者向けLangChain.js](https://img.shields.io/badge/LangChain.js%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchainjs-for-beginners?WT.mc_id=m365-94501-dwahlin)
+[![初心者向けLangChain](https://img.shields.io/badge/LangChain%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://github.com/microsoft/langchain-for-beginners?WT.mc_id=m365-94501-dwahlin)
 ---
 
-### Azure / Edge / MCP / Agents
-[![AZD for Beginners](https://img.shields.io/badge/AZD%20for%20Beginners-0078D4?style=for-the-badge&labelColor=E5E7EB&color=0078D4)](https://github.com/microsoft/AZD-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![Edge AI for Beginners](https://img.shields.io/badge/Edge%20AI%20for%20Beginners-00B8E4?style=for-the-badge&labelColor=E5E7EB&color=00B8E4)](https://github.com/microsoft/edgeai-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![MCP for Beginners](https://img.shields.io/badge/MCP%20for%20Beginners-009688?style=for-the-badge&labelColor=E5E7EB&color=009688)](https://github.com/microsoft/mcp-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![AI Agents for Beginners](https://img.shields.io/badge/AI%20Agents%20for%20Beginners-00C49A?style=for-the-badge&labelColor=E5E7EB&color=00C49A)](https://github.com/microsoft/ai-agents-for-beginners?WT.mc_id=academic-105485-koreyst)
-
----
- 
-### Generative AIシリーズ
-[![Generative AI for Beginners](https://img.shields.io/badge/Generative%20AI%20for%20Beginners-8B5CF6?style=for-the-badge&labelColor=E5E7EB&color=8B5CF6)](https://github.com/microsoft/generative-ai-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![Generative AI (.NET)](https://img.shields.io/badge/Generative%20AI%20(.NET)-9333EA?style=for-the-badge&labelColor=E5E7EB&color=9333EA)](https://github.com/microsoft/Generative-AI-for-beginners-dotnet?WT.mc_id=academic-105485-koreyst)
-[![Generative AI (Java)](https://img.shields.io/badge/Generative%20AI%20(Java)-C084FC?style=for-the-badge&labelColor=E5E7EB&color=C084FC)](https://github.com/microsoft/generative-ai-for-beginners-java?WT.mc_id=academic-105485-koreyst)
-[![Generative AI (JavaScript)](https://img.shields.io/badge/Generative%20AI%20(JavaScript)-E879F9?style=for-the-badge&labelColor=E5E7EB&color=E879F9)](https://github.com/microsoft/generative-ai-with-javascript?WT.mc_id=academic-105485-koreyst)
+### Azure / Edge / MCP / エージェント
+[![初心者向けAZD](https://img.shields.io/badge/AZD%20for%20Beginners-0078D4?style=for-the-badge&labelColor=E5E7EB&color=0078D4)](https://github.com/microsoft/AZD-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![初心者向けエッジAI](https://img.shields.io/badge/Edge%20AI%20for%20Beginners-00B8E4?style=for-the-badge&labelColor=E5E7EB&color=00B8E4)](https://github.com/microsoft/edgeai-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![初心者向けMCP](https://img.shields.io/badge/MCP%20for%20Beginners-009688?style=for-the-badge&labelColor=E5E7EB&color=009688)](https://github.com/microsoft/mcp-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![初心者向けAIエージェント](https://img.shields.io/badge/AI%20Agents%20for%20Beginners-00C49A?style=for-the-badge&labelColor=E5E7EB&color=00C49A)](https://github.com/microsoft/ai-agents-for-beginners?WT.mc_id=academic-105485-koreyst)
 
 ---
  
-### コア学習
-[![ML for Beginners](https://img.shields.io/badge/ML%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=22C55E)](https://aka.ms/ml-beginners?WT.mc_id=academic-105485-koreyst)
-[![Data Science for Beginners](https://img.shields.io/badge/Data%20Science%20for%20Beginners-84CC16?style=for-the-badge&labelColor=E5E7EB&color=84CC16)](https://aka.ms/datascience-beginners?WT.mc_id=academic-105485-koreyst)
-
-[![初心者のためのAI](https://img.shields.io/badge/AI%20for%20Beginners-A3E635?style=for-the-badge&labelColor=E5E7EB&color=A3E635)](https://aka.ms/ai-beginners?WT.mc_id=academic-105485-koreyst)
-[![初心者のためのサイバーセキュリティ](https://img.shields.io/badge/Cybersecurity%20for%20Beginners-F97316?style=for-the-badge&labelColor=E5E7EB&color=F97316)](https://github.com/microsoft/Security-101?WT.mc_id=academic-96948-sayoung)
-[![初心者のためのウェブ開発](https://img.shields.io/badge/Web%20Dev%20for%20Beginners-EC4899?style=for-the-badge&labelColor=E5E7EB&color=EC4899)](https://aka.ms/webdev-beginners?WT.mc_id=academic-105485-koreyst)
-[![初心者のためのIoT](https://img.shields.io/badge/IoT%20for%20Beginners-14B8A6?style=for-the-badge&labelColor=E5E7EB&color=14B8A6)](https://aka.ms/iot-beginners?WT.mc_id=academic-105485-koreyst)
-[![初心者のためのXR開発](https://img.shields.io/badge/XR%20Development%20for%20Beginners-38BDF8?style=for-the-badge&labelColor=E5E7EB&color=38BDF8)](https://github.com/microsoft/xr-development-for-beginners?WT.mc_id=academic-105485-koreyst)
+### 生成AIシリーズ
+[![初心者向け生成AI](https://img.shields.io/badge/Generative%20AI%20for%20Beginners-8B5CF6?style=for-the-badge&labelColor=E5E7EB&color=8B5CF6)](https://github.com/microsoft/generative-ai-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![生成AI (.NET)](https://img.shields.io/badge/Generative%20AI%20(.NET)-9333EA?style=for-the-badge&labelColor=E5E7EB&color=9333EA)](https://github.com/microsoft/Generative-AI-for-beginners-dotnet?WT.mc_id=academic-105485-koreyst)
+[![生成AI (Java)](https://img.shields.io/badge/Generative%20AI%20(Java)-C084FC?style=for-the-badge&labelColor=E5E7EB&color=C084FC)](https://github.com/microsoft/generative-ai-for-beginners-java?WT.mc_id=academic-105485-koreyst)
+[![生成AI (JavaScript)](https://img.shields.io/badge/Generative%20AI%20(JavaScript)-E879F9?style=for-the-badge&labelColor=E5E7EB&color=E879F9)](https://github.com/microsoft/generative-ai-with-javascript?WT.mc_id=academic-105485-koreyst)
 
 ---
  
-### Copilot シリーズ
+### 基礎学習
+[![初心者向け機械学習](https://img.shields.io/badge/ML%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=22C55E)](https://aka.ms/ml-beginners?WT.mc_id=academic-105485-koreyst)
+[![初心者向けデータサイエンス](https://img.shields.io/badge/Data%20Science%20for%20Beginners-84CC16?style=for-the-badge&labelColor=E5E7EB&color=84CC16)](https://aka.ms/datascience-beginners?WT.mc_id=academic-105485-koreyst)
+[![初心者向けAI](https://img.shields.io/badge/AI%20for%20Beginners-A3E635?style=for-the-badge&labelColor=E5E7EB&color=A3E635)](https://aka.ms/ai-beginners?WT.mc_id=academic-105485-koreyst)
+[![初心者向けサイバーセキュリティ](https://img.shields.io/badge/Cybersecurity%20for%20Beginners-F97316?style=for-the-badge&labelColor=E5E7EB&color=F97316)](https://github.com/microsoft/Security-101?WT.mc_id=academic-96948-sayoung)
+[![初心者向けWeb開発](https://img.shields.io/badge/Web%20Dev%20for%20Beginners-EC4899?style=for-the-badge&labelColor=E5E7EB&color=EC4899)](https://aka.ms/webdev-beginners?WT.mc_id=academic-105485-koreyst)
+[![初心者向けIoT](https://img.shields.io/badge/IoT%20for%20Beginners-14B8A6?style=for-the-badge&labelColor=E5E7EB&color=14B8A6)](https://aka.ms/iot-beginners?WT.mc_id=academic-105485-koreyst)
+[![初心者向けXR開発](https://img.shields.io/badge/XR%20Development%20for%20Beginners-38BDF8?style=for-the-badge&labelColor=E5E7EB&color=38BDF8)](https://github.com/microsoft/xr-development-for-beginners?WT.mc_id=academic-105485-koreyst)
+
+---
+ 
+### Copilotシリーズ
 [![AIペアプログラミングのためのCopilot](https://img.shields.io/badge/Copilot%20for%20AI%20Paired%20Programming-FACC15?style=for-the-badge&labelColor=E5E7EB&color=FACC15)](https://aka.ms/GitHubCopilotAI?WT.mc_id=academic-105485-koreyst)
-[![C#/.NET向けCopilot](https://img.shields.io/badge/Copilot%20for%20C%23/.NET-FBBF24?style=for-the-badge&labelColor=E5E7EB&color=FBBF24)](https://github.com/microsoft/mastering-github-copilot-for-dotnet-csharp-developers?WT.mc_id=academic-105485-koreyst)
-[![Copilot アドベンチャー](https://img.shields.io/badge/Copilot%20Adventure-FDE68A?style=for-the-badge&labelColor=E5E7EB&color=FDE68A)](https://github.com/microsoft/CopilotAdventures?WT.mc_id=academic-105485-koreyst)
+[![Copilot for C#/.NET](https://img.shields.io/badge/Copilot%20for%20C%23/.NET-FBBF24?style=for-the-badge&labelColor=E5E7EB&color=FBBF24)](https://github.com/microsoft/mastering-github-copilot-for-dotnet-csharp-developers?WT.mc_id=academic-105485-koreyst)
+[![Copilotアドベンチャー](https://img.shields.io/badge/Copilot%20Adventure-FDE68A?style=for-the-badge&labelColor=E5E7EB&color=FDE68A)](https://github.com/microsoft/CopilotAdventures?WT.mc_id=academic-105485-koreyst)
 <!-- CO-OP TRANSLATOR OTHER COURSES END -->
 
 ---

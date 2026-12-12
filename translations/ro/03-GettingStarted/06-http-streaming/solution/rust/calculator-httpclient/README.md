@@ -1,27 +1,89 @@
-# Rularea acestui exemplu
+# Client Rust pentru Streamable HTTP
 
-## -1- Rulează serverul HTTP Streamable
+Această lecție are ca scop [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Deschide un terminal din directorul rădăcină al acestui proiect și execută următoarele comenzi:
+Rulați un client Rust împotriva unui server local de calculator separat.
+
+## Ce veți învăța
+
+Să descoperiți și să apelați un instrument MCP prin Streamable HTTP.
+
+## Cerințe preliminare
+
+Folosiți SDK-ul oficial Rust `rmcp` 3.12.1 și o clonă completă a depozitului care conține
+serverul asociat.
+Folosiți Rust 1.100.1 (ediția 2024).
+Consultați lecția despre [Streamable HTTP](../../../README.md).
+
+## -1- Rulați serverul Streamable HTTP
+
+Din acest director al clientului, deschideți un terminal și rulați:
 
 ```bash
 cd ../calculator-httpserver
-cargo run
+cargo run --locked
 ```
 
-Păstrează acest terminal deschis, deoarece va rula serverul HTTP la care se va conecta clientul. Deschide un nou terminal pentru pașii următori.
+Lăsați deschis terminalul serverului. Deschideți un alt terminal în acest director al clientului
+pentru pașii următori.
 
-## -2- Instalează dependențele și construiește proiectul
+## -2- Instalați dependențele și compilați proiectul
 
 ```bash
-cargo build
+cargo build --locked
 ```
 
-## -3- Rulează exemplul
+## -3- Rulați exemplul
 
 ```bash
-cargo run
+cargo run --locked
 ```
 
-**Declinarea responsabilității**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși depunem eforturi pentru a asigura acuratețea, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă ar trebui considerat sursa autoritară. Pentru informații critice, se recomandă traducerea realizată de un profesionist uman. Nu ne asumăm răspunderea pentru eventualele neînțelegeri sau interpretări greșite care pot apărea din utilizarea acestei traduceri.
+Clientul enumeră `add` instrumentul și raportează `Result: 5`. Alte detalii despre descoperire
+depind de server.
+
+Punctul final implicit este `http://127.0.0.1:8000/mcp`. Pentru a alege un alt server local
+transmiteți adresa URL a acestuia: `cargo run --locked -- http://127.0.0.1:8001/mcp`.
+
+Clientul selectează explicit modul de descoperire. SDK-ul trimite versiunea protocolului
+și capabilitățile clientului în fiecare `_meta`a cerere, plus
+`Mcp-Method` standard și `Mcp-Name` antetele. Nu se folosește nicio negociere de inițializare sau niciun ID de sesiune
+.
+
+## -4- Testați exemplul
+
+```bash
+cargo test --locked
+```
+
+Testul rulează acest client împotriva unei configurații de testare loopback și verifică metadatele și antetele efective ale
+cererii, descoperirea, enumerarea și adunarea.
+
+## Ce ați învățat
+
+Să descoperiți și să apelați instrumente prin Streamable HTTP fără stare.
+
+## Depanare
+
+Dacă clientul nu se poate conecta, verificați dacă serverul asociat rulează la adresa URL
+furnizată clientului și dacă portul nu este ocupat de un alt proces.
+
+## Verificați-vă înțelegerea
+
+Clientul HTTP pornește serverul? Nu. Porniți serverul într-un terminal separat
+înainte de a rula clientul.
+
+## Rezumat
+
+Clientul descoperă și apelează un server de calculator prin HTTP.
+
+## Ce urmează
+
+Continuați cu [MCP Inspector](../../../../13-mcp-inspector/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

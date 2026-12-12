@@ -1,127 +1,267 @@
 # Utilizarea serverelor MCP în aplicația GitHub Copilot
 
-Până acum știi cum funcționează MCP. Ai construit servere, ai definit unelte și resurse, și ai conectat clienți. Ceea ce nu am făcut încă este să schimbăm perspectiva: în loc să fii tu cel care construiește serverul, cum arată să fii pe partea *consumatoare*—ca un utilizator al unei aplicații AI care suportă MCP?
+Această lecție vizează [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[GitHub Copilot App](https://github.com/github/app) este o aplicație desktop care poate folosi servere MCP. Conectând servere MCP la ea, deblochezi un nou nivel: Copilot poate acum să acceseze documentația ta, să apeleze API-urile interne, să interogheze baza ta de date sau să vorbească cu orice serviciu pe care l-ai învelit într-un server. Aplicația devine gazda; serverele tale MCP devin uneltele sale.
+**Precedent:** [Prezentare generală a modulului 12](../README.md)
 
-Această lecție te parcurge prin acea experiență de la început până la sfârșit—de la găsirea panoului de setări MCP până la conectarea unui server real de documentație și apoi la conectarea unuia personalizat de-al tău.
+**Nivel:** Intermediar. **Durată:** 45–90 de minute, fără a include instalarea,
+descărcarea dependențelor și provisionarea resurselor în cloud.
+
+Conectați un server de documentație și un calculator local la
+[aplicația GitHub Copilot](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+Aplicația este **gazda**: clientul său MCP se conectează la fiecare server și pune la dispoziție instrumentele selectate
+agentului. Un **instrument** este o operațiune oferită de un server, precum
+adunarea a două numere. Un prompt, de unul singur, nu dovedește că a fost executat un instrument; inspectați
+apelul instrumentului și rezultatul acestuia.
+
+Exercițiile folosesc două modalități de comunicare, numite **transporturi**. HTTP se conectează
+la un endpoint de rețea sau URL. Cu **stdio**, aplicația pornește un proces de server local
+și schimbă mesaje prin intrarea și ieșirea sa standard.
 
 ## Obiective de învățare
 
-La finalul acestei lecții, vei putea:
+- Găsiți și gestionați serverele MCP în aplicație.
+- Conectați un server de documentație găzduit și verificați rezultatele instrumentelor.
+- Înregistrați un server stdio local cu un executabil și argumente.
+- Distingeți setările de transport, autentificarea și compatibilitatea protocolului.
 
-- Să localizezi și să navighezi în panoul de servere MCP din setările aplicației Copilot.
-- Să conectezi un server de documentație găzduit și să-l folosești într-o sesiune.
-- Să înregistrezi un server personalizat și să verifici că Copilot poate apela uneltele sale.
-- Să configurezi modul în care un server este apelat oferind fie variabile de mediu, fie headere personalizate (dacă este HTTP)
+## Înainte să începi
 
-## Aplicația Copilot ca gazdă MCP
+Ai nevoie de [aplicația GitHub Copilot](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app),
+un cont conectat, autorizat să o utilizeze, și permisiunea de a adăuga servere MCP.
+Exercițiul Microsoft Learn necesită acces la internet. Exercițiul calculatorului
+necesită o sesiune locală, o clonă a acestui depozit și CPython 3.13.17.
+Resursele cloud și cheile API nu sunt necesare.
 
-Iată ideea fundamentală: **agenții Copilot sunt inteligenți, dar știu doar ce le spui tu.** Implicit, un agent poate citi fișiere din spațiul tău de lucru și poate rula comenzi de terminal, dar nu poate interoga baza ta de date, nu poate vedea în calendarul tău sau apela un API personalizat fără ajutor. Aici intervin serverele MCP. Ele acționează ca punți între Copilot și sistemele tale—baze de date, control de versiune, API-uri, unelte de design—oferind agenților acces la informațiile și acțiunile de care au nevoie pentru a-și îndeplini sarcinile.
+Pentru exercițiul local, creați un mediu virtual și instalați
+[dependențele aplicației demonstrative de calculator](../../03-GettingStarted/samples/python/README.md).
+Este posibil ca aplicația să nu moștenească mediul activat în terminal sau directorul de lucru
+al acesteia, așadar notați căile absolute către executabilul Python al acesteia și către
+`mcp_calculator_server.py`.
 
-Hai să începem prin a găsi acele setări pentru gestionarea serverelor MCP din aplicația ta.
+Pașii urmează [instrucțiunile de personalizare a aplicației](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+Capturile de ecran prezintă un aspect mai vechi. Interfața actuală a aplicației și conexiunea sa
+la aceste servere nu au fost testate aici, așa că etichetele și mesajele pot fi diferite.
+Dacă politica organizației vă împiedică să continuați, cereți ajutorul administratorului.
 
-## Pasul 1: Găsirea panoului de setări MCP
+## Pasul 1: Găsiți comenzile MCP
 
-Deschide aplicația Copilot și localizează o pictogramă de roată dințată în partea stângă jos, apoi dă clic pe ea.
+1. În bara laterală a aplicației, selectați **Personalizare**, apoi **MCP**.
+2. Răsfoiți serverele disponibile sau alegeți opțiunea de a adăuga un server personalizat.
+3. Pentru a gestiona un server deja instalat, deschideți **Instalate**.
 
-![Open MCP Settings](../../../../translated_images/ro/cog.a524c8846b1eaf3a.webp)
+Serverele MCP configurate la nivel de depozit și prin CLI sunt disponibile și aplicației,
+conform instrucțiunilor oficiale. Verifică domeniul configurației înainte de
+a o modifica: o instalare personală și un server definit la nivel de depozit nu reprezintă aceeași setare. Nu copia setările VS Code în aplicație și nu presupune că fiecare client
+folosește aceeași schemă de configurare.
+folosește aceeași schemă de configurare.
 
-Asigură-te că selectezi „MCP Servers” și acum ar trebui să vezi serverele tale deja configurate în partea de sus, o piață cu servere populare în partea de jos și un buton „Add Server” în partea de sus, așa:
+Verificați editorul serverului, sursa, accesul solicitat și comanda de lansare
+înainte de instalare. Un server local execută cod pe mașina de pe care este lansat.
+Activați numai instrumentele necesare exercițiului și verificați permisiunile acestora înainte de
+a permite executarea. Nu presupuneți că adăugarea unui server acordă acces nerestricționat
+sau că fiecare versiune a aplicației necesită o repornire; verificați starea acesteia și eventualele modalități de reîncărcare descrise în
+instrucțiuni.
 
-![Setup window](../../../../translated_images/ro/install.51b2d7538537a5d2.webp)
+## Pasul 2: Conectați-vă la Microsoft Learn
 
-Acesta este centrul tău de control. Aici adaugi, elimini, activezi și dezactivezi servere. Modificările au efect pentru sesiunile noi; dacă ai o sesiune deschisă, va trebui să pornești una nouă după schimbarea listei.
+Serverul [Microsoft Learn MCP Server](https://learn.microsoft.com/en-us/training/support/mcp)
+caută documentația oficială și preia articole și exemple de cod. Acesta
+utilizează Streamable HTTP la punctul final publicat și nu necesită autentificare.
+Streamable HTTP poate returna un răspuns sub forma unui flux de evenimente. Evenimentele trimise de server
+(SSE) reprezintă formatul utilizat pentru un astfel de flux; transportul SSE mai vechi este o
+opțiune separată.
 
-## Pasul 2: Conectarea unui server de documentație
+1. În **Personalizare** > **MCP**, caută Microsoft Learn. Dacă este listat, selectează
+   acesta și examinează solicitările de instalare. Dacă nu este listat, adaugă un
+   server personalizat folosind aceste valori:
 
-Să facem ceva imediat folositor. Serverul MCP Microsoft Docs oferă lui Copilot acces la documentația oficială Microsoft. Aceasta include Azure, .NET, TypeScript și altele. În loc ca agentul să se bazeze pe datele sale de antrenament (care au o dată limită), poate extrage documentația actuală în momentul interogării.
+   | Setare | Valoare |
+   | --- | --- |
+   | Nume | `Microsoft Learn` |
+   | Transport | HTTP (Streamable HTTP), nu transportul SSE moștenit |
+   | URL | `https://learn.microsoft.com/api/mcp` |
+   | Autentificare | Niciuna; nu adăuga acreditări |
 
-Iată cum îl adaugi:
-
-1. În grila serverelor populare, tastează **learn** și selectează serverul numit „Microsoft Learn”.
-
-   ![Install docs server](../../../../translated_images/ro/install-docs-server.03af2d457c3b8bf4.webp)
-
-   Odată selectat, îți apare un formular unde numele, tipul de transport și URL-ul sunt prefurnizate, tot ce trebuie să faci este să dai clic pe „Add Server”.
-
-2. Fă clic pe „Add Server”, va dura câteva secunde să se conecteze la server.
-
-   ![Add server](../../../../translated_images/ro/edit-docs-server.dc8cf9efa2685331.webp)
-
-   Odată adăugat, serverul ar trebui să apară în partea de sus ca server configurat. Să-l testăm acum.
-
-3. Închide dialogul și selectează Quick chat.
-
-4. Tastează promptul de mai jos pentru a declanșa o unealtă pe serverul Microsoft Learn.
+2. Confirmă endpointul și finalizează instalarea. În **Instalate**, examinează
+   starea conexiunii și orice eroare raportată.
+3. Într-un chat în care serverul este disponibil, trimite:
 
    ```text
-   What's the current recommended approach for handling Azure Blob Storage 
-   retries using the .NET SDK?
+   Use Microsoft Learn's microsoft_docs_search tool to find the current
+   guidance for Azure Blob Storage retries with the .NET SDK.
+   Include the documentation links returned by the tool.
    ```
 
-   ![Demo using a prompt](../../../../translated_images/ro/demo.7924f7f30109eab9.webp)
+4. Examinează invocarea instrumentului, argumentele sale și
+   linkurile către documentație returnate. Un răspuns al modelului fără un rezultat al instrumentului nu este o dovadă că
+   această conexiune a funcționat. Dacă instrumentul nu este disponibil, examinează starea serverului,
+   restricțiile de politică și erorile, în loc să tratezi răspunsul drept succes.
 
-Ar trebui să vezi cum se referă la serverul MCP pe care tocmai l-am adăugat.
+Endpointul a returnat rezultate folosind vechea `2025-03-26` revizie.
+Compatibilitatea sa cu `2026-07-28` nu a fost stabilită; o căutare reușită
+nu stabilește ce revizie a folosit aplicația dvs.
 
-## Pasul 3: Conectarea unui server stdio personalizat
+Deschiderea endpointului într-un browser nu este un test MCP. Documentația Learn
+menționează că accesarea din browser poate returna HTTP 405. O conexiune eșuată nu este un
+motiv pentru a dezactiva verificarea TLS sau pentru a adăuga acreditări la acest endpoint public.
 
-Presetările sunt convenabile, dar adevărata putere este conectarea propriilor tale servere. Să zicem că ai construit un server (sau ți s-a oferit unul) care expune API-ul tău intern sau baza ta de cunoștințe a companiei. În acest caz, vom folosi un server MCP pe care l-am construit care gestionează gestiunea inventarului companiei noastre.
+## Pasul 3: Conectați propriul server stdio
 
-1. Dă clic pe roata dințată și selectează din nou „MCP servers”.
+Folosiți [calculatorul Python](../../03-GettingStarted/samples/python/README.md).
+Expune `add`, `subtract`, `multiply`, și `divide`, și nu necesită o cheie API
+sau o bază de date.
 
-2. Selectează butonul „Add Server” și apoi „+ Add Custom server”, oferind următoarele valori:
+1. Într-un terminal, navigați la `03-GettingStarted/samples/python` din clona dvs.,
+   activați mediul virtual descris în README-ul exemplului și rulați:
 
-   - Nume: `Inventory Server`
-   - Selectează tipul de transport (în dreapta), **http**
+   ```powershell
+   python -m pip install pytest==9.2.0
+   python -m pytest -q test_calculator.py
+   ```
 
-   Selectează „Add Server” și acesta ar trebui să apară în lista ta de servere configurate.
+   Aceleași comenzi funcționează pe macOS și Linux după activarea mediului.
+   Așteptați-vă la `1 passed`. Testul pornește calculatorul cu opțiunea Python `-u` pentru ieșire fără tamponare. Verifică calculatorul prin stdio, nu conexiunea acestuia
+   cu aplicația. Rezolvați eventualele probleme de dependențe sau de testare înainte de a continua.
+   În
+2. Personalizați **MCP** > **adăugați un server personalizat cu următoarele setări.**, Denumirile exacte ale câmpurilor depind de versiunea aplicației; captura de ecran mai veche de mai jos
+   numește transportul stdio
+   Local **Setare**.
 
-   ![Custom install values](../../../../translated_images/ro/custom-install-values.f39398b2de8b981e.webp)
+   | Valoare | Nume |
+   | --- | --- |
+   | Transport | `Calculator` |
+   | stdio | Local (, nu HTTP sau SSE vechi)Comandă |
+   | Calea absolută către executabilul Python din mediul virtual | Argumente |
+   | , apoi calea absolută către | `-u`, ca două argumente `mcp_calculator_server.py`Variabile de mediu |
+   | Niciuna necesară pentru acest exemplu | De exemplu, în Windows comanda ar putea fi |
 
-4. Ca să îl testezi, rulează un prompt astfel:
+   iar argumentul scriptului ar putea fi
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\.venv\Scripts\python.exe`
+   Înlocuiți-le pe ambele cu căile dvs. reale. Dacă o cale conține spații, păstrați
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\mcp_calculator_server.py`.
+   executabilul separat de argumentele sale. Introduceți
+   înaintea căii către script, `-u` și păstrați calea către script ca un singur argument, respectând regulile
+   formularului pentru introducerea argumentelor. Aceasta configurează separat procesul serverului aplicației, nu testul.
+   Captură de ecran a unui formular mai vechi pentru servere personalizate, care arată transportul Local, comanda, argumentele și variabilele de mediu.
 
-    ```
-    list inventory
-    ```
+   ![Substituenții pentru serverul de fișiere din captura de ecran nu sunt valori pentru acest](../../../../translated_images/ro/config-stdio.7f605ca4d41a23a1.webp)
 
-   ![List inventory prompt](../../../../translated_images/ro/demo-custom-server.01e9c145372df687.webp)
+   exercițiu cu calculatorul. Gazda pornește procesul stdio; nu porniți un
+   ascultător HTTP separat și nu introduceți o adresă URL. În afara Windows, selectați executabilul Python din mediul virtual
+   pentru sistemul de operare respectiv.
+   Salvați configurația și verificați starea serverului și instrumentele expuse.
 
-   Acum ar trebui să vezi o listă cu elementele de inventar returnate de serverul tău personalizat.
+3. Într-un chat în care serverul este disponibil, trimiteți:
+4. Confirmați că
 
-Groza, acum ar trebui să ai o înțelegere bună de a adăuga atât servere externe cât și servere MCP proprii în aplicația Copilot. Următorul pas este să vorbim despre gestionarea secretelor și a variabilelor de mediu.
+   ```text
+   Use the Calculator server's add tool with a=5 and b=3.
+   Show the tool result, not a mental calculation.
+   ```
 
-## Pasul 4: Setări avansate
+5. invocarea a fost executată efectiv cu acele argumente și a `add` returnat
+   . Opțional, repetați cu `8`, folosind `divide`și `a=10` , pentru a `b=0`inspecta eroarea instrumentului în loc să o interpretați ca pe un rezultat valid.
+   inspectați eroarea instrumentului în loc să o interpretați ca pe un rezultat valid.
 
-Până acum ai văzut cum să adaugi servere MCP unde oferi doar un nume și un URL. Dar dacă serverul tău are nevoie de o cheie API sau altă valoare? Ei bine, în funcție de tipul de transport, putem să-i oferim ce are nevoie.
+Pentru stdio, stdout transportă mesajele MCP. Mesajele de diagnostic ale serverului trebuie trimise pe stderr
+în schimb. Faptul că un proces așteaptă intrări MCP într-un terminal nu dovedește nici eșecul, nici
+succesul; folosiți un client MCP pentru a verifica descoperirea, listarea și invocarea.
 
-- **transport http sau SSE**: Aici putem seta headere după necesități.
+Conexiunea dintre aplicație și calculator și modul de prezentare a erorilor nu au fost
+testate aici. Testul independent nu stabilește ce revizie va folosi aplicația ta
+instalată.
 
-   Pentru autentificare, poți specifica un header Authorization, de exemplu. Valoarea poate fi un șir static. Dacă folosești OAuth, poți în schimb să-i dai un client ID OAuth.
+## Pasul 4: Configurarea autentificării și a variabilelor de mediu
 
-   ![Config http](../../../../translated_images/ro/config-http.b30537274d2c549a.webp)
+Pentru un server HTTP care necesită autentificare, urmați
+instrucțiunile furnizorului său. Preferați fluxul de autentificare OAuth acceptat de gazdă atunci când furnizorul
+necesită OAuth, un protocol pentru acordarea accesului limitat la un serviciu. Un
+ID de client OAuth identifică un client; acesta nu este un
+token de acces, iar introducerea lui singură nu finalizează autorizarea.
 
-- **transport stdio**: Pot fi setate variabile de mediu.
+Dacă un furnizor solicită explicit un antet pentru cheia API, introduceți-l numai în
+configurația de server prevăzută și confirmați cum stochează gazda cheia. Nu lipiți
+tokenuri în prompturi, capturi de ecran, cod sursă sau configurații partajate. Folosiți
+HTTPS pentru endpointuri la distanță; mențineți orice listener HTTP de dezvoltare legat de
+loopback pe mașina pe care rulează clientul.
 
-   Aici poți specifica orice număr de variabile de mediu de care ai nevoie care trebuie trimise serverului atunci când îl pornești.
+![Captură de ecran a unui formular mai vechi de server HTTP care afișează URL-ul, antetele și un câmp opțional pentru ID-ul clientului OAuth.](../../../../translated_images/ro/config-http.b30537274d2c549a.webp)
 
-   ![Config stdio](../../../../translated_images/ro/config-stdio.7f605ca4d41a23a1.webp)
+Această formă mai veche ilustrează câmpuri specifice transportului, nu un suport verificat
+pentru fluxul OAuth al fiecărui furnizor. Stocarea acreditărilor, înregistrarea OAuth,
+reîmprospătarea tokenului și conexiunile autentificate nu au fost testate aici.
+
+Pentru stdio, furnizați variabilele de mediu necesare procesului copil, mai degrabă
+decât să puneți secretele în argumentele comenzii sale. Nu presupuneți că variabilele arbitrare
+dintr-un shell interactiv sunt moștenite. Calculatorul nu necesită secrete.
+Verificați permisiunile unui server chiar și atunci când nu sunt necesare date de autentificare.
+
+## Verificați separat compatibilitatea protocolului
+
+Această [specificație MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
+este reperul de bază, nu o afirmație generală valabilă pentru fiecare gazdă și serviciu extern.
+
+- [Versionare](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning):
+  fiecare cerere modernă include metadate de protocol; nu există o `initialize`
+  negociere inițială. Serverele implementează `server/discover`, pe care clienții îl pot folosi pentru a
+  afla versiunile și capabilitățile acceptate.
+- [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http):
+  cererile folosesc POST, antete pentru versiune și metodă și metadate de solicitare corespunzătoare.
+  `tools/call` necesită, de asemenea `Mcp-Name`. Sesiunile de protocol și vechiul flux GET SSE
+  sunt eliminate. Răspunsul unei cereri poate fi totuși un flux SSE.
+- [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio):
+  un proces copil local comunică prin stdin și stdout. Selectarea stdio
+  nu selectează, prin ea însăși, protocolul modern.
+
+Opțiunea **SSE** de transport veche nu este același lucru cu un răspuns SSE la o
+cerere Streamable HTTP. Folosiți-o numai când vă conectați intenționat la un serviciu vechi
+cu un client compatibil. Înregistrați orice conexiune veche ca fiind veche,
+nu ca dovadă a compatibilității moderne.
+
+Testul independent al calculatorului verifică descoperirea modernă și apelurile; nu
+dovedește ce revizie a selectat aplicația. Pentru propria conexiune, înregistrează versiunea gazdei
+pentru build, versiunea serverului, transportul, revizia de protocol observată, argumentele instrumentului,
+și rezultatul sau eroarea. Versiunile SDK și un indicator verde de conexiune nu sunt date obținute prin fir care să servească drept
+dovezi.
+
+## Depanare
+
+| Simptom | Ce trebuie verificat |
+| --- | --- |
+| Microsoft Learn nu este listat | Adăugați-l ca server HTTP personalizat folosind URL-ul de mai sus; verificați politica organizației și accesul la rețea. |
+| Calculatorul nu pornește | Verificați căile absolute către Python și script, transportul stdio selectat și dacă dependențele sunt instalate în mediul Python respectiv. Rulați din nou comanda pytest. |
+| Testul calculatorului expiră la `server/discover` | Verificați versiunile Python și SDK și repetați testul. Testul pornește serverul cu `-u`; dacă tot nu funcționează, înregistrați eroarea în loc să presupuneți că conexiunea funcționează. |
+| Conexiunea aplicației la calculator expiră | Verificați dacă `-u` precedă calea scriptului în argumentele serverului aplicației. Dacă tot nu funcționează conexiunea, verificați starea și eroarea serverului. |
+| Instrumentul nu este disponibil în chat | Verificați starea serverului și instrumentele activate în **Instalate**, apoi verificați orice solicitare de permisiune sau eroare. Confirmați că chatul folosește mediul în care serverul este disponibil. |
+| Un răspuns nu conține un apel de instrument | Solicitați explicit instrumentul menționat și inspectați invocarea. Nu considerați un răspuns fără ajutorul instrumentului drept o conexiune reușită. |
+| Împărțirea la zero returnează o eroare | Acest lucru este de așteptat: exemplul respinge un divizor zero. Încercați un divizor diferit de zero pentru a obține un rezultat reușit. |
+
+Nu dezactivați verificarea TLS și nu partajați acreditările pentru a ocoli o eroare.
 
 ## Rezumat
 
-Aplicația Copilot tratează serverele MCP ca extensii de primă clasă ale capabilităților agentului. Ai văzut întreaga călătorie din această lecție, de la adăugarea serverelor MCP până la utilizarea lor într-o sesiune. Acum poți conecta servere publice, API-uri interne și unelte personalizate, oferindu-le agenților tăi abilitatea de a accesa informațiile și acțiunile de care au nevoie pentru a finaliza sarcini autonom.
+Ați învățat cum să configurați un server HTTP găzduit și un server stdio local,
+apoi să distingeți o invocare reală a unui instrument de un răspuns neverificat. Păstrați
+autentificarea, permisiunile instrumentelor și compatibilitatea protocolului ca verificări separate
+atunci când vă conectați propriile servicii.
 
-## 📚 Resurse suplimentare
+Ca verificare finală, explică de ce un rezultat reușit obținut cu `add` nu dovedește că aplicația
+a folosit `2026-07-28`: o conexiune veche compatibilă ar putea produce același rezultat.
+Când ai terminat, dezactivează sau elimină serverul calculatorului din **Personalizare** >
+**Instalate** dacă nu mai ai nevoie de el.
 
-### Documentație oficială
+Reveniți la [prezentarea generală a modulului](../README.md#finish-the-journey) pentru a alege un
+proiect următor sau pentru a împărtăși ceea ce ați învățat.
 
-- [GitHub Copilot App](https://github.com/github/app)
-- [MCP Specification](https://modelcontextprotocol.io/specification/2025-03-26) - Specificația Model Context Protocol
+## Resurse suplimentare
 
-### Comunitate
-- [MCP Community Discord](https://discord.com/invite/ByRwuEEgH4) - Discuții live
-- [GitHub Discussions](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/discussions) - Întrebări și răspunsuri și partajare
-- [Stack Overflow](https://stackoverflow.com/questions/tagged/model-context-protocol) - Întrebări tehnice
+- [Personalizați aplicația GitHub Copilot](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app)
+- [Referință pentru configurarea depozitului aplicației](https://docs.github.com/en/copilot/reference/github-copilot-app-reference/repository-configuration)
+  Folosește `.github/github-app.yml` pentru setările depozitului aplicației; nu presupuneți că este
+  o schemă de configurare a unui server MCP.
+- [Microsoft Learn MCP Server](https://learn.microsoft.com/en-us/training/support/mcp)
+- [Canale de comunicare ale comunității MCP](https://modelcontextprotocol.io/community/communication)
 
 ---
 

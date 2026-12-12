@@ -1,110 +1,127 @@
-# Weather MCP Server
+# GitHub 工作流程 MCP 伺服器
 
-這是一個以 Python 實作的 Weather MCP Server 範例，內含天氣工具與模擬回應，可作為您自己的 MCP Server 建置骨架。特色包含：
+了解如何明確授權 Git 複製與啟動編輯器。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+使用 CPython **3.13.17**, MCP SDK **2.3.0**, 選用的 debugpy **1.8.22**,
+以及選用的 Inspector **2.18.0**. 這些本機教學工具並非
+經過驗證的正式環境服務。
 
-- **天氣工具**：依指定地點回傳模擬氣象資訊的工具。
-- **Git Clone 工具**：可將 git 倉庫複製到指定資料夾的工具。
-- **VS Code 開啟工具**：可於 VS Code 或 VS Code Insiders 中開啟資料夾的工具。
-- **連接 Agent Builder**：允許您將 MCP server 連接至 Agent Builder 以便測試和偵錯。
-- **在 [MCP Inspector](https://github.com/modelcontextprotocol/inspector) 中偵錯**：允許您利用 MCP Inspector 來偵錯 MCP Server 的功能。
+這是 [Lab 4](../../README.md)的可執行搭配教材。伺服器提供
+兩個工具，但操作者必須明確授權其副作用。
+允許清單是操作者允許使用的存放庫 URL 清單。
 
-## 使用 Weather MCP Server 範本快速上手
+## 安裝與執行
 
-> **前置需求**
->
-> 若要於本機開發環境運行 MCP Server，需準備：
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/)（git_clone_repo 工具所需）
-> - [VS Code](https://code.visualstudio.com/) 或 [VS Code Insiders](https://code.visualstudio.com/insiders/)（open_in_vscode 工具所需）
-> - （*可選 - 如果偏好 uv*）[uv](https://github.com/astral-sh/uv)
-> - [Python 偵錯擴充套件](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+在 PowerShell 中從此目錄執行：
 
-## 環境準備
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-本專案環境設置有兩種方式，請依個人偏好選擇：
+端點是 `http://127.0.0.1:3001/mcp`。對於 stdio 用戶端，請使用相同的
+直譯器，並加上 `src\__init__.py stdio`。兩個工具會立即列出，
+但在操作者設定權限之前，系統會拒絕執行副作用。
+完成後，按 Ctrl+C 停止 HTTP 伺服器。
 
-> 備註：建立虛擬環境後，請重新啟動 VSCode 或終端機，確保使用虛擬環境中的 Python。
+使用 uv 時，請將 `UV_PROJECT_ENVIRONMENT` 設為較短且專用的路徑，例如
+`$env:TEMP\mcp10-github-uv`。若要使用已提交的傳遞相依性解析結果，請執行
+`uv sync --frozen --extra dev
+--python 3.13.17`，然後執行 `uv run --frozen python src/__init__.py http`.
+請參閱 [模組的設定與平台注意事項](../../../README.md#install-and-test-the-complete-module).
 
-| 方式 | 步驟 |
-| -------- | ----- |
-| 使用 `uv` | 1. 建立虛擬環境：`uv venv` <br>2. 執行 VSCode 指令 "***Python: Select Interpreter***" 選擇剛建立的虛擬環境 Python <br>3. 安裝依賴（含開發套件）：`uv pip install -r pyproject.toml --extra dev` |
-| 使用 `pip` | 1. 建立虛擬環境：`python -m venv .venv` <br>2. 執行 VSCode 指令 "***Python: Select Interpreter***" 選擇剛建立的虛擬環境 Python<br>3. 安裝依賴（含開發套件）：`pip install -e .[dev]` | 
+## 授權特定工作流程
 
-環境準備完成後，可於本機開發環境透過 Agent Builder 當作 MCP Client 運行伺服器開始使用：
-1. 開啟 VS Code 偵錯面板，選擇 `Debug in Agent Builder` 或按下 `F5` 啟動 MCP server 偵錯。
-2. 利用 AI Toolkit Agent Builder 搭配[此提示語](../../../../../../../../../../../open_prompt_builder)測試伺服器，伺服器將自動連線至 Agent Builder。
-3. 點擊 `Run` 執行提示語測試伺服器。
+變更環境設定前，請先停止監聽器。在您自己的終端機中，
+選擇一個已存在且專用的工作區，而非課程教材的 checkout。
+請使用您有權讀取的 HTTPS GitHub 存放庫：
 
-**恭喜**！您已成功於本機開發環境透過 Agent Builder 以 MCP Client 身份執行 Weather MCP Server。
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## 範本包含內容
+請先自行建立 `C:\mcp-workshop` ；伺服器不會替您選擇工作區
+在 macOS/和 Linux 上，請使用絕對路徑的原生 VS Code 可執行檔路徑，而不要使用
+shell 包裝程式。Insiders 使用 `MCP_VSCODE_INSIDERS_EXE` 以及
+`use_insiders: true` 工具引數。
 
-| 資料夾 / 檔案| 內容                                     |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | 用於偵錯的 VSCode 檔案                     |
-| `.aitk`      | AI Toolkit 設定檔                           |
-| `src`        | Weather MCP Server 原始碼                     |
+| 工具 | 引數 | 成功時的結構化結果 |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | 資料夾與 URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | 資料夾與編輯器 |
 
-## 如何偵錯 Weather MCP Server
+請使用允許清單中的完整 URL，以及新的相對目標資料夾來複製存放庫。
+啟動編輯器時，需指定已存在的相對資料夾，並可選擇提供 `use_insiders`.
+多個核准的存放庫 URL 可用逗號分隔。不接受萬用字元、
+URL 中的認證資訊、本機 Git URL 或任意主機。
+不會遞迴複製子模組。資料夾路徑必須嚴格解析在
+工作區內。請勿授予不受信任的本機使用者對該工作區的寫入權限：
+路徑檢查無法防範並行檔案系統變更，因此並非安全沙箱。
 
-> 備註：
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) 是個視覺化的開發者工具，可用來測試和偵錯 MCP 伺服器。
-> - 各個偵錯模式均支援斷點設置，您可以於工具實作程式碼中加入斷點。
+請先使用
+[共用的 Inspector 操作說明](../../../inspector/README.md)測試工具探索與拒絕行為。實際複製
+需要操作者核准及網路存取。工具結果若確認已啟動編輯器，
+並不能證明其圖形介面已呈現，或專案值得信任。
+啟用擴充功能、
+工作或專案指令碼之前，請先檢查複製的程式碼，並使用 VS Code 工作區信任功能。
 
-## 可用工具介紹
+## 偵錯與測試
 
-### 天氣工具
-`get_weather` 工具會回傳指定地點的模擬氣象資訊。
+停止監聽器，並在 debugpy 下啟動：
 
-| 參數 | 類型 | 說明 |
-| --------- | ---- | ----------- |
-| `location` | string | 要查詢天氣的地點（例如：城市名稱、州、省或座標） |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Git Clone 工具
-`git_clone_repo` 工具會將 git 倉庫複製到指定資料夾。
+在 VS Code 中選取環境，並連接至連接埠 5678 上的 Python Debugger。
+請分別連線 MCP 用戶端；目前沒有自動的 Toolkit 啟動設定檔。
 
-| 參數 | 類型 | 說明 |
-| --------- | ---- | ----------- |
-| `repo_url` | string | 要 clone 的 git 倉庫 URL |
-| `target_folder` | string | 複製倉庫的目標資料夾路徑 |
+若要在不執行外部 GitHub 或桌面操作的情況下測試工具，請使用
+[模組根目錄驗證環境](../../../README.md#install-and-test-the-complete-module).
+在模組目錄中執行：
 
-工具回傳 JSON 物件包含：
-- `success`：表示操作是否成功的布林值
-- `target_folder` 或 `error`：複製倉庫的路徑或錯誤訊息
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### VS Code 開啟工具
-`open_in_vscode` 工具會在 VS Code 或 VS Code Insiders 應用程式中開啟資料夾。
+測試會使用暫存 Git 存放庫、攔截的編輯器程序，以及實際的 MCP
+工具派送。測試不會從 GitHub 複製存放庫、不會修改課程教材的 checkout，
+也不會啟動實際的編輯器。
 
-| 參數 | 類型 | 說明 |
-| --------- | ---- | ----------- |
-| `folder_path` | string | 要開啟的資料夾路徑 |
-| `use_insiders` | boolean（選填） | 是否使用 VS Code Insiders 取代一般 VS Code |
+## 部署界線
 
-工具回傳 JSON 物件包含：
-- `success`：表示操作是否成功的布林值
-- `message` 或 `error`：成功訊息或錯誤訊息
+HTTP 會繫結至迴圈位址，並使用精確的 Host/和 Origin 允許清單。設定 `PORT` 即可變更
+此設定，並更新所有用戶端 URL。請勿公開未經驗證的監聽器。
+桌面應用程式請優先使用 stdio。正式環境使用時，需要
+[授權與隔離控管](../../../README.md#connect-and-deploy-safely)
+如模組概觀所述。
 
-| 偵錯模式 | 說明 | 偵錯步驟 |
-| ---------- | ----------- | --------------- |
-| Agent Builder | 透過 AI Toolkit 在 Agent Builder 中偵錯 MCP 伺服器。 | 1. 開啟 VS Code 偵錯面板，選擇 `Debug in Agent Builder` 並按 `F5` 啟動 MCP 伺服器偵錯。<br>2. 利用 AI Toolkit Agent Builder 搭配[此提示語](../../../../../../../../../../../open_prompt_builder)測試伺服器，伺服器將自動連線至 Agent Builder。<br>3. 點擊 `Run` 執行提示語測試伺服器。 |
-| MCP Inspector | 利用 MCP Inspector 偵錯 MCP 伺服器。 | 1. 安裝 [Node.js](https://nodejs.org/)<br> 2. 設定 Inspector：`cd inspector` 並執行 `npm install` <br> 3. 開啟 VS Code 偵錯面板，選擇 `Debug SSE in Inspector (Edge)` 或 `Debug SSE in Inspector (Chrome)`，按 F5 開始偵錯。<br> 4. MCP Inspector 在瀏覽器啟動後，點擊 `Connect` 按鈕連接此 MCP server。<br> 5. 即可使用 `List Tools`，選擇工具，輸入參數，並執行 `Run Tool` 來偵錯伺服器程式碼。<br> |
+## 疑難排解
 
-## 預設連接埠及自訂設定
+- 若複製遭拒，請確認 URL 與
+  `MCP_ALLOWED_REPOSITORIES`中的項目完全一致，且 `MCP_WORKSPACE` 已存在。變更環境變數後，請重新啟動
+  伺服器。
+- 若目標已存在，請選擇其他相對資料夾。發生
+  逾時後，請先檢查任何部分建立的目標，再重試。
+- 若啟動編輯器遭拒，請確認您已核准、 `MCP_ALLOW_EDITOR`,
+  原生可執行檔路徑正確，且資料夾已存在。嘗試啟動
+  並不能證明編輯器視窗已開啟。
+- 若連接埠 3001 已被占用，請停止其他監聽器，或設定 `PORT` 並更新
+  用戶端 URL。
 
-| 偵錯模式 | 連接埠 | 定義 | 自訂修改 | 備註 |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [.vscode/tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | 編輯 [.vscode/launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [.vscode/tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [src/__init__.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [.aitk/mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) 以變更上述連接埠。 | N/A |
-| MCP Inspector | 3001（伺服器）；5173 與 3000（Inspector） | [.vscode/tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | 編輯 [.vscode/launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [.vscode/tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [src/__init__.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [.aitk/mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) 以變更上述連接埠。 | N/A |
-
-## 回饋建議
-
-若您對此範本有任何回饋或建議，請於 [AI Toolkit GitHub repository](https://github.com/microsoft/vscode-ai-toolkit/issues) 開啟 issue。
+返回 [Lab 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **免責聲明**：
-本文件使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。儘管我們力求準確，但請注意，自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應視為權威來源。對於重要資訊，建議採用專業人工翻譯。我們不對因使用此翻譯而產生的任何誤解或誤譯承擔責任。
+此文件已使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們努力追求準確性，但請注意自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應視為權威來源。對於關鍵資訊，建議採用專業人工翻譯。我們不對因使用此翻譯所產生的任何誤解或誤譯承擔責任。
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

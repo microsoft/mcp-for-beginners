@@ -1,12 +1,31 @@
 # MCP Aplikácie
 
-MCP Aplikácie sú nový paradigmat v MCP. Myšlienka je v tom, že nielenže vrátite dáta z volania nástroja, ale poskytujete aj informácie o tom, ako by sa s týmito informáciami malo interagovať. To znamená, že výsledky nástrojov teraz môžu obsahovať informácie o používateľskom rozhraní. Prečo by sme to však chceli? No, zvážte, ako toho robíte dnes. Pravdepodobne spotrebúvate výsledky MCP Servera tým, že pred neho umiestnite nejaký typ frontendu, čo je kód, ktorý musíte písať a udržiavať. Niekedy je to to, čo chcete, ale niekedy by bolo skvelé, keby ste mohli jednoducho priniesť úryvok informácií, ktorý je samostatný a má všetko od dát po používateľské rozhranie.
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Úroveň:** Pokročilá; voliteľná. **Odhadovaný čas:** 60 – 120 minút, bez
+prípravy. **Predpoklad:** Vytvorte a otestujte server v
+[základnej vzdelávacej ceste](../README.md#your-learning-path).
+
+**Voliteľná cesta:** Preskúmajte
+[zisťovanie MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md) alebo
+vráťte sa k [vzdelávacej ceste](../README.md#your-learning-path).
+
+MCP Apps umožňuje serveru poskytovať interaktívne rozhranie spolu s nástrojom
+a jeho výsledkom. Kompatibilný hostiteľ môže toto rozhranie zobraziť, takže študent môže pracovať
+s výsledkom bez vytvárania samostatného frontendu.
 
 ## Prehľad
 
-Táto lekcia poskytuje praktické usmernenie o MCP Aplikáciách, ako s nimi začať a ako ich integrovať do vašich existujúcich webových aplikácií. MCP Aplikácie sú veľmi novým prídavkom do MCP Štandardu.
+Táto lekcia predstavuje rozšírenie MCP Apps a ukazuje, ako vytvoriť a
+vyskúšať jednoduchú aplikáciu v kompatibilnom hostiteľovi.
 
 ## Ciele učenia
+
+Pre kompletnú ukážku TypeScriptu v `code/typescript/my-app`, spustite
+`npm ci` a následne `npm test` z daného adresára. Test zostaví UI
+a použije oficiálneho klienta SDK cez stdio na zavolanie každého nástroja a prečítanie každého
+zdroja. Ukážky používajú modulárne SDK 2.4.0, rozšírenie MCP Apps 2.0.4,
+a protokol `2026-07-28`.
 
 Na konci tejto lekcie budete schopní:
 
@@ -16,7 +35,10 @@ Na konci tejto lekcie budete schopní:
 
 ## MCP Aplikácie - ako to funguje
 
-Myšlienkou MCP Aplikácií je poskytnúť odpoveď, ktorá je v podstate komponentom na vykreslenie. Takýto komponent môže mať ako vizuály, tak aj interaktivitu, napríklad kliknutia na tlačidlo, vstup od používateľa a viac. Začnime na strane servera a našim MCP Serverom. Na vytvorenie MCP App komponentu je potrebné vytvoriť nástroj, ale aj aplikačný zdroj. Tieto dve polovice sú prepojené resourceUri.
+Zmyslom MCP Apps je poskytovať odpoveď, ktorá je v podstate komponentom určeným na vykreslenie. Takýto komponent môže obsahovať vizuálne prvky aj interaktivitu, napríklad kliknutia na tlačidlá, vstup od používateľa a ďalšie možnosti. Začnime na strane servera a naším MCP Serverom. Ak chcete vytvoriť komponent MCP App, musíte vytvoriť nástroj, ale aj prostriedok aplikácie. Tieto dve polovice sú prepojené pomocou resourceUri. 
+Nižšie uvedené úryvky ilustrujú jednotlivé časti; použite
+[kompletnú ukážku](./code/typescript/README.md) pre všetky importy a registrácie zdrojov
+a pokyny na spustenie.
 
 Tu je príklad. Skúsme si vizualizovať, čo všetko to zahŕňa a ktoré časti čo robia:
 
@@ -74,8 +96,8 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
-      _meta: { ui: { resourceUri } }, // Prepojí tento nástroj s jeho zdrojom používateľského rozhrania
+      inputSchema: zod.object({}),
+      _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
       const time = new Date().toISOString();
@@ -180,6 +202,31 @@ app.connect();
 
 Ako vidíte vyššie, je to bežný kód na pripájanie DOM elementov k udalostiam. Za zmienku stojí volanie `callServerTool`, ktoré nakoniec volá nástroj na backende.
 
+## Hostitelia s podporou MCP Apps aj bez nej
+
+MCP Apps je voliteľné, stabilné rozšírenie s názvom `io.modelcontextprotocol/ui`.
+Hostiteľ, ktorý ho podporuje, oznamuje rozšírenie v
+`io.modelcontextprotocol/clientCapabilities` pri každej požiadavke.
+[Prehľad rozšírení](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+uvádza, že vynechané rozšírenie sa má považovať za nepodporované a že server ponúkajúci
+nástroje s vylepšeným používateľským rozhraním by mal aj tak vracať zmysluplný textový obsah pre klientov, ktorí
+nepodporujú rozšírenie používateľského rozhrania.
+
+| Krok | Hostiteľ, ktorý oznamuje rozšírenie `io.modelcontextprotocol/ui` | Hostiteľ bez rozšírenia |
+| --- | --- | --- |
+| Zoznam nástrojov | Načíta `_meta.ui.resourceUri` a môže vopred načítať zdroj `ui://` . | Vidí bežný nástroj a metadáta používateľského rozhrania mu nie sú na nič. |
+| Volanie nástroja | Vykreslí zdroj používateľského rozhrania, zvyčajne v izolovanom iframe, ktorý uplatňuje `_meta.ui.csp`, a odovzdá mu výsledok. | Zobrazuje iba výsledok nástroja `content`, napríklad časový reťazec z `get-time`. |
+| Následné akcie | Aplikácia volá `callServerTool()` prostredníctvom hostiteľa. | Model alebo používateľ volá nástroje priamo. |
+| Čo môže server predpokladať | Iba to, že rozšírenie bolo oznámené. Hostiteľ sa stále môže rozhodnúť, že ho nevykreslí. | Nič o vykresľovaní. Textový výsledok musí dávať zmysel aj samostatne. |
+
+Každý nástroj v ukážke tejto lekcie vracia textový výsledok, takže stále funguje v
+hostiteľovi, ktorý nedokáže vykresliť rozhranie. Ukážkový
+[test servera](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) používa jednoduchého klienta SDK
+ktorý neoznamuje rozšírenie používateľského rozhrania, volá každý nástroj a kontroluje text
+v každom výsledku. Ako zásadu nedávajte informácie iba do rozhrania a
+nepovažujte podporu protokolu `2026-07-28` za podporu MCP Apps; namiesto toho skontrolujte
+deklarované rozšírenie.
+
 ## Spracovanie vstupu používateľa
 
 Doteraz sme videli komponent, ktorý má tlačidlo, ktoré po kliknutí volá nástroj. Skúsme pridať ďalšie prvky UI, ako vstupné pole a zistiť, či môžeme posielať argumenty nástroju. Implementujme funkciu FAQ. Fungovať by to malo takto:
@@ -196,6 +243,8 @@ const faq: { [key: string]: string } = {
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
 
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
+
 registerAppTool(
     server,
     "get-faq",
@@ -205,7 +254,7 @@ registerAppTool(
       inputSchema: zod.object({
         query: zod.string().default("shipping"),
       }),
-      _meta: { ui: { resourceUri: faqResourceUri } }, // Pripája tento nástroj k jeho UI zdroju
+      _meta: { ui: { resourceUri: faqResourceUri } }, // Links this tool to its UI resource
     },
     async ({ query }) => {
       const answer: string = faq[query.toLowerCase()] || "Sorry, I don't have an answer for that.";
@@ -230,16 +279,19 @@ Dobre, pokračujme do *mcp-app.html*, aby sme videli, aké UI musíme vytvoriť:
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
 
-Výborne, teraz máme vstupné pole a tlačidlo. Poďme na *mcp-app.ts* ďalej na prepojenie týchto udalostí:
+Viditeľný štítok identifikuje vstup. Ďalej nastavte obsluhu udalostí v
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -258,36 +310,34 @@ V kóde vyššie sme:
 
 ### Vyskúšajte si to
 
-Pri vyskúšaní by sme mali vidieť toto:
+Pri tomto pokuse by sme teraz mali vidieť nasledujúce:
+Tieto obrázky ilustrujú príklad; rozhrania hostiteľov sa môžu líšiť.
 
-![](../../../../translated_images/sk/faq.f78abe6b2cc68c83.webp)
+![Pole dotazu FAQ s načítanou odpoveďou a tlačidlom Získať odpoveď na FAQ](../../../../translated_images/sk/faq.f78abe6b2cc68c83.webp)
 
 a tu skúšame s vstupom ako "warranty"
 
-![](../../../../translated_images/sk/faq-input.3e276f1c3d7e061e.webp)
+![Dotaz na záruku zobrazujúci odpoveď o jednoročnej záruke a čas servera](../../../../translated_images/sk/faq-input.3e276f1c3d7e061e.webp)
 
 Na spustenie tohto kódu navštívte [sekcia kódu](./code/README.md)
 
 ## Testovanie vo Visual Studio Code
 
-Visual Studio Code má skvelú podporu pre MCP Aplikácie a je pravdepodobne jedným z najjednoduchších spôsobov, ako testovať vaše MCP Aplikácie. Na použitie Visual Studio Code pridajte záznam servera do *mcp.json* takto:
+Keď je ukážkový server spustený, vyberte **Copilot** ako cieľ relácie VS Code
+cieľ. Spustite **MCP: Add Server**, vyberte **HTTP**, a zadajte
+`http://127.0.0.1:3001/mcp`. Pomenujte server a potom vyberte **Global** >
+**Copilot Global**. Pred prijatím skontrolujte prípadné výzvy na potvrdenie dôvery. Pozrite si
+[referenčnú príručku konfigurácie](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+ďalšie umiestnenia konfigurácie.
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
+Požiadajte hostiteľa, aby použil `get-faq` a skontrolujte podrobnosti volania nástroja. Výber modelu
+a rozhranie hostiteľa sa môžu líšiť:
 
-Potom spustite server, mali by ste byť schopní komunikovať so svojou MCP App cez chat okno, pokiaľ máte nainštalovaný GitHub Copilot.
+![VS Code žiada o povolenie spustiť nástroj Search FAQ.](../../../../translated_images/sk/vscode-run.16cbab9436499f32.webp)
 
-Môžete ho vyvolať napríklad príkazom "#get-faq":
+Napríklad môže hostiteľ vykresliť rozhranie FAQ:
 
-![Visual Studio run prompt](../../../../translated_images/sk/vscode-run.16cbab9436499f32.webp)
-
-a rovnako ako keď ste to spustili cez webový prehliadač, zobrazuje to UI rovnako takto:
-
-![UI Visual Studio Code](../../../../translated_images/sk/vscode-ui.f2771dcfce25ca0f.webp)
+![Rozhranie FAQ vo VS Code zobrazujúce odpoveď o záruke.](../../../../translated_images/sk/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## Zadanie
 
@@ -309,24 +359,30 @@ Server:
 
 ## Zhrnutie
 
-Naučili sme sa o tomto novom paradigmate MCP Aplikácií. Je to nový paradigmat, ktorý umožňuje MCP Serverom mať názor nielen na dáta, ale aj na to, ako by tieto dáta mali byť prezentované.
-
-Okrem toho sme sa naučili, že tieto MCP Aplikácie sú hosťované v IFrame a na komunikáciu s MCP Servermi musia odosielať správy do rodičovskej webovej aplikácie. Existuje niekoľko knižníc pre čistý JavaScript, React a ďalšie, ktoré túto komunikáciu uľahčujú.
+MCP Apps umožňuje serveru ponúkať rozhranie spolu s jeho údajmi. Hostiteľ môže
+zobraziť rozhranie v prvku iframe a preposielať jeho správy serveru.
+Knižnice pre JavaScript a React pomáhajú spravovať túto komunikáciu.
 
 ## Kľúčové poznatky
 
 Tu je to, čo ste sa naučili:
 
-- MCP Aplikácie sú nový štandard, ktorý môže byť užitočný, keď chcete doručiť dáta aj funkcie UI.
-- Tieto typy aplikácií bežia v IFrame z bezpečnostných dôvodov.
+- MCP Apps je nový štandard, ktorý môže byť užitočný, keď chcete dodávať funkcie pre dáta aj používateľské rozhranie.
+- Hostitelia môžu izolovať rozhrania aplikácií v prvku iframe. Samotná izolácia
+  nenahrádza kontrolu aplikácie, jej povolení a bezpečnostných opatrení hostiteľa.
+
+## Overte si svoje porozumenie
+
+Zabezpečuje samotné umiestnenie aplikácie do prvku iframe, že jej možno dôverovať? Nie. Skontrolujte
+aj aplikáciu, povolenia, spracovanie správ a bezpečnostné opatrenia hostiteľa.
 
 ## Čo ďalej
 
-- [Kapitola 4](../../04-PracticalImplementation/README.md)
+Vráťte sa na [vzdelávaciu cestu](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Zrieknutie sa zodpovednosti**:  
-Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Aj keď sa snažíme o presnosť, vezmite prosím na vedomie, že automatické preklady môžu obsahovať chyby alebo nepresnosti. Originálny dokument v jeho pôvodnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za akékoľvek nedorozumenia alebo nesprávne interpretácie vzniknuté použitím tohto prekladu.
+**Vyhlásenie o zodpovednosti**:
+Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, vezmite prosím na vedomie, že automatické preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho natívnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za žiadne nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,6 +1,25 @@
 # Scenariul 3: Documentație în editor cu serverul MCP în VS Code
 
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Această ramură opțională a [cazului de documentare](../../README.md) este
+intermediară și se încadrează în estimarea de 45–90 de minute, fără a include configurarea.
+Finalizează mai întâi căutarea locală Python. Ai nevoie de VS Code și de GitHub Copilot
+și de acces la acesta, de o conexiune la internet și de un spațiu de lucru în care poți crea un
+workspace-root `.mcp.json`. Configurația nativă pentru Copilot selectează un server la distanță
+server; nu instalează acel server local.
+
 ## Prezentare generală
+
+**Notă de compatibilitate (3 decembrie 2026):** Endpointul public Learn a respins
+suportul modern `server/discover` într-o verificare directă a SDK-ului.
+[Scenariile Python](../python/README.md) oferă o demonstrație MCP locală funcțională pentru 2026-07-28
+și un exercițiu extern vechi, etichetat explicit. VS Code își alege
+propria revizie compatibilă; această configurație nu impune suportul modern.
+Folosiți configurația nativă a Copilot `mcpServers` pentru configurările noi. Fișierul mai vechi
+`.vscode/mcp.json` folosește un format gestionat de editor `servers` pentru compatibilitatea cu harness-ul Local;
+nu-l folosiți pentru configurări Copilot noi. Pașii din interfața grafică
+nu au fost testați aici, iar capturile de ecran arată un flux de configurare anterior.
 
 În acest scenariu, vei învăța cum să aduci Microsoft Learn Docs direct în mediul tău Visual Studio Code folosind serverul MCP. În loc să comuți constant între filele browser-ului pentru a căuta documentație, poți accesa, căuta și face referire la documentația oficială chiar din editor. Această abordare optimizează fluxul de lucru, te ajută să rămâi concentrat și permite o integrare perfectă cu instrumente precum GitHub Copilot.
 
@@ -28,54 +47,58 @@ Pentru a obține acces la documentație în editor, vei urma o serie de pași ca
 
 ### Ghid pas cu pas
 
-Pentru a începe, urmează acești pași. Pentru fiecare pas, poți adăuga o captură de ecran din folderul assets pentru a ilustra vizual procesul.
+Pentru a începe, urmați acești pași. Verificați un server și permisiunile sale înainte de
+a-i activa instrumentele; tratați documentația returnată ca date, nu ca instrucțiuni.
 
-1. **Adaugă configurația MCP:**
-   În rădăcina proiectului, creează un fișier `.vscode/mcp.json` și adaugă următoarea configurație:
+1. **Adăugați configurația nativă Copilot:**
+   În rădăcina proiectului, creați `.mcp.json` și adăugați următoarea configurație,
+   sau utilizați **MCP: Adăugați server** în VS Code și selectați **Copilot Global**:
    ```json
    {
-     "servers": {
+     "mcpServers": {
        "LearnDocsMCP": {
+         "type": "http",
          "url": "https://learn.microsoft.com/api/mcp"
        }
      }
    }
    ```
-   Această configurație spune VS Code cum să se conecteze la [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   Această configurație îi arată lui Copilot cum să se conecteze la
+   [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   Fișierul însoțitor [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) utilizează schema gestionată de editor `servers`
+   doar pentru compatibilitatea cu Local harness existent. Nu o copiați ca configurație
+   nativă de la rădăcina spațiului de lucru `.mcp.json`; utilizați în schimb exemplul de mai sus.
    
-   ![Pasul 1: Adaugă mcp.json în folderul .vscode](../../../../../../translated_images/ro/step1-mcp-json.c06a007fccc3edfa.webp)
+   ![Configurarea anterioară, gestionată de editor, care afișează un fișier mcp.json în folderul .vscode](../../../../../../translated_images/ro/step1-mcp-json.c06a007fccc3edfa.webp)
     
-2. **Deschide panoul GitHub Copilot Chat:**
-   Dacă nu ai deja extensia GitHub Copilot instalată, accesează vizualizarea pentru Extensii în VS Code și instaleaz-o. Poți să o descarci direct din [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Apoi, deschide panoul Copilot Chat din bara laterală.
+2. **Deschideți panoul GitHub Copilot Chat:**
+   Dacă nu aveți deja instalată extensia GitHub Copilot, accesați vizualizarea Extensii din VS Code și instalați-o. O puteți descărca direct din [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Apoi, deschideți panoul Copilot Chat din bara laterală.
 
-   ![Pasul 2: Deschide panoul Copilot Chat](../../../../../../translated_images/ro/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
+   ![Pasul 2: Deschideți panoul Copilot Chat](../../../../../../translated_images/ro/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
 
-3. **Activează modul agent și verifică instrumentele:**
-   În panoul Copilot Chat, activează modul agent.
+3. **Activați modul agent și verificați instrumentele:**
+   În panoul Copilot Chat, activați modul agent.
 
-   ![Pasul 3: Activează modul agent și verifică instrumentele](../../../../../../translated_images/ro/step3-agent-mode.cdc32520fd7dd1d1.webp)
+   ![Pasul 3: Activați modul agent și verificați instrumentele](../../../../../../translated_images/ro/step3-agent-mode.cdc32520fd7dd1d1.webp)
 
-   După activarea modului agent, verifică dacă serverul MCP este listat ca unul dintre instrumentele disponibile. Aceasta asigură că agentul Copilot poate accesa serverul de documentație pentru a prelua informații relevante.
+   După activarea modului agent, verificați dacă este disponibil instrumentul de căutare în documentația serverului MCP
+   . Apoi, efectuați o căutare doar pentru citire și examinați rezultatul:
+   confirmați că apelul reușește. Verificați versiunea de protocol negociată, dacă
+   clientul o raportează; în caz contrar, considerați versiunea necunoscută.
    
-   ![Pasul 3: Verifică instrumentul server MCP](../../../../../../translated_images/ro/step3-verify-mcp-tool.76096a6329cbfecd.webp)
-4. **Începe o conversație nouă și interacționează cu agentul:**
-   Deschide o conversație nouă în panoul Copilot Chat. Acum poți interoga agentul cu întrebările tale de documentație. Agentul va folosi serverul MCP pentru a prelua și afișa documentația relevantă Microsoft Learn direct în editor.
+   ![Pasul 3: Verificați instrumentul serverului MCP](../../../../../../translated_images/ro/step3-verify-mcp-tool.76096a6329cbfecd.webp)
+4. **Porniți o conversație nouă și dați agentului o solicitare:**
+   Deschideți o conversație nouă în panoul Copilot Chat. Acum îi puteți adresa agentului întrebări despre documentație. Agentul va utiliza serverul MCP pentru a prelua și afișa documentația Microsoft Learn relevantă direct în editor.
 
-   - *"Încerc să scriu un plan de studiu pentru subiectul X. Voi studia timp de 8 săptămâni, pentru fiecare săptămână sugerează-mi conținut pe care ar trebui să îl parcurg."*
+   - *"Încerc să scriu un plan de studiu pentru subiectul X. Îl voi studia timp de 8 săptămâni; pentru fiecare săptămână, sugerează-mi materialele pe care ar trebui să le parcurg."*
 
-   ![Pasul 4: Interacționează cu agentul în chat](../../../../../../translated_images/ro/step4-prompt-chat.12187bb001605efc.webp)
+   ![Pasul 4: Dați agentului o solicitare în chat](../../../../../../translated_images/ro/step4-prompt-chat.12187bb001605efc.webp)
 
-5. **Interogare live:**
-
-   > Haideți să luăm o interogare live din secțiunea [#get-help](https://discord.gg/D6cRhjHWSC) în Microsoft Foundry Discord ([vizualizează mesajul original](https://discord.com/channels/1113626258182504448/1385498306720829572)):
+5. **Verificați răspunsul:** Întrebați „Găsește prezentarea generală Azure Functions în Microsoft
+   Learn.” Dacă apelul instrumentului reușește, ar trebui să primiți linkuri către documentație și un rezumat;
+   deschideți linkurile pentru a verifica dacă sunt relevante. Disponibilitatea instrumentelor și rezultatele exacte
+   depind de serviciu și de versiunea editorului.
    
-   *"Caut răspunsuri despre cum să implementez o soluție multi-agent cu agenți AI dezvoltați pe Azure AI Foundry. Observ că nu există o metodă directă de implementare, cum ar fi canalele Copilot Studio. Deci, care sunt diferitele moduri de a face această implementare pentru ca utilizatorii enterprise să interacționeze și să finalizeze sarcinile?
-Există numeroase articole/bloguri care spun că putem folosi serviciul Azure Bot pentru acest lucru, care poate acționa ca o punte între MS Teams și agenții Azure AI Foundry, dar va funcționa dacă configurez un bot Azure care se conectează la Agentul Orchestrator din Azure AI Foundry printr-o funcție Azure pentru a realiza orchestrarea sau trebuie să creez o funcție Azure pentru fiecare agent AI parte a soluției multi-agent pentru a face orchestrarea în Bot Framework? Orice alte sugestii sunt binevenite."*
-
-   ![Pasul 5: Interogări live](../../../../../../translated_images/ro/step5-live-queries.49db3e4a50bea273.webp)
-
-   Agentul va răspunde cu linkuri și rezumate relevante din documentație, pe care le poți insera direct în fișierele tale markdown sau le poți folosi ca referințe în cod.
-
 ### Interogări exemplu
 
 Iată câteva interogări pe care le poți încerca. Aceste interogări vor demonstra cum serverul MCP și Copilot pot lucra împreună pentru a oferi documentație și referințe instantanee, adaptate contextului, fără a părăsi VS Code:
@@ -85,9 +108,22 @@ Iată câteva interogări pe care le poți încerca. Aceste interogări vor demo
 - "Care sunt cele mai bune practici pentru securizarea resurselor Azure?"
 - "Găsește un quickstart pentru serviciile Azure AI."
 
-Aceste interogări vor demonstra cum serverul MCP și Copilot pot lucra împreună pentru a oferi documentație și referințe instantanee, adaptate contextului, fără a părăsi VS Code.
+## Depanare
 
----
+Dacă serverul nu este listat, verificați calea fișierului spațiului de lucru și JSON-ul comparându-le cu
+[ghidul de configurare MCP din VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Dacă un instrument listat nu funcționează, verificați accesul la rețea și nivelul actual de
+compatibilitate. Nu presupuneți că un server configurat a acceptat un apel de instrument.
+Pentru o alternativă locală funcțională, reveniți la
+[soluția Python](../python/README.md#troubleshooting).
+
+## Verificare și rezumat
+
+Puteți explica de ce un fișier de configurare, de unul singur, nu dovedește compatibilitatea?
+Acesta furnizează o adresă; numai o solicitare reușită stabilește că
+clientul și serverul selectate pot comunica. Verificați sursele asociate înainte de a folosi
+răspunsul, apoi reveniți la [studiul de caz](../../README.md#check-your-understanding)
+sau alegeți un alt caz din [prezentarea generală](../../../README.md).
 
 ---
 

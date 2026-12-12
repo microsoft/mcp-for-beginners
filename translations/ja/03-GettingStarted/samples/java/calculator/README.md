@@ -1,241 +1,316 @@
-# 基本的な計算機能MCPサービス
+# 基本的な電卓MCPサービス
 
 > [!NOTE]
-> このサンプルはレガシーな HTTP+SSE トランスポートを使用し、MCP `2025-11-25` 互換の SDK を対象としています。新しいリモートサーバーは `2026-07-28` のストリーミング対応 HTTP サポートを使用してください。
-> MCP `2025-11-25` 互換の SDK を対象としています。新しいリモートサーバーは `2026-07-28` ストリーム対応
-> HTTP サポートを使用すべきです。
+> このレッスンは [MCP仕様2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Java 25 LTSを使用します (Temurin 25.0.5.1+2)、Maven 3.9.16、Spring Boot 4.1.2、
+> Spring AI 2.1.0、MCP Java SDK 2.2.0、LangChain4j 1.24.1を使用します。
+> この `MODERN` トランスポートは、次の場所で独立したPOSTリクエストを処理します `/mcp`.
 
-このサービスは、Spring Boot と WebFlux トランスポートを用いて Model Context Protocol (MCP) による基本的な計算機操作を提供します。MCP 実装を学ぶ初心者向けのシンプルな例として設計されています。
+このサービスは、Model Context Protocolを通じて基本的な電卓操作を提供します (MCP) WebFlux Streamable HTTPトランスポートを使用したSpring Bootで実装されています。MCPの実装について学ぶ初心者向けのシンプルな例として設計されています。
 
-詳細については [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) のリファレンスドキュメントを参照してください。
+詳細については、 [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) のリファレンスドキュメントを参照してください。
+
+## 学習内容
+
+ローカルの電卓サーバーを構築し、そのツールを検出して、
+オフラインのプロトコルテストとモデルを利用するクライアントを区別します。
+
+## 前提条件
+
+「 [最初のサーバーのレッスン](../../../01-first-server/README.md) 」を確認し、
+Java 25をインストールしてください。必要に応じて、付属のMavenラッパーがMavenをダウンロードします。
+InspectorにはNode.js 26.14.0が必要です。オプションのモデルクライアントには、さらに
+Microsoft Foundryのデプロイと認証情報が必要です。
 
 ## 概要
 
-本サービスでは以下を紹介しています：
-- SSE (Server-Sent Events) のサポート
-- Spring AI の `@Tool` アノテーションを用いた自動ツール登録
-- 基本的な計算機能：
+このサービスでは、次の機能を紹介します。
+- Streamable HTTPトランスポートのサポート (`/mcp` エンドポイント)
+- Spring AIの `@Tool` アノテーションを使ったツールの自動登録
+- 基本的な電卓機能：
   - 加算、減算、乗算、除算
-  - 累乗計算と平方根
-  - 余り (モジュラス) と絶対値
-  - 操作説明のためのヘルプ機能
+  - べき乗の計算と平方根
+  - 剰余 (余り) および絶対値
+  - 演算の説明を取得するヘルプ機能
 
-## 機能
+## サービスを使用する
 
-この計算機サービスは以下の機能を提供します：
+このサービスは、MCPプロトコルを通じて次のAPIエンドポイントを公開します。
 
-1. <strong>基本算術操作</strong>：
-   - 2つの数値の加算
-   - 1つの数値から別の数値を減算
-   - 2つの数値の乗算
-   - 割り算（ゼロ除算チェック付き）
-
-2. <strong>高度な操作</strong>：
-   - 累乗計算（底数を指数でべき乗）
-   - 平方根計算（負の数チェック付き）
-   - モジュラス（余り）計算
-   - 絶対値計算
-
-3. <strong>ヘルプシステム</strong>：
-   - 利用可能なすべての操作を説明する組み込みヘルプ機能
-
-## サービスの使用方法
-
-サービスは MCP プロトコルを通じて以下の API エンドポイントを公開します：
-
-- `add(a, b)`: 2つの数値を加算
-- `subtract(a, b)`: 2番目の数値を1番目の数値から減算
-- `multiply(a, b)`: 2つの数値を乗算
-- `divide(a, b)`: 1番目の数値を2番目で除算（ゼロチェック付き）
-- `power(base, exponent)`: 数値の累乗を計算
-- `squareRoot(number)`: 平方根を計算（負の数チェック付き）
-- `modulus(a, b)`: 除算の余りを計算
-- `absolute(number)`: 絶対値を計算
-- `help()`: 利用可能な操作の情報を取得
+- `add(a, b)`：2つの数値を加算
+- `subtract(a, b)`：2つ目の数値を1つ目の数値から減算
+- `multiply(a, b)`：2つの数値を乗算
+- `divide(a, b)`：1つ目の数値を2つ目の数値で除算 (ゼロチェック付き)
+- `power(base, exponent)`：数値のべき乗を計算
+- `squareRoot(number)`：平方根を計算 (負の数値のチェック付き)
+- `modulus(a, b)`：除算したときの余りを計算
+- `absolute(number)`：絶対値を計算
+- `help()`：利用可能な演算に関する情報を取得
 
 ## テストクライアント
 
-簡単なテストクライアントが `com.microsoft.mcp.sample.client` パッケージに含まれています。`SampleCalculatorClient` クラスは計算機サービスの利用可能な操作を示しています。
+シンプルなテストクライアントが `com.microsoft.mcp.sample.client` パッケージに含まれています。 `SDKClient` クラスでは、電卓サービスで利用できる演算を紹介します。
 
-## LangChain4j クライアントの使用
+## LangChain4jクライアントを使用する
 
-プロジェクトには LangChain4j クライアントの例が `com.microsoft.mcp.sample.client.LangChain4jClient` に含まれており、計算機サービスと LangChain4j や GitHub モデルとの統合方法を示しています：
+このプロジェクトには、LangChain4jのサンプルクライアントが含まれており、
+`com.microsoft.mcp.sample.client.LangChain4jClient` これを使って、
+電卓サービスをMicrosoft Foundryモデルと統合する方法を紹介します。
 
 ### 前提条件
 
-1. **GitHub トークンの設定**：
-   
-   GitHub の AI モデル（例: phi-4）を使用するには、GitHub パーソナルアクセストークンが必要です：
+1. Microsoft Foundryリソースを作成し、次のような有効なモデルをデプロイします。
+   `gpt-5.1`.
+2. モデルのエンドポイント、APIキー、デプロイ名を設定します。
 
-   a. GitHub アカウント設定に移動：https://github.com/settings/tokens
-   
-   b. 「Generate new token」をクリック → 「Generate new token (classic)」
-   
-   c. トークンに説明的な名前を付ける
-   
-   d. 以下のスコープを選択：
-      - `repo`（プライベートリポジトリの完全管理）
-      - `read:org`（組織・チームメンバーシップの読み取り、組織プロジェクト読み取り）
-      - `gist`（Gistの作成）
-      - `user:email`（ユーザーメールアドレスの読み取り専用アクセス）
-   
-   e. 「Generate token」をクリックし、新しいトークンをコピー
-   
-   f. 環境変数として設定：
-      
-      Windows の場合：
-      ```
-      set GITHUB_TOKEN=your-github-token
-      ```
-      
-      macOS/Linux の場合：
-      ```bash
-      export GITHUB_TOKEN=your-github-token
-      ```
-
-   g. 恒久的な設定にはシステム設定から環境変数に追加してください
-
-2. プロジェクトに LangChain4j GitHub 依存関係を追加（pom.xml に既に含まれています）：
-   ```xml
-   <dependency>
-       <groupId>dev.langchain4j</groupId>
-       <artifactId>langchain4j-github</artifactId>
-       <version>${langchain4j.version}</version>
-   </dependency>
+   ```bash
+   export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+   export AZURE_OPENAI_API_KEY="<api-key>"
+   export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
-3. 計算機サーバーが `localhost:8080` で起動していることを確認
+   PowerShellでは、次のように入力します。
 
-### LangChain4j クライアントの実行
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
 
-この例では、以下を示します：
-- SSE トランスポートを使って計算機 MCP サーバーに接続
-- LangChain4j を使って計算機操作を活用するチャットボットを作成
-- GitHub AI モデルとの統合（現在は phi-4 モデル使用）
+3. デプロイを選択する前に、
+   [Microsoft Foundryのモデル廃止スケジュール](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+   を確認してください。
+4. 電卓サーバーが次のポートで実行されていることを確認します。 `localhost:8080`.
 
-クライアントは以下のサンプルクエリを送信して機能を示します：
-1. 2つの数値の合計計算
+### LangChain4jクライアントを実行する
+
+この例では、次の内容を紹介します。
+- Streamable HTTPトランスポート経由で電卓MCPサーバーに接続する (`http://localhost:8080/mcp`)
+- LangChain4jを使用して、電卓操作を活用するチャットボットを作成する
+- デプロイ済みのMicrosoft Foundryモデルと統合する
+
+クライアントは、機能を示すために次のサンプルクエリを送信します。
+1. 2つの数値の合計を計算する
 2. 数値の平方根を求める
-3. 利用可能な計算機操作のヘルプ情報取得
+3. 利用可能な電卓操作に関するヘルプ情報を取得する
 
-この例を実行し、コンソール出力で AI モデルがどのように計算機ツールを使って応答するか確認してください。
+サーバーを実行したまま、このプロジェクトディレクトリで2つ目のターミナルを開き、
+クライアントを実行します。クライアントはテストソース内にあるため、テスト用の
+クラスパスが必要です。
 
-### GitHub モデルの設定
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
 
-LangChain4j クライアントは GitHub の phi-4 モデルを以下の設定で使用しています：
+PowerShellでは、次のように入力します。
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+コンソール出力を確認し、モデルが電卓ツールをどのように使うかを確認します。
+応答はデプロイしたモデルによって異なります。クライアントはリクエストと
+応答をログに記録するため、機密情報を含むログを共有しないでください。
+
+### Microsoft Foundryモデルの構成
+
+LangChain4jクライアントは、Microsoft Foundryが公開するAzure OpenAI v1互換エンドポイントを使用します。
+：
 
 ```java
-ChatLanguageModel model = GitHubChatModel.builder()
-    .apiKey(System.getenv("GITHUB_TOKEN"))
+String endpoint = System.getenv("AZURE_OPENAI_ENDPOINT");
+ChatModel model = OpenAiOfficialChatModel.builder()
+   .baseUrl(endpoint.replaceAll("/+$", "") + "/openai/v1/")
+   .apiKey(System.getenv("AZURE_OPENAI_API_KEY"))
+   .isMicrosoftFoundry(true)
+   .modelName(System.getenv().getOrDefault("AZURE_OPENAI_DEPLOYMENT", "gpt-5.1"))
     .timeout(Duration.ofSeconds(60))
-    .modelName("phi-4")
-    .logRequests(true)
-    .logResponses(true)
     .build();
 ```
 
-別の GitHub モデルを使う場合は、`modelName` パラメータをサポートされている他のモデル名（例："claude-3-haiku-20240307"、"llama-3-70b-8192" など）に変更してください。
+`AZURE_OPENAI_DEPLOYMENT` は、モデルに割り当てた名前と一致している必要があります。これは、基盤となるモデル名とは
+異なる場合があります。
 
 ## 依存関係
 
-プロジェクトは以下の主要な依存関係を必要とします：
+このプロジェクトでは、次の主要な依存関係が必要です。
 
 ```xml
+<!-- Pinned BOMs manage the Spring AI and LangChain4j module versions -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <!-- For MCP Server -->
 <dependency>
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 
-<!-- For LangChain4j integration -->
+<!-- For LangChain4j integration (version managed by the BOM) -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j-mcp</artifactId>
-    <version>${langchain4j.version}</version>
 </dependency>
 
-<!-- For GitHub models support -->
+<!-- For Microsoft Foundry's OpenAI-compatible endpoint -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
-    <artifactId>langchain4j-github</artifactId>
-    <version>${langchain4j.version}</version>
+    <artifactId>langchain4j-open-ai-official</artifactId>
 </dependency>
 ```
 
-## プロジェクトのビルド
+サーバーは `src/main/resources/application.properties`:
 
-Maven を使ってプロジェクトをビルドします：
-```bash
-./mvnw clean install -DskipTests
+```properties
+spring.ai.mcp.server.protocol=MODERN
 ```
 
-## サーバーの起動
+## プロジェクトをビルドする
 
-### Java の使用
+Mavenを使ってプロジェクトをビルドします。
+```bash
+./mvnw clean verify
+```
+
+Windowsでは、次を実行します `.\mvnw.cmd clean verify`。テストではランダムなループバック
+ポートを起動し、MCP Java SDK 2.2.0とLangChain4j 1.24.1を使って、
+すべての電卓ツールを検出して呼び出します。
+クラウドの認証情報は必要ありません。Microsoft Foundryへのライブ呼び出しは、
+認証情報が必要な別の手順です。
+
+サーバーは `127.0.0.1` にバインドし、HostヘッダーとOriginヘッダーを
+ループバックの許可リストと照合して検証します。各リクエストは、それぞれのバージョンと機能を持ちます。
+
+## サーバーを実行する
+
+### Javaを使用する
 
 ```bash
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-### MCP Inspector の使用
+### MCP Inspectorを使用する
 
-MCP Inspector は MCP サービスとやり取りするための便利なツールです。この計算機サービスで使用するには：
+MCP Inspectorは、MCPサービスを操作するのに便利なツールです。この電卓サービスで使用するには、次の手順に従います。
 
-1. **MCP Inspector をインストールして新しいターミナルウィンドウで起動**：
+1. **MCP Inspectorをインストールして実行する** 新しいターミナルウィンドウで次を実行します。
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. **表示される URL をクリックして Web UI にアクセス**（通常は http://localhost:6274）
+2. **Web UIにアクセスする** アプリに表示されたURLをクリックします (通常は http://localhost:6274)
 
-3. <strong>接続の設定</strong>：
-   - トランスポートタイプを「SSE」に設定
-   - 実行中のサーバーの SSE エンドポイント URL を設定：`http://localhost:8080/sse`
-   - 「Connect」をクリック
+3. <strong>接続を設定する</strong>:
+   - トランスポートの種類を「Streamable HTTP」に設定します
+   - URLに、実行中のサーバーのMCPエンドポイントを設定します。 `http://127.0.0.1:8080/mcp`
+   - 「Connect」をクリックします
 
-4. <strong>ツールの使用</strong>：
-   - 「List Tools」をクリックして利用可能な計算機操作を一覧表示
-   - ツールを選択し、「Run Tool」をクリックして操作を実行
+4. <strong>ツールを使用する</strong>:
+   - 「List Tools」をクリックして、利用可能な電卓操作を表示します
+   - ツールを選択し、「Run Tool」をクリックして操作を実行します
 
-![MCP Inspector Screenshot](../../../../../../translated_images/ja/tool.c75a0b2380efcf1a.webp)
+次のInspector v0.10.2の過去のスクリーンショットは、 `divide`
+結果のみを示しています。SSEトランスポートと `/sse` URLは、上記の現在の設定とは異なります。
 
-### Docker の使用
+![旧バージョンのInspectorで1を2で割り、0.50という成功結果が表示されています。](../../../../../../translated_images/ja/tool.c75a0b2380efcf1a.webp)
 
-プロジェクトにはコンテナ化デプロイ用の Dockerfile が含まれています：
+現在のプロトコルを使って決定論的なCLIチェックを行うには、プロトコルの世代を明示して指定します。
 
-1. **Docker イメージのビルド**：
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+ツールは `5.00 + 3.00 = 8.00`を返します。それ以外の場合、Inspectorのアドホックな接続先は
+デフォルトで古いプロトコル世代になります。
+
+### Dockerを使用する
+
+このプロジェクトには、コンテナでデプロイするためのDockerfileが含まれています。
+
+1. **Dockerイメージをビルドする**:
    ```bash
    docker build -t calculator-mcp-service .
    ```
 
-2. **Docker コンテナの起動**：
+2. **Dockerコンテナを実行する**:
    ```bash
-   docker run -p 8080:8080 calculator-mcp-service
+   docker run --rm -p 127.0.0.1:8080:8080 -e SERVER_ADDRESS=0.0.0.0 calculator-mcp-service
    ```
 
-これにより：
-- Maven 3.9.9 と Eclipse Temurin 24 JDK を使ったマルチステージ Docker イメージをビルド
-- 最適化されたコンテナイメージを作成
-- ポート 8080 でサービスを公開
-- コンテナ内で MCP 計算機サービスを起動
+これにより、次の処理が行われます。
+- Maven 3.9.16とEclipse Temurin 25を使って、マルチステージのDockerイメージをビルドする
+- 最適化されたコンテナイメージを作成する
+- ポート8080でサービスを公開する
+- コンテナ内でMCP電卓サービスを起動する
 
-コンテナが起動後、`http://localhost:8080` でサービスにアクセスできます。
+コンテナの実行後、サービスには `http://localhost:8080` からアクセスできます。
+`SERVER_ADDRESS` を使用するとコンテナのポートを転送できます。公開されるホストポートは
+引き続きループバックのみで利用できます。ローカル以外にデプロイする前に、許可リストと認証を確認してください。
+コンテナでの実行は、Mavenのテストとは別のものです。
 
 ## トラブルシューティング
 
-### GitHub トークンに関する一般的な問題
+### モデル接続でよくある問題
 
-1. <strong>トークンの権限問題</strong>：403 Forbidden エラーが出る場合、前提条件に記載の通りトークンが正しい権限を持っていることを確認してください。
+1. <strong>認証エラー</strong>: が `AZURE_OPENAI_API_KEY` であることを確認してください。
+   また、リソースが `AZURE_OPENAI_ENDPOINT`.
+2. <strong>デプロイが見つからない</strong>: が `AZURE_OPENAI_DEPLOYMENT` と完全に一致することを確認してください。
+   これはMicrosoft Foundryでのデプロイ名です。
+3. <strong>レート制限</strong>: デプロイのクォータを確認し、サービスから返された
+   間隔が経過した後に再試行してください。
+4. <strong>電卓への接続が拒否された</strong>: サーバーがポート
+   8080. LangChain4jクライアントは `localhost`を使用しますが、サーバーは
+   IPv4のループバック (`127.0.0.1`)をリッスンします。 `localhost` が使用しているマシンでIPv6に解決される場合は、Mavenクライアントの起動前に、JavaでIPv4を優先するように設定してください。
+   ：
 
-2. <strong>トークンが見つからない</strong>：「No API key found」エラーが出る場合は、GITHUB_TOKEN 環境変数が正しく設定されていることを確認してください。
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
 
-3. <strong>レートリミット</strong>：GitHub API にはレート制限があります。429 ステータスコードのエラーが発生した場合は数分待ってから再試行してください。
+   POSIXシェルでは、次のように指定します
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` を代わりに使用してください。
 
-4. <strong>トークンの有効期限</strong>：GitHub トークンは期限切れになることがあります。認証エラーが出たら新しいトークンを生成し、環境変数を更新してください。
+詳細については、
+[LangChain4jのドキュメント](https://github.com/langchain4j/langchain4j) および
+[Microsoft Foundryのドキュメント](https://learn.microsoft.com/azure/ai-foundry/).
 
-さらなるサポートが必要な場合は [LangChain4j ドキュメント](https://github.com/langchain4j/langchain4j) または [GitHub API ドキュメント](https://docs.github.com/en/rest) を参照してください。
+## 理解度を確認する
+
+ローカルテストに合格するには、ライブモデルのデプロイが必要ですか？いいえ。Mavenのテストでは
+ローカルのフィクスチャを使用します。ライブモデルの呼び出しには、別途、認証情報とデプロイが必要です。
+
+## まとめ
+
+この電卓は、ローカルのStreamable HTTP経由で算術ツールを公開します。オフラインの
+テストでは、オプションのモデルクライアントとは別にMCPサービスをテストします。
+
+## 次のステップ
+
+次に、 [最初のクライアントを作成します](../../../02-client/README.md).
 
 ---
 
-**免責事項**：  
-本書類はAI翻訳サービス「[Co-op Translator](https://github.com/Azure/co-op-translator)」を使用して翻訳されました。正確性を期しておりますが、自動翻訳には誤りや不正確な部分が含まれる可能性があります。原文の言語による文書が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じた誤解や誤訳について、当方は一切の責任を負いかねます。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責事項**：
+本書類は AI 翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を期していますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知おきください。原文の原語版が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や解釈違いについても、当方は責任を負いかねます。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

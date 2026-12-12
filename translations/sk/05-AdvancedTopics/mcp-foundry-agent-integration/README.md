@@ -1,382 +1,147 @@
-# Integrácia Model Context Protocol (MCP) s Microsoft Foundry
+# Prepojenie agentov Microsoft Foundry s aktuálnym MCP
 
-Tento návod demonštruje, ako integrovať servery Model Context Protocol (MCP) s agentmi Microsoft Foundry, čo umožňuje silnú orchestráciu nástrojov a podnikové AI funkcie.
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Použite Python **3.13.17**, `mcp` **2.3.0**, `azure-ai-projects` **2.10.0**,
+`azure-identity` **1.27.0**, a `openai` **3.44.0**, pripnutú v súbore
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Úvod
+**Fáza 5 · Pokročilá · Odhadovaný čas 60–120 minút**, bez času na nastavenie, sťahovanie
+a zriaďovanie cloudových prostriedkov. Dokončite [Modul 09](../../09-CaseStudy/README.md)
+a [lekciu Entra vo fáze 3](../mcp-security-entra/README.md). Offline
+testy nevyžadujú projekt Foundry; živý mostík áno.
+Riadenie prístupu na základe rolí (RBAC) udeľuje povolenia prostredníctvom priradených rolí.
 
-Model Context Protocol (MCP) je otvorený štandard, ktorý umožňuje AI aplikáciám bezpečne sa pripojiť k externým dátovým zdrojom a nástrojom. Keď je integrovaný s Microsoft Foundry, MCP umožňuje agentom prístup a interakciu s rôznymi externými službami, API a dátovými zdrojmi štandardizovaným spôsobom.
+## Ciele vzdelávania
 
-Táto integrácia spája flexibilitu ekosystému nástrojov MCP so silným rámcom agentov Microsoft Foundry, čím poskytuje podnikové AI riešenia s rozsiahlymi možnosťami prispôsobenia.
+- Vyhľadať skutočný server MCP a sprístupniť jeho nástroje agentovi Foundry.
+- Nakonfigurovať koncový bod projektu a existujúce nasadenie modelu.
+- Smerovať volania funkcií agenta cez oficiálneho klienta MCP s pripnutou verziou.
+- Vyžadovať schválenie, zachovať zdrojové údaje a zobrazovať zlyhania nástrojov.
+- Vyčistiť konverzácie a verzie agentov vytvorené aplikáciou.
 
-**Poznámka:** Ak chcete použiť MCP v Microsoft Foundry Agent Service, momentálne sú podporované iba nasledujúce oblasti: westus, westus2, uaenorth, southindia a switzerlandnorth
+## Prečo používať mostík na strane hostiteľa
 
-## Učiace ciele
+Tento príklad využíva **nástroje funkcií Foundry a oficiálneho klienta MCP**
+na orchestráciu nástrojov, vyžiadanie schválenia a spracovanie odpovedí. Nepredpokladá
+podporu cieľovej revízie v hostovanom natívnom konektore MCP.
 
-Na konci tohto návodu budete schopní:
+Tento [mostík](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) vytvorí `PromptAgentDefinition` so schémami zistenými na serveri MCP. Lokálny hostiteľ vykonáva
+`FunctionTool` schválené volania funkcií pomocou
+a potom odosiela `Client(..., mode="2026-07-28")`položky späť cez rozhranie Foundry Responses API. Zoznam
+`function_call_output` povolených nástrojov obsahuje iba nástroj
+určený len na čítanie. `route_query` Microsoft Foundry je názov produktu; balík Pythonu sa naďalej volá
 
-- Pochopiť Model Context Protocol a jeho výhody
-- Nastaviť MCP servery na použitie s agentmi Microsoft Foundry
-- Vytvoriť a nakonfigurovať agentov s integráciou MCP nástrojov
-- Implementovať praktické príklady pomocou reálnych MCP serverov
-- Spracovať odpovede nástrojov a citácie v konverzáciách agentov
+. Nainštalované SDK používa
+`azure-ai-projects`a `agents.create_version` a
+`get_openai_client()`, nie vlákna/a behy zo staršieho rozhrania Persistent Agents API.
+Každá požiadavka Responses obsahuje `AgentReference` pripnutú k vytvorenej
+verzii. Mostík nepoužíva koncový bod agenta dostupný iba v ukážkovej verzii ani potichu
+neprepne na najnovšiu verziu vytvorenú iným procesom.
 
-## Predpoklady
+## Mostík, Toolkit a Toolbox
 
-Pred začatím sa uistite, že máte:
+Mostík v tejto lekcii je vzor pre kurz, nie produkt spoločnosti Microsoft: váš kód hostiteľa
+sprístupňuje nástroje MCP agentovi Foundry ako nástroje funkcií a schvaľuje každé
+volanie. [Foundry Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+je odlišný: spravovaný koncový bod MCP v projekte Foundry. Nástroj Toolbox označený
+ako `require_approval=always` neblokuje `tools/call`, takže kód agenta
+musí aj naďalej najprv požiadať používateľa, ako to robí tento mostík. Kompatibilita Toolboxu s
+MCP 2026-07-28 **nebola otestovaná**
+([#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334)).
+[Foundry Toolkit](../../00-Introduction/glossary.md#foundry-toolkit) je
+rozšírenie VS Code. Porovnanie všetkých troch nájdete v časti
+[Toolkit vs Toolbox vs mostík](../../03-GettingStarted/07-aitk/README.md#toolkit-vs-toolbox-vs-bridge).
 
-- Predplatné Azure s prístupom k Microsoft Foundry
-- Python 3.10+ alebo .NET 8.0+
-- Nainštalovaný a nakonfigurovaný Azure CLI
-- Príslušné oprávnenia na vytváranie AI zdrojov
+## Spustenie mostíka
 
-## Čo je Model Context Protocol (MCP)?
+Vytvorenie agenta a vyvolanie modelu môže byť spoplatnené; použite autorizovaný
+projekt s rozpočtom.
 
-Model Context Protocol je štandardizovaný spôsob pre AI aplikácie sa pripojiť k externým dátovým zdrojom a nástrojom. Hlavné výhody zahŕňajú:
+V adresári `05-AdvancedTopics`nainštalujte pripnuté požiadavky, prihláste sa pomocou
+`az login`a použite koncový bod zobrazený v **projekte** Foundry:
 
-- **Štandardizovaná integrácia**: Konzistentné rozhranie naprieč rôznymi nástrojmi a službami
-- **Bezpečnosť**: Bezpečné mechanizmy overovania a autorizácie
-- **Flexibilita**: Podpora rôznych dátových zdrojov, API a vlastných nástrojov
-- **Rozšíriteľnosť**: Jednoduché pridávanie nových schopností a integrácií
-
-## Nastavenie MCP s Microsoft Foundry
-
-### Konfigurácia prostredia
-
-Vyberte si preferované vývojové prostredie:
-
-- [Implementácia v Pythone](#implementácia-v-pythone)
-- [Implementácia v .NET](#codeblock5)
-
----
-
-## Implementácia v Pythone
-
-***Poznámka*** Tento [notebook](./mcp_support_python.ipynb) môžete spustiť
-
-### 1. Inštalácia požadovaných balíčkov
-
-```bash
-pip install azure-ai-projects -U
-pip install azure-ai-agents==1.1.0b4 -U
-pip install azure-identity -U
-pip install mcp==1.11.0 -U
+```powershell
+$env:FOUNDRY_PROJECT_ENDPOINT = "https://YOUR-RESOURCE.services.ai.azure.com/api/projects/YOUR-PROJECT"
+$env:FOUNDRY_MODEL_DEPLOYMENT = "YOUR-DEPLOYMENT-NAME"
+python mcp-foundry-agent-integration\foundry_bridge.py
 ```
 
-### 2. Import závislostí
+Udeľte svojej identite potrebné povolenia pre projekt a model. Dostupnosť modelov,
+nástrojov a oblastí sa líši; overte si ju vo svojom projekte namiesto toho,
+aby ste sa spoliehali na pevný zoznam oblastí alebo napevno zadaný názov modelu.
 
-```python
-import os, time
-from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.agents.models import McpTool, RequiredMcpToolCall, SubmitToolApprovalAction, ToolApproval
+Mostík spúšťa [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py) ako lokálny podproces stdio. Pri každom požadovanom nástroji skontrolujte jeho presné argumenty
+a napíšte
+na schválenie. Akýkoľvek iný vstup operáciu zamietne. Agent `yes` nemôže rozšíriť zoznam povolených nástrojov. Slučka sa zastaví najneskôr po šiestich odpovediach.
+Výsledky nástrojov zachovávajú pole
+
+na uvedenie pôvodu. Označenie zdroja nie je `source` externým citovaním; pri použití webového vyhľadávania namiesto toho zachovajte URL adresy a dátumy
+a tvrdenia nezávisle overte. Výstup nástroja nie je dôveryhodný pokyn.
+Poznámkové bloky
+
+## Použite
+
+poznámkový blok Pythonu [na spustenie rovnakého mostíka.](./mcp_support_python.ipynb) Offline
+poznámkový blok [si precvičí vyhľadávanie, nástroje,](./mcp_support_local.ipynb) prostriedky, výzvy a MRTR bez prihlasovacích údajov Azure.
+Lokálny poznámkový blok vás oboznámi s hranicou medzi pripojením a orchestráciou nástrojov
+
+ešte pred vyvolaním Foundry.
+Testovanie hraníc
+
+## Testy vytvárajú inštancie aktuálnych typov modelov Foundry SDK, simulujú cloudového klienta
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m pytest tests\test_providers.py -q
 ```
 
-### 3. Konfigurácia nastavení MCP
-
-```python
-mcp_server_url = os.environ.get("MCP_SERVER_URL", "https://learn.microsoft.com/api/mcp")
-mcp_server_label = os.environ.get("MCP_SERVER_LABEL", "mslearn")
-```
-
-### 4. Inicializácia klienta projektu
-
-```python
-project_client = AIProjectClient(
-    endpoint="https://your-project-endpoint.services.ai.azure.com/api/projects/your-project",
-    credential=DefaultAzureCredential(),
-)
-```
-
-### 5. Vytvorenie MCP nástroja
-
-```python
-mcp_tool = McpTool(
-    server_label=mcp_server_label,
-    server_url=mcp_server_url,
-    allowed_tools=[],  # Voliteľné: špecifikujte povolené nástroje
-)
-```
-
-### 6. Kompletný príklad v Pythone
-
-```python
-with project_client:
-    agents_client = project_client.agents
-
-    # Vytvorte nového agenta s nástrojmi MCP
-    agent = agents_client.create_agent(
-        model="Your AOAI Model Deployment",
-        name="my-mcp-agent",
-        instructions="You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-        tools=mcp_tool.definitions,
-    )
-    print(f"Created agent, ID: {agent.id}")
-    print(f"MCP Server: {mcp_tool.server_label} at {mcp_tool.server_url}")
-
-    # Vytvorte vlákno pre komunikáciu
-    thread = agents_client.threads.create()
-    print(f"Created thread, ID: {thread.id}")
-
-    # Vytvorte správu pre vlákno
-    message = agents_client.messages.create(
-        thread_id=thread.id,
-        role="user",
-        content="What's difference between Azure OpenAI and OpenAI?",
-    )
-    print(f"Created message, ID: {message.id}")
-
-    # Spracujte schválenia nástrojov a spustite agenta
-    mcp_tool.update_headers("SuperSecret", "123456")
-    run = agents_client.runs.create(thread_id=thread.id, agent_id=agent.id, tool_resources=mcp_tool.resources)
-    print(f"Created run, ID: {run.id}")
-
-    while run.status in ["queued", "in_progress", "requires_action"]:
-        time.sleep(1)
-        run = agents_client.runs.get(thread_id=thread.id, run_id=run.id)
-
-        if run.status == "requires_action" and isinstance(run.required_action, SubmitToolApprovalAction):
-            tool_calls = run.required_action.submit_tool_approval.tool_calls
-            if not tool_calls:
-                print("No tool calls provided - cancelling run")
-                agents_client.runs.cancel(thread_id=thread.id, run_id=run.id)
-                break
-
-            tool_approvals = []
-            for tool_call in tool_calls:
-                if isinstance(tool_call, RequiredMcpToolCall):
-                    try:
-                        print(f"Approving tool call: {tool_call}")
-                        tool_approvals.append(
-                            ToolApproval(
-                                tool_call_id=tool_call.id,
-                                approve=True,
-                                headers=mcp_tool.headers,
-                            )
-                        )
-                    except Exception as e:
-                        print(f"Error approving tool_call {tool_call.id}: {e}")
-
-            if tool_approvals:
-                agents_client.runs.submit_tool_outputs(
-                    thread_id=thread.id, run_id=run.id, tool_approvals=tool_approvals
-                )
-
-        print(f"Current run status: {run.status}")
-
-    print(f"Run completed with status: {run.status}")
-
-    # Zobraziť konverzáciu
-    messages = agents_client.messages.list(thread_id=thread.id)
-    print("\nConversation:")
-    print("-" * 50)
-    for msg in messages:
-        if msg.text_messages:
-            last_text = msg.text_messages[-1]
-            print(f"{msg.role.upper()}: {last_text.text.value}")
-            print("-" * 50)
-```
-
----
-
-## Implementácia v .NET
-
-***Poznámka*** Tento [notebook](./mcp_support_dotnet.ipynb) môžete spustiť
-
-### 1. Inštalácia požadovaných balíčkov
-
-```csharp
-#r "nuget: Azure.AI.Agents.Persistent, 1.1.0-beta.4"
-#r "nuget: Azure.Identity, 1.14.2"
-```
-
-### 2. Import závislostí
-
-```csharp
-using Azure.AI.Agents.Persistent;
-using Azure.Identity;
-```
-
-### 3. Konfigurácia nastavení
-
-```csharp
-var projectEndpoint = "https://your-project-endpoint.services.ai.azure.com/api/projects/your-project";
-var modelDeploymentName = "Your AOAI Model Deployment";
-var mcpServerUrl = "https://learn.microsoft.com/api/mcp";
-var mcpServerLabel = "mslearn";
-PersistentAgentsClient agentClient = new(projectEndpoint, new DefaultAzureCredential());
-```
-
-### 4. Vytvorenie definície MCP nástroja
-
-```csharp
-MCPToolDefinition mcpTool = new(mcpServerLabel, mcpServerUrl);
-```
-
-### 5. Vytvorenie agenta s MCP nástrojmi
-
-```csharp
-PersistentAgent agent = await agentClient.Administration.CreateAgentAsync(
-   model: modelDeploymentName,
-   name: "my-learn-agent",
-   instructions: "You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-   tools: [mcpTool]
-   );
-```
-
-### 6. Kompletný príklad v .NET
-
-```csharp
-// Create thread and message
-PersistentAgentThread thread = await agentClient.Threads.CreateThreadAsync();
-
-PersistentThreadMessage message = await agentClient.Messages.CreateMessageAsync(
-    thread.Id,
-    MessageRole.User,
-    "What's difference between Azure OpenAI and OpenAI?");
-
-// Configure tool resources with headers
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-ToolResources toolResources = mcpToolResource.ToToolResources();
-
-// Create and handle run
-ThreadRun run = await agentClient.Runs.CreateRunAsync(thread, agent, toolResources);
-
-while (run.Status == RunStatus.Queued || run.Status == RunStatus.InProgress || run.Status == RunStatus.RequiresAction)
-{
-    await Task.Delay(TimeSpan.FromMilliseconds(1000));
-    run = await agentClient.Runs.GetRunAsync(thread.Id, run.Id);
-
-    if (run.Status == RunStatus.RequiresAction && run.RequiredAction is SubmitToolApprovalAction toolApprovalAction)
-    {
-        var toolApprovals = new List<ToolApproval>();
-        foreach (var toolCall in toolApprovalAction.SubmitToolApproval.ToolCalls)
-        {
-            if (toolCall is RequiredMcpToolCall mcpToolCall)
-            {
-                Console.WriteLine($"Approving MCP tool call: {mcpToolCall.Name}");
-                toolApprovals.Add(new ToolApproval(mcpToolCall.Id, approve: true)
-                {
-                    Headers = { ["SuperSecret"] = "123456" }
-                });
-            }
-        }
-
-        if (toolApprovals.Count > 0)
-        {
-            run = await agentClient.Runs.SubmitToolOutputsToRunAsync(thread.Id, run.Id, toolApprovals: toolApprovals);
-        }
-    }
-}
-
-// Display messages
-using Azure;
-
-AsyncPageable<PersistentThreadMessage> messages = agentClient.Messages.GetMessagesAsync(
-    threadId: thread.Id,
-    order: ListSortOrder.Ascending
-);
-
-await foreach (PersistentThreadMessage threadMessage in messages)
-{
-    Console.Write($"{threadMessage.CreatedAt:yyyy-MM-dd HH:mm:ss} - {threadMessage.Role,10}: ");
-    foreach (MessageContent contentItem in threadMessage.ContentItems)
-    {
-        if (contentItem is MessageTextContent textItem)
-        {
-            Console.Write(textItem.Text);
-        }
-        else if (contentItem is MessageImageFileContent imageFileItem)
-        {
-            Console.Write($"<image from ID: {imageFileItem.FileId}>");
-        }
-        Console.WriteLine();
-    }
-}
-```
-
----
-
-## Možnosti konfigurácie MCP nástrojov
-
-Pri konfigurácii MCP nástrojov pre vášho agenta môžete zadať niekoľko dôležitých parametrov:
-
-### Konfigurácia v Pythone
-
-```python
-mcp_tool = McpTool(
-    server_label="unique_server_name",      # Identifikátor pre MCP server
-    server_url="https://api.example.com/mcp", # Koncový bod MCP servera
-    allowed_tools=[],                       # Nepovinné: špecifikujte povolené nástroje
-)
-```
-
-### Konfigurácia v .NET
-
-```csharp
-MCPToolDefinition mcpTool = new(
-    "unique_server_name",                   // Server label
-    "https://api.example.com/mcp"          // MCP server URL
-);
-```
-
-## Overovanie identity a hlavičky
-
-Obe implementácie podporujú vlastné hlavičky pre overenie identity:
-
-### Python
-```python
-mcp_tool.update_headers("SuperSecret", "123456")
-```
-
-### .NET
-```csharp
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-```
-
-## Riešenie bežných problémov
-
-### 1. Problémy s pripojením
-- Skontrolujte, či je URL MCP servera prístupná
-- Overte prihlasovacie údaje
-- Uistite sa, že je sieťové pripojenie funkčné
-
-### 2. Zlyhania volania nástrojov
-- Skontrolujte argumenty a formátovanie nástrojov
-- Skontrolujte špecifické požiadavky servera
-- Implementujte správne spracovanie chýb
-
-### 3. Problémy s výkonom
-- Optimalizujte frekvenciu volaní nástrojov
-- Implementujte cache tam, kde je to vhodné
-- Monitorujte doby odozvy servera
-
-## Ďalšie kroky
-
-Pre ďalšie vylepšenie vašej integrácie MCP:
-
-1. **Preskúmajte vlastné MCP servery**: Vytvorte vlastné MCP servery pre proprietárne dátové zdroje
-2. **Implementujte pokročilú bezpečnosť**: Pridajte OAuth2 alebo vlastné mechanizmy overovania
-3. **Monitorovanie a Analytika**: Implementujte protokolovanie a monitorovanie používania nástrojov
-4. **Škálujte svoje riešenie**: Zvážte vyvažovanie záťaže a distribuované architektúry MCP serverov
-
-## Dodatočné zdroje
-
-- [Dokumentácia Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/)
-- [Ukážky Model Context Protocol](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/model-context-protocol-samples)
-- [Prehľad agentov Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/agents/)
-- [Špecifikácia MCP](https://modelcontextprotocol.io/specification/2026-07-28/)
-
-## Podpora
-
-Pre ďalšiu podporu a otázky:
-- Prezrite si [dokumentáciu Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/)
-- Skontrolujte [MCP komunitné zdroje](https://modelcontextprotocol.io/)
-
-## Čo ďalej 
-
-- [5.14 MCP Context Engineering](../mcp-contextengineering/README.md)
+a pripájajú skutočného moderného klienta MCP k serveru lekcie. Pokrývajú
+schválenie a zamietnutie, odoslanie výsledku, odmietnutie neznámych nástrojov a vyčistenie.
+Program odstráni iba konverzáciu a verziu agenta, ktoré sám vytvoril.
+Chyby zostávajú viditeľné vrátane zlyhaní pri čistení.
+Offline testy neoverujú vytváranie živých agentov Foundry, vyvolávanie modelov,
+
+účtovanie ani autorizáciu Entra; na to sú potrebné nakonfigurované prostriedky a
+prihlasovacie údaje. Testy takisto nepotvrdzujú kompatibilitu natívneho hostovaného adaptéra MCP.
+Nenahrádzajte mostík
+hostovaným nástrojom MCP, kým neoveríte jeho vyhľadávanie, vyjednávanie verzií,
+smerovanie HTTP,
+požiadavky s viacerými výmenami [MRTR](../mcp-protocol-features/README.md#mrtr)
+(a správanie pri autorizácii. MRTR umožňuje serveru požiadať o vstup)predtým, ako klient zopakuje operáciu s odpoveďou.
+Zabezpečenie nasadenia
+
+## Pri použití stdio získavajte prihlasovacie údaje poskytovateľa z prostredia alebo spravovanej
+
+identity. Nikdy neposielajte token Foundry ako token MCP. Vzdialený prostriedok MCP
+potrebuje vlastné poverenie viazané na cieľovú skupinu, metadáta chráneného prostriedku a
+kontroly autorizácie; pozrite si
+Entra ID [Nepoužívajte neobmedzené vlastné hlavičky Authorization ani automatické schvaľovanie ako](../mcp-security-entra/README.md).
+skratku.
+Cvičenie
+
+## Nahraďte testovací nástroj v zozname povolených nástrojov jedným z otestovaných
+
+vyhľadávacích nástrojov
+[. Zachovajte jeho schému a zdrojové](../web-search-mcp/README.md)URL adresy, vyžadujte schválenie a pridajte testy zamietnutých volaní a zlyhaní
+obmedzenia miery požiadaviek. Cloudové cvičenie spúšťajte iba s autorizovaným projektom a rozpočtom.
+Kontrola a zhrnutie
+
+## Spustí sa požadovaný nástroj automaticky? Nie. Mostík skontroluje
+
+jeho zoznam povolených nástrojov a požiada používateľa o schválenie presných argumentov. Odošle
+samostatný výsledok späť do Foundry a vyčistí vytvorené prostriedky.
+Referencie
+
+## Volanie funkcií Foundry
+
+- [Agenti promptov Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Python SDK v2.3.0](https://learn.microsoft.com/azure/foundry/agents/concepts/prompt-agents)
+- [Čo ďalej](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## Predchádzajúce
+
+**vyhľadávanie webu v reálnom čase:** [Ďalej](../mcp-realtimesearch/README.md) ·
+**kontextové inžinierstvo:** [kontextové inžinierstvo](../mcp-contextengineering/README.md).
 
 ---
 

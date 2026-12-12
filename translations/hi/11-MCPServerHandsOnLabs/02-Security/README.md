@@ -1,1244 +1,143 @@
-# सुरक्षा और मल्टी-टेनेंसी
+# सुरक्षा और बहु-किरायेदार व्यवस्था
 
-## 🎯 इस लैब में क्या शामिल है
+यह पाठ [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-यह लैब MCP सर्वरों के लिए एंटरप्राइज़-ग्रेड सुरक्षा और मल्टी-टेनेंसी को लागू करने के लिए व्यापक मार्गदर्शन प्रदान करता है। आप सीखेंगे कि संवेदनशील रिटेल डेटा की सुरक्षा करते हुए और कई टेनेंट्स के बीच लचीले एक्सेस पैटर्न को सक्षम करते हुए सुरक्षित और अनुपालन प्रणाली कैसे डिज़ाइन करें।
-
-## परिचय
-
-सुरक्षा उन रिटेल एप्लिकेशन में सबसे महत्वपूर्ण है जो ग्राहक डेटा, भुगतान जानकारी और बिज़नेस इंटेलिजेंस को संभालते हैं। यह लैब सुरक्षा आर्किटेक्चर को पूरी तरह से कवर करता है, जिसमें ऑथेंटिकेशन और ऑथराइज़ेशन से लेकर डेटा आइसोलेशन और अनुपालन मॉनिटरिंग तक शामिल है।
-
-हम Azure पहचान सेवाओं, PostgreSQL Row Level Security, एप्लिकेशन-स्तरीय नियंत्रण, और व्यापक ऑडिट लॉगिंग को मिलाकर एक मजबूत और अनुपालन प्लेटफ़ॉर्म बनाने के लिए एक गहन रक्षा रणनीति लागू करते हैं।
+CPython **3.13.17**, **mcp 2.3.0**, और वैकल्पिक Inspector **2.18.0**.
+वर्तमान [प्राधिकरण संबंधी आवश्यकताएँ](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+और [सुरक्षा के सर्वोत्तम अभ्यास](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+के साथ-साथ [चलने योग्य ऐप](../solution/README.md).
+सेटअप और डाउनलोड के समय को छोड़कर, 45–90 मिनट का समय रखें। पहले
+[आर्किटेक्चर लैब](../01-Architecture/README.md) पढ़ें; लाइव आइसोलेशन
+जाँच के लिए लैब 04 का समर्पित डेटाबेस भी आवश्यक है [लैब 04](../04-Database/README.md).
 
 ## सीखने के उद्देश्य
 
-इस लैब के अंत तक, आप सक्षम होंगे:
-
-- **लागू करें** एंटरप्राइज़-ग्रेड Row Level Security मल्टी-टेनेंट डेटा आइसोलेशन के लिए  
-- **डिज़ाइन करें** सुरक्षित ऑथेंटिकेशन और ऑथराइज़ेशन पैटर्न Azure के साथ  
-- **कॉन्फ़िगर करें** अनुपालन आवश्यकताओं के लिए व्यापक ऑडिट लॉगिंग  
-- **लागू करें** सभी एप्लिकेशन लेयर्स में गहन सुरक्षा रणनीतियाँ  
-- **सत्यापित करें** सुरक्षा कार्यान्वयन को व्यवस्थित परीक्षण के माध्यम से  
-- **मॉनिटर करें** सुरक्षा घटनाओं को और संभावित खतरों का जवाब दें  
-
-## 🔐 मल्टी-टेनेंट सुरक्षा आर्किटेक्चर
-
-### सुरक्षा लेयर्स का अवलोकन
-
-```
-┌─────────────────────────────────────────────────┐
-│               Azure Front Door                  │ ← WAF, DDoS Protection
-├─────────────────────────────────────────────────┤
-│              Application Gateway                │ ← SSL Termination, Rate Limiting
-├─────────────────────────────────────────────────┤
-│                MCP Server                       │ ← Authentication, Authorization
-│  ┌─────────────────────────────────────────────┤
-│  │           Connection Layer                  │ ← Connection Pooling, Circuit Breakers
-│  ├─────────────────────────────────────────────┤
-│  │         Business Logic Layer               │ ← Input Validation, Business Rules
-│  ├─────────────────────────────────────────────┤
-│  │           Data Access Layer                │ ← Query Sanitization, RLS Context
-│  └─────────────────────────────────────────────┤
-├─────────────────────────────────────────────────┤
-│              PostgreSQL RLS                    │ ← Row Level Security, Audit Triggers
-└─────────────────────────────────────────────────┘
-```
-
-### मल्टी-टेनेंसी मॉडल्स
-
-हमारी कार्यान्वयन **Shared Database, Shared Schema** मॉडल का उपयोग करती है Row Level Security के साथ:
-
-**लाभ:**
-- संसाधनों का लागत-प्रभावी उपयोग  
-- रखरखाव और अपडेट को सरल बनाना  
-- RLS के माध्यम से मजबूत डेटा आइसोलेशन  
-- अनुपालन-अनुकूल ऑडिट ट्रेल्स  
-
-**समझौते:**
-- RLS नीति डिज़ाइन में सावधानी की आवश्यकता  
-- स्कीमा परिवर्तन सभी टेनेंट्स को प्रभावित करते हैं  
-- मजबूत बैकअप/रिस्टोर प्रक्रियाओं की आवश्यकता  
-
-## 🛡️ Row Level Security कार्यान्वयन
-
-### RLS का आधार
-
-```sql
--- Enable RLS on all multi-tenant tables
-ALTER TABLE retail.customers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE retail.products ENABLE ROW LEVEL SECURITY;
-ALTER TABLE retail.sales_transactions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE retail.sales_transaction_items ENABLE ROW LEVEL SECURITY;
-ALTER TABLE retail.product_embeddings ENABLE ROW LEVEL SECURITY;
-
--- Create application role for MCP server
-CREATE ROLE mcp_user LOGIN;
-GRANT USAGE ON SCHEMA retail TO mcp_user;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA retail TO mcp_user;
-```
-
-### स्टोर संदर्भ प्रबंधन
-
-```sql
--- Function to securely set store context
-CREATE OR REPLACE FUNCTION retail.set_store_context(store_id_param VARCHAR(50))
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = retail, pg_temp
-AS $$
-DECLARE
-    user_info RECORD;
-BEGIN
-    -- Validate store exists and is active
-    SELECT store_id, store_name, is_active 
-    INTO user_info
-    FROM retail.stores 
-    WHERE store_id = store_id_param;
-    
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'Store not found: %', store_id_param
-            USING ERRCODE = 'invalid_parameter_value',
-                  HINT = 'Verify store ID and ensure it exists in the system';
-    END IF;
-    
-    IF NOT user_info.is_active THEN
-        RAISE EXCEPTION 'Store is inactive: %', store_id_param
-            USING ERRCODE = 'insufficient_privilege',
-                  HINT = 'Contact administrator to activate store';
-    END IF;
-    
-    -- Set the secure context
-    PERFORM set_config('app.current_store_id', store_id_param, false);
-    PERFORM set_config('app.store_name', user_info.store_name, false);
-    PERFORM set_config('app.context_set_at', extract(epoch from current_timestamp)::text, false);
-    
-    -- Log context change for audit
-    INSERT INTO retail.security_audit_log (
-        event_type,
-        user_name,
-        store_id,
-        ip_address,
-        user_agent,
-        details,
-        severity
-    ) VALUES (
-        'store_context_set',
-        current_user,
-        store_id_param,
-        inet_client_addr()::text,
-        current_setting('application_name', true),
-        jsonb_build_object(
-            'store_name', user_info.store_name,
-            'timestamp', current_timestamp,
-            'session_id', pg_backend_pid()
-        ),
-        'INFO'
-    );
-END;
-$$;
-
--- Grant execute to MCP user
-GRANT EXECUTE ON FUNCTION retail.set_store_context TO mcp_user;
-```
-
-### RLS नीतियाँ
-
-```sql
--- Customers RLS Policy
-CREATE POLICY customers_store_isolation ON retail.customers
-    FOR ALL
-    TO mcp_user
-    USING (
-        store_id = current_setting('app.current_store_id', true)
-        AND current_setting('app.current_store_id', true) IS NOT NULL
-        AND current_setting('app.current_store_id', true) != ''
-    )
-    WITH CHECK (
-        store_id = current_setting('app.current_store_id', true)
-        AND current_setting('app.current_store_id', true) IS NOT NULL
-        AND current_setting('app.current_store_id', true) != ''
-    );
-
--- Products RLS Policy with additional business rules
-CREATE POLICY products_store_isolation ON retail.products
-    FOR ALL
-    TO mcp_user
-    USING (
-        store_id = current_setting('app.current_store_id', true)
-        AND current_setting('app.current_store_id', true) IS NOT NULL
-        AND current_setting('app.current_store_id', true) != ''
-        AND is_active = TRUE  -- Additional business rule
-    )
-    WITH CHECK (
-        store_id = current_setting('app.current_store_id', true)
-        AND current_setting('app.current_store_id', true) IS NOT NULL
-        AND current_setting('app.current_store_id', true) != ''
-    );
-
--- Sales Transactions RLS Policy
-CREATE POLICY sales_transactions_store_isolation ON retail.sales_transactions
-    FOR ALL
-    TO mcp_user
-    USING (
-        store_id = current_setting('app.current_store_id', true)
-        AND current_setting('app.current_store_id', true) IS NOT NULL
-        AND current_setting('app.current_store_id', true) != ''
-    )
-    WITH CHECK (
-        store_id = current_setting('app.current_store_id', true)
-        AND current_setting('app.current_store_id', true) IS NOT NULL
-        AND current_setting('app.current_store_id', true) != ''
-    );
-
--- Transaction Items RLS Policy (via join)
-CREATE POLICY sales_transaction_items_store_isolation ON retail.sales_transaction_items
-    FOR ALL
-    TO mcp_user
-    USING (
-        transaction_id IN (
-            SELECT transaction_id 
-            FROM retail.sales_transactions 
-            WHERE store_id = current_setting('app.current_store_id', true)
-        )
-    )
-    WITH CHECK (
-        transaction_id IN (
-            SELECT transaction_id 
-            FROM retail.sales_transactions 
-            WHERE store_id = current_setting('app.current_store_id', true)
-        )
-    );
-
--- Product Embeddings RLS Policy
-CREATE POLICY product_embeddings_store_isolation ON retail.product_embeddings
-    FOR ALL
-    TO mcp_user
-    USING (
-        store_id = current_setting('app.current_store_id', true)
-        AND current_setting('app.current_store_id', true) IS NOT NULL
-        AND current_setting('app.current_store_id', true) != ''
-    )
-    WITH CHECK (
-        store_id = current_setting('app.current_store_id', true)
-        AND current_setting('app.current_store_id', true) IS NOT NULL
-        AND current_setting('app.current_store_id', true) != ''
-    );
-```
-
-### RLS परीक्षण और सत्यापन
-
-```sql
--- Test RLS policies with different store contexts
-DO $$
-DECLARE
-    test_result RECORD;
-    customer_count INTEGER;
-    product_count INTEGER;
-BEGIN
-    -- Test Seattle store context
-    PERFORM retail.set_store_context('seattle');
-    
-    SELECT COUNT(*) INTO customer_count FROM retail.customers;
-    SELECT COUNT(*) INTO product_count FROM retail.products;
-    
-    RAISE NOTICE 'Seattle store - Customers: %, Products: %', customer_count, product_count;
-    
-    -- Test Redmond store context
-    PERFORM retail.set_store_context('redmond');
-    
-    SELECT COUNT(*) INTO customer_count FROM retail.customers;
-    SELECT COUNT(*) INTO product_count FROM retail.products;
-    
-    RAISE NOTICE 'Redmond store - Customers: %, Products: %', customer_count, product_count;
-    
-    -- Verify data isolation
-    IF customer_count > 0 AND product_count > 0 THEN
-        RAISE NOTICE 'RLS policies are working correctly';
-    ELSE
-        RAISE WARNING 'RLS policies may not be configured correctly';
-    END IF;
-END;
-$$;
-```
-
-## 🔑 ऑथेंटिकेशन और ऑथराइज़ेशन
-
-### Azure Entra ID इंटीग्रेशन
-
-```python
-# mcp_server/security/authentication.py
-"""
-Azure Entra ID authentication for MCP server.
-"""
-import os
-import jwt
-import aiohttp
-import asyncio
-from typing import Dict, Optional, List
-from datetime import datetime, timezone
-from azure.identity.aio import DefaultAzureCredential
-from azure.keyvault.secrets.aio import SecretClient
-import logging
-
-logger = logging.getLogger(__name__)
-
-class AzureAuthenticator:
-    """Handle Azure Entra ID authentication and token validation."""
-    
-    def __init__(self):
-        self.tenant_id = os.getenv('AZURE_TENANT_ID')
-        self.client_id = os.getenv('AZURE_CLIENT_ID')
-        self.audience = os.getenv('AZURE_AUDIENCE', self.client_id)
-        self.issuer = f"https://login.microsoftonline.com/{self.tenant_id}/v2.0"
-        
-        # Cache for JWKS (JSON Web Key Set)
-        self._jwks_cache = None
-        self._jwks_cache_expiry = None
-        
-        # Key Vault for secrets
-        self.key_vault_url = os.getenv('AZURE_KEY_VAULT_URL')
-        self.credential = DefaultAzureCredential()
-        
-        if self.key_vault_url:
-            self.secret_client = SecretClient(
-                vault_url=self.key_vault_url,
-                credential=self.credential
-            )
-    
-    async def validate_token(self, token: str) -> Dict:
-        """Validate JWT token from Azure Entra ID."""
-        
-        try:
-            # Get signing keys
-            signing_keys = await self._get_signing_keys()
-            
-            # Decode token header to get key ID
-            unverified_header = jwt.get_unverified_header(token)
-            key_id = unverified_header.get('kid')
-            
-            if not key_id:
-                raise ValueError("Token missing key ID")
-            
-            # Find the corresponding key
-            signing_key = None
-            for key in signing_keys:
-                if key['kid'] == key_id:
-                    signing_key = jwt.algorithms.RSAAlgorithm.from_jwk(key)
-                    break
-            
-            if not signing_key:
-                raise ValueError(f"Unable to find signing key for kid: {key_id}")
-            
-            # Validate and decode token
-            payload = jwt.decode(
-                token,
-                signing_key,
-                algorithms=['RS256'],
-                audience=self.audience,
-                issuer=self.issuer,
-                options={
-                    'verify_exp': True,
-                    'verify_aud': True,
-                    'verify_iss': True
-                }
-            )
-            
-            # Extract user information
-            user_info = self._extract_user_info(payload)
-            
-            # Log successful authentication
-            logger.info(
-                "User authenticated successfully",
-                extra={
-                    'user_id': user_info['user_id'],
-                    'email': user_info.get('email'),
-                    'tenant_id': payload.get('tid')
-                }
-            )
-            
-            return user_info
-            
-        except jwt.ExpiredSignatureError:
-            logger.warning("Token has expired")
-            raise ValueError("Token has expired")
-        except jwt.InvalidAudienceError:
-            logger.warning(f"Invalid audience in token. Expected: {self.audience}")
-            raise ValueError("Invalid token audience")
-        except jwt.InvalidIssuerError:
-            logger.warning(f"Invalid issuer in token. Expected: {self.issuer}")
-            raise ValueError("Invalid token issuer")
-        except Exception as e:
-            logger.error(f"Token validation failed: {str(e)}")
-            raise ValueError(f"Token validation failed: {str(e)}")
-    
-    async def _get_signing_keys(self) -> List[Dict]:
-        """Get JWKS from Azure Entra ID with caching."""
-        
-        current_time = datetime.now(timezone.utc)
-        
-        # Check if cache is valid
-        if (self._jwks_cache and self._jwks_cache_expiry and 
-            current_time < self._jwks_cache_expiry):
-            return self._jwks_cache
-        
-        # Fetch new JWKS
-        jwks_url = f"{self.issuer}/keys"
-        
-        async with aiohttp.ClientSession() as session:
-            async with session.get(jwks_url) as response:
-                if response.status != 200:
-                    raise Exception(f"Failed to fetch JWKS: {response.status}")
-                
-                jwks_data = await response.json()
-                
-        # Cache for 1 hour
-        self._jwks_cache = jwks_data['keys']
-        self._jwks_cache_expiry = current_time.replace(
-            hour=current_time.hour + 1
-        )
-        
-        return self._jwks_cache
-    
-    def _extract_user_info(self, payload: Dict) -> Dict:
-        """Extract user information from JWT payload."""
-        
-        return {
-            'user_id': payload.get('oid') or payload.get('sub'),
-            'email': payload.get('email') or payload.get('preferred_username'),
-            'name': payload.get('name'),
-            'tenant_id': payload.get('tid'),
-            'roles': payload.get('roles', []),
-            'groups': payload.get('groups', []),
-            'app_roles': payload.get('app_roles', []),
-            'scope': payload.get('scp', '').split() if payload.get('scp') else [],
-            'expires_at': datetime.fromtimestamp(payload['exp'], timezone.utc),
-            'issued_at': datetime.fromtimestamp(payload['iat'], timezone.utc)
-        }
-    
-    async def get_user_store_access(self, user_id: str) -> List[str]:
-        """Get list of stores the user has access to."""
-        
-        try:
-            # This would typically query your user/store mapping
-            # For demo, we'll use a simple Key Vault secret
-            secret_name = f"user-{user_id}-stores"
-            
-            if self.secret_client:
-                secret = await self.secret_client.get_secret(secret_name)
-                store_list = secret.value.split(',')
-                return [store.strip() for store in store_list if store.strip()]
-            
-            # Fallback: return default store access
-            logger.warning(f"No store mapping found for user {user_id}, using default")
-            return ['seattle']  # Default store access
-            
-        except Exception as e:
-            logger.error(f"Failed to get store access for user {user_id}: {e}")
-            return []  # No access if we can't determine stores
-
-# Global authenticator instance
-azure_authenticator = AzureAuthenticator()
-```
-
-### ऑथराइज़ेशन मिडलवेयर
-
-```python
-# mcp_server/security/authorization.py
-"""
-Authorization middleware and decorators for MCP server.
-"""
-import functools
-from typing import Dict, List, Optional, Callable, Any
-from fastapi import HTTPException, status, Request
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-import logging
-
-logger = logging.getLogger(__name__)
-
-security = HTTPBearer()
-
-class AuthorizationError(Exception):
-    """Custom authorization error."""
-    pass
-
-class RoleBasedAuth:
-    """Role-based access control implementation."""
-    
-    # Define role hierarchy
-    ROLE_HIERARCHY = {
-        'store_admin': ['store_manager', 'store_user', 'store_readonly'],
-        'store_manager': ['store_user', 'store_readonly'],
-        'store_user': ['store_readonly'],
-        'store_readonly': []
-    }
-    
-    # Define permissions for each role
-    ROLE_PERMISSIONS = {
-        'store_admin': [
-            'read_all', 'write_all', 'delete_all', 'manage_users'
-        ],
-        'store_manager': [
-            'read_all', 'write_transactions', 'write_inventory', 'read_reports'
-        ],
-        'store_user': [
-            'read_products', 'read_customers', 'write_transactions'
-        ],
-        'store_readonly': [
-            'read_products', 'read_basic_reports'
-        ]
-    }
-    
-    @classmethod
-    def has_permission(cls, user_roles: List[str], required_permission: str) -> bool:
-        """Check if user has required permission."""
-        
-        user_permissions = set()
-        
-        for role in user_roles:
-            # Add direct permissions
-            user_permissions.update(cls.ROLE_PERMISSIONS.get(role, []))
-            
-            # Add inherited permissions
-            inherited_roles = cls.ROLE_HIERARCHY.get(role, [])
-            for inherited_role in inherited_roles:
-                user_permissions.update(cls.ROLE_PERMISSIONS.get(inherited_role, []))
-        
-        return required_permission in user_permissions
-    
-    @classmethod
-    def get_user_stores(cls, user_info: Dict) -> List[str]:
-        """Extract stores user has access to from user info."""
-        
-        # This would typically come from your user management system
-        # For demo, we'll extract from custom claims or groups
-        
-        stores = []
-        
-        # Check for direct store assignments in groups
-        for group in user_info.get('groups', []):
-            if group.startswith('store_'):
-                store_id = group.replace('store_', '')
-                stores.append(store_id)
-        
-        # Check for app-specific roles
-        for role in user_info.get('app_roles', []):
-            if 'store:' in role:
-                _, store_id = role.split('store:', 1)
-                stores.append(store_id)
-        
-        return list(set(stores))  # Remove duplicates
-
-def require_auth(required_permission: str = None, require_store_access: bool = True):
-    """Decorator to require authentication and authorization."""
-    
-    def decorator(func: Callable) -> Callable:
-        @functools.wraps(func)
-        async def wrapper(*args, **kwargs):
-            # Extract request from args (FastAPI dependency injection)
-            request = None
-            for arg in args:
-                if isinstance(arg, Request):
-                    request = arg
-                    break
-            
-            if not request:
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail="Request object not found"
-                )
-            
-            # Get authorization header
-            auth_header = request.headers.get('Authorization')
-            if not auth_header or not auth_header.startswith('Bearer '):
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Missing or invalid authorization header",
-                    headers={"WWW-Authenticate": "Bearer"}
-                )
-            
-            token = auth_header.split(' ')[1]
-            
-            try:
-                # Validate token
-                user_info = await azure_authenticator.validate_token(token)
-                
-                # Check required permission
-                if required_permission:
-                    user_roles = user_info.get('roles', [])
-                    if not RoleBasedAuth.has_permission(user_roles, required_permission):
-                        raise HTTPException(
-                            status_code=status.HTTP_403_FORBIDDEN,
-                            detail=f"Insufficient permissions. Required: {required_permission}"
-                        )
-                
-                # Check store access
-                if require_store_access:
-                    user_stores = RoleBasedAuth.get_user_stores(user_info)
-                    if not user_stores:
-                        raise HTTPException(
-                            status_code=status.HTTP_403_FORBIDDEN,
-                            detail="No store access configured for user"
-                        )
-                    
-                    # Set default store context (first accessible store)
-                    request.state.current_store = user_stores[0]
-                    request.state.accessible_stores = user_stores
-                
-                # Add user info to request state
-                request.state.user_info = user_info
-                request.state.user_id = user_info['user_id']
-                
-                # Call the original function
-                return await func(*args, **kwargs)
-                
-            except ValueError as e:
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail=str(e),
-                    headers={"WWW-Authenticate": "Bearer"}
-                )
-            except AuthorizationError as e:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail=str(e)
-                )
-        
-        return wrapper
-    return decorator
-
-def require_store_context(store_param: str = 'store_id'):
-    """Decorator to validate and set store context."""
-    
-    def decorator(func: Callable) -> Callable:
-        @functools.wraps(func)
-        async def wrapper(*args, **kwargs):
-            # Get store_id from kwargs
-            store_id = kwargs.get(store_param)
-            
-            if not store_id:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Missing required parameter: {store_param}"
-                )
-            
-            # Extract request from args
-            request = None
-            for arg in args:
-                if isinstance(arg, Request):
-                    request = arg
-                    break
-            
-            if not request or not hasattr(request.state, 'accessible_stores'):
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail="Authentication required before store context validation"
-                )
-            
-            # Validate user has access to requested store
-            if store_id not in request.state.accessible_stores:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail=f"Access denied to store: {store_id}"
-                )
-            
-            # Set store context in request state
-            request.state.current_store = store_id
-            
-            return await func(*args, **kwargs)
-        
-        return wrapper
-    return decorator
-```
-
-## 🔍 सुरक्षा ऑडिट और अनुपालन
-
-### व्यापक ऑडिट लॉगिंग
-
-```sql
--- Security audit log table
-CREATE TABLE retail.security_audit_log (
-    log_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    event_type VARCHAR(100) NOT NULL,
-    user_name VARCHAR(100) NOT NULL,
-    user_id VARCHAR(100),
-    store_id VARCHAR(50),
-    ip_address INET,
-    user_agent TEXT,
-    request_id VARCHAR(100),
-    session_id VARCHAR(100),
-    resource_type VARCHAR(100),
-    resource_id VARCHAR(100),
-    action VARCHAR(50) NOT NULL,
-    success BOOLEAN NOT NULL DEFAULT TRUE,
-    failure_reason TEXT,
-    details JSONB,
-    severity VARCHAR(20) DEFAULT 'INFO',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    
-    -- Ensure proper indexing for security queries
-    CONSTRAINT valid_severity CHECK (severity IN ('DEBUG', 'INFO', 'WARN', 'ERROR', 'CRITICAL'))
-);
-
--- Indexes for security audit queries
-CREATE INDEX idx_security_audit_event_type ON retail.security_audit_log(event_type);
-CREATE INDEX idx_security_audit_user_name ON retail.security_audit_log(user_name);
-CREATE INDEX idx_security_audit_store_id ON retail.security_audit_log(store_id);
-CREATE INDEX idx_security_audit_created_at ON retail.security_audit_log(created_at);
-CREATE INDEX idx_security_audit_success ON retail.security_audit_log(success);
-CREATE INDEX idx_security_audit_severity ON retail.security_audit_log(severity);
-CREATE INDEX idx_security_audit_details ON retail.security_audit_log USING GIN(details);
-
--- Function to log security events
-CREATE OR REPLACE FUNCTION retail.log_security_event(
-    p_event_type VARCHAR(100),
-    p_user_name VARCHAR(100),
-    p_user_id VARCHAR(100) DEFAULT NULL,
-    p_store_id VARCHAR(50) DEFAULT NULL,
-    p_ip_address TEXT DEFAULT NULL,
-    p_action VARCHAR(50) DEFAULT 'unknown',
-    p_success BOOLEAN DEFAULT TRUE,
-    p_failure_reason TEXT DEFAULT NULL,
-    p_details JSONB DEFAULT NULL,
-    p_severity VARCHAR(20) DEFAULT 'INFO'
-)
-RETURNS UUID
-LANGUAGE plpgsql
-SECURITY DEFINER
-AS $$
-DECLARE
-    log_id UUID;
-BEGIN
-    INSERT INTO retail.security_audit_log (
-        event_type,
-        user_name,
-        user_id,
-        store_id,
-        ip_address,
-        action,
-        success,
-        failure_reason,
-        details,
-        severity
-    ) VALUES (
-        p_event_type,
-        p_user_name,
-        p_user_id,
-        p_store_id,
-        p_ip_address::INET,
-        p_action,
-        p_success,
-        p_failure_reason,
-        p_details,
-        p_severity
-    ) RETURNING log_id INTO log_id;
-    
-    RETURN log_id;
-END;
-$$;
-
--- Grant execute to MCP user
-GRANT EXECUTE ON FUNCTION retail.log_security_event TO mcp_user;
-```
-
-### सुरक्षा मॉनिटरिंग दृश्य
-
-```sql
--- Failed authentication attempts
-CREATE VIEW retail.security_failed_auth AS
-SELECT 
-    event_type,
-    user_name,
-    ip_address,
-    COUNT(*) as attempt_count,
-    MIN(created_at) as first_attempt,
-    MAX(created_at) as last_attempt,
-    ARRAY_AGG(DISTINCT failure_reason) as failure_reasons
-FROM retail.security_audit_log
-WHERE success = FALSE 
-  AND event_type IN ('authentication_failed', 'token_validation_failed')
-  AND created_at >= CURRENT_TIMESTAMP - INTERVAL '24 hours'
-GROUP BY event_type, user_name, ip_address
-HAVING COUNT(*) >= 3  -- 3 or more failures
-ORDER BY attempt_count DESC, last_attempt DESC;
-
--- Suspicious access patterns
-CREATE VIEW retail.security_suspicious_access AS
-SELECT 
-    user_name,
-    user_id,
-    COUNT(DISTINCT ip_address) as ip_count,
-    COUNT(DISTINCT store_id) as store_count,
-    ARRAY_AGG(DISTINCT ip_address::TEXT) as ip_addresses,
-    ARRAY_AGG(DISTINCT store_id) as stores_accessed,
-    MIN(created_at) as first_access,
-    MAX(created_at) as last_access
-FROM retail.security_audit_log
-WHERE created_at >= CURRENT_TIMESTAMP - INTERVAL '1 hour'
-  AND success = TRUE
-GROUP BY user_name, user_id
-HAVING COUNT(DISTINCT ip_address) > 3  -- Access from multiple IPs
-   OR COUNT(DISTINCT store_id) > 2     -- Access to multiple stores
-ORDER BY ip_count DESC, store_count DESC;
-
--- Data access patterns
-CREATE VIEW retail.security_data_access_summary AS
-SELECT 
-    DATE_TRUNC('hour', created_at) as access_hour,
-    store_id,
-    resource_type,
-    action,
-    COUNT(*) as access_count,
-    COUNT(DISTINCT user_id) as unique_users
-FROM retail.security_audit_log
-WHERE resource_type IS NOT NULL
-  AND created_at >= CURRENT_TIMESTAMP - INTERVAL '24 hours'
-GROUP BY DATE_TRUNC('hour', created_at), store_id, resource_type, action
-ORDER BY access_hour DESC, access_count DESC;
-```
-
-### सुरक्षा घटना मॉनिटरिंग
-
-```python
-# mcp_server/security/monitoring.py
-"""
-Security monitoring and alerting for MCP server.
-"""
-import asyncio
-import asyncpg
-from typing import Dict, List, Any
-from datetime import datetime, timedelta
-from dataclasses import dataclass
-import logging
-
-logger = logging.getLogger(__name__)
-
-@dataclass
-class SecurityAlert:
-    """Security alert data structure."""
-    alert_type: str
-    severity: str
-    message: str
-    details: Dict[str, Any]
-    timestamp: datetime
-
-class SecurityMonitor:
-    """Monitor security events and generate alerts."""
-    
-    def __init__(self, db_connection_string: str):
-        self.db_connection_string = db_connection_string
-        self.alert_handlers = []
-        
-        # Alert thresholds
-        self.thresholds = {
-            'failed_auth_attempts': 5,      # per user per hour
-            'multiple_ip_access': 3,        # different IPs per user per hour
-            'excessive_data_access': 1000,  # queries per user per hour
-            'privilege_escalation': 1,      # any attempt
-            'unauthorized_store_access': 1  # any attempt
-        }
-    
-    async def start_monitoring(self):
-        """Start security monitoring loop."""
-        logger.info("Starting security monitoring")
-        
-        while True:
-            try:
-                await self._check_security_events()
-                await asyncio.sleep(300)  # Check every 5 minutes
-            except Exception as e:
-                logger.error(f"Security monitoring error: {e}")
-                await asyncio.sleep(60)  # Short retry on error
-    
-    async def _check_security_events(self):
-        """Check for security events and generate alerts."""
-        
-        conn = await asyncpg.connect(self.db_connection_string)
-        
-        try:
-            # Check failed authentication attempts
-            await self._check_failed_auth(conn)
-            
-            # Check suspicious access patterns
-            await self._check_suspicious_access(conn)
-            
-            # Check data access anomalies
-            await self._check_data_access_anomalies(conn)
-            
-            # Check unauthorized access attempts
-            await self._check_unauthorized_access(conn)
-            
-        finally:
-            await conn.close()
-    
-    async def _check_failed_auth(self, conn):
-        """Check for excessive failed authentication attempts."""
-        
-        query = """
-        SELECT 
-            user_name,
-            ip_address,
-            COUNT(*) as attempt_count,
-            MAX(created_at) as last_attempt
-        FROM retail.security_audit_log
-        WHERE success = FALSE 
-          AND event_type IN ('authentication_failed', 'token_validation_failed')
-          AND created_at >= CURRENT_TIMESTAMP - INTERVAL '1 hour'
-        GROUP BY user_name, ip_address
-        HAVING COUNT(*) >= $1
-        """
-        
-        results = await conn.fetch(query, self.thresholds['failed_auth_attempts'])
-        
-        for record in results:
-            alert = SecurityAlert(
-                alert_type='failed_authentication',
-                severity='HIGH',
-                message=f"Excessive failed login attempts for user {record['user_name']}",
-                details={
-                    'user_name': record['user_name'],
-                    'ip_address': str(record['ip_address']),
-                    'attempt_count': record['attempt_count'],
-                    'last_attempt': record['last_attempt'].isoformat()
-                },
-                timestamp=datetime.now()
-            )
-            
-            await self._send_alert(alert)
-    
-    async def _check_suspicious_access(self, conn):
-        """Check for suspicious access patterns."""
-        
-        query = """
-        SELECT 
-            user_name,
-            user_id,
-            COUNT(DISTINCT ip_address) as ip_count,
-            ARRAY_AGG(DISTINCT ip_address::TEXT) as ip_addresses
-        FROM retail.security_audit_log
-        WHERE created_at >= CURRENT_TIMESTAMP - INTERVAL '1 hour'
-          AND success = TRUE
-        GROUP BY user_name, user_id
-        HAVING COUNT(DISTINCT ip_address) >= $1
-        """
-        
-        results = await conn.fetch(query, self.thresholds['multiple_ip_access'])
-        
-        for record in results:
-            alert = SecurityAlert(
-                alert_type='suspicious_access',
-                severity='MEDIUM',
-                message=f"User {record['user_name']} accessed from multiple IP addresses",
-                details={
-                    'user_name': record['user_name'],
-                    'user_id': record['user_id'],
-                    'ip_count': record['ip_count'],
-                    'ip_addresses': record['ip_addresses']
-                },
-                timestamp=datetime.now()
-            )
-            
-            await self._send_alert(alert)
-    
-    async def _check_unauthorized_access(self, conn):
-        """Check for unauthorized store access attempts."""
-        
-        query = """
-        SELECT 
-            user_name,
-            user_id,
-            store_id,
-            failure_reason,
-            created_at
-        FROM retail.security_audit_log
-        WHERE success = FALSE 
-          AND event_type = 'unauthorized_store_access'
-          AND created_at >= CURRENT_TIMESTAMP - INTERVAL '1 hour'
-        """
-        
-        results = await conn.fetch(query)
-        
-        for record in results:
-            alert = SecurityAlert(
-                alert_type='unauthorized_access',
-                severity='HIGH',
-                message=f"Unauthorized store access attempt by {record['user_name']}",
-                details={
-                    'user_name': record['user_name'],
-                    'user_id': record['user_id'],
-                    'store_id': record['store_id'],
-                    'failure_reason': record['failure_reason'],
-                    'timestamp': record['created_at'].isoformat()
-                },
-                timestamp=datetime.now()
-            )
-            
-            await self._send_alert(alert)
-    
-    async def _send_alert(self, alert: SecurityAlert):
-        """Send security alert to all configured handlers."""
-        
-        logger.warning(
-            f"Security Alert: {alert.alert_type} - {alert.message}",
-            extra={'alert_details': alert.details}
-        )
-        
-        # Send to configured alert handlers
-        for handler in self.alert_handlers:
-            try:
-                await handler.send_alert(alert)
-            except Exception as e:
-                logger.error(f"Failed to send alert via {handler.__class__.__name__}: {e}")
-    
-    def add_alert_handler(self, handler):
-        """Add alert handler."""
-        self.alert_handlers.append(handler)
-```
-
-## 🧪 सुरक्षा परीक्षण और सत्यापन
-
-### स्वचालित सुरक्षा परीक्षण
-
-```python
-# tests/security/test_security.py
-"""
-Comprehensive security tests for MCP server.
-"""
-import pytest
-import asyncio
-import asyncpg
-from datetime import datetime, timezone
-import jwt
-from unittest.mock import Mock, patch
-
-class TestRowLevelSecurity:
-    """Test Row Level Security implementation."""
-    
-    @pytest.fixture
-    async def db_connection(self):
-        """Database connection for testing."""
-        conn = await asyncpg.connect(
-            "postgresql://mcp_user:password@localhost:5432/retail_test"
-        )
-        yield conn
-        await conn.close()
-    
-    async def test_store_context_isolation(self, db_connection):
-        """Test that RLS properly isolates data by store."""
-        
-        # Set Seattle store context
-        await db_connection.execute("SELECT retail.set_store_context('seattle')")
-        
-        # Get customer count
-        seattle_customers = await db_connection.fetchval(
-            "SELECT COUNT(*) FROM retail.customers"
-        )
-        
-        # Set Redmond store context
-        await db_connection.execute("SELECT retail.set_store_context('redmond')")
-        
-        # Get customer count
-        redmond_customers = await db_connection.fetchval(
-            "SELECT COUNT(*) FROM retail.customers"
-        )
-        
-        # Verify isolation (counts should be different)
-        assert seattle_customers != redmond_customers or (
-            seattle_customers == 0 and redmond_customers == 0
-        )
-    
-    async def test_unauthorized_store_access(self, db_connection):
-        """Test that invalid store access is blocked."""
-        
-        with pytest.raises(Exception) as exc_info:
-            await db_connection.execute("SELECT retail.set_store_context('invalid_store')")
-        
-        assert "Store not found" in str(exc_info.value)
-    
-    async def test_cross_store_data_leakage(self, db_connection):
-        """Test that users cannot access data from other stores."""
-        
-        # Set context to one store
-        await db_connection.execute("SELECT retail.set_store_context('seattle')")
-        
-        # Try to insert data with different store_id
-        with pytest.raises(Exception):
-            await db_connection.execute("""
-                INSERT INTO retail.customers (store_id, first_name, last_name, email)
-                VALUES ('redmond', 'Test', 'User', 'test@example.com')
-            """)
-
-class TestAuthentication:
-    """Test authentication and authorization."""
-    
-    def test_valid_jwt_token(self):
-        """Test valid JWT token validation."""
-        
-        # Mock valid token
-        token_payload = {
-            'oid': 'user-123',
-            'email': 'test@example.com',
-            'name': 'Test User',
-            'tid': 'tenant-123',
-            'aud': 'app-client-id',
-            'iss': 'https://login.microsoftonline.com/tenant-123/v2.0',
-            'exp': int((datetime.now(timezone.utc)).timestamp()) + 3600,
-            'iat': int((datetime.now(timezone.utc)).timestamp()),
-            'roles': ['store_user']
-        }
-        
-        # This would require mocking the JWKS endpoint
-        # In real implementation, use proper test JWT tokens
-        
-    def test_expired_token_rejection(self):
-        """Test that expired tokens are rejected."""
-        
-        token_payload = {
-            'oid': 'user-123',
-            'exp': int((datetime.now(timezone.utc)).timestamp()) - 3600,  # Expired
-            'iat': int((datetime.now(timezone.utc)).timestamp()) - 7200
-        }
-        
-        # Test would verify that expired tokens are rejected
-        
-    def test_invalid_audience_rejection(self):
-        """Test that tokens with wrong audience are rejected."""
-        
-        token_payload = {
-            'oid': 'user-123',
-            'aud': 'wrong-audience',  # Invalid audience
-            'exp': int((datetime.now(timezone.utc)).timestamp()) + 3600,
-            'iat': int((datetime.now(timezone.utc)).timestamp())
-        }
-        
-        # Test would verify that wrong audience tokens are rejected
-
-class TestAuthorization:
-    """Test role-based authorization."""
-    
-    def test_role_hierarchy(self):
-        """Test that role hierarchy works correctly."""
-        
-        from mcp_server.security.authorization import RoleBasedAuth
-        
-        # Store admin should have all permissions
-        assert RoleBasedAuth.has_permission(['store_admin'], 'read_all')
-        assert RoleBasedAuth.has_permission(['store_admin'], 'write_all')
-        assert RoleBasedAuth.has_permission(['store_admin'], 'delete_all')
-        
-        # Store user should have limited permissions
-        assert RoleBasedAuth.has_permission(['store_user'], 'read_products')
-        assert not RoleBasedAuth.has_permission(['store_user'], 'delete_all')
-        
-        # Store readonly should have minimal permissions
-        assert RoleBasedAuth.has_permission(['store_readonly'], 'read_products')
-        assert not RoleBasedAuth.has_permission(['store_readonly'], 'write_transactions')
-    
-    def test_permission_inheritance(self):
-        """Test that permissions are properly inherited."""
-        
-        from mcp_server.security.authorization import RoleBasedAuth
-        
-        # Manager should inherit user permissions
-        assert RoleBasedAuth.has_permission(['store_manager'], 'read_products')
-        assert RoleBasedAuth.has_permission(['store_manager'], 'write_transactions')
-
-# Security test runner
-if __name__ == "__main__":
-    pytest.main([__file__, "-v"])
-```
-
-### पेनिट्रेशन टेस्टिंग चेकलिस्ट
-
-```yaml
-# security-test-checklist.yml
-penetration_testing:
-  
-  authentication_bypass:
-    - name: "Test authentication bypass attempts"
-      tests:
-        - "Missing Authorization header"
-        - "Malformed JWT tokens"
-        - "Replay attack with expired tokens"
-        - "Token signature manipulation"
-        - "Audience/issuer manipulation"
-    
-  authorization_escalation:
-    - name: "Test privilege escalation attempts"
-      tests:
-        - "Role manipulation in token"
-        - "Store access boundary testing"
-        - "Cross-tenant data access attempts"
-        - "Administrative function access"
-    
-  sql_injection:
-    - name: "Test SQL injection vulnerabilities"
-      tests:
-        - "Parameter injection in search queries"
-        - "Store ID manipulation"
-        - "JSON parameter injection"
-        - "Union-based injection attempts"
-    
-  data_exposure:
-    - name: "Test for data exposure vulnerabilities"
-      tests:
-        - "Error message information disclosure"
-        - "Timing attack possibilities"
-        - "Cross-store data leakage"
-        - "Audit log exposure"
-    
-  rate_limiting:
-    - name: "Test rate limiting and DoS protection"
-      tests:
-        - "Authentication endpoint flooding"
-        - "API endpoint rate limits"
-        - "Resource exhaustion attempts"
-        - "Connection pool exhaustion"
-```
-
-## 🎯 मुख्य निष्कर्ष
-
-इस लैब को पूरा करने के बाद, आपके पास होगा:
-
-✅ **मल्टी-टेनेंट सुरक्षा**: पूर्ण डेटा आइसोलेशन के लिए Row Level Security लागू किया  
-✅ **Azure ऑथेंटिकेशन**: Azure Entra ID को JWT सत्यापन के साथ एकीकृत किया  
-✅ **रोल-आधारित ऑथराइज़ेशन**: पदानुक्रमित रोल और अनुमति प्रणाली कॉन्फ़िगर की  
-✅ **व्यापक ऑडिट लॉगिंग**: सुरक्षा घटना ट्रैकिंग और मॉनिटरिंग स्थापित की  
-✅ **सुरक्षा परीक्षण**: स्वचालित सुरक्षा सत्यापन परीक्षण लागू किए  
-✅ **खतरे की निगरानी**: वास्तविक समय में सुरक्षा घटना का पता लगाने और अलर्टिंग बनाई  
-
-## 🚀 आगे क्या करें
-
-**[लैब 03: पर्यावरण सेटअप](../03-Setup/README.md)** के साथ जारी रखें:
-
-- सुरक्षा सर्वोत्तम प्रथाओं के साथ विकास पर्यावरण कॉन्फ़िगर करें  
-- ऑथेंटिकेशन और मॉनिटरिंग के लिए Azure सेवाओं को सेट करें  
-- सुरक्षित डेटाबेस कनेक्शन और सीक्रेट्स प्रबंधन लागू करें  
-- विकास पर्यावरण में सुरक्षा कॉन्फ़िगरेशन को सत्यापित करें  
-
-## 📚 अतिरिक्त संसाधन
-
-### Azure सुरक्षा
-- [Azure Entra ID दस्तावेज़](https://docs.microsoft.com/azure/active-directory/) - पूर्ण पहचान प्लेटफ़ॉर्म गाइड  
-- [Azure Key Vault](https://docs.microsoft.com/azure/key-vault/) - सीक्रेट्स प्रबंधन सेवा  
-- [Azure सुरक्षा सर्वोत्तम प्रथाएँ](https://docs.microsoft.com/azure/security/fundamentals/best-practices-and-patterns) - सुरक्षा मार्गदर्शन  
-
-### डेटाबेस सुरक्षा
-- [PostgreSQL Row Level Security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) - आधिकारिक RLS दस्तावेज़  
-- [डेटाबेस सुरक्षा चेकलिस्ट](https://www.postgresql.org/docs/current/security.html) - PostgreSQL सुरक्षा गाइड  
-- [मल्टी-टेनेंट डेटाबेस पैटर्न्स](https://docs.microsoft.com/azure/architecture/patterns/multitenancy) - आर्किटेक्चर पैटर्न  
-
-### सुरक्षा परीक्षण
-- [OWASP टेस्टिंग गाइड](https://owasp.org/www-project-web-security-testing-guide/) - व्यापक सुरक्षा परीक्षण  
-- [JWT सुरक्षा सर्वोत्तम प्रथाएँ](https://tools.ietf.org/html/rfc8725) - JWT सुरक्षा विचार  
-- [API सुरक्षा परीक्षण](https://owasp.org/www-project-api-security/) - API-विशिष्ट सुरक्षा परीक्षण  
+- बहु-किरायेदार डेटा आइसोलेशन के लिए RLS लागू करें और उसका सत्यापन करें।
+- Microsoft Entra ID के साथ प्रमाणीकरण और प्राधिकरण डिज़ाइन करें।
+- उचित डेटा सुरक्षा के साथ ऑडिट लॉगिंग कॉन्फ़िगर करें।
+- ऐप्लिकेशन और डेटाबेस में रक्षा की कई परतें लागू करें।
+- व्यवस्थित परीक्षणों के माध्यम से नियंत्रणों का सत्यापन करें।
+- सुरक्षा घटनाओं की निगरानी करें और प्रतिक्रिया प्रक्रिया निर्धारित करें।
+
+## विश्वास सीमा निर्धारित करें
+
+दिया गया ऐप **केवल stdio के माध्यम से चलता है**. इसका विश्वसनीय स्थानीय ऑपरेटर ये उपलब्ध कराता है
+`DATABASE_URL` और `ALLOWED_STORES`. टूल के तर्क, एलिसिटेशन प्रतिक्रियाएँ,
+क्लाइंट मेटाडेटा और प्राप्त उत्पाद टेक्स्ट अविश्वसनीय हैं। इनमें से कोई भी प्रिंसिपल की अनुमति-सूची में कोई स्टोर
+नहीं जोड़ सकता। प्रत्येक स्थानीय सुरक्षा सीमा के लिए अलग प्रक्रिया और प्रतिबंधित डेटाबेस
+क्रेडेंशियल का उपयोग करें।
+
+`Principal.authorize` हर टूल ऑपरेशन के दौरान डेटाबेस/प्रदाता
+तक पहुँच से पहले चलता है। MRTR केवल स्टोर का अनुपलब्ध विकल्प पूछता है; यह कभी पहुँच प्रदान नहीं करता।
+कॉल करने वाला कोई भी मनमाना एलिसिटेशन जवाब भेज सकता है, इसलिए चयन के बाद प्राधिकरण
+फिर से चलता है। पहले की कोई टूल कॉल, डिस्कवरी प्रतिक्रिया, कनेक्शन
+या अपारदर्शी निरंतरता स्थिति पहचान का प्रमाण नहीं है।
+
+## डेटाबेस नियंत्रणों की परतें बनाएँ
+
+समीक्षा करें [schema.sql](../../../../11-MCPServerHandsOnLabs/solution/schema.sql) और
+[`PostgresRepository`](../../../../11-MCPServerHandsOnLabs/solution/retail.py).
+
+1. ऐसे रनटाइम लॉगिन का उपयोग करें जो स्वामी या सुपरयूज़र न हो और जिसे यह विशेषाधिकार विरासत में मिले `mcp_reader`,
+   जिसमें `BYPASSRLS`न हो, और जिसे लिखने या स्कीमा बनाने का कोई विशेषाधिकार न हो।
+1. हर किरायेदार-स्वामित्व वाली तालिका पर RLS सक्षम करें और उसे लागू करें, जिनमें एम्बेडिंग
+   और लाइन आइटम भी शामिल हैं। कंपोज़िट फ़ॉरेन की में किरायेदार कुंजी शामिल करें।
+1. ऐसी SELECT नीतियाँ उपयोग करें जो अनुपलब्ध/खाली स्टोर सेटिंग पर पहुँच अस्वीकार करें।
+1. संदर्भ सेट करने से पहले केवल-पढ़ने योग्य ट्रांज़ैक्शन खोलें, और संदर्भ को
+   `set_config('app.store_id', $1, true)`.
+1. सेट करें। हर क्वेरी मान को बाइंड करें। कॉल करने वाले की SQL या मनमाने
+   टेबल/कॉलम आइडेंटिफ़ायर के बजाय नामित ऑपरेशन उपलब्ध कराएँ।
+1. तारीख़ की सीमा, परिणामों की संख्या, पूल का आकार और निष्पादन समय सीमित रखें।
+
+कस्टम PostgreSQL सेटिंग **प्रमाणीकरण का तंत्र नहीं है**. डेटाबेस लॉगिन रखने वाला कोई भी व्यक्ति
+इसे सेट कर सकता है। ऐप्लिकेशन को अपना डेटाबेस क्रेडेंशियल निजी रखना होगा, अनधिकृत स्टोर
+अस्वीकार करने होंगे और मनमाना SQL मार्ग उपलब्ध नहीं कराना होगा। किसी ऐप्लिकेशन के हैक होने से अधिक मज़बूत सुरक्षा के लिए
+अलग-अलग किरायेदार क्रेडेंशियल,
+डेटाबेस/या डेटाबेस द्वारा लागू की गई पहचान मैपिंग का उपयोग करें।
+
+`FORCE ROW LEVEL SECURITY` सुपरयूज़र या `BYPASSRLS` भूमिकाओं पर लागू नहीं होती।
+प्रावधान और डेटा अंतर्ग्रहण के लिए अलग ऑपरेटर प्राधिकरण का उपयोग करें। उन
+क्रेडेंशियल को MCP होस्ट कॉन्फ़िगरेशन में कभी न रखें। नमूना केवल सिंथेटिक ग्राहक
+नाम पढ़ता है; PII जोड़ने के लिए डेटा वर्गीकरण और प्रतिधारण की समीक्षा आवश्यक है।
+
+## दूरस्थ HTTP प्राधिकरण सीमा डिज़ाइन करें
+
+स्थानीय प्रिंसिपल Azure Container Apps या साझा HTTP
+सर्वर के लिए पर्याप्त नहीं है। OAuth टोकन के माध्यम से पहुँच सौंपता है; एक **जारीकर्ता** टोकन बनाता है और
+इसका **प्राप्तकर्ता** इच्छित प्राप्तकर्ता की पहचान करता है। Proof Key for Code
+Exchange (PKCE) प्राधिकरण कोड को उसका अनुरोध करने वाले क्लाइंट से जोड़ता है।
+क्रॉस-साइट अनुरोध जालसाज़ी (CSRF) ब्राउज़र को अवांछित अनुरोध करने के लिए बरगलाता है;
+सर्वर-साइड अनुरोध जालसाज़ी (SSRF) सर्वर को अवांछित
+गंतव्य से डेटा प्राप्त करने के लिए बरगलाती है। DNS रीबाइंडिंग नाम-समाधान के परिणामों को बदलकर किसी
+अनुरोध को अनपेक्षित पते पर भेज देती है। Transport Layer Security (TLS) नेटवर्क ट्रैफ़िक की सुरक्षा करता है। एंडपॉइंट को सार्वजनिक करने से पहले ये नियंत्रण पूरे करें:
+नेटवर्क ट्रैफ़िक की सुरक्षा करता है। एंडपॉइंट को सार्वजनिक करने से पहले ये नियंत्रण पूरे करें:
+
+| क्षेत्र | आवश्यक डिज़ाइन |
+| --- | --- |
+| सुरक्षित संसाधन डिस्कवरी | RFC 9728 मेटाडेटा और उपयोगी `WWW-Authenticate` चैलेंज प्रकाशित करें; क्लाइंट RFC 8414 या OpenID Connect डिस्कवरी के माध्यम से विश्वसनीय प्राधिकरण-सर्वर मेटाडेटा खोजें। |
+| प्राधिकरण कोड प्रवाह | OAuth 2.1, S256 के साथ PKCE, सटीक रीडायरेक्ट URI मिलान, CSRF सुरक्षा और एक बार उपयोग होने वाली अल्पकालिक स्थिति का उपयोग करें। |
+| संसाधन संकेतक | RFC 8707 शामिल करें `resource` प्राधिकरण और टोकन अनुरोध, दोनों में; इनमें मानक MCP सर्वर URI की पहचान करें। |
+| टोकन सत्यापन | हर अनुरोध पर हस्ताक्षर/एल्गोरिदम, विश्वसनीय जारीकर्ता, MCP-सर्वर ऑडियंस, समाप्ति समय/और not-before की जाँच करें; ऑपरेशन-विशिष्ट स्कोप लागू करें; सत्यापित पहचान को सर्वर-साइड पर स्टोर से जोड़ें। |
+| जारीकर्ता प्रतिक्रिया सत्यापन | PKCE अनुरोध के साथ सत्यापित अपेक्षित जारीकर्ता दर्ज करें। मौजूद होने पर किसी भी `iss` का सटीक मिलान करें, त्रुटि प्रतिक्रियाओं पर भी, और उसके बाद ही कोड को टोकन एंडपॉइंट पर भेजें। अनुपस्थित `iss` को अस्वीकार करें, `authorization_response_iss_parameter_supported=true`यदि मेटाडेटा इसे घोषित करता है; यदि घोषित नहीं है और अनुपस्थित है, तो विनिर्देश आगे बढ़ने की अनुमति देता है। जारीकर्ता स्ट्रिंग को सामान्यीकृत न करें। |
+| क्लाइंट पंजीकरण | Client ID Metadata Documents को प्राथमिकता दें (CIMD) या समर्थित होने पर पूर्व-पंजीकरण को। Dynamic Client Registration अब अप्रचलित है, नए नमूने का डिफ़ॉल्ट नहीं। प्राप्त मेटाडेटा को अविश्वसनीय मानें और SSRF तथा DNS रीबाइंडिंग से बचाव करें। |
+| डाउनस्ट्रीम क्रेडेंशियल | क्लाइंट का MCP एक्सेस टोकन PostgreSQL या Foundry को कभी न दें। उचित स्कोप वाला अलग डाउनस्ट्रीम टोकन प्राप्त करें/क्रेडेंशियल। |
+| नेटवर्क सीमा | TLS का उपयोग करें, Host और Origin का स्पष्ट अनुमति-सूचियों से सत्यापन करें, अमान्य Origin अस्वीकार करें, DNS समाधान की सुरक्षा करें और स्थानीय लिसनर को loopback पर रखें। अनुपलब्ध Origin प्रमाणीकरण नहीं है। |
+| सहमति और स्कोप | न्यूनतम विशेषाधिकार माँगें और केवल वर्तमान ऑपरेशन के लिए ही अधिक पहुँच दें। किसी प्रॉक्सी को तृतीय-पक्ष प्राधिकरण से पहले प्रत्येक क्लाइंट की उपयोगकर्ता-सहमति लेनी चाहिए। |
+
+SDK की वर्तमान stateless Streamable HTTP सुविधा और वर्तमान-प्रोटोकॉल का उपयोग करें
+क्लाइंट। कच्चे HTTP अनुरोधों में मेल खाते रूटिंग हेडर (`Mcp-Method`,
+और `Mcp-Name` नामित ऑपरेशन के लिए)प्रोटोकॉल संस्करण मेटाडेटा और Authorization आवश्यक हैं
+हर अनुरोध पर। हैंडशेक, सत्र ID, पुराना SSE एंडपॉइंट
+या स्थायी `logging/setLevel` सेटिंग को फिर से शामिल न करें।
+
+यह पाठ दूरस्थ सीमा का वर्णन करता है; ऐप में टोकन
+सत्यापक या क्लाउड एंडपॉइंट शामिल नहीं है। वास्तविक डिप्लॉयमेंट में प्राधिकरण-सर्वर, गेटवे और Entra
+की परस्पर-संचालनीयता का परीक्षण करें, जिसमें नकारात्मक परीक्षण भी शामिल हों।
+
+## ऑडिट करें और सत्यापन करें
+
+प्राधिकरण अस्वीकृतियों, टूल के परिणाम, अवधि
+और गैर-संवेदनशील सहसंबंध आइडेंटिफ़ायर के ऑपरेटर ऑडिट इवेंट रखें। पहुँच और प्रतिधारण सीमित रखें।
+बियरर टोकन, कनेक्शन स्ट्रिंग, पूरे तर्क, उत्पाद
+एम्बेडिंग या ग्राहक डेटा लॉग न करें। लॉग संदेश जाँच के लिए साक्ष्य है,
+इस बात का प्रमाण नहीं कि PostgreSQL ने पहुँच अस्वीकार की।
+
+चलाएँ [ऑफ़लाइन परीक्षण](../solution/README.md#run-without-external-services)
+अस्वीकृत स्टोर और MRTR रद्दीकरण के लिए। वास्तविक RLS, पूल के पुनः उपयोग, रोलबैक और केवल-पढ़ने के विशेषाधिकारों के लिए
+[लाइव डेटाबेस परीक्षण](../solution/README.md#verify-real-postgresql-isolation)
+चलाएँ। मॉक केवल ऐप्लिकेशन कॉन्ट्रैक्ट का परीक्षण करते हैं; SQL पार्सिंग परीक्षण केवल सिंटैक्स जाँचते हैं।
+मॉक केवल ऐप्लिकेशन कॉन्ट्रैक्ट का परीक्षण करते हैं; SQL पार्सिंग परीक्षण केवल सिंटैक्स जाँचते हैं।
+
+## अभ्यास करें
+
+एक खतरा तालिका बनाएँ जिसमें अविश्वसनीय टूल कॉलर, हैक किया गया होस्ट, दुर्भावनापूर्ण
+उत्पाद विवरण, लीक हुआ डेटाबेस क्रेडेंशियल और गलत ऑपरेटर भूमिका शामिल हों।
+हर स्थिति के लिए रोकथाम, पहचान, बचा हुआ जोखिम और ज़िम्मेदार व्यक्ति निर्धारित करें।
+
+दूरस्थ प्राधिकरण के लिए गलत ऑडियंस, समाप्त हो चुके
+टोकन, गलत जारीकर्ता, मौजूद लेकिन मेल न खाने वाला `iss`और घोषित होने के बावजूद अनुपस्थित `iss`,
+अविश्वसनीय Origin, रद्द की गई स्टोर पहुँच और किरायेदारों के बीच हैंडल के दोबारा उपयोग के लिए नकारात्मक परीक्षण योजनाएँ जोड़ें। अपेक्षित HTTP
+प्रोटोकॉल विफलता दर्ज करें/और पुष्टि करें कि कोई डाउनस्ट्रीम कॉल नहीं हुई।
+
+खतरा तालिका की जाँच करें: लीक हुआ रनटाइम डेटाबेस क्रेडेंशियल एक बचा हुआ
+जोखिम है, क्योंकि केवल डेटाबेस सेटिंग किसी स्टोर का प्रमाणीकरण नहीं करती। अस्वीकृत
+टूल कॉल को रिपॉज़िटरी या प्रदाता तक नहीं पहुँचना चाहिए।
+
+किसी घटना पर पहुँच प्रतिबंधित करें, स्वच्छ किए गए साक्ष्य सुरक्षित रखें, प्रभावित
+क्रेडेंशियल/को स्वीकृत प्रक्रिया के माध्यम से निरस्त करें, किरायेदार सीमाओं की पुष्टि करें,
+और रिपॉज़िटरी की [सुरक्षा नीति](../../SECURITY.md)का पालन करें।
+अप्रकाशित कमज़ोरियों का विवरण सार्वजनिक रूप से प्रकाशित न करें।
+
+## आपने क्या सीखा
+
+प्रमाणीकरण यह स्थापित करता है कि कॉल कौन कर रहा है; प्राधिकरण ऑपरेशन सीमित करता है;
+RLS एक अतिरिक्त डेटाबेस नियंत्रण प्रदान करता है।
+[पिछला: आर्किटेक्चर](../01-Architecture/README.md) |
+[अगला: परिवेश सेटअप](../03-Setup/README.md).
 
 ---
 
-**पिछला**: [लैब 01: कोर आर्किटेक्चर अवधारणाएँ](../01-Architecture/README.md)  
-**अगला**: [लैब 03: पर्यावरण सेटअप](../03-Setup/README.md)  
-
----
-
-**अस्वीकरण**:  
-यह दस्तावेज़ AI अनुवाद सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) का उपयोग करके अनुवादित किया गया है। जबकि हम सटीकता सुनिश्चित करने का प्रयास करते हैं, कृपया ध्यान दें कि स्वचालित अनुवाद में त्रुटियां या अशुद्धियां हो सकती हैं। मूल भाषा में उपलब्ध मूल दस्तावेज़ को प्रामाणिक स्रोत माना जाना चाहिए। महत्वपूर्ण जानकारी के लिए, पेशेवर मानव अनुवाद की सिफारिश की जाती है। इस अनुवाद के उपयोग से उत्पन्न किसी भी गलतफहमी या गलत व्याख्या के लिए हम उत्तरदायी नहीं हैं।
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**अस्वीकरण**:
+इस दस्तावेज़ का अनुवाद AI अनुवाद सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) का उपयोग करके किया गया है। जबकि हम सटीकता के लिए प्रयास करते हैं, कृपया ध्यान दें कि स्वचालित अनुवादों में त्रुटियाँ या अशुद्धियाँ हो सकती हैं। मूल दस्तावेज़ अपनी मूल भाषा में ही प्रामाणिक स्रोत माना जाना चाहिए। महत्वपूर्ण जानकारी के लिए, पेशेवर मानव अनुवाद की सिफारिश की जाती है। इस अनुवाद के उपयोग से उत्पन्न किसी भी गलतफहमी या गलत व्याख्या के लिए हम उत्तरदायी नहीं हैं।
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

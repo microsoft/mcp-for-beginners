@@ -1,128 +1,88 @@
-# MCP stdio 서버 - Python 솔루션
+# 저수준 Python stdio 서버
 
-> **⚠️ 중요**: 이 솔루션은 MCP 사양 2025-06-18에 따라 권장되는 **stdio 전송**을 사용하도록 업데이트되었습니다. 기존 SSE 전송은 더 이상 사용되지 않습니다.
+이 강의는 [MCP 사양 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 개요
+표준 입력과 출력을 통해 MCP 도구 요청을 처리하는 서버를 살펴봅니다.
+호스트는 서버를 하위 프로세스로 시작하고 JSON-RPC 메시지를 주고받습니다
+(구조화된 요청과 응답을) 해당 스트림을 통해 주고받습니다.
 
-이 Python 솔루션은 현재 stdio 전송을 사용하여 MCP 서버를 구축하는 방법을 보여줍니다. stdio 전송은 더 간단하고, 더 안전하며, 사용되지 않는 SSE 방식보다 성능이 뛰어납니다.
+## 학습 내용
 
-## 사전 요구사항
+저수준 핸들러를 사용해 도구를 나열하고 호출을 검증합니다.
 
-- Python 3.8 이상
-- 패키지 관리를 위해 `uv` 설치를 권장합니다. [설치 방법](https://docs.astral.sh/uv/#highlights)을 참조하세요.
+## 사전 요구 사항
 
-## 설정 지침
+CPython 버전 **3.13.17** 및 **mcp==2.3.0**.
 
-### 1단계: 가상 환경 생성
+## 설정 및 실행
 
-```bash
-python -m venv venv
-```
+이 디렉터리에서 다음을 실행합니다:
 
-### 2단계: 가상 환경 활성화
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### 3단계: 종속성 설치
-
-```bash
-pip install mcp
-```
-
-## 서버 실행
-
-stdio 서버는 이전 SSE 서버와 다르게 실행됩니다. 웹 서버를 시작하는 대신 stdin/stdout을 통해 통신합니다:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**중요**: 서버가 멈춘 것처럼 보일 수 있습니다 - 정상입니다! 서버는 stdin에서 JSON-RPC 메시지를 기다리고 있습니다.
+macOS 또는 Linux에서는 다음 명령으로 활성화합니다 `source .venv/bin/activate`.
+서버는 stdin에서 대기합니다. 최신 MCP 호스트에 연결할 때 이 환경의
+Python 실행 파일과 절대 경로를 사용합니다 `server.py`.
+진단 출력은 stderr로 보내세요. stdout에는 JSON-RPC만 출력됩니다.
+서버는 전달된 이름과 숫자를 stderr에 기록합니다. 민감하지 않은
+예시 값을 사용하고 로그를 공유하기 전에 검토하세요.
 
-## 서버 테스트
+## 학습 내용
 
-### 방법 1: MCP Inspector 사용 (권장)
+저수준 `Server` 은 `on_list_tools` 및 `on_call_tool` 핸들러를 사용하며,
+레거시 데코레이터는 사용하지 않습니다. 다음을 노출합니다 `add`, `multiply`, `get_greeting`및
+`get_server_info`와 달리, `MCPServer`저수준 핸들러는 다음을 검증해야 합니다
+인수. 이 예제에서는 각 호출을 도구에 공지된 JSON Schema에 따라 검증합니다.
+스키마는 예상되는 인수 이름과 유형을 설명합니다.
+잘못된 인수와 알 수 없는 도구에는 명시적인 오류 결과가 반환됩니다.
+예를 들어, `add` 인수와 함께 `{"a": 5, "b": 3}` 호출하면 텍스트를 반환합니다 `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+다음을 실행하세요: [공유 Python 테스트](../../../tests/python/README.md) 를
+저장소 루트에서 실행합니다. 테스트는 실제 하위 프로세스를 찾아 모든 도구를 호출하고,
+최신 결과 메타데이터와 지원되지 않는 버전 오류를 확인합니다.
+
+소스 패턴: [공식 저수준 서버 가이드](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## 서버 사용해 보기
+
+공유 테스트 요구 사항을 설치한 뒤, 저장소
+루트에서 같은 Python 환경으로 다음 명령을 실행합니다:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-이 작업은 다음을 수행합니다:
-1. 서버를 하위 프로세스로 실행
-2. 테스트를 위한 웹 인터페이스 열기
-3. 모든 서버 도구를 대화형으로 테스트 가능
+선택한 테스트가 통과해야 합니다. 테스트는 자체 서버 하위 프로세스를 시작하므로,
+작업을 마치면 첫 번째 터미널에서 서버를 중지하세요.
 
-### 방법 2: 직접 JSON-RPC 테스트
+## 문제 해결
 
-JSON-RPC 메시지를 직접 보내는 방법으로도 테스트할 수 있습니다:
+가져오기에 실패하면 샘플과 공유 테스트 요구 사항이 포함된 환경을 활성화하세요.
+Windows에서 검색 시간이 초과되면 테스트 터미널에서
+`PYTHONUNBUFFERED=1` 변수를 설정한 다음 명령을 다시 실행해 보세요.
+PowerShell에서는 다음 명령으로 설정합니다 `$env:PYTHONUNBUFFERED = "1"`.
 
-1. 서버 시작: `python server.py`
-2. JSON-RPC 메시지 보내기 (예시):
+## 이해도 확인
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+이 저수준 핸들러는 도구 인수를 어떻게 처리해야 하나요? 도구를 실행하기 전에
+공표된 스키마에 따라 인수를 검증해야 합니다.
 
-3. 서버가 사용 가능한 도구를 응답합니다.
+## 요약
 
-### 사용 가능한 도구
+서버는 도구 입력을 검증하고 stdio를 통해 MCP 메시지를 주고받습니다.
 
-서버는 다음 도구를 제공합니다:
+## 다음 단계
 
-- **add(a, b)**: 두 숫자를 더합니다.
-- **multiply(a, b)**: 두 숫자를 곱합니다.  
-- **get_greeting(name)**: 개인화된 인사말을 생성합니다.
-- **get_server_info()**: 서버 정보를 가져옵니다.
-
-### Claude Desktop과 함께 테스트하기
-
-이 서버를 Claude Desktop에서 사용하려면 `claude_desktop_config.json`에 다음 구성을 추가하세요:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## SSE와의 주요 차이점
-
-**stdio 전송 (현재):**
-- ✅ 더 간단한 설정 - 웹 서버 불필요
-- ✅ 더 나은 보안 - HTTP 엔드포인트 없음
-- ✅ 하위 프로세스 기반 통신
-- ✅ stdin/stdout을 통한 JSON-RPC
-- ✅ 더 나은 성능
-
-**SSE 전송 (사용 중지됨):**
-- ❌ HTTP 서버 설정 필요
-- ❌ 웹 프레임워크 (Starlette/FastAPI) 필요
-- ❌ 더 복잡한 라우팅 및 세션 관리
-- ❌ 추가적인 보안 고려 사항
-- ❌ MCP 2025-06-18에서 사용 중지됨
-
-## 디버깅 팁
-
-- 로깅에는 `stderr`를 사용하세요 (`stdout`은 사용하지 마세요).
-- Inspector를 사용하여 시각적 디버깅을 수행하세요.
-- 모든 JSON 메시지가 줄바꿈으로 구분되어 있는지 확인하세요.
-- 서버가 오류 없이 시작되는지 확인하세요.
-
-이 솔루션은 현재 MCP 사양을 따르며 stdio 전송 구현을 위한 모범 사례를 보여줍니다.
+다음 내용을 이어서 살펴보세요: [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**면책 조항**:  
-이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 위해 최선을 다하고 있으나, 자동 번역에는 오류나 부정확성이 포함될 수 있습니다. 원본 문서의 원어 버전이 권위 있는 출처로 간주되어야 합니다. 중요한 정보의 경우, 전문적인 인간 번역을 권장합니다. 이 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 책임을 지지 않습니다.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**면책 조항**:
+이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 기하기 위해 노력하고 있으나, 자동 번역은 오류나 부정확한 부분이 있을 수 있음을 유의하시기 바랍니다. 원본 문서의 원어본이 권위 있는 자료로 간주되어야 합니다. 중요한 정보의 경우, 전문가의 인간 번역을 권장합니다. 이 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

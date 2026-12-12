@@ -1,239 +1,312 @@
-# Serviciu Calculator de Bază MCP
+# Serviciu MCP de calculator de bază
 
 > [!NOTE]
-> Acest exemplu folosește transportul HTTP+SSE vechi și țintește un SDK compatibil
-> cu MCP `2025-11-25`. Noile servere la distanță ar trebui să utilizeze suportul HTTP Streamable
-> `2026-07-28`.
+> Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Folosiți Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+> Spring AI 2.1.0, MCP Java SDK 2.2.0 și LangChain4j 1.24.1.
+> Transportul `MODERN` gestionează cereri POST independente la `/mcp`.
 
-Acest serviciu oferă operații de calculator de bază prin Protocolul Contextului Modelului (MCP) folosind Spring Boot cu transport WebFlux. Este conceput ca un exemplu simplu pentru începătorii care învață despre implementările MCP.
+Acest serviciu oferă operații de bază de calculator prin Model Context Protocol (MCP) folosind Spring Boot cu transportul WebFlux Streamable HTTP. Este conceput ca un exemplu simplu pentru începătorii care învață despre implementările MCP.
 
-Pentru mai multe informații, consultați documentația de referință [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html).
+Pentru mai multe informații, consultați documentația de referință pentru [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) .
+
+## Ce veți învăța
+
+Să creați un server local de calculator, să îi descoperiți instrumentele și să distingeți un
+test de protocol offline de un client conectat la un model.
+
+## Cerințe preliminare
+
+Consultați lecția despre [primul server](../../../01-first-server/README.md) și
+instalați Java 25. Wrapperul Maven inclus descarcă Maven când este necesar.
+Inspector necesită Node.js 26.14.0; clientul opțional pentru model are nevoie și de o implementare
+Microsoft Foundry și de acreditări.
 
 ## Prezentare generală
 
 Serviciul demonstrează:
-- Suport pentru SSE (Server-Sent Events)
-- Înregistrare automată a instrumentelor folosind adnotarea `@Tool` din Spring AI
-- Funcții de calculator de bază:
+- Suport pentru transportul Streamable HTTP al (`/mcp` endpointului)
+- Înregistrarea automată a instrumentelor folosind `@Tool` adnotările Spring AI
+- Funcții de bază ale calculatorului:
   - Adunare, scădere, înmulțire, împărțire
-  - Calcul putere și rădăcină pătrată
-  - Modul (rest) și valoare absolută
+  - Calculul puterii și rădăcina pătrată
+  - Modulo (restul) și valoarea absolută
   - Funcție de ajutor pentru descrierea operațiilor
 
-## Caracteristici
+## Utilizarea serviciului
 
-Acest serviciu de calculator oferă următoarele capabilități:
-
-1. **Operații aritmetice de bază**:
-   - Adunarea a două numere
-   - Scăderea unui număr din altul
-   - Înmulțirea a două numere
-   - Împărțirea unui număr la altul (cu verificare la împărțirea la zero)
-
-2. **Operații avansate**:
-   - Calculul puterii (ridicarea bazei la un exponent)
-   - Calculul rădăcinii pătrate (cu verificare pentru numere negative)
-   - Calculul modulului (restului)
-   - Calculul valorii absolute
-
-3. **Sistem de ajutor**:
-   - Funcție de ajutor integrată care explică toate operațiile disponibile
-
-## Utilizarea Serviciului
-
-Serviciul expune următoarele puncte finale API prin protocolul MCP:
+Serviciul expune următoarele endpointuri API prin protocolul MCP:
 
 - `add(a, b)`: Adună două numere
 - `subtract(a, b)`: Scade al doilea număr din primul
 - `multiply(a, b)`: Înmulțește două numere
-- `divide(a, b)`: Împarte primul număr la al doilea (cu verificare zero)
+- `divide(a, b)`: Împarte primul număr la al doilea (cu verificarea împărțirii la zero)
 - `power(base, exponent)`: Calculează puterea unui număr
-- `squareRoot(number)`: Calculează rădăcina pătrată (cu verificare număr negativ)
+- `squareRoot(number)`: Calculează rădăcina pătrată (cu verificarea numerelor negative)
 - `modulus(a, b)`: Calculează restul împărțirii
 - `absolute(number)`: Calculează valoarea absolută
-- `help()`: Obține informații despre operațiile disponibile
+- `help()`: Oferă informații despre operațiile disponibile
 
-## Client de Testare
+## Client de testare
 
-Un client simplu de testare este inclus în pachetul `com.microsoft.mcp.sample.client`. Clasa `SampleCalculatorClient` demonstrează operațiile disponibile ale serviciului de calculator.
+Un client simplu de testare este inclus în pachetul `com.microsoft.mcp.sample.client` . Clasa `SDKClient` demonstrează operațiile disponibile ale serviciului de calculator.
 
-## Utilizarea Clientului LangChain4j
+## Utilizarea clientului LangChain4j
 
-Proiectul include un client exemplu LangChain4j în `com.microsoft.mcp.sample.client.LangChain4jClient` care demonstrează cum să integrezi serviciul de calculator cu LangChain4j și modelele GitHub:
+Proiectul include un client exemplu LangChain4j în
+`com.microsoft.mcp.sample.client.LangChain4jClient` care demonstrează cum să
+integrați serviciul de calculator cu un model Microsoft Foundry.
 
-### Cerințe prealabile
+### Cerințe preliminare
 
-1. **Configurare Token GitHub**:
-   
-   Pentru a folosi modelele AI GitHub (precum phi-4), ai nevoie de un token de acces personal GitHub:
+1. Creați o resursă Microsoft Foundry și implementați un model activ, cum ar fi
+   `gpt-5.1`.
+2. Setați endpointul modelului, cheia API și numele implementării:
 
-   a. Mergi în setările contului tău GitHub: https://github.com/settings/tokens
-   
-   b. Apasă pe "Generate new token" → "Generate new token (classic)"
-   
-   c. Dă token-ului un nume descriptiv
-   
-   d. Selectează următoarele permisiuni:
-      - `repo` (Control complet asupra depozitelor private)
-      - `read:org` (Citire organizație și membri echipe, citire proiecte organizație)
-      - `gist` (Creare gists)
-      - `user:email` (Acces la adresele de email ale utilizatorilor (doar citire))
-   
-   e. Click pe "Generate token" și copiază token-ul nou generat
-   
-   f. Setează-l ca variabilă de mediu:
-      
-      Pe Windows:
-      ```
-      set GITHUB_TOKEN=your-github-token
-      ```
-      
-      Pe macOS/Linux:
-      ```bash
-      export GITHUB_TOKEN=your-github-token
-      ```
-
-   g. Pentru setare persistentă, adaugă-l în variabilele de mediu prin setările sistemului
-
-2. Adaugă dependența LangChain4j GitHub în proiectul tău (deja inclusă în pom.xml):
-   ```xml
-   <dependency>
-       <groupId>dev.langchain4j</groupId>
-       <artifactId>langchain4j-github</artifactId>
-       <version>${langchain4j.version}</version>
-   </dependency>
+   ```bash
+   export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+   export AZURE_OPENAI_API_KEY="<api-key>"
+   export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
-3. Asigură-te că serverul calculator este pornit pe `localhost:8080`
+   În PowerShell, folosiți:
 
-### Rularea Clientului LangChain4j
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
+
+3. Verificați
+   [calendarul retragerii modelelor Microsoft Foundry](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+   înainte de a selecta o implementare.
+4. Asigurați-vă că serverul de calculator rulează pe `localhost:8080`.
+
+### Rularea clientului LangChain4j
 
 Acest exemplu demonstrează:
-- Conectarea la serverul MCP calculator prin transport SSE
-- Folosirea LangChain4j pentru a crea un chatbot care folosește operațiile calculatorului
-- Integrarea cu modelele AI GitHub (folosind acum modelul phi-4)
+- Conectarea la serverul MCP de calculator prin transportul Streamable HTTP (`http://localhost:8080/mcp`)
+- Utilizarea LangChain4j pentru a crea un chatbot care folosește operațiile calculatorului
+- Integrarea cu un model Microsoft Foundry implementat
 
-Clientul trimite următoarele interogări de probă pentru a demonstra funcționalitatea:
+Clientul trimite următoarele interogări exemplu pentru a demonstra funcționalitatea:
 1. Calcularea sumei a două numere
-2. Găsirea rădăcinii pătrate a unui număr
+2. Calcularea rădăcinii pătrate a unui număr
 3. Obținerea informațiilor de ajutor despre operațiile disponibile ale calculatorului
 
-Rulează exemplul și verifică ieșirea din consolă pentru a vedea cum modelul AI folosește instrumentele calculatorului pentru a răspunde la interogări.
+Cu serverul pornit, deschideți un al doilea terminal în directorul acestui proiect și
+rulați clientul. Clientul se află în sursele de testare, așa că are nevoie de
+classpath-ul de testare:
 
-### Configurarea Modelului GitHub
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
 
-Clientul LangChain4j este configurat să folosească modelul phi-4 GitHub cu următoarele setări:
+În PowerShell, folosiți:
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+Verificați rezultatul din consolă pentru a vedea cum folosește modelul instrumentele calculatorului.
+Răspunsurile depind de modelul implementat. Clientul înregistrează cererile și
+răspunsurile, așadar nu partajați jurnale care conțin informații sensibile.
+
+### Configurarea modelului Microsoft Foundry
+
+Clientul LangChain4j folosește endpointul compatibil cu Azure OpenAI v1, expus de
+Microsoft Foundry:
 
 ```java
-ChatLanguageModel model = GitHubChatModel.builder()
-    .apiKey(System.getenv("GITHUB_TOKEN"))
+String endpoint = System.getenv("AZURE_OPENAI_ENDPOINT");
+ChatModel model = OpenAiOfficialChatModel.builder()
+   .baseUrl(endpoint.replaceAll("/+$", "") + "/openai/v1/")
+   .apiKey(System.getenv("AZURE_OPENAI_API_KEY"))
+   .isMicrosoftFoundry(true)
+   .modelName(System.getenv().getOrDefault("AZURE_OPENAI_DEPLOYMENT", "gpt-5.1"))
     .timeout(Duration.ofSeconds(60))
-    .modelName("phi-4")
-    .logRequests(true)
-    .logResponses(true)
     .build();
 ```
 
-Pentru a folosi modele GitHub diferite, modifică pur și simplu parametrul `modelName` la un alt model suportat (de ex., "claude-3-haiku-20240307", "llama-3-70b-8192", etc.).
+`AZURE_OPENAI_DEPLOYMENT` trebuie să corespundă numelui atribuit la implementarea modelului,
+care poate fi diferit de numele modelului de bază.
 
 ## Dependențe
 
 Proiectul necesită următoarele dependențe cheie:
 
 ```xml
+<!-- Pinned BOMs manage the Spring AI and LangChain4j module versions -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <!-- For MCP Server -->
 <dependency>
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 
-<!-- For LangChain4j integration -->
+<!-- For LangChain4j integration (version managed by the BOM) -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j-mcp</artifactId>
-    <version>${langchain4j.version}</version>
 </dependency>
 
-<!-- For GitHub models support -->
+<!-- For Microsoft Foundry's OpenAI-compatible endpoint -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
-    <artifactId>langchain4j-github</artifactId>
-    <version>${langchain4j.version}</version>
+    <artifactId>langchain4j-open-ai-official</artifactId>
 </dependency>
 ```
 
-## Construirea Proiectului
+Serverul trece la transportul Streamable HTTP în `src/main/resources/application.properties`:
 
-Construiește proiectul folosind Maven:
-```bash
-./mvnw clean install -DskipTests
+```properties
+spring.ai.mcp.server.protocol=MODERN
 ```
 
-## Rularea Serverului
+## Construirea proiectului
 
-### Folosind Java
+Construiți proiectul folosind Maven:
+```bash
+./mvnw clean verify
+```
+
+În Windows, rulați `.\mvnw.cmd clean verify`. Testele pornesc pe un port de loopback aleatoriu
+și folosesc MCP Java SDK 2.2.0 și LangChain4j 1.24.1 pentru a descoperi și apela
+fiecare instrument al calculatorului.
+Nu sunt necesare acreditări cloud. Apelurile active către Microsoft Foundry rămân un
+pas separat, care necesită acreditări.
+
+Serverul se leagă la `127.0.0.1` și validează antetele Host și Origin în raport cu listele de permisiuni
+pentru loopback. Fiecare cerere își transmite propria versiune și propriile capabilități.
+
+## Pornirea serverului
+
+### Utilizarea Java
 
 ```bash
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-### Folosind MCP Inspector
+### Utilizarea MCP Inspector
 
-MCP Inspector este un instrument util pentru interacțiunea cu serviciile MCP. Pentru a-l folosi cu acest serviciu calculator:
+MCP Inspector este un instrument util pentru interacțiunea cu serviciile MCP. Pentru a-l folosi cu acest serviciu de calculator:
 
-1. **Instalează și pornește MCP Inspector** într-o fereastră nouă de terminal:
+1. **Instalați și porniți MCP Inspector** într-o fereastră de terminal nouă:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. **Accesează interfața web** dând click pe URL-ul afișat de aplicație (de obicei http://localhost:6274)
+2. **Accesați interfața web** făcând clic pe URL-ul afișat de aplicație (de obicei http://localhost:6274)
 
-3. **Configurează conexiunea**:
-   - Setează tipul de transport la "SSE"
-   - Setează URL-ul pentru endpoint-ul SSE al serverului tău: `http://localhost:8080/sse`
-   - Apasă "Connect"
+3. **Configurați conexiunea**:
+   - Setați tipul de transport la „Streamable HTTP”
+   - Setați URL-ul la endpointul MCP al serverului aflat în execuție: `http://127.0.0.1:8080/mcp`
+   - Faceți clic pe „Connect”
 
-4. **Folosește instrumentele**:
-   - Apasă "List Tools" pentru a vedea operațiile calculatorului disponibile
-   - Selectează un instrument și apasă "Run Tool" pentru a executa o operație
+4. **Utilizați instrumentele**:
+   - Faceți clic pe „List Tools” pentru a vedea operațiile de calculator disponibile
+   - Selectați un instrument și faceți clic pe „Run Tool” pentru a executa o operație
 
-![Captură ecran MCP Inspector](../../../../../../translated_images/ro/tool.c75a0b2380efcf1a.webp)
+Următoarea captură de ecran istorică din Inspector v0.10.2 ilustrează doar un `divide`
+rezultat. Transportul SSE și URL-ul `/sse` nu fac parte din configurația actuală de mai sus.
 
-### Folosind Docker
+![Versiune mai veche a Inspector, care arată împărțirea lui 1 la 2 cu rezultatul reușit 0.50.](../../../../../../translated_images/ro/tool.c75a0b2380efcf1a.webp)
 
-Proiectul include un Dockerfile pentru implementarea containerizată:
+Pentru o verificare CLI deterministă cu protocolul actual, specificați explicit era protocolului:
 
-1. **Construiește imaginea Docker**:
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+Instrumentul returnează `5.00 + 3.00 = 8.00`. În caz contrar, țintele Inspector adăugate ad-hoc
+folosesc implicit era protocolului mai veche.
+
+### Utilizarea Docker
+
+Proiectul include un Dockerfile pentru implementarea în containere:
+
+1. **Construiți imaginea Docker**:
    ```bash
    docker build -t calculator-mcp-service .
    ```
 
-2. **Rulează containerul Docker**:
+2. **Rulați containerul Docker**:
    ```bash
-   docker run -p 8080:8080 calculator-mcp-service
+   docker run --rm -p 127.0.0.1:8080:8080 -e SERVER_ADDRESS=0.0.0.0 calculator-mcp-service
    ```
 
-Aceasta va:
-- Construi o imagine Docker multi-stadiu cu Maven 3.9.9 și Eclipse Temurin 24 JDK
-- Crea o imagine container optimizată
+Astfel se va:
+- Construi o imagine Docker în mai multe etape, cu Maven 3.9.16 și Eclipse Temurin 25
+- Crea o imagine de container optimizată
 - Expune serviciul pe portul 8080
-- Porni serviciul MCP calculator în interiorul containerului
+- Porni serviciul MCP de calculator în container
 
-Poți accesa serviciul la `http://localhost:8080` odată ce containerul este pornit.
+Puteți accesa serviciul la `http://localhost:8080` după pornirea containerului.
+`SERVER_ADDRESS` permite redirecționarea portului containerului; portul publicat pe gazdă
+rămâne accesibil doar prin loopback. Verificați listele de permisiuni și autorizarea înainte de orice
+implementare în afara rețelei locale. Executarea în container este separată de testele Maven.
 
 ## Depanare
 
-### Probleme comune cu token-ul GitHub
+### Probleme frecvente de conectare la model
 
-1. **Probleme de permisiuni ale token-ului**: Dacă primești o eroare 403 Forbidden, verifică dacă token-ul tău are permisiunile corecte conform cerințelor prealabile.
+1. **Erori de autentificare**: Confirmați că `AZURE_OPENAI_API_KEY` aparține resursei
+   identificate prin `AZURE_OPENAI_ENDPOINT`.
+2. **Implementarea nu a fost găsită**: Confirmați că `AZURE_OPENAI_DEPLOYMENT` corespunde exact cu
+   numele implementării din Microsoft Foundry.
+3. **Limitarea ratei**: Verificați cota implementării și reîncercați după intervalul
+   indicat de serviciu.
+4. **Conexiune refuzată la calculator**: Confirmați că serverul rulează pe portul
+   8080. Clientul LangChain4j folosește `localhost`, în timp ce serverul ascultă pe
+   loopback IPv4 (`127.0.0.1`). Dacă `localhost` se rezolvă la IPv6 pe
+   mașina dvs., configurați Java să prefere IPv4 înainte de a porni clientul Maven:
 
-2. **Token neînregistrat**: Dacă primești o eroare „No API key found”, asigură-te că variabila de mediu GITHUB_TOKEN este setată corect.
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
 
-3. **Limitare de rată**: API-ul GitHub are limite de acces. Dacă întâlnești o eroare de tip limită de rată (cod de stare 429), așteaptă câteva minute înainte să încerci din nou.
+   Într-un shell POSIX, folosiți
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` în schimb.
 
-4. **Expirarea token-ului**: Token-urile GitHub pot expira. Dacă primești erori de autentificare după o perioadă, generează un token nou și actualizează variabila de mediu.
+Pentru mai mult ajutor, consultați documentația
+[LangChain4j](https://github.com/langchain4j/langchain4j) și
+[documentația Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/).
 
-Dacă ai nevoie de asistență suplimentară, consultă [documentația LangChain4j](https://github.com/langchain4j/langchain4j) sau [documentația API GitHub](https://docs.github.com/en/rest).
+## Verificați ce ați înțeles
+
+Este necesară o implementare de model activă pentru ca un test local să treacă? Nu. Testele Maven
+folosesc elemente simulate locale; apelurile către modele active necesită acreditări și o implementare separate.
+
+## Rezumat
+
+Calculatorul expune instrumente aritmetice prin Streamable HTTP local. Testele offline
+verifică serviciul MCP separat de clientul opțional pentru model.
+
+## Ce urmează
+
+Continuați cu [primul dvs. client](../../../02-client/README.md).
 
 ---
 

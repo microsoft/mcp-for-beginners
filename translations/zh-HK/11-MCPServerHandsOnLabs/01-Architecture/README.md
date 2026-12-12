@@ -1,661 +1,118 @@
 # 核心架構概念
 
-## 🎯 本實驗涵蓋內容
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-本實驗深入探討 MCP 伺服器架構模式、數據庫設計原則，以及支持穩健、可擴展的數據庫整合 AI 應用的技術實現策略。
-
-## 概述
-
-構建一個具備數據庫整合功能的生產級 MCP 伺服器需要謹慎的架構決策。本實驗分解了關鍵組件、設計模式以及技術考量，使我們的 Zava Retail 分析解決方案更加穩健、安全且可擴展。
-
-您將了解每一層如何交互、選擇特定技術的原因，以及如何將這些模式應用到自己的 MCP 實現中。
+使用 CPython **3.13.17**, **mcp 2.3.0**, 及選用的 Inspector **2.18.0**.
+這是一節介紹 [共用應用程式](../solution/README.md),
+架構的課程，而不是另一個獨立伺服器。
+預留 45–90 分鐘，不包括安裝和下載時間。請先閱讀
+[簡介](../00-Introduction/README.md) ，然後進行離線練習；
+亦需要先完成 [解決方案設定](../solution/README.md#run-without-external-services).
 
 ## 學習目標
 
-完成本實驗後，您將能夠：
-
-- **分析** MCP 伺服器的分層架構及其數據庫整合
-- **理解** 每個架構組件的角色和責任
-- **設計** 支持多租戶 MCP 應用的數據庫架構
-- **實現** 連接池和資源管理策略
-- **應用** 生產系統的錯誤處理和日誌模式
-- **評估** 不同架構方法的權衡
-
-## 🏗️ MCP 伺服器架構層
-
-我們的 MCP 伺服器採用了 **分層架構**，以分離關注點並促進可維護性：
-
-### 層 1：協議層 (FastMCP)
-**責任**：處理 MCP 協議通信和消息路由
-
-```python
-# FastMCP server setup
-from fastmcp import FastMCP
-
-mcp = FastMCP("Zava Retail Analytics")
-
-# Tool registration with type safety
-@mcp.tool()
-async def execute_sales_query(
-    ctx: Context,
-    postgresql_query: Annotated[str, Field(description="Well-formed PostgreSQL query")]
-) -> str:
-    """Execute PostgreSQL queries with Row Level Security."""
-    return await query_executor.execute(postgresql_query, ctx)
-```
-
-**主要特性**：
-- **協議合規**：完全支持 MCP 規範
-- **類型安全**：使用 Pydantic 模型進行請求/響應驗證
-- **異步支持**：非阻塞 I/O，支持高併發
-- **錯誤處理**：標準化的錯誤響應
-
-### 層 2：業務邏輯層
-**責任**：實現業務規則並協調協議層與數據層之間的交互
-
-```python
-class SalesAnalyticsService:
-    """Business logic for retail analytics operations."""
-    
-    async def get_store_performance(
-        self, 
-        store_id: str, 
-        time_period: str
-    ) -> Dict[str, Any]:
-        """Calculate store performance metrics."""
-        
-        # Validate business rules
-        if not self._validate_store_access(store_id):
-            raise UnauthorizedError("Access denied for store")
-        
-        # Coordinate data retrieval
-        sales_data = await self.db_provider.get_sales_data(store_id, time_period)
-        metrics = self._calculate_metrics(sales_data)
-        
-        return {
-            "store_id": store_id,
-            "period": time_period,
-            "metrics": metrics,
-            "insights": self._generate_insights(metrics)
-        }
-```
-
-**主要特性**：
-- **業務規則執行**：存儲訪問驗證和數據完整性
-- **服務協調**：數據庫與 AI 服務之間的協作
-- **數據轉換**：將原始數據轉化為業務洞察
-- **緩存策略**：優化頻繁查詢的性能
-
-### 層 3：數據訪問層
-**責任**：管理數據庫連接、查詢執行和數據映射
-
-```python
-class PostgreSQLProvider:
-    """Data access layer for PostgreSQL operations."""
-    
-    def __init__(self, connection_config: Dict[str, Any]):
-        self.connection_pool: Optional[Pool] = None
-        self.config = connection_config
-    
-    async def execute_query(
-        self, 
-        query: str, 
-        rls_user_id: str
-    ) -> List[Dict[str, Any]]:
-        """Execute query with RLS context."""
-        
-        async with self.connection_pool.acquire() as conn:
-            # Set RLS context
-            await conn.execute(
-                "SELECT set_config('app.current_rls_user_id', $1, false)",
-                rls_user_id
-            )
-            
-            # Execute query with timeout
-            try:
-                rows = await asyncio.wait_for(
-                    conn.fetch(query),
-                    timeout=30.0
-                )
-                return [dict(row) for row in rows]
-            except asyncio.TimeoutError:
-                raise QueryTimeoutError("Query execution exceeded timeout")
-```
-
-**主要特性**：
-- **連接池**：高效的資源管理
-- **事務管理**：支持 ACID 合規及回滾處理
-- **查詢優化**：性能監控與優化
-- **RLS 整合**：行級安全上下文管理
-
-### 層 4：基礎設施層
-**責任**：處理日誌、監控和配置等跨領域問題
-
-```python
-class InfrastructureManager:
-    """Infrastructure concerns management."""
-    
-    def __init__(self):
-        self.logger = self._setup_logging()
-        self.metrics = self._setup_metrics()
-        self.config = self._load_configuration()
-    
-    def _setup_logging(self) -> Logger:
-        """Configure structured logging."""
-        logging.basicConfig(
-            level=logging.INFO,
-            format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-            handlers=[
-                logging.StreamHandler(),
-                logging.FileHandler('mcp_server.log')
-            ]
-        )
-        return logging.getLogger(__name__)
-    
-    async def track_query_execution(
-        self, 
-        query_type: str, 
-        duration: float, 
-        success: bool
-    ):
-        """Track query performance metrics."""
-        self.metrics.counter('query_total').labels(
-            type=query_type,
-            status='success' if success else 'error'
-        ).inc()
-        
-        self.metrics.histogram('query_duration').labels(
-            type=query_type
-        ).observe(duration)
-```
-
-## 🗄️ 數據庫設計模式
-
-我們的 PostgreSQL 架構實現了多租戶 MCP 應用的幾個關鍵模式：
-
-### 1. 多租戶架構設計
-
-```sql
--- Core retail entities with store-based partitioning
-CREATE TABLE retail.stores (
-    store_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(100) NOT NULL,
-    location VARCHAR(200) NOT NULL,
-    manager_id UUID NOT NULL,
-    created_at TIMESTAMP DEFAULT NOW()
-);
-
-CREATE TABLE retail.customers (
-    customer_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    store_id UUID REFERENCES retail.stores(store_id),
-    first_name VARCHAR(50) NOT NULL,
-    last_name VARCHAR(50) NOT NULL,
-    email VARCHAR(100) UNIQUE,
-    created_at TIMESTAMP DEFAULT NOW()
-);
-
-CREATE TABLE retail.orders (
-    order_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    customer_id UUID REFERENCES retail.customers(customer_id),
-    store_id UUID REFERENCES retail.stores(store_id),
-    order_date TIMESTAMP DEFAULT NOW(),
-    total_amount DECIMAL(10,2) NOT NULL,
-    status VARCHAR(20) DEFAULT 'pending'
-);
-```
-
-**設計原則**：
-- **外鍵一致性**：確保表間數據完整性
-- **商店 ID 傳播**：每個事務表都包含 store_id
-- **UUID 主鍵**：分佈式系統的全局唯一標識符
-- **時間戳追蹤**：所有數據變更的審計記錄
-
-### 2. 行級安全 (RLS) 實現
-
-```sql
--- Enable RLS on multi-tenant tables
-ALTER TABLE retail.customers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE retail.orders ENABLE ROW LEVEL SECURITY;
-ALTER TABLE retail.order_items ENABLE ROW LEVEL SECURITY;
-
--- Store manager can only see their store's data
-CREATE POLICY store_manager_customers ON retail.customers
-    FOR ALL TO store_managers
-    USING (store_id = get_current_user_store());
-
-CREATE POLICY store_manager_orders ON retail.orders
-    FOR ALL TO store_managers
-    USING (store_id = get_current_user_store());
-
--- Regional managers see multiple stores
-CREATE POLICY regional_manager_orders ON retail.orders
-    FOR ALL TO regional_managers
-    USING (store_id = ANY(get_user_store_list()));
-
--- Support function for RLS context
-CREATE OR REPLACE FUNCTION get_current_user_store()
-RETURNS UUID AS $$
-BEGIN
-    RETURN current_setting('app.current_rls_user_id')::UUID;
-EXCEPTION WHEN OTHERS THEN
-    RETURN '00000000-0000-0000-0000-000000000000'::UUID;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-```
-
-**RLS 的好處**：
-- **自動過濾**：數據庫強制數據隔離
-- **應用簡化**：不需要複雜的 WHERE 條件
-- **默認安全**：避免意外訪問錯誤數據
-- **審計合規**：清晰的數據訪問邊界
-
-### 3. 向量搜索架構
-
-```sql
--- Product embeddings for semantic search
-CREATE TABLE retail.product_description_embeddings (
-    product_id UUID PRIMARY KEY REFERENCES retail.products(product_id),
-    description_embedding vector(1536),
-    last_updated TIMESTAMP DEFAULT NOW()
-);
-
--- Optimize vector similarity search
-CREATE INDEX idx_product_embeddings_vector 
-ON retail.product_description_embeddings 
-USING ivfflat (description_embedding vector_cosine_ops);
-
--- Semantic search function
-CREATE OR REPLACE FUNCTION search_products_by_description(
-    query_embedding vector(1536),
-    similarity_threshold FLOAT DEFAULT 0.7,
-    max_results INTEGER DEFAULT 20
-)
-RETURNS TABLE(
-    product_id UUID,
-    name VARCHAR,
-    description TEXT,
-    similarity_score FLOAT
-) AS $$
-BEGIN
-    RETURN QUERY
-    SELECT 
-        p.product_id,
-        p.name,
-        p.description,
-        (1 - (pde.description_embedding <=> query_embedding)) AS similarity_score
-    FROM retail.products p
-    JOIN retail.product_description_embeddings pde ON p.product_id = pde.product_id
-    WHERE (pde.description_embedding <=> query_embedding) <= (1 - similarity_threshold)
-    ORDER BY similarity_score DESC
-    LIMIT max_results;
-END;
-$$ LANGUAGE plpgsql;
-```
-
-## 🔌 連接管理模式
-
-高效的數據庫連接管理對 MCP 伺服器性能至關重要：
-
-### 連接池配置
-
-```python
-class ConnectionPoolManager:
-    """Manages PostgreSQL connection pools."""
-    
-    async def create_pool(self) -> Pool:
-        """Create optimized connection pool."""
-        return await asyncpg.create_pool(
-            host=self.config.db_host,
-            port=self.config.db_port,
-            database=self.config.db_name,
-            user=self.config.db_user,
-            password=self.config.db_password,
-            
-            # Pool configuration
-            min_size=2,          # Minimum connections
-            max_size=10,         # Maximum connections
-            max_inactive_connection_lifetime=300,  # 5 minutes
-            
-            # Query configuration
-            command_timeout=30,   # Query timeout
-            server_settings={
-                "application_name": "zava-mcp-server",
-                "jit": "off",          # Disable JIT for stability
-                "work_mem": "4MB",     # Limit work memory
-                "statement_timeout": "30s"
-            }
-        )
-    
-    async def execute_with_retry(
-        self, 
-        query: str, 
-        params: Tuple = None,
-        max_retries: int = 3
-    ) -> List[Dict[str, Any]]:
-        """Execute query with automatic retry logic."""
-        
-        for attempt in range(max_retries):
-            try:
-                async with self.pool.acquire() as conn:
-                    if params:
-                        rows = await conn.fetch(query, *params)
-                    else:
-                        rows = await conn.fetch(query)
-                    return [dict(row) for row in rows]
-                    
-            except (ConnectionError, InterfaceError) as e:
-                if attempt == max_retries - 1:
-                    raise
-                
-                # Exponential backoff
-                await asyncio.sleep(2 ** attempt)
-                logger.warning(f"Database connection failed, retrying ({attempt + 1}/{max_retries})")
-```
-
-### 資源生命周期管理
-
-```python
-class MCPServerManager:
-    """Manages MCP server lifecycle and resources."""
-    
-    async def startup(self):
-        """Initialize server resources."""
-        # Create database connection pool
-        self.db_pool = await self.pool_manager.create_pool()
-        
-        # Initialize AI services
-        self.ai_client = await self.create_ai_client()
-        
-        # Setup monitoring
-        self.metrics_collector = MetricsCollector()
-        
-        logger.info("MCP server startup complete")
-    
-    async def shutdown(self):
-        """Cleanup server resources."""
-        try:
-            # Close database connections
-            if self.db_pool:
-                await self.db_pool.close()
-            
-            # Cleanup AI client
-            if self.ai_client:
-                await self.ai_client.close()
-            
-            # Flush metrics
-            await self.metrics_collector.flush()
-            
-            logger.info("MCP server shutdown complete")
-            
-        except Exception as e:
-            logger.error(f"Error during shutdown: {e}")
-    
-    async def health_check(self) -> Dict[str, str]:
-        """Verify server health status."""
-        status = {}
-        
-        # Check database connection
-        try:
-            async with self.db_pool.acquire() as conn:
-                await conn.fetchval("SELECT 1")
-            status["database"] = "healthy"
-        except Exception as e:
-            status["database"] = f"unhealthy: {e}"
-        
-        # Check AI service
-        try:
-            await self.ai_client.health_check()
-            status["ai_service"] = "healthy"
-        except Exception as e:
-            status["ai_service"] = f"unhealthy: {e}"
-        
-        return status
-```
-
-## 🛡️ 錯誤處理與韌性模式
-
-穩健的錯誤處理確保 MCP 伺服器的可靠運行：
-
-### 分層錯誤類型
-
-```python
-class MCPError(Exception):
-    """Base MCP server error."""
-    def __init__(self, message: str, error_code: str = "MCP_ERROR"):
-        self.message = message
-        self.error_code = error_code
-        super().__init__(message)
-
-class DatabaseError(MCPError):
-    """Database operation errors."""
-    def __init__(self, message: str, query: str = None):
-        super().__init__(message, "DATABASE_ERROR")
-        self.query = query
-
-class AuthorizationError(MCPError):
-    """Access control errors."""
-    def __init__(self, message: str, user_id: str = None):
-        super().__init__(message, "AUTHORIZATION_ERROR")
-        self.user_id = user_id
-
-class QueryTimeoutError(DatabaseError):
-    """Query execution timeout."""
-    def __init__(self, query: str):
-        super().__init__(f"Query timeout: {query[:100]}...", query)
-        self.error_code = "QUERY_TIMEOUT"
-
-class ValidationError(MCPError):
-    """Input validation errors."""
-    def __init__(self, field: str, value: Any, constraint: str):
-        message = f"Validation failed for {field}: {constraint}"
-        super().__init__(message, "VALIDATION_ERROR")
-        self.field = field
-        self.value = value
-```
-
-### 錯誤處理中間件
-
-```python
-@contextmanager
-async def error_handling_context(operation_name: str, user_id: str = None):
-    """Centralized error handling for operations."""
-    start_time = time.time()
-    
-    try:
-        yield
-        
-        # Success metrics
-        duration = time.time() - start_time
-        metrics.operation_success.labels(operation=operation_name).inc()
-        metrics.operation_duration.labels(operation=operation_name).observe(duration)
-        
-    except ValidationError as e:
-        logger.warning(f"Validation error in {operation_name}: {e.message}", extra={
-            "operation": operation_name,
-            "user_id": user_id,
-            "error_type": "validation",
-            "field": e.field
-        })
-        metrics.operation_error.labels(operation=operation_name, type="validation").inc()
-        raise
-        
-    except AuthorizationError as e:
-        logger.warning(f"Authorization error in {operation_name}: {e.message}", extra={
-            "operation": operation_name,
-            "user_id": user_id,
-            "error_type": "authorization"
-        })
-        metrics.operation_error.labels(operation=operation_name, type="authorization").inc()
-        raise
-        
-    except DatabaseError as e:
-        logger.error(f"Database error in {operation_name}: {e.message}", extra={
-            "operation": operation_name,
-            "user_id": user_id,
-            "error_type": "database",
-            "query": e.query[:100] if e.query else None
-        })
-        metrics.operation_error.labels(operation=operation_name, type="database").inc()
-        raise
-        
-    except Exception as e:
-        logger.error(f"Unexpected error in {operation_name}: {str(e)}", extra={
-            "operation": operation_name,
-            "user_id": user_id,
-            "error_type": "unexpected"
-        }, exc_info=True)
-        metrics.operation_error.labels(operation=operation_name, type="unexpected").inc()
-        raise MCPError(f"Internal server error in {operation_name}")
-```
-
-## 📊 性能優化策略
-
-### 查詢性能監控
-
-```python
-class QueryPerformanceMonitor:
-    """Monitor and optimize query performance."""
-    
-    def __init__(self):
-        self.slow_query_threshold = 1.0  # seconds
-        self.query_stats = defaultdict(list)
-    
-    @contextmanager
-    async def monitor_query(self, query: str, operation_type: str = "unknown"):
-        """Monitor query execution time and performance."""
-        start_time = time.time()
-        query_hash = hashlib.md5(query.encode()).hexdigest()[:8]
-        
-        try:
-            yield
-            
-            duration = time.time() - start_time
-            
-            # Record performance metrics
-            self.query_stats[operation_type].append(duration)
-            
-            # Log slow queries
-            if duration > self.slow_query_threshold:
-                logger.warning(f"Slow query detected", extra={
-                    "query_hash": query_hash,
-                    "duration": duration,
-                    "operation_type": operation_type,
-                    "query": query[:200]
-                })
-            
-            # Update metrics
-            metrics.query_duration.labels(type=operation_type).observe(duration)
-            
-        except Exception as e:
-            duration = time.time() - start_time
-            logger.error(f"Query failed", extra={
-                "query_hash": query_hash,
-                "duration": duration,
-                "operation_type": operation_type,
-                "error": str(e)
-            })
-            raise
-    
-    def get_performance_summary(self) -> Dict[str, Any]:
-        """Generate performance summary report."""
-        summary = {}
-        
-        for operation_type, durations in self.query_stats.items():
-            if durations:
-                summary[operation_type] = {
-                    "count": len(durations),
-                    "avg_duration": sum(durations) / len(durations),
-                    "max_duration": max(durations),
-                    "min_duration": min(durations),
-                    "slow_queries": len([d for d in durations if d > self.slow_query_threshold])
-                }
-        
-        return summary
-```
-
-### 緩存策略
-
-```python
-class QueryCache:
-    """Intelligent query result caching."""
-    
-    def __init__(self, redis_url: str = None):
-        self.cache = {}  # In-memory fallback
-        self.redis_client = redis.Redis.from_url(redis_url) if redis_url else None
-        self.cache_ttl = 300  # 5 minutes default
-    
-    async def get_cached_result(
-        self, 
-        cache_key: str, 
-        query_func: Callable,
-        ttl: int = None
-    ) -> Any:
-        """Get result from cache or execute query."""
-        ttl = ttl or self.cache_ttl
-        
-        # Try cache first
-        cached_result = await self._get_from_cache(cache_key)
-        if cached_result is not None:
-            metrics.cache_hit.labels(type="query").inc()
-            return cached_result
-        
-        # Execute query
-        metrics.cache_miss.labels(type="query").inc()
-        result = await query_func()
-        
-        # Cache result
-        await self._set_in_cache(cache_key, result, ttl)
-        
-        return result
-    
-    def _generate_cache_key(self, query: str, user_context: str) -> str:
-        """Generate consistent cache key."""
-        key_data = f"{query}:{user_context}"
-        return hashlib.sha256(key_data.encode()).hexdigest()
-```
-
-## 🎯 關鍵要點
-
-完成本實驗後，您應該了解：
-
-✅ **分層架構**：如何在 MCP 伺服器設計中分離關注點  
-✅ **數據庫模式**：多租戶架構設計和 RLS 實現  
-✅ **連接管理**：高效的連接池和資源生命周期  
-✅ **錯誤處理**：分層錯誤類型和韌性模式  
-✅ **性能優化**：監控、緩存和查詢優化  
-✅ **生產準備**：基礎設施問題和運營模式  
-
-## 🚀 下一步
-
-繼續學習 **[實驗 02：安全性與多租戶](../02-Security/README.md)**，深入了解：
-
-- 行級安全實現細節
-- 身份驗證和授權模式
-- 多租戶數據隔離策略
-- 安全審計和合規考量
-
-## 📚 附加資源
-
-### 架構模式
-- [Python 中的清晰架構](https://github.com/cosmic-python/code) - Python 應用的架構模式
-- [數據庫設計模式](https://en.wikipedia.org/wiki/Database_design) - 關係型數據庫設計原則
-- [微服務模式](https://microservices.io/patterns/) - 服務架構模式
-
-### PostgreSQL 高級主題
-- [PostgreSQL 性能調優](https://wiki.postgresql.org/wiki/Performance_Optimization) - 數據庫優化指南
-- [連接池最佳實踐](https://www.postgresql.org/docs/current/runtime-config-connection.html) - 連接管理
-- [查詢規劃與優化](https://www.postgresql.org/docs/current/planner-optimizer.html) - 查詢性能
-
-### Python 異步模式
-- [AsyncIO 最佳實踐](https://docs.python.org/3/library/asyncio.html) - 異步編程模式
-- [FastAPI 架構](https://fastapi.tiangolo.com/advanced/) - 現代 Python 網絡架構
-- [Pydantic 模型](https://pydantic-docs.helpmanual.io/) - 數據驗證與序列化
+- 分析通訊協定、業務、資料和基礎架構層。
+- 解釋各個元件的職責。
+- 設計多租戶關聯式結構描述。
+- 實作連線集區和資源生命週期管理。
+- 套用錯誤處理和記錄模式。
+- 評估架構上的取捨。
+
+## 沿着相依關係圖逐步閱讀
+
+| 檔案 | 職責 | 閱讀重點 |
+| --- | --- | --- |
+| [server.py](../../../../11-MCPServerHandsOnLabs/solution/server.py) | `MCPServer`、工具、主體檢查、MRTR | 請求邊界 |
+| [retail.py](../../../../11-MCPServerHandsOnLabs/solution/retail.py) | 設定、儲存庫和嵌入器通訊協定、實際介接器 | 資源生命週期和 SQL |
+| [schema.sql](../../../../11-MCPServerHandsOnLabs/solution/schema.sql) | 零售資料表、鍵、RLS 和索引 | 資料完整性 |
+| [client.py](../../../../11-MCPServerHandsOnLabs/solution/client.py) | 官方用戶端、明確的探索和呼叫 | 主機端通訊協定流程 |
+| [ingest.py](../../../../11-MCPServerHandsOnLabs/solution/ingest.py) | 僅限操作人員使用的嵌入資料匯入 | 讀取和寫入權限分離 |
+
+`create_server(repository, embedder, principal)` 將官方 SDK 與
+注入的外部相依項結合。正式環境會在
+`dependencies`；測試則會在測試套件中建立假物件。正式環境沒有
+可停用安全性或將資料庫換成假資料的環境變數。
+
+正式環境的生命週期會開啟一個連線集區和 HTTP 用戶端，並在
+關閉時將其關閉。每項資料庫操作都會各自取得連線和交易。
+切勿將已取出的連線、商店選擇或承載者權杖存放在
+程序全域的「目前使用者」物件上。
+
+## 分開管理傳輸生命週期和權限
+
+MCP 2026-07-28 的請求各自獨立。重用 HTTP 連線或 stdio
+管道並不會為新的操作驗證身分。本機程序的主體由可信任的操作人員
+固定，而每次工具呼叫都會提供商店和
+查詢參數。
+
+若要支援遠端多使用者操作，請從每個 HTTP 請求中驗證過的權杖
+<strong>推導主體</strong>, ，然後在同一服務
+邊界中使用該請求範圍的主體。不要讓它 `ALLOWED_STORES` 受用戶端控制，也不要使用轉送的標頭
+作為身分，除非有受保護且經過驗證的閘道合約。
+
+這些範圍明確的查詢不需要跨呼叫的應用程式控制代碼。如果你
+加入分頁或報告工作，請讓控制代碼明確、不可猜測、有效期短、
+可撤銷，並綁定至已驗證的呼叫者、租戶、操作和
+正規化參數。每次查詢都要重新授權。控制代碼並非承載者
+憑證，也不代表可以更改商店的權限。
+
+## 設計資料庫層
+
+每個由租戶擁有的資料表都包含 `store_id`。複合外鍵可防止
+某商店的明細項目指向另一商店的產品或銷售記錄。
+查詢會明確指定商店條件 **，並** 以 RLS 作為深度防禦。
+
+`PostgresRepository.connection` 會開啟 `transaction(readonly=True)` 並呼叫
+`set_config('app.store_id', $1, true)`。最後一項會令內容 `true` 只在交易期間有效。
+提交、回復和取消都必須釋放
+連線，不得讓下一位呼叫者沿用上一位的商店設定。
+
+執行時角色不是資料表擁有者、超級使用者，亦不是 `BYPASSRLS` 角色。它只有 SELECT 權限。連線集區將並行連線數限制為五個，並
+僅有 SELECT 權限。連線集區將並行連線數限制為五個，並
+強制執行十秒的指令/陳述式逾時。這些只是範例限制，
+並非普遍適用的容量建議。
+
+## 選擇合適的錯誤和遙測資料
+
+預期的輸入、授權和相依項失敗會轉換為工具錯誤，
+資料庫/供應商詳細資料只會以經清理的失敗類型保留在操作人員的
+診斷資料中。工具名稱和經過時間是
+安全的操作標籤；原始提示、SQL 值、權杖和客戶資料列
+則不是。
+
+報告工具會透過 Python 的
+`logging` 模組，將經清理的資料列數寫入 stderr。它不會傳送 MCP 記錄通知：通訊協定記錄
+(`logging/setLevel`, `notifications/message`) 已在 2026-07-28 中棄用，因此
+範例不會依賴 SDK 中已棄用的記錄輔助程式。即使請求
+提供 `io.modelcontextprotocol/logLevel` 中繼資料鍵，也不會收到
+通訊協定記錄通知。操作人員記錄會留在 stderr，確保 stdout 維持 MCP
+JSON-RPC。
+
+## 練習
+
+執行 [離線測試套件](../solution/README.md#run-without-external-services).
+沿着原始碼和測試，追蹤一次成功的報告和一次資料庫失敗。然後為遠端、以權杖驗證的
+主體，畫出你自己的分層邊界，同時不更改儲存庫介面。
+比較共用結構描述的 RLS 設計與每個租戶使用獨立資料庫的做法。討論
+
+連線數量、遷移、備份復原、操作人員錯誤和影響範圍。解釋為何強制使用索引掃描，或在沒有測量的情況下增加連線集區大小，
+可能會令效能變差。
+檢查答案：交易本機的商店設定會在交易結束時失效，
+而連線集區仍可重用該連線。每個租戶使用獨立資料庫會提供
+
+不同的隔離邊界，但會增加佈建和遷移工作。
+檢查答案：交易本機的商店設定會在交易結束時失效，
+而連線集區仍可重用該連線。
+
+## 你學到的內容
+
+共用基礎架構，不要依賴隱含的使用者權限。
+[上一頁：簡介](../00-Introduction/README.md) |
+[下一頁：安全性和多租戶](../02-Security/README.md).
 
 ---
 
-**下一步**：準備探索安全模式？繼續學習 [實驗 02：安全性與多租戶](../02-Security/README.md)
-
----
-
-**免責聲明**：  
-本文件已使用人工智能翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。儘管我們致力於提供準確的翻譯，但請注意，自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於關鍵信息，建議使用專業人工翻譯。我們對因使用此翻譯而引起的任何誤解或錯誤解釋概不負責。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責聲明**：
+本文件由 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻譯而成。雖然我們致力於確保準確性，但請注意，機器自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議進行專業人工翻譯。我們不對因使用本翻譯而產生的任何誤解或誤釋承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

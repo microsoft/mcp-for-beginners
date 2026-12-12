@@ -1,113 +1,120 @@
 # 部署 MCP 伺服器
 
-> [!NOTE]
-> 使用 `/sse` 端點的配置範例是針對舊版 HTTP+SSE 傳輸方式。MCP `2026-07-28` 遠端伺服器通常使用 Streamable HTTP，端點由伺服器定義，像是 `/mcp`。
-> 
-> 
+本課程以 [MCP 規範 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-部署你的 MCP 伺服器可讓其他人超越你的本地環境存取其工具和資源。根據你的可擴展性、可靠性及管理方便性需求，有幾種部署策略可以考慮。以下為你提供在本地、容器中及雲端部署 MCP 伺服器的指引。
+**程度:** 中級。 **預計時間:** 60–120 分鐘，不包括設定
+及配置。 **先修要求:** [測試](../08-testing/README.md) 及
+學習路徑中所述的安全 [階段](../README.md#your-learning-path).
 
-## 概覽
+**學習歷程:** [上一課：測試](../08-testing/README.md) |
+[下一課：實踐實作](../../04-PracticalImplementation/README.md).
 
-本課程說明如何部署你的 MCP 伺服器應用程式。
+選擇託管平台前，先打包一個符合現行標準的 MCP 伺服器。單靠
+升級套件並不足夠：已部署的用戶端必須使用現代探索機制，並在
+每次呼叫時傳送請求中繼資料及 HTTP 路由標頭。
 
 ## 學習目標
 
-完成本課程後，你將能：
+- 選擇本機子程序或網絡服務。
+- 將已簽入版本庫的現行伺服器打包至容器中。
+- 識別在部署至雲端前所需的授權及網絡控制。
 
-- 評估不同的部署方式。
-- 部署你的應用程式。
+## 本機子程序
 
-## 本地開發與部署
+stdio 主機會自行啟動伺服器。先建置
+[TypeScript 第一個伺服器](../01-first-server/solution/typescript/README.md)
+並使用 Node.js 26.14.0 LTS：
+請在 `03-GettingStarted/01-first-server/solution/typescript`:
 
-若你的伺服器是預計在使用者機器上運行並被消費，請遵循以下步驟：
+```sh
+npm ci
+npm run build
+```
 
-1. <strong>下載伺服器</strong>。若你不是伺服器的開發者，先將其下載到你的機器。
-1. <strong>啟動伺服器程序</strong>：執行你的 MCP 伺服器應用程式。
+設定主機以啟動 `node` ，並使用 `build/index.js`.
+絕對路徑。請使用支援 `2026-07-28`的主機；自訂用戶端必須固定使用該修訂版本。
+請勿將啟動診斷訊息輸出至 stdout。
 
-針對 SSE（stdio 類型伺服器不需要此步驟）
+## 本機 HTTP 容器
 
-1. <strong>配置網絡</strong>：確保伺服器在預期的埠口可被訪問。
-1. <strong>連接客戶端</strong>：使用像 `http://localhost:3000` 的本地連線 URL。
+請使用已簽入版本庫的 [Java 計算器](../samples/java/calculator/README.md),
+，它採用現代 MCP，而非無關的舊版天氣伺服器。
+其 Dockerfile 使用 Java 25 及 Maven 3.9.16 建置。
+
+在 `03-GettingStarted/samples/java/calculator`中，執行：
+
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
+
+地址覆寫設定可讓服務在 <strong>容器內</strong>.
+接收流量。主機連接埠仍僅綁定至迴環介面。請勿將主機連接埠綁定改為
+`0.0.0.0` ，亦不要將其公開至互聯網：這個本機計算器並非
+經過驗證的遠端服務。
+
+連線至 Inspector 2.18.0：
+
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
+
+現代 Streamable HTTP 使用獨立完整的 POST 請求，而非 `/sse`,
+`initialize`、工作階段 ID 或獨立的 GET 通知串流。SDK
+會設定 `MCP-Protocol-Version`, `Mcp-Method`，而對於具名操作，亦會設定
+`Mcp-Name`，並確保與 JSON-RPC 主體一致。
 
 ## 雲端部署
 
-MCP 伺服器可以部署至多種雲端平台：
+容器服務、Kubernetes 及合適的無伺服器平台均可託管
+相同的協定。在公開此本機範例前，請先實作並驗證：
 
-- <strong>無伺服器函數</strong>：以無伺服器函數形式部署輕量級 MCP 伺服器。
-- <strong>容器服務</strong>：使用 Azure Container Apps、AWS ECS、或 Google Cloud Run 等服務。
-- **Kubernetes**：在 Kubernetes 叢集中部署和管理 MCP 伺服器以實現高可用性。
+1. 遵循
+   [現行授權要求的 HTTPS 及授權](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. 部署端點的精確受信任 Host 及 Origin 政策。
+1. 密鑰儲存、權杖受眾驗證，以及對每項操作進行授權。
+1. 請求限制、取消、逾時、健康探測，以及 stderr 或遙測記錄。
+1. 在需要時，為明確的應用程式控制代碼使用共用的持久儲存空間，並設定
+   呼叫者綁定、到期時間，以及逐項操作授權。
 
-### 範例：Azure Container Apps
+請勿將協定工作階段用作身分識別或授權。請為
+已部署的 `/mcp` 端點設定用戶端，並驗證探索機制、每個已公開的
+工具、路由標頭拒絕機制，以及不支援版本時的錯誤 `-32022`.
 
-Azure Container Apps 支援部署 MCP 伺服器。目前仍在開發中，現階段支援 SSE 伺服器。
+**驗證限制:** 本機 Java 協定測試無需雲端資源即可執行。
+Docker 映像檔建置、平台配置、公開入口流量及即時雲端
+授權仍須在你的環境中檢查。
+本練習不包含雲端部署或建立會產生費用的資源。
 
-以下是操作步驟：
+## 疑難排解
 
-1. 克隆一個倉庫：
+如果本機容器無法啟動，請檢查 Docker 的輸出，以及連接埠
+8080 是否已被佔用。如果 Inspector 無法連線，請檢查容器是否正在
+執行，以及主機連接埠是否綁定至迴環介面。
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+## 檢查你是否理解
 
-1. 在本地運行測試：
+1. 為甚麼容器範例會將主機連接埠綁定至 `127.0.0.1`?
+2. MCP 協定工作階段是驗證機制嗎？
 
-  ```sh
-  uv venv
-  uv sync
+迴環介面綁定會限制其他主機的存取。協定工作階段並非
+驗證機制；請改為對每項操作進行授權。
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
+## 摘要
 
-  uv run fastapi dev main.py
-  ```
+在有限度的曝光範圍內執行本機伺服器，並在部署伺服器以供遠端存取前，驗證傳輸及授權
+控制。
 
-1. 若要在本地嘗試，於 *.vscode* 目錄下建立 *mcp.json* 檔案，並加入以下內容：
+## 其他資源
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
+- [Azure Container Apps 概覽](https://learn.microsoft.com/azure/container-apps/overview)
+- [MCP 傳輸要求](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCP 安全最佳做法](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
-  SSE 伺服器啟動後，你可以點選 JSON 檔案的播放圖示，GitHub Copilot 應該會偵測到伺服器上的工具，請參考工具圖示。
+## 下一步
 
-1. 部署時，執行以下命令：
-
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
-
-就是這樣，透過這些步驟你可以在本地或 Azure 上部署。
-
-## 附加資源
-
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Azure Container Apps 文章](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Azure Container Apps MCP 倉庫](https://github.com/anthonychu/azure-container-apps-mcp-sample)
-
-
-## 後續步驟
-
-- 下一課： [進階伺服器主題](../10-advanced/README.md)
+繼續前往 [實踐實作](../../04-PracticalImplementation/README.md).
+如想進一步了解，可選擇探索 [進階伺服器主題](../10-advanced/README.md).
 
 ---
 

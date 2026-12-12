@@ -1,168 +1,94 @@
-# MCP Java Client - Demo kalkulačky
+# Klient kalkulačky MCP v jazyku Java
 
-Tento projekt ukazuje, ako vytvoriť Java klienta, ktorý sa pripája a komunikuje so serverom MCP (Model Context Protocol). V tomto príklade sa pripojíme k serveru kalkulačky z kapitoly 01 a vykonáme rôzne matematické operácie.
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Používa oficiálne Java SDK MCP 2.2.0 spravované cez Spring AI 2.1.0,
+na Spring Boot 4.1.2.
 
-## Požiadavky
+## Čo sa naučíte
 
-Pred spustením tohto klienta je potrebné:
+- Vyhľadať server a zobraziť zoznam jeho nástrojov.
+- Zavolať každý nástroj kalkulačky pomocou typovaných nástrojov SDK na vytváranie požiadaviek.
+- Odosielať nezávislé požiadavky HTTP bez relácie alebo úvodného podania ruky.
 
-1. **Spustiť server kalkulačky** z kapitoly 01:
-   - Prejdite do adresára servera kalkulačky: `03-GettingStarted/01-first-server/solution/java/`
-   - Skompilujte a spustite server kalkulačky:
-     ```cmd
-     cd ..\01-first-server\solution\java
-     .\mvnw clean install -DskipTests
-     java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
-     ```
-   - Server by mal bežať na adrese `http://localhost:8080`
+## Predpoklady
 
-2. Mať nainštalovanú **Javu 21 alebo novšiu**
-3. Mať k dispozícii **Maven** (zahrnutý cez Maven Wrapper)
+- Java 25 LTS, napríklad Temurin 25.0.5.1+2.
+- Maven 3.9.16 alebo priložený obalovač Maven.
+- Server kalkulačky z [kapitoly 1](../../../01-first-server/solution/java/README.md)
+  bežiaci na `http://127.0.0.1:8080/mcp` s `spring.ai.mcp.server.protocol=MODERN`.
+- Pozrite si [prvú lekciu o klientovi](../../README.md).
 
-## Čo je SDKClient?
+## Zostavenie a testovanie
 
-`SDKClient` je Java aplikácia, ktorá demonštruje, ako:
-- Pripojiť sa k MCP serveru pomocou Server-Sent Events (SSE) transportu
-- Získať zoznam dostupných nástrojov zo servera
-- Vzdialene volať rôzne funkcie kalkulačky
-- Spracovať odpovede a zobraziť výsledky
+V tomto adresári:
 
-## Ako to funguje
-
-Klient využíva Spring AI MCP framework na:
-
-1. **Nadviazanie spojenia**: Vytvorí WebFlux SSE klienta na pripojenie k serveru kalkulačky
-2. **Inicializáciu klienta**: Nastaví MCP klienta a nadviaže spojenie
-3. **Objavenie nástrojov**: Zobrazí všetky dostupné operácie kalkulačky
-4. **Vykonanie operácií**: Zavolá rôzne matematické funkcie s ukážkovými dátami
-5. **Zobrazenie výsledkov**: Ukáže výsledky jednotlivých výpočtov
-
-## Štruktúra projektu
-
-```
-src/
-└── main/
-    └── java/
-        └── com/
-            └── microsoft/
-                └── mcp/
-                    └── sample/
-                        └── client/
-                            └── SDKClient.java    # Main client implementation
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-## Kľúčové závislosti
+V systéme macOS alebo Linux použite `./mvnw clean verify`.
 
-Projekt používa nasledujúce hlavné závislosti:
+## Spustenie
 
-```xml
-<dependency>
-    <groupId>org.springframework.ai</groupId>
-    <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
-</dependency>
+Nechajte server kalkulačky bežať v inom termináli:
+
+```powershell
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Táto závislosť poskytuje:
-- `McpClient` - Hlavné rozhranie klienta
-- `WebFluxSseClientTransport` - SSE transport pre webovú komunikáciu
-- MCP protokolové schémy a typy požiadaviek/odpovedí
+Klient vypíše informácie o vyhľadaní, zoznam nástrojov a výsledky sčítania,
+odčítania, násobenia, delenia, umocňovania, odmocňovania a výpočtu zvyšku,
+absolútnej hodnoty a pomocníka. Sčítanie napríklad vráti `5.00 + 3.00 = 8.00`.
+Oddeľovač desatinných miest závisí od miestneho nastavenia.
 
-## Kompilácia projektu
+## Ako fungujú požiadavky
 
-Projekt zostavte pomocou Maven wrappera:
+`SDKClient.java` používa moderné balíky oficiálneho SDK:
 
-```cmd
-.\mvnw clean install
-```
-
-## Spustenie klienta
-
-```cmd
-java -jar .\target\calculator-client-0.0.1-SNAPSHOT.jar
-```
-
-**Poznámka**: Pred spustením týchto príkazov sa uistite, že server kalkulačky beží na `http://localhost:8080`.
-
-## Čo klient robí
-
-Po spustení klienta:
-
-1. **Pripojí sa** k serveru kalkulačky na `http://localhost:8080`
-2. **Zobrazí nástroje** - vypíše všetky dostupné operácie kalkulačky
-3. **Vykoná výpočty**:
-   - Sčítanie: 5 + 3 = 8
-   - Odčítanie: 10 - 4 = 6
-   - Násobenie: 6 × 7 = 42
-   - Delenie: 20 ÷ 4 = 5
-   - Mocnina: 2^8 = 256
-   - Druhá odmocnina: √16 = 4
-   - Absolútna hodnota: |-5.5| = 5.5
-   - Pomocník: Zobrazí dostupné operácie
-
-## Očakávaný výstup
-
-```
-Available Tools = ListToolsResult[tools=[Tool[name=add, description=Add two numbers together, ...], ...]]
-Add Result = CallToolResult[content=[TextContent[text="5,00 + 3,00 = 8,00"]], isError=false]
-Subtract Result = CallToolResult[content=[TextContent[text="10,00 - 4,00 = 6,00"]], isError=false]
-Multiply Result = CallToolResult[content=[TextContent[text="6,00 * 7,00 = 42,00"]], isError=false]
-Divide Result = CallToolResult[content=[TextContent[text="20,00 / 4,00 = 5,00"]], isError=false]
-Power Result = CallToolResult[content=[TextContent[text="2,00 ^ 8,00 = 256,00"]], isError=false]
-Square Root Result = CallToolResult[content=[TextContent[text="√16,00 = 4,00"]], isError=false]
-Absolute Result = CallToolResult[content=[TextContent[text="|-5,50| = 5,50"]], isError=false]
-Help = CallToolResult[content=[TextContent[text="Basic Calculator MCP Service\n\nAvailable operations:\n1. add(a, b) - Adds two numbers\n2. subtract(a, b) - Subtracts the second number from the first\n..."]], isError=false]
-```
-
-**Poznámka**: Na konci sa môžu zobraziť varovania Maven o pretrvávajúcich vláknach – je to bežné pri reaktívnych aplikáciách a neznamená to chybu.
-
-## Pochopenie kódu
-
-### 1. Nastavenie transportu
 ```java
-var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
 ```
-Týmto sa vytvorí SSE (Server-Sent Events) transport, ktorý sa pripojí k serveru kalkulačky.
 
-### 2. Vytvorenie klienta
+Vytvorte synchrónneho klienta a vyhľadajte server:
+
 ```java
 var client = McpClient.sync(this.transport).build();
-client.initialize();
+System.out.println("Server = " + client.discover());
 ```
-Vytvorí sa synchronný MCP klient a inicializuje sa spojenie.
 
-### 3. Volanie nástrojov
+Zavolajte nástroj:
+
 ```java
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 ```
-Volá sa nástroj "add" s parametrami a=5.0 a b=3.0.
+
+SDK poskytuje metadáta verzie a možností pre každú požiadavku a tiež
+`MCP-Protocol-Version`, `Mcp-Method` a `Mcp-Name` hlavičky HTTP.
+Server vracia výsledky s `resultType: "complete"` a metadátami vyrovnávacej pamäte
+pre vyhľadávanie a zoznamy.
 
 ## Riešenie problémov
 
-### Server nebeží
-Ak sa vyskytne chyba pripojenia, uistite sa, že server kalkulačky z kapitoly 01 beží:
-```
-Error: Connection refused
-```
-**Riešenie**: Najprv spustite server kalkulačky.
+Ak sa pripojenie odmietne, najprv spustite server z kapitoly 1. Ak vyhľadávanie
+zlyhá, uistite sa, že používa Spring AI 2.1.0 a `MODERN`, nie zastaraný transport založený na reláciách
+. Tento klient nespúšťa vložený server.
 
-### Port je už obsadený
-Ak je port 8080 obsadený:
-```
-Error: Address already in use
-```
-**Riešenie**: Zastavte iné aplikácie používajúce port 8080 alebo upravte server, aby používal iný port.
+## Overte si porozumenie
 
-### Chyby pri kompilácii
-Ak sa vyskytnú chyby pri zostavovaní:
-```cmd
-.\mvnw clean install -DskipTests
-```
+Prečo spúšťať server kalkulačky samostatne? Tento klient sa pripája k jeho
+koncovému bodu Streamable HTTP namiesto spustenia procesu servera.
 
-## Viac informácií
+## Zhrnutie
 
-- [Spring AI MCP Dokumentácia](https://docs.spring.io/spring-ai/reference/api/mcp/)
-- [Špecifikácia Model Context Protocol](https://modelcontextprotocol.io/)
-- [Spring WebFlux Dokumentácia](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html)
+Klient vyhľadá spustený server HTTP a zavolá jeho nástroje kalkulačky.
 
-**Vyhlásenie o zodpovednosti**:  
-Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, prosím, majte na pamäti, že automatizované preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho rodnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za akékoľvek nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+## Čo ďalej
+
+Pokračujte [lekciou o klientovi LLM](../../../03-llm-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vyhlásenie o zodpovednosti**:
+Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, vezmite prosím na vedomie, že automatické preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho natívnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za žiadne nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

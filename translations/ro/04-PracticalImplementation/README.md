@@ -1,287 +1,225 @@
 # Implementare practică
 
-[![Cum să construiești, testezi și implementezi aplicații MCP cu unelte și fluxuri de lucru reale](../../../translated_images/ro/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
+[![Construiți, testați și implementați aplicații MCP](../../../translated_images/ro/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
 
-_(Click pe imaginea de mai sus pentru a viziona videoclipul acestei lecții)_
+Folosiți sursa cu versiune specificată de mai jos atunci când videoclipul prezintă sintaxa unei versiuni mai vechi a SDK-ului.
 
-Implementarea practică este locul unde puterea Model Context Protocol (MCP) devine tangibilă. Deși înțelegerea teoriei și arhitecturii din spatele MCP este importantă, valoarea reală apare atunci când aplici aceste concepte pentru a construi, testa și implementa soluții care rezolvă probleme din lumea reală. Acest capitol face legătura între cunoștințele conceptuale și dezvoltarea practică, ghidându-te prin procesul de aducere la viață a aplicațiilor bazate pe MCP.
+Acest capitol transformă conceptele MCP în instrumente, resurse, solicitări și
+clienți funcționali. Începeți cu un exemplu local, testați comportamentul protocolului, apoi
+luați în considerare controalele suplimentare necesare pentru o implementare la distanță.
 
-Indiferent dacă dezvolți asistenți inteligenți, integrezi AI în fluxuri de lucru de afaceri sau construiești unelte personalizate pentru procesarea datelor, MCP oferă o fundație flexibilă. Designul său independent de limbaj și SDK-urile oficiale pentru limbaje populare de programare îl fac accesibil pentru o gamă largă de dezvoltatori. Folosind aceste SDK-uri, poți prototipa rapid, itera și scala soluțiile tale pe diferite platforme și medii.
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-În secțiunile următoare vei găsi exemple practice, cod de probă și strategii de implementare care demonstrează cum să implementezi MCP în C#, Java cu Spring, TypeScript, JavaScript și Python. De asemenea, vei învăța cum să depanezi și să testezi serverele MCP, să gestionezi API-urile și să implementezi soluții în cloud folosind Azure. Aceste resurse practice sunt concepute să accelereze învățarea și să te ajute să construiești cu încredere aplicații MCP robuste, pregătite pentru producție.
+**Nivel:** Intermediar. **Durata estimată a exercițiilor practice:** 60–120 de minute,
+fără a include configurarea, descărcările și asigurarea resurselor cloud.
 
-## Prezentare generală
+## Înainte de a începe
 
-Această lecție se concentrează pe aspectele practice ale implementării MCP în mai multe limbaje de programare. Vom explora cum să folosești SDK-urile MCP în C#, Java cu Spring, TypeScript, JavaScript și Python pentru a construi aplicații robuste, a depana și testa serverele MCP și a crea resurse, prompturi și unelte reutilizabile.
+Parcurgeți mai întâi lecțiile despre [testare](../03-GettingStarted/08-testing/README.md) și
+[implementare](../03-GettingStarted/09-deployment/README.md) .
+Ar trebui să puteți rula un server local, să folosiți un client pentru a apela un instrument și să
+explicați de ce accesul la distanță necesită autentificare și autorizare. Alegeți
+un limbaj pe care îl puteți citi; nu trebuie să instalați fiecare mediu de execuție.
+
+Un **SDK** (kit de dezvoltare software) este un set de biblioteci pentru construirea de
+software. **stdio** (intrare standard/ieșire) permite unui client să schimbe mesaje
+cu un proces pe care îl pornește. Un **cache** stochează un rezultat pentru o posibilă reutilizare;
+metadatele cache-ului îi indică unui client dacă și pentru cât timp îl poate reutiliza. Un
+**gateway** se află între un client și un server și poate verifica sau direcționa solicitările
+de rețea.
 
 ## Obiective de învățare
 
-La finalul acestei lecții vei putea să:
+La sfârșitul acestei lecții, veți putea să:
 
-- Implementezi soluții MCP folosind SDK-urile oficiale în diverse limbaje de programare
-- Depanezi și testezi sistematic serverele MCP
-- Creezi și folosești caracteristici ale serverului (Resurse, Prompturi și Unelte)
-- Proiectezi fluxuri de lucru MCP eficiente pentru sarcini complexe
-- Optimizezi implementările MCP pentru performanță și fiabilitate
+- Implementați funcționalități MCP cu un SDK oficial.
+- Depanați și testați interacțiuni reale între client și server.
+- Construiți instrumente, resurse și solicitări reutilizabile.
+- Proiectați un flux de lucru care combină mai multe instrumente.
+- Explicați paginarea, tratarea erorilor și limitele implementării la distanță.
 
-## Resurse SDK oficiale
+## Exercițiu: alegeți un exemplu
 
-Model Context Protocol oferă SDK-uri oficiale pentru mai multe limbaje (aliniate cu [Specificația MCP 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)):
+1. Selectați un rând și urmați instrucțiunile de configurare și testare. Python este un
+   punct de plecare util dacă doriți să vedeți împreună un server și un client.
+2. Găsiți un instrument înregistrat și urmăriți-i intrările prin apelul clientului
+   și rezultat. Apoi găsiți o resursă sau o solicitare, dacă exemplul respectiv oferă una.
+3. Rulați o verificare cu intrări nevalide în testele exemplului. Identificați dacă
+   eroarea este de validare, a instrumentului sau de conexiune.
+4. Reveniți aici pentru exercițiu și testul de verificare a cunoștințelor de mai jos.
 
-- [SDK C#](https://github.com/modelcontextprotocol/csharp-sdk)
-- [SDK Java cu Spring](https://github.com/modelcontextprotocol/java-sdk) **Notă:** necesită dependență de [Project Reactor](https://projectreactor.io). (Vezi [discuția issue 246](https://github.com/orgs/modelcontextprotocol/discussions/246).)
+Fișierele README ale exemplelor folosesc comenzi PowerShell; rulați-le din directoarele
+indicate. Configurarea și dependențele diferă în funcție de limbaj.
+
+| Exemplu | SDK vizat | Mediu de execuție vizat | Domeniu de interes |
+| --- | --- | --- | --- |
+| [C#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.1` | SDK .NET `10.0.404` | Server HTTP și orchestrare locală Aspire |
+| [Java](samples/java/containerapp/README.md) | SDK Java `2.2.0`, Spring AI `2.1.0` | JDK `25.0.5.1+2`, Maven `3.9.16` | Integrare Spring și limitele furnizorului |
+| [JavaScript](samples/javascript/README.md) | Server modular/client `2.4.0` | Node.js `26.14.0` | Instrument de completare, șablon de resursă, evenimente |
+| [TypeScript](samples/typescript/README.md) | Server modular/client `2.4.0` | Node.js `26.14.0` | Variantă cu tipizare și teste de protocol comune |
+| [Python](samples/python/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Instrumente, resurse, solicitări, client complet |
+| [Paginare](pagination/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Pagini de catalog cu limite și cursoare validate |
+| [Memorare în cache](caching/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | `ttlMs` și `cacheScope` indicii, moduri de cache, stocări partajate |
+
+Acestea sunt criterii de validare, nu o promisiune că fiecare gazdă sau
+serviciu extern acceptă această revizie. Versiunile SDK și reviziile protocolului au
+numere de versiune diferite. Urmați instrucțiunile de configurare și dovezile din fiecare exemplu.
+
+Instrumentele de completare pentru Node și Python folosesc `demo-model` și răspunsuri simulate.
+Acestea nu apelează un furnizor și nu demonstrează calitatea, latența sau consumul real de
+tokenuri al unui model. Testele injectează limitele furnizorului acolo unde este cazul; apelurile cloud
+live sunt verificări separate.
+
+Referințe oficiale:
+
+- [Prezentare generală a SDK-urilor](https://modelcontextprotocol.io/docs/sdk)
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
+- [SDK Java](https://github.com/modelcontextprotocol/java-sdk)
 - [SDK TypeScript](https://github.com/modelcontextprotocol/typescript-sdk)
 - [SDK Python](https://github.com/modelcontextprotocol/python-sdk)
-- [SDK Kotlin](https://github.com/modelcontextprotocol/kotlin-sdk)
-- [SDK Go](https://github.com/modelcontextprotocol/go-sdk)
-
-## Lucrul cu SDK-urile MCP
-
-Această secțiune oferă exemple practice de implementare MCP în mai multe limbaje de programare. Poți găsi cod de probă în directorul `samples` organizat pe limbaje.
-
-### Exemple disponibile
-
-Repositorul include [implementări de probă](../../../04-PracticalImplementation/samples) în următoarele limbaje:
-
-- [C#](./samples/csharp/README.md)
-- [Java cu Spring](./samples/java/containerapp/README.md)
-- [TypeScript](./samples/typescript/README.md)
-- [JavaScript](./samples/javascript/README.md)
-- [Python](./samples/python/README.md)
-
-Fiecare exemplu demonstrează concepte cheie MCP și modele de implementare pentru limbajul și ecosistemul respectiv.
-
-### Ghiduri practice
-
-Ghiduri suplimentare pentru implementarea practică MCP:
-
-- [Paginare și seturi mari de rezultate](./pagination/README.md) - Gestionarea paginării bazate pe cursor pentru unelte, resurse și seturi mari de date
-
-## Caracteristici principale ale serverului
-
-Serverele MCP pot implementa orice combinație a acestor caracteristici:
-
-### Resurse
-
-Resursele oferă context și date pentru utilizator sau modelul AI:
-
-- Repozitoare de documente
-- Baze de cunoștințe
-- Surse de date structurate
-- Sisteme de fișiere
-
-### Prompturi
-
-Prompturile sunt mesaje șablon și fluxuri de lucru pentru utilizatori:
-
-- Șabloane predefinite de conversații
-- Tipare ghidate de interacțiune
-- Structuri de dialog specializate
-
-### Unelte
-
-Uneltele sunt funcții pentru modelul AI de executat:
-
-- Utilitare de procesare a datelor
-- Integrări API externe
-- Capacități computaționale
-- Funcționalitate de căutare
-
-## Implementări de probă: Implementare C#
-
-Repositorul oficial SDK C# conține mai multe implementări de probă care demonstrează diferite aspecte MCP:
-
-- **Client MCP de bază**: Exemplu simplu care arată cum să creezi un client MCP și să apelezi unelte
-- **Server MCP de bază**: Implementare minimală a unui server cu înregistrare de unelte de bază
-- **Server MCP avansat**: Server complet echipat cu înregistrare de unelte, autentificare și gestionare a erorilor
-- **Integrare ASP.NET**: Exemple care demonstrează integrarea cu ASP.NET Core
-- **Modele de implementare a uneltelor**: Diverse modele pentru implementarea uneltelor cu diferite nivele de complexitate
-
-SDK-ul MCP C# este în preview și API-urile pot suferi modificări. Vom actualiza continuu acest blog pe măsură ce SDK-ul evoluează.
-
-### Caracteristici cheie
-
-- [Nuget ModelContextProtocol pentru C#](https://www.nuget.org/packages/ModelContextProtocol)
-- Construirea [primului tău server MCP](https://devblogs.microsoft.com/dotnet/build-a-model-context-protocol-mcp-server-in-csharp/).
-
-Pentru implementări complete în C#, vizitează [repositoriul oficial de exemple SDK C#](https://github.com/modelcontextprotocol/csharp-sdk)
-
-## Implementare de probă: Implementare Java cu Spring
-
-SDK-ul Java cu Spring oferă opțiuni robuste pentru implementarea MCP cu caracteristici enterprise-grade.
-
-### Caracteristici cheie
-
-- Integrare Spring Framework
-- Siguranță puternică a tipurilor
-- Suport pentru programare reactivă
-- Gestionare completă a erorilor
-
-Pentru un exemplu complet de implementare Java cu Spring, vezi [exemplul Java cu Spring](samples/java/containerapp/README.md) din directorul de exemple.
-
-## Implementare de probă: Implementare JavaScript
-
-SDK-ul JavaScript oferă o abordare ușoară și flexibilă pentru implementarea MCP.
-
-### Caracteristici cheie
-
-- Suport Node.js și browser
-- API bazat pe Promise
-- Integrare ușoară cu Express și alte framework-uri
-- Suport WebSocket pentru streaming
-
-Pentru un exemplu complet de implementare JavaScript, vezi [exemplul JavaScript](samples/javascript/README.md) în directorul de exemple.
-
-## Implementare de probă: Implementare Python
-
-SDK-ul Python oferă o abordare pythonică pentru implementarea MCP cu integrări excelente pentru framework-uri ML.
-
-### Caracteristici cheie
-
-- Suport async/await cu asyncio
-- Integrare FastAPI``
-- Înregistrare simplă a uneltelor
-- Integrare nativă cu librării ML populare
-
-Pentru un exemplu complet de implementare Python, vezi [exemplul Python](samples/python/README.md) în directorul de exemple.
-
-## Gestionarea API-urilor
-
-Azure API Management este o soluție excelentă pentru securizarea serverelor MCP. Ideea este să pui o instanță Azure API Management în fața serverului tău MCP și să lași aceasta să gestioneze caracteristici pe care probabil le dorești, cum ar fi:
-
-- limitarea ratei
-- gestionarea token-urilor
-- monitorizare
-- echilibrare a încărcării
-- securitate
-
-### Exemplu Azure
-
-Iată un exemplu Azure care face exact asta, adică [crearea unui server MCP și securizarea lui cu Azure API Management](https://github.com/Azure-Samples/remote-mcp-apim-functions-python).
-
-Vezi cum are loc fluxul de autorizare în imaginea de mai jos:
-
-![APIM-MCP](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/mcp-client-authorization.gif?raw=true)
-
-În imaginea de mai sus, se petrec următoarele:
-
-- Are loc autentificarea/autorizarea utilizând Microsoft Entra.
-- Azure API Management acționează ca un gateway și folosește politici pentru a direcționa și gestiona traficul.
-- Azure Monitor înregistrează toate cererile pentru analiza ulterioară.
-
-#### Fluxul de autorizare
-
-Să aruncăm o privire mai detaliată asupra fluxului de autorizare:
-
-![Sequence Diagram](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/infra/app/apim-oauth/diagrams/images/mcp-client-auth.png?raw=true)
-
-#### Specificația autorizării MCP
-
-Află mai multe despre [specificația autorizării MCP](https://spec.modelcontextprotocol.io/specification/2025-11-25/basic/authorization/)
-
-## Implementarea serverului MCP Remote pe Azure
-
-Să vedem dacă putem implementa exemplul menționat anterior:
-
-1. Clonează repository-ul
-
-    ```bash
-    git clone https://github.com/Azure-Samples/remote-mcp-apim-functions-python.git
-    cd remote-mcp-apim-functions-python
-    ```
-
-1. Înregistrează providerul de resurse `Microsoft.App`.
-
-   - Dacă folosești Azure CLI, rulează `az provider register --namespace Microsoft.App --wait`.
-   - Dacă folosești Azure PowerShell, rulează `Register-AzResourceProvider -ProviderNamespace Microsoft.App`. Apoi rulează `(Get-AzResourceProvider -ProviderNamespace Microsoft.App).RegistrationState` după un timp pentru a verifica dacă înregistrarea s-a finalizat.
-
-1. Rulează această comandă [azd](https://aka.ms/azd) pentru a provisiona serviciul API Management, aplicația Function (cu cod) și toate celelalte resurse Azure necesare
-
-    ```shell
-    azd up
-    ```
-
-    Această comandă ar trebui să deploy-eze toate resursele în cloud pe Azure
-
-### Testarea serverului cu MCP Inspector
-
-1. Într-o **fereastră de terminal nouă**, instalează și rulează MCP Inspector
-
-    ```shell
-    npx @modelcontextprotocol/inspector
-    ```
-
-    Ar trebui să vezi o interfață similară cu:
-
-    ![Connect to Node inspector](../../../translated_images/ro/connect.141db0b2bd05f096.webp)
-
-1. Click CTRL pentru a încărca aplicația web MCP Inspector de la URL-ul afișat de aplicație (de ex. [http://127.0.0.1:6274/#resources](http://127.0.0.1:6274/#resources))
-1. Setează tipul de transport la `SSE`
-1. Setează URL-ul la endpoint-ul tău API Management SSE afișat după comanda `azd up` și apăsă **Connect**:
-
-    ```shell
-    https://<apim-servicename-from-azd-output>.azure-api.net/mcp/sse
-    ```
-
-1. **Listare unelte**. Click pe o unealtă și **Rulează unealta**.  
-
-Dacă toate pașii au funcționat, acum ar trebui să fii conectat la serverul MCP și să fi reușit să apelezi o unealtă.
-
-## Servere MCP pentru Azure
-
-[Remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions-dotnet): Acest set de repositorii sunt template-uri de pornire rapidă pentru construirea și implementarea serverelor MCP (Model Context Protocol) personalizate la distanță utilizând Azure Functions cu Python, C# .NET sau Node/TypeScript.
-
-Sample-urile oferă o soluție completă care permite dezvoltatorilor să:
-
-- Dezvolte și ruleze local: Dezvoltă și depanează un server MCP pe o mașină locală
-- Implementeze în Azure: Deploy facil în cloud cu o comandă simplă azd up
-- Conecteze de la clienți: Conectare la serverul MCP de la diverși clienți, inclusiv modul agent Copilot din VS Code și unealta MCP Inspector
-
-### Caracteristici cheie
-
-- Securitate prin design: Serverul MCP este securizat folosind chei și HTTPS
-- Opțiuni de autentificare: Suportă OAuth folosind autentificare încorporată și/sau API Management
-- Izolare a rețelei: Permite izolarea rețelei folosind Azure Virtual Networks (VNET)
-- Arhitectură serverless: Folosește Azure Functions pentru execuție scalabilă și bazată pe evenimente
-- Dezvoltare locală: Suport complet pentru dezvoltare și depanare locală
-- Implementare simplă: Proces simplificat de deploy în Azure
-
-Repository-ul include toate fișierele de configurare necesare, codul sursă și definițiile infrastructurii pentru a începe rapid cu o implementare MCP pregătită pentru producție.
-
-- [Azure Remote MCP Functions Python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Exemplu de implementare MCP folosind Azure Functions cu Python
-
-- [Azure Remote MCP Functions .NET](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Exemplu de implementare MCP folosind Azure Functions cu C# .NET
-
-- [Azure Remote MCP Functions Node/Typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Exemplu de implementare MCP folosind Azure Functions cu Node/TypeScript.
-
-## Concluzii importante
-
-- SDK-urile MCP oferă unelte specifice limbajului pentru implementarea soluțiilor MCP robuste
-- Procesul de depanare și testare este critic pentru aplicații MCP fiabile
-- Șabloanele prompt reutilizabile permit interacțiuni AI consistente
-- Fluxurile de lucru bine proiectate pot orchestra sarcini complexe folosind unelte multiple
-- Implementarea soluțiilor MCP necesită atenție asupra securității, performanței și gestionării erorilor
+- [Specificația curentă](https://modelcontextprotocol.io/specification/2026-07-28/)
+
+## Implementați primitivele serverului
+
+**Resursele** expun context prin URI-uri. Listați resurse sau șabloane de resurse,
+apoi citiți un URI specific. Exemplul Python expune `models://` și un
+`greeting://{name}` șablon. Accesul la resurse necesită în continuare autorizare atunci când
+datele nu sunt publice.
+
+**Solicitările** furnizează mesaje reutilizabile pe care o aplicație le poate prezenta unui
+model. Solicitarea Python `review_code` inserează codul furnizat într-o cerere de examinare;
+nu execută codul și nici nu efectuează examinarea în sine.
+
+**Instrumentele** expun operații apelabile cu scheme de intrare. Un model poate propune un
+apel, dar gazda controlează execuția, aprobarea utilizatorului și accesul. Validați
+argumentele, autorizați operația solicitată și returnați o eroare vizibilă în caz de
+eșec. Validarea schemei, de una singură, nu autorizează o acțiune.
+
+Citiți sursa asociată, în loc să copiați fragmente mai vechi despre `.tool(...)`, inițializare,
+sau apeluri inverse de la server la client. Exemplele Node folosesc înregistrarea modulară a SDK-ului
+și punctul de intrare modern `serveStdio` . Clientul Python fixează
+revizia și trimite explicit cererea de descoperire, evitând cache-ul sintetic de descoperire
+fixată al SDK-ului.
+
+## Testați comportamentul protocolului
+
+Protocolul modern nu folosește `initialize`,
+`notifications/initialized`, nici `Mcp-Session-Id`. Fiecare cerere conține
+versiunea sa și metadatele clientului. Serverele implementează `server/discover`, returnează
+metadatele serverului și resping reviziile neacceptate.
+
+Testele pornesc clienți și servere reale. Unele schimbă mesaje între
+procese prin stdio; altele trimit cereri HTTP către o adresă loopback, care
+rămâne pe propriul computer. Unele teste examinează și mesajele originale,
+inclusiv tipul rezultatului și metadatele cache-ului, nu doar afișarea formatată de Inspector.
+formatată de Inspector.
+
+Suita comună Node instalează ambele variante de limbaj, compilează TypeScript
+și rulează o singură dată din JavaScript. Suita Python lansează și programele de paginare
+și memorare în cache. Pentru comenzile exacte, urmați fișierele README.
+
+Nu trimiteți jurnale la stdout pentru serverele stdio. Diagnosticați o eroare înainte de a reîncerca;
+reîncercarea unei operații de scriere fără o cheie de operație la nivel de aplicație și reconciliere poate
+repeta efectele secundare. O cheie de operație este un identificator pe care aplicația
+îl folosește pentru a recunoaște reîncercările aceleiași operații de scriere; pentru ca protecția să funcționeze, serverul trebuie să o verifice și să o înregistreze.
+Reconcilierea înseamnă să verificați dacă operația de scriere a avut deja efect înainte de a decide ce faceți în continuare. Pentru liste mai mari,
+urmați exercițiul de
+paginare [pentru liste mai mari.](pagination/README.md).
+
+## Configurarea Inspector CLI
+
+Inspector este un instrument opțional pentru trimiterea de cereri către un server MCP; testele
+exemplului nu necesită acest instrument. Urmați instrucțiunile de [compilare din sursă](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+pentru a compila Inspector `2.18.0`, apoi setați calea CLI în PowerShell:
+
+```powershell
+$env:INSPECTOR_CLI = $inspector
+```
+
+Reveniți la directorul exemplului ales și rulați comenzile CLI documentate.
+Specificați întotdeauna `--protocol-era modern`: comenzile ad-hoc folosesc implicit
+varianta legacy. `--connect-timeout 15000` primește valori în milisecunde. Folosiți o singură opțiune variadică
+`--tool-arg` pentru mai multe `key=value` argumente.
+
+Aceasta compilează CLI-ul, nu aplicația web interactivă. Folosiți numai
+date de exemplu nesensibile și verificați dependențele înainte de a utiliza date private.
+
+## Securizați o implementare la distanță
+
+Exemplele locale stdio se bazează pe lansarea de procese de încredere. Mutarea unuia în spatele unui
+ascultător de rețea nu adaugă automat autentificare sau autorizare.
+Pentru Streamable HTTP, fiecare cerere necesită un `Mcp-Method` corespunzător și, acolo unde este
+necesar, antete `Mcp-Name` . Un gateway trebuie să păstreze corpul și metadatele
+necesare, să valideze sau să redirecționeze provocarea de autentificare corespunzătoare și
+să nu reintroducă identificatorul de sesiune eliminat sau fluxul `/sse` legacy.
+
+Azure API Management este un exemplu de gateway. Poate aplica politici și
+limita frecvența cererilor, dar serverul trebuie totuși să verifice dacă un token a fost emis
+pentru acesta și dacă apelantul poate efectua operația solicitată. Nu transmiteți direct către un serviciu din aval un token
+destinat unei alte resurse.
+Eliminați acreditările și corpurile sensibile ale cererilor din jurnale.
+
+Parcurgeți acest exercițiu de implementare după ce exemplul local trece testele:
+
+1. Selectați exemplul HTTP și documentați portul, punctul final și mediul de execuție reale.
+2. Împachetați sursa curentă, nu un șablon extern legacy presupus
+   compatibil cu protocolul. Păstrați secretele în magazinul de secrete al platformei.
+3. Configurați HTTPS și autorizarea înainte de a deschide accesul public. Verificați că
+   tokenul este destinat acestui server și acordă doar permisiunile de care
+   are nevoie apelantul.
+4. Configurați gestionarea antetelor/cererilor de către gateway și limitele dimensiunii cererilor,
+   duratei de execuție și frecvenței.
+5. Cu un client SDK real, verificați descoperirea și o operație permisă prin
+   gateway. Verificați și că lipsa tokenurilor, audiențele greșite, permisiunile insuficiente
+   și antetele conflictuale pentru numele metodei/provoacă eșecul.
+6. Testați curățarea, rotirea acreditărilor și observabilitatea fără a înregistra
+   tokenuri sau conținut privat brut.
+
+Exemplele locale nu configurează o implementare la distanță, un furnizor de identitate
+sau o politică de gateway. Verificați-le separat înainte de a expune un serviciu.
+Asigurarea resurselor poate genera costuri; folosiți un abonament de test și curățați
+resursele.
+
+Consultați [specificația de autorizare](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+și [lecțiile despre securitate](../02-Security/README.md) înainte de implementare.
 
 ## Exercițiu
 
-Proiectează un flux de lucru MCP practic care abordează o problemă reală din domeniul tău:
+Proiectați un flux de lucru pentru o problemă din domeniul dumneavoastră:
 
-1. Identifică 3-4 unelte care ar fi utile pentru rezolvarea acestei probleme
-2. Creează un diagramă de flux care să arate cum interacționează aceste unelte
-3. Implementează o versiune de bază a uneia dintre unelte folosind limbajul tău preferat
-4. Creează un șablon de prompt care să ajute modelul să folosească eficient unealta ta
+1. Identificați trei sau patru operații utile și permisiunile necesare pentru acestea.
+2. Desenați interacțiunile dintre gazdă, furnizorul modelului, clientul MCP și server.
+3. Implementați o operație folosind modelul SDK real dintr-un exemplu executabil.
+4. Adăugați o solicitare care descrie cum să o utilizați fără a acorda autoritate suplimentară.
+5. Testați execuția reușită, intrările nevalide, refuzul și o cerere repetată.
+6. Decideți pentru ce stare sunt necesare un identificator explicit, o expirare sau o cheie de operație.
 
-## Resurse suplimentare
+## Verificați-vă înțelegerea
 
----
+1. Care este diferența dintre un instrument, o resursă și o solicitare?
+2. De ce validarea schemei, de una singură, nu autorizează apelarea unui instrument?
+3. Ce trebuie să facă un client cu un cursor de paginare?
 
-## Ce urmează
+**Verificare:** Un instrument efectuează o operație, o resursă furnizează context, iar o
+solicitare furnizează mesaje reutilizabile. Autorizarea stabilește separat dacă
+apelantul poate efectua operația. Retrimiteți cursorul nemodificat până când
+serverul nu mai returnează un cursor următor.
 
-Următorul capitol: [Subiecte Avansate](../05-AdvancedTopics/README.md)
+## Rezumat și pașii următori
+
+Ați urmărit o operație MCP locală și ați analizat ce se schimbă la limita
+unei rețele. Continuați cu [paginarea](pagination/README.md) și
+[memorarea în cache](caching/README.md) pentru exerciții opționale și specifice, apoi aplicați ceea ce
+ați învățat în
+[cele mai bune practici](../08-BestPractices/README.md) și
+[studiile de caz](../09-CaseStudy/README.md). Pentru o ramificație opțională mai aprofundată, consultați
+[subiectele avansate](../05-AdvancedTopics/README.md).
+
+**Lecția anterioară:** [Implementarea serverelor MCP](../03-GettingStarted/09-deployment/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Declinare de responsabilitate**:
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim pentru acuratețe, vă rugăm să fiți conștienți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite rezultate din utilizarea acestei traduceri.
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

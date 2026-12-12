@@ -1,40 +1,46 @@
+<!-- BEGIN MICROSOFT SECURITY.MD V0.0.9 BLOCK -->
+
 ## Bezpečnosť
 
-Microsoft berie bezpečnosť našich softvérových produktov a služieb vážne, vrátane všetkých repozitárov so zdrojovým kódom spravovaných cez naše GitHub organizácie, medzi ktoré patria [Microsoft](https://github.com/Microsoft), [Azure](https://github.com/Azure), [DotNet](https://github.com/dotnet), [AspNet](https://github.com/aspnet) a [Xamarin](https://github.com/xamarin).
+Spoločnosť Microsoft berie bezpečnosť svojich softvérových produktov a služieb vážne, čo zahŕňa aj všetky úložiská zdrojového kódu spravované prostredníctvom našich organizácií na GitHube.
 
-Ak máte podozrenie, že ste našli bezpečnostnú zraniteľnosť v niektorom z repozitárov vlastnených Microsoftom, ktorá spĺňa [Microsoftovu definíciu bezpečnostnej zraniteľnosti](https://aka.ms/security.md/definition), prosím, nahláste nám ju podľa nižšie uvedených pokynov.
+Ak sa domnievate, že ste našli bezpečnostnú zraniteľnosť v úložisku vlastnenom spoločnosťou Microsoft, ktorá spĺňa definíciu [bezpečnostnej zraniteľnosti spoločnosti Microsoft](https://aka.ms/security.md/definition), nahláste nám ju podľa pokynov uvedených nižšie.
 
 ## Nahlasovanie bezpečnostných problémov
 
-**Prosíme, nenahlasujte bezpečnostné zraniteľnosti cez verejné GitHub issues.**
+**Bezpečnostné zraniteľnosti nenahlasujte prostredníctvom verejných problémov na GitHube.**
 
-Namiesto toho ich prosím nahláste Microsoft Security Response Center (MSRC) na [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
+Namiesto toho ich nahláste Centru reakcie na bezpečnostné incidenty spoločnosti Microsoft (MSRC) na [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
 
-Ak uprednostňujete odoslanie bez prihlásenia, pošlite e-mail na [secure@microsoft.com](mailto:secure@microsoft.com). Ak je to možné, zašifrujte svoju správu naším PGP kľúčom; stiahnuť ho môžete na stránke [Microsoft Security Response Center PGP Key](https://aka.ms/security.md/msrc/pgp).
+Odpoveď by ste mali dostať do 24 hodín. Ak ju z nejakého dôvodu nedostanete, pošlite nám správu prostredníctvom funkcie na odosielanie správ v spodnej časti karty Aktivita vo svojom hlásení o zraniteľnosti na [https://msrc.microsoft.com/report/vulnerability](https://msrc.microsoft.com/report/vulnerability/) alebo e-mailom podľa pokynov uvedených v spodnej časti stránky [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report). Ďalšie informácie nájdete na stránke [microsoft.com/msrc](https://www.microsoft.com/msrc) alebo na stránke s [často kladenými otázkami o nahlasovaní problémov](https://www.microsoft.com/en-us/msrc/faqs-report-an-issue).
 
-Očakávajte odpoveď do 24 hodín. Ak z nejakého dôvodu nedostanete odpoveď, prosím, kontaktujte nás opätovne e-mailom, aby sme si boli istí, že sme vašu správu dostali. Ďalšie informácie nájdete na [microsoft.com/msrc](https://www.microsoft.com/msrc).
+Uveďte požadované informácie uvedené nižšie (v čo najväčšom rozsahu) aby sme lepšie porozumeli povahe a rozsahu možného problému:
 
-Prosíme, zahrňte čo najviac z nasledujúcich informácií, aby sme lepšie pochopili povahu a rozsah možného problému:
+  * Typ problému (napr. pretečenie vyrovnávacej pamäte, injekcia SQL, skriptovanie medzi lokalitami atď.)
+  * Úplné cesty k zdrojovým súbor(om) súvisiacim s prejavom problému
+  * Umiestnenie dotknutého zdrojového kódu (tagu/vetvy/commitu alebo priamej URL)
+  * Akákoľvek špeciálna konfigurácia potrebná na reprodukovanie problému
+  * Podrobný postup reprodukovania problému
+  * Kód na overenie koncepcie alebo kód zneužitia zraniteľnosti (ak je to možné)
+  * Vplyv problému vrátane toho, ako by útočník mohol problém zneužiť
 
-  * Typ problému (napr. buffer overflow, SQL injection, cross-site scripting a pod.)
-  * Kompletné cesty k zdrojovým súborom súvisiacim s prejavom problému
-  * Umiestnenie postihnutého zdrojového kódu (tag/branch/commit alebo priamy URL)
-  * Akákoľvek špeciálna konfigurácia potrebná na reprodukciu problému
-  * Krok za krokom inštrukcie na reprodukciu problému
-  * Proof-of-concept alebo exploit kód (ak je možné)
-  * Dopad problému vrátane spôsobu, akým by ho mohol útočník zneužiť
+Tieto informácie nám pomôžu rýchlejšie posúdiť vaše hlásenie.
 
-Tieto informácie nám pomôžu rýchlejšie spracovať vašu správu.
+Ak nahlasujete problém v rámci programu odmien za nájdené chyby, podrobnejšie hlásenia môžu prispieť k vyššej odmene. Ďalšie informácie o našich aktívnych programoch nájdete na stránke [Program odmien za nájdené chyby spoločnosti Microsoft](https://aka.ms/security.md/msrc/bounty) .
 
-Ak nahlasujete chybu v rámci bug bounty programu, podrobnejšie správy môžu viesť k vyššej odmeny. Viac informácií o našich aktívnych programoch nájdete na stránke [Microsoft Bug Bounty Program](https://aka.ms/security.md/msrc/bounty).
-
-## Preferované jazyky
+## Uprednostňované jazyky
 
 Uprednostňujeme, aby všetka komunikácia prebiehala v angličtine.
 
-## Politika
+## Zásady
 
-Microsoft dodržiava princíp [Koordinovaného zverejňovania zraniteľností](https://aka.ms/security.md/cvd).
+Spoločnosť Microsoft sa riadi zásadou [koordinovaného zverejňovania informácií o zraniteľnostiach](https://aka.ms/security.md/cvd).
 
-**Vyhlásenie o zodpovednosti**:  
-Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, prosím, majte na pamäti, že automatizované preklady môžu obsahovať chyby alebo nepresnosti. Originálny dokument v jeho pôvodnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za akékoľvek nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+<!-- END MICROSOFT SECURITY.MD BLOCK -->
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vyhlásenie o zodpovednosti**:
+Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, vezmite prosím na vedomie, že automatické preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho natívnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za žiadne nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

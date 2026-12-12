@@ -1,333 +1,417 @@
-# 模型上下文協議（MCP）入門：為何它對可擴展的 AI 應用程式至關重要
+# 模型上下文協定簡介 (MCP)
 
-[![模型上下文協議入門](../../../translated_images/zh-HK/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
+[![選擇觀看的影片：模型上下文協定簡介](../../../translated_images/zh-HK/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
 
-_(點擊上方圖片觀看本課程影片)_
+影片並非必看；本書面課程已包含所需資訊。
+影片提供英文自動字幕，但其準確度尚未
+核實，內容亦可能描述較早期的協定版本。
 
-生成式 AI 應用程式是一大進步，因為它們通常允許使用者用自然語言提示與應用程式互動。然而，當在開發這類應用程式投入更多時間和資源時，你會希望確保可以輕鬆整合功能和資源，使其容易擴展、支援多個模型並處理各種模型細節。簡言之，建立生成式 AI 應用程式起步簡易，但隨著規模增大和愈加複雜，你需要開始定義架構，並且很可能需要依靠標準來確保應用程式能以一致的方式構建。這正是 MCP 的作用：組織各項事務並提供標準。
+本課程以 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
----
+AI 助理有時需要查閱文件或計算結果，才能
+作答。應用程式如何連接這些功能，而毋須
+為每項功能各自建立整合？MCP 提供共通方式，讓
+應用程式與提供這些功能的軟件通訊。
 
-## **🔍 什麼是模型上下文協議（MCP）？**
+**預計時間:** 概念部分需時 20–40 分鐘，不包括設定。毋須
+安裝軟件、帳戶、API 金鑰或程式設計經驗，即可閱讀
+本課程或完成思考練習。熟悉 AI 助理會有幫助，
+但並非必須。最後的本機實作練習屬選擇性，需額外
+45–90 分鐘，不包括下載套件的時間。
 
-<strong>模型上下文協議（MCP）</strong>是一個<strong>開放、標準化的介面</strong>，允許大型語言模型（LLMs）無縫地與外部工具、API 和資料源互動。它提供一致的架構，強化 AI 模型功能，使其超越訓練資料，打造更智能、可擴展且更有回應性的 AI 系統。
+## 學習目標
 
----
+完成本課程後，你將能夠：
 
-## **🎯 為何 AI 須要標準化**
+- 解釋 MCP 連接甚麼，以及共通協定有何幫助。
+- 在簡單互動中識別主機、用戶端、伺服器和模型。
+- 區分工具、資源和提示。
+- 描述權限和用戶批准在工具請求中的角色。
 
-隨著生成式 AI 應用程式日益複雜，採用標準來確保<strong>可擴展性、可延伸性、可維護性</strong>及<strong>避免供應商鎖定</strong>變得至關重要。MCP 解決了這些需求：
+## 甚麼是模型上下文協定？
 
-- 統一模型與工具的整合
-- 減少脆弱且一次性的自訂解決方案
-- 允許來自不同供應商的多種模型共存於同一生態系統
-
-**注意：** 儘管 MCP 自稱為開放標準，但目前並無計劃透過 IEEE、IETF、W3C、ISO 或任何其他標準組織來標準化 MCP。
-
----
-
-## **📚 學習目標**
-
-閱讀完本文後，你將能夠：
-
-- 定義 **模型上下文協議（MCP）** 及其應用場景
-- 瞭解 MCP 如何標準化模型與工具之間的通信
-- 識別 MCP 架構的核心組件
-- 探索 MCP 在企業及開發環境中的實際應用
-
----
-
-## **💡 為何模型上下文協議（MCP）是改變遊戲規則的技術**
-
-### **🔗 MCP 解決 AI 互動的碎片化問題**
-
-在 MCP 出現之前，整合模型與工具需要：
-
-- 為每個工具與模型組合撰寫自訂程式碼
-- 各供應商使用非標準 API
-- 更新時常常導致中斷
-- 工具越多，擴展性越差
-
-### **✅ MCP 標準化的好處**
-
-| <strong>好處</strong>                  | <strong>說明</strong>                                                                       |
-|--------------------------|--------------------------------------------------------------------------------|
-| 互通性                   | LLM 能無縫合作於不同供應商提供的工具                                          |
-| 一致性                   | 在平台和工具間行為一致                                                          |
-| 可重用性                 | 工具可一次建置，多處使用                                                        |
-| 加速開發                 | 使用標準化即插即用介面，減少開發時間                                            |
+「 **模型上下文協定 (MCP)** 」是 <strong>開放協定</strong> ，AI
+應用程式可透過此協定連接資料和操作。「 <strong>協定</strong> 」是一套
+交換訊息的規則。「 **大型語言模型 (LLM)** 」是經訓練以
+理解和生成語言的模型。「 <strong>工具</strong> 」是應用程式可
+要求執行的操作，例如搜尋或計算。MCP <strong>伺服器</strong> 」是提供工具或資料的
+程式。MCP <strong>用戶端</strong> 」是應用程式中
+向伺服器發出請求的部分。「應用程式介面 (API) 」是
+軟件向另一個元件要求功能的方式。LLM 可以
+建議採取某項行動，但是否採取行動，以及要向模型分享甚麼
+結果，則由應用程式決定。
 
 ---
 
-## **🧱 MCP 高階架構概述**
+## 共通協定的重要性
 
-MCP 採用<strong>用戶端-伺服器模型</strong>，其中：
+隨着 AI 應用程式不斷發展，共通協定可令整合工作更容易
+建立、修改和重用。MCP 的幫助包括：
 
-- <strong>MCP 主機</strong>執行 AI 模型
-- <strong>MCP 用戶端</strong>發起請求
-- <strong>MCP 伺服器</strong>提供上下文、工具及功能
+- 為應用程式用戶端和伺服器提供共通介面
+- 減少脆弱且只適用於單一情況的自訂方案
+- 讓相容的伺服器可在不同主機應用程式之間重用
 
-### **主要組件：**
+請關注
+[MCP 官方儲存庫](https://github.com/modelcontextprotocol/modelcontextprotocol)
+以了解協定變更和治理情況。採用開放協定並不代表
+所有實作都支援相同版本或選擇性功能。
 
-- <strong>資源</strong> – 靜態或動態模型資料  
-- <strong>提示</strong> – 預先定義的工作流程用於引導生成  
-- <strong>工具</strong> – 可執行函數如搜尋、計算  
-- <strong>採樣</strong> – 透過遞迴互動的代理行為（於 MCP `2026-07-28` 廢棄；新實作應直接與 LLM 供應商整合）  
+## MCP 如何減少重複整合工作
 
+若沒有共通協定，應用程式可能需要為每個工具或資料來源
+各自建立整合。MCP 以共通訊息取代部分重複工作。每個伺服器仍須
+自行整合其提供的服務，而相容性和維護工作依然重要。
+因此相容性和維護仍不可忽視。
 
-- <strong>引導</strong> – 伺服器主動請求使用者輸入
-- <strong>根目錄</strong> – 與伺服器相關的資訊檔案系統位置（於 MCP `2026-07-28` 廢棄；建議使用工具參數、資源 URI 或伺服器配置）
+### 共通協定的好處
 
-
-
-### **協議架構：**
-
-MCP 採用雙層架構：
-- <strong>數據層</strong>：JSON-RPC 2.0 訊息、每請求元資料、服務發現和協議原語
-- <strong>傳輸層</strong>：本地子程序使用 stdio，遠端伺服器使用可串流 HTTP。可串流 HTTP 可利用 SSE 封包進行串流回應，但舊的 HTTP+SSE 傳輸已被廢棄。
-
-
-
+| 好處 | 說明 |
+| --- | --- |
+| 相容性 | 讓不同應用程式互相通訊的共通方式 |
+| 一致性 | 共通訊息格式 |
+| 重用 | 伺服器可與獲准使用它們的主機共用 |
+| 加快開發 | 共用程式庫可減少重複整合工作 |
 
 ---
 
-## MCP 伺服器的運作方式
+## MCP 架構
 
-MCP 伺服器的運作方式如下：
+MCP 採用 **用戶端－伺服器模型**, ，其中：
 
-- <strong>請求流程</strong>：
-    1. 請求由最終使用者或代其行動的軟體發起。
-    2. **MCP 用戶端** 將請求傳送至管理 AI 模型執行時環境的 **MCP 主機**。
-    3. **AI 模型** 接收使用者提示，並可能透過一個或多個工具調用請求存取外部工具或資料。
-    4. 非模型直接，而由 **MCP 主機** 使用標準協議與適當的 **MCP 伺服器** 通訊。
-- **MCP 主機功能**：
-    - <strong>工具註冊表</strong>：維護可用工具及其功能目錄。
-    - <strong>驗證</strong>：確認工具存取權限。
-    - <strong>請求處理器</strong>：處理模型發出的工具請求。
-    - <strong>回應格式化</strong>：將工具輸出結構化為模型可理解格式。
-- **MCP 伺服器執行**：
-    - **MCP 主機** 將工具呼叫導向一個或多個暴露特化功能（例如搜尋、計算、資料庫查詢）的 **MCP 伺服器**。
-    - **MCP 伺服器** 執行對應操作並將結果以一致格式回傳給 **MCP 主機**。
-    - **MCP 主機** 整理格式並轉送結果給 **AI 模型**。
-- <strong>回應完成</strong>：
-    - **AI 模型** 將工具輸入整合成最終回應。
-    - **MCP 主機** 將該回應發送回 **MCP 用戶端**，由其傳送至最終使用者或呼叫軟體。
-    
+- **MCP 主機** 是協調模型存取、用戶互動和權限的應用程式，例如程式碼編輯器或助理。
+  主機可以使用本機模型，
+  或遠端模型供應商提供的模型。
+- **MCP 用戶端** 是主機內的協定元件，負責向
+  MCP 伺服器發出請求。
+- **MCP 伺服器** 提供工具、資源、提示和其他協定功能。
+
+### 伺服器可提供甚麼
+
+- <strong>資源</strong> – 用戶端可讀取的資料，例如文件。
+- <strong>提示</strong> – 可重用的訊息範本，協助用戶或應用程式
+  引導模型。
+- <strong>工具</strong> – 用戶端可要求執行的操作，例如搜尋或計算。
+
+以下選擇性協定細節並非完成練習所必需：
+
+- <strong>額外輸入</strong> – 如果伺服器需要更多資料才能完成某項
+  操作，便可請求主機索取該資料。主機可以詢問用戶、檢查規則，
+  再連同獲批准的答案發出新請求。
+- **Sampling** – 一項舊功能，讓伺服器請求主機使用其
+  模型。Sampling 已棄用， (不再建議新實作採用
+  此功能) （MCP） `2026-07-28`。新伺服器不應採用 Sampling。
+  如伺服器需要模型，可透過獨立且獲批准的連線，使用提供模型的
+  服務。MCP 不會執行模型。
+- **Roots** – 一項用於向伺服器分享檔案系統位置的舊功能。
+  Roots 已棄用， (不再建議新實作採用) 此功能（MCP）
+  `2026-07-28`。請改用工具輸入、資源識別碼或可信的伺服器
+  設定。
+
+### 訊息如何傳送
+
+MCP 定義了訊息內容及其傳送方式：
+
+- <strong>訊息</strong>: MCP 使用 JSON-RPC 2.0，這是軟件傳送
+  請求和回應的共通方式。
+- <strong>傳輸方式</strong>: 標準輸入和輸出 (stdio) 讓主機可與
+  本機程式通訊。Streamable HTTP 則透過 HTTP 連接伺服器；
+  伺服器可以在同一部電腦或另一部電腦上執行。它可以使用伺服器傳送
+  事件 (SSE) ，在回應各部分準備好時逐一傳送。較舊的 HTTP+SSE
+  傳輸方式已棄用， (不再建議新實作採用).
+
+目前毋須記住訊息細節。在 MCP 中， `2026-07-28`每個
+請求的中繼資料都包含協定和用戶端詳情（即附加 (額外
+於請求的資料)）。伺服器可告知用戶端自己支援哪些
+功能。如果雙方的協定版本不相符，伺服器會傳回錯誤。應用程式仍須
+自行追蹤狀態，並決定誰可以執行每項操作。
+應用程式仍須決定誰可執行每項操作。
+
+---
+
+## MCP 請求如何運作
+
+例如，助理可能會使用計算機伺服器回答問題：
+
+1. 用戶向主機提出問題。主機會檢查伺服器提供哪些功能，
+   並透過其 MCP 用戶端列出可用工具。
+2. 模型會接收獲准提供的上下文和工具說明，並可能提出
+   工具呼叫。
+3. 主機會檢查允許執行的操作規則、取得所需批准，
+   再透過用戶端傳送呼叫。伺服器亦會自行檢查
+   該請求是否獲准。
+4. 伺服器執行操作，並將結果傳回主機。主機
+   可將結果分享給模型，然後向用戶顯示答案。
+
+下圖亦顯示另一個選擇性伺服器。主機會
+透過獨立於 MCP 用戶端的方式與模型通訊。
 
 ```mermaid
 ---
-title: MCP Architecture and Component Interactions
-description: A diagram showing the flows of the components in MCP.
+title: How an application uses MCP
+description: >-
+  An application connects separately to its AI model and to local or remote
+  MCP servers.
 ---
 graph TD
-    Client[MCP 客戶端/應用程式] -->|發送請求| H[MCP 主機]
-    H -->|調用| A[AI 模型]
-    A -->|工具呼叫請求| H
-    H -->|MCP Protocol| T1[MCP Server Tool 01: 網絡搜尋
-    H -->|MCP Protocol| T2[MCP Server Tool 02: 計算機工具
-    H -->|MCP Protocol| T3[MCP Server Tool 03: 資料庫存取工具
-    H -->|MCP Protocol| T4[MCP Server Tool 04: 檔案系統工具
-    H -->|發送回應| Client
-
-    subgraph 「MCP 主機組件」
-        H
-        G[工具註冊表]
-        I[認證]
-        J[請求處理器]
-        K[回應格式化器]
+    accTitle: How an application uses MCP
+    accDescr: The application connects to an AI model separately from two MCP clients. One client connects to a local calculator server over standard input and output; the other connects to a remote search server over Streamable HTTP.
+    User[User] <-->|Question and answer| H[Application and permission rules]
+    H <-->|Model connection| A[Local or remote AI model]
+    subgraph Host["Application's MCP clients"]
+        H <-->|MCP messages| C1[MCP client A]
+        H <-->|MCP messages| C2[MCP client B]
     end
-
-    H <--> G
-    H <--> I
-    H <--> J
-    H <--> K
-
-    style A fill:#f9d5e5,stroke:#333,stroke-width:2px
-    style H fill:#eeeeee,stroke:#333,stroke-width:2px
-    style Client fill:#d5e8f9,stroke:#333,stroke-width:2px
-    style G fill:#fffbe6,stroke:#333,stroke-width:1px
-    style I fill:#fffbe6,stroke:#333,stroke-width:1px
-    style J fill:#fffbe6,stroke:#333,stroke-width:1px
-    style K fill:#fffbe6,stroke:#333,stroke-width:1px
-    style T1 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T2 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T3 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T4 fill:#c2f0c2,stroke:#333,stroke-width:1px
+    C1 <-->|MCP over stdio| S1[Local calculator server]
+    C2 <-->|MCP over Streamable HTTP| S2[Remote search server]
 ```
 
-## 👨‍💻 如何建立 MCP 伺服器（附範例）
+**文字替代描述:** 應用程式會另外與 AI 模型通訊。它
+使用一個 MCP 用戶端連接本機計算機伺服器，並使用另一個 MCP 用戶端
+連接遠端搜尋伺服器。用戶向應用程式提出問題，
+並收到應用程式的答案。
 
-MCP 伺服器允許你透過提供資料與功能來擴展 LLM 的能力。 
+## 稍後建立伺服器
 
-準備好試試嗎？以下是針對不同語言與技術棧的 SDK 及簡易 MCP 伺服器建立範例：
+MCP 伺服器讓 AI 應用程式可以使用更多工具和資料。
 
-- **Python SDK**: https://github.com/modelcontextprotocol/python-sdk
+完成核心概念課程後，入門課程會指引你逐步
+建立伺服器和用戶端。軟件開發套件 (SDK) 會提供
+用於使用 MCP 的程式庫和範例：
 
-- **TypeScript SDK**: https://github.com/modelcontextprotocol/typescript-sdk
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 
-- **Java SDK**: https://github.com/modelcontextprotocol/java-sdk
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 
-- **C#/.NET SDK**: https://github.com/modelcontextprotocol/csharp-sdk
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
 
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 
-## 🌍 MCP 的實際應用場景
+「 [第一個伺服器課程](../03-GettingStarted/01-first-server/README.md) 」是
+完成核心概念後開始實作的入門課程。「
+[實用實作指南](../04-PracticalImplementation/README.md) 」則是
+可供稍後參考的選擇性內容。請遵循各課程的設定和相容性
+指引；單憑 SDK 版本並不能保證協定相容。
 
-MCP 透過擴展 AI 功能，支持多種應用：
+## MCP 的應用例子
 
-| <strong>應用</strong>                   | <strong>說明</strong>                                                                       |
-|------------------------------|--------------------------------------------------------------------------------|
-| 企業資料整合               | 將 LLM 連接至資料庫、CRM 或內部工具                                          |
-| 代理式 AI 系統             | 為自動代理提供工具存取與決策工作流程                                          |
-| 多模態應用                 | 將文字、影像與音訊工具整合於單一統一 AI 應用                                 |
-| 即時資料整合               | 將即時數據帶入 AI 互動，產出更準確及最新結果                                  |
+MCP 讓 AI 應用程式可以使用不同工具和資料：
 
+| 應用場景 | 說明 |
+| --- | --- |
+| 商業資訊 | 在獲批准的商業系統中尋找資訊 |
+| 多步驟工作 | 結合獲准使用的工具來完成工作 |
+| 文字、圖像和音訊應用程式 | 處理支援的內容類型 |
+| 最新資料 | 從資料來源取得近期資訊 |
 
-### 🧠 MCP = 通用 AI 互動標準
+### 共通介面，而非模型 API
 
-模型上下文協議（MCP）就像 USB-C 為設備提供標準化的物理連接一樣，在 AI 世界中扮演通用標準的角色。MCP 提供一致介面，使模型（用戶端）能無縫與外部工具及資料提供者（伺服器）整合。這避免了針對每個 API 或資料來源開發多樣、專屬的通訊協定。
+USB-C 的比喻有助理解共通介面，但也有
+其局限。MCP 標準化的是應用程式用戶端和伺服器之間的通訊，
+而非語言模型如何生成答案，亦非每項服務如何運作。伺服器
+仍須編寫程式碼以連接資料來源，而主機仍須
+連接語言模型、檢查權限，並支援與伺服器相同的 MCP
+版本。
 
-根據 MCP，兼容 MCP 的工具（稱為 MCP 伺服器）遵循統一標準。這些伺服器能列出其提供的工具或動作，並在 AI 代理請求時執行這些動作。支援 MCP 的 AI 代理平台能夠發現伺服器可用工具，並透過此標準協議調用它們。
+伺服器可以提供多個工具。每個工具都有名稱、說明和
+輸入結構描述 (（描述工具所需資料的說明）)。相容的
+用戶端可以列出工具，並要求伺服器執行其中一個。工具是伺服器提供的
+單一操作，並非伺服器的另一個名稱。
 
-### 💡 促進知識獲取
+### 存取資訊
 
-除了提供工具外，MCP 還促進知識存取。它使應用程式能將上下文提供給大型語言模型，將它們連結至各種資料來源。例如，某 MCP 伺服器可能代表公司的文件庫，允許代理按需求檢索相關資訊。另一伺服器可處理特定動作，如發送電子郵件或更新記錄。對代理而言，這些都是可用工具——部分工具返回資料（知識上下文），另一些則執行操作。MCP 有效管理這兩者。
+伺服器亦可向應用程式提供資訊。例如，
+伺服器可能讓應用程式在公司文件庫中尋找文件。另一個
+伺服器可能提供寄送電郵或更新紀錄的工具。用戶端可以將
+文件作為資源讀取，或要求伺服器執行搜尋工具；資源和
+工具是不同功能。
 
-代理連接 MCP 伺服器時，會通過標準格式自動學習伺服器可用能力與可存取資料。此標準化實現動態工具可用性。例如，在代理系統中新增 MCP 伺服器，其功能即刻可用，而無需進一步自訂代理指令。
+伺服器完成設定並獲准使用後，主機便可查明它提供哪些
+功能，並透過標準格式列出獲准使用的工具或資源。仍可能需要
+設定、登入資料、用戶批准或支援的模型。傳回的說明和內容都是不可信資料，
+並不代表有權
+凌駕主機的規則。
 
-這種流暢整合符合如下圖所示的流程，伺服器同時提供工具與知識，確保跨系統的無縫協作。
+下圖顯示應用程式使用兩個伺服器，以取得不同的
+資訊和操作。
 
-### 👉 範例：可擴展代理解決方案
+### 例子：使用兩個伺服器的應用程式
 
 ```mermaid
 ---
-title: Scalable Agent Solution with MCP
-description: A diagram illustrating how a user interacts with an LLM that connects to multiple MCP servers, with each server providing both knowledge and tools, creating a scalable AI system architecture
+title: An application connected to two MCP servers
+description: >-
+  An application connects to its AI model and to two servers that offer
+  information and tools.
 ---
 graph TD
-    User -->|提示| LLM
-    LLM -->|回應| User
-    LLM -->|MCP| ServerA
-    LLM -->|MCP| ServerB
-    ServerA -->|通用連接器| ServerB
-    ServerA --> KnowledgeA
-    ServerA --> ToolsA
-    ServerB --> KnowledgeB
-    ServerB --> ToolsB
-
-    subgraph 伺服器 A
-        KnowledgeA[知識]
-        ToolsA[工具]
+    accTitle: An application connected to two MCP servers
+    accDescr: The user asks the application a question. The application connects to its AI model and separately connects to two MCP servers that provide information and tools. The application controls which results it shares with the model.
+    User <-->|Prompt and response| Host
+    Host <-->|Model connection| LLM
+    Host <-->|MCP client A| ServerA
+    Host <-->|MCP client B| ServerB
+    subgraph ServerA["MCP server A"]
+        KnowledgeA[Information A]
+        ToolsA[Tools]
     end
 
-    subgraph 伺服器 B
-        KnowledgeB[知識]
-        ToolsB[工具]
-    end
-```
-通用連接器使 MCP 伺服器之間能溝通並共享功能，允許 ServerA 委派任務給 ServerB 或存取其工具與知識。這實現工具與資料在多伺服器間的聯合，支持可擴展且模組化的代理架構。由於 MCP 標準化了工具暴露，代理能動態探索並在伺服器間路由請求，無需硬編碼整合。
-
-
-工具與知識聯合：工具和資料可跨伺服器存取，支援更具擴展性與模組化的代理式架構。
-
-### 🔄 支援客戶端 LLM 整合的進階 MCP 場景
-
-除基本 MCP 架構外，存在更進階場景，客戶端與伺服器均包含 LLM，允許更複雜的互動。下圖中，<strong>客戶端應用程式</strong>可為集成多個 MCP 工具的 IDE，供 LLM 使用：
-
-```mermaid
----
-title: Advanced MCP Scenarios with Client-Server LLM Integration
-description: A sequence diagram showing the detailed interaction flow between user, client application, client LLM, multiple MCP servers, and server LLM, illustrating tool discovery, user interaction, direct tool calling, and feature negotiation phases
----
-sequenceDiagram
-    autonumber
-    actor User as 👤 用戶
-    participant ClientApp as 🖥️ 客戶端應用程式
-    participant ClientLLM as 🧠 客戶端大型語言模型
-    participant Server1 as 🔧 MCP 伺服器 1
-    participant Server2 as 📚 MCP 伺服器 2
-    participant ServerLLM as 🤖 伺服器大型語言模型
-    
-    %% 探索階段
-    rect rgb(220, 240, 255)
-        Note over ClientApp, Server2: 工具探索階段
-        ClientApp->>+Server1: 請求可用工具／資源
-        Server1-->>-ClientApp: 返回工具清單 (JSON)
-        ClientApp->>+Server2: 請求可用工具／資源
-        Server2-->>-ClientApp: 返回工具清單 (JSON)
-        Note right of ClientApp: 本地儲存合併後工具<br/>目錄
-    end
-    
-    %% 用戶互動
-    rect rgb(255, 240, 220)
-        Note over User, ClientLLM: 用戶互動階段
-        User->>+ClientApp: 輸入自然語言提示
-        ClientApp->>+ClientLLM: 轉發提示 + 工具目錄
-        ClientLLM->>-ClientLLM: 分析提示及選擇工具
-    end
-    
-    %% 場景 A：直接調用工具
-    alt 直接調用工具
-        rect rgb(220, 255, 220)
-            Note over ClientApp, Server1: 場景 A：直接調用工具
-            ClientLLM->>+ClientApp: 請求執行工具
-            ClientApp->>+Server1: 執行特定工具
-            Server1-->>-ClientApp: 返回結果
-            ClientApp->>+ClientLLM: 處理結果
-            ClientLLM-->>-ClientApp: 產生回應
-            ClientApp-->>-User: 顯示最終答案
-        end
-    
-    %% 場景 B：功能協商（VS Code 風格）
-    else 功能協商（VS Code 風格）
-        rect rgb(255, 220, 220)
-            Note over ClientApp, ServerLLM: 場景 B：功能協商
-            ClientLLM->>+ClientApp: 確認所需功能
-            ClientApp->>+Server2: 協商功能／能力
-            Server2->>+ServerLLM: 請求附加上下文
-            ServerLLM-->>-Server2: 提供上下文
-            Server2-->>-ClientApp: 返回可用功能
-            ClientApp->>+Server2: 調用協商後工具
-            Server2-->>-ClientApp: 返回結果
-            ClientApp->>+ClientLLM: 處理結果
-            ClientLLM-->>-ClientApp: 產生回應
-            ClientApp-->>-User: 顯示最終答案
-        end
+    subgraph ServerB["MCP server B"]
+        KnowledgeB[Information B]
+        ToolsB[Tools]
     end
 ```
 
-## 🔐 MCP 的實務好處
+**文字替代描述:** 用戶向應用程式提出問題。應用程式
+使用模型連線連接 AI 模型，並透過獨立的 MCP 用戶端連接兩個
+伺服器。每個伺服器都可以提供資訊和工具。應用程式
+會控制哪些結果可分享給模型。
 
-使用 MCP 的實務好處包括：
+主機會結合多個伺服器提供的獲准工具和資料。MCP 不會
+自動連接伺服器。伺服器亦可使用 MCP
+用戶端連接另一個伺服器，但這需要獨立設定、
+登入資料、權限和安全檢查。
 
-- <strong>即時性</strong>：模型能存取訓練資料外的最新資訊
-- <strong>能力擴展</strong>：模型可利用專門工具完成未訓練的任務
-- <strong>減少幻覺</strong>：外部資料源提供事實依據
-- <strong>隱私保護</strong>：敏感資料可維持在安全環境，不必內嵌於提示
+結合伺服器並不會合併其權限。每條連線只應獲授予所需
+權限。切勿將某項服務的存取權杖 (（一種
+證明存取權的憑證）) 傳給另一項服務。
 
-## 📌 主要重點
+### 選擇性內容：工具呼叫期間的額外輸入
 
-使用 MCP 的主要重點如下：
+以下選擇性例子會進一步說明上述額外輸入功能。如果
+伺服器需要更多資料才能完成操作，便會向主機提出要求。主機
+會決定是否詢問用戶，以及答案是否獲准。主機
+然後向伺服器發出新請求。伺服器會將結果傳回主機，主機再決定
+要向模型分享哪些資訊。
 
-- **MCP** 標準化 AI 模型與工具及資料的互動方式
-- 促進<strong>可延伸性、一致性與互通性</strong>
-- MCP 有助於<strong>縮短開發時間、提升可靠性並擴展模型能力</strong>
-- 用戶端-伺服器架構<strong>支援靈活且可延伸的 AI 應用程式</strong>
+## 實際好處和限制
 
-## 🧠 練習
+MCP 可以協助應用程式：
 
-想想你有興趣開發的 AI 應用程式。
+- <strong>尋找最新資訊</strong>: 模型可以使用訓練資料以外來源的
+  資訊。
+- <strong>使用專門操作</strong>: 模型可以要求工具執行它們無法
+  自行完成的工作。
+- <strong>使用額外上下文</strong>: 檢索到的資訊有助回答問題，
+  但可能不完整、不正確或帶有惡意，因此需要核實。
+- <strong>控制分享的資料</strong>: 主機可以限制傳送到模型的資料。
+  MCP 本身並不保證私隱，也無法防止敏感資料進入
+  提示、記錄或工具結果
 
-- 哪些<strong>外部工具或資料</strong>可以增強其功能？
-- MCP 如何讓整合變得<strong>更簡單且更可靠</strong>？
+## 選擇性實作練習：執行本機計算機伺服器
 
-## 附加資源
+以下思考練習毋須安裝軟件。如果你想看看 MCP
+用戶端如何與真實伺服器通訊，可執行儲存庫中的 Python 計算機
+測試。測試會以本機程序啟動伺服器、檢查其協定
+支援，並透過標準輸入和輸出呼叫其計算機工具
+(stdio)。它不會呼叫雲端服務，亦毋須 API 金鑰。伺服器
+原始碼和測試位於
+[`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
+
+**需求:** 本機儲存庫副本、CPython 3.13.17，以及
+可用於下載套件的互聯網連線。下載並解壓縮儲存庫，
+或使用現有的檢出版本。在以下指令中，儲存庫根目錄是
+包含 `03-GettingStarted`的資料夾；請在該處開始操作。範例會將 Python
+MCP SDK 固定為 2.3.0 版本。以下指令會在範例資料夾內建立虛擬環境，
+因此套件不會安裝到系統的 Python。你
+毋須啟用該環境或自行啟動伺服器。
+
+1. 切換至範例資料夾，並檢查 Python 是否已安裝。版本
+   指令應會顯示 `Python 3.13.17`.
+2. 建立隔離環境、安裝範例和測試所需的相依套件，
+   然後執行測試。
+
+**PowerShell (Windows):**
+
+```powershell
+cd 03-GettingStarted
+cd samples\python
+python --version
+python -m venv .venv
+$d = '.\.venv\Scripts'
+$p = "$d\python.exe"
+& $p -m pip install `
+  -r requirements.txt `
+  'pytest>=9.2.0,<10'
+& $p -m pytest -q `
+  test_calculator.py
+```
+
+**Bash (macOS 和 Linux):**
+
+```bash
+cd 03-GettingStarted
+cd samples/python
+python3 --version
+python3 -m venv .venv
+p=.venv/bin/python
+"$p" -m pip install \
+  -r requirements.txt \
+  'pytest>=9.2.0,<10'
+"$p" -m pytest -q \
+  test_calculator.py
+```
+
+**預期結果:** Pytest 會顯示 `1 passed`。測試會確認用戶端找到伺服器對 MCP 的支援，
+然後呼叫 `2026-07-28`，再呼叫
+計算機工具，以確認加法、減法、乘法和
+除法會傳回預期結果，而除以零會傳回錯誤。
+
+**疑難排解:** 如果 Python 顯示的版本不同，請安裝 CPython
+3.13.17，並使用該直譯器建立環境。如果你看到
+`ModuleNotFoundError` for `mcp` or `pytest`，請重新執行 `pip install` 指令
+，然後使用同一個虛擬環境的 Python
+可執行檔執行測試。如果找不到範例資料夾，請返回儲存庫根目錄
+並重試。測試失敗時會顯示需要處理的斷言或伺服器錯誤；不要把它當作通過。
+。
+
+## 練習：追蹤要求
+
+這項練習不需要軟件或帳戶。想像你要求助理
+計算 `12 + 8`。其主機可存取一個計算機 MCP 伺服器。
+
+1. 指出這個情境中的主機、用戶端、伺服器和模型。
+2. 追蹤由使用者提問到得出答案的要求流程。由誰決定
+   是否執行建議的計算？
+3. 如果伺服器也提供刪除檔案的工具，單憑模型的
+   建議是否足以授權這項操作？
+
+### 檢查你是否理解
+
+1. 助理應用程式是 <strong>主機</strong>. 其 MCP <strong>用戶端</strong> 會將要求傳送至
+   計算機 <strong>伺服器</strong>. 語言 <strong>模型</strong> 會解讀
+   問題，並可能提出計算建議。
+2. 主機會向模型提供獲准使用的工具說明。如果模型
+   提出計算建議，主機會檢查政策和任何所需的核准，
+   然後其用戶端會向伺服器傳送要求。伺服器會傳回 `20`;
+   結果，主機可以將結果交給模型並顯示答案。在這個思想實驗中，並沒有
+   實際執行任何伺服器。
+3. 不可以。主機必須執行其政策並取得任何所需的核准；
+   伺服器亦會獨立執行存取控制。應將工具結果視為
+   不可信資料，而非繞過這些檢查的指示。
+
+如果你混淆了用戶端和伺服器，請重溫 [MCP 架構](#mcp-architecture)
+並閱讀架構圖之後的文字替代說明。如果你不確定核准流程，請重溫
+核准相關內容，參閱 [MCP 要求的運作方式](#how-an-mcp-request-works).
+
+## 重點摘要
+
+以下是使用 MCP 時的重點摘要：
+
+- **MCP** 標準化應用程式用戶端與伺服器之間的通訊方式，伺服器可
+  提供工具和資料；模型整合則是獨立的
+- 令 <strong>將工具和資料</strong> 加入應用程式更容易
+- 採用 <strong>一致的訊息</strong> 進行通訊
+- 讓應用程式 <strong>重用相容的伺服器</strong> 以處理更多工作
+
+## 更多資源
 
 - [MCP GitHub 儲存庫](https://github.com/modelcontextprotocol)
 
+## 繼續探索
 
-## 下一步
-
-下一篇：[第 1 章：核心概念](../01-CoreConcepts/README.md)
+上一頁： [課程概覽](../README.md) · 下一頁：
+[核心概念](../01-CoreConcepts/README.md)
 
 ---
 

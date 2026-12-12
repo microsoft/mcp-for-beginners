@@ -1,85 +1,94 @@
-# 執行範例
+# 本地 JWT 認證
 
-## 安裝依賴項
+本課程以 [MCP 規範 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+執行本地伺服器，驗證已簽署的教學用權杖及其範圍。
+
+## 你將學到
+
+產生權杖、呼叫受保護的工具，並了解被拒絕的權限範圍。
+
+## 先決條件
+
+使用 Node.js 26.14.0 LTS。本地 HS256 練習會教你驗證權杖及
+範圍檢查，而非正式環境中的 OAuth。請勿將其公開，亦不要重用其
+教學用權杖。
+請先閱讀 [認證課程](../../README.md) 。
+
+## 設定及執行
+
+在此目錄中安裝相依套件並建置：
 
 ```sh
-npm install
-```
-
-## 建置
-
-```sh
+npm ci
 npm run build
 ```
 
-## 生成令牌
+在 PowerShell 中產生簽署密鑰，然後產生一個有效期較短的權杖：
 
-```sh
+```powershell
+$env:JWT_SECRET = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 npm run generate
-```
-
-這會在檔案 *.env* 中創建一個令牌。客戶端將從此檔案中讀取。
-
-## 執行程式碼
-
-啟動伺服器：
-
-```sh
 npm start
 ```
 
-在另一個終端中執行客戶端：
+產生器會將權杖儲存在已加入忽略清單的 `.env.token` 檔案中，而不會
+將其列印出來或更改 `.env`。再次產生權杖會取代 `.env.token`.
+請勿分享權杖或提交該檔案。請使用作業系統的權限限制對檔案的存取。權杖會在一小時後到期。
+（空）
+在 POSIX 系統上，產生器會在寫入前設定只有擁有者可存取的權限，包括取代現有檔案時。在 Windows 上，請自行設定檔案的 ACL；POSIX 權限位元不會提供 Windows ACL 保護。
+（空）
+（空）
+請在此目錄的另一個終端機中執行 `npm run client`。用戶端會讀取
+此權杖，並固定使用 `2026-07-28`;
+伺服器會在每個請求中驗證 HS256、到期時間、簽發者、受眾、使用者及 `User.Read` 權限範圍
+。重新啟動伺服器時，請設定相同的 `JWT_SECRET` 。
 
-```sh
-npm run client
-```
+伺服器會繫結至 `127.0.0.1:8000/mcp`，拒絕不受信任的 Host/和 Origin 值，
+而且不會維護工作階段傳輸。 `process-files` 會明確接收其檔案
+清單，而不會保存隱藏的工作階段狀態。用戶端會
+回報 `Files processed: 3`：此範例只會計算提供的名稱數量，不會
+讀取那些檔案。在 `src/server.ts`中，將必要的權限範圍從 `User.Read`
+更改為 `User.Write`，重新建置並重新啟動，即可觀察到 `403`。完成後請還原原本的
+權限範圍並重新建置。
 
-在伺服器的終端中，你應該會看到類似以下的輸出：
+## 概念
 
-```text
-User exists
-User has required scopes
-Middleware executed
-```
+JSON Web Token (JWT) 會包含簽發者及受眾等聲明。
+HS256 使用共用密鑰簽署權杖；權限範圍代表一項權限。
+此本地練習並非 OAuth 認證伺服器。
 
-而在客戶端的終端中，你應該會看到類似以下的輸出：
+## 疑難排解
 
-```text
-Connected to MCP server with session ID: c1e50d7b-acff-4f11-8f96-5ae490ca1eaa
-Available tools: { tools: [ { name: 'process-files', inputSchema: [Object] } ] }
-Client disconnected.
-Exiting...
-```
+如果用戶端或權杖檢查指令碼回報 `Run npm run generate first`,
+，請執行 `npm run generate` ，在此目錄中建立 `.env.token`，然後重試。
 
-### 修改內容
+如果用戶端收到 `401`，請使用執行中的伺服器所用的相同 `JWT_SECRET`
+產生新權杖。如果連線遭拒，請檢查伺服器是否正在執行。
+（空）
 
-讓我們確保了解範圍。找到檔案 *server.ts* 和以下程式碼：
+## 執行回歸測試
 
-```typescript
- if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-```
+在此目錄中執行 `npm test` ，以測試權杖產生及權杖檔案相關的
+回歸問題。共用的 JavaScript 驗證測試套件也會執行這些測試。
+POSIX 權限測試在 Windows 上會略過，且不會驗證 Windows ACL。
 
-這表示傳遞的令牌需要具有 "User.Read"，讓我們將其更改為 "User.Write"。現在執行 `npm run build` 並重新啟動伺服器 `npm start`。你現在應該會看到身份驗證失敗，因為我們沒有這個範圍（我們有 User.Read 和 Admin.Write）：
+## 檢查你是否理解
 
-客戶端現在顯示
+有效簽章是否就足以授予存取權？不是。此伺服器亦會檢查
+權杖的聲明及必要的權限範圍。
 
-```text
-Error initializing client: Error: Error POSTing to endpoint (HTTP 403): Forbidden - insufficient scopes
-```
+## 摘要
 
-而你可以在伺服器的終端中看到它顯示：
+伺服器會檢查權杖的簽章、聲明及必要的權限範圍。
 
-```text
-User exists
-```
+## 下一步
 
-並且它不會超過這一點。
-
-你可以選擇添加這個範圍 "User.Write"，然後執行 `npm run generate` 並重新執行客戶端，或者將伺服器程式碼改回原樣。
+繼續學習 [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**免責聲明**：  
-本文件已使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們致力於提供準確的翻譯，但請注意，自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於關鍵資訊，建議使用專業人工翻譯。我們對因使用此翻譯而產生的任何誤解或錯誤解釋不承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責聲明**：
+本文件使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們力求準確，但請注意，自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議尋求專業人工翻譯。我們不對因使用本翻譯而引起的任何誤解或曲解承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

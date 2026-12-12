@@ -1,354 +1,342 @@
-# 初學者模型上下文協議（MCP）- 學習指南
+# MCP 初學者學習指南
 
-本學習指南概述了「初學者模型上下文協議（MCP）」課程的儲存庫結構與內容。使用本指南有效導航儲存庫，充分利用可用資源。
+循序經歷五個階段，從了解 MCP 到建置、保安及應用
+自己的整合。請從 [主要 README](./README.md)開始，使用以下課程
+地圖規劃學習，並在需要時參閱
+[詞彙表](./00-Introduction/glossary.md) 了解不熟悉的術語。
 
-## 儲存庫概覽
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+規格及連結的課程入口已於
+2026 年 12 月 3 日核對。課程目標修訂版本並不保證每個
+外部主機或服務均支援該版本；請遵循該課程的相容性說明。
 
-模型上下文協議（MCP）是一個 AI 模型與客戶應用間交互的標準化框架。最初由 Anthropic 創建，現由更廣泛的 MCP 社群透過官方 GitHub 組織維護。本儲存庫提供涵蓋 C#、Java、JavaScript、Python 和 TypeScript 的全面課程以及實作範例，適合 AI 開發人員、系統架構師及軟體工程師。
+## 選擇你的學習路徑
 
-## 視覺化課程地圖
+- **初次接觸 MCP:** 從 [了解](#stage-1-understand)開始，然後完成
+  [建置](#stage-2-build), [保安](#stage-3-secure)及
+  [應用](#stage-4-apply) 再選擇一個 [深入探索](#stage-5-go-further) 主題。
+- **可選快速學習路徑:** [00](./00-Introduction/README.md) ->
+  [01](./01-CoreConcepts/README.md) ->
+  [03.01](./03-GettingStarted/01-first-server/README.md) ->
+  [03.02](./03-GettingStarted/02-client/README.md) ->
+  [03.13](./03-GettingStarted/13-mcp-inspector/README.md) ->
+  [02](./02-Security/README.md).
+  **預計需時 180–345 分鐘 (約 3–6 小時)，不包括設定時間.** 此路徑
+  略過建置課程；開始使用前，請先從 [第 2 階段](#stage-2-build) 補修相關課程，
+  以免依賴 LLM 用戶端、主機整合或遠端傳輸。
+- **已建置本機伺服器:** 請檢查「了解」和「建置」階段的里程碑，
+  然後從「保安」開始。選擇一種語言即可，毋須學習所有實作方式。
+- **沒有雲端存取權限:** 請完成「了解」及「建置」中的本機
+  伺服器/用戶端練習。模型供應商、身分識別供應商及
+  部署練習各有不同的先決條件；不要只為閱讀課程而
+  配置服務。
 
-```mermaid
-mindmap
-  root((MCP for Beginners))
-    00. Introduction
-      ::icon(fa fa-book)
-      (Protocol Overview)
-      (Standardization Benefits)
-      (Real-world Use Cases)
-      (AI Integration Fundamentals)
-    01. Core Concepts
-      ::icon(fa fa-puzzle-piece)
-      (Client-Server Architecture)
-      (Protocol Components)
-      (Messaging Patterns)
-      (Transport Mechanisms)
-      (Tasks - Experimental)
-      (Tool Annotations)
-    02. Security
-      ::icon(fa fa-shield)
-      (AI-Specific Threats)
-      (Best Practices 2025)
-      (Azure Content Safety)
-      (Auth & Authorization)
-      (Microsoft Prompt Shields)
-      (OWASP MCP Top 10)
-      (Sherpa Security Workshop)
-    03. Getting Started
-      ::icon(fa fa-rocket)
-      (First Server Implementation)
-      (Client Development)
-      (LLM Client Integration)
-      (VS Code Extensions)
-      (SSE Server Setup)
-      (HTTP Streaming)
-      (AI Toolkit Integration)
-      (Testing Frameworks)
-      (Advanced Server Usage)
-      (Simple Auth)
-      (Deployment Strategies)
-      (MCP Hosts Setup)
-      (MCP Inspector)
-    04. Practical Implementation
-      ::icon(fa fa-code)
-      (Multi-Language SDKs)
-      (Testing & Debugging)
-      (Prompt Templates)
-      (Sample Projects)
-      (Production Patterns)
-      (Pagination Strategies)
-    05. Advanced Topics
-      ::icon(fa fa-graduation-cap)
-      (Context Engineering)
-      (Foundry Agent Integration)
-      (Multi-modal AI Workflows)
-      (OAuth2 Authentication)
-      (Real-time Search)
-      (Streaming Protocols)
-      (Root Contexts)
-      (Routing Strategies)
-      (Sampling Techniques)
-      (Scaling Solutions)
-      (Security Hardening)
-      (Entra ID Integration)
-      (Web Search MCP)
-      (Protocol Features Deep Dive)
-      (Adversarial Multi-Agent Reasoning)
-      
-    06. Community
-      ::icon(fa fa-users)
-      (Code Contributions)
-      (Documentation)
-      (MCP Client Ecosystem)
-      (MCP Server Registry)
-      (Image Generation Tools)
-      (GitHub Collaboration)
-    07. Early Adoption
-      ::icon(fa fa-lightbulb)
-      (Production Deployments)
-      (Microsoft MCP Servers)
-      (Azure MCP Service)
-      (Enterprise Case Studies)
-      (Future Roadmap)
-    08. Best Practices
-      ::icon(fa fa-check)
-      (Performance Optimization)
-      (Fault Tolerance)
-      (System Resilience)
-      (Monitoring & Observability)
-    09. Case Studies
-      ::icon(fa fa-file-text)
-      (Azure API Management)
-      (AI Travel Agent)
-      (Azure DevOps Integration)
-      (Documentation MCP)
-      (GitHub MCP Registry)
-      (VS Code Integration)
-      (Real-world Implementations)
-    10. Hands-on Workshop
-      ::icon(fa fa-laptop)
-      (MCP Server Fundamentals)
-      (Advanced Development)
-      (AI Toolkit Integration)
-      (Production Deployment)
-      (4-Lab Structure)
-    11. Database Integration Labs
-      ::icon(fa fa-database)
-      (PostgreSQL Integration)
-      (Retail Analytics Use Case)
-      (Row Level Security)
-      (Semantic Search)
-      (Production Deployment)
-      (13-Lab Structure)
-      (Hands-on Learning)
-    12. Tooling
-      ::icon(fa fa-wrench)
-      (MCP in Copilot app)
-```
+## 開始之前
 
-## 儲存庫結構
+「了解」階段不需要 MCP 經驗或雲端帳戶。「建置」階段則需要熟悉
+如何在一種支援的語言中編輯檔案及執行終端機指令。
+使用 [開始使用](./03-GettingStarted/README.md) 以準備該語言的
+執行環境、套件管理程式及編輯器。每個範例 README 都會提供其
+相依項目及指令。
 
-儲存庫分為十二大部分，分別聚焦 MCP 的不同面向：
+「 [主機](./00-Introduction/glossary.md#host) 」負責管理模型存取權及權限；
+其 [用戶端](./00-Introduction/glossary.md#client) 會與
+[伺服器](./00-Introduction/glossary.md#server)通訊。模型可以提出
+[工具](./00-Introduction/glossary.md#tool) 呼叫，但它並不是 MCP 用戶端。
+先使用本機計算機，再連接真實資料或具寫入能力的工具。
 
-1. **簡介（00-Introduction/）**
-   - 模型上下文協議概述
-   - 為何 AI 流程中的標準化重要
-   - 實際案例與效益
+**程度說明入門技能:** 初級表示沒有 MCP 經驗；
+中級表示能夠建置及檢查本機工具；高級表示除了上述能力，亦能
+測試工具並說明其授權界限。
 
-2. **核心概念（01-CoreConcepts/）**
-   - 客戶端-伺服器架構
-   - 主要協議元件
-   - MCP 中的通訊模式
-   - 展望未來：[MCP 變更：2026-07-28 發行候選版](./01-CoreConcepts/mcp-2026-07-28-release-candidate.md) — 無狀態協議核心、擴充框架，以及下版規範預期廢止的根文上下文／取樣／日誌功能
+**所有時間均為規劃估算，並非實際完成時間.** 每個概念或案例研究閱讀預留
+20–40 分鐘；一般實作課程預留 45–90 分鐘；高級整合預留
+60–120 分鐘。例外情況會在下文列出。時間不包括執行環境安裝、下載、雲端配置，
+及疑難排解。導覽索引及其他語言的解決方案
+不計作額外的計時課程。
+」
 
-3. **安全（02-Security/）**
-   - MCP 系統中的安全威脅
-   - 實作安全性的最佳實務
-   - 認證與授權策略
-   - <strong>完整安全文件</strong>：
-     - MCP 2025 安全最佳實務
-     - Azure 內容安全實作指南
-     - MCP 安全控制與技術
-     - MCP 最佳實務快速參考
-   - <strong>重要安全議題</strong>：
-     - 提示注入與工具中毒攻擊
-     - 會話劫持與代理混淆問題
-     - 令牌直通漏洞
-     - 過度權限與存取控制
-     - AI 元件供應鏈安全
-     - 微軟提示防護整合
+## 五階段學習路徑
 
-4. **入門（03-GettingStarted/）**
-   - 環境設定與配置
-   - 建立基本 MCP 伺服器與客戶端
-   - 與現有應用整合
-   - 包含章節：
-     - 第一個伺服器實作
-     - 客戶端開發
-     - LLM 客戶端整合
-     - VS Code 整合
-     - Server-Sent Events (SSE) 伺服器
-     - 進階伺服器用法
-     - HTTP 串流
-     - AI 工具組整合
-     - 測試策略
-     - 部署指南
+| 階段 | 目標 | 可以做到以下事項後，即可進入下一階段…… |
+| --- | --- | --- |
+| [1. 了解](#stage-1-understand) | 說明協定及其界限 | 分辨主機、用戶端、伺服器、工具、資源及提示。 |
+| [2. 建置](#stage-2-build) | 執行及檢查本機伺服器和用戶端 | 呼叫工具、檢查其引數和結果，並說明傳輸方式。 |
+| [3. 保安](#stage-3-secure) | 分享整合前保護存取權 | 分辨驗證與授權，並拒絕未獲授權的操作。 |
+| [4. 應用](#stage-4-apply) | 在實際情境中測試及使用整合 | 展示通過的測試、說明失敗原因，並解釋部署控制措施。 |
+| [5. 深入探索](#stage-5-go-further) | 選擇專門方向或作出貢獻 | 完成所選分支，並記錄其假設及限制。 |
 
-5. **實務實作（04-PracticalImplementation/）**
-   - 使用多種程式語言的 SDK
-   - 偵錯、測試與驗證技巧
-   - 設計可重複使用的提示模板與工作流程
-   - 範例專案實作示例
+以下為每個課程指定一個 <strong>所屬階段</strong> 。資料夾編號維持不變：
+學習次序並非單純按照目錄順序排列。相關範例及解決方案的
+README 與其所屬的課程歸於同一階段。參考資料及
+詞彙表可在任何階段重溫。
 
-6. **進階主題（05-AdvancedTopics/）**
-   - 上下文工程技巧
-   - Foundry 代理整合
-   - 多模態 AI 工作流程
-   - OAuth2 認證實作示範
-   - 即時搜尋功能
-   - 即時串流
-   - 根上下文實作
-   - 路由策略
-   - 取樣技術
-   - 擴展方案
-   - 安全考量
-   - Entra ID 安全整合
-   - 網路搜尋整合
-   - 對抗式多代理推理（辯論模式）
+## 第 1 階段：了解
 
-7. **社群貢獻（06-CommunityContributions/）**
-   - 如何貢獻程式碼與文件
-   - 透過 GitHub 協作
-   - 社群驅動的增強與回饋
-   - 使用多種 MCP 客戶端（Claude 桌面版、Cline、VSCode）
-   - 使用包含影像生成的熱門 MCP 伺服器
+**入門要求:** 不需要 MCP 經驗。 **程度:** 初級。
+請按以下次序閱讀；把詞彙表當作參考資料，而不是背誦內容。
 
-8. **早期採用經驗教訓（07-LessonsfromEarlyAdoption/）**
-   - 實際應用與成功案例
-   - 建構與部署 MCP 解決方案
-   - 趨勢與未來路線圖
-   - **微軟 MCP 伺服器指南**：涵蓋 10 個生產就緒的微軟 MCP 伺服器，包括：
-     - Microsoft Learn 文件 MCP 伺服器
-     - Azure MCP 伺服器（15+ 專業連接器）
-     - GitHub MCP 伺服器
-     - Azure DevOps MCP 伺服器
-     - MarkItDown MCP 伺服器
-     - SQL Server MCP 伺服器
-     - Playwright MCP 伺服器
-     - Dev Box MCP 伺服器
-     - Microsoft Foundry MCP 伺服器
-     - Microsoft 365 Agents Toolkit MCP 伺服器
+| 次序 | 課程 | 預計時間 |
+| --- | --- | --- |
+| 1 | [00 導言](./00-Introduction/README.md) | 20–40 分鐘 |
+| 2 | [01 核心概念](./01-CoreConcepts/README.md) | 20–40 分鐘 |
+| 3 | [2026-07-28 規格](./01-CoreConcepts/mcp-2026-07-28.md) | 20–40 分鐘 |
 
-9. **最佳實務（08-BestPractices/）**
-   - 效能調校與優化
-   - 設計容錯 MCP 系統
-   - 測試與韌性策略
+**階段檢查:** 說明主機如何透過用戶端呼叫伺服器，並分別舉出
+以下項目的例子： [資源](./00-Introduction/glossary.md#resource),
+[提示](./00-Introduction/glossary.md#prompt)及工具。說明為何工具
+描述不代表獲准執行該工具。然後繼續進入「建置」階段。
 
-10. **案例研究（09-CaseStudy/）**
-    - <strong>七個全面案例研究</strong>展示 MCP 在多樣場景的靈活性：
-    - **Azure AI 旅行代理人**：利用 Azure OpenAI 與 AI 搜尋的多代理協作
-    - **Azure DevOps 整合**：以 YouTube 資料更新自動化工作流程
-    - <strong>即時文件檢索</strong>：Python 主控台客戶端及串流 HTTP
-    - <strong>互動式學習計畫產生器</strong>：Chainlit 網頁應用與會話 AI
-    - <strong>編輯器內文件</strong>：VS Code 與 GitHub Copilot 工作流程整合
-    - **Azure API 管理**：企業 API 整合與 MCP 伺服器打造
-    - **GitHub MCP 登記處**：生態系開發與代理整合平台
-    - 實作範例涵蓋企業整合、開發者生產力與生態系發展
+## 第 2 階段：建置
 
-11. **實作工作坊（10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/）**
-    - 綜合手把手工作坊，結合 MCP 與 AI 工具組
-    - 建構連結 AI 模型與實務工具的智慧應用
-    - 實用模組涵蓋基礎、客製伺服器開發與生產部署策略
-    - <strong>實驗室結構</strong>：
-      - 實驗室一：MCP 伺服器基礎
-      - 實驗室二：進階 MCP 伺服器開發
-      - 實驗室三：AI 工具組整合
-      - 實驗室四：生產部署與擴展
-    - 以實驗室為導向的漸進教學
+**入門要求:** 完成「了解」階段檢查，並配置好一種程式語言環境。
+**程度:** 初級。先完成
+[環境設定](./03-GettingStarted/README.md)，然後按核心次序學習。
+LLM 用戶端需要按該課程所述配置供應商；
+不要將認證資料放入原始碼檔案。
 
-12. **MCP 伺服器資料庫整合實作（11-MCPServerHandsOnLabs/）**
-    - **完整 13 個實驗室學習路徑**，打造生產就緒的 MCP 伺服器並整合 PostgreSQL
-    - <strong>實際零售分析案例</strong>：使用 Zava Retail 使用案例
-    - <strong>企業級模式</strong>，包括列級安全（RLS）、語義搜尋與多租戶資料存取
-    - <strong>完整實驗室結構</strong>：
-      - **實驗室 00-03：基礎** — 簡介、架構、安全、環境建置
-      - **實驗室 04-06：構建 MCP 伺服器** — 資料庫設計、MCP 伺服器實作、工具開發
-      - **實驗室 07-09：進階功能** — 語義搜尋、測試與除錯、VS Code 整合
-      - **實驗室 10-12：生產與最佳實務** — 部署、監控、優化
-    - <strong>涵蓋技術</strong>：FastMCP 框架、PostgreSQL、Azure OpenAI、Azure Container Apps、Application Insights
-    - <strong>學習成果</strong>：生產就緒 MCP 伺服器、資料庫整合模式、AI 驅動分析、企業安全
+| 次序 | 課程 | 預計時間 |
+| --- | --- | --- |
+| 1 | [03.01 你的第一個伺服器](./03-GettingStarted/01-first-server/README.md) | 45–90 分鐘 |
+| 2 | [03.02 用戶端](./03-GettingStarted/02-client/README.md) | 45–90 分鐘 |
+| 3 | [03.03 配合 LLM 使用用戶端](./03-GettingStarted/03-llm-client/README.md) | 45–90 分鐘 |
+| 4 | [03.04 VS Code 整合](./03-GettingStarted/04-vscode/README.md) | 45–90 分鐘 |
+| 5 | [03.05 stdio 傳輸](./03-GettingStarted/05-stdio-server/README.md) | 45–90 分鐘 |
+| 6 | [03.06 Streamable HTTP](./03-GettingStarted/06-http-streaming/README.md) | 45–90 分鐘 |
+| 7 | [03.13 MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) | 30–45 分鐘 |
+| 可選 | [03.07 Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | 45–90 分鐘 |
+| 可選 | [03.12 配置 MCP 主機](./03-GettingStarted/12-mcp-hosts/README.md) | 45–90 分鐘 |
+| 可選 — 需要雲端 | [03.16 甚麼是 Foundry Toolbox？](./03-GettingStarted/16-foundry-toolbox/README.md) (Azure、付費資源) | 30–45 分鐘 |
 
-13. **工具（12-tooling/）**
-    - 學習在 Copilot 應用及其他工具中使用 MCP
+03.02 的 [完整用戶端範例](./03-GettingStarted/02-client/complete_examples.md)
+屬於可選輔助教材，並非另一個計時核心步驟。
 
-## 附加資源
+可選課程是其他主機/工具的實習，而非
+所有後續課程的先決條件。請留意課程列出的編輯器及帳戶要求。
+如果你沒有模型供應商帳戶，請先完成本機伺服器/用戶端
+及傳輸練習，之後再回來完成 LLM 練習。
 
-儲存庫包括輔助資源：
+使用 Inspector 時，請使用已修補的 2.18.0 版本，並選擇現代協定。
+如果你的登錄中沒有該版本，
+[Inspector 指南](./03-GettingStarted/13-mcp-inspector/README.md) 會提供連結，指向
+從原始碼建置的 CLI 替代方案。請勿改用受影響的 2.17.0 版本。
 
-- <strong>圖片資料夾</strong>：課程中使用的圖表與示意圖
-- <strong>翻譯</strong>：多語言支援與文件自動翻譯
-- **官方 MCP 資源**：
-  - [MCP 文件](https://modelcontextprotocol.io/)
-  - [MCP 規範](https://spec.modelcontextprotocol.io/)
-  - [MCP GitHub 儲存庫](https://github.com/modelcontextprotocol)
+**階段檢查:** 透過用戶端呼叫計算機工具，檢查結果，
+並說明 [stdio](./00-Introduction/glossary.md#stdio) 與
+[Streamable HTTP](./00-Introduction/glossary.md#streamable-http).
+如有需要，可現在練習本機檢查程序： [03.08 測試](./03-GettingStarted/08-testing/README.md)
+的所屬階段是「應用」。未經驗證的範例只限本機使用；
+然後繼續進入「保安」階段，再使用敏感資料或分享伺服器。
 
-## 如何使用本儲存庫
+## 第 3 階段：保安
 
-1. <strong>循序學習</strong>：依章節順序（00 至 11）學習，體驗有系統的學習流程。
-2. <strong>語言重點</strong>：若偏好特定程式語言，可瀏覽 samples 目錄中該語言的實作範例。
-3. <strong>實務實作</strong>：從「入門」章節開始，設置環境並創建第一個 MCP 伺服器及客戶端。
-4. <strong>進階探索</strong>：熟悉基礎後，深入進階主題擴展知識。
-5. <strong>社群互動</strong>：加入 MCP 社群，透過 GitHub 討論與 Discord 頻道與專家及同好交流。
+**入門要求:** 完成「建置」階段檢查。 **程度:** 實作部分為中級；
+安全概覽則適合初學者。以下輔助閱讀資料
+另有各自的程度說明。
+在應用程式加入認證資料前，請先閱讀概覽。
 
-## MCP 客戶端與工具
+| 次序 | 課程 | 預計時間 |
+| --- | --- | --- |
+| 1 | [02 安全概覽](./02-Security/README.md) | 20–40 分鐘 |
+| 2 | [03.11 簡易驗證](./03-GettingStarted/11-simple-auth/README.md) | 60–120 分鐘 |
+| 3 | [05 OAuth 授權](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | 60–120 分鐘 |
+| 4 | [05 Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md) | 60–120 分鐘 |
 
-課程涵蓋多種 MCP 客戶端與工具：
+Entra 練習需要租用戶/應用程式配置；詳情請參閱其
+README。如果你沒有相關存取權限，可先閱讀設計，而毋須配置資源。
+基本驗證或獨立的
+[JWT](./00-Introduction/glossary.md#json-web-token-jwt) 示範並不能取代
+MCP HTTP 授權流程。
 
-1. <strong>官方客戶端</strong>：
-   - Visual Studio Code
-   - Visual Studio Code 內的 MCP
-   - Claude 桌面版
-   - VSCode 內的 Claude
-   - Claude API
+按需要閱讀以下輔助資料；全部均屬於「保安」階段。企業
+檢查清單屬於可選參考資料，並非建置首個本機伺服器的先決條件。
 
-2. <strong>社群客戶端</strong>：
-   - Cline（終端機版）
-   - Cursor（程式碼編輯器）
-   - ChatMCP
-   - Windsurf
+| 閱讀資料或練習 | 程度 | 預計時間 |
+| --- | --- | --- |
+| [安全最佳實務](./02-Security/mcp-security-best-practices.md) | 中級至高級 | 30 分鐘 |
+| [安全控制措施](./02-Security/mcp-security-controls.md) | 高級 | 40 分鐘 |
+| [最佳實務速查指南](./02-Security/mcp-best-practices.md) | 中級 | 30 分鐘 |
+| [Azure Content Safety 概念](./02-Security/azure-content-safety.md) | 初級至中級 | 20 分鐘 |
+| [Azure Content Safety 實作](./02-Security/azure-content-safety-implementation.md) (設計參考資料) | 中級 | 20 分鐘 |
+| [CIMD 與舊版 DCR 比較](./02-Security/samples/cimd-dcr-auth/README.md) | 高級 | 60–120 分鐘 |
 
-3. **MCP 管理工具**：
-   - MCP CLI
-   - MCP 管理員
-   - MCP Linker
-   - MCP 路由器
+[CIMD](./00-Introduction/glossary.md#client-id-metadata-document-cimd) 描述
+用戶端中繼資料； [DCR](./00-Introduction/glossary.md#dynamic-client-registration-dcr)
+則是已棄用的註冊替代方案。
 
-## 熱門 MCP 伺服器
+**階段檢查:** 說明 [驗證](./00-Introduction/glossary.md#authentication)
+與 [授權](./00-Introduction/glossary.md#authorization)的分別，指出
+存取權杖預期供哪項服務使用，並在本機練習中示範拒絕
+未獲授權的要求。OAuth 和 Entra 課程雖然存放在模組 05，仍屬於此階段。
+在進行
+部署課程及任何依賴身分識別的「深入探索」整合前，請重溫這些內容。
 
-本儲存庫介紹多種 MCP 伺服器，包括：
+## 第 4 階段：應用
 
-1. **官方微軟 MCP 伺服器**：
-   - Microsoft Learn 文件 MCP 伺服器
-   - Azure MCP 伺服器（15+ 專業連接器）
-   - GitHub MCP 伺服器
-   - Azure DevOps MCP 伺服器
-   - MarkItDown MCP 伺服器
-   - SQL Server MCP 伺服器
-   - Playwright MCP 伺服器
-   - Dev Box MCP 伺服器
-   - Microsoft Foundry MCP 伺服器
-   - Microsoft 365 Agents Toolkit MCP 伺服器
+**入門要求:** 完成「保安」階段檢查。 **程度:** 中級。
+返回模組 03 學習測試及部署，然後在
+模組 04 應用相關技能、在模組 08 檢視可靠性，並從模組 09 選擇案例研究。
+部署需要符合課程所列的平台特定先決條件，亦可能
+產生費用；部署設計並不能證明環境已準備就緒。
 
-2. <strong>官方參考伺服器</strong>：
-   - 檔案系統
-   - 取回
-   - 記憶體
-   - 連續思考
+| 次序 | 課程 | 預計時間 |
+| --- | --- | --- |
+| 1 | [03.08 測試](./03-GettingStarted/08-testing/README.md) | 45–90 分鐘 |
+| 2 | [03.09 部署](./03-GettingStarted/09-deployment/README.md) | 60–120 分鐘 |
+| 3 | [04 實作應用](./04-PracticalImplementation/README.md) | 60–120 分鐘 |
+| 4 | [04 分頁](./04-PracticalImplementation/pagination/README.md) | 45–90 分鐘 |
+| 可選練習 | [04 快取](./04-PracticalImplementation/caching/README.md) | 30–45 分鐘 |
+| 5 | [08 最佳實務](./08-BestPractices/README.md) | 20–40 分鐘 |
+| 可選練習 | [08 可靠性 sidecar](./08-BestPractices/reliability-sidecars/README.md) | 60–120 分鐘 |
+| 可選練習 | [08 工具設計](./08-BestPractices/tool-design/README.md) | 60–90 分鐘 |
+| 6 | [09 案例研究概覽](./09-CaseStudy/README.md) | 20–40 分鐘 |
 
-3. <strong>影像生成</strong>：
-   - Azure OpenAI DALL-E 3
-   - Stable Diffusion WebUI
-   - Replicate
+完成核心練習後再選擇案例研究。這些是替代方案，並非要求
+部署每項提及的服務：
 
-4. <strong>開發工具</strong>：
-   - Git MCP
-   - 終端機控制
-   - 程式助手
+| 案例研究 | 預計時間 |
+| --- | --- |
+| [旅遊代理程式](./09-CaseStudy/travelagentsample.md) | 20–40 分鐘 |
+| [Azure DevOps 與 YouTube](./09-CaseStudy/UpdateADOItemsFromYT.md) | 20–40 分鐘 |
+| [文件檢索、學習計劃及編輯器整合](./09-CaseStudy/docs-mcp/README.md) | 45–90 分鐘 |
+| [Azure API Management](./09-CaseStudy/apimsample.md) | 20-40 分鐘 |
+| [GitHub MCP Registry](./09-CaseStudy/README.md#7-github-mcp-registry--accelerating-agentic-integration) | 20-40 分鐘 |
+| [社交媒體發佈](./09-CaseStudy/publora-social-publishing.md) | 20-40 分鐘 |
 
-5. <strong>專業伺服器</strong>：
-   - Salesforce
-   - Microsoft Teams
-   - Jira 與 Confluence
+**檢查點:** 執行所選範例的檢查，說明一項預期會出現的
+失敗，並指出其外部服務及權限要求。
+分享前，返回「安全性」，並在設定
+變更後重複進行測試。繼續進入一個「進一步探索」分支；無須完成所有分支。
 
-## 貢獻
+## 第 5 階段：進一步探索
 
-本儲存庫歡迎社群貢獻。詳見社群貢獻章節，了解有效貢獻 MCP 生態系的指引。
+**入門條件:** 完成檢查點，並符合以下分支的先決條件。
+選擇有助於達成目標的主題，而非按目錄順序閱讀所有進階課程
+。 [進階主題索引](./05-AdvancedTopics/README.md)
+及 [範例索引](./05-AdvancedTopics/samples/README.md) 會將閱讀內容與
+其實作連結起來。OAuth 和 Entra 仍屬於「安全性」的指定內容。
 
-----
+### 擴展你的實作
 
-*本學習指南最後更新於 2026 年 2 月 5 日，反映最新 MCP 規範 2025-11-25，並提供該日期儲存庫摘要。儲存庫內容可能於此日期之後更新。*
+**程度:** 進階。以經測試的本機伺服器作為起點。
+依賴供應商的主題需要各課程
+中列出的認證和資源；直接由供應商產生內容並非已棄用的 MCP Sampling 功能。
+進行直接生成練習時，請選擇與 Responses API 及推理力度設定相容的
+支援部署選項。請查看課程的
+先決條件和費用；本機測試無須雲端帳戶。
 
-*附錄（2026 年 7 月 2 日）：於 [01-CoreConcepts](./01-CoreConcepts/mcp-2026-07-28-release-candidate.md) 新增「2026-07-28」MCP 規範發行候選版課程；課程基線持續為 2025-11-25，直至新規範正式發布。*
+| 課程 | 額外先決條件或重點 | 預計時間 |
+| --- | --- | --- |
+| [03.10 進階伺服器用法](./03-GettingStarted/10-advanced/README.md) | 工具、資源及提示 | 60-120 分鐘 |
+| [03.14 詢問使用者或模型 (已移動)](./03-GettingStarted/14-sampling/README.md) | 保留供舊書籤使用；連結至 3.18 (詢問使用者) 以及 5.6 或 3.3 (詢問模型) | 5 分鐘 |
+| [03.15 MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | 支援 Apps 的相容主機 | 60-120 分鐘 |
+| [03.16 甚麼是 Foundry Toolbox？](./03-GettingStarted/16-foundry-toolbox/README.md) (可選－需要雲端) | Azure 訂閱及配有 toolbox 的 Foundry 專案 (付費資源) | 30-45 分鐘 |
+| [03.17 無狀態請求和明確控制代碼](./03-GettingStarted/17-stateless-core/README.md) | 首個伺服器/用戶端課程；Python、TypeScript 或 C# (Java 和 Rust 移植版僅涵蓋核心交換流程)；不依賴雲端 | 45-60 分鐘 |
+| [03.18 多輪使用者輸入](./03-GettingStarted/18-multi-round-trip/README.md) | 無狀態請求；Python、TypeScript 或 C#；非敏感的本機輸入；Python 中的 URL 模式，以及 Java URL 模式相容用戶端 | 45-60 分鐘 |
+| [03.19 訂閱和變更事件](./03-GettingStarted/19-subscriptions/README.md) | 無狀態請求和快取實驗；僅限 Python；不依賴雲端 | 30-45 分鐘 |
+| [03.20 移轉一個 November 同級項目，並證明實際執行的是哪種協定](./03-GettingStarted/20-migrate-legacy-peer/README.md) | 無狀態請求；Python 實驗，並附有 Python、TypeScript、C#、Java 和 Rust 的移轉卡；不依賴雲端 | 60-75 分鐘 |
+| [05 Azure 整合](./05-AdvancedTopics/mcp-integration/README.md) | 即時作業的 Azure 設定 | 60-120 分鐘 |
+| [05 多模態](./05-AdvancedTopics/mcp-multi-modality/README.md) | 所選媒體的模型/供應商支援 | 60-120 分鐘 |
+| [05 OAuth 部署設計附錄](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (可選) | [本機 OAuth 課程](./05-AdvancedTopics/mcp-oauth2-demo/README.md) 及 [案例研究](./09-CaseStudy/README.md) | 60-120 分鐘 |
+| [05 明確上下文](./05-AdvancedTopics/mcp-root-contexts/README.md) | 資源 URI 和授權 | 60-120 分鐘 |
+| [05 路由](./05-AdvancedTopics/mcp-routing/README.md) | 請求處理和工具結構描述 | 60-120 分鐘 |
+| [05 直接呼叫模型](./05-AdvancedTopics/mcp-sampling/README.md) | 明確的模型供應商設定、費用上限及同意 | 60-120 分鐘 |
+| [05 擴展](./05-AdvancedTopics/mcp-scaling/README.md) | 應用可靠性和部署課程 | 60-120 分鐘 |
+| [05 強化安全性](./05-AdvancedTopics/mcp-security/README.md) | 先重溫「安全性」 | 60-120 分鐘 |
+| [05 網頁搜尋工具範例](./05-AdvancedTopics/web-search-mcp/README.md) | 即時搜尋所需的 SerpAPI 認證 | 60-120 分鐘 |
+| [05 即時串流](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | 可串流的 HTTP 和取消 | 60-120 分鐘 |
+| [05 即時搜尋](./05-AdvancedTopics/mcp-realtimesearch/README.md) | 搜尋工作流程和結果處理 | 60-120 分鐘 |
+| [05 Foundry 代理整合](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | 即時整合所需的 Foundry 設定 | 60-120 分鐘 |
+| [05 上下文工程](./05-AdvancedTopics/mcp-contextengineering/README.md) | 明確上下文和工具結果 | 60-120 分鐘 |
+| [05 自訂傳輸](./05-AdvancedTopics/mcp-transport/README.md) | 標準傳輸和 JSON-RPC | 60-120 分鐘 |
+| [05 協定功能](./05-AdvancedTopics/mcp-protocol-features/README.md) | 探索、元資料和錯誤 | 60-120 分鐘 |
+| [05 對抗式多代理推理](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | 代理協調和受限工具存取 | 60-120 分鐘 |
+| [05.18 使用 Foundry Toolbox 的託管代理](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (可選－需要雲端) | 課程 03.16；Azure 訂閱、配有 toolbox 的 Foundry 專案，以及已部署的模型 (付費資源)；僅限 Python 或 .NET | 60-90 分鐘 |
+| [05.19 Beta 擴充功能：Skills、Server Cards 和 Events](./05-AdvancedTopics/mcp-beta-extensions/README.md) (選修) | 協定功能；僅限 Python；本機輪詢模式 Events 測試裝置 | 45-60 分鐘 |
+| [05.20 Tasks 擴充功能：傳回工作，而非承諾](./05-AdvancedTopics/mcp-tasks/README.md) | 協定功能；Python 或 C#；本機工作儲存區 | 60-75 分鐘 |
+| [05.21 閘道政策：授權閘道實際轉發的請求](./05-AdvancedTopics/mcp-gateway-policy/README.md) | 無狀態請求和 OAuth 基礎知識；Python 或 TypeScript；本機簽發者；可選的 APIM 政策不會套用 | 75-90 分鐘 |
+| [05.22 企業驗證：這個權杖由誰簽發，又是發給誰的？](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | OAuth 基礎知識和 [安全性課程](./02-Security/README.md)；Python 或 TypeScript；僅限本機簽發者，不使用 Entra 或 Okta 租戶 | 60-90 分鐘 |
+
+### 向社群學習
+
+**程度:** 中級。帶上一個具體問題或小型改動來討論。
+先閱讀 06，再閱讀 07；將伺服器指南作為參考，而非視為對
+其中所有整合方案的認可。
+
+| 課程 | 預計時間 |
+| --- | --- |
+| [06 社群貢獻](./06-CommunityContributions/README.md) | 20-40 分鐘 |
+| [06 探索不等於信任](./06-CommunityContributions/discover-vs-trust/README.md) | 45-60 分鐘 |
+| [07 早期採用的經驗](./07-LessonsfromEarlyAdoption/README.md) | 20-40 分鐘 |
+| [07 Microsoft MCP 伺服器指南](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | 20-40 分鐘 |
+
+### 建構完整工作流程
+
+**程度:** 中級。請遵循
+[模組 10 的先決條件](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+以準備 Python、Git、編輯器及所選瀏覽器/模型練習。
+依次完成以下實驗：
+
+| 實驗 | 預計時間 |
+| --- | --- |
+| [10.1 探索模型和代理](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | 45-90 分鐘 |
+| [10.2 連接瀏覽器代理](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | 45-90 分鐘 |
+| [10.3 建構天氣伺服器](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | 45-90 分鐘 |
+| [10.4 自動化開發工作流程](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | 45-90 分鐘 |
+
+### 新增資料庫擷取
+
+**程度:** 進階。使用
+[資料庫和 RAG 實驗概覽](./11-MCPServerHandsOnLabs/README.md)
+選擇離線練習或已設定的 PostgreSQL/Azure 工作。
+學習 [RAG](./00-Introduction/glossary.md#retrieval-augmented-generation-rag)
+和 [embeddings](./00-Introduction/glossary.md#embedding) 等應用程式概念，
+而非額外的 MCP 基本元素。依次完成各項實驗；它們會逐步建構同一個應用程式。
+
+| 實驗 | 預計時間 |
+| --- | --- |
+| [11.00 簡介](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | 45-90 分鐘 |
+| [11.01 架構](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | 45-90 分鐘 |
+| [11.02 安全性](./11-MCPServerHandsOnLabs/02-Security/README.md) | 45-90 分鐘 |
+| [11.03 設定](./11-MCPServerHandsOnLabs/03-Setup/README.md) | 45-90 分鐘 |
+| [11.04 資料庫](./11-MCPServerHandsOnLabs/04-Database/README.md) | 45-90 分鐘 |
+| [11.05 MCP 伺服器](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | 45-90 分鐘 |
+| [11.06 工具](./11-MCPServerHandsOnLabs/06-Tools/README.md) | 45-90 分鐘 |
+| [11.07 語意搜尋](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | 45-90 分鐘 |
+| [11.08 測試](./11-MCPServerHandsOnLabs/08-Testing/README.md) | 45-90 分鐘 |
+| [11.09 VS Code](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | 45-90 分鐘 |
+| [11.10 部署](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | 45-90 分鐘 |
+| [11.10 選修：兩個實際副本](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | 45-60 分鐘 |
+| [11.11 監察](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | 45-90 分鐘 |
+| [11.12 最佳做法](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | 45-90 分鐘 |
+
+### 探索其他主機
+
+**程度:** 中級。使用
+[工具概覽](./12-tooling/README.md) 並在連接伺服器前，查看主機支援的
+協定修訂版本和權限模型。
+
+| 課程 | 預計時間 |
+| --- | --- |
+| [12.01 GitHub Copilot 應用程式中的 MCP](./12-tooling/01-copilot-app/README.md) | 45-90 分鐘 |
+
+**檢查點:** 說明所選分支帶來的新增內容，並在有提供時重現其本機
+練習，同時區分本機測試裝置和即時供應商的
+行為。每當更改傳輸、
+認證、資料存取或副作用時，請返回「測試」和「安全性」。
+
+## 持續學習
+
+使用 [詞彙表](./00-Introduction/glossary.md) 查閱定義，
+[官方 MCP 文件](https://modelcontextprotocol.io/) 了解協定
+指引，並透過 [MCP GitHub 組織](https://github.com/modelcontextprotocol)
+了解 SDK 和規格的開發。
+
+如要提交小型改進，請遵循
+[社群貢獻](./06-CommunityContributions/README.md).
+課程包括特定語言的範例、原始碼示意，以及
+自動生成的翻譯；請以英文課程及其範例
+README 作為修改原始碼的起點。
 
 ---
 

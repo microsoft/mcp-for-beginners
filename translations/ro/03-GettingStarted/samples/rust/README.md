@@ -1,8 +1,22 @@
-# Exemplu
+# Exemplu de calculator Rust
 
-Acesta este un exemplu Rust pentru un server MCP
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Iată cum arată partea de calculator:
+Acest exemplu opțional însoțește [primul tău server](../../01-first-server/README.md)
+și folosește SDK-ul oficial Rust `rmcp` 3.12.1.
+
+Folosește Rust 1.100.1 (ediția 2024).
+
+## Ce vei învăța
+
+Rulează un calculator local și află cum semnalează o împărțire nevalidă.
+
+## Cerințe preliminare
+
+Parcurge lecția despre primul server de mai sus și folosește Rust 1.100.1. Inspector necesită, de asemenea,
+Node.js.
+
+Iată partea de calculator din [`src/main.rs`](../../../../../03-GettingStarted/samples/rust/src/main.rs):
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -41,11 +55,11 @@ impl Calculator {
     async fn divide(
         &self,
         Parameters(CalculatorRequest { a, b }): Parameters<CalculatorRequest>,
-    ) -> String {
+    ) -> CallToolResult {
         if b == 0.0 {
-            "Error: Division by zero".to_string()
+            CallToolResult::error(vec![ContentBlock::text("Division by zero")])
         } else {
-            (a / b).to_string()
+            CallToolResult::success(vec![ContentBlock::text((a / b).to_string())])
         }
     }
 }
@@ -53,17 +67,72 @@ impl Calculator {
 
 ## Instalare
 
-Rulează următoarea comandă:
+Din `03-GettingStarted/samples/rust`, rulează:
 
 ```bash
-cargo build
+cargo build --locked
 ```
 
 ## Rulare
 
 ```bash
-cargo run
+cargo run --locked
 ```
 
-**Declinare de responsabilitate**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim să asigurăm acuratețea, vă rugăm să fiți conștienți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa natală ar trebui considerat sursa autoritară. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care pot apărea din utilizarea acestei traduceri.
+Serverul așteaptă un client pe stdin și păstrează stdout pentru mesajele protocolului.
+Stdio este conexiunea standard de intrare și ieșire folosită de client.
+Clienții includ versiunea protocolului și capabilitățile clientului în fiecare cerere,
+așadar nu este necesară nicio negociere inițială. Un client poate apela `server/discover`
+mai întâi pentru a afla ce acceptă serverul sau poate trimite o cerere obișnuită, precum
+`tools/list` mai întâi; ambele variante sunt valide.
+
+## Testare
+
+```bash
+cargo test --locked
+```
+
+Testele acoperă operațiile aritmetice, împărțirea la zero și un client oficial al SDK-ului care
+descoperă serverul, enumeră instrumentele într-o ordine deterministă și apelează fiecare instrument.
+Împărțirea la zero este o eroare a instrumentului (`isError: true`), nu un rezultat text reușit.
+
+Pregătește interfața Inspector 2.18.0 compilată din sursă, folosind instrucțiunile pentru
+[primul server](../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2180).
+Pentru a inspecta apelul unui instrument, rulează în modul de protocol modern:
+
+```bash
+node "$INSPECTOR_CLI" --method tools/call --tool-name add --tool-arg a=3 b=2 \
+  --protocol-era modern -- cargo run --quiet --locked
+```
+
+În PowerShell, folosește `$env:INSPECTOR_CLI` în loc de `"$INSPECTOR_CLI"` și
+înlocuiește valoarea de la final `\` cu un accent grav.
+Rezultatul adunării ar trebui să conțină `5`.
+
+## Ce ai învățat
+
+Expune mai multe instrumente tipizate prin stdio și raportează explicit erorile de calcul.
+
+## Verifică-ți înțelegerea
+
+Ce se întâmplă când divizorul este zero? Instrumentul returnează un rezultat de eroare.
+
+## Depanare
+
+Dacă serverul nu se compilează, verifică dacă Rust și Cargo sunt instalate și dacă
+ai rulat comanda de compilare în acest director.
+
+## Rezumat
+
+Serverul local expune instrumente aritmetice și respinge împărțirea la zero.
+
+## Ce urmează
+
+Continuă cu [primul tău client](../../02-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

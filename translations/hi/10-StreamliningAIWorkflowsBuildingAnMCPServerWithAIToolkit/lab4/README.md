@@ -1,209 +1,112 @@
-# 🐙 मॉड्यूल 4: व्यावहारिक MCP विकास - कस्टम GitHub क्लोन सर्वर
+# लैब 4&#58; GitHub और VS Code वर्कफ़्लो को स्वचालित करें
 
-![Duration](https://img.shields.io/badge/Duration-30_minutes-blue?style=flat-square)
-![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-orange?style=flat-square)
-![MCP](https://img.shields.io/badge/MCP-Custom%20Server-purple?style=flat-square&logo=github)
-![VS Code](https://img.shields.io/badge/VS%20Code-Integration-blue?style=flat-square&logo=visualstudiocode)
-![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-Agent%20Mode-green?style=flat-square&logo=github)
+ऐसे MCP टूल बनाएँ जो स्पष्ट रूप से अधिकृत GitHub रिपॉज़िटरी को क्लोन करें और
+MCP SDK &#42;&#42;2&#46;3&#46;0&#42;&#42; के साथ परिणामी फ़ोल्डर को VS Code में खोलें **2.3.0**.
+यह पाठ लक्षित करता है [MCP विनिर्देश 2026&#45;07&#45;28](https://modelcontextprotocol.io/specification/2026-07-28).
+**स्तर:** मध्यम। **समय:** 45–90 मिनट, सेटअप, डाउनलोड और
+क्लाउड प्रोविज़निंग को छोड़कर।
 
-> **⚡ त्वरित शुरुआत:** केवल 30 मिनट में एक उत्पादन-तैयार MCP सर्वर बनाएं जो GitHub भंडार क्लोनिंग और VS कोड एकीकरण को स्वचालित करता है!
+## सीखने के उद्देश्य
 
-## 🎯 सीखने के उद्देश्य
+- मॉडल के इरादे और ऑपरेटर की अनुमति को अलग रखें।
+- किसी एजेंट में टूल जोड़ने से पहले फ़ाइलसिस्टम और प्रोसेस तक पहुँच सीमित करें।
+- टाइप किए गए परिणाम और निष्पादन की स्पष्ट त्रुटियाँ लौटाएँ।
+- पृथक फ़िक्स्चर के साथ वास्तविक MCP रूट के ज़रिए साइड इफ़ेक्ट वाले टूल का परीक्षण करें।
+- स्थानीय शिक्षण कोड और प्रमाणित प्रोडक्शन सेवा के बीच अंतर समझें।
 
-इस प्रयोगशाला के अंत तक, आप सक्षम होंगे:
+## पूर्वापेक्षाएँ
 
-- ✅ वास्तविक विश्व विकास कार्यप्रवाह के लिए कस्टम MCP सर्वर बनाना
-- ✅ MCP के माध्यम से GitHub भंडार क्लोनिंग कार्यक्षमता लागू करना
-- ✅ कस्टम MCP सर्वरों को VS Code और Agent Builder के साथ एकीकृत करना
-- ✅ कस्टम MCP उपकरणों के साथ GitHub Copilot Agent Mode का उपयोग करना
-- ✅ उत्पादन वातावरण में कस्टम MCP सर्वरों का परीक्षण और परिनियोजन करना
+पूरा करें [लैब 1–3](../README.md#learning-path)। CPython **3.13.17**
+और Git इंस्टॉल करें। एडिटर लॉन्च करने के लिए VS Code या VS Code
+Insiders और ऑपरेटर की स्पष्ट अनुमति भी आवश्यक है। डिबगिंग में वैकल्पिक debugpy
+**1.8.22** और [Inspector **2.18.0**](../inspector/README.md).
+परीक्षणों के लिए किसी मॉडल सब्सक्रिप्शन की आवश्यकता नहीं है।
 
-## 📋 पूर्वापेक्षाएँ
+## टूल डिज़ाइन करें
 
-- प्रयोगशालाओं 1-3 (MCP मूल बातें और उन्नत विकास) की पूर्णता
-- GitHub Copilot सदस्यता ([नि:शुल्क साइनअप उपलब्ध](https://github.com/github-copilot/signup))
-- Microsoft Foundry Toolkit और GitHub Copilot एक्सटेंशंस के साथ VS Code
-- स्थापित और कॉन्फ़िगर किया गया Git CLI
+पढ़ें [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/server.py)। इसमें ये उपलब्ध हैं
+`git_clone_repo` और `open_in_vscode`; कॉपी किया गया मौसम टूल हटा दिया गया है।
+टूल Pydantic मॉडल लौटाते हैं, ताकि क्लाइंट को मशीन&#45;पठनीय आउटपुट मिले।
 
-## 🏗️ परियोजना अवलोकन
+ऑपरेटर (सर्वर चलाने वाला व्यक्ति) एक समर्पित मौजूदा
+`MCP_WORKSPACE`कॉन्फ़िगर करता है। अनुमति&#45;सूची अनुमत मानों का एक स्पष्ट सेट है।
+अनुरोधित हर फ़ोल्डर का वास्तविक पथ इसके भीतर ही होना चाहिए। क्लोन करने के लिए
+भी आवश्यक है कि URL, `MCP_ALLOWED_REPOSITORIES`.
+में दिया गया सटीक HTTPS GitHub URL हो। मौजूदा लक्ष्यों को अस्वीकार किया जाता है। Git प्रोसेस सबमॉड्यूल में आगे तक नहीं जाता
+और इसकी समय&#45;सीमा सीमित है। शेल का उपयोग नहीं किया जाता।
 
-### **वास्तविक विश्व विकास चुनौती**
-डेवलपर्स के रूप में, हम अक्सर GitHub का उपयोग करके रिपॉजिटरी क्लोन करते हैं और उन्हें VS Code या VS Code Insiders में खोलते हैं। यह मैनुअल प्रक्रिया इसमें शामिल है:
-1. टर्मिनल/कमांड प्रॉम्प्ट खोलना
-2. इच्छित निर्देशिका में नेविगेट करना
-3. `git clone` कमांड चलाना
-4. क्लोन की गई निर्देशिका में VS Code खोलना
+प्रोजेक्ट खोलना एक अलग साइड इफ़ेक्ट है। आवश्यक करें `MCP_ALLOW_EDITOR=1`
+और एक विश्वसनीय नेटिव एक्ज़ीक्यूटेबल, `MCP_VSCODE_EXE` या
+`MCP_VSCODE_INSIDERS_EXE`में। ये टूल मॉडल द्वारा दिया गया पथ लेकर उसे
+शेल कमांड में नहीं बदलते और Windows फ़ाइल एसोसिएशन पर निर्भर नहीं करते।
 
-**हमारा MCP समाधान इसे एक ही बुद्धिमान कमांड में सरल करता है!**
+जैसा एनोटेशन `destructiveHint: false` वर्णनात्मक मेटाडेटा है,
+अनुमति प्रदान करने वाला अधिकार नहीं। प्रमाणित डिप्लॉयमेंट में भी क्लोन करने या एडिटर लॉन्च करने से पहले प्रति&#45;उपयोगकर्ता
+अनुमतियाँ और पुष्टि की प्रक्रिया आवश्यक है।
 
-### **आप क्या बनाएंगे**
-एक **GitHub Clone MCP Server** (`git_mcp_server`) जो प्रदान करता है:
+## उदाहरण चलाएँ
 
-| फीचर | विवरण | लाभ |
-|---------|-------------|---------|
-| 🔄 **स्मार्ट रिपॉजिटरी क्लोनिंग** | सत्यापन के साथ GitHub रिपॉजिटरी क्लोन करें | स्वचालित त्रुटि जांच |
-| 📁 **बुद्धिमान निर्देशिका प्रबंधन** | निर्देशिकाओं को सुरक्षित रूप से जांचें और बनाएं | अधिलेखन से बचाव |
-| 🚀 **क्रॉस-प्लेटफ़ॉर्म VS Code एकीकरण** | प्रोजेक्ट्स को VS Code/Insiders में खोलें | निर्बाध कार्यप्रवाह परिवर्तन |
-| 🛡️ **मजबूत त्रुटि हैंडलिंग** | नेटवर्क, अनुमति, और पथ समस्याओं को संभालें | उत्पादन-तैयार विश्वसनीयता |
+इनका पालन करें [नमूने के सटीक सेटअप और कमांड](code/github_mcp_server/README.md).
+डिफ़ॉल्ट रूप से, खोज काम करती है, लेकिन दोनों टूल साइड इफ़ेक्ट करने से इनकार करते हैं। स्कीमा और त्रुटि परिणामों को Inspector में देखते समय इस
+डिफ़ॉल्ट को बनाए रखें।
+आज़माएँ `git_clone_repo` एक HTTPS GitHub URL और नया रिलेटिव फ़ोल्डर देकर
+और अनुमति&#45;सूची कॉन्फ़िगर किए बिना। आपको यह बताते हुए त्रुटि मिलने की अपेक्षा करनी चाहिए कि रिपॉज़िटरी
+में नहीं है `MCP_ALLOWED_REPOSITORIES`; क्लोनिंग शुरू नहीं होनी चाहिए।
 
----
+डेस्कटॉप Agent Builder या Copilot एजेंट मोड के लिए, स्थानीय
+Streamable HTTP एंडपॉइंट को मैन्युअल रूप से जोड़ें, या stdio प्रोसेस कॉन्फ़िगर करें। केवल ऐसे होस्ट
+संस्करण का उपयोग करें जो लक्षित प्रोटोकॉल का समर्थन करता हो, और केवल इच्छित टूल को मंज़ूरी दें।
+अपने खाते में उपलब्ध मॉडल चुनें; पुराने वर्कशॉप के किसी मॉडल नाम पर
+निर्भर न रहें।
 
-## 📖 चरण-दर-चरण कार्यान्वयन
+ऑपरेटर द्वारा वर्कस्पेस, रिपॉज़िटरी की अनुमति&#45;सूची और एडिटर कॉन्फ़िगर करने के बाद,
+एक उदाहरण प्रॉम्प्ट यह हो सकता है&#58;
 
-### चरण 1: Agent Builder में GitHub Agent बनाएं
-
-1. **Microsoft Foundry Toolkit एक्सटेंशन के माध्यम से Agent Builder लॉन्च करें**
-2. **निम्न कॉन्फ़िगरेशन के साथ एक नया एजेंट बनाएं:**
-   ```
-   Agent Name: GitHubAgent
-   ```
-
-3. **कस्टम MCP सर्वर प्रारंभ करें:**
-   - **Tools** → **Add Tool** → **MCP Server** पर जाएं
-   - **"Create A new MCP Server"** चुनें
-   - अधिकतम लचीलापन के लिए **Python टेम्पलेट** चुनें
-   - **सर्वर नाम:** `git_mcp_server`
-
-### चरण 2: GitHub Copilot Agent Mode कॉन्फ़िगर करें
-
-1. VS Code में **GitHub Copilot खोलें** (Ctrl/Cmd + Shift + P → "GitHub Copilot: Open")
-2. Copilot इंटरफ़ेस में **Agent Model चुनें**
-3. बेहतर तर्क क्षमता के लिए **Claude 3.7 मॉडल चुनें**
-4. टूल एक्सेस के लिए **MCP एकीकरण सक्षम करें**
-
-> **💡 प्रो टिप:** Claude 3.7 विकास कार्यप्रवाह और त्रुटि हैंडलिंग पैटर्न की बेहतर समझ प्रदान करता है।
-
-### चरण 3: मुख्य MCP सर्वर कार्यक्षमता लागू करें
-
-**GitHub Copilot Agent Mode के साथ निम्न विस्तृत प्रॉम्प्ट का उपयोग करें:**
-
-```
-Create two MCP tools with the following comprehensive requirements:
-
-🔧 TOOL A: clone_repository
-Requirements:
-- Clone any GitHub repository to a specified local folder
-- Return the absolute path of the successfully cloned project
-- Implement comprehensive validation:
-  ✓ Check if target directory already exists (return error if exists)
-  ✓ Validate GitHub URL format (https://github.com/user/repo)
-  ✓ Verify git command availability (prompt installation if missing)
-  ✓ Handle network connectivity issues
-  ✓ Provide clear error messages for all failure scenarios
-
-🚀 TOOL B: open_in_vscode
-Requirements:
-- Open specified folder in VS Code or VS Code Insiders
-- Cross-platform compatibility (Windows/Linux/macOS)
-- Use direct application launch (not terminal commands)
-- Auto-detect available VS Code installations
-- Handle cases where VS Code is not installed
-- Provide user-friendly error messages
-
-Additional Requirements:
-- Follow MCP 1.9.3 best practices
-- Include proper type hints and documentation
-- Implement logging for debugging purposes
-- Add input validation for all parameters
-- Include comprehensive error handling
+```text
+Clone the approved repository into a new lesson-project folder.
+Show the result and ask before opening that folder in the editor.
+Don't change, commit, push, or deploy anything in the cloned repository.
 ```
 
-### चरण 4: अपने MCP सर्वर का परीक्षण करें
+टूल प्रॉम्प्ट, होस्ट द्वारा लागू की गई पुष्टि की जगह नहीं लेते।
+स्वचालित सत्यापन के दौरान क्रेडेंशियल न दें और इस प्रॉम्प्ट को किसी वास्तविक रिपॉज़िटरी पर
+न चलाएँ।
 
-#### 4a. Agent Builder में परीक्षण
+## बाहरी बदलाव किए बिना परीक्षण करें
 
-1. Agent Builder के लिए **डिबग विन्यास लॉन्च करें**
-2. इस सिस्टम प्रॉम्प्ट के साथ अपने एजेंट को कॉन्फ़िगर करें:
+से [मॉड्यूल&#45;रूट सत्यापन परिवेश](../README.md#install-and-test-the-complete-module):
 
-```
-SYSTEM_PROMPT:
-You are my intelligent coding repository assistant. You help developers efficiently clone GitHub repositories and set up their development environment. Always provide clear feedback about operations and handle errors gracefully.
-```
-
-3. वास्तविक उपयोगकर्ता परिदृश्यों के साथ परीक्षण करें:
-
-```
-USER_PROMPT EXAMPLES:
-
-Scenario : Basic Clone and Open
-"Clone {Your GitHub Repo link such as https://github.com/kinfey/GHCAgentWorkshop
- } and save to {The global path you specify}, then open it with VS Code Insiders"
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
 ```
 
-![Agent Builder Testing](../../../../translated_images/hi/DebugAgent.81d152370c503241.webp)
+Git परीक्षण एक अस्थायी स्थानीय रिपॉज़िटरी बनाकर उसे क्लोन करता है। यह केवल
+रिमोट GitHub स्रोत को बदलता है, इसलिए वास्तविक Git और फ़ाइलसिस्टम व्यवहार
+फ़िक्स्चर के भीतर चलता है। एडिटर परीक्षण एप्लिकेशन खोले बिना सटीक नेटिव प्रोसेस इनवोकेशन को रिकॉर्ड करता है। दोहराए गए लक्ष्य, अमान्य URL, पथ से बाहर जाने,
+अनुमति और समय&#45;सीमा से जुड़ी स्थितियों में MCP के ज़रिए स्पष्ट त्रुटियाँ लौटाई जाती हैं।
+ये परीक्षण वास्तविक GitHub क्लोन या डेस्कटॉप GUI का प्रमाण नहीं हैं।
 
-**अपेक्षित परिणाम:**
-- ✅ पथ पुष्टि के साथ सफल क्लोनिंग
-- ✅ स्वचालित VS Code लॉन्च
-- ✅ अमान्य परिदृश्यों के लिए स्पष्ट त्रुटि संदेश
-- ✅ किनारे मामलों का उचित प्रबंधन
+ऐसी जाँचें केवल अलग अनुमति के साथ, किसी समर्पित डायरेक्टरी में करें।
+डिप्लॉय करने से पहले
+[प्रोडक्शन सीमा](../README.md#connect-and-deploy-safely) देखें
+किसी भी प्रोसेस लॉन्च करने वाली सेवा को।
 
-#### 4b. MCP निरीक्षक में परीक्षण
+## जाँचें और समस्या&#45;निवारण करें
 
+उदाहरण प्रॉम्प्ट पर्याप्त अनुमति क्यों नहीं है? मॉडल किसी टूल का अनुरोध कर सकता है,
+लेकिन सर्वर वर्कस्पेस, URL अनुमति&#45;सूची और एडिटर
+स्विच लागू करता है; प्रोडक्शन होस्ट को उपयोगकर्ता&#45;विशिष्ट पुष्टि भी चाहिए। यदि कॉल
+मंज़ूरी के बाद भी अस्वीकार हो, तो सटीक URL, मौजूदा वर्कस्पेस और
+रिलेटिव फ़ोल्डर की जाँच करें; इसके लिए [नमूने के निर्देश](code/github_mcp_server/README.md#troubleshooting).
 
-![MCP Inspector Testing](../../../../translated_images/hi/DebugInspector.eb5c95f94c69a8ba.webp)
+## वर्कशॉप के परिणाम
 
----
-
-
-
-**🎉 बधाई हो!** आपने एक व्यावहारिक, उत्पादन-तैयार MCP सर्वर सफलतापूर्वक बनाया है जो वास्तविक विकास कार्यप्रवाह चुनौतियों को हल करता है। आपका कस्टम GitHub क्लोन सर्वर डेवलपर उत्पादकता को स्वचालित और बढ़ाने के लिए MCP की शक्ति दिखाता है।
-
-### 🏆 उपलब्धि अनलॉक हुई:
-- ✅ **MCP डेवलपर** - कस्टम MCP सर्वर बनाया
-- ✅ **वर्कफ्लो ऑटोमेटर** - विकास प्रक्रियाओं को सुव्यवस्थित किया  
-- ✅ **इंटीग्रेशन विशेषज्ञ** - कई विकास उपकरण जोड़े
-- ✅ **प्रोडक्शन रेडी** - परिनियोज्य समाधान बनाए
-
----
-
-## 🎓 कार्यशाला पूर्णता: Model Context Protocol के साथ आपकी यात्रा
-
-**प्रिय कार्यशाला प्रतिभागी,**
-
-Model Context Protocol कार्यशाला के सभी चार मॉड्यूल पूरे करने पर बधाई! आपने Microsoft Foundry Toolkit की मूल अवधारणाओं को समझने से लेकर उत्पादन-तैयार MCP सर्वर बनाने तक लंबा सफर तय किया है जो वास्तविक विकास चुनौतियों को हल करते हैं।
-
-### 🚀 आपके सीखने के मार्ग का सारांश:
-
-**[मॉड्यूल 1](../lab1/README.md)**: आपने Microsoft Foundry Toolkit मूल बातें, मॉडल परीक्षण, और अपना पहला AI एजेंट बनाना शुरू किया।
-
-**[मॉड्यूल 2](../lab2/README.md)**: आपने MCP वास्तुकला सीखी, Playwright MCP को एकीकृत किया, और अपना पहला ब्राउज़र ऑटोमेशन एजेंट बनाया।
-
-**[मॉड्यूल 3](../lab3/README.md)**: आपने Weather MCP सर्वर के साथ कस्टम MCP सर्वर विकास में उन्नति की और डिबगिंग उपकरणों में महारत हासिल की।
-
-**[मॉड्यूल 4](../lab4/README.md)**: आपने अब हर चीज़ को एक व्यावहारिक GitHub रिपॉजिटरी वर्कफ़्लो ऑटोमेशन टूल बनाने के लिए लागू किया है।
-
-### 🌟 आपने क्या महारत हासिल की:
-
-- ✅ **Microsoft Foundry Toolkit इकोसिस्टम**: मॉडल, एजेंट, और एकीकरण पैटर्न
-- ✅ **MCP वास्तुकला**: क्लाइंट-सर्वर डिज़ाइन, ट्रांसपोर्ट प्रोटोकॉल और सुरक्षा
-- ✅ **डेवलपर टूल्स**: प्लेग्राउंड से लेकर इंस्पेक्टर तक उत्पादन परिनियोजन
-- ✅ **कस्टम विकास**: अपने स्वयं के MCP सर्वर का निर्माण, परीक्षण और परिनियोजन
-- ✅ **व्यावहारिक अनुप्रयोग**: AI के साथ वास्तविक वर्कफ़्लो चुनौतियों का समाधान
-
-### 🔮 आपके अगले कदम:
-
-1. **अपना खुद का MCP सर्वर बनाएं**: इन कौशलों को अपने अद्वितीय वर्कफ़्लोज़ को स्वचालित करने के लिए लागू करें
-2. **MCP समुदाय में शामिल हों**: अपनी रचनाओं को साझा करें और दूसरों से सीखें
-3. **उन्नत इंटीग्रेशन एक्सप्लोर करें**: MCP सर्वरों को एंटरप्राइज़ सिस्टम से जोड़ें
-4. **ओपन सोर्स में योगदान दें**: MCP टूलिंग और दस्तावेजों में सुधार करें
-
-याद रखें, यह कार्यशाला केवल शुरुआत है। Model Context Protocol इकोसिस्टम तेजी से विकसित हो रहा है, और आप अब AI-संचालित विकास टूल के अग्रिम पंक्ति में हैं।
-
-**आपकी भागीदारी और सीखने के प्रति समर्पण के लिए धन्यवाद!**
-
-हमें उम्मीद है कि इस कार्यशाला ने ऐसे विचारों को प्रज्वलित किया है जो आपकी विकास यात्रा में AI उपकरणों को बनाने और इंटरैक्ट करने के तरीके को बदल देंगे।
-
-**कोडिंग शुभ हो!**
-
----
-
-## आगे क्या है
-
-मॉड्यूल 10 की सभी प्रयोगशालाएं पूरी करने पर बधाई!
-
-- वापस जाएं: [मॉड्यूल 10 अवलोकन](../README.md)
-- जारी रखें: [मॉड्यूल 11: MCP सर्वर हैंड्स-ऑन प्रयोगशालाएं](../../11-MCPServerHandsOnLabs/README.md)
+आपने मॉडल चुनने, आधुनिक टूल खोज, ब्राउज़र स्वचालन,
+टाइप की गई मौसम क्षमताओं और अनुमति&#45;जागरूक वर्कफ़्लो टूल का अभ्यास किया है।
+पिछला&#58; [लैब 3&#58; मौसम सर्वर बनाएँ और डीबग करें](../lab3/README.md).
+आगे बढ़ें
+[मॉड्यूल 11](../../11-MCPServerHandsOnLabs/README.md), या
+[मॉड्यूल 10 का अवलोकन](../README.md).
 
 ---
 

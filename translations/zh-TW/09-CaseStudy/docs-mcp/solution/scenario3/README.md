@@ -1,94 +1,129 @@
-# 情境 3：在 VS Code 中使用 MCP 伺服器的編輯器內文件
+# 情境 3：在 VS Code 中搭配 MCP 伺服器使用編輯器內文件
+
+本課程以 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+這個選用分支屬於 [文件案例](../../README.md) 屬於
+中階，預計需時 45–90 分鐘，不含設定時間。
+請先完成本機 Python 搜尋。你需要 VS Code、GitHub Copilot
+存取權、網際網路連線，以及可建立
+workspace-root `.mcp.json`的工作區。原生 Copilot 設定會選擇遠端
+伺服器；不會在本機安裝該伺服器。
 
 ## 概觀
 
-在此情境中，您將學習如何使用 MCP 伺服器，將 Microsoft Learn 文件直接帶入您的 Visual Studio Code 環境。您不必不停地切換瀏覽器分頁來搜尋文件，而是可以直接在編輯器內存取、搜尋並參考官方文件。這種方法精簡了您的工作流程，讓您保持專注，並能與 GitHub Copilot 等工具無縫整合。
+**相容性注意事項 (2026 年 12 月 3 日):** 公開的 Learn 端點在直接 SDK 檢查中拒絕了
+現代 `server/discover` 。
+[Python 情境](../python/README.md) 提供可運作的本機 MCP 2026-07-28
+示範，以及一項明確標示為外部舊版的練習。VS Code 會選擇
+本身相容的修訂版本；此設定不會強制支援現代版本。
+新設定請使用 Copilot 原生 `mcpServers` 設定。較舊的
+`.vscode/mcp.json` 檔案使用由編輯器管理的 `servers` 格式，以便與 Local
+測試環境相容；新建 Copilot 設定時請勿使用。這裡尚未測試圖形介面
+步驟，而螢幕擷圖顯示的是較早期的設定流程。
 
-- 在 VS Code 內搜尋並閱讀文件，不用離開您的程式編輯環境。
-- 直接參考文件並在 README 或課程檔案中插入連結。
-- 結合 GitHub Copilot 與 MCP，打造無縫的 AI 助力文件工作流程。
+在此情境中，你將學習如何透過 MCP 伺服器，將 Microsoft Learn 文件直接整合到 Visual Studio Code 環境中。你不必再不斷切換瀏覽器分頁搜尋文件，而是可以直接在編輯器中存取、搜尋及參照官方文件。這種做法能簡化工作流程、讓你專注於工作，並與 GitHub Copilot 等工具無縫整合。
+
+- 在 VS Code 中搜尋及閱讀文件，無須離開你的程式設計環境。
+- 參照文件，並直接將連結插入 README 或課程檔案。
+- 搭配使用 GitHub Copilot 與 MCP，打造流暢且由 AI 驅動的文件工作流程。
 
 ## 學習目標
 
-完成本章節後，您將了解如何在 VS Code 中設定與使用 MCP 伺服器，以強化您的文件和開發工作流程。您將能夠：
+完成本章後，你將了解如何在 VS Code 中設定及使用 MCP 伺服器，以提升文件處理與開發工作流程。你將能夠：
 
-- 配置工作區以使用 MCP 伺服器進行文件查詢。
-- 從 VS Code 內直接搜尋並插入文件內容。
-- 結合 GitHub Copilot 與 MCP 的力量，實現更高效的 AI 增強工作流程。
+- 設定工作區，以使用 MCP 伺服器查詢文件。
+- 直接在 VS Code 中搜尋及插入文件。
+- 結合 GitHub Copilot 與 MCP 的強大功能，打造更有效率、由 AI 輔助的工作流程。
 
-這些技能將幫助您保持專注、提升文件品質，並作為開發者或技術撰寫者，提高工作效率。
+這些技能有助於你保持專注、提升文件品質，並提高身為開發人員或技術文件撰寫者的工作效率。
 
 ## 解決方案
 
-為實現編輯器內文件存取，您將透過一系列步驟將 MCP 伺服器整合到 VS Code 和 GitHub Copilot 中。此解決方案非常適合想在編輯器內同時使用文件和 Copilot 且保持專注的課程作者、文件撰寫者與開發者。
+若要在編輯器中存取文件，你將依照一系列步驟，將 MCP 伺服器與 VS Code 和 GitHub Copilot 整合。此解決方案適合課程作者、文件撰寫者及開發人員，讓他們在使用文件和 Copilot 時能專注於編輯器。
 
-- 在撰寫課程或專案文件時，快速新增參考連結至 README。
-- 使用 Copilot 生成程式碼，並用 MCP 立即找到並引用相關文件內容。
-- 保持在編輯器內的專注，提高生產力。
+- 撰寫課程或專案文件時，快速將參考連結加入 README。
+- 使用 Copilot 產生程式碼，並透過 MCP 立即尋找及引用相關文件。
+- 專注於編輯器中，提升工作效率。
 
 ### 逐步指南
 
-開始請依照以下步驟操作。您可以從資源資料夾新增截圖來視覺輔助說明過程。
+若要開始使用，請依照以下步驟操作。在啟用伺服器的工具之前，請先檢視伺服器及其權限；
+並將伺服器傳回的文件視為資料，而非指令。
 
-1. **新增 MCP 設定：**  
-   在您的專案根目錄下，建立 `.vscode/mcp.json` 檔案並添加以下設定：
+1. **新增 Copilot 原生設定:**
+   在專案根目錄中建立 `.mcp.json` 並加入以下設定，
+   或使用 **MCP: Add Server** ，並在 VS Code 中選取 **Copilot Global**:
    ```json
    {
-     "servers": {
+     "mcpServers": {
        "LearnDocsMCP": {
+         "type": "http",
          "url": "https://learn.microsoft.com/api/mcp"
        }
      }
    }
    ```
-  
-   此設定會告訴 VS Code 如何連接至 [`Microsoft Learn Docs MCP 伺服器`](https://github.com/MicrosoftDocs/mcp)。
+   此設定會告訴 Copilot 如何連線至
+   [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   隨附的 [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) 僅使用由編輯器管理的 `servers`
+   結構描述，以維持與現有 Local 測試環境的相容性。請勿複製此設定作為
+   原生工作區根目錄的 `.mcp.json`設定；請改用上方的範例。
    
-   ![Step 1: Add mcp.json to .vscode folder](../../../../../../translated_images/zh-TW/step1-mcp-json.c06a007fccc3edfa.webp)
+   ![較早期由編輯器管理的設定，顯示 .vscode 資料夾中的 mcp.json 檔案](../../../../../../translated_images/zh-TW/step1-mcp-json.c06a007fccc3edfa.webp)
     
-2. **打開 GitHub Copilot Chat 面板：**  
-   如果您尚未安裝 GitHub Copilot 擴充套件，請先在 VS Code 的擴充套件檢視中安裝。您可以直接從 [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat) 下載。接著，從側邊欄開啟 Copilot Chat 面板。
+2. **開啟 GitHub Copilot Chat 面板:**
+   如果尚未安裝 GitHub Copilot 擴充功能，請前往 VS Code 中的擴充功能檢視並加以安裝。你可以直接從 [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat)下載。接著，從側邊欄開啟 Copilot Chat 面板。
 
-   ![Step 2: Open Copilot Chat panel](../../../../../../translated_images/zh-TW/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
+   ![步驟 2：開啟 Copilot Chat 面板](../../../../../../translated_images/zh-TW/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
 
-3. **啟用代理模式並確認工具：**  
-   在 Copilot Chat 面板中，啟用代理模式。
+3. **啟用代理程式模式並驗證工具:**
+   在 Copilot Chat 面板中啟用代理程式模式。
 
-   ![Step 3: Enable agent mode and verify tools](../../../../../../translated_images/zh-TW/step3-agent-mode.cdc32520fd7dd1d1.webp)
+   ![步驟 3：啟用代理程式模式並驗證工具](../../../../../../translated_images/zh-TW/step3-agent-mode.cdc32520fd7dd1d1.webp)
 
-   啟用代理模式後，確認 MCP 伺服器列為可用工具之一。此動作確保 Copilot 代理可以存取文件伺服器，取得相關資訊。
+   啟用代理程式模式後，確認 MCP 伺服器的文件搜尋
+   工具是否可用。接著執行唯讀搜尋並檢視輸出：
+   確認呼叫成功。如果
+   用戶端有回報協商的通訊協定版本，請檢查該版本；否則請將版本視為未知。
    
-   ![Step 3: Verify MCP server tool](../../../../../../translated_images/zh-TW/step3-verify-mcp-tool.76096a6329cbfecd.webp)
-4. **開始新對話並提示代理：**  
-   在 Copilot Chat 面板開啟新對話。您現在可向代理提出文件查詢。代理會使用 MCP 伺服器，直接在編輯器內擷取並顯示相關 Microsoft Learn 文件。
+   ![步驟 3：驗證 MCP 伺服器工具](../../../../../../translated_images/zh-TW/step3-verify-mcp-tool.76096a6329cbfecd.webp)
+4. **開啟新聊天並提示代理程式:**
+   在 Copilot Chat 面板中開啟新聊天。現在可以向代理程式提出文件查詢。代理程式會使用 MCP 伺服器取得相關的 Microsoft Learn 文件，並直接在編輯器中顯示。
 
-   - *「我正在撰寫主題 X 的學習計畫，計劃學習 8 週，請針對每週建議應該學習的內容。」*
+   - *"我想為主題 X 撰寫一份學習計畫。我打算花 8 週研讀，請為每週建議我應學習的內容."*
 
-   ![Step 4: Prompt the agent in chat](../../../../../../translated_images/zh-TW/step4-prompt-chat.12187bb001605efc.webp)
+   ![步驟 4：在聊天中提示代理程式](../../../../../../translated_images/zh-TW/step4-prompt-chat.12187bb001605efc.webp)
 
-5. **即時查詢：**
-
-   > 讓我們以 Microsoft Foundry Discord 中 [#get-help](https://discord.gg/D6cRhjHWSC) 頻道的一則實時查詢為例（[查看原始訊息](https://discord.com/channels/1113626258182504448/1385498306720829572)）：
+5. **檢查回覆:** 詢問「尋找 Microsoft 中的 Azure Functions 概觀
+   Learn。」如果工具呼叫成功，預期會取得文件連結和摘要；
+   請開啟連結確認內容是否相關。工具是否可用及具體結果，
+   取決於服務和編輯器版本。
    
-   *「我正在尋找如何部署一個多代理解決方案，這些 AI 代理是在 Azure AI Foundry 上開發的。我發現沒有直接的部署方法，比如 Copilot Studio 頻道。那麼，對企業用戶來說，有哪些不同的部署方式能讓他們互動完成任務？  
-   有許多文章／部落格提到可以使用 Azure Bot 服務作為 MS Teams 與 Azure AI Foundry 代理之間的橋樑，請問如果我用 Azure Bot 透過 Azure Function 連接到 Azure AI Foundry 的 Orchestrator Agent 進行協調，這樣可行嗎？還是我需要為多代理解決方案中每個 AI 代理建立 Azure Function，在 Bot framework 做協調？任何其他建議都非常歡迎。」*
-
-   ![Step 5: Live queries](../../../../../../translated_images/zh-TW/step5-live-queries.49db3e4a50bea273.webp)
-
-   代理會回覆相關文件連結及摘要，您可以直接插入到您的 markdown 檔案中，或用作程式碼中的參考。
-
 ### 範例查詢
 
-以下是您可以嘗試的範例查詢，展示 MCP 伺服器和 Copilot 如何協同、即時提供情境感知的文件與參考，且無須離開 VS Code：
+以下是一些可嘗試的範例查詢。這些查詢將示範 MCP 伺服器和 Copilot 如何協同運作，讓你不必離開 VS Code，就能立即取得符合情境的文件及參考資料：
 
-- 「示範如何使用 Azure Functions 的觸發器。」
+- 「告訴我如何使用 Azure Functions 觸發程序。」
 - 「插入 Azure Key Vault 官方文件的連結。」
-- 「Azure 資源安全的最佳實務是什麼？」
-- 「找到 Azure AI 服務的快速入門教學。」
+- 「保護 Azure 資源有哪些最佳做法？」
+- 「尋找 Azure AI 服務的快速入門指南。」
 
-這些查詢將展示 MCP 伺服器和 Copilot 如何協同合作，提供快速且情境敏感的文件與參考，讓您留在 VS Code 中便能完成工作。
+## 疑難排解
 
----
+如果清單中沒有列出伺服器，請依照
+[VS Code 的 MCP 設定指南](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+確認工作區檔案路徑和 JSON。如果清單中列出的工具失敗，請檢查網路存取情況及伺服器目前的
+相容性。請勿假設已設定的伺服器一定接受了工具呼叫。
+若要使用可運作的本機替代方案，請返回
+[Python 解決方案](../python/README.md#troubleshooting).
+
+## 檢查與摘要
+
+你能解釋為什麼只有設定檔並不能證明相容性嗎？
+設定檔只提供位址；只有成功的要求才能證明所
+選用的用戶端與伺服器能夠通訊。使用答案前請先確認連結來源，
+然後返回 [案例研究](../../README.md#check-your-understanding)
+，或從 [概觀](../../../README.md).
 
 ---
 

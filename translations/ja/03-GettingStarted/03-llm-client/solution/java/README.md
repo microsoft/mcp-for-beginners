@@ -1,92 +1,123 @@
-# 電卓LLMクライアント
+# Calculator LLMクライアント
 
 > [!NOTE]
-> このソリューションはコースのレガシーHTTP+SSE電卓サービスに接続し、
-> MCP `2025-11-25` SDK APIを対象としています。`2026-07-28`のStreamable HTTPの
-> 例ではありません。
+> このレッスンでは、 [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> LangChain4j 1.24.1とSpring Boot 4.1.2を使用します。クライアントでは
+> `2026-07-28`を明示的に選択するため、レガシーハンドシェイクに暗黙的にフォールバックすることはありません。
+> 第1章のサーバーは、Spring AI 2.1.0の `MODERN` トランスポートを使用して起動してください。
 
-LangChain4jを使用して、MiniMaxのOpenAI互換APIを介してMCP（モデルコンテキストプロトコル）電卓サービスに接続する方法を示すJavaアプリケーションです。
+LangChain4jを使ってMCPに接続する方法を示すJavaアプリケーションです。 (Model Context Protocol) MiniMax OpenAI互換API経由で、電卓サービスに接続します。
+LLMは大規模言語モデルです。ツール定義は、利用可能な操作と
+受け付ける引数をモデルに伝えます。
+
+## 学習内容
+
+モデルを電卓サーバーに接続し、その応答を確認します。
 
 ## 前提条件
 
-- Java 21以上
-- Maven 3.6+（または同梱のMavenラッパーを使用）
+- Java 25 LTS (Temurin 25.0.5.1+2)
+- Maven 3.9.16 (または、同梱のMavenラッパーを使用)
 - MiniMax APIキー
-- `http://localhost:8080`で動作しているMCP電卓サービス
+- 次の [電卓サーバー](../../../01-first-server/solution/java/README.md)
+  を起動しておく `http://127.0.0.1:8080/mcp`
 
-## APIキーの取得
+このディレクトリからコマンドを実行してください。プロバイダーへのリクエストには料金が発生する場合があります。
+サンプルのプロンプトとツール定義はMiniMaxに送信されます。変更する場合は
+機密情報を含まない例を使用してください。
 
-このアプリケーションはMiniMaxのOpenAI互換APIを使用します。キーとエンドポイントを取得するには以下の手順に従ってください：
+モデルが提案するツール呼び出しごとに、表示された名前と引数を確認してください。
+承認するには `y` と入力してください。それ以外の回答、または対話型コンソールなしで実行した場合は、呼び出しが拒否されます。承認してもツールの安全性が保証されるわけではありません。
+します。承認してもツールの安全性が保証されるわけではありません。
 
-### 1. エンドポイントを選択
-1. グローバルエンドポイントには `https://api.minimax.io/v1` を使用
-2. 中国向けエンドポイントには `https://api.minimaxi.com/v1` を使用
+## APIキーを取得する
 
-### 2. APIキーを作成
-1. MiniMaxアカウントからMiniMax APIキーを作成
-2. キーは安全な場所に保管
+このアプリケーションはMiniMax OpenAI互換APIを使用します。以下の手順に従って、キーとエンドポイントを取得してください。
 
-### 3. 環境変数を設定
+### 1. エンドポイントを選ぶ
+1. 次を使用します： `https://api.minimax.io/v1` グローバルエンドポイントの場合
+2. 次を使用します： `https://api.minimaxi.com/v1` 中国エンドポイントの場合
 
-#### Windows（コマンドプロンプト）で：
+### 2. APIキーを作成する
+1. MiniMaxアカウントからMiniMax APIキーを作成します
+2. キーは安全な場所に保管してください
+
+### 3. 環境変数を設定する
+
+#### Windowsの場合 (コマンドプロンプト):
 ```cmd
 set OPENAI_API_KEY=your_minimax_api_key_here
 set OPENAI_BASE_URL=https://api.minimax.io/v1
-set MINIMAX_MODEL_ID=MiniMax-M3
+set MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
-#### Windows（PowerShell）で：
+#### Windowsの場合 (PowerShell):
 ```powershell
 $env:OPENAI_API_KEY="your_minimax_api_key_here"
 $env:OPENAI_BASE_URL="https://api.minimax.io/v1"
-$env:MINIMAX_MODEL_ID="MiniMax-M3"
+$env:MINIMAX_MODEL_ID="MiniMax-M3.1-Flash"
 ```
 
-#### macOS/Linuxで：
+#### macOS/Linuxの場合：
 ```bash
 export OPENAI_API_KEY=your_minimax_api_key_here
 export OPENAI_BASE_URL=https://api.minimax.io/v1
-export MINIMAX_MODEL_ID=MiniMax-M3
+export MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
 ## セットアップとインストール
 
-1. <strong>プロジェクトディレクトリをクローンまたは移動</strong>
+1. **プロジェクトディレクトリをクローンするか、そこへ移動する**
 
-2. <strong>依存関係をインストール</strong>：
+2. <strong>依存関係をインストールする</strong>:
    ```cmd
    mvnw clean install
    ```
-   またはMavenがグローバルにインストールされている場合：
+   macOSの場合/Linuxの場合：
+   ```bash
+   ./mvnw clean install
+   ```
+   または、Mavenをグローバルにインストール済みの場合：
    ```cmd
    mvn clean install
    ```
 
-3. <strong>環境変数を設定</strong>（上記「APIキーの取得」セクション参照）
+3. <strong>環境変数を設定する</strong> (上記の「APIキーを取得する」セクションを参照)
 
-4. **MCP電卓サービスを起動**：
-   1章のMCP電卓サービスが `http://localhost:8080/sse` で起動していることを確認してください。これはクライアントを起動する前に実行されている必要があります。
+4. **MCP電卓サービスを起動する**:
+   クライアントを起動する前に、リンク先の電卓サーバーを起動してください。Streamable HTTP
+   エンドポイントは次のとおりです： `http://127.0.0.1:8080/mcp`.
 
-## アプリケーションの実行
+## アプリケーションを実行する
+
+Windowsの場合：
 
 ```cmd
 mvnw clean package
 java -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
-## アプリケーションの動作内容
+macOS/Linuxの場合：
 
-このアプリケーションは電卓サービスへの三つの主な操作を示します：
-
-1. <strong>加算</strong>：24.5と17.3の合計を計算
-2. <strong>平方根</strong>：144の平方根を計算
-3. <strong>ヘルプ</strong>：使用可能な電卓関数を表示
-
-## 予想される出力
-
-正常に実行されると、以下のような出力が表示されます：
-
+```bash
+./mvnw clean package
+java -jar target/calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
+
+## アプリケーションの動作
+
+このアプリケーションでは、電卓サービスとの主なやり取りを3つ紹介します。
+
+1. <strong>加算</strong>: 24.5と17.3の合計を計算します
+2. <strong>平方根</strong>: 144の平方根を計算します
+3. <strong>ヘルプ</strong>: 利用可能な電卓機能を表示します
+
+## 出力例
+
+正常に実行されると、次のような出力が表示されます。
+モデルの表現やツールの選択は異なる場合があります。
+
+```text
 The sum of 24.5 and 17.3 is 41.8.
 The square root of 144 is 12.
 The calculator service provides the following functions: add, subtract, multiply, divide, sqrt, power...
@@ -96,48 +127,75 @@ The calculator service provides the following functions: add, subtract, multiply
 
 ### よくある問題
 
-1. **「OPENAI_API_KEY環境変数が設定されていません」**
-   - `OPENAI_API_KEY`環境変数を設定していることを確認してください
-   - 変数設定後に端末やコマンドプロンプトを再起動してください
+1. **"OPENAI_API_KEY 環境変数が設定されていない"**
+   - アプリケーションを実行するのと同じターミナルで `OPENAI_API_KEY` を設定してください。
+   - 新しいターミナルを開いた場合は、アプリケーションを実行する前に再度設定してください。
 
-2. **「localhost:8080への接続が拒否されました」**
-   - MCP電卓サービスがポート8080で起動していることを確認
-   - 他のサービスがポート8080を使用していないか確認
+2. **への接続が拒否された `127.0.0.1:8080`**
+   - MCP電卓サービスがポート8080で実行されていることを確認してください
+   - 別のサービスがポート8080を使用していないか確認してください
 
-3. **「認証に失敗しました」**
-   - APIキーが有効か確認
-   - `OPENAI_BASE_URL`が使用したいエンドポイントと一致しているか確認
+3. **"認証に失敗した"**
+   - APIキーが有効であることを確認してください
+   - が、使用する予定のエンドポイントと `OPENAI_BASE_URL` 一致していることを確認してください
 
 4. **Mavenのビルドエラー**
-   - Java 21以上を使用しているか確認：`java -version`
-   - ビルドをクリーンしてみてください：`mvnw clean`
+   - Java 25 LTSを使用していることを確認してください： `java -version`
+   - ビルドをクリーンしてみてください： `mvnw clean`
 
 ### デバッグ
 
-デバッグログを有効にするには、実行時に以下のJVM引数を追加してください：
+デバッグログを有効にするには、実行時に次のJVM引数を追加してください。
 ```cmd
 java -Dlogging.level.dev.langchain4j=DEBUG -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
+ログにはリクエストデータが含まれる場合があります。機密情報を含まない例を使用し、
+共有する前に内容を確認してください。
+
 ## 設定
 
-アプリケーションの設定内容：
-- デフォルトでMiniMax-M3を使用。`MINIMAX_MODEL_ID`で`MiniMax-M3`または`MiniMax-M2.7`を選択可能
-- `OPENAI_BASE_URL`が設定されている場合はそのURLに接続。設定されていない場合は、`MINIMAX_REGION=cn_zh`なら`https://api.minimaxi.com/v1`、それ以外はデフォルトで`https://api.minimax.io/v1`を使用
-- MCPサービスのURLは `http://localhost:8080/sse`
-- リクエストのタイムアウトは60秒
+このアプリケーションは次のように設定されています：
+
+- デフォルトで `MiniMax-M3.1-Flash` を使用します。 `MINIMAX_MODEL_ID=MiniMax-M3` を設定すると、
+  その他の現行モデルを使用します
+- 明示的に設定されたレガシーまたはカスタムの `MINIMAX_MODEL_ID` 値を保持します。
+  利用可能かどうかはエンドポイントによって異なります
+- 設定されている場合は `OPENAI_BASE_URL` に接続し、それ以外の場合は `https://api.minimaxi.com/v1` が設定されていれば `MINIMAX_REGION=cn_zh`、そうでなければ `https://api.minimax.io/v1` をデフォルトで使用します
+- 次のMCPサービスに接続します： `http://127.0.0.1:8080/mcp` (Streamable HTTP)
+- リクエストのタイムアウトは60秒です
 
 ## 依存関係
 
-このプロジェクトで使用されている主な依存関係：
-- **LangChain4j**：AI統合とツール管理のため
-- **LangChain4j MCP**：モデルコンテキストプロトコル対応のため
-- **LangChain4j OpenAI公式**：MiniMaxのOpenAI互換API統合のため
-- **Spring Boot**：アプリケーションフレームワークと依存性注入のため
+このプロジェクトで使用する主な依存関係：
+- **LangChain4j**: AI統合とツール管理に使用
+- **LangChain4j MCP**: Model Context Protocolのサポートに使用
+- **LangChain4j OpenAI official**: MiniMax OpenAI互換APIとの統合に使用
+- **Spring Boot**: アプリケーションフレームワークと依存性注入に使用
+
+## クラウド認証情報なしでテストする
+
+を実行して `mvn clean verify` ローカルのモックを使用したモデルリクエストのテストと、
+本番用クライアントファクトリーを検証する現行プロトコルのMCPフィクスチャテストを実行します。
+MiniMaxやAzureへのリクエストは行われません。実際のモデル呼び出しには、
+独自の認証情報が必要です。オフラインテストだけでは、実際の呼び出しは検証されません。
 
 ## ライセンス
 
-このプロジェクトはApache License 2.0の下でライセンスされています。詳細は[LICENSE](../../../../../../03-GettingStarted/03-llm-client/solution/java/LICENSE)ファイルを参照してください。
+詳細はリポジトリの [ライセンス](../../../../../../LICENSE) をご覧ください。
+
+## 理解度チェック
+
+オフラインテストでプロバイダーの認証情報が機能することを確認できますか？いいえ。実際の呼び出しには、
+独自の認証情報と利用可能なデプロイが必要です。
+
+## まとめ
+
+クライアントは、MCPサーバーが公開する電卓ツールにモデルを接続します。
+
+## 次のステップ
+
+次は、 [VS Codeでサーバーを使用する方法に進みます。](../../../04-vscode/README.md).
 
 ---
 

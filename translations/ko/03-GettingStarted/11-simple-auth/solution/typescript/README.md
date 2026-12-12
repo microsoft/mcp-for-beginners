@@ -1,85 +1,94 @@
-# 샘플 실행
+# 로컬 JWT 권한 부여
 
-## 의존성 설치
+이 강의는 [MCP 사양 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+서명된 교육용 토큰과 해당 토큰의 범위를 확인하는 로컬 서버를 실행합니다.
+
+## 배울 내용
+
+토큰을 생성하고, 보호된 도구를 호출하고, 거부되는 범위를 살펴봅니다.
+
+## 사전 준비
+
+Node.js 26.14.0 LTS를 사용하세요. 이 로컬 HS256 실습에서는 토큰 검증과
+범위 확인을 다루며, 프로덕션 OAuth는 다루지 않습니다. 이 서버를 공개적으로 노출하거나 교육용 토큰을 재사용하지 마세요.
+하지 마세요.
+먼저 [인증 강의](../../README.md) 를 살펴보세요.
+
+## 설정 및 실행
+
+이 디렉터리에서 종속 항목을 설치하고 빌드합니다:
 
 ```sh
-npm install
-```
-
-## 빌드
-
-```sh
+npm ci
 npm run build
 ```
 
-## 토큰 생성
+PowerShell에서 서명 비밀을 생성한 다음, 만료 시간이 짧은 토큰을 생성합니다:
 
-```sh
+```powershell
+$env:JWT_SECRET = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 npm run generate
-```
-
-이 작업은 *.env* 파일에 토큰을 생성합니다. 클라이언트는 이 파일에서 읽어옵니다.
-
-## 코드 실행
-
-서버를 시작하려면 다음을 실행하세요:
-
-```sh
 npm start
 ```
 
-클라이언트를 실행하려면, 별도의 터미널에서 다음을 실행하세요:
+생성기는 토큰을 Git에서 무시되는 `.env.token` 파일에 저장하며,
+토큰을 출력하거나 `.env`을 변경하지 않습니다. 토큰을 새로 생성하면 `.env.token`.
+토큰을 공유하거나 파일을 커밋하지 마세요. 운영 체제의 권한 설정을 사용해 파일에 대한 액세스를 제한하세요.
+토큰은 1시간 후에 만료됩니다.
+POSIX 시스템에서는 기존 파일을 교체하는 경우에도 생성기가 파일을 쓰기 전에 소유자만 접근할 수 있는 권한을 설정합니다.
+Windows에서는 파일의 ACL을 직접 구성하세요.
+POSIX 모드 비트는 Windows ACL 보호를 제공하지 않습니다.
+이 디렉터리의 두 번째 터미널에서 `npm run client`을 실행합니다. 클라이언트는
+이 토큰을 읽고 `2026-07-28`;
+서버는 모든 요청에서 HS256, 만료 시간, 발급자, 대상, 사용자 및 `User.Read` 범위
+를 확인합니다. 서버를 다시 시작할 때도 동일한 `JWT_SECRET` 을 설정하세요.
 
-```sh
-npm run client
-```
+서버는 `127.0.0.1:8000/mcp`에 바인딩하고, 신뢰할 수 없는 Host/및 Origin 값을 거부하며,
+세션 전송을 유지하지 않습니다. `process-files` 은 파일
+목록을 숨겨진 세션별 상태로 저장하지 않고 명시적으로 전달받습니다. 클라이언트는
+을 보고합니다 `Files processed: 3`: 이 예제는 제공된 이름의 개수를 셀 뿐, 해당 파일을
+읽지는 않습니다. `src/server.ts`에서 필요한 범위를 `User.Read`
+에서 `User.Write`로 변경하고, 다시 빌드한 후 재시작하여 `403`을 관찰하세요. 원래의
+범위로 되돌린 다음 작업을 마치면 다시 빌드하세요.
 
-서버 터미널에서는 다음과 유사한 출력이 표시됩니다:
+## 개념
 
-```text
-User exists
-User has required scopes
-Middleware executed
-```
+JSON 웹 토큰 (JWT) 에는 발급자와 대상 등의 클레임이 포함됩니다.
+HS256은 공유 비밀을 사용해 토큰에 서명하고, 범위는 권한을 나타냅니다.
+이 로컬 실습은 OAuth 권한 부여 서버가 아닙니다.
 
-클라이언트 터미널에서는 다음과 유사한 출력이 표시됩니다:
+## 문제 해결
 
-```text
-Connected to MCP server with session ID: c1e50d7b-acff-4f11-8f96-5ae490ca1eaa
-Available tools: { tools: [ { name: 'process-files', inputSchema: [Object] } ] }
-Client disconnected.
-Exiting...
-```
+클라이언트 또는 토큰 확인 스크립트에서 `Run npm run generate first`,
+오류가 보고되면 이 디렉터리에서 `npm run generate` 을 실행해 `.env.token`을 생성한 다음 다시 시도하세요.
 
-### 변경 사항 적용
+클라이언트에서 `401`오류가 발생하면 실행 중인 서버에서 사용하는 것과 동일한 `JWT_SECRET`
+을 사용해 새 토큰을 생성하세요. 연결이 거부되면 서버가 실행 중인지 확인하세요.
+하세요.
 
-스코프를 이해해 봅시다. *server.ts* 파일을 찾아 다음 코드를 확인하세요:
+## 회귀 테스트 실행
 
-```typescript
- if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-```
+이 디렉터리에서 `npm test` 을 실행하면 토큰 생성 및 토큰 파일 관련
+회귀 테스트를 실행할 수 있습니다. 공용 JavaScript 검증 도구 모음에서도 이 테스트가 실행됩니다.
+POSIX 권한 테스트는 Windows에서 건너뛰며 Windows ACL은 검증하지 않습니다.
 
-이 코드는 전달된 토큰에 "User.Read" 스코프가 필요하다고 명시합니다. 이를 "User.Write"로 변경해 봅시다. 이제 `npm run build`를 실행하고 서버를 다시 시작하세요 (`npm start`). 이제 인증이 실패하는 것을 볼 수 있습니다. 이는 우리가 해당 스코프를 가지고 있지 않기 때문입니다 (현재는 User.Read와 Admin.Write만 있습니다):
+## 이해도 확인
 
-클라이언트는 이제 다음과 같이 표시합니다:
+유효한 서명만으로 액세스 권한이 부여되나요? 그렇지 않습니다. 이 서버는
+토큰의 클레임과 필요한 범위도 확인합니다.
 
-```text
-Error initializing client: Error: Error POSTing to endpoint (HTTP 403): Forbidden - insufficient scopes
-```
+## 요약
 
-그리고 서버 터미널에서는 다음과 같이 표시됩니다:
+서버는 토큰의 서명, 클레임 및 필요한 범위를 확인합니다.
 
-```text
-User exists
-```
+## 다음 단계
 
-이 지점을 넘어가지 않는 것을 확인할 수 있습니다.
-
-"User.Write" 스코프를 추가하고 `npm run generate`를 실행한 후 클라이언트를 다시 실행하거나, 서버 코드를 원래대로 되돌리세요.
+계속해서 [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**면책 조항**:  
-이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 위해 최선을 다하고 있으나, 자동 번역에는 오류나 부정확성이 포함될 수 있습니다. 원본 문서의 원어 버전을 권위 있는 자료로 간주해야 합니다. 중요한 정보의 경우, 전문적인 인간 번역을 권장합니다. 이 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**면책 조항**:
+이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 기하기 위해 노력하고 있으나, 자동 번역은 오류나 부정확한 부분이 있을 수 있음을 유의하시기 바랍니다. 원본 문서의 원어본이 권위 있는 자료로 간주되어야 합니다. 중요한 정보의 경우, 전문가의 인간 번역을 권장합니다. 이 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

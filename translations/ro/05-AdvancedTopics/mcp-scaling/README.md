@@ -1,224 +1,119 @@
-# Scalabilitate și Performanță Ridicată MCP
+# Scalarea unei aplicații MCP fără stare
 
-Pentru implementările enterprise, MCP trebuie adesea să gestioneze volume mari de cereri cu o latență minimă.
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Exemplele executabile folosesc Python **3.13.17**, `mcp` **2.3.0**, și
+[dependențele fixate ale modulului](../../../../05-AdvancedTopics/requirements.txt).
 
-## Introducere
-
-În această lecție, vom explora strategii pentru scalarea serverelor MCP astfel încât să poată gestiona eficient sarcini mari. Vom acoperi scalarea orizontală și verticală, optimizarea resurselor și arhitecturi distribuite.
+**Etapa 5 · Avansat · Durată estimată: 60–120 de minute**, fără timpul pentru configurare, descărcări
+și provizionarea serviciilor cloud. Parcurgeți [Modulul 09](../../09-CaseStudy/README.md)
+și pregătiți [mediul local de testare](../README.md#run-and-validate).
+Scalarea mărește capacitatea prin adăugarea de resurse sau de copii ale serviciului (replici).
+De exemplu, latența p95 este timpul de răspuns în care sau înainte de care s-au încheiat 95% dintre
+cererile măsurate.
+Durata de viață (TTL) este intervalul în care un rezultat memorat în cache poate fi reutilizat.
+O operațiune idempotentă poate fi repetată fără a produce un efect suplimentar.
+Evenimente trimise de server (SSE) transmit evenimentele serverului prin HTTP. JSON-RPC este
+formatul mesajelor utilizat pentru cereri și răspunsuri.
 
 ## Obiective de învățare
 
-La finalul acestei lecții, vei putea:
+- Scalați replicile fără a depinde de starea conexiunii MCP.
+- Limitați CPU-ul, I/O, concurența și costurile furnizorului.
+- Folosiți indicii de cache fără a încălca limitele de autorizare.
+- Proiectați gestionarea erorilor și măsurați debitul și latența de coadă.
 
-- Implementa scalarea orizontală folosind echilibrarea încărcării și caching distribuit.
-- Optimiza serverele MCP pentru scalarea verticală și gestionarea resurselor.
-- Proiecta arhitecturi MCP distribuite pentru disponibilitate ridicată și toleranță la erori.
-- Utiliza instrumente și tehnici avansate pentru monitorizarea și optimizarea performanței.
-- Aplica cele mai bune practici pentru scalarea serverelor MCP în medii de producție.
+## Începeți cu protocolul propriu-zis
 
-## Strategii de scalabilitate
+Folosiți [http_server.py](../../../../05-AdvancedTopics/samples/http_server.py). Acesta expune un instrument de
+aritmetică, folosește Streamable HTTP și
+se leagă doar de interfața loopback, cu verificări Host și Origin.
 
-Există mai multe strategii pentru a scala eficient serverele MCP:
+Din `05-AdvancedTopics`:
 
-- **Scalare orizontală**: Desfășurarea mai multor instanțe de servere MCP în spatele unui load balancer pentru a distribui uniform cererile primite.
-- **Scalare verticală**: Optimizarea unei singure instanțe MCP pentru a gestiona mai multe cereri prin creșterea resurselor (CPU, memorie) și ajustarea fină a configurațiilor.
-- **Optimizarea resurselor**: Folosirea algoritmilor eficienți, caching-ului și procesării asincrone pentru a reduce consumul de resurse și a îmbunătăți timpii de răspuns.
-- **Arhitectură distribuită**: Implementarea unui sistem distribuit în care mai multe noduri MCP lucrează împreună, împărțind încărcătura și oferind redundanță.
-
-## Scalare orizontală
-
-Scalarea orizontală presupune desfășurarea mai multor instanțe de servere MCP și utilizarea unui load balancer pentru a distribui cererile primite. Această abordare permite gestionarea unui număr mai mare de cereri simultan și oferă toleranță la erori.
-
-Să vedem un exemplu de configurare a scalării orizontale și MCP.
-
-### [.NET](../../../../05-AdvancedTopics/mcp-scaling)
-
-```csharp
-// ASP.NET Core MCP load balancing configuration
-public class McpLoadBalancedStartup
-{
-    public void ConfigureServices(IServiceCollection services)
-    {
-        // Configure distributed cache for session state
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = Configuration.GetConnectionString("RedisConnection");
-            options.InstanceName = "MCP_";
-        });
-        
-        // Configure MCP with distributed caching
-        services.AddMcpServer(options =>
-        {
-            options.ServerName = "Scalable MCP Server";
-            options.ServerVersion = "1.0.0";
-            options.EnableDistributedCaching = true;
-            options.CacheExpirationMinutes = 60;
-        });
-        
-        // Register tools
-        services.AddMcpTool<HighPerformanceTool>();
-    }
-}
+```powershell
+python samples\http_server.py
 ```
 
-În codul de mai sus am:
+Serverul ascultă pe `http://127.0.0.1:8000` și rămâne pornit până când
+apăsați Ctrl+C. Faptul că un proces rulează nu demonstrează, de unul singur, scalabilitatea. Dacă
+portul este deja utilizat, opriți celălalt serviciu local sau alegeți un port liber într-o
+copie a exemplului înainte de a încerca din nou.
 
-- Configurat un cache distribuit folosind Redis pentru a stoca starea sesiunii și datele uneltelor.
-- Activat caching-ul distribuit în configurația serverului MCP.
-- Înregistrat un instrument de înaltă performanță care poate fi folosit pe mai multe instanțe MCP.
+Acesta este un **exemplu local cu date publice**, nu o implementare autentificată.
+Pentru sarcini de lucru protejate, începeți cu
+[exemplul OAuth](../mcp-oauth2-demo/README.md) și cu
+[cerințele de securitate](../mcp-security/README.md) înainte de a expune un serviciu.
 
----
+## Scalare orizontală și verticală
 
-## Scalare verticală și optimizarea resurselor
+Fiecare cerere curentă transportă versiunea protocolului și capabilitățile clientului;
+nu există o negociere de inițializare sau `Mcp-Session-Id`. Replicile fără stare
+pot gestiona cereri independente. Descoperirea nu creează sesiuni persistente,
+iar listele de catalog nu variază în funcție de conexiune.
 
-Scalarea verticală se concentrează pe optimizarea unei singure instanțe MCP pentru a gestiona mai multe cereri eficient. Acest lucru se poate realiza prin ajustarea fină a configurațiilor, folosirea algoritmilor eficienți și gestionarea resurselor în mod eficient. De exemplu, poți ajusta pool-urile de thread-uri, timpii de timeout pentru cereri și limitele de memorie pentru a îmbunătăți performanța.
+Păstrați starea aplicației într-un serviciu partajat autorizat, la care se face referire prin
+identificatori creați explicit de server. Exemplul de
+[context](../../../../05-AdvancedTopics/samples/advanced_server.py) stochează intenționat identificatorii săi
+cu durată scurtă într-un singur proces: demonstrează proprietatea și expirarea,
+**nu** un depozit distribuit. Mutarea acestuia în spatele unui echilibrator de sarcină fără
+înlocuirea acelui spațiu de stocare ar face identificatorii indisponibili pe celelalte replici.
 
-Să vedem un exemplu de optimizare a unui server MCP pentru scalare verticală și gestionarea resurselor.
+Pentru scalarea verticală, reutilizați conexiunile furnizorilor, faceți I/O-ul să țină cont de anulare,
+evitați blocarea buclei de evenimente și limitați volumul de lucru per apel. Serverul de căutare
+reutilizează un singur client HTTP; `stream_observations` acceptă doar 1–10 înregistrări.
+Folosiți un grup de lucrători cu dimensiune limitată pentru operațiunile intensive în CPU, în loc să creați un număr nelimitat de
+sarcini.
 
-# [Java](../../../../05-AdvancedTopics/mcp-scaling)
+## Memorarea în cache
 
-```java
-// Java MCP server with resource optimization
-public class OptimizedMcpServer {
-    public static McpServer createOptimizedServer() {
-        // Configure thread pool for optimal performance
-        int processors = Runtime.getRuntime().availableProcessors();
-        int optimalThreads = processors * 2; // Common heuristic for I/O-bound tasks
-        
-        ExecutorService executorService = new ThreadPoolExecutor(
-            processors,       // Core pool size
-            optimalThreads,   // Maximum pool size 
-            60L,              // Keep-alive time
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1000), // Request queue size
-            new ThreadPoolExecutor.CallerRunsPolicy() // Backpressure strategy
-        );
-        
-        // Configure and build MCP server with resource constraints
-        return new McpServer.Builder()
-            .setName("High-Performance MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setExecutor(executorService)
-            .setMaxRequestSize(1024 * 1024) // 1MB
-            .setMaxConcurrentRequests(100)
-            .setRequestTimeoutMs(5000) // 5 seconds
-            .build();
-    }
-}
+Descoperirea, listele și citirile de resurse includ `ttlMs` și `cacheScope`.
+Respectați un TTL zero și distincția dintre datele publice și cele private din cache.
+Cheile de cache pentru conținutul protejat trebuie să includă contextul de autorizare și
+parametrii relevanți; un URI partajat nu este suficient.
+
+Returnați instrumentele într-o ordine stabilă și invalidați datele din cache în mod deliberat.
+Nu memorați niciodată în cache un timeout al unui serviciu din amonte sau o eroare de autorizare ca rezultat gol
+reușit. Respectați prospețimea datelor și condițiile de licențiere ale furnizorului.
+
+## Fiabilitate și observabilitate
+
+Stabiliți termene-limită de la un capăt la altul și timeout-uri per furnizor. Limitați reîncercările, adăugați variație aleatorie
+acolo unde este cazul și impuneți idempotenta la nivelul aplicației pentru efectele secundare
+reîncercate. Un răspuns întrerupt nu dovedește că operațiunea nu a rulat.
+ID-urile evenimentelor SSE și `Last-Event-ID` retransmiterea nu fac parte din transportul
+curent; retrimiteți o cerere adecvată cu un ID JSON-RPC nou.
+
+Măsurați rata cererilor, rata erorilor, adâncimea cozii, utilizarea resurselor și latența p50/p95/p99
+. Nu includeți tokenuri și date private ale instrumentelor în telemetrie. Separați
+eșecurile de admitere, eșecurile furnizorilor și erorile de protocol.
+
+## Testare și dovezi
+
+```powershell
+python -m pytest tests\test_advanced.py tests\test_search.py -q
 ```
 
-În codul de mai sus am:
+Acestea sunt verificări funcționale, nu un test de capacitate. Proiectați un test de încărcare
+cu o sarcină de lucru fixă, o limită de concurență, o latență-țintă și un buget de erori.
+Rulați-l pe două replici protejate și cu un depozit de context partajat. Verificările
+locale nu demonstrează încărcarea distribuită, scalarea automată sau comutarea în caz de avarie în cloud; acestea
+necesită o implementare provizionată și măsurători.
 
-- Configurat un pool de thread-uri cu un număr optim de thread-uri bazat pe numărul de procesoare disponibile.
-- Setat constrângeri de resurse precum dimensiunea maximă a cererii, numărul maxim de cereri concurente și timeout-ul pentru cereri.
-- Folosit o strategie de backpressure pentru a gestiona situațiile de supraîncărcare într-un mod elegant.
+## Verificare și recapitulare
 
----
-
-## Arhitectură distribuită
-
-Arhitecturile distribuite implică mai multe noduri MCP care lucrează împreună pentru a gestiona cererile, a împărți resursele și a oferi redundanță. Această abordare îmbunătățește scalabilitatea și toleranța la erori prin permiterea nodurilor să comunice și să se coordoneze printr-un sistem distribuit.
-
-Să vedem un exemplu de implementare a unei arhitecturi MCP distribuite folosind Redis pentru coordonare.
-
-# [Python](../../../../05-AdvancedTopics/mcp-scaling)
-
-```python
-# Python MCP server in distributed architecture
-from mcp_server import AsyncMcpServer
-import asyncio
-import aioredis
-import uuid
-
-class DistributedMcpServer:
-    def __init__(self, node_id=None):
-        self.node_id = node_id or str(uuid.uuid4())
-        self.redis = None
-        self.server = None
-    
-    async def initialize(self):
-        # Connect to Redis for coordination
-        self.redis = await aioredis.create_redis_pool("redis://redis-master:6379")
-        
-        # Register this node with the cluster
-        await self.redis.sadd("mcp:nodes", self.node_id)
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "starting")
-        
-        # Create the MCP server
-        self.server = AsyncMcpServer(
-            name=f"MCP Node {self.node_id[:8]}",
-            version="1.0.0",
-            port=5000,
-            max_concurrent_requests=50
-        )
-        
-        # Register tools - each node might specialize in certain tools
-        self.register_tools()
-        
-        # Start heartbeat mechanism
-        asyncio.create_task(self._heartbeat())
-        
-        # Start server
-        await self.server.start()
-        
-        # Update node status
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "running")
-        print(f"MCP Node {self.node_id[:8]} running on port 5000")
-    
-    def register_tools(self):
-        # Register common tools across all nodes
-        self.server.register_tool(CommonTool1())
-        self.server.register_tool(CommonTool2())
-        
-        # Register specialized tools for this node (could be based on node_id or config)
-        if int(self.node_id[-1], 16) % 3 == 0:  # Simple way to distribute specialized tools
-            self.server.register_tool(SpecializedTool1())
-        elif int(self.node_id[-1], 16) % 3 == 1:
-            self.server.register_tool(SpecializedTool2())
-        else:
-            self.server.register_tool(SpecializedTool3())
-    
-    async def _heartbeat(self):
-        """Periodic heartbeat to indicate node health"""
-        while True:
-            try:
-                await self.redis.hset(
-                    f"mcp:node:{self.node_id}", 
-                    mapping={
-                        "lastHeartbeat": int(time.time()),
-                        "load": len(self.server.active_requests),
-                        "maxLoad": self.server.max_concurrent_requests
-                    }
-                )
-                await asyncio.sleep(5)  # Heartbeat every 5 seconds
-            except Exception as e:
-                print(f"Heartbeat error: {e}")
-                await asyncio.sleep(1)
-    
-    async def shutdown(self):
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "stopping")
-        await self.server.stop()
-        await self.redis.srem("mcp:nodes", self.node_id)
-        await self.redis.delete(f"mcp:node:{self.node_id}")
-        self.redis.close()
-        await self.redis.wait_closed()
-```
-
-În codul de mai sus am:
-
-- Creat un server MCP distribuit care se înregistrează la o instanță Redis pentru coordonare.
-- Implementat un mecanism heartbeat pentru a actualiza statusul și încărcarea nodului în Redis.
-- Înregistrat unelte care pot fi specializate în funcție de ID-ul nodului, permițând distribuirea încărcăturii între noduri.
-- Oferit o metodă de închidere pentru a elibera resursele și a deregistra nodul din cluster.
-- Folosit programare asincronă pentru a gestiona cererile eficient și a menține responsivitatea.
-- Utilizat Redis pentru coordonare și gestionarea stării între nodurile distribuite.
-
----
+Pot două replici să partajeze în siguranță identificatorii de context ai acestui exemplu, așa cum este scris? Nu.
+Identificatorii se află într-un singur proces. O implementare cu mai multe replici necesită un
+depozit partajat autorizat, verificări la fiecare utilizare și capacitate măsurată, în loc să
+presupuneți că testele funcționale stabilesc un obiectiv de debit.
 
 ## Ce urmează
 
-- [5.8 Securitate](../mcp-security/README.md)
+**Anterior:** [apelează direct un model](../mcp-sampling/README.md) ·
+**Următor:** [securitate](../mcp-security/README.md).
 
-**Declinare de responsabilitate**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm răspunderea pentru eventualele neînțelegeri sau interpretări greșite rezultate din utilizarea acestei traduceri.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

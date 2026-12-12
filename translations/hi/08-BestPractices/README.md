@@ -1,2378 +1,539 @@
-# MCP विकास सर्वोत्तम प्रथाएँ
+# MCP विकास के सर्वोत्तम अभ्यास
 
-[![MCP Development Best Practices](../../../translated_images/hi/09.d0f6d86c9d72134c.webp)](https://youtu.be/W56H9W7x-ao)
+[![MCP विकास के सर्वोत्तम अभ्यासों का पाठ वीडियो](../../../translated_images/hi/09.d0f6d86c9d72134c.webp)](https://youtu.be/W56H9W7x-ao)
 
-_(इस पाठ का वीडियो देखने के लिए ऊपर की छवि पर क्लिक करें)_
+वीडियो पूरक सामग्री है। वर्तमान प्रोटोकॉल के लिए संस्करणबद्ध मार्गदर्शन और निष्पादन योग्य उदाहरण
+नीचे देखें।
 
 ## अवलोकन
 
-यह पाठ उत्पादन वातावरण में MCP सर्वर और फीचर्स के विकास, परीक्षण, और परिनियोजन के लिए उन्नत सर्वोत्तम प्रथाओं पर केंद्रित है। जैसे-जैसे MCP पारिस्थितिकी प्रणालियाँ जटिलता और महत्व में बढ़ती हैं, स्थापित पैटर्न का पालन विश्वसनीयता, रखरखाव योग्यता, और पारस्परिक संचालन सुनिश्चित करता है। यह पाठ वास्तविक दुनिया के MCP कार्यान्वयन से प्राप्त व्यावहारिक ज्ञान को संकलित करता है ताकि आप प्रभावी संसाधनों, प्रॉम्‍ट्स, और उपकरणों के साथ मजबूत, कुशल सर्वर बनाने में मार्गदर्शन कर सकें।
+विश्वसनीय Model Context Protocol (MCP) टूल बनाने के लिए तीन चीज़ें जाँचें:
+क्लाइंट और सर्वर के बीच संदेश, आपके एप्लिकेशन का व्यवहार, और वे
+बाहरी सेवाएँ जिन्हें यह कॉल करता है। केवल यूनिट टेस्ट पास होने से यह साबित नहीं होता कि
+क्लाइंट और सर्वर संचार कर सकते हैं या परिनियोजन उत्पादन के लिए तैयार है।
+
+यह पाठ लक्षित है [MCP विनिर्देश 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+इसमें एक स्थानीय Python MCP सर्वर और क्लाइंट, साथ ही वैकल्पिक SQLite
+विश्वसनीयता अभ्यास शामिल है। उदाहरण काल्पनिक डेटा का उपयोग करते हैं और इन्हें किसी क्लाउड
+खाते या मॉडल API कुंजी की आवश्यकता नहीं है।
+
+**स्तर:** मध्यम। **समय:** 20–40 मिनट, सेटअप और डाउनलोड को छोड़कर।
+
+## शुरू करने से पहले
+
+पूरा करें [व्यावहारिक कार्यान्वयन](../04-PracticalImplementation/README.md)
+या इसके समकक्ष पहला MCP सर्वर और क्लाइंट अभ्यास। आपको परिचित होना चाहिए
+Python फ़ंक्शनों, JSON ऑब्जेक्ट, कमांड-लाइन टूल और MCP की शब्दावली से
+*क्लाइंट*, *सर्वर*, और *टूल*. आपको उत्पादन परिनियोजन का अनुभव होने की आवश्यकता नहीं है।
+
+नीचे दिए गए दस्तावेज़ लुकअप से शुरू करें, फिर इसके टेस्ट का उपयोग करके हर
+अभ्यास को देखे जा सकने वाले परिणाम से जोड़ें। ज्ञान-जाँच के बाद,
+वैकल्पिक विश्वसनीयता पाठ चुनें या केस स्टडी जारी रखें।
 
 ## सीखने के उद्देश्य
 
-इस पाठ के अंत तक, आप सक्षम होंगे:
+इस पाठ के अंत तक, आप यह कर सकेंगे:
 
-- MCP सर्वर और फीचर डिज़ाइन में उद्योग की सर्वोत्तम प्रथाओं को लागू करना
-- MCP सर्वरों के लिए व्यापक परीक्षण रणनीतियाँ बनाना
-- जटिल MCP अनुप्रयोगों के लिए प्रभावी, पुन: प्रयोज्य वर्कफ़्लो पैटर्न डिज़ाइन करना
-- MCP सर्वरों में उचित त्रुटि प्रबंधन, लॉगिंग, और अवलोकनीयता लागू करना
-- प्रदर्शन, सुरक्षा, और रखरखाव योग्यता के लिए MCP कार्यान्वयन का अनुकूलन करना
+- सीमित इनपुट और संरचित आउटपुट वाले केंद्रित टूल डिज़ाइन करना।
+- प्रोटोकॉल त्रुटियों और टूल निष्पादन विफलताओं के बीच अंतर करना।
+- विफलताओं को छिपाए बिना या अनिश्चित लेखन को दोहराए बिना टूल संयोजित करना।
+- एप्लिकेशन के व्यवहार, क्लाइंट-सर्वर संचार और कच्चे संदेशों का
+  अलग-अलग परीक्षण करना।
+- अभ्यास को उत्पादन परिनियोजन समझे बिना पहुँच नियंत्रण, निगरानी, कैशिंग और प्रदर्शन परीक्षणों की
+  योजना बनाना।
 
-## MCP मूल सिद्धांत
+## MCP के मूल सिद्धांत
 
-विशिष्ट कार्यान्वयन प्रथाओं में जाने से पहले, प्रभावी MCP विकास को मार्गदर्शित करने वाले मूल सिद्धांतों को समझना महत्वपूर्ण है:
+MCP JSON-RPC 2.0 का उपयोग करता है (अनुरोधों में एक विधि होती है और मिलान के लिए एक ID होती है
+प्रतिक्रिया से); न कि मानकीकृत REST रूटों के संग्रह का, जैसे
+`GET /tools` या `POST /mcp/execute`। Streamable HTTP के लिए, JSON-RPC विधियाँ भेजें
+सर्वर के MCP POST एंडपॉइंट पर। stdio के लिए, सर्वर प्रक्रिया के साथ उसकी मानक इनपुट और आउटपुट स्ट्रीम पर
+नई पंक्ति से अलग किए गए संदेशों का आदान-प्रदान करें।
 
-1. **मानकीकृत संचार**: MCP JSON-RPC 2.0 का उपयोग अपनी नींव के रूप में करता है, जो सभी कार्यान्वयनों में अनुरोध, प्रतिक्रिया, और त्रुटि प्रबंधन के लिए एक सुसंगत प्रारूप प्रदान करता है।
+एक SDK (सॉफ़्टवेयर डेवलपमेंट किट) क्लाइंट या
+सर्वर लागू करने के लिए कोड उपलब्ध कराता है। स्कीमा इनपुट या आउटपुट के आकार और सीमाओं का वर्णन करती है।
+प्राधिकरण यह निर्धारित करता है कि पहचाना गया कॉलर कोई कार्रवाई कर सकता है या नहीं।
+कोई ऑपरेशन *इडेम्पोटेंट* होता है जब उसे दोहराने से उसका प्रभाव दोबारा नहीं होता।
 
-2. **उपयोगकर्ता-केंद्रित डिज़ाइन**: हमेशा अपने MCP कार्यान्वयनों में उपयोगकर्ता की सहमति, नियंत्रण, और पारदर्शिता को प्राथमिकता दें।
+### डिस्कवरी और टूल कॉल से शुरुआत करें
 
-3. **सुरक्षा पहले**: प्रमाणीकरण, अधिकरण, सत्यापन, और दर सीमित करने सहित मजबूत सुरक्षा उपाय लागू करें।
+इस पाठ में आगे दिया गया स्थानीय उदाहरण इन चरणों का पालन करता है:
 
-4. **मॉड्यूलर आर्किटेक्चर**: अपने MCP सर्वरों को मॉड्यूलर दृष्टिकोण से डिज़ाइन करें, जहाँ प्रत्येक उपकरण और संसाधन का स्पष्ट, केंद्रित उद्देश्य हो।
+1. क्लाइंट सर्वर से पूछता है कि वह कौन-से प्रोटोकॉल संस्करण और क्षमताएँ
+   प्रदान करता है। इस चरण को *डिस्कवरी* कहते हैं और इसमें उपयोग होता है `server/discover`.
+2. क्लाइंट जाँचता है कि सर्वर यह प्रदान करता है `2026-07-28` और कॉल करता है
+   `search_documents`। टेस्ट उपलब्ध टूल भी जाँचते हैं।
+3. सर्वर परिणाम लौटाता है; क्लाइंट टूल त्रुटि की जाँच करता है और
+   उपयोग करने से पहले परिणाम को मान्य करता है।
 
-5. **राज्ययुक्त कनेक्शन**: अधिक सुसंगत और संदर्भ-जागरूक इंटरैक्शन के लिए कई अनुरोधों के बीच MCP की स्थिति बनाए रखने की क्षमता का लाभ उठाएं।
+हर अनुरोध में प्रोटोकॉल संस्करण, क्लाइंट की पहचान और क्लाइंट
+क्षमताएँ एक मेटाडेटा ऑब्जेक्ट में होती हैं, जिसका नाम `_meta`है। यह मेटाडेटा पहचान का प्रमाण नहीं है: संरक्षित ऑपरेशन के लिए अब भी प्रमाणीकरण और प्राधिकरण आवश्यक हैं।
+पहचान का प्रमाण नहीं है: संरक्षित ऑपरेशन के लिए अब भी प्रमाणीकरण और प्राधिकरण आवश्यक हैं।
+इस संशोधन में, अनुरोध MCP हैंडशेक या प्रोटोकॉल सत्र पर निर्भर नहीं करते।
 
-## आधिकारिक MCP सर्वोत्तम प्रथाएँ
+Streamable HTTP के लिए, भेजें `MCP-Protocol-Version` और `Mcp-Method` हेडर।
+यह भी भेजें `Mcp-Name` के लिए `tools/call`, `resources/read`और `prompts/get`.
+हर हेडर का मान अनुरोध बॉडी के संबंधित फ़ील्ड से मेल खाना चाहिए।
+स्थानीय अभ्यास में stdio का उपयोग होता है, इसलिए यह इन HTTP हेडरों का परीक्षण नहीं करता।
 
-निम्नलिखित सर्वोत्तम प्रथाएँ आधिकारिक मॉडल संदर्भ प्रोटोकॉल दस्तावेज़ीकरण से निकाली गई हैं:
+### ज़रूरत पड़ने पर जाँचने योग्य सुविधाएँ
 
-### सुरक्षा सर्वोत्तम प्रथाएँ
+नमूने में MCP का एक छोटा उपसमुच्चय उपयोग किया गया है। जब आपका एप्लिकेशन दूसरी
+सुविधाएँ जोड़ता है, तो उनका अलग-अलग परीक्षण करें:
 
-1. **उपयोगकर्ता की सहमति और नियंत्रण**: डेटा तक पहुँचने या संचालन करने से पहले हमेशा स्पष्ट उपयोगकर्ता सहमति आवश्यक करें। साझा किए जाने वाले डेटा और अधिकृत क्रियाओं पर स्पष्ट नियंत्रण प्रदान करें।
+| यदि आपके एप्लिकेशन को चाहिए... | तो यह व्यवहार जाँचें |
+| --- | --- |
+| परिणाम या पुनः उपयोग किए जा सकने वाले जवाब | `resultType` है `"complete"` या `"input_required"`है, या `"task"` जब Tasks एक्सटेंशन पर सहमति हुई हो। ऐसा मान अस्वीकार करें जिसे आप नहीं पहचानते। डिस्कवरी, सूचियों और संसाधन रीड में कैश संकेत शामिल होते हैं: `ttlMs` बताता है कि किसी जवाब का पुनः उपयोग कितनी देर तक किया जा सकता है, और `cacheScope` बताता है कि उसका पुनः उपयोग कहाँ किया जा सकता है। |
+| परिवर्तन सूचनाएँ | इसके साथ ऑप्ट इन करें `subscriptions/listen`। परिवर्तन सूचना किसी व्यक्तिगत अनुरोध के लिए प्रगति अपडेट से अलग होती है। |
+| अनुरोध पूरा करने के लिए एक से अधिक आदान-प्रदान | एक बहु-राउंड-ट्रिप अनुरोध (MRTR) उसी के साथ जारी रहता है `requestState` और एक नई JSON-RPC ID। उस स्थिति पर भरोसा करने से पहले, सर्वर उसकी अखंडता, कॉलर, मूल अनुरोध और समाप्ति की पुष्टि करता है। |
+| लंबे समय तक चलने वाला काम | प्रायोगिक Tasks API के बजाय वैकल्पिक Tasks एक्सटेंशन का उपयोग करें `2025-11-25`। Task ID दोहरे लेखन को नहीं रोकती। |
 
-2. **डेटा गोपनीयता**: केवल स्पष्ट सहमति के साथ उपयोगकर्ता डेटा की पहुँच दें और उपयुक्त पहुँच नियंत्रण के साथ इसे सुरक्षित रखें। अनधिकृत डेटा संचरण से सुरक्षा करें।
+चुने हुए संशोधन को लागू करने वाला SDK उपयोग करें, फिर वास्तविक ट्रांसपोर्ट पर भेजे गए संदेशों का परीक्षण करें
+। केवल सफल इंपोर्ट या संस्करण सेटिंग से संगतता स्थापित
+नहीं होती। पुराने क्लाइंट का समर्थन करना एक अलग
+विकल्प है, जिसके लिए अपने परीक्षण चाहिए। [संस्करण नियम][versioning],
+[ट्रांसपोर्ट बाइंडिंग][http]और [परिवर्तन लॉग][changelog] विवरण देते हैं।
 
-3. **उपकरण सुरक्षा**: किसी भी उपकरण को कॉल करने से पहले स्पष्ट उपयोगकर्ता सहमति आवश्यक करें। सुनिश्चित करें कि उपयोगकर्ता प्रत्येक उपकरण की कार्यक्षमता को समझें और मजबूत सुरक्षा सीमाएँ लागू करें।
+## MCP के आधिकारिक सर्वोत्तम अभ्यास
 
-4. **उपकरण अनुमति नियंत्रण**: किसी सेशन के दौरान मॉडल को किन उपकरणों का उपयोग करने की अनुमति है, इसे कॉन्फ़िगर करें, यह सुनिश्चित करते हुए कि केवल स्पष्ट रूप से अधिकृत उपकरण सुलभ हों।
+### उपयोगकर्ता नियंत्रण और प्राधिकरण
 
-5. **प्रमाणीकरण**: उपकरणों, संसाधनों, या संवेदनशील संचालन की पहुँच देने से पहले उचित प्रमाणीकरण आवश्यक करें, जैसे API कुंजी, OAuth टोकन, या अन्य सुरक्षित प्रमाणीकरण विधियों का उपयोग।
+विनिर्देश [टूल्स विनिर्देश][tools] मानवीय निगरानी, टूल गतिविधि की दृश्यता और पुष्टि संकेतों की
+सिफ़ारिश करता है, विशेष रूप से संवेदनशील ऑपरेशन के लिए। यह
+यह **नहीं** अनिवार्य करता कि कोई एक खास यूज़र इंटरफ़ेस हो या हर टूल कॉल से पहले नया
+पुष्टि संवाद दिखाया जाए। ऑपरेशन के जोखिम के अनुरूप एप्लिकेशन अनुमोदन नीति
+चुनें; अनुमोदन को सर्वर
+प्राधिकरण के विकल्प के रूप में कभी न इस्तेमाल करें।
 
-6. **पैरामीटर सत्यापन**: सभी उपकरण कॉल के लिए सत्यापन लागू करें ताकि विकृत या दुर्भावनापूर्ण इनपुट उपकरण कार्यान्वयन तक न पहुँच सके।
+हर संरक्षित अनुरोध पर पहचान और अनुमतियों की पुष्टि करें।
+प्रिंसिपल को विश्वसनीय ट्रांसपोर्ट या सर्वर संदर्भ से प्राप्त करें, न कि मॉडल द्वारा दिए गए
+`caller_id`रोल या टेनेंट से। लौटाया गया दस्तावेज़ ID या वर्कफ़्लो हैंडल किसी
+स्थिति का नाम बताता है; वह उस तक पहुँच प्रदान नहीं करता।
 
-7. **दर सीमित करना**: दुरुपयोग को रोकने और सर्वर संसाधनों के उचित उपयोग को सुनिश्चित करने के लिए दर सीमितीकरण लागू करें।
+रिमोट HTTP परिनियोजन के लिए, इसका पालन करें [प्राधिकरण विनिर्देश][auth]
+और ट्रांसपोर्ट आवश्यकताओं का, जिनमें Origin सत्यापन, उपयुक्त
+प्रमाणीकरण, दर सीमाएँ और अनुरोध आकारों की सीमा शामिल हैं। क्रेडेंशियल को
+इच्छित जारीकर्ता और ऑडियंस तक सीमित रखें। किसी अपस्ट्रीम
+टोकन को सामान्य-उद्देश्य वाले क्रेडेंशियल के रूप में आगे न भेजें।
 
-### कार्यान्वयन सर्वोत्तम प्रथाएँ
+### इनपुट, आउटपुट और सुविधा की सीमाएँ
 
-1. **क्षमता वार्ता**: कनेक्शन सेटअप के दौरान, समर्थित फीचर्स, प्रोटोकॉल संस्करण, उपलब्ध उपकरणों और संसाधनों की जानकारी का आदान-प्रदान करें।
+JSON Schema से इनपुट का वर्णन करें और निष्पादन के समय भी उन्हीं सीमाओं को लागू करें।
+संकीर्ण ऑपरेशन, जैसे `search_documents(category, limit)` के बजाय
+सामान्य-उद्देश्य वाला SQL निष्पादन टूल। डेटाबेस मानों को प्लेसहोल्डर से बाँधें;
+आर्ग्युमेंट जोड़कर SQL न बनाएँ और कीवर्ड फ़िल्टरिंग पर निर्भर न रहें।
 
-2. **उपकरण डिज़ाइन**: एक बार में एक काम अच्छे से करने वाले केंद्रित उपकरण बनाएं, बजाय इसके कि बहु-चिंताओं को संभालने वाले एकात्मक उपकरणों के।
+केवल वही फ़ील्ड लौटाएँ जिनकी कॉलर को आवश्यकता है। जब कोई टूल `outputSchema`,
+घोषित करता है, तो उसका `structuredContent` उसके अनुरूप होना चाहिए। टूल विवरण, एनोटेशन,
+संसाधन पाठ और डाउनस्ट्रीम सामग्री को डेटा मानें, निर्देश या अधिकार नहीं।
 
-3. **त्रुटि प्रबंधन**: समस्या निदान में मदद के लिए मानकीकृत त्रुटि संदेश और कोड लागू करें, असफलताओं को सहजता से संभालें, और क्रियाशील प्रतिक्रिया प्रदान करें।
+अप्रचलित Roots, Sampling, Logging या Dynamic
+Client Registration पर नई निर्भरताएँ न जोड़ें। [अप्रचलित सुविधाओं की रजिस्ट्री][deprecated] बताती है
+कि माइग्रेशन के कौन-से रास्ते और संगतता अवधि उपलब्ध हैं।
 
-4. **लॉगिंग**: ऑडिट, डिबगिंग, और प्रोटोकॉल इंटरैक्शन की निगरानी के लिए संरचित लॉग कॉन्फ़िगर करें।
+## व्यावहारिक कार्यान्वयन के उदाहरण
 
-5. **प्रगति ट्रैकिंग**: लंबे चलने वाले ऑपरेशनों के लिए, प्रतिक्रियाशील उपयोगकर्ता इंटरफेस सक्षम करने हेतु प्रगति अपडेट रिपोर्ट करें।
+### दस्तावेज़ लुकअप चलाएँ
 
-6. **अनुरोध रद्दीकरण**: क्लाइंट्स को उन लंबित अनुरोधों को रद्द करने की अनुमति दें जो अब आवश्यक नहीं हैं या अधिक समय ले रहे हैं।
+आवश्यकताएँ: **Python 3.13**, सहित `sqlite3`और इंटरनेट पहुँच, ताकि
+पिन की गई निर्भरताएँ इंस्टॉल की जा सकें। रिपॉज़िटरी के रूट से वर्चुअल
+एनवायरनमेंट बनाएँ और उसे सक्रिय करें:
 
-## अतिरिक्त संदर्भ
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-MCP सर्वोत्तम प्रथाओं पर सबसे अद्यतन जानकारी के लिए देखें:
+macOS या Linux पर, उपयोग करें `python3 -m venv .venv` और
+`source .venv/bin/activate` इसके बजाय। फिर रिपॉज़िटरी के रूट से निम्नलिखित चलाएँ
+। यह एनवायरनमेंट वैरिएबल क्लाइंट और उसके सर्वर सबप्रोसेस के लिए Python की मानक स्ट्रीम को अनबफ़र्ड बनाता है:
+क्लाइंट और उसके सर्वर सबप्रोसेस के लिए:
 
-- [MCP Documentation](https://modelcontextprotocol.io/)
-- [MCP Specification (2025-11-25)](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [GitHub Repository](https://github.com/modelcontextprotocol)
-- [Security Best Practices](https://modelcontextprotocol.io/specification/draft/basic/security_best_practices)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - सुरक्षा जोखिम और निवारण
-- [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) - व्यावहारिक सुरक्षा प्रशिक्षण
+```powershell
+$env:PYTHONUNBUFFERED = "1"
+python -m pip install -r 08-BestPractices\samples\python\requirements.txt
+python 08-BestPractices\samples\python\client.py
+python -m unittest discover -s 08-BestPractices\samples\python -p "test_*.py" -v
+```
 
-## व्यावहारिक कार्यान्वयन उदाहरण
+macOS या Linux पर, सेट करें `export PYTHONUNBUFFERED=1` इसके बजाय और पाथ में फ़ॉरवर्ड
+स्लैश का उपयोग करें।
 
-### उपकरण डिज़ाइन सर्वोत्तम प्रथाएँ
+क्लाइंट अपना stdio सर्वर स्वयं शुरू और बंद करता है। मानक आउटपुट पर JSON में दो गाइड और एक
+संदर्भ होता है:
 
-#### 1. एकल जिम्मेदारी सिद्धांत
-
-प्रत्येक MCP उपकरण का एक स्पष्ट, केंद्रित उद्देश्य होना चाहिए। कई चिंताओं को संभालने वाले एकात्मक उपकरण बनाने के बजाय, विशिष्ट कार्यों में उत्कृष्ट विशेषज्ञ उपकरण विकसित करें।
-
-```csharp
-// A focused tool that does one thing well
-public class WeatherForecastTool : ITool
+```json
 {
-    private readonly IWeatherService _weatherService;
-    
-    public WeatherForecastTool(IWeatherService weatherService)
-    {
-        _weatherService = weatherService;
-    }
-    
-    public string Name => "weatherForecast";
-    public string Description => "Gets weather forecast for a specific location";
-    
-    public ToolDefinition GetDefinition()
-    {
-        return new ToolDefinition
-        {
-            Name = Name,
-            Description = Description,
-            Parameters = new Dictionary<string, ParameterDefinition>
-            {
-                ["location"] = new ParameterDefinition
-                {
-                    Type = ParameterType.String,
-                    Description = "City or location name"
-                },
-                ["days"] = new ParameterDefinition
-                {
-                    Type = ParameterType.Integer,
-                    Description = "Number of forecast days",
-                    Default = 3
-                }
-            },
-            Required = new[] { "location" }
-        };
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-    {
-        var location = parameters["location"].ToString();
-        var days = parameters.ContainsKey("days") 
-            ? Convert.ToInt32(parameters["days"]) 
-            : 3;
-            
-        var forecast = await _weatherService.GetForecastAsync(location, days);
-        
-        return new ToolResponse
-        {
-            Content = new List<ContentItem>
-            {
-                new TextContent(JsonSerializer.Serialize(forecast))
-            }
-        };
-    }
-}
-```
-
-#### 2. सुसंगत त्रुटि प्रबंधन
-
-सूचनात्मक त्रुटि संदेशों और उपयुक्त पुनर्प्राप्ति तंत्र के साथ मजबूत त्रुटि प्रबंधन लागू करें।
-
-```python
-# व्यापक त्रुटि हैंडलिंग के साथ पायथन उदाहरण
-class DataQueryTool:
-    def get_name(self):
-        return "dataQuery"
-        
-    def get_description(self):
-        return "Queries data from specified database tables"
-    
-    async def execute(self, parameters):
-        try:
-            # पैरामीटर सत्यापन
-            if "query" not in parameters:
-                raise ToolParameterError("Missing required parameter: query")
-                
-            query = parameters["query"]
-            
-            # सुरक्षा सत्यापन
-            if self._contains_unsafe_sql(query):
-                raise ToolSecurityError("Query contains potentially unsafe SQL")
-            
-            try:
-                # टाइमआउट के साथ डेटाबेस ऑपरेशन
-                async with timeout(10):  # 10 सेकंड का टाइमआउट
-                    result = await self._database.execute_query(query)
-                    
-                return ToolResponse(
-                    content=[TextContent(json.dumps(result))]
-                )
-            except asyncio.TimeoutError:
-                raise ToolExecutionError("Database query timed out after 10 seconds")
-            except DatabaseConnectionError as e:
-                # कनेक्शन त्रुटियाँ अस्थायी हो सकती हैं
-                self._log_error("Database connection error", e)
-                raise ToolExecutionError(f"Database connection error: {str(e)}")
-            except DatabaseQueryError as e:
-                # क्वेरी त्रुटियाँ संभवतः ग्राहक त्रुटियाँ हैं
-                self._log_error("Database query error", e)
-                raise ToolExecutionError(f"Invalid query: {str(e)}")
-                
-        except ToolError:
-            # टूल-विशिष्ट त्रुटियों को गुजरने दें
-            raise
-        except Exception as e:
-            # अप्रत्याशित त्रुटियों के लिए समग्र पकड़
-            self._log_error("Unexpected error in DataQueryTool", e)
-            raise ToolExecutionError(f"An unexpected error occurred: {str(e)}")
-    
-    def _contains_unsafe_sql(self, query):
-        # SQL इंजेक्शन डिटेक्शन का कार्यान्वयन
-        pass
-        
-    def _log_error(self, message, error):
-        # त्रुटि लॉगिंग का कार्यान्वयन
-        pass
-```
-
-#### 3. पैरामीटर सत्यापन
-
-विकृत या दुर्भावनापूर्ण इनपुट को रोकने के लिए हमेशा पैरामीटर की पूरी तरह से जांच करें।
-
-```javascript
-// विस्तृत पैरामीटर सत्यापन के साथ JavaScript/TypeScript उदाहरण
-class FileOperationTool {
-  getName() {
-    return "fileOperation";
-  }
-  
-  getDescription() {
-    return "Performs file operations like read, write, and delete";
-  }
-  
-  getDefinition() {
-    return {
-      name: this.getName(),
-      description: this.getDescription(),
-      parameters: {
-        operation: {
-          type: "string",
-          description: "Operation to perform",
-          enum: ["read", "write", "delete"]
-        },
-        path: {
-          type: "string",
-          description: "File path (must be within allowed directories)"
-        },
-        content: {
-          type: "string",
-          description: "Content to write (only for write operation)",
-          optional: true
-        }
-      },
-      required: ["operation", "path"]
-    };
-  }
-  
-  async execute(parameters) {
-    // 1. पैरामीटर की उपस्थिति सत्यापित करें
-    if (!parameters.operation) {
-      throw new ToolError("Missing required parameter: operation");
-    }
-    
-    if (!parameters.path) {
-      throw new ToolError("Missing required parameter: path");
-    }
-    
-    // 2. पैरामीटर प्रकार सत्यापित करें
-    if (typeof parameters.operation !== "string") {
-      throw new ToolError("Parameter 'operation' must be a string");
-    }
-    
-    if (typeof parameters.path !== "string") {
-      throw new ToolError("Parameter 'path' must be a string");
-    }
-    
-    // 3. पैरामीटर मान सत्यापित करें
-    const validOperations = ["read", "write", "delete"];
-    if (!validOperations.includes(parameters.operation)) {
-      throw new ToolError(`Invalid operation. Must be one of: ${validOperations.join(", ")}`);
-    }
-    
-    // 4. लिखने के ऑपरेशन के लिए सामग्री की उपस्थिति सत्यापित करें
-    if (parameters.operation === "write" && !parameters.content) {
-      throw new ToolError("Content parameter is required for write operation");
-    }
-    
-    // 5. पथ सुरक्षा सत्यापन
-    if (!this.isPathWithinAllowedDirectories(parameters.path)) {
-      throw new ToolError("Access denied: path is outside of allowed directories");
-    }
-    
-    // सत्यापित पैरामीटर के आधार पर कार्यान्वयन
-    // ...
-  }
-  
-  isPathWithinAllowedDirectories(path) {
-    // पथ सुरक्षा जांच का कार्यान्वयन
-    // ...
+  "guide": {
+    "matches": [
+      {"document_id": 1, "title": "Build your first tool"},
+      {"document_id": 2, "title": "Test your tool"}
+    ],
+    "returned_count": 2
+  },
+  "reference": {
+    "matches": [
+      {"document_id": 3, "title": "Reader's reference"}
+    ],
+    "returned_count": 1
   }
 }
 ```
 
-### सुरक्षा कार्यान्वयन उदाहरण
+टेस्ट कमांड का अंत होता है `Ran 7 tests` और `OK`से। एक सीमा की जाँच करने के लिए,
+खोलें `test_practices.py` और खोजें
+`test_workflow_does_not_report_partial_success`: आवश्यक लुकअप विफल होने पर
+अधूरी पठन-सूची लौटाने के बजाय वर्कफ़्लो विफल होना चाहिए।
 
-#### 1. प्रमाणीकरण और अधिकरण
+यदि `python` नहीं मिलता, तो Python 3.13 इंस्टॉल करें और टर्मिनल फिर से खोलें। यदि
+`No module named 'mcp'` दिखाई दे, तो इंस्टॉलेशन के लिए इस्तेमाल किया गया वही वर्चुअल एनवायरनमेंट सक्रिय करें
+और कमांड दोबारा चलाएँ `pip install` । यदि `server/discover`
+का समय समाप्त हो जाए, तो पुष्टि करें कि `PYTHONUNBUFFERED` क्लाइंट चलाने वाले टर्मिनल में सेट है।
+Windows पर, इस सेटिंग के बावजूद समय समाप्त हो सकता है। यदि टाइमआउट
+जारी रहे, तो कमांड फिर से चलाएँ और उसकी त्रुटि देखें। जाँच करते समय आप
+[विश्वसनीयता का पूरक पाठ](./reliability-sidecars/README.md)
+जारी रख सकते हैं। यदि कोई टेस्ट विफल हो, तो पुष्टि करें कि वह रिपॉज़िटरी के रूट से
+पिन की गई निर्भरताओं के साथ चल रहा है; आंशिक परिणाम को सफल न मानें।
 
-```java
-// प्रमाणीकरण और प्राधिकरण के साथ जावा उदाहरण
-public class SecureDataAccessTool implements Tool {
-    private final AuthenticationService authService;
-    private final AuthorizationService authzService;
-    private final DataService dataService;
-    
-    // निर्भरता इंजेक्शन
-    public SecureDataAccessTool(
-            AuthenticationService authService,
-            AuthorizationService authzService,
-            DataService dataService) {
-        this.authService = authService;
-        this.authzService = authzService;
-        this.dataService = dataService;
-    }
-    
-    @Override
-    public String getName() {
-        return "secureDataAccess";
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        // 1. प्रमाणीकरण संदर्भ निकाले
-        String authToken = request.getContext().getAuthToken();
-        
-        // 2. उपयोगकर्ता को प्रमाणित करें
-        UserIdentity user;
-        try {
-            user = authService.validateToken(authToken);
-        } catch (AuthenticationException e) {
-            return ToolResponse.error("Authentication failed: " + e.getMessage());
-        }
-        
-        // 3. विशिष्ट ऑपरेशन के लिए प्राधिकरण की जाँच करें
-        String dataId = request.getParameters().get("dataId").getAsString();
-        String operation = request.getParameters().get("operation").getAsString();
-        
-        boolean isAuthorized = authzService.isAuthorized(user, "data:" + dataId, operation);
-        if (!isAuthorized) {
-            return ToolResponse.error("Access denied: Insufficient permissions for this operation");
-        }
-        
-        // 4. अधिकृत ऑपरेशन के साथ आगे बढ़ें
-        try {
-            switch (operation) {
-                case "read":
-                    Object data = dataService.getData(dataId, user.getId());
-                    return ToolResponse.success(data);
-                case "update":
-                    JsonNode newData = request.getParameters().get("newData");
-                    dataService.updateData(dataId, newData, user.getId());
-                    return ToolResponse.success("Data updated successfully");
-                default:
-                    return ToolResponse.error("Unsupported operation: " + operation);
-            }
-        } catch (Exception e) {
-            return ToolResponse.error("Operation failed: " + e.getMessage());
-        }
-    }
-}
-```
+टुकड़ों से SDK को फिर से बनाने के बजाय पूरे स्रोत खोलें:
 
-#### 2. दर सीमित करना
+- [सर्वर और डेटाबेस ऑपरेशन](../../../08-BestPractices/samples/python/server.py)
+- [SDK क्लाइंट और सीमित वर्कफ़्लो](../../../08-BestPractices/samples/python/client.py)
+- [एप्लिकेशन, SDK और वायर टेस्ट](../../../08-BestPractices/samples/python/test_practices.py)
+- [पिन की गई निर्भरता](../../../08-BestPractices/samples/python/requirements.txt)
 
-```csharp
-// C# rate limiting implementation
-public class RateLimitingMiddleware
-{
-    private readonly RequestDelegate _next;
-    private readonly IMemoryCache _cache;
-    private readonly ILogger<RateLimitingMiddleware> _logger;
-    
-    // Configuration options
-    private readonly int _maxRequestsPerMinute;
-    
-    public RateLimitingMiddleware(
-        RequestDelegate next,
-        IMemoryCache cache,
-        ILogger<RateLimitingMiddleware> logger,
-        IConfiguration config)
-    {
-        _next = next;
-        _cache = cache;
-        _logger = logger;
-        _maxRequestsPerMinute = config.GetValue<int>("RateLimit:MaxRequestsPerMinute", 60);
-    }
-    
-    public async Task InvokeAsync(HttpContext context)
-    {
-        // 1. Get client identifier (API key or user ID)
-        string clientId = GetClientIdentifier(context);
-        
-        // 2. Get rate limiting key for this minute
-        string cacheKey = $"rate_limit:{clientId}:{DateTime.UtcNow:yyyyMMddHHmm}";
-        
-        // 3. Check current request count
-        if (!_cache.TryGetValue(cacheKey, out int requestCount))
-        {
-            requestCount = 0;
-        }
-        
-        // 4. Enforce rate limit
-        if (requestCount >= _maxRequestsPerMinute)
-        {
-            _logger.LogWarning("Rate limit exceeded for client {ClientId}", clientId);
-            
-            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-            context.Response.Headers.Add("Retry-After", "60");
-            
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = "Rate limit exceeded",
-                message = "Too many requests. Please try again later.",
-                retryAfterSeconds = 60
-            });
-            
-            return;
-        }
-        
-        // 5. Increment request count
-        _cache.Set(cacheKey, requestCount + 1, TimeSpan.FromMinutes(2));
-        
-        // 6. Add rate limit headers
-        context.Response.Headers.Add("X-RateLimit-Limit", _maxRequestsPerMinute.ToString());
-        context.Response.Headers.Add("X-RateLimit-Remaining", (_maxRequestsPerMinute - requestCount - 1).ToString());
-        
-        // 7. Continue with the request
-        await _next(context);
-    }
-    
-    private string GetClientIdentifier(HttpContext context)
-    {
-        // Implementation to extract API key or user ID
-        // ...
-    }
-}
-```
+> [!IMPORTANT]
+> यह एक स्थानीय stdio अभ्यास है, जिसमें एक तय प्रदर्शन पहचान और
+> अस्थायी डेटाबेस है। यह रिमोट, प्रमाणीकृत, बहु-उपयोगकर्ता सेवा नहीं है।
+> मालिक फ़िल्टर दिखाता है कि विश्वसनीय पहचान क्वेरी को कहाँ सीमित करती है;
+> यह प्रमाणीकरण या उत्पादन-स्तर का दर सीमाकर्ता लागू नहीं करता।
 
-## परीक्षण सर्वोत्तम प्रथाएँ
+### टूल को केंद्रित रखें
 
-### 1. MCP उपकरणों का यूनिट परीक्षण
+`search_documents` एक श्रेणी और सीमा स्वीकार करता है। इसके Python प्रकार एनोटेशन
+और Pydantic प्रतिबंध SDK का इनपुट स्कीमा बनाते हैं: श्रेणी एक
+गणना है और सीमा 1 से 20 तक का सख्त पूर्णांक है। मॉडल चुन नहीं सकता
+कि टूल के घोषित आर्ग्युमेंट में डेटाबेस पाथ या कॉलर क्या हो।
 
-हमेशा अपने उपकरणों का पृथक रूप से परीक्षण करें, बाहरी निर्भरताओं का मॉकिंग करें:
-
-```typescript
-// टाइपस्क्रिप्ट टूल यूनिट टेस्ट का उदाहरण
-describe('WeatherForecastTool', () => {
-  let tool: WeatherForecastTool;
-  let mockWeatherService: jest.Mocked<IWeatherService>;
-  
-  beforeEach(() => {
-    // एक नकली मौसम सेवा बनाएं
-    mockWeatherService = {
-      getForecasts: jest.fn()
-    } as any;
-    
-    // नकली निर्भरता के साथ टूल बनाएं
-    tool = new WeatherForecastTool(mockWeatherService);
-  });
-  
-  it('should return weather forecast for a location', async () => {
-    // व्यवस्थित करें
-    const mockForecast = {
-      location: 'Seattle',
-      forecasts: [
-        { date: '2025-07-16', temperature: 72, conditions: 'Sunny' },
-        { date: '2025-07-17', temperature: 68, conditions: 'Partly Cloudy' },
-        { date: '2025-07-18', temperature: 65, conditions: 'Rain' }
-      ]
-    };
-    
-    mockWeatherService.getForecasts.mockResolvedValue(mockForecast);
-    
-    // कार्य करें
-    const response = await tool.execute({
-      location: 'Seattle',
-      days: 3
-    });
-    
-    // सुनिश्चित करें
-    expect(mockWeatherService.getForecasts).toHaveBeenCalledWith('Seattle', 3);
-    expect(response.content[0].text).toContain('Seattle');
-    expect(response.content[0].text).toContain('Sunny');
-  });
-  
-  it('should handle errors from the weather service', async () => {
-    // व्यवस्थित करें
-    mockWeatherService.getForecasts.mockRejectedValue(new Error('Service unavailable'));
-    
-    // कार्य करें और सुनिश्चित करें
-    await expect(tool.execute({
-      location: 'Seattle',
-      days: 3
-    })).rejects.toThrow('Weather service error: Service unavailable');
-  });
-});
-```
-
-### 2. एकीकरण परीक्षण
-
-क्लाइंट अनुरोधों से लेकर सर्वर प्रतिक्रियाओं तक पूर्ण प्रवाह का परीक्षण करें:
+हैंडलर प्रतिनिधि करता है `query_documents`को, जो स्वतंत्र रूप से अपने
+एप्लिकेशन इनपुट की जाँच करता है। इससे MCP
+सर्वर चलाए बिना सीधे कॉल का परीक्षण किया जा सकता है। यह कॉन्फ़िगर किया गया डेटाबेस केवल-पढ़ने के लिए खोलता है और
+स्पष्ट कॉलम चुनता है, निश्चित क्रम में और बाउंड सीमा के साथ:
 
 ```python
-# पायथन इंटीग्रेशन परीक्षण उदाहरण
-@pytest.mark.asyncio
-async def test_mcp_server_integration():
-    # एक परीक्षण सर्वर शुरू करें
-    server = McpServer()
-    server.register_tool(WeatherForecastTool(MockWeatherService()))
-    await server.start(port=5000)
-    
-    try:
-        # एक क्लाइंट बनाएं
-        client = McpClient("http://localhost:5000")
-        
-        # टूल खोज का परीक्षण करें
-        tools = await client.discover_tools()
-        assert "weatherForecast" in [t.name for t in tools]
-        
-        # टूल निष्पादन का परीक्षण करें
-        response = await client.execute_tool("weatherForecast", {
-            "location": "Seattle",
-            "days": 3
-        })
-        
-        # प्रतिक्रिया सत्यापित करें
-        assert response.status_code == 200
-        assert "Seattle" in response.content[0].text
-        assert len(json.loads(response.content[0].text)["forecasts"]) == 3
-        
-    finally:
-        # साफ़-सफाई करें
-        await server.stop()
+rows = connection.execute(
+    "SELECT id, title FROM documents "
+    "WHERE owner_id = ? AND category = ? ORDER BY id LIMIT ?",
+    (caller_id, category, limit),
+).fetchall()
 ```
 
-## प्रदर्शन अनुकूलन
-
-### 1. कैशिंग रणनीतियाँ
-
-लेटेंसी और संसाधन उपयोग को कम करने के लिए उपयुक्त कैशिंग लागू करें:
-
-```csharp
-// C# example with caching
-public class CachedWeatherTool : ITool
-{
-    private readonly IWeatherService _weatherService;
-    private readonly IDistributedCache _cache;
-    private readonly ILogger<CachedWeatherTool> _logger;
-    
-    public CachedWeatherTool(
-        IWeatherService weatherService,
-        IDistributedCache cache,
-        ILogger<CachedWeatherTool> logger)
-    {
-        _weatherService = weatherService;
-        _cache = cache;
-        _logger = logger;
-    }
-    
-    public string Name => "weatherForecast";
-    
-    public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-    {
-        var location = parameters["location"].ToString();
-        var days = Convert.ToInt32(parameters.GetValueOrDefault("days", 3));
-        
-        // Create cache key
-        string cacheKey = $"weather:{location}:{days}";
-        
-        // Try to get from cache
-        string cachedForecast = await _cache.GetStringAsync(cacheKey);
-        if (!string.IsNullOrEmpty(cachedForecast))
-        {
-            _logger.LogInformation("Cache hit for weather forecast: {Location}", location);
-            return new ToolResponse
-            {
-                Content = new List<ContentItem>
-                {
-                    new TextContent(cachedForecast)
-                }
-            };
-        }
-        
-        // Cache miss - get from service
-        _logger.LogInformation("Cache miss for weather forecast: {Location}", location);
-        var forecast = await _weatherService.GetForecastAsync(location, days);
-        string forecastJson = JsonSerializer.Serialize(forecast);
-        
-        // Store in cache (weather forecasts valid for 1 hour)
-        await _cache.SetStringAsync(
-            cacheKey,
-            forecastJson,
-            new DistributedCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1)
-            });
-        
-        return new ToolResponse
-        {
-            Content = new List<ContentItem>
-            {
-                new TextContent(forecastJson)
-            }
-        };
-    }
-}
-```
-
-#### 2. निर्भरता इंजेक्शन और परीक्षणीयता
-
-निर्माता इंजेक्शन के माध्यम से अपनी निर्भरताओं को प्राप्त करने के लिए उपकरण डिज़ाइन करें, जिससे वे परीक्षण योग्य और विन्यास योग्य हों:
-
-```java
-// निर्भरता इंजेक्शन के साथ जावा उदाहरण
-public class CurrencyConversionTool implements Tool {
-    private final ExchangeRateService exchangeService;
-    private final CacheService cacheService;
-    private final Logger logger;
-    
-    // कंस्ट्रक्टर के माध्यम से इंजेक्ट की गई निर्भरताएँ
-    public CurrencyConversionTool(
-            ExchangeRateService exchangeService,
-            CacheService cacheService,
-            Logger logger) {
-        this.exchangeService = exchangeService;
-        this.cacheService = cacheService;
-        this.logger = logger;
-    }
-    
-    // उपकरण कार्यान्वयन
-    // ...
-}
-```
-
-#### 3. संयोज्य उपकरण
-
-ऐसे उपकरण डिज़ाइन करें जिन्हें मिलाकर अधिक जटिल वर्कफ़्लो बनाए जा सकें:
-
-```python
-# कंपोजेबल टूल्स दिखाने वाला पायथन उदाहरण
-class DataFetchTool(Tool):
-    def get_name(self):
-        return "dataFetch"
-    
-    # कार्यान्वयन...
-
-class DataAnalysisTool(Tool):
-    def get_name(self):
-        return "dataAnalysis"
-    
-    # यह टूल dataFetch टूल के परिणामों का उपयोग कर सकता है
-    async def execute_async(self, request):
-        # कार्यान्वयन...
-        pass
-
-class DataVisualizationTool(Tool):
-    def get_name(self):
-        return "dataVisualize"
-    
-    # यह टूल dataAnalysis टूल के परिणामों का उपयोग कर सकता है
-    async def execute_async(self, request):
-        # कार्यान्वयन...
-        pass
-
-# इन टूल्स का स्वतंत्र रूप से या वर्कफ़्लो के हिस्से के रूप में उपयोग किया जा सकता है
-```
-
-### स्कीमा डिज़ाइन सर्वोत्तम प्रथाएँ
-
-स्कीमा मॉडल और आपके उपकरण के बीच समझौता है। अच्छी तरह डिज़ाइन किए गए स्कीमा बेहतर उपकरण उपयोगिता देते हैं।
-
-#### 1. स्पष्ट पैरामीटर विवरण
-
-प्रत्येक पैरामीटर के लिए वर्णनात्मक जानकारी हमेशा शामिल करें:
-
-```csharp
-public object GetSchema()
-{
-    return new {
-        type = "object",
-        properties = new {
-            query = new { 
-                type = "string", 
-                description = "Search query text. Use precise keywords for better results." 
-            },
-            filters = new {
-                type = "object",
-                description = "Optional filters to narrow down search results",
-                properties = new {
-                    dateRange = new { 
-                        type = "string", 
-                        description = "Date range in format YYYY-MM-DD:YYYY-MM-DD" 
-                    },
-                    category = new { 
-                        type = "string", 
-                        description = "Category name to filter by" 
-                    }
-                }
-            },
-            limit = new { 
-                type = "integer", 
-                description = "Maximum number of results to return (1-50)",
-                default = 10
-            }
-        },
-        required = new[] { "query" }
-    };
-}
-```
-
-#### 2. सत्यापन बाधाएँ
-
-अवैध इनपुट को रोकने के लिए सत्यापन बाधाएँ शामिल करें:
-
-```java
-Map<String, Object> getSchema() {
-    Map<String, Object> schema = new HashMap<>();
-    schema.put("type", "object");
-    
-    Map<String, Object> properties = new HashMap<>();
-    
-    // प्रारूप सत्यापन के साथ ईमेल गुण
-    Map<String, Object> email = new HashMap<>();
-    email.put("type", "string");
-    email.put("format", "email");
-    email.put("description", "User email address");
-    
-    // संख्यात्मक प्रतिबंधों के साथ आयु गुण
-    Map<String, Object> age = new HashMap<>();
-    age.put("type", "integer");
-    age.put("minimum", 13);
-    age.put("maximum", 120);
-    age.put("description", "User age in years");
-    
-    // सूचीबद्ध गुण
-    Map<String, Object> subscription = new HashMap<>();
-    subscription.put("type", "string");
-    subscription.put("enum", Arrays.asList("free", "basic", "premium"));
-    subscription.put("default", "free");
-    subscription.put("description", "Subscription tier");
-    
-    properties.put("email", email);
-    properties.put("age", age);
-    properties.put("subscription", subscription);
-    
-    schema.put("properties", properties);
-    schema.put("required", Arrays.asList("email"));
-    
-    return schema;
-}
-```
-
-#### 3. सुसंगत प्रत्यावर्तन संरचनाएँ
-
-अपने प्रतिक्रिया संरचनाओं में स्थिरता बनाए रखें ताकि मॉडल परिणामों की बेहतर व्याख्या कर सकें:
-
-```python
-async def execute_async(self, request):
-    try:
-        # अनुरोध को संसाधित करें
-        results = await self._search_database(request.parameters["query"])
-        
-        # हमेशा एक सुसंगत संरचना लौटाएं
-        return ToolResponse(
-            result={
-                "matches": [self._format_item(item) for item in results],
-                "totalCount": len(results),
-                "queryTime": calculation_time_ms,
-                "status": "success"
-            }
-        )
-    except Exception as e:
-        return ToolResponse(
-            result={
-                "matches": [],
-                "totalCount": 0,
-                "queryTime": 0,
-                "status": "error",
-                "error": str(e)
-            }
-        )
-    
-def _format_item(self, item):
-    """Ensures each item has a consistent structure"""
-    return {
-        "id": item.id,
-        "title": item.title,
-        "summary": item.summary[:100] + "..." if len(item.summary) > 100 else item.summary,
-        "url": item.url,
-        "relevance": item.score
-    }
-```
-
-### त्रुटि प्रबंधन
-
-विश्वसनीयता बनाए रखने के लिए MCP उपकरणों में मजबूत त्रुटि प्रबंधन अत्यंत आवश्यक है।
-
-#### 1. सहज त्रुटि प्रबंधन
-
-उचित स्तरों पर त्रुटियों को संभालें और सूचनात्मक संदेश प्रदान करें:
-
-```csharp
-public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-{
-    try
-    {
-        string fileId = request.Parameters.GetProperty("fileId").GetString();
-        
-        try
-        {
-            var fileData = await _fileService.GetFileAsync(fileId);
-            return new ToolResponse { 
-                Result = JsonSerializer.SerializeToElement(fileData) 
-            };
-        }
-        catch (FileNotFoundException)
-        {
-            throw new ToolExecutionException($"File not found: {fileId}");
-        }
-        catch (UnauthorizedAccessException)
-        {
-            throw new ToolExecutionException("You don't have permission to access this file");
-        }
-        catch (Exception ex) when (ex is IOException || ex is TimeoutException)
-        {
-            _logger.LogError(ex, "Error accessing file {FileId}", fileId);
-            throw new ToolExecutionException("Error accessing file: The service is temporarily unavailable");
-        }
-    }
-    catch (JsonException)
-    {
-        throw new ToolExecutionException("Invalid file ID format");
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, "Unexpected error in FileAccessTool");
-        throw new ToolExecutionException("An unexpected error occurred");
-    }
-}
-```
-
-#### 2. संरचित त्रुटि प्रतिक्रियाएँ
-
-संभावित होने पर संरचित त्रुटि जानकारी लौटाएं:
-
-```java
-@Override
-public ToolResponse execute(ToolRequest request) {
-    try {
-        // कार्यान्वयन
-    } catch (Exception ex) {
-        Map<String, Object> errorResult = new HashMap<>();
-        
-        errorResult.put("success", false);
-        
-        if (ex instanceof ValidationException) {
-            ValidationException validationEx = (ValidationException) ex;
-            
-            errorResult.put("errorType", "validation");
-            errorResult.put("errorMessage", validationEx.getMessage());
-            errorResult.put("validationErrors", validationEx.getErrors());
-            
-            return new ToolResponse.Builder()
-                .setResult(errorResult)
-                .build();
-        }
-        
-        // अन्य अपवादों को ToolExecutionException के रूप में पुनः फेंकें
-        throw new ToolExecutionException("Tool execution failed: " + ex.getMessage(), ex);
-    }
-}
-```
-
-#### 3. पुनः प्रयास तर्क
-
-क्षणिक विफलताओं के लिए उपयुक्त पुनः प्रयास तर्क लागू करें:
-
-```python
-async def execute_async(self, request):
-    max_retries = 3
-    retry_count = 0
-    base_delay = 1  # सेकंड
-    
-    while retry_count < max_retries:
-        try:
-            # बाहरी API कॉल करें
-            return await self._call_api(request.parameters)
-        except TransientError as e:
-            retry_count += 1
-            if retry_count >= max_retries:
-                raise ToolExecutionException(f"Operation failed after {max_retries} attempts: {str(e)}")
-                
-            # घातीय बैकऑफ
-            delay = base_delay * (2 ** (retry_count - 1))
-            logging.warning(f"Transient error, retrying in {delay}s: {str(e)}")
-            await asyncio.sleep(delay)
-        except Exception as e:
-            # गैर-अस्थायी त्रुटि, पुनः प्रयास न करें
-            raise ToolExecutionException(f"Operation failed: {str(e)}")
-```
-
-### प्रदर्शन अनुकूलन
-
-#### 1. कैशिंग
-
-महंगे ऑपरेशनों के लिए कैशिंग लागू करें:
-
-```csharp
-public class CachedDataTool : IMcpTool
-{
-    private readonly IDatabase _database;
-    private readonly IMemoryCache _cache;
-    
-    public CachedDataTool(IDatabase database, IMemoryCache cache)
-    {
-        _database = database;
-        _cache = cache;
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-    {
-        var query = request.Parameters.GetProperty("query").GetString();
-        
-        // Create cache key based on parameters
-        var cacheKey = $"data_query_{ComputeHash(query)}";
-        
-        // Try to get from cache first
-        if (_cache.TryGetValue(cacheKey, out var cachedResult))
-        {
-            return new ToolResponse { Result = cachedResult };
-        }
-        
-        // Cache miss - perform actual query
-        var result = await _database.QueryAsync(query);
-        
-        // Store in cache with expiration
-        var cacheOptions = new MemoryCacheEntryOptions()
-            .SetAbsoluteExpiration(TimeSpan.FromMinutes(15));
-            
-        _cache.Set(cacheKey, JsonSerializer.SerializeToElement(result), cacheOptions);
-        
-        return new ToolResponse { Result = JsonSerializer.SerializeToElement(result) };
-    }
-    
-    private string ComputeHash(string input)
-    {
-        // Implementation to generate stable hash for cache key
-    }
-}
-```
-
-#### 2. असिंक्रोनस प्रोसेसिंग
-
-I/O-संबंधित ऑपरेशनों के लिए असिंक्रोनस प्रोग्रामिंग पैटर्न का उपयोग करें:
-
-```java
-public class AsyncDocumentProcessingTool implements Tool {
-    private final DocumentService documentService;
-    private final ExecutorService executorService;
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        String documentId = request.getParameters().get("documentId").asText();
-        
-        // लंबे समय तक चलने वाले ऑपरेशनों के लिए, तुरंत प्रोसेसिंग ID लौटाएं
-        String processId = UUID.randomUUID().toString();
-        
-        // असिंक्रोनस प्रोसेसिंग शुरू करें
-        CompletableFuture.runAsync(() -> {
-            try {
-                // लंबे समय तक चलने वाला ऑपरेशन करें
-                documentService.processDocument(documentId);
-                
-                // स्थिति अपडेट करें (आमतौर पर डेटाबेस में संग्रहीत की जाती है)
-                processStatusRepository.updateStatus(processId, "completed");
-            } catch (Exception ex) {
-                processStatusRepository.updateStatus(processId, "failed", ex.getMessage());
-            }
-        }, executorService);
-        
-        // प्रोसेस ID के साथ तुरंत प्रतिक्रिया लौटाएं
-        Map<String, Object> result = new HashMap<>();
-        result.put("processId", processId);
-        result.put("status", "processing");
-        result.put("estimatedCompletionTime", ZonedDateTime.now().plusMinutes(5));
-        
-        return new ToolResponse.Builder().setResult(result).build();
-    }
-    
-    // साथ-साथ स्थिति जांच उपकरण
-    public class ProcessStatusTool implements Tool {
-        @Override
-        public ToolResponse execute(ToolRequest request) {
-            String processId = request.getParameters().get("processId").asText();
-            ProcessStatus status = processStatusRepository.getStatus(processId);
-            
-            return new ToolResponse.Builder().setResult(status).build();
-        }
-    }
-}
-```
-
-#### 3. संसाधन थ्रॉटलिंग
-
-ओवरलोड को रोकने के लिए संसाधन थ्रॉटलिंग लागू करें:
-
-```python
-class ThrottledApiTool(Tool):
-    def __init__(self):
-        self.rate_limiter = TokenBucketRateLimiter(
-            tokens_per_second=5,  # प्रति सेकंड 5 अनुरोध की अनुमति दें
-            bucket_size=10        # 10 अनुरोध तक अचानक वृद्धि की अनुमति दें
-        )
-    
-    async def execute_async(self, request):
-        # जांचें कि क्या हम आगे बढ़ सकते हैं या प्रतीक्षा करनी है
-        delay = self.rate_limiter.get_delay_time()
-        
-        if delay > 0:
-            if delay > 2.0:  # यदि प्रतीक्षा बहुत लंबी है
-                raise ToolExecutionException(
-                    f"Rate limit exceeded. Please try again in {delay:.1f} seconds."
-                )
-            else:
-                # उपयुक्त विलंब समय के लिए प्रतीक्षा करें
-                await asyncio.sleep(delay)
-        
-        # एक टोकन का उपयोग करें और अनुरोध के साथ आगे बढ़ें
-        self.rate_limiter.consume()
-        
-        # एपीआई कॉल करें
-        result = await self._call_api(request.parameters)
-        return ToolResponse(result=result)
-
-class TokenBucketRateLimiter:
-    def __init__(self, tokens_per_second, bucket_size):
-        self.tokens_per_second = tokens_per_second
-        self.bucket_size = bucket_size
-        self.tokens = bucket_size
-        self.last_refill = time.time()
-        self.lock = asyncio.Lock()
-    
-    async def get_delay_time(self):
-        async with self.lock:
-            self._refill()
-            if self.tokens >= 1:
-                return 0
-            
-            # अगला टोकन उपलब्ध होने तक का समय गणना करें
-            return (1 - self.tokens) / self.tokens_per_second
-    
-    async def consume(self):
-        async with self.lock:
-            self._refill()
-            self.tokens -= 1
-    
-    def _refill(self):
-        now = time.time()
-        elapsed = now - self.last_refill
-        
-        # बीते समय के आधार पर नए टोकन जोड़ें
-        new_tokens = elapsed * self.tokens_per_second
-        self.tokens = min(self.bucket_size, self.tokens + new_tokens)
-        self.last_refill = now
-```
-
-### सुरक्षा सर्वोत्तम प्रथाएँ
-
-#### 1. इनपुट सत्यापन
-
-हमेशा इनपुट पैरामीटर की पूरी तरह जांच करें:
-
-```csharp
-public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-{
-    // Validate parameters exist
-    if (!request.Parameters.TryGetProperty("query", out var queryProp))
-    {
-        throw new ToolExecutionException("Missing required parameter: query");
-    }
-    
-    // Validate correct type
-    if (queryProp.ValueKind != JsonValueKind.String)
-    {
-        throw new ToolExecutionException("Query parameter must be a string");
-    }
-    
-    var query = queryProp.GetString();
-    
-    // Validate string content
-    if (string.IsNullOrWhiteSpace(query))
-    {
-        throw new ToolExecutionException("Query parameter cannot be empty");
-    }
-    
-    if (query.Length > 500)
-    {
-        throw new ToolExecutionException("Query parameter exceeds maximum length of 500 characters");
-    }
-    
-    // Check for SQL injection attacks if applicable
-    if (ContainsSqlInjection(query))
-    {
-        throw new ToolExecutionException("Invalid query: contains potentially unsafe SQL");
-    }
-    
-    // Proceed with execution
-    // ...
-}
-```
-
-#### 2. अधिकरण जांच
-
-उचित अधिकरण जांच लागू करें:
-
-```java
-@Override
-public ToolResponse execute(ToolRequest request) {
-    // अनुरोध से उपयोगकर्ता संदर्भ प्राप्त करें
-    UserContext user = request.getContext().getUserContext();
-    
-    // जांचें कि उपयोगकर्ता के पास आवश्यक अनुमतियाँ हैं या नहीं
-    if (!authorizationService.hasPermission(user, "documents:read")) {
-        throw new ToolExecutionException("User does not have permission to access documents");
-    }
-    
-    // विशिष्ट संसाधनों के लिए, उस संसाधन तक पहुँच जांचें
-    String documentId = request.getParameters().get("documentId").asText();
-    if (!documentService.canUserAccess(user.getId(), documentId)) {
-        throw new ToolExecutionException("Access denied to the requested document");
-    }
-    
-    // उपकरण निष्पादन के साथ आगे बढ़ें
-    // ...
-}
-```
-
-#### 3. संवेदनशील डेटा प्रबंधन
-
-संवेदनशील डेटा को सावधानीपूर्वक संभालें:
-
-```python
-class SecureDataTool(Tool):
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "userId": {"type": "string"},
-                "includeSensitiveData": {"type": "boolean", "default": False}
-            },
-            "required": ["userId"]
-        }
-    
-    async def execute_async(self, request):
-        user_id = request.parameters["userId"]
-        include_sensitive = request.parameters.get("includeSensitiveData", False)
-        
-        # उपयोगकर्ता डेटा प्राप्त करें
-        user_data = await self.user_service.get_user_data(user_id)
-        
-        # सटीक अनुरोध और अधिकृत होने तक संवेदनशील फ़ील्ड्स को फ़िल्टर करें
-        if not include_sensitive or not self._is_authorized_for_sensitive_data(request):
-            user_data = self._redact_sensitive_fields(user_data)
-        
-        return ToolResponse(result=user_data)
-    
-    def _is_authorized_for_sensitive_data(self, request):
-        # अनुरोध संदर्भ में अधिकृत स्तर जांचें
-        auth_level = request.context.get("authorizationLevel")
-        return auth_level == "admin"
-    
-    def _redact_sensitive_fields(self, user_data):
-        # मूल को संशोधित करने से बचने के लिए एक प्रति बनाएं
-        redacted = user_data.copy()
-        
-        # विशिष्ट संवेदनशील फ़ील्ड्स को छिपाएं
-        sensitive_fields = ["ssn", "creditCardNumber", "password"]
-        for field in sensitive_fields:
-            if field in redacted:
-                redacted[field] = "REDACTED"
-        
-        # नेस्टेड संवेदनशील डेटा को छिपाएं
-        if "financialInfo" in redacted:
-            redacted["financialInfo"] = {"available": True, "accessRestricted": True}
-        
-        return redacted
-```
-
-## MCP उपकरणों के लिए परीक्षण सर्वोत्तम प्रथाएँ
-
-व्यापक परीक्षण सुनिश्चित करता है कि MCP उपकरण सही ढंग से कार्य करें, एज केस संभालें, और सिस्टम के बाकी हिस्सों के साथ उचित समाकलन करें।
-
-### यूनिट परीक्षण
-
-#### 1. प्रत्येक उपकरण का पृथक परीक्षण करें
-
-प्रत्येक उपकरण की कार्यक्षमता के लिए केंद्रित परीक्षण बनाएं:
-
-```csharp
-[Fact]
-public async Task WeatherTool_ValidLocation_ReturnsCorrectForecast()
-{
-    // Arrange
-    var mockWeatherService = new Mock<IWeatherService>();
-    mockWeatherService
-        .Setup(s => s.GetForecastAsync("Seattle", 3))
-        .ReturnsAsync(new WeatherForecast(/* test data */));
-    
-    var tool = new WeatherForecastTool(mockWeatherService.Object);
-    
-    var request = new ToolRequest(
-        toolName: "weatherForecast",
-        parameters: JsonSerializer.SerializeToElement(new { 
-            location = "Seattle", 
-            days = 3 
-        })
-    );
-    
-    // Act
-    var response = await tool.ExecuteAsync(request);
-    
-    // Assert
-    Assert.NotNull(response);
-    var result = JsonSerializer.Deserialize<WeatherForecast>(response.Result);
-    Assert.Equal("Seattle", result.Location);
-    Assert.Equal(3, result.DailyForecasts.Count);
-}
-
-[Fact]
-public async Task WeatherTool_InvalidLocation_ThrowsToolExecutionException()
-{
-    // Arrange
-    var mockWeatherService = new Mock<IWeatherService>();
-    mockWeatherService
-        .Setup(s => s.GetForecastAsync("InvalidLocation", It.IsAny<int>()))
-        .ThrowsAsync(new LocationNotFoundException("Location not found"));
-    
-    var tool = new WeatherForecastTool(mockWeatherService.Object);
-    
-    var request = new ToolRequest(
-        toolName: "weatherForecast",
-        parameters: JsonSerializer.SerializeToElement(new { 
-            location = "InvalidLocation", 
-            days = 3 
-        })
-    );
-    
-    // Act & Assert
-    var exception = await Assert.ThrowsAsync<ToolExecutionException>(
-        () => tool.ExecuteAsync(request)
-    );
-    
-    Assert.Contains("Location not found", exception.Message);
-}
-```
-
-#### 2. स्कीमा सत्यापन परीक्षण
-
-परीक्षण करें कि स्कीमा वैध हैं और बाधाएँ उचित रूप से लागू हैं:
-
-```java
-@Test
-public void testSchemaValidation() {
-    // टूल उदाहरण बनाएं
-    SearchTool searchTool = new SearchTool();
-    
-    // स्कीमा प्राप्त करें
-    Object schema = searchTool.getSchema();
-    
-    // मान्यता के लिए स्कीमा को JSON में कनवर्ट करें
-    String schemaJson = objectMapper.writeValueAsString(schema);
-    
-    // मान्य करें कि स्कीमा वैध JSONSchema है
-    JsonSchemaFactory factory = JsonSchemaFactory.byDefault();
-    JsonSchema jsonSchema = factory.getJsonSchema(schemaJson);
-    
-    // वैध पैरामीटर का परीक्षण करें
-    JsonNode validParams = objectMapper.createObjectNode()
-        .put("query", "test query")
-        .put("limit", 5);
-        
-    ProcessingReport validReport = jsonSchema.validate(validParams);
-    assertTrue(validReport.isSuccess());
-    
-    // आवश्यक पैरामीटर की कमी का परीक्षण करें
-    JsonNode missingRequired = objectMapper.createObjectNode()
-        .put("limit", 5);
-        
-    ProcessingReport missingReport = jsonSchema.validate(missingRequired);
-    assertFalse(missingReport.isSuccess());
-    
-    // अमान्य पैरामीटर प्रकार का परीक्षण करें
-    JsonNode invalidType = objectMapper.createObjectNode()
-        .put("query", "test")
-        .put("limit", "not-a-number");
-        
-    ProcessingReport invalidReport = jsonSchema.validate(invalidType);
-    assertFalse(invalidReport.isSuccess());
-}
-```
-
-#### 3. त्रुटि प्रबंधन परीक्षण
-
-त्रुटि स्थितियों के लिए विशिष्ट परीक्षण बनाएं:
-
-```python
-@pytest.mark.asyncio
-async def test_api_tool_handles_timeout():
-    # व्यवस्थित करें
-    tool = ApiTool(timeout=0.1)  # बहुत कम समय सीमा
-    
-    # एक अनुरोध का मॉक करें जो समय पर समाप्त हो जाएगा
-    with aioresponses() as mocked:
-        mocked.get(
-            "https://api.example.com/data",
-            callback=lambda *args, **kwargs: asyncio.sleep(0.5)  # समय सीमा से लंबा
-        )
-        
-        request = ToolRequest(
-            tool_name="apiTool",
-            parameters={"url": "https://api.example.com/data"}
-        )
-        
-        # क्रियान्वयन और सत्यापन करें
-        with pytest.raises(ToolExecutionException) as exc_info:
-            await tool.execute_async(request)
-        
-        # अपवाद संदेश सत्यापित करें
-        assert "timed out" in str(exc_info.value).lower()
-
-@pytest.mark.asyncio
-async def test_api_tool_handles_rate_limiting():
-    # व्यवस्थित करें
-    tool = ApiTool()
-    
-    # एक सीमित दर वाली प्रतिक्रिया का मॉक करें
-    with aioresponses() as mocked:
-        mocked.get(
-            "https://api.example.com/data",
-            status=429,
-            headers={"Retry-After": "2"},
-            body=json.dumps({"error": "Rate limit exceeded"})
-        )
-        
-        request = ToolRequest(
-            tool_name="apiTool",
-            parameters={"url": "https://api.example.com/data"}
-        )
-        
-        # क्रियान्वयन और सत्यापन करें
-        with pytest.raises(ToolExecutionException) as exc_info:
-            await tool.execute_async(request)
-        
-        # सत्यापित करें कि अपवाद में दर सीमा की जानकारी है
-        error_msg = str(exc_info.value).lower()
-        assert "rate limit" in error_msg
-        assert "try again" in error_msg
-```
-
-### एकीकरण परीक्षण
-
-#### 1. उपकरण श्रृंखला परीक्षण
-
-अपेक्षित संयोजनों में एक साथ काम करने वाले उपकरणों का परीक्षण करें:
-
-```csharp
-[Fact]
-public async Task DataProcessingWorkflow_CompletesSuccessfully()
-{
-    // Arrange
-    var dataFetchTool = new DataFetchTool(mockDataService.Object);
-    var analysisTools = new DataAnalysisTool(mockAnalysisService.Object);
-    var visualizationTool = new DataVisualizationTool(mockVisualizationService.Object);
-    
-    var toolRegistry = new ToolRegistry();
-    toolRegistry.RegisterTool(dataFetchTool);
-    toolRegistry.RegisterTool(analysisTools);
-    toolRegistry.RegisterTool(visualizationTool);
-    
-    var workflowExecutor = new WorkflowExecutor(toolRegistry);
-    
-    // Act
-    var result = await workflowExecutor.ExecuteWorkflowAsync(new[] {
-        new ToolCall("dataFetch", new { source = "sales2023" }),
-        new ToolCall("dataAnalysis", ctx => new { 
-            data = ctx.GetResult("dataFetch"),
-            analysis = "trend" 
-        }),
-        new ToolCall("dataVisualize", ctx => new {
-            analysisResult = ctx.GetResult("dataAnalysis"),
-            type = "line-chart"
-        })
-    });
-    
-    // Assert
-    Assert.NotNull(result);
-    Assert.True(result.Success);
-    Assert.NotNull(result.GetResult("dataVisualize"));
-    Assert.Contains("chartUrl", result.GetResult("dataVisualize").ToString());
-}
-```
-
-#### 2. MCP सर्वर परीक्षण
-
-पूरी उपकरण पंजीकरण और निष्पादन के साथ MCP सर्वर का परीक्षण करें:
-
-```java
-@SpringBootTest
-@AutoConfigureMockMvc
-public class McpServerIntegrationTest {
-    
-    @Autowired
-    private MockMvc mockMvc;
-    
-    @Autowired
-    private ObjectMapper objectMapper;
-    
-    @Test
-    public void testToolDiscovery() throws Exception {
-        // डिस्कवरी एंडपॉइंट का परीक्षण करें
-        mockMvc.perform(get("/mcp/tools"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.tools").isArray())
-            .andExpect(jsonPath("$.tools[*].name").value(hasItems(
-                "weatherForecast", "calculator", "documentSearch"
-            )));
-    }
-    
-    @Test
-    public void testToolExecution() throws Exception {
-        // टूल अनुरोध बनाएं
-        Map<String, Object> request = new HashMap<>();
-        request.put("toolName", "calculator");
-        
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("operation", "add");
-        parameters.put("a", 5);
-        parameters.put("b", 7);
-        request.put("parameters", parameters);
-        
-        // अनुरोध भेजें और प्रतिक्रिया सत्यापित करें
-        mockMvc.perform(post("/mcp/execute")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.result.value").value(12));
-    }
-    
-    @Test
-    public void testToolValidation() throws Exception {
-        // अमान्य टूल अनुरोध बनाएँ
-        Map<String, Object> request = new HashMap<>();
-        request.put("toolName", "calculator");
-        
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("operation", "divide");
-        parameters.put("a", 10);
-        // पैरामीटर "b" गायब है
-        request.put("parameters", parameters);
-        
-        // अनुरोध भेजें और त्रुटि प्रतिक्रिया सत्यापित करें
-        mockMvc.perform(post("/mcp/execute")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.error").exists());
-    }
-}
-```
-
-#### 3. एंड-टू-एंड परीक्षण
-
-मॉडल प्रॉम्‍ट से लेकर उपकरण निष्पादन तक पूर्ण वर्कफ़्लो का परीक्षण करें:
-
-```python
-@pytest.mark.asyncio
-async def test_model_interaction_with_tool():
-    # व्यवस्था - MCP क्लाइंट और मॉक मॉडल सेट करें
-    mcp_client = McpClient(server_url="http://localhost:5000")
-    
-    # मॉक मॉडल प्रतिक्रियाएँ
-    mock_model = MockLanguageModel([
-        MockResponse(
-            "What's the weather in Seattle?",
-            tool_calls=[{
-                "tool_name": "weatherForecast",
-                "parameters": {"location": "Seattle", "days": 3}
-            }]
-        ),
-        MockResponse(
-            "Here's the weather forecast for Seattle:\n- Today: 65°F, Partly Cloudy\n- Tomorrow: 68°F, Sunny\n- Day after: 62°F, Rain",
-            tool_calls=[]
-        )
-    ])
-    
-    # मॉक वेदर टूल प्रतिक्रिया
-    with aioresponses() as mocked:
-        mocked.post(
-            "http://localhost:5000/mcp/execute",
-            payload={
-                "result": {
-                    "location": "Seattle",
-                    "forecast": [
-                        {"date": "2023-06-01", "temperature": 65, "conditions": "Partly Cloudy"},
-                        {"date": "2023-06-02", "temperature": 68, "conditions": "Sunny"},
-                        {"date": "2023-06-03", "temperature": 62, "conditions": "Rain"}
-                    ]
-                }
-            }
-        )
-        
-        # क्रिया करें
-        response = await mcp_client.send_prompt(
-            "What's the weather in Seattle?",
-            model=mock_model,
-            allowed_tools=["weatherForecast"]
-        )
-        
-        # पुष्टि करें
-        assert "Seattle" in response.generated_text
-        assert "65" in response.generated_text
-        assert "Sunny" in response.generated_text
-        assert "Rain" in response.generated_text
-        assert len(response.tool_calls) == 1
-        assert response.tool_calls[0].tool_name == "weatherForecast"
-```
-
-### प्रदर्शन परीक्षण
-
-#### 1. लोड परीक्षण
-
-परीक्षण करें कि आपका MCP सर्वर कितने समवर्ती अनुरोधों को संभाल सकता है:
-
-```csharp
-[Fact]
-public async Task McpServer_HandlesHighConcurrency()
-{
-    // Arrange
-    var server = new McpServer(
-        name: "TestServer",
-        version: "1.0",
-        maxConcurrentRequests: 100
-    );
-    
-    server.RegisterTool(new FastExecutingTool());
-    await server.StartAsync();
-    
-    var client = new McpClient("http://localhost:5000");
-    
-    // Act
-    var tasks = new List<Task<McpResponse>>();
-    for (int i = 0; i < 1000; i++)
-    {
-        tasks.Add(client.ExecuteToolAsync("fastTool", new { iteration = i }));
-    }
-    
-    var results = await Task.WhenAll(tasks);
-    
-    // Assert
-    Assert.Equal(1000, results.Length);
-    Assert.All(results, r => Assert.NotNull(r));
-}
-```
-
-#### 2. तनाव परीक्षण
-
-अत्यधिक लोड के तहत सिस्टम का परीक्षण करें:
-
-```java
-@Test
-public void testServerUnderStress() {
-    int maxUsers = 1000;
-    int rampUpTimeSeconds = 60;
-    int testDurationSeconds = 300;
-    
-    // स्ट्रेस परीक्षण के लिए JMeter सेट करें
-    StandardJMeterEngine jmeter = new StandardJMeterEngine();
-    
-    // JMeter परीक्षण योजना कॉन्फ़िगर करें
-    HashTree testPlanTree = new HashTree();
-    
-    // परीक्षण योजना, थ्रेड समूह, सैम्पलर आदि बनाएं
-    TestPlan testPlan = new TestPlan("MCP Server Stress Test");
-    testPlanTree.add(testPlan);
-    
-    ThreadGroup threadGroup = new ThreadGroup();
-    threadGroup.setNumThreads(maxUsers);
-    threadGroup.setRampUp(rampUpTimeSeconds);
-    threadGroup.setScheduler(true);
-    threadGroup.setDuration(testDurationSeconds);
-    
-    testPlanTree.add(threadGroup);
-    
-    // टूल निष्पादन के लिए HTTP सैम्पलर जोड़ें
-    HTTPSampler toolExecutionSampler = new HTTPSampler();
-    toolExecutionSampler.setDomain("localhost");
-    toolExecutionSampler.setPort(5000);
-    toolExecutionSampler.setPath("/mcp/execute");
-    toolExecutionSampler.setMethod("POST");
-    toolExecutionSampler.addArgument("toolName", "calculator");
-    toolExecutionSampler.addArgument("parameters", "{\"operation\":\"add\",\"a\":5,\"b\":7}");
-    
-    threadGroup.add(toolExecutionSampler);
-    
-    // लिसनर्स जोड़ें
-    SummaryReport summaryReport = new SummaryReport();
-    threadGroup.add(summaryReport);
-    
-    // परीक्षण चलाएं
-    jmeter.configure(testPlanTree);
-    jmeter.run();
-    
-    // परिणाम सत्यापित करें
-    assertEquals(0, summaryReport.getErrorCount());
-    assertTrue(summaryReport.getAverage() < 200); // औसत प्रतिक्रिया समय < 200ms
-    assertTrue(summaryReport.getPercentile(90.0) < 500); // 90वां पर्सेंटाइल < 500ms
-}
-```
-
-#### 3. निगरानी और प्रोफाइलिंग
-
-दीर्घकालिक प्रदर्शन विश्लेषण के लिए निगरानी सेटअप करें:
-
-```python
-# एक MCP सर्वर के लिए निगरानी कॉन्फ़िगर करें
-def configure_monitoring(server):
-    # Prometheus मीट्रिक सेट करें
-    prometheus_metrics = {
-        "request_count": Counter("mcp_requests_total", "Total MCP requests"),
-        "request_latency": Histogram(
-            "mcp_request_duration_seconds", 
-            "Request duration in seconds",
-            buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
-        ),
-        "tool_execution_count": Counter(
-            "mcp_tool_executions_total", 
-            "Tool execution count",
-            labelnames=["tool_name"]
-        ),
-        "tool_execution_latency": Histogram(
-            "mcp_tool_duration_seconds", 
-            "Tool execution duration in seconds",
-            labelnames=["tool_name"],
-            buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
-        ),
-        "tool_errors": Counter(
-            "mcp_tool_errors_total",
-            "Tool execution errors",
-            labelnames=["tool_name", "error_type"]
-        )
-    }
-    
-    # समय निर्धारण और मीट्रिक रिकॉर्डिंग के लिए मध्यवर्ती सॉफ़्टवेयर जोड़ें
-    server.add_middleware(PrometheusMiddleware(prometheus_metrics))
-    
-    # मीट्रिक एंडपॉइंट को उजागर करें
-    @server.router.get("/metrics")
-    async def metrics():
-        return generate_latest()
-    
-    return server
-```
+यह अंश है `query_documents`का, कोई स्वतंत्र प्रोग्राम नहीं।
+देखें [SQLite पैरामीटर बाइंडिंग मार्गदर्शन][sqlite] अंतर्निहित API के लिए।
+परिनियोजित सेवा में, प्राप्त करें `caller_id` सत्यापित अनुरोध संदर्भ से और
+न्यूनतम आवश्यक अनुमतियों वाले डेटाबेस खाते का उपयोग करें।
+
+### परिणाम और त्रुटि अनुबंध स्पष्ट करें
+
+`SearchResult` परिभाषित करता है `matches` और `returned_count`. SDK इसका
+आउटपुट स्कीमा बनाता है और JSON टेक्स्ट सामग्री ब्लॉक के साथ संरचित सामग्री भी उत्सर्जित करता है।
+आउटपुट स्कीमा बनाता है और JSON टेक्स्ट सामग्री ब्लॉक के साथ संरचित सामग्री भी उत्सर्जित करता है। `returned_count` इस सीमित पृष्ठ की लंबाई है, न कि
+सभी मेल का अनुमान।
+
+खाली परिणाम का अर्थ है कि क्वेरी सफल रही लेकिन कोई मेल खाने वाला रिकॉर्ड नहीं मिला। डेटाबेस
+की विफलता खाली परिणाम नहीं है: हैंडलर अपवाद को `stderr`
+पर दर्ज करता है और SDK का `ToolError` नियंत्रित, कार्रवाई योग्य संदेश के साथ उठाता है। यह
+क्लाइंट को डेटाबेस पाथ या अपवाद का पाठ नहीं लौटाता।
+
+यह [टूल त्रुटि अनुबंध][tools] प्रोटोकॉल त्रुटियों में अंतर करता है (—अनुरोध
+को MCP संदेश के रूप में संसाधित नहीं किया जा सकता—) और टूल त्रुटियों में (—अनुरोधित
+ऑपरेशन विफल हुआ—):
+
+| विफलता | अपेक्षित प्रबंधन |
+| --- | --- |
+| गलत JSON-RPC या अज्ञात विधि | प्रोटोकॉल त्रुटि; उसका कोड देखें। |
+| असमर्थित प्रोटोकॉल संस्करण | परस्पर समर्थित संस्करण चुनें या रुकें। |
+| टूल सत्यापन या निष्पादन विफलता | ऐसा टूल परिणाम जिसमें `isError: true`. |
+| अज्ञात संसाधन | अमान्य Params (`-32602`)हो, पुराने `-32002`. |
+| लेखन भेजने के बाद डिस्कनेक्ट | परिणाम अज्ञात; पहले मिलान करें। |
+
+असमर्थित संस्करण से यह मिलता है `UnsupportedProtocolVersionError` (`-32022`).
+त्रुटि वाले टूल परिणाम को कभी सफल व्यावसायिक आउटपुट न मानें।
+
+क्लाइंट जाँचता है `is_error` और मान्य करता है `structured_content` के विरुद्ध
+`SearchResult` उपयोग करने से पहले। केवल HTTP 200 से टूल की सफलता का अनुमान न लगाएँ।
+
+## परीक्षण के सर्वोत्तम अभ्यास
+
+### एप्लिकेशन टेस्ट
+
+नमूने के `QueryTests` मालिक-सीमित परिणाम, निश्चित क्रम,
+सीमाएँ, वैध खाली पृष्ठ, अमान्य इनपुट, उद्धृत मान और अनुपस्थित डेटाबेस के
+व्यवहार की पुष्टि करते हैं। अस्थायी फ़िक्स्चर टेस्ट को अलग रखते हैं और हर रन के बाद हटा दिए जाते हैं।
+इनके लिए क्लाउड खाते या LLM की आवश्यकता नहीं है।
+
+बाहरी सेवा को टेस्ट डबल से केवल वहीं बदलें जहाँ आपको उसे अलग करके जाँचना
+हो। उदाहरण के लिए, दिखावटी MCP क्लाइंट वर्कफ़्लो की त्रुटि-हैंडलिंग जाँच सकता है, लेकिन
+वह यह साबित नहीं कर सकता कि वास्तविक संदेश, डिस्कवरी, स्कीमा या ट्रांसपोर्ट काम करते हैं।
+
+### SDK और वायर टेस्ट
+
+`ProtocolTests` वास्तविक सर्वर प्रक्रिया शुरू करते हैं और इंस्टॉल किए गए MCP
+क्लाइंट का उपयोग करते हैं। वे भेजते हैं `server/discover`, प्रस्तावित संशोधन की जाँच करते हैं और
+जवाब का उपयोग करके टूल सूचीबद्ध करते हैं और उन्हें कॉल करते हैं। यह महत्वपूर्ण है क्योंकि परीक्षण किया गया SDK अपनी डिस्कवरी कैश को
+से भर सकता है `Client(..., mode="2026-07-28")` सर्वर से पूछे बिना।
+केवल संस्करण सेटिंग सर्वर समर्थन का प्रमाण नहीं है।
+
+SDK टेस्ट टूल स्कीमा, संरचित और JSON टेक्स्ट परिणामों तथा
+अमान्य कॉल की जाँच करता है। एक अलग कच्चा stdio टेस्ट स्वयं संदेशों का निरीक्षण करता है,
+जिसमें अनुरोध मेटाडेटा, `resultType`कैश संकेत, सर्वर पहचान और
+असमर्थित संस्करण की त्रुटि शामिल हैं। इससे SDK द्वारा छिपे अंतर सामने आ सकते हैं।
+
+सबप्रोसेस परीक्षण दस्तावेज़ीकृत क्लाइंट कमांड चलाता है और उसके आउटपुट को पार्स करता है।
+वर्कफ़्लो विफलता परीक्षण जाँचता है कि विफल आवश्यक लुकअप को
+सफल आंशिक पठन-सूची में न बदल दिया जाए।
+
+ये लक्षित प्रतिगमन परीक्षण हैं, **MCP अनुरूपता की पूरी जाँच-शृंखला नहीं**.
+ये HTTP हेडर, Origin जाँच, OAuth, सब्सक्रिप्शन, MRTR,
+Tasks या प्रोडक्शन लोड की जाँच नहीं करते। समर्थन का दावा करने से पहले, आपके द्वारा उपयोग की जाने वाली सुविधाओं और परिनियोजन के लिए परीक्षण जोड़ें
+।
+
+### परीक्षण स्वचालन
+
+दस्तावेज़ीकृत `unittest` कमांड को CI में पिन की गई निर्भरता
+इंस्टॉल करके चलाएँ। गैर-शून्य एग्ज़िट कोड से जॉब विफल होने दें और रनटाइम संस्करण,
+निर्भरता संस्करण, कमांड और आउटपुट को साक्ष्य के रूप में सुरक्षित रखें।
+
+तीन तरह के साक्ष्यों को अलग-अलग रखें:
+
+1. एप्लिकेशन परीक्षण व्यावसायिक व्यवहार और विफलता प्रबंधन स्थापित करते हैं।
+2. प्रोटोकॉल परीक्षण जाँचे गए ट्रांसपोर्ट और सुविधा के व्यवहार को स्थापित करते हैं।
+3. परिनियोजन परीक्षण आपके प्रॉक्सी, पहचान प्रदाता,
+   डेटाबेस, संसाधन सीमाओं और अवलोकनीयता कॉन्फ़िगरेशन के साथ व्यवहार स्थापित करते हैं।
+
+मॉडल-चालित एंड-टू-एंड परीक्षण टूल चयन,
+अनुमोदन अनुभव और परिणाम प्रस्तुति के बारे में अतिरिक्त साक्ष्य देता है। यह दोहराए जा सकने वाले
+प्रोटोकॉल परीक्षणों का विकल्प नहीं है।
+हार्ड-कोड किए गए bearer token के बजाय काल्पनिक फ़िक्स्चर और न्यूनतम विशेषाधिकार वाले परीक्षण पहचान का
+उपयोग करें।
 
 ## MCP वर्कफ़्लो डिज़ाइन पैटर्न
 
-अच्छी तरह डिज़ाइन किए गए MCP वर्कफ़्लो दक्षता, विश्वसनीयता, और रखरखाव योग्यता में सुधार करते हैं। अनुसरण करने के लिए यहाँ मुख्य पैटर्न हैं:
+### श्रृंखलाबद्ध संयोजन
 
-### 1. उपकरणों की श्रृंखला पैटर्न
+इस्तेमाल करें [के क्लाइंट `reading_list`](../../../08-BestPractices/samples/python/client.py) को एक छोटे
+संयोजन उदाहरण के रूप में। यह दो स्वतंत्र लुकअप करता है, दोनों
+परिणामों की पुष्टि करता है, फिर श्रेणी के आधार पर कुंजीबद्ध एक आउटपुट बनाता है। वर्कफ़्लो में
+10 सेकंड की समय-सीमा है और यह ठीक दो चाइल्ड टास्क बनाता है।
 
-कई उपकरणों को इस तरह अनुक्रम में कनेक्ट करें जहाँ प्रत्येक उपकरण का आउटपुट अगले के लिए इनपुट बन जाए:
+उदाहरण के लिए, idempotent टिकट निर्माण को दोबारा आज़माने से दूसरा
+टिकट नहीं बनना चाहिए। केवल-पठन लुकअप सरल है, लेकिन उसे भी समय-सीमा और त्रुटि
+प्रबंधन चाहिए।
 
-```python
-# पाइथन चेन ऑफ़ टूल्स कार्यान्वयन
-class ChainWorkflow:
-    def __init__(self, tools_chain):
-        self.tools_chain = tools_chain  # क्रम में चलाने के लिए टूल नामों की सूची
-    
-    async def execute(self, mcp_client, initial_input):
-        current_result = initial_input
-        all_results = {"input": initial_input}
-        
-        for tool_name in self.tools_chain:
-            # चेन में प्रत्येक टूल चलाएं, पिछले परिणाम को पास करें
-            response = await mcp_client.execute_tool(tool_name, current_result)
-            
-            # परिणाम संग्रहीत करें और अगले टूल के लिए इनपुट के रूप में उपयोग करें
-            all_results[tool_name] = response.result
-            current_result = response.result
-        
-        return {
-            "final_result": current_result,
-            "all_results": all_results
-        }
+दस्तावेज़-प्रसंस्करण श्रृंखला के लिए, हर चरण-परिवर्तन स्पष्ट करें:
 
-# उदाहरण उपयोग
-data_processing_chain = ChainWorkflow([
-    "dataFetch",
-    "dataCleaner",
-    "dataAnalyzer",
-    "dataVisualizer"
-])
+| चरण | अगले चरण से पहले जाँचा जाने वाला अनुबंध |
+| --- | --- |
+| प्राप्त करें | अधिकृत दस्तावेज़ ID, सीमित बाइट्स और समर्थित मीडिया प्रकार। |
+| निकालें | पाठ और निष्कर्षण स्थिति; विफल निष्कर्षण का कोई सारांश नहीं। |
+| वर्गीकृत करें | दस्तावेज़ीकृत श्रेणी-समूह का मान, स्रोत-संबंधी जानकारी सहित। |
+| सारांश बनाएँ | स्रोत ID और सामग्री संस्करण से जुड़ा सारांश। |
 
-result = await data_processing_chain.execute(
-    mcp_client,
-    {"source": "sales_database", "table": "transactions"}
-)
+केवल आवश्यक फ़ील्ड आगे भेजें, पिछले टूल का पूरा परिणाम नहीं। ज़रूरत पड़ने पर
+कॉल के बीच की स्थिति किसी स्पष्ट हैंडल के अंतर्गत सहेजें, और उस हैंडल के हर उपयोग को
+अधिकृत करें। यह न मानें कि कनेक्शन को पिछली कॉल याद रहेगी।
+
+### डिस्पैचर और समानांतर प्रसंस्करण
+
+यदि डिस्पैचर एक्सट्रैक्टरों में से चुनता है, तो अनुमति-सूची में शामिल फ़ॉर्मैट-से-हैंडलर
+मैपिंग का उपयोग करें। मनमाने इनपुट से कोड को गतिशील रूप से इंपोर्ट करने या
+टूल का नाम बनाने के बजाय असमर्थित फ़ॉर्मैट अस्वीकार करें। गंतव्य पर
+अनुमतियों की फिर से जाँच करें; रूटिंग से अधिकार नहीं सौंपे जाते।
+
+केवल स्वतंत्र कार्यों को समानांतर करें। नमूने का `TaskGroup` आवश्यक शाखा विफल होने पर सहोदर
+कार्यों को रद्द करता है और दोनों शाखाओं के पूरा होने तक सफलता की सूचना नहीं देता। इनपुट के आकार के अनुसार फ़ैन-आउट के लिए,
+हर दस्तावेज़ के लिए एक टास्क बनाने के बजाय सीमित कतार और वर्कर संख्या का उपयोग करें। परिभाषित करें कि आंशिक परिणाम
+स्वीकार्य हैं या नहीं और उन्हें स्पष्ट रूप से दर्शाएँ।
+।
+
+### त्रुटि से उबरना और सुरक्षित रीट्राई
+
+केवल दस्तावेज़ीकृत अस्थायी विफलताओं पर, केवल-पठन निर्भरता को दोबारा आज़माएँ; इसके लिए
+सीमित प्रयास, कुल समय-सीमा, बैकऑफ़, जिटर और लागू होने पर संबंधित
+`Retry-After` निर्देशों का पालन करें। सत्यापन या अनुमति संबंधी विफलताओं पर रीट्राई न करें।
+मंज़ूर किए गए फ़ॉलबैक के स्रोत और नवीनता को चिह्नित करें, बजाय इसके कि चुपचाप
+अलग अर्थ वाला डेटा इस्तेमाल करें।
+
+लिखने की क्रियाओं में, टाइमआउट या कैंसलेशन इस बात का प्रमाण नहीं है कि क्रिया
+कमिट नहीं हुई। उसी स्थिर ऑपरेशन कुंजी को बनाए रखें, उसे कॉलर, टूल संस्करण
+और प्रभाव निर्धारित करने वाले इनपुट से बाँधें, फिर एक और प्रयास से पहले प्रामाणिक स्थिति का
+मिलान करें। MRTR निरंतरताएँ भी साइड इफ़ेक्ट को idempotent नहीं बनातीं।
+निरंतरता की अखंडता सुरक्षित रखें और
+जब एप्लिकेशन को आवश्यकता हो, तो सर्वर-साइड एकल-उपयोग या डुप्लिकेट हटाने की व्यवस्था लागू करें।
+
+## टूल डिज़ाइन पर पूरक पाठ
+
+[ऐसे टूल डिज़ाइन करें जिन्हें मॉडल चुन सके और क्लाइंट पर भरोसा कर सके](./tool-design/README.md)
+संरचित परिणामों, JSON Schema 2020-12 की सीमाओं, आउटपुट-स्कीमा
+उल्लंघनों, टूल-नाम नियमों, स्थिर `tools/list` क्रम और समीक्षा की गई परिभाषाओं को पिन करने
+के बारे में अधिक विस्तार से बताता है, ताकि बदला हुआ विवरण इस्तेमाल से पहले अस्वीकार हो जाए। इसके परीक्षण
+इन-प्रोसेस क्लाइंट के साथ ऑफ़लाइन चलते हैं:
+
+```powershell
+Push-Location 08-BestPractices\tool-design\solution\python
+python -m unittest test_tool_design -v
+Pop-Location
 ```
 
-### 2. डिस्पैचर पैटर्न
+## विश्वसनीयता पर पूरक पाठ
 
-एक केंद्रीय उपकरण का उपयोग करें जो इनपुट के आधार पर विशेषज्ञ उपकरणों को निर्देशित करे:
+[MCP टूल के लिए सुरक्षित रीट्राई: विश्वसनीयता साइडकार पैटर्न][sidecar] में शामिल हैं
+खोए हुए जवाबों, रीस्टार्ट के बाद पुनर्प्राप्ति, बदले हुए इनपुट, अनिश्चित दावों
+और समवर्ती प्रवेश को कवर करने वाले छह नियतात्मक विफलता-इंजेक्शन परीक्षण।
 
-```csharp
-public class ContentDispatcherTool : IMcpTool
-{
-    private readonly IMcpClient _mcpClient;
-    
-    public ContentDispatcherTool(IMcpClient mcpClient)
-    {
-        _mcpClient = mcpClient;
-    }
-    
-    public string Name => "contentProcessor";
-    public string Description => "Processes content of various types";
-    
-    public object GetSchema()
-    {
-        return new {
-            type = "object",
-            properties = new {
-                content = new { type = "string" },
-                contentType = new { 
-                    type = "string",
-                    enum = new[] { "text", "html", "markdown", "csv", "code" }
-                },
-                operation = new { 
-                    type = "string",
-                    enum = new[] { "summarize", "analyze", "extract", "convert" }
-                }
-            },
-            required = new[] { "content", "contentType", "operation" }
-        };
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-    {
-        var content = request.Parameters.GetProperty("content").GetString();
-        var contentType = request.Parameters.GetProperty("contentType").GetString();
-        var operation = request.Parameters.GetProperty("operation").GetString();
-        
-        // Determine which specialized tool to use
-        string targetTool = DetermineTargetTool(contentType, operation);
-        
-        // Forward to the specialized tool
-        var specializedResponse = await _mcpClient.ExecuteToolAsync(
-            targetTool,
-            new { content, options = GetOptionsForTool(targetTool, operation) }
-        );
-        
-        return new ToolResponse { Result = specializedResponse.Result };
-    }
-    
-    private string DetermineTargetTool(string contentType, string operation)
-    {
-        return (contentType, operation) switch
-        {
-            ("text", "summarize") => "textSummarizer",
-            ("text", "analyze") => "textAnalyzer",
-            ("html", _) => "htmlProcessor",
-            ("markdown", _) => "markdownProcessor",
-            ("csv", _) => "csvProcessor",
-            ("code", _) => "codeAnalyzer",
-            _ => throw new ToolExecutionException($"No tool available for {contentType}/{operation}")
-        };
-    }
-    
-    private object GetOptionsForTool(string toolName, string operation)
-    {
-        // Return appropriate options for each specialized tool
-        return toolName switch
-        {
-            "textSummarizer" => new { length = "medium" },
-            "htmlProcessor" => new { cleanUp = true, operation },
-            // Options for other tools...
-            _ => new { }
-        };
-    }
-}
+रिपॉज़िटरी के रूट से चलाएँ:
+
+```powershell
+Push-Location 08-BestPractices\reliability-sidecars\python
+python -m unittest discover -p "test_*.py" -v
+Pop-Location
 ```
 
-### 3. समानांतर प्रसंस्करण पैटर्न
-
-दक्षता के लिए कई उपकरणों को एक साथ निष्पादित करें:
-
-```java
-public class ParallelDataProcessingWorkflow {
-    private final McpClient mcpClient;
-    
-    public ParallelDataProcessingWorkflow(McpClient mcpClient) {
-        this.mcpClient = mcpClient;
-    }
-    
-    public WorkflowResult execute(String datasetId) {
-        // चरण 1: डेटासेट मेटाडेटा प्राप्त करें (सिंक्रोनस)
-        ToolResponse metadataResponse = mcpClient.executeTool("datasetMetadata", 
-            Map.of("datasetId", datasetId));
-        
-        // चरण 2: कई विश्लेषण समानांतर में शुरू करें
-        CompletableFuture<ToolResponse> statisticalAnalysis = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("statisticalAnalysis", Map.of(
-                "datasetId", datasetId,
-                "type", "comprehensive"
-            ))
-        );
-        
-        CompletableFuture<ToolResponse> correlationAnalysis = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("correlationAnalysis", Map.of(
-                "datasetId", datasetId,
-                "method", "pearson"
-            ))
-        );
-        
-        CompletableFuture<ToolResponse> outlierDetection = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("outlierDetection", Map.of(
-                "datasetId", datasetId,
-                "sensitivity", "medium"
-            ))
-        );
-        
-        // सभी समानांतर कार्यों के पूरा होने तक प्रतीक्षा करें
-        CompletableFuture<Void> allAnalyses = CompletableFuture.allOf(
-            statisticalAnalysis, correlationAnalysis, outlierDetection
-        );
-        
-        allAnalyses.join();  // पूरा होने तक प्रतीक्षा करें
-        
-        // चरण 3: परिणामों को मिलाएं
-        Map<String, Object> combinedResults = new HashMap<>();
-        combinedResults.put("metadata", metadataResponse.getResult());
-        combinedResults.put("statistics", statisticalAnalysis.join().getResult());
-        combinedResults.put("correlations", correlationAnalysis.join().getResult());
-        combinedResults.put("outliers", outlierDetection.join().getResult());
-        
-        // चरण 4: सारांश रिपोर्ट तैयार करें
-        ToolResponse summaryResponse = mcpClient.executeTool("reportGenerator", 
-            Map.of("analysisResults", combinedResults));
-        
-        // पूर्ण वर्कफ़्लो परिणाम लौटाएं
-        WorkflowResult result = new WorkflowResult();
-        result.setDatasetId(datasetId);
-        result.setAnalysisResults(combinedResults);
-        result.setSummaryReport(summaryResponse.getResult());
-        
-        return result;
-    }
-}
-```
-
-### 4. त्रुटि पुनर्प्राप्ति पैटर्न
-
-उपकरण विफलताओं के लिए सहज फॉलबैक लागू करें:
-
-```python
-class ResilientWorkflow:
-    def __init__(self, mcp_client):
-        self.client = mcp_client
-    
-    async def execute_with_fallback(self, primary_tool, fallback_tool, parameters):
-        try:
-            # पहले प्राथमिक उपकरण का प्रयास करें
-            response = await self.client.execute_tool(primary_tool, parameters)
-            return {
-                "result": response.result,
-                "source": "primary",
-                "tool": primary_tool
-            }
-        except ToolExecutionException as e:
-            # विफलता को लॉग करें
-            logging.warning(f"Primary tool '{primary_tool}' failed: {str(e)}")
-            
-            # द्वितीयक उपकरण पर वापस जाएं
-            try:
-                # वापस लौटने वाले उपकरण के लिए पैरामीटर को परिवर्तित करने की आवश्यकता हो सकती है
-                fallback_params = self._adapt_parameters(parameters, primary_tool, fallback_tool)
-                
-                response = await self.client.execute_tool(fallback_tool, fallback_params)
-                return {
-                    "result": response.result,
-                    "source": "fallback",
-                    "tool": fallback_tool,
-                    "primaryError": str(e)
-                }
-            except ToolExecutionException as fallback_error:
-                # दोनों उपकरण विफल हो गए
-                logging.error(f"Both primary and fallback tools failed. Fallback error: {str(fallback_error)}")
-                raise WorkflowExecutionException(
-                    f"Workflow failed: primary error: {str(e)}; fallback error: {str(fallback_error)}"
-                )
-    
-    def _adapt_parameters(self, params, from_tool, to_tool):
-        """Adapt parameters between different tools if needed"""
-        # यह क्रियान्वयन विशिष्ट उपकरणों पर निर्भर करेगा
-        # इस उदाहरण के लिए, हम केवल मूल पैरामीटर वापस करेंगे
-        return params
-
-# उदाहरण उपयोग
-async def get_weather(workflow, location):
-    return await workflow.execute_with_fallback(
-        "premiumWeatherService",  # प्राथमिक (भुगतान किए गए) मौसम एपीआई
-        "basicWeatherService",    # बैकअप (मुफ्त) मौसम एपीआई
-        {"location": location}
-    )
-```
-
-### 5. वर्कफ़्लो संयोजन पैटर्न
-
-सरल वर्कफ़्लो को मिलाकर जटिल वर्कफ़्लो बनाएं:
-
-```csharp
-public class CompositeWorkflow : IWorkflow
-{
-    private readonly List<IWorkflow> _workflows;
-    
-    public CompositeWorkflow(IEnumerable<IWorkflow> workflows)
-    {
-        _workflows = new List<IWorkflow>(workflows);
-    }
-    
-    public async Task<WorkflowResult> ExecuteAsync(WorkflowContext context)
-    {
-        var results = new Dictionary<string, object>();
-        
-        foreach (var workflow in _workflows)
-        {
-            var workflowResult = await workflow.ExecuteAsync(context);
-            
-            // Store each workflow's result
-            results[workflow.Name] = workflowResult;
-            
-            // Update context with the result for the next workflow
-            context = context.WithResult(workflow.Name, workflowResult);
-        }
-        
-        return new WorkflowResult(results);
-    }
-    
-    public string Name => "CompositeWorkflow";
-    public string Description => "Executes multiple workflows in sequence";
-}
-
-// Example usage
-var documentWorkflow = new CompositeWorkflow(new IWorkflow[] {
-    new DocumentFetchWorkflow(),
-    new DocumentProcessingWorkflow(),
-    new InsightGenerationWorkflow(),
-    new ReportGenerationWorkflow()
-});
-
-var result = await documentWorkflow.ExecuteAsync(new WorkflowContext {
-    Parameters = new { documentId = "12345" }
-});
-```
-
-# MCP सर्वरों का परीक्षण: सर्वोत्तम प्रथाएँ और शीर्ष सुझाव
-
-## अवलोकन
-
-परीक्षण विश्वसनीय, उच्च गुणवत्ता वाले MCP सर्वर विकसित करने का एक महत्वपूर्ण पक्ष है। यह मार्गदर्शिका विकास जीवनचक्र भर में यूनिट परीक्षणों से लेकर एकीकरण परीक्षणों और एंड-टू-एंड सत्यापन तक आपके MCP सर्वरों के परीक्षण के लिए व्यापक सर्वोत्तम प्रथाएँ और सुझाव प्रदान करती है।
-
-## MCP सर्वरों के लिए परीक्षण क्यों आवश्यक है
-
-MCP सर्वर AI मॉडल्स और क्लाइंट अनुप्रयोगों के बीच महत्वपूर्ण मध्यस्थ के रूप में कार्य करते हैं। गहन परीक्षण सुनिश्चित करता है:
-
-- उत्पादन परिवेशों में विश्वसनीयता
-- अनुरोधों और प्रतिक्रियाओं का सटीक प्रबंधन
-- MCP विनिर्देशों का उचित कार्यान्वयन
-- विफलताओं और एज केस के खिलाफ लचीलापन
-- विभिन्न लोड के तहत सुसंगत प्रदर्शन
-
-## MCP सर्वरों के लिए यूनिट परीक्षण
-
-### यूनिट परीक्षण (बुनियादी)
-
-यूनिट परीक्षण आपके MCP सर्वर के व्यक्तिगत घटकों की पृथक जाँच करते हैं।
-
-#### क्या परीक्षण करें
-
-1. **संसाधन हैंडलर**: प्रत्येक संसाधन हैंडलर के तर्क का स्वतंत्र परीक्षण करें
-2. **उपकरण कार्यान्वयन**: विभिन्न इनपुट के साथ उपकरण व्यवहार सत्यापित करें
-3. **प्रॉम्‍ट टेम्पलेट्स**: सुनिश्चित करें कि प्रॉम्‍ट टेम्पलेट्स सही ढंग से प्रस्तुत हों
-4. **स्कीमा सत्यापन**: पैरामीटर सत्यापन तर्क का परीक्षण करें
-5. **त्रुटि प्रबंधन**: अवैध इनपुट के लिए त्रुटि प्रतिक्रियाओं का परीक्षण करें
-
-#### यूनिट परीक्षण के लिए सर्वोत्तम प्रथाएँ
-
-```csharp
-// Example unit test for a calculator tool in C#
-[Fact]
-public async Task CalculatorTool_Add_ReturnsCorrectSum()
-{
-    // Arrange
-    var calculator = new CalculatorTool();
-    var parameters = new Dictionary<string, object>
-    {
-        ["operation"] = "add",
-        ["a"] = 5,
-        ["b"] = 7
-    };
-    
-    // Act
-    var response = await calculator.ExecuteAsync(parameters);
-    var result = JsonSerializer.Deserialize<CalculationResult>(response.Content[0].ToString());
-    
-    // Assert
-    Assert.Equal(12, result.Value);
-}
-```
-
-```python
-# पाइथन में एक कैलकुलेटर टूल के लिए उदाहरण यूनिट टेस्ट
-def test_calculator_tool_add():
-    # व्यवस्था करें
-    calculator = CalculatorTool()
-    parameters = {
-        "operation": "add",
-        "a": 5,
-        "b": 7
-    }
-    
-    # क्रिया करें
-    response = calculator.execute(parameters)
-    result = json.loads(response.content[0].text)
-    
-    # सत्यापित करें
-    assert result["value"] == 12
-```
-
-### एकीकरण परीक्षण (मध्य स्तर)
-
-एकीकरण परीक्षण आपके MCP सर्वर के घटकों के बीच इंटरैक्शन को सत्यापित करते हैं।
-
-#### क्या परीक्षण करें
-
-1. **सर्वर आरंभिकरण**: विभिन्न विन्यास के साथ सर्वर स्टार्टअप का परीक्षण करें
-2. **रूट पंजीकरण**: सुनिश्चित करें कि सभी एंडपॉइंट्स सही ढंग से पंजीकृत हैं
-3. **अनुरोध प्रक्रिया**: पूर्ण अनुरोध-प्रतिक्रिया चक्र का परीक्षण करें
-4. **त्रुटि प्रसार**: सुनिश्चित करें कि त्रुटियाँ सभी घटकों में ठीक से संभाली जाती हैं
-5. **प्रमाणीकरण और अधिकरण**: सुरक्षा तंत्रों का परीक्षण करें
-
-#### एकीकरण परीक्षण के लिए सर्वोत्तम प्रथाएँ
-
-```csharp
-// Example integration test for MCP server in C#
-[Fact]
-public async Task Server_ProcessToolRequest_ReturnsValidResponse()
-{
-    // Arrange
-    var server = new McpServer();
-    server.RegisterTool(new CalculatorTool());
-    await server.StartAsync();
-    
-    var request = new McpRequest
-    {
-        Tool = "calculator",
-        Parameters = new Dictionary<string, object>
-        {
-            ["operation"] = "multiply",
-            ["a"] = 6,
-            ["b"] = 7
-        }
-    };
-    
-    // Act
-    var response = await server.ProcessRequestAsync(request);
-    
-    // Assert
-    Assert.NotNull(response);
-    Assert.Equal(McpStatusCodes.Success, response.StatusCode);
-    // Additional assertions for response content
-    
-    // Cleanup
-    await server.StopAsync();
-}
-```
-
-### एंड-टू-एंड परीक्षण (शीर्ष स्तर)
-
-एंड-टू-एंड परीक्षण क्लाइंट से सर्वर तक संपूर्ण सिस्टम व्यवहार को सत्यापित करते हैं।
-
-#### क्या परीक्षण करें
-
-1. **क्लाइंट-सर्वर संचार**: पूर्ण अनुरोध-प्रतिक्रिया चक्र का परीक्षण करें
-2. **वास्तविक क्लाइंट SDKs**: वास्तविक क्लाइंट कार्यान्वयन के साथ परीक्षण करें
-3. **लोड के तहत प्रदर्शन**: कई समवर्ती अनुरोधों के साथ व्यवहार सत्यापित करें
-4. **त्रुटि पुनर्प्राप्ति**: विफलताओं से सिस्टम पुनर्प्राप्ति का परीक्षण करें
-5. **लंबे चलने वाले ऑपरेशन**: स्ट्रीमिंग और लंबी प्रक्रियाओं की हैंडलिंग सत्यापित करें
-
-#### एंड-टू-एंड परीक्षण के लिए सर्वोत्तम प्रथाएँ
-
-```typescript
-// टाइपस्क्रिप्ट में क्लाइंट के साथ उदाहरण E2E टेस्ट
-describe('MCP Server E2E Tests', () => {
-  let client: McpClient;
-  
-  beforeAll(async () => {
-    // परीक्षण पर्यावरण में सर्वर शुरू करें
-    await startTestServer();
-    client = new McpClient('http://localhost:5000');
-  });
-  
-  afterAll(async () => {
-    await stopTestServer();
-  });
-  
-  test('Client can invoke calculator tool and get correct result', async () => {
-    // क्रिया करें
-    const response = await client.invokeToolAsync('calculator', {
-      operation: 'divide',
-      a: 20,
-      b: 4
-    });
-    
-    // पुष्टि करें
-    expect(response.statusCode).toBe(200);
-    expect(response.content[0].text).toContain('5');
-  });
-});
-```
-
-## MCP परीक्षण के लिए मॉकिंग रणनीतियाँ
-
-मॉकिंग परीक्षण के दौरान घटकों को पृथक करने के लिए आवश्यक है।
-
-### मॉक करने वाले घटक
-
-1. **बाहरी AI मॉडल्स**: पूर्वानुमानित परीक्षण के लिए मॉडल प्रतिक्रियाओं को मॉक करें
-2. **बाहरी सेवाएँ**: API निर्भरताओं (डेटाबेस, थर्ड पार्टी सेवाएँ) को मॉक करें
-3. **प्रमाणीकरण सेवाएँ**: पहचान प्रदाताओं को मॉक करें
-4. **संसाधन प्रदाता**: महंगे संसाधन हैंडलर्स को मॉक करें
-
-### उदाहरण: AI मॉडल प्रतिक्रिया का मॉकिंग
-
-```csharp
-// C# example with Moq
-var mockModel = new Mock<ILanguageModel>();
-mockModel
-    .Setup(m => m.GenerateResponseAsync(
-        It.IsAny<string>(),
-        It.IsAny<McpRequestContext>()))
-    .ReturnsAsync(new ModelResponse { 
-        Text = "Mocked model response",
-        FinishReason = FinishReason.Completed
-    });
-
-var server = new McpServer(modelClient: mockModel.Object);
-```
-
-```python
-# Python unittest.mock के साथ उदाहरण
-@patch('mcp_server.models.OpenAIModel')
-def test_with_mock_model(mock_model):
-    # मॉक कॉन्फ़िगर करें
-    mock_model.return_value.generate_response.return_value = {
-        "text": "Mocked model response",
-        "finish_reason": "completed"
-    }
-    
-    # परीक्षण में मॉक का उपयोग करें
-    server = McpServer(model_client=mock_model)
-    # परीक्षण के साथ जारी रखें
-```
-
-## प्रदर्शन परीक्षण
-
-प्रदर्शन परीक्षण उत्पादन MCP सर्वरों के लिए महत्वपूर्ण है।
-
-### क्या मापें
-
-1. **लेटेंसी**: अनुरोधों के लिए प्रतिक्रिया समय
-2. **थ्रुपुट**: प्रति सेकंड हैंडल किए गए अनुरोध
-3. **संसाधन उपयोग**: CPU, मेमोरी, नेटवर्क उपयोग
-4. **समवर्ती हैंडलिंग**: समानांतर अनुरोधों के तहत व्यवहार
-5. **स्केलिंग विशेषताएँ**: लोड बढ़ने पर प्रदर्शन
-
-### प्रदर्शन परीक्षण के उपकरण
-
-- **k6**: खुला स्रोत लोड परीक्षण उपकरण
-- **JMeter**: व्यापक प्रदर्शन परीक्षण
-- **Locust**: पायथन आधारित लोड परीक्षण
-- **Azure Load Testing**: क्लाउड आधारित प्रदर्शन परीक्षण
-
-### उदाहरण: k6 के साथ बुनियादी लोड टेस्ट
-
-```javascript
-// MCP सर्वर के लिए लोड टेस्टिंग के लिए k6 स्क्रिप्ट
-import http from 'k6/http';
-import { check, sleep } from 'k6';
-
-export const options = {
-  vus: 10,  // 10 वर्चुअल यूजर्स
-  duration: '30s',
-};
-
-export default function () {
-  const payload = JSON.stringify({
-    tool: 'calculator',
-    parameters: {
-      operation: 'add',
-      a: Math.floor(Math.random() * 100),
-      b: Math.floor(Math.random() * 100)
-    }
-  });
-
-  const params = {
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer test-token'
-    },
-  };
-
-  const res = http.post('http://localhost:5000/api/tools/invoke', payload, params);
-  
-  check(res, {
-    'status is 200': (r) => r.status === 200,
-    'response time < 500ms': (r) => r.timings.duration < 500,
-  });
-  
-  sleep(1);
-}
-```
-
-## MCP सर्वरों के लिए परीक्षण स्वचालन
-
-अपने परीक्षणों को स्वचालित करना सुनिश्चित करता है सुसंगत गुणवत्ता और तेज प्रतिक्रिया चक्र।
-
-### CI/CD एकीकरण
-
-1. **पुल अनुरोधों पर यूनिट परीक्षण चलाएं**: सुनिश्चित करें कि कोड परिवर्तन मौजूदा कार्यक्षमता को बाधित न करें
-2. **स्टेजिंग में एकीकरण परीक्षण**: प्री-प्रोडक्शन वातावरणों में एकीकरण परीक्षण चलाएं  
-3. **प्रदर्शन मानक**: रिग्रेशन पकड़ने के लिए प्रदर्शन बेंचमार्क बनाए रखें  
-4. **सुरक्षा स्कैन**: पाइपलाइन के हिस्से के रूप में सुरक्षा परीक्षण स्वचालित करें  
-
-### उदाहरण CI पाइपलाइन (GitHub Actions)
-
-```yaml
-name: MCP Server Tests
-
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    
-    steps:
-    - uses: actions/checkout@v2
-    
-    - name: Set up Runtime
-      uses: actions/setup-dotnet@v1
-      with:
-        dotnet-version: '8.0.x'
-    
-    - name: Restore dependencies
-      run: dotnet restore
-    
-    - name: Build
-      run: dotnet build --no-restore
-    
-    - name: Unit Tests
-      run: dotnet test --no-build --filter Category=Unit
-    
-    - name: Integration Tests
-      run: dotnet test --no-build --filter Category=Integration
-      
-    - name: Performance Tests
-      run: dotnet run --project tests/PerformanceTests/PerformanceTests.csproj
-```
-  
-## MCP विनिर्देशन के अनुपालन के लिए परीक्षण
-
-सुनिश्चित करें कि आपका सर्वर MCP विनिर्देशन को सही ढंग से लागू करता है।
-
-### महत्वपूर्ण अनुपालन क्षेत्र
-
-1. **API एंडपॉइंट्स**: आवश्यक एंडपॉइंट्स (/resources, /tools आदि) का परीक्षण करें  
-2. **अनुरोध/प्रतिक्रिया प्रारूप**: स्कीमा अनुपालन मान्य करें  
-3. **त्रुटि कोड**: विभिन्न परिस्थितियों के लिए सही स्थिति कोड सत्यापित करें  
-4. **सामग्री के प्रकार**: विभिन्न सामग्री प्रकारों के हैंडलिंग का परीक्षण करें  
-5. **प्रमाणीकरण प्रवाह**: विनिर्देशन-अनुपालक प्रमाणीकरण तंत्र सत्यापित करें  
-
-### अनुपालन परीक्षण सूट
-
-```csharp
-[Fact]
-public async Task Server_ResourceEndpoint_ReturnsCorrectSchema()
-{
-    // Arrange
-    var client = new HttpClient();
-    client.DefaultRequestHeaders.Add("Authorization", "Bearer test-token");
-    
-    // Act
-    var response = await client.GetAsync("http://localhost:5000/api/resources");
-    var content = await response.Content.ReadAsStringAsync();
-    var resources = JsonSerializer.Deserialize<ResourceList>(content);
-    
-    // Assert
-    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    Assert.NotNull(resources);
-    Assert.All(resources.Resources, resource => 
-    {
-        Assert.NotNull(resource.Id);
-        Assert.NotNull(resource.Type);
-        // Additional schema validation
-    });
-}
-```
-  
-## प्रभावी MCP सर्वर परीक्षण के लिए शीर्ष 10 सुझाव
-
-1. **उपकरण परिभाषाओं का स्वतंत्र परीक्षण करें**: उपकरण तर्क से स्वतंत्र रूप से स्कीमा परिभाषाओं की पुष्टि करें  
-2. **पैरामीटर वाले परीक्षण उपयोग करें**: विभिन्न इनपुट्स, जिसमें एज मामलों भी शामिल हैं, के साथ उपकरणों का परीक्षण करें  
-3. **त्रुटि प्रतिक्रियाओं की जांच करें**: सभी संभव त्रुटि स्थितियों के लिए उचित त्रुटि प्रबंधन सत्यापित करें  
-4. **प्राधिकरण तर्क का परीक्षण करें**: विभिन्न उपयोगकर्ता भूमिकाओं के लिए उचित एक्सेस नियंत्रण सुनिश्चित करें  
-5. **टेस्ट कवरेज पर निगरानी रखें**: महत्वपूर्ण पथ कोड के उच्च कवरेज का लक्ष्य रखें  
-6. **स्ट्रीमिंग प्रतिक्रियाओं का परीक्षण करें**: स्ट्रीमिंग सामग्री के सही हैंडलिंग की पुष्टि करें  
-7. **नेटवर्क समस्याओं का अनुकरण करें**: खराब नेटवर्क परिस्थितियों में परीक्षण करें  
-8. **संसाधन सीमाओं का परीक्षण करें**: कोटा या दर सीमाओं तक पहुंचने पर व्यवहार सत्यापित करें  
-9. **रिग्रेशन परीक्षण स्वचालित करें**: ऐसे सूट बनाएं जो प्रत्येक कोड परिवर्तन पर चले  
-10. **परीक्षण मामलों का दस्तावेजीकरण करें**: परीक्षण परिदृश्यों का स्पष्ट दस्तावेज़ बनाए रखें  
-
-## सामान्य परीक्षण त्रुटियां
-
-- **सुखद पथ परीक्षण पर अधिक निर्भरता**: त्रुटि मामलों का पूरा परीक्षण करना सुनिश्चित करें  
-- **प्रदर्शन परीक्षण की अनदेखी**: उत्पादन को प्रभावित करने से पहले बाधाओं की पहचान करें  
-- **केवल पृथक परीक्षण करना**: यूनिट, एकीकरण, और E2E परीक्षणों को मिलाएं  
-- **अपूर्ण API कवरेज**: सुनिश्चित करें कि सभी एंडपॉइंट्स और सुविधाओं का परीक्षण किया गया हो  
-- **असंगत परीक्षण वातावरण**: निरंतर परीक्षण पर्यावरण सुनिश्चित करने के लिए कंटेनरों का उपयोग करें  
-
-## निष्कर्ष
-
-एक व्यापक परीक्षण रणनीति विश्वसनीय, उच्च गुणवत्ता वाले MCP सर्वरों के विकास के लिए आवश्यक है। इस गाइड में उल्लिखित सर्वोत्तम प्रथाओं और सुझावों को लागू करके, आप सुनिश्चित कर सकते हैं कि आपकी MCP कार्यांवितियां उच्चतम गुणवत्ता, विश्वसनीयता, और प्रदर्शन मानकों को पूरा करें।  
-
-## मुख्य निष्कर्ष
-
-1. **उपकरण डिजाइन**: एकल जिम्मेदारी सिद्धांत का पालन करें, डिपेंडेंसी इंजेक्शन का उपयोग करें, और संयोज्य डिज़ाइन के लिए डिजाइन करें  
-2. **स्कीमा डिजाइन**: स्पष्ट, अच्छी तरह से प्रलेखित स्कीमा बनाएं जिनमें उचित सत्यापन प्रतिबंध हों  
-3. **त्रुटि प्रबंधन**: अनुग्रहपूर्ण त्रुटि प्रबंधन, संरचित त्रुटि प्रतिक्रियाएं, और पुन: प्रयास तर्क लागू करें  
-4. **प्रदर्शन**: कैशिंग, असिंक्रोनस प्रोसेसिंग, और संसाधन थ्रॉटलिंग का उपयोग करें  
-5. **सुरक्षा**: व्यापक इनपुट सत्यापन, प्राधिकरण जांच, और संवेदनशील डेटा प्रबंधन लागू करें  
-6. **परीक्षण**: व्यापक यूनिट, एकीकरण, और एंड-टू-एंड परीक्षण बनाएं  
-7. **वर्कफ़्लो पैटर्न**: स्थापित पैटर्न जैसे कि चेन, डिस्पैचर, और समानांतर प्रोसेसिंग लागू करें  
+ये हेल्पर केवल Python और SQLite का उपयोग करते हैं। ये **सामान्य एप्लिकेशन
+कोड हैं, MCP वायर एंडपॉइंट नहीं**. इनके सफल परीक्षण रिकवरी
+एल्गोरिदम को प्रदर्शित करते हैं, प्रोटोकॉल अनुरूपता को नहीं। पूरक उदाहरण की प्रस्तावित टूल परिभाषा
+एडाप्टर अनुबंध दिखाती है; हेल्पर उसे पंजीकृत या सत्यापित नहीं करता।
+
+ऑपरेशन चेकपॉइंट इस बात का साक्ष्य है कि आपके एप्लिकेशन ने क्या दर्ज किया।
+गंतव्य से प्रामाणिक रूप से पढ़कर पुष्टि करना बाहरी प्रभाव को स्थापित करता है।
+यदि यह साक्ष्य अनुपस्थित या परस्पर विरोधी हो, तो यह अनुमान लगाने के बजाय रुकें कि
+रीट्राई सुरक्षित है।
+
+## प्रदर्शन अनुकूलन
+
+### कैशिंग और संसाधन सीमाएँ
+
+कैशिंग से पहले मापें। दस्तावेज़ नमूना अधिकतम 20 छोटे रिकॉर्ड देता है,
+परिणाम कैश नहीं रखता और SQLite लॉक-वेट टाइमआउट का उपयोग करता है। यह
+टाइमआउट **सामान्य** क्वेरी निष्पादन की समय-सीमा नहीं है। क्लाइंट का वर्कफ़्लो
+टाइमआउट उसके इंतज़ार को सीमित करता है; कैंसलेशन से यह सुनिश्चित नहीं होता कि ब्लॉक हुआ
+डेटाबेस कार्य तुरंत रुक गया।
+
+प्रोडक्शन परिणाम कैश के लिए, कैश कुंजी में प्राधिकरण का दायरा, सामान्यीकृत
+तर्क, स्कीमा संस्करण और संबंधित डेटा संस्करण शामिल करें।
+कैश तक पहुँच का दोबारा प्राधिकरण करें, सीमित अवधारण का उपयोग करें और बदलाव के बाद अमान्य करें।
+किसी एक टेनेंट के कैश किए परिणाम को दूसरे टेनेंट के लिए कभी दोबारा इस्तेमाल न करें।
+
+प्रोटोकॉल कैश संकेत एक अलग अनुबंध हैं। `ttlMs` और
+`cacheScope` को खोज, सूचियों और संसाधनों के लिए मानें; वे अपने-आप
+मनमाने टूल परिणामों को कैश करने योग्य नहीं बनाते। टूल सूचियाँ नियतात्मक क्रम में लौटाएँ।
+
+समवर्तिता, कतार की लंबाई, पेलोड का आकार, कनेक्शन पूल और डाउनस्ट्रीम
+समय-सीमाएँ सीमित रखें। उपयुक्त परिनियोजन सीमा पर एटॉमिक रेट लिमिटर का उपयोग करें;
+कई प्रतिकृतियों में प्रोसेस-स्थानीय काउंटर साझा कोटा नहीं होता।
+
+### अवलोकनीयता और लोड परीक्षण
+
+stdio को `stdout` केवल MCP संदेशों के लिए रखें। डायग्नोस्टिक्स यहाँ भेजें `stderr`
+और संरचित ट्रेसिंग के लिए OpenTelemetry का उपयोग करें। टोकन, दस्तावेज़
+की सामग्री या कच्चे उपयोगकर्ता पहचानकर्ता लॉग न करें। मेट्रिक लेबल के रूप में अनुरोध ID के बजाय टूल
+नाम और परिणाम जैसे सीमित कार्डिनैलिटी वाले लेबल का उपयोग करें।
+
+विलंबता वितरण दर्ज करें (उदाहरण के लिए p50, p95 और p99); थ्रूपुट, त्रुटि
+दर, कतार समय, मेमोरी, CPU और डाउनस्ट्रीम संतृप्ति भी। एप्लिकेशन
+त्रुटियों को ट्रांसपोर्ट विफलताओं से अलग पहचानें। स्वीकृति सीमाएँ किसी बताए गए
+वर्कलोड और सेवा उद्देश्य के आधार पर तय करें, किसी अस्पष्ट औसत के आधार पर नहीं।
+
+मान्य MCP अनुरोधों और यथार्थपरक फ़िक्स्चर के साथ वास्तविक ट्रांसपोर्ट का लोड परीक्षण करें।
+वार्म-अप, रैंप-अप, स्थिर-अवस्था लोड और रिकवरी अवधि शामिल करें। सत्यापित करें कि
+समवर्तिता, रेट लिमिटिंग और इंजेक्ट की गई विफलताओं में भी परिणाम सही रहते हैं।
+किसी कस्टम `/execute` रूट पर सामान्य HTTP परीक्षण MCP
+इंटरऑपरेबिलिटी या क्षमता स्थापित नहीं करता।
+
+## स्रोत-संबद्ध SDK कार्यान्वयन
+
+SDK पंजीकरण और ट्रांसपोर्ट सेटअप की भाषाओं के बीच तुलना करते समय [Module 04](../04-PracticalImplementation/README.md)
+में पूर्ण प्रोजेक्ट का उपयोग करें:
+
+- [Python सर्वर](../../../04-PracticalImplementation/samples/python/server.py)
+  और [क्लाइंट](../../../04-PracticalImplementation/samples/python/client.py).
+- [TypeScript सर्वर](../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+- [JavaScript सर्वर](../../../04-PracticalImplementation/samples/javascript/index.js).
+- [C# टूल](../../../04-PracticalImplementation/samples/csharp/src/Calculator/Tools/CalculatorTool.cs)
+  और [होस्ट](../../../04-PracticalImplementation/samples/csharp/src/Calculator/Program.cs).
+- [Java एप्लिकेशन](../04-PracticalImplementation/samples/java/containerapp/README.md).
+
+इन प्रोजेक्ट की अपनी निर्भरताएँ और सत्यापन आवश्यकताएँ हैं।
+Module 08 के परीक्षण इन प्रोजेक्ट को बिल्ड या प्रमाणित नहीं करते। प्रत्येक प्रोजेक्ट चलाने से पहले
+उसके README में लक्षित संशोधन और सेटअप देखें।
+
+स्थानीय Python उदाहरण Python प्रोजेक्ट वाले वास्तविक `MCPServer`, `@server.tool()`,
+`Client`और `StdioServerParameters` API का उपयोग करता है। यह कोई वैकल्पिक
+इंटरफ़ेस, `ITool` मनगढ़ंत टूल-रिस्पॉन्स क्लास या
+कस्टम REST एंडपॉइंट को MCP SDK API के रूप में प्रस्तुत नहीं करता।
 
 ## अभ्यास
 
-एक MCP उपकरण और वर्कफ़्लो डिज़ाइन करें जो एक दस्तावेज़ प्रसंस्करण प्रणाली के लिए है जिसमें:  
+सबसे पहले, मौजूदा परीक्षणों से इन प्रश्नों के उत्तर दें:
 
-1. विभिन्न प्रारूपों (PDF, DOCX, TXT) में दस्तावेज़ स्वीकार किए जाते हैं  
-2. दस्तावेज़ों से पाठ और मुख्य जानकारी निकाली जाती है  
-3. दस्तावेज़ों को उनके प्रकार और सामग्री के आधार पर वर्गीकृत किया जाता है  
-4. प्रत्येक दस्तावेज़ का सारांश उत्पन्न किया जाता है  
+1. यदि आवश्यक लुकअप में से कोई एक विफल हो, तो क्या होता है?
+2. सफल स्थानीय परीक्षण यह क्यों साबित नहीं करता कि दूरस्थ उपयोगकर्ता अधिकृत है?
+3. यदि टिकट-निर्माण का जवाब खो जाए, तो क्या टिकट को फिर से बनाना सुरक्षित है?
 
-उपकरण स्कीमा, त्रुटि प्रबंधन, और ऐसे वर्कफ़्लो पैटर्न को लागू करें जो इस परिदृश्य के लिए सबसे उपयुक्त हों। सोचें कि आप इस कार्यांविती का परीक्षण कैसे करेंगे।  
+अपने उत्तर जाँचें: वर्कफ़्लो विफल होता है; नमूना दूरस्थ प्रमाणीकरण के बजाय एक निश्चित प्रदर्शन
+पहचान का उपयोग करता है; और लिखने की क्रिया का परिणाम अज्ञात है,
+इसलिए रीट्राई से पहले उसका मिलान करें।
 
-## संसाधन
+वैकल्पिक विस्तार के लिए, दस्तावेज़ वर्कफ़्लो को TXT, PDF,
+और DOCX स्वीकार करने के लिए विस्तारित करें, स्पष्ट,
+अधिकृत दस्तावेज़ संदर्भों के माध्यम से। पहले एक फ़ॉर्मैट लागू करें, फिर जोड़ें:
 
-1. नवीनतम विकासों के बारे में अपडेट रहने के लिए [Microsoft Foundry Discord Community](https://aka.ms/foundrydevs) में MCP समुदाय से जुड़ें  
-2. ओपन-सोर्स [MCP परियोजनाओं](https://github.com/modelcontextprotocol) में योगदान दें  
-3. अपनी संगठन की AI पहलों में MCP सिद्धांत लागू करें  
-4. अपने उद्योग के लिए विशेष MCP कार्यानों का पता लगाएं  
-5. मल्टी-मोडल इंटिग्रेशन या एंटरप्राइज एप्लिकेशन इंटिग्रेशन जैसे विशिष्ट MCP विषयों पर उन्नत पाठ्यक्रम लेने पर विचार करें  
-6. [Hands on Lab](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) के माध्यम से सीखे गए सिद्धांतों का उपयोग करके अपने स्वयं के MCP उपकरण और वर्कफ़्लो का निर्माण करें  
+1. सीमित इनपुट, दस्तावेज़ीकृत आउटपुट और असमर्थित-फ़ॉर्मैट त्रुटियों वाला स्कीमा।
+2. काल्पनिक फ़िक्स्चर के साथ निष्कर्षण और वर्गीकरण के यूनिट परीक्षण।
+3. वास्तविक खोज और संरचित परिणामों की जाँच करने वाला SDK एकीकरण परीक्षण।
+4. ऐसा विफलता परीक्षण जो निष्कर्षण विफल होने के बाद सारांश बनाने से रोके।
+5. आंशिक विफलता के लिए स्पष्ट नीति सहित सीमित समानांतर बैच।
+6. कोई भी लिखने की क्रिया जोड़ने से पहले अलग idempotency और मिलान डिज़ाइन।
+
+सटीक कमांड और देखे गए परिणाम दर्ज करें। आपने जिन चीज़ों का परीक्षण किया है, उन्हें
+उन चीज़ों से अलग रखें जिनका परीक्षण नहीं किया है। स्थानीय फ़िक्स्चर प्रोडक्शन
+प्रमाणीकरण, प्रदर्शन या क्लाउड परिनियोजन को साबित नहीं करता।
+
+## सारांश
+
+लक्षित, सीमित टूल और स्पष्ट त्रुटियाँ वर्कफ़्लो का परीक्षण आसान बनाती हैं।
+एप्लिकेशन व्यवहार, वास्तविक MCP संदेशों और परिनियोजन नियंत्रणों का
+अलग-अलग परीक्षण करें। अनिश्चित लेखन के लिए, रीट्राई से पहले गंतव्य जाँचें।
+
+## अतिरिक्त संदर्भ
+
+- [MCP `2026-07-28` विशिष्टता][spec]
+- [संस्करण और संगतता][versioning]
+- [टूल, स्कीमा, परिणाम और त्रुटियाँ][tools]
+- [Streamable HTTP][http]
+- [मल्टी राउंड-ट्रिप अनुरोध][mrtr]
+- [Tasks एक्सटेंशन](https://modelcontextprotocol.io/extensions/tasks/overview)
+- [अप्रचलित सुविधाएँ][deprecated]
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+- [Microsoft Foundry डेवलपर समुदाय](https://aka.ms/foundrydevs)
 
 ## आगे क्या है
 
-आगे: [केस स्टडी](../09-CaseStudy/README.md)
+पिछला: [व्यावहारिक कार्यान्वयन](../04-PracticalImplementation/README.md).
+वैकल्पिक: [सुरक्षित रीट्राई और विश्वसनीयता साइडकार][sidecar] अनिश्चित लेखन के मामले का
+अधिक विस्तार से विश्लेषण करता है और इस पाठ पर वापस आता है।
+अगला: [केस स्टडीज़](../09-CaseStudy/README.md).
+
+[spec]: https://modelcontextprotocol.io/specification/2026-07-28
+[versioning]: https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
+[changelog]: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+[tools]: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+[http]: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+[mrtr]: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr
+[auth]: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+[deprecated]: https://modelcontextprotocol.io/specification/2026-07-28/deprecated
+[sqlite]: https://docs.python.org/3.13/library/sqlite3.html#sqlite3-placeholders
+[sidecar]: ./reliability-sidecars/README.md
 
 ---
 

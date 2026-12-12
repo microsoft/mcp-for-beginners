@@ -1,333 +1,417 @@
-# 모델 컨텍스트 프로토콜(MCP) 소개: 확장 가능한 AI 애플리케이션에서 중요한 이유
+# 모델 컨텍스트 프로토콜 소개 (MCP)
 
-[![모델 컨텍스트 프로토콜 소개](../../../translated_images/ko/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
+[![선택 사항인 동영상: 모델 컨텍스트 프로토콜 소개](../../../translated_images/ko/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
 
-_(위 이미지를 클릭하여 이 강의의 비디오를 시청하세요)_
+동영상은 선택 사항입니다. 이 문서 강의에는 필요한 정보가 모두 담겨 있습니다.
+동영상에는 영어 자동 자막이 제공되지만, 자막의 정확성은
+검증되지 않았습니다. 이전 프로토콜 개정판을 설명할 수도 있습니다.
 
-생성 AI 애플리케이션은 종종 사용자가 자연어 프롬프트를 통해 앱과 상호작용할 수 있게 해주기 때문에 큰 진전입니다. 하지만 이러한 앱에 더 많은 시간과 자원을 투자할수록 기능과 자원을 쉽게 통합할 수 있도록 설계하여, 여러 모델을 지원하고 다양한 모델 특성을 처리할 수 있어야 합니다. 요컨대, 생성 AI 앱은 시작하기는 쉽지만, 성장하고 복잡해질수록 구조를 정의하고 표준에 의존하여 앱을 일관되게 구축해야 할 필요가 생깁니다. 바로 이 점에서 MCP가 조직과 표준을 제공하는 역할을 합니다.
+이 강의는 [MCP 사양 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
----
+AI 어시스턴트는 답변하기 전에 문서를 찾아보거나 결과를 계산해야
+할 수 있습니다. 애플리케이션은 각 기능마다 별도의 통합을
+구축하지 않고 어떻게 이러한 기능과 연결할 수 있을까요? MCP는 애플리케이션이
+이러한 기능을 제공하는 소프트웨어와 통신할 수 있는 공통 방식을 제공합니다.
 
-## **🔍 모델 컨텍스트 프로토콜(MCP)이란?**
+**예상 소요 시간:** 개념 학습에 20~40분(설정 시간 제외). 강의를 읽거나
+사고 연습을 완료하는 데 설치, 계정, API 키 또는 프로그래밍 경험은 필요하지
+않습니다. AI 어시스턴트 사용 경험이 있으면 도움이 되지만 필수는 아닙니다.
+마지막의 선택적 로컬 실습에는 추가로 45~90분이 걸리며,
+패키지 다운로드 시간은 포함하지 않습니다.
 
-<strong>모델 컨텍스트 프로토콜(MCP)</strong>는 대형 언어 모델(LLM)이 외부 도구, API, 데이터 소스와 원활하게 상호작용할 수 있도록 하는 <strong>오픈 표준 인터페이스</strong>입니다. 훈련 데이터 외에도 AI 모델 기능을 확장하기 위한 일관된 아키텍처를 제공하여 더 스마트하고 확장 가능하며 반응성이 뛰어난 AI 시스템을 가능하게 합니다.
+## 학습 목표
 
----
+이 강의를 마치면 다음을 할 수 있습니다.
 
-## **🎯 AI에서 표준화가 중요한 이유**
+- MCP가 무엇을 연결하는지, 공통 프로토콜이 유용한 이유를 설명합니다.
+- 간단한 상호작용에서 호스트, 클라이언트, 서버, 모델을 식별합니다.
+- 도구, 리소스, 프롬프트를 구분합니다.
+- 도구 요청에서 권한과 사용자 승인이 어떤 역할을 하는지 설명합니다.
 
-생성 AI 애플리케이션이 복잡해짐에 따라, **확장성, 확장 가능성, 유지 관리 용이성** 및 <strong>벤더 종속 방지</strong>를 보장하는 표준을 채택하는 것이 필수적입니다. MCP는 다음과 같은 요구를 해결합니다:
+## 모델 컨텍스트 프로토콜이란?
 
-- 모델-도구 통합의 통합
-- 불안정한 일회성 맞춤형 솔루션 감소
-- 서로 다른 벤더의 여러 모델이 하나의 생태계 내에서 공존하도록 허용
-
-**참고:** MCP는 오픈 표준으로 자리매김하고 있지만, IEEE, IETF, W3C, ISO 등 기존 표준화 기관을 통해 MCP를 공식 표준화할 계획은 없습니다.
-
----
-
-## **📚 학습 목표**
-
-이 글이 끝나면 다음을 할 수 있습니다:
-
-- **모델 컨텍스트 프로토콜(MCP)** 정의 및 사용 사례 이해
-- MCP가 모델-도구 통신을 표준화하는 방식 이해
-- MCP 아키텍처의 핵심 구성 요소 파악
-- 엔터프라이즈 및 개발 환경에서의 MCP 실전 활용 사례 탐구
-
----
-
-## **💡 모델 컨텍스트 프로토콜(MCP)이 게임 체인저인 이유**
-
-### **🔗 MCP가 AI 상호작용의 단편화를 해결**
-
-MCP 이전에는 모델과 도구 통합에 다음이 필요했습니다:
-
-- 도구-모델 쌍 별 맞춤형 코드
-- 각 벤더마다 비표준 API
-- 업데이트로 인한 잦은 중단
-- 도구가 늘어날수록 확장성 부족
-
-### **✅ MCP 표준화의 이점**
-
-| <strong>이점</strong>                   | <strong>설명</strong>                                                                     |
-|--------------------------|--------------------------------------------------------------------------------|
-| 상호운용성               | LLM이 다양한 벤더의 도구와 원활하게 작동                                      |
-| 일관성                   | 플랫폼과 도구 전반에서 균일한 동작                                            |
-| 재사용성                 | 한 번 구축한 도구를 여러 프로젝트와 시스템에서 사용 가능                      |
-| 개발 가속화              | 표준화되고 플러그 앤 플레이 가능한 인터페이스 사용으로 개발 시간 단축         |
+모델 컨텍스트 프로토콜( **Model Context Protocol (MCP)** )은 AI **개방형 프로토콜** 애플리케이션이 데이터를 비롯한 기능에 연결할 수 있게 해 줍니다.
+애플리케이션은 데이터를 비롯한 기능에 연결합니다. <strong>프로토콜</strong> 은 메시지 교환을 위한 규칙의 집합
+입니다. **대규모 언어 모델( (LLM)** )은 언어를 이해하고 생성하도록 학습된 모델
+입니다. <strong>도구</strong> 는 검색이나 계산처럼 애플리케이션이
+요청할 수 있는 작업입니다. MCP <strong>서버</strong> 는 도구나 데이터를 제공하는 프로그램
+입니다. MCP <strong>클라이언트</strong> 는 서버에 요청을 보내는 애플리케이션의 일부
+입니다. 애플리케이션 프로그래밍 인터페이스( (API) )는
+소프트웨어가 다른 구성 요소의 기능을 요청하는 방식입니다. LLM은
+작업을 제안할 수 있지만, 이를 실행할지와 어떤 결과를
+모델에 공유할지는 애플리케이션이 결정합니다.
 
 ---
 
-## **🧱 MCP 아키텍처 개요**
+## 공통 프로토콜이 중요한 이유
 
-MCP는 <strong>클라이언트-서버 모델</strong>을 따릅니다:
+AI 애플리케이션이 발전함에 따라 공통 프로토콜은 통합을 더 쉽게
+구축하고, 변경하고, 재사용하도록 도울 수 있습니다. MCP는 다음과 같은 방식으로 이를 지원합니다.
 
-- <strong>MCP 호스트</strong>가 AI 모델을 실행합니다
-- <strong>MCP 클라이언트</strong>가 요청을 시작합니다
-- <strong>MCP 서버</strong>가 컨텍스트, 도구, 기능을 제공합니다
+- 애플리케이션 클라이언트와 서버 간에 공통 인터페이스 제공
+- 취약한 일회성 맞춤 솔루션 감소
+- 호환 서버를 서로 다른 호스트 애플리케이션에서 재사용할 수 있게 함
 
-### **핵심 구성 요소:**
+프로토콜 변경 사항과 거버넌스는
+[공식 MCP 저장소](https://github.com/modelcontextprotocol/modelcontextprotocol)
+를 확인하세요. 개방형 프로토콜이라고 해서 모든 구현이 동일한 개정판이나 선택적 기능을 지원하는 것은 아닙니다.
+구현마다 지원하는 개정판이나 선택적 기능이 다를 수 있습니다.
 
-- <strong>리소스</strong> – 모델용 정적 또는 동적 데이터  
-- <strong>프롬프트</strong> – 가이드 생성용 사전 정의된 워크플로  
-- <strong>도구</strong> – 검색, 계산 같은 실행 가능한 함수  
-- <strong>샘플링</strong> – 재귀적 상호작용을 통한 대리 행위 (MCP `2026-07-28`에 폐기; 새 구현은 LLM 제공자와 직접 통합 권장)  
-   
-   
-- **요청(엘리시테이션)** – 서버가 시작하는 사용자 입력 요청  
-- <strong>루트</strong> – 서버 관련 정보 파일 시스템 위치 (MCP `2026-07-28`에 폐기; 도구 매개변수, 리소스 URI, 서버 구성 사용 권장)  
-     
-     
+## MCP가 반복적인 통합 작업을 줄이는 방법
 
-### **프로토콜 아키텍처:**
+공통 프로토콜이 없다면 애플리케이션은 각 도구나 데이터 소스마다
+별도의 통합을 해야 할 수 있습니다. MCP는 반복되는 작업의 일부를
+공통 메시지로 대체합니다. 각 서버는 여전히 자신이 노출하는 서비스와
+별도로 통합해야 하며, 호환성과 유지 관리도 여전히 중요합니다.
 
-MCP는 두 계층의 아키텍처를 사용합니다:
-- **데이터 계층**: JSON-RPC 2.0 메시지, 요청별 메타데이터, 검색, 프로토콜 원시 기능  
-   
-- **전송 계층**: 로컬 하위 프로세스용 stdio 및 원격 서버용 스트리밍 HTTP. 스트리밍 HTTP는 스트림 응답을 위한 SSE 프레이밍 사용 가능, 이전 HTTP+SSE 전송은 폐기됨  
-   
-   
+### 공통 프로토콜의 이점
+
+| 이점 | 설명 |
+| --- | --- |
+| 호환성 | 서로 다른 애플리케이션이 통신하는 공통 방식 |
+| 일관성 | 공통 메시지 형식 |
+| 재사용 | 사용 권한이 있는 호스트 간에 서버를 공유할 수 있음 |
+| 개발 속도 | 공유 라이브러리를 통해 반복적인 통합 작업 감소 |
 
 ---
 
-## MCP 서버 작동 방식
+## MCP 아키텍처
 
-MCP 서버는 다음과 같이 작동합니다:
+MCP는 다음과 같은 **클라이언트-서버 모델**, 을 따릅니다.
 
-- **요청 흐름**:
-    1. 최종 사용자나 그 대리 소프트웨어가 요청을 시작합니다.
-    2. <strong>MCP 클라이언트</strong>가 요청을 AI 모델 런타임을 관리하는 <strong>MCP 호스트</strong>로 보냅니다.
-    3. <strong>AI 모델</strong>이 사용자 프롬프트를 받고, 하나 이상의 도구 호출을 통해 외부 도구 또는 데이터 액세스를 요청할 수 있습니다.
-    4. <strong>MCP 호스트</strong>가 직접 모델과 통신하지 않고 표준 프로토콜을 사용해 적절한 <strong>MCP 서버</strong>들과 통신합니다.
-- **MCP 호스트 기능**:
-    - **도구 등록부**: 사용 가능한 도구와 기능의 카탈로그를 유지합니다.
-    - <strong>인증</strong>: 도구 접근 권한을 검증합니다.
-    - **요청 처리기**: 모델로부터 들어오는 도구 요청을 처리합니다.
-    - **응답 포맷터**: 도구 출력을 모델이 이해할 수 있는 형식으로 구조화합니다.
-- **MCP 서버 실행**:
-    - <strong>MCP 호스트</strong>가 특수 기능(예: 검색, 계산, 데이터베이스 쿼리)을 제공하는 하나 이상의 <strong>MCP 서버</strong>에 도구 호출을 분배합니다.
-    - <strong>MCP 서버</strong>는 해당 작업을 수행하고 일관된 형식으로 결과를 <strong>MCP 호스트</strong>에 반환합니다.
-    - <strong>MCP 호스트</strong>가 결과를 포맷하고 <strong>AI 모델</strong>에 전달합니다.
-- **응답 완료**:
-    - <strong>AI 모델</strong>이 도구 출력을 최종 응답에 통합합니다.
-    - <strong>MCP 호스트</strong>가 이 응답을 <strong>MCP 클라이언트</strong>에 보내고, 클라이언트가 최종 사용자 또는 호출 소프트웨어에 전달합니다.
-    
+- **MCP 호스트** 는 코드 편집기나 어시스턴트 같은 애플리케이션으로,
+  모델 액세스, 사용자 상호작용, 권한을 조정합니다. 호스트는 로컬 모델이나
+  원격 모델 제공업체를 사용할 수 있습니다.
+- **MCP 클라이언트** 는 호스트 내에서 MCP 서버로 요청을 보내는 프로토콜 구성 요소
+  입니다.
+- **MCP 서버** 는 도구, 리소스, 프롬프트 및 기타 프로토콜 기능을 제공합니다.
+
+### 서버가 제공할 수 있는 기능
+
+- <strong>리소스</strong> – 클라이언트가 읽을 수 있는 데이터(예: 문서)입니다.
+- <strong>프롬프트</strong> – 사용자나 애플리케이션이 모델을 안내할 때 도움이 되는
+  재사용 가능한 메시지 템플릿입니다.
+- <strong>도구</strong> – 검색이나 계산처럼 클라이언트가 요청할 수 있는 작업입니다.
+
+다음 선택적 프로토콜 세부 사항은 연습에 필요하지 않습니다.
+
+- **추가 입력** – 서버가 작업을 완료하는 데 더 많은 정보가 필요하면
+  호스트에 그 정보를 요청해 달라고 할 수 있습니다. 호스트는 사용자에게 묻거나
+  자체 규칙을 확인한 후 승인된 답변과 함께 새 요청을 보낼 수 있습니다.
+- <strong>샘플링</strong> – 서버가 호스트에 모델 사용을 요청할 수 있도록 했던 이전 기능입니다.
+  샘플링은 더 이상 사용되지 않습니다( (새 구현에는
+  권장되지 않음) MCP에서 `2026-07-28`). 새 서버는 샘플링을 도입하지 않는 것이 좋습니다.
+  모델이 필요한 서버는 모델을 제공하는 서비스에 별도의 승인된 연결을
+  사용할 수 있습니다. MCP는 모델을 실행하지 않습니다.
+- <strong>루트</strong> – 서버와 파일 시스템 위치를 공유하기 위한 이전 기능입니다.
+  루트는 더 이상 사용되지 않습니다( (새 구현에는 더 이상 권장되지 않음) MCP에서
+  `2026-07-28`). 대신 도구 입력, 리소스 식별자 또는 신뢰할 수 있는 서버
+  구성을 사용하세요.
+
+### 메시지가 전달되는 방식
+
+MCP는 메시지와 메시지 전달 방식을 모두 정의합니다.
+
+- <strong>메시지</strong>: MCP는 소프트웨어가 요청과 응답을 보내는 공통 방식인 JSON-RPC 2.0을
+  사용합니다.
+- **전송 방식**: 표준 입력 및 출력( (stdio) )을 사용하면 호스트가 로컬 프로그램과 통신할 수
+  있습니다. Streamable HTTP는 HTTP를 통해 서버에 연결합니다. 서버는
+  같은 컴퓨터나 다른 컴퓨터에서 실행될 수 있습니다. 서버 전송
+  이벤트( (SSE) )를 사용하면 응답을 준비되는 대로 부분적으로 보낼 수 있습니다. 이전 HTTP+SSE
+  전송 방식은 더 이상 사용되지 않습니다( (새 구현에는 더 이상 권장되지 않음).
+
+아직 메시지 세부 사항을 외울 필요는 없습니다. MCP에서 `2026-07-28`, 각
+요청에는 메타데이터로 프로토콜 및 클라이언트 세부 정보가 포함됩니다( (추가
+요청에 첨부되는 정보)). 서버는 클라이언트에 자신이 지원하는
+기능을 알릴 수 있습니다. 프로토콜 버전이 일치하지 않으면 서버는
+오류를 반환합니다. 애플리케이션은 자체 상태를 추적하고
+각 작업을 수행할 수 있는 사람을 결정할 책임이 있습니다.
+
+---
+
+## MCP 요청이 작동하는 방식
+
+예를 들어 어시스턴트는 계산기 서버를 사용해 질문에 답할 수 있습니다.
+
+1. 사용자가 호스트에 질문합니다. 호스트는 서버가 제공하는 기능을 확인하고
+   MCP 클라이언트를 통해 사용 가능한 도구를 나열합니다.
+2. 모델은 허용된 컨텍스트와 도구 설명을 받고 도구 호출을 제안할 수
+   있습니다.
+3. 호스트는 허용된 작업에 관한 규칙을 확인하고 필요한 승인을 얻은 뒤
+   클라이언트를 통해 호출을 보냅니다. 서버도 해당 요청이 허용되는지
+   독립적으로 확인합니다.
+4. 서버는 작업을 수행하고 결과를 호스트에 반환합니다. 호스트는 결과를
+   모델에 공유한 다음 사용자에게 답변을 표시할 수 있습니다.
+
+다음 다이어그램에는 두 번째 선택적 서버도 나와 있습니다. 호스트는
+MCP 클라이언트와 별도로 모델과 통신합니다.
 
 ```mermaid
 ---
-title: MCP Architecture and Component Interactions
-description: A diagram showing the flows of the components in MCP.
+title: How an application uses MCP
+description: >-
+  An application connects separately to its AI model and to local or remote
+  MCP servers.
 ---
 graph TD
-    Client[MCP 클라이언트/애플리케이션] -->|요청 전송| H[MCP 호스트]
-    H -->|호출함| A[AI 모델]
-    A -->|도구 호출 요청| H
-    H -->|MCP Protocol| T1[MCP Server Tool 01: 웹 검색
-    H -->|MCP Protocol| T2[MCP Server Tool 02: 계산기 도구
-    H -->|MCP Protocol| T3[MCP Server Tool 03: 데이터베이스 접근 도구
-    H -->|MCP Protocol| T4[MCP Server Tool 04: 파일 시스템 도구
-    H -->|응답 전송| Client
-
-    subgraph "MCP 호스트 구성 요소"
-        H
-        G[도구 등록부]
-        I[인증]
-        J[요청 처리기]
-        K[응답 포맷터]
+    accTitle: How an application uses MCP
+    accDescr: The application connects to an AI model separately from two MCP clients. One client connects to a local calculator server over standard input and output; the other connects to a remote search server over Streamable HTTP.
+    User[User] <-->|Question and answer| H[Application and permission rules]
+    H <-->|Model connection| A[Local or remote AI model]
+    subgraph Host["Application's MCP clients"]
+        H <-->|MCP messages| C1[MCP client A]
+        H <-->|MCP messages| C2[MCP client B]
     end
-
-    H <--> G
-    H <--> I
-    H <--> J
-    H <--> K
-
-    style A fill:#f9d5e5,stroke:#333,stroke-width:2px
-    style H fill:#eeeeee,stroke:#333,stroke-width:2px
-    style Client fill:#d5e8f9,stroke:#333,stroke-width:2px
-    style G fill:#fffbe6,stroke:#333,stroke-width:1px
-    style I fill:#fffbe6,stroke:#333,stroke-width:1px
-    style J fill:#fffbe6,stroke:#333,stroke-width:1px
-    style K fill:#fffbe6,stroke:#333,stroke-width:1px
-    style T1 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T2 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T3 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T4 fill:#c2f0c2,stroke:#333,stroke-width:1px
+    C1 <-->|MCP over stdio| S1[Local calculator server]
+    C2 <-->|MCP over Streamable HTTP| S2[Remote search server]
 ```
 
-## 👨‍💻 MCP 서버 구축 방법 (예제 포함)
+**텍스트 대체 설명:** 애플리케이션은 AI 모델과 별도로 통신합니다. 애플리케이션은
+MCP 클라이언트 하나로 로컬 계산기 서버와 통신하고, 다른 MCP 클라이언트로
+원격 검색 서버와 통신합니다. 사용자는 애플리케이션에 질문을 보내고
+답변을 받습니다.
 
-MCP 서버는 데이터와 기능을 제공하여 LLM 기능을 확장할 수 있게 합니다.
+## 나중에 서버 만들기
 
-사용해 볼 준비가 되었나요? 다음은 다양한 언어/스택별로 간단한 MCP 서버를 만드는 예제와 함께 제공되는 SDK입니다:
+MCP 서버를 사용하면 AI 애플리케이션에서 더 많은 도구와 데이터를 사용할 수 있습니다.
 
-- **Python SDK**: https://github.com/modelcontextprotocol/python-sdk
+핵심 개념 강의 다음에 제공되는 시작하기 강의에서는
+서버와 클라이언트를 만드는 방법을 안내합니다. 소프트웨어 개발 키트( (SDK) )는 MCP를 사용할 때 필요한
+라이브러리와 예제를 제공합니다.
 
-- **TypeScript SDK**: https://github.com/modelcontextprotocol/typescript-sdk
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 
-- **Java SDK**: https://github.com/modelcontextprotocol/java-sdk
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 
-- **C#/.NET SDK**: https://github.com/modelcontextprotocol/csharp-sdk
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
 
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 
-## 🌍 MCP의 실제 활용 사례
+핵심 개념을 익힌 뒤 실습을 시작하려면 [첫 번째 서버 강의](../03-GettingStarted/01-first-server/README.md) 를
+따라 해 보세요.
+[실용적인 구현 예시](../04-PracticalImplementation/README.md) 는
+나중에 참고할 수 있는 선택 자료입니다. 각 강의의 설정 및 호환성
+안내를 따르세요. SDK 버전만으로 프로토콜 호환성이 보장되지는 않습니다.
 
-MCP는 AI 기능 확장을 통해 다양한 애플리케이션을 가능하게 합니다:
+## MCP 활용 사례
 
-| <strong>애플리케이션</strong>              | <strong>설명</strong>                                                                |
-|------------------------------|--------------------------------------------------------------------------------|
-| 엔터프라이즈 데이터 통합      | LLM을 데이터베이스, CRM, 내부 도구에 연결                                 |
-| 에이전트 AI 시스템           | 도구 접근과 의사 결정 워크플로우를 갖춘 자율 에이전트 지원                 |
-| 다중 모달 애플리케이션       | 텍스트, 이미지, 오디오 도구를 통합한 단일 AI 앱                          |
-| 실시간 데이터 통합          | 실시간 데이터를 AI 상호작용에 도입하여 더 정확하고 최신의 결과 제공       |
+MCP를 사용하면 AI 애플리케이션에서 다양한 도구와 데이터를 활용할 수 있습니다.
 
+| 애플리케이션 | 설명 |
+| --- | --- |
+| 비즈니스 정보 | 승인된 비즈니스 시스템에서 정보 찾기 |
+| 다단계 작업 | 허용된 도구를 조합해 작업 완료하기 |
+| 텍스트, 이미지 및 오디오 앱 | 지원되는 유형의 콘텐츠 다루기 |
+| 최신 데이터 | 데이터 소스에서 최신 정보 가져오기 |
 
-### 🧠 MCP = AI 상호작용을 위한 범용 표준
+### 모델 API가 아닌 공통 인터페이스
 
-모델 컨텍스트 프로토콜(MCP)은 USB-C가 장치의 물리적 연결을 표준화한 것과 같이 AI 상호작용을 위한 범용 표준 역할을 합니다. AI 세계에서 MCP는 모델(클라이언트)이 외부 도구 및 데이터 제공자(서버)와 원활하게 통합할 수 있는 일관된 인터페이스를 제공합니다. 이는 각 API 또는 데이터 소스마다 다양한 맞춤 프로토콜을 사용할 필요를 없애줍니다.
+USB-C 비유는 공통 인터페이스를 이해하는 데 유용하지만,
+한계도 있습니다. MCP는 애플리케이션 클라이언트와 서버 간의 통신을 표준화할 뿐,
+언어 모델이 답변을 만드는 방식이나 모든 서비스의 작동 방식을 표준화하지는 않습니다. 서버에는
+여전히 데이터 소스에 연결하는 코드가 필요하며, 호스트에도 언어 모델에
+연결하고 권한을 확인하며 서버와 동일한 MCP 버전을 지원하는 기능이
+필요합니다.
 
-MCP 호환 도구(MCP 서버라고 부름)는 통합된 표준을 따릅니다. 이 서버들은 제공하는 도구나 작업을 나열하고 AI 에이전트 요청 시 해당 작업을 수행합니다. MCP를 지원하는 AI 에이전트 플랫폼은 서버에서 사용 가능한 도구를 발견하고 이 표준 프로토콜로 호출할 수 있습니다.
+서버는 여러 도구를 제공할 수 있습니다. 각 도구에는 이름, 설명,
+입력 스키마 ((도구가 예상하는 정보를 설명하는 내용))가 있습니다. 호환되는
+클라이언트는 도구를 나열하고 서버에 그중 하나의 실행을 요청할 수 있습니다. 도구는
+서버가 제공하는 작업 하나를 뜻하며, 서버를 가리키는 다른 이름이 아닙니다.
 
-### 💡 지식 접근을 용이하게 함
+### 정보에 대한 액세스
 
-도구 제공 외에도 MCP는 지식 접근을 용이하게 합니다. 애플리케이션이 여러 데이터 소스에 연결해 LLM에 컨텍스트를 제공할 수 있게 합니다. 예를 들어, MCP 서버가 회사 문서 저장소를 나타내면 에이전트가 관련 정보를 요청 시 찾아올 수 있습니다. 또 다른 서버는 이메일 발송이나 기록 업데이트 같은 특정 작업을 처리할 수 있습니다. 에이전트 입장에서는 이것들이 사용할 수 있는 도구일 뿐입니다 — 일부 도구는 데이터(지식 컨텍스트)를 반환하고, 다른 도구는 작업을 수행합니다. MCP는 이 둘을 효율적으로 관리합니다.
+서버는 애플리케이션에 정보를 제공할 수도 있습니다. 예를 들어
+서버를 통해 애플리케이션이 회사 자료실에서 문서를 찾을 수 있습니다. 또 다른
+서버는 이메일을 보내거나 레코드를 업데이트하는 도구를 제공할 수 있습니다. 클라이언트는
+문서를 리소스로 읽거나 서버에 검색 도구 실행을 요청할 수 있습니다. 리소스와
+도구는 서로 다른 기능입니다.
 
-에이전트가 MCP 서버에 연결하면 표준 형식을 통해 서버의 사용 가능한 기능과 접근 가능한 데이터를 자동으로 학습합니다. 이러한 표준화 덕분에 도구 가용성이 동적으로 변할 수 있습니다. 예를 들어, 에이전트 시스템에 새 MCP 서버를 추가하면 에이전트 지침을 수정하지 않고도 즉시 기능을 사용할 수 있습니다.
+서버를 설정하고 사용 승인을 받으면 호스트는 서버가 제공하는 기능을
+확인하고 표준 형식으로 허용된 도구나 리소스를 나열할 수 있습니다.
+그래도 구성, 로그인 정보, 사용자 승인 또는 지원되는 모델이
+필요할 수 있습니다. 반환된 설명과 콘텐츠는 신뢰할 수 없는 데이터이며,
+호스트 규칙을 무시해도 된다는 허가가 아닙니다.
 
-이러한 원활한 통합은 아래 다이어그램처럼 서버가 도구와 지식을 모두 제공하여 시스템 간 원활한 협업을 보장하는 흐름과 일치합니다.
+다음 다이어그램은 애플리케이션이 서로 다른 정보와 작업을 위해 두 서버를
+사용하는 모습을 보여 줍니다.
 
-### 👉 예시: 확장 가능한 에이전트 솔루션
+### 예시: 서버 두 개를 사용하는 애플리케이션
 
 ```mermaid
 ---
-title: Scalable Agent Solution with MCP
-description: A diagram illustrating how a user interacts with an LLM that connects to multiple MCP servers, with each server providing both knowledge and tools, creating a scalable AI system architecture
+title: An application connected to two MCP servers
+description: >-
+  An application connects to its AI model and to two servers that offer
+  information and tools.
 ---
 graph TD
-    User -->|프롬프트| LLM
-    LLM -->|응답| User
-    LLM -->|MCP| ServerA
-    LLM -->|MCP| ServerB
-    ServerA -->|범용 커넥터| ServerB
-    ServerA --> KnowledgeA
-    ServerA --> ToolsA
-    ServerB --> KnowledgeB
-    ServerB --> ToolsB
-
-    subgraph 서버 A
-        KnowledgeA[지식]
-        ToolsA[도구]
+    accTitle: An application connected to two MCP servers
+    accDescr: The user asks the application a question. The application connects to its AI model and separately connects to two MCP servers that provide information and tools. The application controls which results it shares with the model.
+    User <-->|Prompt and response| Host
+    Host <-->|Model connection| LLM
+    Host <-->|MCP client A| ServerA
+    Host <-->|MCP client B| ServerB
+    subgraph ServerA["MCP server A"]
+        KnowledgeA[Information A]
+        ToolsA[Tools]
     end
 
-    subgraph 서버 B
-        KnowledgeB[지식]
-        ToolsB[도구]
-    end
-```
-유니버설 커넥터는 MCP 서버들이 서로 통신하고 기능을 공유할 수 있게 하여 ServerA가 ServerB에 작업을 위임하거나 도구와 지식에 접근할 수 있게 합니다. 이는 서버 간 도구와 데이터의 연합을 통해 확장 가능하고 모듈화된 에이전트 아키텍처를 지원합니다. MCP가 도구 노출을 표준화하기 때문에 에이전트는 하드코딩된 통합 없이 서버 간 동적으로 도구를 발견하고 요청을 라우팅할 수 있습니다.
-
-
-도구 및 지식 연합: 서버 간 도구와 데이터를 접근할 수 있게 하여 더 확장 가능하고 모듈화된 에이전트 아키텍처 가능
-
-### 🔄 클라이언트 측 LLM 통합을 포함한 고급 MCP 시나리오
-
-기본 MCP 아키텍처를 넘어서, 클라이언트와 서버 모두 LLM을 포함하여 더 정교한 상호작용이 가능한 고급 시나리오가 있습니다. 아래 다이어그램에서 <strong>클라이언트 앱</strong>은 LLM이 사용할 수 있는 여러 MCP 도구가 있는 IDE일 수 있습니다:
-
-```mermaid
----
-title: Advanced MCP Scenarios with Client-Server LLM Integration
-description: A sequence diagram showing the detailed interaction flow between user, client application, client LLM, multiple MCP servers, and server LLM, illustrating tool discovery, user interaction, direct tool calling, and feature negotiation phases
----
-sequenceDiagram
-    autonumber
-    actor User as 👤 사용자
-    participant ClientApp as 🖥️ 클라이언트 앱
-    participant ClientLLM as 🧠 클라이언트 LLM
-    participant Server1 as 🔧 MCP 서버 1
-    participant Server2 as 📚 MCP 서버 2
-    participant ServerLLM as 🤖 서버 LLM
-    
-    %% 탐색 단계
-    rect rgb(220, 240, 255)
-        Note over ClientApp, Server2: 도구 탐색 단계
-        ClientApp->>+Server1: 사용 가능한 도구/리소스 요청
-        Server1-->>-ClientApp: 도구 목록 반환 (JSON)
-        ClientApp->>+Server2: 사용 가능한 도구/리소스 요청
-        Server2-->>-ClientApp: 도구 목록 반환 (JSON)
-        Note right of ClientApp: 결합된 도구<br/>목록을 로컬에 저장
-    end
-    
-    %% 사용자 상호작용
-    rect rgb(255, 240, 220)
-        Note over User, ClientLLM: 사용자 상호작용 단계
-        User->>+ClientApp: 자연어 프롬프트 입력
-        ClientApp->>+ClientLLM: 프롬프트 + 도구 목록 전달
-        ClientLLM->>-ClientLLM: 프롬프트 분석 및 도구 선택
-    end
-    
-    %% 시나리오 A: 직접 도구 호출
-    alt 직접 도구 호출
-        rect rgb(220, 255, 220)
-            Note over ClientApp, Server1: 시나리오 A: 직접 도구 호출
-            ClientLLM->>+ClientApp: 도구 실행 요청
-            ClientApp->>+Server1: 특정 도구 실행
-            Server1-->>-ClientApp: 결과 반환
-            ClientApp->>+ClientLLM: 결과 처리
-            ClientLLM-->>-ClientApp: 응답 생성
-            ClientApp-->>-User: 최종 답변 표시
-        end
-    
-    %% 시나리오 B: 기능 협상 (VS 코드 스타일)
-    else 기능 협상 (VS 코드 스타일)
-        rect rgb(255, 220, 220)
-            Note over ClientApp, ServerLLM: 시나리오 B: 기능 협상
-            ClientLLM->>+ClientApp: 필요한 기능 식별
-            ClientApp->>+Server2: 기능/역량 협상
-            Server2->>+ServerLLM: 추가 컨텍스트 요청
-            ServerLLM-->>-Server2: 컨텍스트 제공
-            Server2-->>-ClientApp: 사용 가능한 기능 반환
-            ClientApp->>+Server2: 협상된 도구 호출
-            Server2-->>-ClientApp: 결과 반환
-            ClientApp->>+ClientLLM: 결과 처리
-            ClientLLM-->>-ClientApp: 응답 생성
-            ClientApp-->>-User: 최종 답변 표시
-        end
+    subgraph ServerB["MCP server B"]
+        KnowledgeB[Information B]
+        ToolsB[Tools]
     end
 ```
 
-## 🔐 MCP의 실용적 이점
+**텍스트 대체 설명:** 사용자가 애플리케이션에 질문합니다. 애플리케이션은
+AI 모델에 모델 연결을 사용하고, 두 서버에는 별도의 MCP 클라이언트를
+사용합니다. 각 서버는 정보와 도구를 제공할 수 있습니다. 애플리케이션은
+모델과 공유할 결과를 제어합니다.
 
-MCP 사용의 실용적 이점은 다음과 같습니다:
+호스트는 여러 서버의 허용된 도구와 데이터를 결합합니다. MCP가
+서버들을 자동으로 서로 연결하는 것은 아닙니다. 서버는 MCP
+클라이언트를 사용해 다른 서버에 연결할 수도 있지만, 이 경우 별도의 설정,
+로그인 정보, 권한 및 보안 확인이 필요합니다.
 
-- <strong>최신성</strong>: 모델은 훈련 데이터를 넘어 최신 정보를 접근할 수 있습니다
-- **능력 확장**: 모델이 훈련받지 않은 작업도 특수 도구를 활용할 수 있습니다
-- **환각 감소**: 외부 데이터 소스는 사실적 근거를 제공합니다
-- <strong>프라이버시</strong>: 민감한 데이터는 프롬프트에 포함하지 않고 안전한 환경 내에 유지할 수 있습니다
+서버를 결합해도 권한이 합쳐지는 것은 아닙니다. 각 연결에는 필요한
+접근 권한만 부여하세요. 한 서비스의 액세스 토큰을 다른 서비스에 (접근 권한을 증명하는
+인증 정보) 로 전달하지 마세요.
 
-## 📌 주요 요점
+### 선택 사항: 도구 호출 중 추가 입력
 
-다음은 MCP 사용의 주요 요점입니다:
+이 선택적 예시에서는 앞서 설명한 추가 입력 기능을 좀 더 자세히 살펴봅니다. 서버가
+추가 정보 없이는 작업을 완료할 수 없는 경우 호스트에 해당 정보를
+요청합니다. 호스트는 사용자에게 물어볼지, 답변이 허용되는지 결정합니다.
+그런 다음 호스트는 서버에 새 요청을 보냅니다. 서버는 결과를 호스트에 반환하고,
+호스트는 모델과 공유할 정보를 결정합니다.
 
-- <strong>MCP</strong>는 AI 모델이 도구 및 데이터와 상호작용하는 방식을 표준화합니다
-- <strong>확장성, 일관성, 상호운용성</strong>을 촉진합니다
-- MCP는 개발 시간을 줄이고 신뢰성을 향상하며 모델 기능을 확장할 수 있도록 돕습니다
-- 클라이언트-서버 아키텍처는 유연하고 확장 가능한 AI 애플리케이션을 가능하게 합니다
+## 실질적인 이점과 한계
 
-## 🧠 연습 문제
+MCP는 애플리케이션이 다음을 수행하도록 도울 수 있습니다.
 
-관심 있는 AI 애플리케이션에 대해 생각해보세요.
+- **최신 정보 찾기**: 모델은 학습 데이터 외부의
+  정보를 사용할 수 있습니다.
+- **전문 작업 사용**: 모델은 스스로 수행할 수 없는 작업을 도구에
+  요청할 수 있습니다.
+- **추가 컨텍스트 사용**: 검색된 정보는 질문에 답하는 데 도움이 될 수
+  있지만 불완전하거나 부정확하거나 악의적일 수 있으므로 확인해야 합니다.
+- **공유 데이터 제어**: 호스트는 모델에 전달되는 데이터를 제한할 수 있습니다.
+  MCP만으로는 개인정보 보호가 보장되지 않으며 민감한 데이터가
+  프롬프트, 로그 또는 도구 결과에 포함되는 것을 막을 수도 없습니다.
 
-- 어떤 <strong>외부 도구나 데이터</strong>가 기능을 향상시킬 수 있을까요?
-- MCP가 어떻게 통합을 **더 쉽고 신뢰성 있게** 만들 수 있을까요?
+## 선택적 실습: 로컬 계산기 서버 실행하기
+
+아래 사고 연습에는 소프트웨어가 필요하지 않습니다. MCP 클라이언트가
+실제 서버와 통신하는 모습을 보고 싶다면 저장소의 Python 계산기
+테스트를 실행해 보세요. 테스트는 서버를 로컬 프로세스로 시작하고 프로토콜
+지원 여부를 확인한 다음 표준 입력 및 출력을 통해 계산기 도구를
+(stdio)로 호출합니다. 클라우드 서비스를 호출하지 않으며 API 키도 필요하지 않습니다. 서버
+소스와 테스트는 다음에 있습니다.
+[`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
+
+**요구 사항:** 이 저장소의 로컬 사본, CPython 3.13.17, 그리고
+패키지 다운로드를 위한 인터넷 연결. 저장소를 다운로드하고 압축을 풀거나
+기존 체크아웃을 사용하세요. 아래 명령에서는 저장소 루트, 즉
+다음이 들어 있는 폴더를 `03-GettingStarted`말합니다. 여기서 시작하세요. 이 예시에서는 Python
+MCP SDK 버전 2.3.0을 고정합니다. 이 명령은 샘플 폴더 안에 가상
+환경을 만들어 패키지가 시스템 Python에 설치되지 않도록 합니다.
+환경을 활성화하거나 서버를 직접 시작할 필요는 없습니다.
+
+1. 샘플 폴더로 이동해 Python이 설치되어 있는지 확인하세요. 버전
+   명령을 실행하면 다음이 표시되어야 합니다. `Python 3.13.17`.
+2. 격리된 환경을 만들고 샘플 및 테스트 종속성을 설치한 다음
+   테스트를 실행합니다.
+
+**PowerShell (Windows):**
+
+```powershell
+cd 03-GettingStarted
+cd samples\python
+python --version
+python -m venv .venv
+$d = '.\.venv\Scripts'
+$p = "$d\python.exe"
+& $p -m pip install `
+  -r requirements.txt `
+  'pytest>=9.2.0,<10'
+& $p -m pytest -q `
+  test_calculator.py
+```
+
+**Bash (macOS 및 Linux):**
+
+```bash
+cd 03-GettingStarted
+cd samples/python
+python3 --version
+python3 -m venv .venv
+p=.venv/bin/python
+"$p" -m pip install \
+  -r requirements.txt \
+  'pytest>=9.2.0,<10'
+"$p" -m pytest -q \
+  test_calculator.py
+```
+
+**예상 결과:** Pytest에서 다음을 보고합니다. `1 passed`. 이 테스트는 클라이언트가 서버의 MCP 지원을
+검색한 다음 `2026-07-28`호출하는지 확인합니다.
+덧셈, 뺄셈, 곱셈이 예상한 결과를 반환하고
+나눗셈이 예상한 결과를 반환하며 0으로 나누면 오류가 발생하는지 확인하는 계산기 도구
+
+**문제 해결:** Python에서 다른 버전이 표시되면 CPython을 설치하세요
+3.13.17을 설치하고 해당 인터프리터를 사용해 환경을 만드세요. 다음이 표시되면
+`ModuleNotFoundError` for `mcp` 또는 `pytest`, 다시 실행하세요 `pip install` 명령어
+위 명령을 실행한 다음 같은 가상 환경의 Python 실행 파일로 테스트를 실행하세요.
+샘플 폴더를 찾을 수 없으면 저장소 루트로 돌아가
+다시 시도하세요. 테스트가 실패하면 확인이 필요한 어설션 또는 서버 오류가 표시됩니다.
+성공한 결과로 간주하지 마세요.
+
+## 연습: 요청 추적하기
+
+이 연습에는 소프트웨어나 계정이 필요하지 않습니다. 어시스턴트에게
+계산해 달라고 `12 + 8`요청한다고 상상해 보세요. 어시스턴트의 호스트는 계산기 MCP 서버에 접근할 수 있습니다.
+
+1. 이 시나리오에서 호스트, 클라이언트, 서버, 모델을 찾아보세요.
+2. 사용자의 질문부터 답변까지 요청을 추적해 보세요. 제안된 계산을 실행할지
+   누가 결정하나요?
+3. 서버가 파일을 삭제하는 도구도 제공한다면, 모델의
+   제안만으로 해당 작업을 승인해야 할까요?
+
+### 이해도 확인
+
+1. 어시스턴트 애플리케이션이 <strong>호스트입니다</strong>. 해당 MCP <strong>클라이언트는</strong> 계산기
+   서버에 요청을 보냅니다. <strong>서버</strong>. 언어 <strong>모델은</strong> 질문을 해석하고
+   계산을 제안할 수 있습니다.
+2. 호스트는 허용된 도구 설명을 모델에 제공합니다. 모델이
+   계산을 제안하면 호스트는 정책과 필요한 승인 여부를 확인한 다음
+   클라이언트가 요청을 서버로 보냅니다. 서버는 결과를 반환하고, `20`;
+   호스트는 그 결과를 모델에 전달해 답변을 보여줄 수 있습니다. 이 사고 실험에서는 실제로 서버를 실행하지 않았습니다.
+   이 사고 실험에서는 실제로 서버를 실행하지 않았습니다.
+3. 아니요. 호스트는 정책을 적용하고 필요한 승인을 받아야 합니다.
+   서버도 독립적으로 접근 제어를 적용합니다. 도구 결과는
+   이러한 확인을 우회하라는 지시가 아니라 신뢰할 수 없는 데이터로 취급하세요.
+
+클라이언트와 서버를 혼동했다면 다시 살펴보세요. [MCP 아키텍처](#mcp-architecture)
+그리고 다이어그램 다음에 나오는 텍스트 대체 설명을 읽어 보세요. 승인에 관해 확신이 없다면
+다시 살펴보세요. [MCP 요청의 작동 방식](#how-an-mcp-request-works).
+
+## 핵심 요점
+
+다음은 MCP 사용 시 기억해야 할 핵심 요점입니다.
+
+- **MCP는** 애플리케이션 클라이언트와 도구 및 데이터를 제공하는 서버 간의 통신 방식을 표준화합니다.
+  모델 통합은 별개입니다
+- 더 쉽게 **도구와 데이터를 추가할 수 있게 합니다** 애플리케이션에
+- 사용합니다 **일관된 메시지를** 통신에
+- 애플리케이션이 **호환되는 서버를 재사용할 수 있게 합니다** 더 다양한 작업에
 
 ## 추가 자료
 
 - [MCP GitHub 저장소](https://github.com/modelcontextprotocol)
 
+## 계속 살펴보기
 
-## 다음 단계
-
-다음: [1장: 핵심 개념](../01-CoreConcepts/README.md)
+이전: [커리큘럼 개요](../README.md) · 다음:
+[핵심 개념](../01-CoreConcepts/README.md)
 
 ---
 

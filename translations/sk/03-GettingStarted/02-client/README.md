@@ -1,29 +1,58 @@
 # Vytvorenie klienta
 
-Klienti sú vlastné aplikácie alebo skripty, ktoré priamo komunikujú so serverom MCP a požadujú zdroje, nástroje a výzvy. Na rozdiel od použitia nástroja inšpektora, ktorý poskytuje grafické rozhranie na interakciu so serverom, písanie vlastného klienta umožňuje programatickú a automatizovanú interakciu. Vývojárom to umožňuje integrovať možnosti MCP do svojich pracovných tokov, automatizovať úlohy a vytvárať vlastné riešenia prispôsobené konkrétnym potrebám.
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Úroveň:** Začiatočník. **Odhadovaný čas:** 45–90 minút, bez prípravy prostredia.
+**Predpoklad:** [Váš prvý server](../01-first-server/README.md).
+
+**Postup:** [Predchádzajúce: Prvý server](../01-first-server/README.md) |
+[Nasledujúce: Klient s LLM](../03-llm-client/README.md).
+
+Klienti sú vlastné aplikácie alebo skripty, ktoré komunikujú priamo so serverom MCP a žiadajú o zdroje, nástroje a prompty. Na rozdiel od nástroja Inspector, ktorý poskytuje grafické rozhranie na interakciu so serverom, vlastný klient umožňuje programové a automatizované interakcie. Vývojári tak môžu integrovať možnosti MCP do vlastných pracovných postupov, automatizovať úlohy a vytvárať riešenia prispôsobené konkrétnym potrebám.
 
 ## Prehľad
 
-Táto lekcia predstavuje koncept klientov v rámci ekosystému Model Context Protocol (MCP). Naučíte sa, ako napísať vlastného klienta a pripojiť ho k serveru MCP.
+Táto lekcia predstavuje koncept klientov v ekosystéme Model Context Protocol (MCP) . Naučíte sa napísať vlastného klienta a pripojiť ho k serveru MCP.
 
-## Ciele učenia
+## Ciele výučby
 
-Na konci tejto lekcie budete schopní:
+Na konci tejto lekcie budete vedieť:
 
-- Pochopiť, čo klient dokáže.
+- Pochopiť, čo dokáže klient.
 - Napísať vlastného klienta.
-- Pripojiť a otestovať klienta so serverom MCP, aby ste sa uistili, že server funguje ako očakávané.
+- Pripojiť a otestovať klienta so serverom MCP a overiť, či server funguje podľa očakávaní.
 
-## Čo zahŕňa písanie klienta?
+## Čo zahŕňa vytvorenie klienta?
 
-Na napísanie klienta budete musieť urobiť nasledovné:
+Na vytvorenie klienta budete musieť urobiť toto:
 
-- **Importovať správne knižnice**. Budete používať tú istú knižnicu ako predtým, len iné konštrukty.
-- **Vytvoriť inštanciu klienta**. To znamená vytvoriť inštanciu klienta a pripojiť ju k vybranému spôsobu prenosu.
-- **Rozhodnúť, aké zdroje budete zobrazovať**. Váš server MCP obsahuje zdroje, nástroje a výzvy, musíte sa rozhodnúť, ktoré si zobrazíte.
-- **Integrovať klienta do hostiteľskej aplikácie**. Keď budete poznať možnosti servera, je potrebné ho integrovať do hostiteľskej aplikácie tak, aby sa pri zadaní výzvy alebo iného príkazu používateľom zavolala príslušná funkcia servera.
+- **Importovať správne knižnice**. Použijete rovnakú knižnicu ako predtým, len iné konštrukcie.
+- **Vytvoriť inštanciu klienta**. Vytvoríte inštanciu klienta a pripojíte ju k zvolenej transportnej metóde.
+- **Rozhodnúť, ktoré zdroje vypísať**. Váš server MCP poskytuje zdroje, nástroje a prompty. Musíte sa rozhodnúť, ktoré z nich vypíšete.
+- **Integrovať klienta do hostiteľskej aplikácie**. Keď poznáte možnosti servera, musíte klienta integrovať do hostiteľskej aplikácie tak, aby sa pri zadaní promptu alebo iného príkazu používateľom vyvolala príslušná funkcia servera.
 
-Teraz, keď chápeme na vysokej úrovni, čo máme urobiť, pozrime sa na príklad.
+Teraz, keď máme všeobecnú predstavu o tom, čo budeme robiť, pozrime sa na príklad.
+
+### Ktorá požiadavka je prvá?
+
+V `2026-07-28` neexistuje úvodné nadviazanie spojenia typu `initialize` ani povinné prvé volanie.
+Každá požiadavka obsahuje verziu protokolu a schopnosti klienta v `_meta`,
+takže obe tieto požiadavky môžu byť platnou prvou požiadavkou:
+
+| Prvá požiadavka | Kedy si ju klient zvolí | Čo server vráti |
+| --- | --- | --- |
+| `server/discover` | Keď chce pred akoukoľvek ďalšou činnosťou zistiť podporované verzie a schopnosti servera. | `supportedVersions`, schopnosti a informácie o serveri. |
+| `tools/list` (alebo akákoľvek iná bežná požiadavka) | Keď už pozná požadovanú verziu. | Bežný výsledok alebo `-32022` s podporovanými verziami, ak je verzia nesprávna. |
+
+Servery MUSIA implementovať `server/discover`; klienti ho MÔŽU volať. Viaceré
+príklady uvedené nižšie najprv zisťujú dostupné možnosti; ide o voľbu týchto klientov, nie o
+pravidlo protokolu. Krok `first-request-without-discovery` v
+[zázname komunikácie 3.17](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) dokazuje, že
+aj opačné poradie funguje so skutočným serverom.
+
+Ak si chcete voliteľne precvičiť prácu s lokálnym kódom a oprávneniami procesov, vyskúšajte
+[cvičenie na vyhľadávanie kódu cez Python stdio](./solution/python/code-lookup/README.md).
+Používa dočasný repozitár a nevyžaduje model ani cloudový účet.
 
 ### Príklad klienta
 
@@ -31,111 +60,130 @@ Pozrime sa na tento príklad klienta:
 
 ### TypeScript
 
+Tento úplný klient sa spúšťa z `solution/typescript` po `npm ci` a `npm run build`:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 
-// Zoznam výziev
+// List prompts
 const prompts = await client.listPrompts();
 
-// Získať výzvu
+// Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
 
-// Zoznam zdrojov
+console.log("Prompt: ", prompt.messages[0].content);
+
+// List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
 
-// Prečítať zdroj
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
+
+// Read a resource
 const resource = await client.readResource({
-  uri: "file:///example.txt"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
-// Zavolať nástroj
+// Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
+
+console.log("Tool result: ", result);
+
+await client.close();
 ```
 
-V predchádzajúcom kóde sme:
-
-- Importovali knižnice
-- Vytvorili inštanciu klienta a pripojili ju pomocou stdio ako transportu.
-- Vylistovali výzvy, zdroje a nástroje a všetky ich zavolali.
-
-Máte tu teda klienta, ktorý dokáže komunikovať so serverom MCP.
-
-V ďalšej cvičnej časti si podrobne vysvetlíme každý kódový útržok.
+Cyklus v klientovi uloženom v repozitári `for...in` vypisuje indexy zdrojov, nie
+ich názvy. Ak server neuvádza žiadne konkrétne zdroje, nevypíše žiadne
+indexy zdrojov; šablóny sa vypisujú samostatne.
 
 ## Cvičenie: Písanie klienta
 
-Ako sme už spomínali, venujme čas vysvetľovaniu kódu, a pokojne aj kódujte spolu s nami, ak chcete.
+Ako sme uviedli vyššie, kód si podrobne vysvetlíme a ak chcete, môžete ho písať spolu s nami.
+Vyberte si jeden jazyk. Nasledujúce úryvky na seba nadväzujú; v Pythone
+vložte úryvky na výpis a vyvolanie funkcií do bloku pripojenia `async with`
+pred jeho ukončením. Odkazované riešenia obsahujú úplné súbory.
 
-### -1- Importovanie knižníc
+### -1- Import knižníc
 
-Naimportujme knižnice, ktoré potrebujeme, budeme potrebovať referencie na klienta a na náš zvolený prenosový protokol, stdio. stdio je protokol určený na spúšťanie na vašom lokálnom počítači. SSE je ďalší prenášací protokol, ktorý ukážeme v budúcich kapitolách, ale pre teraz pokračujme so stdio.
+Importujte knižnice klienta a transportu. Pri použití **stdio**, klient spustí
+lokálny server a vymieňa si s ním správy cez jeho štandardný vstup a výstup.
+Informácie o samostatne hostovanom serveri nájdete v časti
+[Streamable HTTP](../06-http-streaming/README.md). Starší transport HTTP+SSE
+je zastaraný; nepoužívajte ho pri nových implementáciách.
 
 #### TypeScript
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 ```
 
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp import Client, StdioServerParameters
 ```
 
 #### .NET
 
 ```csharp
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 ```
 
 #### Java
 
-Pre Javu vytvoríte klienta, ktorý sa pripojí k serveru MCP z predchádzajúceho cvičenia. Používajúc tú istú štruktúru projektu Java Spring Boot z [Getting Started with MCP Server](../../../../03-GettingStarted/01-first-server/solution/java), vytvorte novú Java triedu nazvanú `SDKClient` v priečinku `src/main/java/com/microsoft/mcp/sample/client/` a pridajte nasledujúce importy:
+V Jave vytvoríte klienta, ktorý sa pripojí k serveru MCP z predchádzajúceho cvičenia. V rovnakej štruktúre projektu Java Spring Boot ako v [Začíname so serverom MCP](../../../../03-GettingStarted/01-first-server/solution/java)vytvorte novú triedu Java s názvom `SDKClient` v priečinku `src/main/java/com/microsoft/mcp/sample/client/` a pridajte nasledujúce importy:
 
 ```java
 import java.util.Map;
-import org.springframework.web.reactive.function.client.WebClient;
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
 ```
 
 #### Rust
 
-Budete musieť pridať nasledujúce závislosti do svojho súboru `Cargo.toml`.
+Do súboru `Cargo.toml` budete musieť pridať nasledujúce závislosti.
 
 ```toml
 [package]
@@ -144,117 +192,84 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
-Odtiaľ môžete importovať potrebné knižnice vo svojom klientskej kóde.
+Potom môžete do kódu klienta importovať potrebné knižnice.
 
 ```rust
 use rmcp::{
     RmcpError,
-    model::CallToolRequestParam,
-    service::ServiceExt,
+    model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use tokio::process::Command;
 ```
 
-Poďme na vytvorenie inštancie.
+Prejdime k vytvoreniu inštancií.
 
-### -2- Vytvorenie inštancie klienta a transportu
+### -2- Vytvorenie inštancií klienta a transportu
 
-Budeme musieť vytvoriť inštanciu transportu a našej klienta:
+Budeme musieť vytvoriť inštanciu transportu a inštanciu klienta:
 
 #### TypeScript
+
+Verziu explicitne zafixujte. `connect()` vykoná `server/discover`; ak server túto verziu neponúka, operácia zlyhá namiesto toho, aby sa potichu použila staršia verzia.
 
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
 
-V predchádzajúcom kóde sme:
-
-- Vytvorili sme inštanciu transportu stdio. Všimnite si, že špecifikuje príkaz a argumenty, ako nájsť a spustiť server, čo budeme potrebovať pri tvorbe klienta.
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- Vytvorili sme inštanciu klienta, ktorému sme dali meno a verziu.
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- Pripojili sme klienta k vybranému transportu.
-
-    ```typescript
-    await client.connect(transport);
-    ```
-
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# Vytvorte parametre servera pre pripojenie stdio
-server_params = StdioServerParameters(
-    command="mcp",  # Spustiteľný súbor
-    args=["run", "server.py"],  # Voliteľné argumenty príkazového riadku
-    env=None,  # Voliteľné premenné prostredia
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # Inicializujte pripojenie
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-V predchádzajúcom kóde sme:
-
-- Importovali požadované knižnice
-- Vytvorili sme objekt parametrov servera, ktorý použijeme na spustenie servera, aby sme sa k nemu mohli pripojiť s klientom.
-- Definovali sme metódu `run`, ktorá následne zavolá `stdio_client`, ktorý spustí klientsku reláciu.
-- Vytvorili sme vstupný bod, kde metódu `run` odovzdáme `asyncio.run`.
+V tomto príklade `StdioServerParameters` identifikuje proces servera.
+`main` pripojí klienta, odošle požiadavku na zistenie možností a overí odpoveď,
+pričom prevezme schopnosti oznámené serverom. Vstupný bod spustí `main`
+pomocou `asyncio.run`.
 
 #### .NET
 
-```dotnet
-using Microsoft.Extensions.AI;
+```csharp
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -262,24 +277,30 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddUserSecrets<Program>();
 
-
-
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "dotnet",
-    Arguments = ["run", "--project", "path/to/file.csproj"],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
 V predchádzajúcom kóde sme:
 
-- Importovali požadované knižnice.
-- Vytvorili sme transport stdio a klienta `mcpClient`. Tento klient budeme používať na zoznam i vyvolávanie funkcií servera MCP.
+- Importovali potrebné knižnice.
+- Vytvorili transport stdio a klienta `mcpClient`. Klienta použijeme na výpis a vyvolanie funkcií servera MCP.
 
-Poznámka: v "Arguments" môžete ukázať buď na súbor *.csproj,* alebo na spustiteľný súbor.
+Argument odkazuje na skompilovaný súbor DLL servera. Pred spustením tohto klienta zostavte susedný
+[projekt servera](./solution/server/README.md) .
 
 #### Java
 
@@ -287,7 +308,7 @@ Poznámka: v "Arguments" môžete ukázať buď na súbor *.csproj,* alebo na sp
 public class SDKClient {
     
     public static void main(String[] args) {
-        var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+        var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
         new SDKClient(transport).run();
     }
     
@@ -299,317 +320,246 @@ public class SDKClient {
 
     public void run() {
         var client = McpClient.sync(this.transport).build();
-        client.initialize();
+        System.out.println("Server = " + client.discover());
         
-        // Vaša klientská logika ide sem
+        // Your client logic goes here
     }
 }
 ```
 
 V predchádzajúcom kóde sme:
 
-- Vytvorili sme hlavnú metódu, ktorá nastaví SSE transport ukazujúci na `http://localhost:8080`, kde bude bežať náš MCP server.
-- Vytvorili sme klientsku triedu, ktorá ako parameter konštruktora berie transport.
-- V metóde `run` vytvoríme synchronný MCP klient pomocou transportu a inicializujeme pripojenie.
-- Použili sme SSE (Server-Sent Events) transport vhodný pre HTTP komunikáciu s Java Spring Boot MCP servermi.
+- Vytvorili metódu main, ktorá nastavuje transport Streamable HTTP smerujúci na `http://localhost:8080`; komunikuje s predvoleným koncovým bodom MCP servera, `/mcp`.
+- Vytvorili triedu klienta, ktorá prijíma transport ako parameter konštruktora.
+- Vytvorili synchrónneho klienta z balíka oficiálneho SDK `io.modelcontextprotocol.modern` a zistili `2026-07-28`.
+- Použite `HttpClientMcpTransport` pre Streamable HTTP pri jednotlivých požiadavkách, bez staršej inicializácie alebo relácií protokolu.
 
 #### Rust
 
-Tento Rust klient predpokladá, že server je súrodenecký projekt s názvom "calculator-server" v rovnakom adresári. Kód nižšie spustí server a pripojí sa k nemu.
+Klient Rust uložený v repozitári spúšťa server z `03-GettingStarted/01-first-server/solution/rust`. Používa zisťovanie s `2026-07-28` ako jedinou preferovanou verziou.
 
 ```rust
-async fn main() -> Result<(), RmcpError> {
-    // Predpokladajme, že server je súrodenecký projekt s názvom "calculator-server" v rovnakom adresári
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("failed to locate workspace root")
-        .join("calculator-server");
+        .join("../../../01-first-server/solution/rust");
 
-    let client = ()
-        .serve(
+    let client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // TODO: Inicializovať
+    // Discovery has completed; later requests carry their own protocol context.
 
-    // TODO: Zoznam nástrojov
+    // TODO: List tools
 
-    // TODO: Zavolať add tool s argumentmi = {"a": 3, "b": 2}
+    // TODO: Call add tool with arguments = {"a": 3, "b": 2}
 
     client.cancel().await?;
     Ok(())
 }
 ```
 
-### -3- Zoznam funkcií servera
+### -3- Výpis funkcií servera
 
-Teraz máme klienta, ktorý sa dokáže pripojiť, ak sa program spustí. Avšak zatiaľ nevypisuje svoje funkcie, poďme to urobiť teraz:
+Teraz máme klienta, ktorý sa po spustení programu dokáže pripojiť k serveru. Zatiaľ však nevypisuje jeho funkcie, takže to urobme teraz:
 
 #### TypeScript
 
+Preskúmajte funkcie oznámené serverom:
+
 ```typescript
-// Zoznam výziev
-const prompts = await client.listPrompts();
-
-// Zoznam zdrojov
-const resources = await client.listResources();
-
-// Zoznam nástrojov
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
 #### Python
 
 ```python
-# Zoznam dostupných zdrojov
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# Zoznam dostupných nástrojov
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
-Tu vylistujeme dostupné zdroje pomocou `list_resources()` a nástroje pomocou `list_tools` a vypíšeme ich.
+Tu získame zoznam dostupných zdrojov, `list_resources()` a nástrojov, `list_tools` a vypíšeme ich.
 
 #### .NET
 
-```dotnet
-foreach (var tool in await client.ListToolsAsync())
+```csharp
+Console.WriteLine("Listing tools");
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
 {
-    Console.WriteLine($"{tool.Name} ({tool.Description})");
+    Console.WriteLine($"Connected to server with tools: {tool.Name}");
 }
 ```
 
-Vyššie je príklad, ako môžeme vylistovať nástroje na serveri. Pre každý nástroj následne vypíšeme jeho názov.
+Vyššie je príklad, ako môžeme vypísať nástroje na serveri. Pri každom nástroji potom vypíšeme jeho názov.
 
 #### Java
 
 ```java
-// Zoznam a ukážka nástrojov
-ListToolsResult toolsList = client.listTools();
+// List and demonstrate tools
+ListToolsResult toolsList = client.tools().list();
 System.out.println("Available Tools = " + toolsList);
-
-// Môžete tiež pingnúť server na overenie pripojenia
-client.ping();
 ```
 
 V predchádzajúcom kóde sme:
 
-- Zavolali sme `listTools()` na získanie všetkých dostupných nástrojov zo servera MCP.
-- Použili sme `ping()` na overenie, že pripojenie k serveru funguje.
-- `ListToolsResult` obsahuje informácie o všetkých nástrojoch vrátane ich názvov, popisov a vstupných schém.
+- Zavolali `client.tools().list()` na získanie nástrojov servera.
+- Získali `ListToolsResult` obsahujúci informácie o všetkých nástrojoch vrátane ich názvov, opisov a vstupných schém.
 
-Skvelé, teraz sme získali všetky funkcie. Otázka je, kedy ich použijeme? Tento klient je jednoduchý v tom, že musíme explicitne zavolať dané funkcie, keď ich chceme. V ďalšej kapitole vytvoríme pokročilejší klient, ktorý bude mať prístup k vlastnému veľkému jazykovému modelu (LLM). Pre teraz však pozrime sa, ako môžeme vyvolávať funkcie na serveri:
+Protokol už nedefinuje `ping`. Keď potrebujete overiť podporu verzií alebo schopnosti, zavolajte `server/discover`.
+
+Výborne, teraz sme získali všetky funkcie. Otázka teraz znie, kedy ich použiť. Tento klient je pomerne jednoduchý v tom zmysle, že funkcie musíme výslovne zavolať, keď ich chceme použiť. V nasledujúcej kapitole vytvoríme pokročilejšieho klienta, ktorý má prístup k vlastnému veľkému jazykovému modelu, LLM. Zatiaľ sa pozrime na to, ako môžeme vyvolať funkcie servera:
 
 #### Rust
 
-V hlavnej funkcii, po inicializácii klienta, môžeme inicializovať server a vypísať niektoré jeho funkcie.
+Vo funkcii `main` po pripojení klienta načítajte informácie o serveri a vypíšte niektoré jeho funkcie. Neexistuje úvodné nadviazanie spojenia typu `initialize` ; každá požiadavka obsahuje vlastné metadáta protokolu.
 
 ```rust
-// Inicializovať
 let server_info = client.peer_info();
 println!("Server info: {:?}", server_info);
 
-// Zoznam nástrojov
+// List tools
 let tools = client.list_tools(Default::default()).await?;
 println!("Available tools: {:?}", tools);
 ```
 
 ### -4- Vyvolanie funkcií
 
-Na vyvolanie funkcií musíme zabezpečiť správne zadanie argumentov a v niektorých prípadoch aj názvu toho, čo chceme vyvolať.
+Pri vyvolávaní funkcií musíme zadať správne argumenty a v niektorých prípadoch aj názov toho, čo sa snažíme vyvolať.
 
 #### TypeScript
 
+Načítajte pozdrav, získajte prompt na kontrolu a zavolajte sčítanie:
+
 ```typescript
-
-// Načítať zdroj
-const resource = await client.readResource({
-  uri: "file:///example.txt"
-});
-
-// Zavolať nástroj
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// zavolať prompt
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
-
-V predchádzajúcom kóde sme:
-
-- Prečítali zdroj, zavolali sme zdroj pomocou `readResource()` so špecifikovaním `uri`. Tu je, ako to pravdepodobne vyzerá na serverovej strane:
-
-    ```typescript
-    server.resource(
-        "readFile",
-        new ResourceTemplate("file://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    Naša hodnota `uri` `file://example.txt` zodpovedá `file://{name}` na serveri. `example.txt` bude mapované na `name`.
-
-- Zavolali nástroj, voláme ho so špecifikáciou jeho `name` a `arguments`, takto:
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- Získali výzvu, na získanie výzvy zavoláte `getPrompt()` s `name` a `arguments`. Kód servera vyzerá takto:
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    a výsledný klientsky kód teda vyzerá takto, aby zodpovedal tomu, čo je deklarované na serveri:
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
 
 #### Python
 
 ```python
-# Načítať zdroj
-print("READING RESOURCE")
-content, mime_type = await session.read_resource("greeting://hello")
+from mcp.types import TextResourceContents
 
-# Zavolať nástroj
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
 V predchádzajúcom kóde sme:
 
-- Zavolali zdroj nazvaný `greeting` pomocou `read_resource`.
-- Vyvolali nástroj `add` použitím `call_tool`.
+- Zavolali zdroj s názvom `greeting` pomocou `read_resource`.
+- Vyvolali nástroj s názvom `add` pomocou `call_tool`.
 
 #### .NET
 
-1. Pridajme kód na volanie nástroja:
+1. Pridajme kód na zavolanie nástroja:
 
   ```csharp
   var result = await mcpClient.CallToolAsync(
-      "Add",
+      "add",
       new Dictionary<string, object?>() { ["a"] = 1, ["b"] = 3  },
       cancellationToken:CancellationToken.None);
   ```
 
-1. Na vytlačenie výsledku je tu kód na jeho spracovanie:
+1. Tu je kód na spracovanie a vypísanie výsledku:
 
   ```csharp
-  Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
-  // Sum 4
+  Console.WriteLine("Result: " + ((TextContentBlock)result.Content[0]).Text);
+  // Result: Sum 4
   ```
 
 #### Java
 
 ```java
-// Zavolať rôzne kalkulačné nástroje
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+// Call various calculator tools
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 System.out.println("Add Result = " + resultAdd);
 
-CallToolResult resultSubtract = client.callTool(new CallToolRequest("subtract", Map.of("a", 10.0, "b", 4.0)));
+CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
 System.out.println("Subtract Result = " + resultSubtract);
 
-CallToolResult resultMultiply = client.callTool(new CallToolRequest("multiply", Map.of("a", 6.0, "b", 7.0)));
+CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
 System.out.println("Multiply Result = " + resultMultiply);
 
-CallToolResult resultDivide = client.callTool(new CallToolRequest("divide", Map.of("a", 20.0, "b", 4.0)));
+CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
 System.out.println("Divide Result = " + resultDivide);
 
-CallToolResult resultHelp = client.callTool(new CallToolRequest("help", Map.of()));
+CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
 System.out.println("Help = " + resultHelp);
 ```
 
 V predchádzajúcom kóde sme:
 
-- Zavolali viacero kalkulačných nástrojov pomocou metódy `callTool()` s objektmi `CallToolRequest`.
-- Každé volanie nástroja špecifikuje názov nástroja a mapu argumentov požadovaných týmto nástrojom.
-- Nástroje servera očakávajú špecifické názvy parametrov (napríklad „a“, „b“ pre matematické operácie).
-- Výsledky sú vrátené ako objekty `CallToolResult` obsahujúce odpoveď zo servera.
+- Zavolali nástroje kalkulačky pomocou buildera `client.tool(...).arguments(...).call()` z moderného SDK.
+- Každé volanie nástroja určuje názov nástroja a `Map` argumentov, ktoré tento nástroj vyžaduje.
+- Nástroje servera očakávajú konkrétne názvy parametrov (napríklad „a“, „b“ pre matematické operácie).
+- Výsledky sa vracajú ako objekty `CallToolResult` obsahujúce odpoveď zo servera.
 
 #### Rust
 
 ```rust
-// Zavolajte nástroj add s argumentmi = {"a": 3, "b": 2}
+// Call add tool with arguments = {"a": 3, "b": 2}
 let a = 3;
 let b = 2;
 let tool_result = client
-    .call_tool(CallToolRequestParam {
-        name: "add".into(),
-        arguments: serde_json::json!({ "a": a, "b": b }).as_object().cloned(),
-    })
+    .call_tool(
+        CallToolRequestParams::new("add").with_arguments(
+            serde_json::json!({ "a": a, "b": b })
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        ),
+    )
     .await?;
 println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 ```
 
 ### -5- Spustenie klienta
 
-Na spustenie klienta zadajte v termináli nasledujúci príkaz:
+Ak chcete klienta spustiť, zadajte v termináli nasledujúci príkaz:
 
 #### TypeScript
 
-Pridajte nasledujúcu položku do sekcie „scripts“ v *package.json*:
-
-```json
-"client": "tsc && node build/client.js"
-```
+Z adresára `solution/typescript`spustite:
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
 
+Klient spustí susedný server `build/index.js` ; samostatný terminál pre server nie je potrebný.
+
 #### Python
 
-Zavolajte klienta pomocou tohto príkazu:
+V adresári `solution/python`postupujte podľa
+[pokynov na nastavenie](./solution/python/README.md)a potom spustite:
 
 ```sh
 python client.py
@@ -617,34 +567,40 @@ python client.py
 
 #### .NET
 
+Zostavte susedný [projekt servera](./solution/server/README.md)a potom spustite
+klienta z adresára `solution/dotnet`:
+
 ```sh
 dotnet run
 ```
 
 #### Java
 
-Najskôr sa uistite, že váš MCP server beží na `http://localhost:8080`. Potom spustite klienta:
+Najprv sa uistite, že váš server MCP beží na `http://localhost:8080`. Potom spustite klienta:
 
 ```bash
-# Skompilujte svoj projekt
+# Build you project
 ./mvnw clean compile
 
-# Spustite klienta
+# Run the client
 ./mvnw exec:java -Dexec.mainClass="com.microsoft.mcp.sample.client.SDKClient"
 ```
 
-Alternatívne môžete spustiť kompletný klientsky projekt poskytnutý v riešení v priečinku `03-GettingStarted\02-client\solution\java`:
+Prípadne môžete spustiť úplný projekt klienta v priečinku s riešením `03-GettingStarted\02-client\solution\java`:
 
 ```bash
-# Prejdite do adresára riešenia
+# Navigate to the solution directory
 cd 03-GettingStarted/02-client/solution/java
 
-# Vytvorte a spustite JAR
+# Build and run the JAR
 ./mvnw clean package
 java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
 #### Rust
+
+V adresári `solution/rust`postupujte podľa
+[sprievodcu nastavením Rustu](./solution/rust/README.md)a potom spustite:
 
 ```bash
 cargo fmt
@@ -653,35 +609,38 @@ cargo run
 
 ## Zadanie
 
-V tomto zadaní použijete naučené vedomosti o vytvorení klienta a vytvoríte vlastného klienta.
+V tomto zadaní využijete to, čo ste sa naučili pri vytváraní klienta, a vytvoríte vlastného klienta.
 
-Tu je server, ktorý môžete použiť a ku ktorému sa musíte pripájať pomocou vášho klientskeho kódu; skúste k serveru pridať viac funkcií, aby bol zaujímavejší.
+Tu je server, ktorý môžete použiť a ktorý treba volať z kódu vášho klienta. Skúste na server pridať ďalšie funkcie, aby bol zaujímavejší.
 
 ### TypeScript
 
+Na zadanie použite tento server. Pridajte ďalší nástroj a potom rozšírte klienta s pevne stanovenou verziou tak, aby ho volal:
+
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Vytvorte MCP server
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
-// Pridajte nástroj na sčítanie
-server.tool("add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Pridajte dynamický pozdravový zdroj
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -690,43 +649,52 @@ server.resource(
   })
 );
 
-// Začnite prijímať správy na stdin a odosielať správy na stdout
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 ### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Vytvorte MCP server
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Pridajte nástroj na sčítanie
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
 
-# Pridajte dynamický zdroj pozdravu
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
 ### .NET
@@ -759,154 +727,117 @@ public static class CalculatorTool
 }
 ```
 
-Pozrite si tento projekt, kde nájdete, ako [pridať výzvy a zdroje](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs).
+Pozrite si oficiálne príklady pridávania [promptov](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Prompts) a [zdrojov](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Resources).
 
-Tiež si pozrite tento odkaz s ukážkami, ako vyvolať [výzvy a zdroje](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/src/ModelContextProtocol/Client/).
+Pozrite si aj tento odkaz o tom, ako vyvolávať [prompty a zdroje](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
 ### Rust
 
-V [predchádzajúcej časti](../../../../03-GettingStarted/01-first-server) ste sa naučili, ako vytvoriť jednoduchý MCP server pomocou Rustu. Môžete na tom ďalej stavať alebo si pozrieť tento odkaz s ďalšími príkladmi MCP serverov v Rust jazyku: [MCP Server Examples](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
+V [predchádzajúcej časti](../../../../03-GettingStarted/01-first-server)ste sa naučili vytvoriť jednoduchý server MCP v Ruste. Môžete na ňom ďalej stavať alebo si pozrieť ďalšie príklady serverov MCP v Ruste na tomto odkaze: [Príklady serverov MCP](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
 
 ## Riešenie
 
-**Riešenie** obsahuje kompletné implementácie klientov pripravených na spustenie, ktoré demonštrujú všetky koncepty popísané v tomto návode. Každé riešenie obsahuje kód klienta a servera organizovaný v samostatných, samostatne fungujúcich projektoch.
+V **priečinku s riešením** sa nachádzajú klienti pre jednotlivé jazyky. Niektorí spúšťajú
+lokálny server, zatiaľ čo klient Java sa pripája k samostatne spustenému serveru.
+Ich možnosti a nastavenie sa líšia; postupujte podľa súboru README pre váš jazyk.
 
 ### 📁 Štruktúra riešenia
 
-Priečinok riešenia je organizovaný podľa programovacích jazykov:
+Vyberte jazyk v [prehľade riešení](./solution/README.md). Každé riešenie
+má vlastné súbory projektu a sprievodcu nastavením. Adresár `solution/server` obsahuje
+ďalší server .NET.
+
+### 🚀 Čo obsahuje každé riešenie
+
+Každé riešenie pre konkrétny jazyk obsahuje projekt alebo skript a súbor README
+s pokynmi na nastavenie a spustenie.
+
+### 📖 Používanie riešení
+
+Podľa súboru README pre vybraný jazyk nainštalujte závislosti, zostavte a spustite
+klienta. **Príklad výstupu TypeScriptu** obsahuje objekt promptu a pozdrav
+šablónu, text zdroja a výsledok nástroja. Napríklad:
 
 ```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
 ```
 
-### 🚀 Čo každé riešenie obsahuje
-
-Každé riešenie pre konkrétny jazyk poskytuje:
-
-- **Kompletnú implementáciu klienta** so všetkými funkciami z tutoriálu
-- **Funkčnú štruktúru projektu** so správnymi závislosťami a konfiguráciou
-- **Skripty na build a spustenie** pre ľahké nastavenie a používanie
-- **Podrobný README** s inštrukciami pre daný jazyk
-- **Príklady spracovania chýb** a výsledkov
-
-### 📖 Použitie riešení
-
-1. **Prejdite do priečinka so zvoleným jazykom**:
-
-   ```bash
-   cd solution/typescript/    # Pre TypeScript
-   cd solution/java/          # Pre Java
-   cd solution/python/        # Pre Python
-   cd solution/dotnet/        # Pre .NET
-   ```
-
-2. **Nasledujte pokyny v README** v každom priečinku na:
-   - Inštaláciu závislostí
-   - Vytvorenie projektu
-   - Spustenie klienta
-
-3. **Príklad výstupu**, ktorý by ste mali vidieť:
-
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: file
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
-
-Kompletnú dokumentáciu a krok za krokom inštrukcie nájdete v: **[📖 Dokumentácia riešenia](./solution/README.md)**
+Úplnú dokumentáciu a podrobné pokyny nájdete tu: **[📖 Dokumentácia riešenia](./solution/README.md)**
 
 ## 🎯 Kompletné príklady
 
-Poskytli sme kompletné, funkčné implementácie klientov pre všetky programovacie jazyky popísané v tomto návode. Tieto príklady demonštrujú plnú funkcionalitu opísanú vyššie a môžu byť použité ako referenčné implementácie alebo východiská pre vaše vlastné projekty.
+Tieto samostatné príklady ilustrujú rôzne operácie klienta. Nie všetky
+implementujú rovnaké funkcie ani nepoužívajú rovnaký transport.
 
-### K dispozícii kompletné príklady
+### Dostupné kompletné príklady
 
 | Jazyk | Súbor | Popis |
 |----------|------|-------------|
-| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Kompletný Java klient využívajúci SSE transport s dôkladným spracovaním chýb |
-| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Kompletný C# klient používajúci stdio transport so štartom servera automaticky |
-| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | Kompletný TypeScript klient s plnou podporou MCP protokolu |
-| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Kompletný Python klient používajúci async/await vzory |
-| **Rust** | [`client_example_rust.rs`](../../../../03-GettingStarted/02-client/client_example_rust.rs) | Kompletný Rust klient využívajúci Tokio pre asynchrónne operácie |
+| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Klient Java používajúci Streamable HTTP |
+| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Kompletný C# klient používajúci transport stdio s automatickým spustením servera |
+| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | Klient TypeScript demonštrujúci nástroje, zdroj a prompt |
+| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Asynchrónny klient Python, ktorý sleduje kurzory stránkovania a vypíše všetky dostupné nástroje |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | Aktuálny klient Rust používajúci Tokio na asynchrónne operácie |
 
-Každý kompletný príklad obsahuje:
-
-- ✅ **Nadviazanie pripojenia** a spracovanie chýb
-- ✅ **Objavenie servera** (nástroje, zdroje, výzvy, kde relevantné)
-- ✅ **Kalkulačné operácie** (sčítanie, odčítanie, násobenie, delenie, pomoc)
-- ✅ **Spracovanie výsledkov** a formátovaný výstup
-- ✅ **Dôkladné spracovanie chýb**
-
-- ✅ **Čistý, dokumentovaný kód** s krok za krokom komentármi
+**Čo to nahradilo:** Duplicitný záznam Rust bol odstránený, pretože používal
+zastaraný životný cyklus a neexistujúcu cestu k susednému serveru. Použite spustiteľné
+[riešenie Rust](./solution/rust/README.md), ktoré vyberá moderné zisťovanie.
+Pozrite si [záznam zmien z 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+o odstránenom handshake.
 
 ### Začíname s kompletnými príkladmi
 
 1. **Vyberte si preferovaný jazyk** z tabuľky vyššie
-2. **Prejdite si kompletný príkladový súbor** aby ste pochopili celú implementáciu
-3. **Spustite príklad** podľa inštrukcií v [`complete_examples.md`](./complete_examples.md)
-4. **Upravujte a rozširujte** príklad pre vaše konkrétne použitie
+2. **Prezrite si súbor s kompletným príkladom** aby ste porozumeli celej implementácii
+3. **Spustite príklad** pomocou [`complete_examples.md`](./complete_examples.md)
+   alebo príručky k riešeniu Rust
+4. **Upravte a rozšírte** príklad pre svoj konkrétny prípad použitia
 
-Pre podrobnú dokumentáciu o spúšťaní a prispôsobovaní týchto príkladov, pozrite si: **[📖 Dokumentácia kompletných príkladov](./complete_examples.md)**
+Podrobnú dokumentáciu o spúšťaní a prispôsobovaní týchto príkladov nájdete tu: **[📖 Dokumentácia ku kompletným príkladom](./complete_examples.md)**
 
-### 💡 Riešenie vs. kompletné príklady
+### 💡 Riešenie verzus kompletné príklady
 
-| **Súbor riešenia** | **Kompletné príklady** |
+| **Priečinok riešenia** | **Kompletné príklady** |
 |--------------------|--------------------- |
-| Plná štruktúra projektu so súbormi na zostavenie | Implementácie v jednom súbore |
-| Pripravené na spustenie s závislosťami | Zamerané ukážky kódu |
-| Prostredie podobné produkčnému | Vzdelávacia referencia |
-| Nástroje špecifické pre jazyk | Porovnanie medzi jazykmi |
+| Úplná štruktúra projektu so súbormi na zostavenie | Implementácie v jednom súbore |
+| Pripravené na spustenie vrátane závislostí | Zamerané príklady kódu |
+| Projekt špecifický pre daný jazyk | Vzdelávacia referencia |
+| Nástroje špecifické pre daný jazyk | Porovnanie naprieč jazykmi |
 
-Obe prístupy sú hodnotné - používajte **súbor riešenia** pre kompletné projekty a **kompletné príklady** na učenie a referenciu.
+Oba prístupy sú užitočné – použite **priečinok riešenia** pre kompletné projekty a **kompletné príklady** na učenie a ako referenciu.
 
-## Hlavné body
+## Kľúčové poznatky
 
-Hlavné body kapitoly o klientoch sú:
+Kľúčové poznatky tejto kapitoly o klientoch sú:
 
-- Môžu sa použiť na objavovanie aj vyvolávanie funkcií na serveri.
-- Môžu spustiť server počas spúšťania samotného seba (ako v tejto kapitole), ale klienti sa môžu tiež pripojiť k už bežiacim serverom.
-- Sú skvelým spôsobom, ako otestovať schopnosti servera vedľa alternatív ako Inspector, ako bolo popísané v predchádzajúcej kapitole.
+- Možno ich použiť na zisťovanie aj vyvolávanie funkcií na serveri.
+- Môžu spustiť server, keď sa samy spúšťajú (ako v tejto kapitole) ale klienti sa môžu pripojiť aj k spusteným serverom.
+- Je to skvelý spôsob, ako vyskúšať možnosti servera popri alternatívach, ako je Inspector, o ktorom sme hovorili v predchádzajúcej kapitole.
+
+## Overte si svoje porozumenie
+
+Prečo vypísať nástroje pred tým, ako niektorý zavoláte? Zoznam klientovi oznámi, ktoré nástroje sú
+dostupné a aké vstupy každý z nich očakáva.
 
 ## Ďalšie zdroje
 
-- [Budovanie klientov v MCP](https://modelcontextprotocol.io/quickstart/client)
+- [Vytváranie klientov v MCP](https://modelcontextprotocol.io/quickstart/client)
 
-## Príklady
+## Ukážky
 
-- [Java Calculator](../samples/java/calculator/README.md)
-- [.NET Calculator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](../samples/javascript/README.md)
-- [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
-- [Rust Calculator](../../../../03-GettingStarted/samples/rust)
+- [Kalkulačka Java](../samples/java/calculator/README.md)
+- [Kalkulačka .NET](../../../../03-GettingStarted/samples/csharp)
+- [Kalkulačka JavaScript](../samples/javascript/README.md)
+- [Kalkulačka TypeScript](../samples/typescript/README.md)
+- [Kalkulačka Python](../../../../03-GettingStarted/samples/python)
+- [Kalkulačka Rust](../../../../03-GettingStarted/samples/rust)
 
 ## Čo ďalej
 
-- Ďalej: [Vytvorenie klienta s LLM](../03-llm-client/README.md)
+- Ďalej: [Vytvorenie klienta pomocou LLM](../03-llm-client/README.md)
 
 ---
 

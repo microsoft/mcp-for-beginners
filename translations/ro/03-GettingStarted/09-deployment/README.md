@@ -1,113 +1,120 @@
-# Implementarea Serverelor MCP
+# Implementarea serverelor MCP
 
-> [!NOTE]
-> Exemplele de configurare care folosesc un endpoint `/sse` vizează transportul vechi HTTP+SSE.
-> Serverele MCP `2026-07-28` la distanță folosesc Streamable HTTP, de obicei la un
-> endpoint definit de server, cum ar fi `/mcp`.
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Implementarea serverului MCP permite altora să acceseze uneltele și resursele sale dincolo de mediul local. Există mai multe strategii de implementare de luat în considerare, în funcție de cerințele tale pentru scalabilitate, fiabilitate și ușurință în gestionare. Mai jos găsești îndrumări pentru implementarea serverelor MCP local, în containere și în cloud.
+**Nivel:** Intermediar. **Estimare de planificare:** 60–120 de minute, fără a include configurarea
+și provisionarea. **Cerință preliminară:** [Testarea](../08-testing/README.md) și etapa de
+securitate descrisă în [traseul de învățare](../README.md#your-learning-path).
 
-## Prezentare generală
+**Parcurs:** [Anterior: Testare](../08-testing/README.md) |
+[Următorul: Implementare practică](../../04-PracticalImplementation/README.md).
 
-Această lecție acoperă cum să implementezi aplicația server MCP.
+Pregătiți un server MCP actual înainte de a alege o platformă de găzduire. O actualizare de pachet
+nu este suficientă de una singură: clienții implementați trebuie să folosească mecanisme moderne de descoperire și
+să trimită metadatele solicitării și antetele de rutare HTTP la fiecare apel.
 
 ## Obiective de învățare
 
-La finalul acestei lecții vei putea să:
+- Alegeți între un subproces local și un serviciu de rețea.
+- Împachetați într-un container un server actual inclus în depozitul de cod.
+- Identificați controalele de autorizare și de rețea necesare înainte de implementarea în cloud.
 
-- Evaluezi diferite abordări de implementare.
-- Implementezi aplicația ta.
+## Subprocese locale
 
-## Dezvoltare și implementare locală
+O gazdă stdio pornește serverul singură. Construiți
+[primul server TypeScript](../01-first-server/solution/typescript/README.md)
+cu Node.js 26.14.0 LTS:
+Rulați aceste comenzi din `03-GettingStarted/01-first-server/solution/typescript`:
 
-Dacă serverul tău este destinat să fie folosit rulând pe mașina utilizatorului, poți urma următorii pași:
+```sh
+npm ci
+npm run build
+```
 
-1. **Descarcă serverul**. Dacă nu ai scris serverul, descarcă-l mai întâi pe mașina ta.
-1. **Porneste procesul serverului**: Rulează aplicația serverului MCP
+Configurați gazda să lanseze `node` cu calea absolută către `build/index.js`.
+Folosiți o gazdă care acceptă `2026-07-28`; clienții personalizați trebuie să fixeze acea revizie.
+Nu trimiteți diagnosticele de pornire la stdout.
 
-Pentru SSE (nu este necesar pentru servere de tip stdio)
+## Containere HTTP locale
 
-1. **Configurează rețeaua**: Asigură-te că serverul este accesibil pe portul așteptat
-1. **Conectează clienții**: Folosește URL-uri locale ca `http://localhost:3000`
+Folosiți versiunea inclusă în depozit a [calculatorului Java](../samples/java/calculator/README.md),
+care implementează MCP modern, nu un server meteo vechi și fără legătură.
+Dockerfile-ul său se construiește pe baza Java 25, cu Maven 3.9.16.
+
+Din `03-GettingStarted/samples/java/calculator`, rulați:
+
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
+
+Suprascrierea adresei permite serviciului să primească trafic **în interiorul containerului**.
+Portul gazdei rămâne accesibil numai prin loopback. Nu modificați maparea portului gazdei la
+`0.0.0.0` și nu îl publicați pe internet: acest calculator local nu este un
+serviciu la distanță autentificat.
+
+Conectează Inspector 2.18.0:
+
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
+
+Streamable HTTP modern utilizează solicitări POST autonome, nu `/sse`,
+`initialize`, ID-uri de sesiune sau un flux GET separat pentru notificări. SDK-ul
+setează `MCP-Protocol-Version`, `Mcp-Method`, iar, pentru operațiunile cu nume,
+`Mcp-Name`, în concordanță cu corpul JSON-RPC.
 
 ## Implementare în cloud
 
-Serverele MCP pot fi implementate pe diverse platforme cloud:
+Serviciile pentru containere, Kubernetes și platformele serverless potrivite pot găzdui
+același protocol. Înainte de a expune acest exemplu local, implementați și verificați:
 
-- **Funcții fără server**: Implementează servere MCP ușoare ca funcții fără server
-- **Servicii de containere**: Folosește servicii precum Azure Container Apps, AWS ECS sau Google Cloud Run
-- **Kubernetes**: Implementează și gestionează servere MCP în clustere Kubernetes pentru disponibilitate ridicată
+1. HTTPS și autorizarea conform
+   [cerințelor actuale de autorizare](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. Politici exacte privind Host și Origin de încredere pentru endpointul implementat.
+1. Stocarea secretelor, validarea audienței tokenurilor și autorizarea pentru fiecare operațiune.
+1. Limite pentru cereri, anulare, timeout-uri, verificări de stare și înregistrarea în stderr sau telemetrie.
+1. Stocare durabilă partajată pentru handle-uri explicite ale aplicației, atunci când este necesar, cu
+   legarea de apelant, expirare și autorizare pentru fiecare operațiune.
 
-### Exemplu: Azure Container Apps
+Nu utilizați sesiunile de protocol ca identitate sau pentru autorizare. Configurați
+clientul pentru implementarea în producție `/mcp` endpointul și verificați descoperirea, fiecare instrument expus
+respingerea antetului de rutare și eroarea pentru o versiune nesuportată `-32022`.
 
-Azure Container Apps suportă implementarea Serverelor MCP. Este încă în dezvoltare și în prezent susține serverele SSE.
+**Limite de validare:** testele locale de protocol Java se execută fără resurse cloud.
+Construirea imaginilor Docker, furnizarea platformei, ingressul public și autorizarea în cloud live
+încă trebuie verificate în mediul dumneavoastră.
+Nicio implementare în cloud sau creare de resurse facturabile nu face parte din acest exercițiu.
 
-Iată cum poți proceda:
+## Depanare
 
-1. Clonează un repo:
+Dacă containerul local nu poate porni, verificați ieșirea Docker și dacă portul
+8080 este deja utilizat. Dacă Inspector nu se poate conecta, verificați dacă containerul
+rulează și dacă portul gazdă este asociat interfeței loopback.
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+## Verifică-ți înțelegerea
 
-1. Rulează-l local pentru a testa:
+1. De ce exemplul containerului mapează portul gazdei la `127.0.0.1`?
+2. Este o sesiune de protocol MCP un mecanism de autentificare?
 
-  ```sh
-  uv venv
-  uv sync
+Legarea la loopback limitează accesul de pe alte gazde. Sesiunile de protocol nu sunt
+un mecanism de autentificare; aplicați autorizarea pentru fiecare operațiune.
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
+## Rezumat
 
-  uv run fastapi dev main.py
-  ```
-
-1. Pentru a încerca local, creează un fișier *mcp.json* într-un director *.vscode* și adaugă următorul conținut:
-
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
-
-  Odată ce serverul SSE este pornit, poți apăsa pe iconița de redare din fișierul JSON; acum ar trebui să vezi uneltele de pe server preluate de GitHub Copilot, vezi iconița Unelte.
-
-1. Pentru implementare, rulează următoarea comandă:
-
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
-
-Așa ai implementat local, ai implementat pe Azure prin acești pași.
+Rulați servere locale cu expunere limitată și verificați transportul și autorizarea
+controalelor înainte de a implementa un server pentru acces de la distanță.
 
 ## Resurse suplimentare
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Articol Azure Container Apps](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Repo Azure Container Apps MCP](https://github.com/anthonychu/azure-container-apps-mcp-sample)
-
+- [Prezentare generală Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview)
+- [Cerințe de transport MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Cele mai bune practici de securitate MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
 ## Ce urmează
 
-- Următorul: [Subiecte avansate pentru server](../10-advanced/README.md)
+Continuați la [implementarea practică](../../04-PracticalImplementation/README.md).
+Pentru o aprofundare opțională, explorați [subiecte avansate despre servere](../10-advanced/README.md).
 
 ---
 

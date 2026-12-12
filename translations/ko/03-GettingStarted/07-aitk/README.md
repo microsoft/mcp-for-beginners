@@ -1,192 +1,246 @@
-# Visual Studio Code용 AI Toolkit 확장으로 서버 사용하기
+# Visual Studio Code용 Microsoft Foundry Toolkit으로 서버 사용하기
 
-AI 에이전트를 구축할 때 단순히 스마트 응답을 생성하는 것뿐만 아니라 에이전트가 직접 행동할 수 있도록 하는 것이 중요합니다. 여기서 Model Context Protocol(MCP)이 역할을 합니다. MCP는 에이전트가 외부 도구와 서비스를 일관된 방식으로 쉽게 접근할 수 있게 해줍니다. 마치 에이전트를 실제로 사용할 수 있는 도구 상자에 연결하는 것과 같습니다.
+이 강의는 [MCP 사양 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-예를 들어, 에이전트를 계산기 MCP 서버에 연결하면, "47 곱하기 89는 얼마야?"와 같은 프롬프트만 받아도 수학 연산을 수행할 수 있습니다—로직을 하드코딩하거나 맞춤형 API를 만들 필요가 없습니다.
+**수준:** 초급; 선택 사항. **예상 소요 시간:** 45~90분(
+설정 시간 제외). **선행 조건:** [첫 번째 서버](../01-first-server/README.md).
+
+**선택 경로:** 부터 [첫 번째 서버](../01-first-server/README.md);
+그런 다음 [학습 경로](../README.md#your-learning-path).
+
+AI 에이전트를 만들 때는 똑똑한 응답을 생성하는 것만이 전부가 아닙니다. 에이전트가 실제 작업을 수행할 수 있도록 하는 것도 중요합니다. 바로 이때 모델 컨텍스트 프로토콜 (MCP) 가 등장합니다. MCP를 사용하면 에이전트가 일관된 방식으로 외부 도구와 서비스에 쉽게 접근할 수 있습니다. 에이전트를 도구 상자에 연결해 <em>실제로</em> 사용할 수 있게 하는 것이라고 생각해 보세요.
+이는 비유일 뿐 Microsoft Foundry Toolbox 제품을 뜻하는 것은 아닙니다. 자세한 내용은
+[Toolkit과 Toolbox, 브리지 비교](#toolkit-vs-toolbox-vs-bridge).
+
+에이전트를 계산기 MCP 서버에 연결한다고 가정해 보겠습니다. 그러면 “47 곱하기 89는 얼마야?”와 같은 프롬프트만 받아도 에이전트가 수학 연산을 수행할 수 있습니다. 로직을 하드코딩하거나 사용자 지정 API를 만들 필요가 없습니다.
 
 ## 개요
 
-이 수업에서는 Visual Studio Code용 [AI Toolkit](https://aka.ms/AIToolkit) 확장을 사용하여 계산기 MCP 서버를 에이전트에 연결하는 방법을 다루며, 자연어를 통해 덧셈, 뺄셈, 곱셈, 나눗셈과 같은 수학 연산을 에이전트가 수행할 수 있도록 합니다.
+이 강의에서는
+[Visual Studio Code용 Microsoft Foundry Toolkit](https://aka.ms/AIToolkit),
+을 사용해 계산기 MCP 서버를 에이전트에 연결하고, 자연어로 수학 연산을 수행하도록 만드는 방법을 다룹니다.
 
-AI Toolkit은 Visual Studio Code용 강력한 확장 기능으로 에이전트 개발을 간소화합니다. AI 엔지니어는 로컬 또는 클라우드에서 생성 AI 모델을 개발 및 테스트하여 AI 애플리케이션을 쉽게 구축할 수 있습니다. 이 확장은 현재 대부분의 주요 생성 모델을 지원합니다.
+Microsoft Foundry Toolkit은 로컬 및 클라우드 호스팅 모델을 사용하는 생성형
+AI 애플리케이션의 개발과 테스트를 간소화합니다.
 
-<em>참고</em>: AI Toolkit은 현재 Python 및 TypeScript를 지원합니다.
+<em>참고</em>: 현재 Toolkit은 Python 및 TypeScript MCP 템플릿을 지원합니다.
+
+## Toolkit과 Toolbox, 브리지 비교
+
+이름은 비슷하지만 각각 다른 의미입니다
+([용어집](../../00-Introduction/glossary.md#foundry-toolkit)).
+
+| 이름 | 정의 | 사용 시기 | 자세히 알아보기 |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | 이 강의에서 사용하는 VS Code 확장 | 편집기에서 에이전트와 MCP 서버를 개발할 때 | [Toolkit 개요](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | MCP 서버, OpenAPI, A2A, 웹 검색 등 다양한 도구를 위한 Foundry 프로젝트의 관리형 MCP 엔드포인트 | 여러 에이전트에 하나의 관리형 엔드포인트가 필요할 때; Azure 필요 (유료 리소스) | [Toolbox 개요](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **MCP 브리지** | 호스트 코드가 MCP 도구를 함수 도구로 Foundry 에이전트에 제공하는 강의의 패턴 | 각 호출을 코드에서 승인하고 실행하려는 경우 | [강의 5.13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) 및 [함수 호출](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
+
+Toolkit은 Toolbox용 시작 코드를 스캐폴딩할 수 있습니다. Toolbox 도구가 다음과 같이 표시되면
+`require_approval=always` 차단하지 않음 `tools/call`, 에이전트 코드에서 반드시
+[사용자에게 먼저 물어봐야 합니다](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
+
+> **프로토콜 참고:** MCP 2026-07-28과 Toolbox의 호환성은
+> 테스트되지 않았습니다. 이 강의는 호환성에 대해 어떠한 주장도 하지 않습니다. 진행 상황은
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
 ## 학습 목표
 
-이 수업을 완료하면 다음을 할 수 있습니다:
+이 강의를 마치면 다음을 할 수 있습니다.
 
-- AI Toolkit을 통해 MCP 서버를 사용하기.
-- 에이전트 구성을 설정하여 MCP 서버가 제공하는 도구를 발견하고 활용할 수 있도록 하기.
-- 자연어를 통해 MCP 도구 활용하기.
+- Microsoft Foundry Toolkit으로 MCP 서버를 사용합니다.
+- MCP 서버가 제공하는 도구를 검색하고 사용할 수 있도록 에이전트 구성을 설정합니다.
+- 자연어를 통해 MCP 도구를 사용합니다.
 
 ## 접근 방법
 
-전체 절차를 높은 수준에서 보면 다음과 같습니다:
+높은 수준에서 다음과 같은 순서로 진행합니다.
 
-- 에이전트를 만들고 시스템 프롬프트를 정의하기.
-- 계산기 도구가 포함된 MCP 서버 생성하기.
-- Agent Builder를 MCP 서버에 연결하기.
-- 자연어를 통해 에이전트의 도구 호출을 테스트하기.
+- 에이전트를 만들고 시스템 프롬프트를 정의합니다.
+- 계산기 도구가 포함된 MCP 서버를 만듭니다.
+- 에이전트 빌더를 MCP 서버에 연결합니다.
+- 자연어로 에이전트의 도구 호출을 테스트합니다.
 
-이제 흐름을 이해했으니 MCP를 통해 외부 도구를 활용할 수 있도록 AI 에이전트를 설정해보겠습니다. 이를 통해 에이전트의 능력이 향상됩니다!
+좋습니다. 이제 흐름을 이해했으니, MCP를 통해 외부 도구를 활용하도록 AI 에이전트를 구성해 기능을 향상해 보겠습니다.!
 
-## 사전 준비사항
+## 필수 조건
 
 - [Visual Studio Code](https://code.visualstudio.com/)
-- [Visual Studio Code용 AI Toolkit](https://aka.ms/AIToolkit)
+- [Visual Studio Code용 Microsoft Foundry Toolkit](https://aka.ms/AIToolkit)
+- Python 3.13.17 및 모델 배포가 포함된 Microsoft Foundry 프로젝트. 모델 요청에는 요금이 부과될 수 있습니다.
+  모델 요청에는 요금이 부과될 수 있습니다.
 
 ## 실습: 서버 사용하기
 
-> [!WARNING]
-> macOS 사용자 주의. 현재 macOS에서 종속성 설치와 관련된 문제를 조사 중입니다. 따라서 macOS 사용자는 이 튜토리얼을 현재 완료할 수 없습니다. 해결책이 나오면 안내를 업데이트할 예정입니다. 양해와 이해에 감사드립니다!
+이 실습에서는
+Visual Studio Code에서 Microsoft Foundry Toolkit을 사용해 MCP 서버의 도구를 갖춘 AI 에이전트를 만들고 실행하며 개선합니다.
 
-이 실습에서는 AI Toolkit을 사용하여 Visual Studio Code 내 MCP 서버의 도구를 활용하는 AI 에이전트를 구축, 실행 및 향상시킬 것입니다.
+### -0- 사전 단계: Microsoft Foundry GPT-5.1 배포 추가
 
-### -0- 사전 단계, OpenAI GPT-4o 모델을 내 모델에 추가하기
+Microsoft Foundry 리소스를 만들고 **GPT-5.1**, 을 배포한 다음 해당 배포를
+의 **내 모델**. 배포를 선택할 때
+[모델 사용 중단 일정](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+을 확인하세요.
 
-이 실습에서는 **GPT-4o** 모델을 사용합니다. 에이전트를 만들기 전에 해당 모델을 <strong>내 모델</strong>에 추가해야 합니다.
-
-![Visual Studio Code AI Toolkit 확장 내 모델 선택 인터페이스의 스크린샷. 제목은 "AI 솔루션에 맞는 모델 찾기", 부제는 AI 모델을 발견, 테스트, 배포하도록 독려. “인기 모델” 아래에 여섯 개의 모델 카드: DeepSeek-R1(GitHub 호스팅), OpenAI GPT-4o, OpenAI GPT-4.1, OpenAI o1, Phi 4 Mini(CPU - 작고 빠름), DeepSeek-R1(Ollama 호스팅). 각 카드에는 모델 추가 또는 플레이그라운드에서 시도 옵션이 포함.](../../../../translated_images/ko/aitk-model-catalog.2acd38953bb9c119.webp)
-
-1. <strong>활동 바(Activity Bar)</strong>에서 **AI Toolkit** 확장을 엽니다.
-1. **카탈로그(Catalog)** 섹션에서 <strong>모델(Models)</strong>을 선택하여 <strong>모델 카탈로그(Model Catalog)</strong>를 엽니다. 선택 시 새 편집기 탭에서 열립니다.
-1. **모델 카탈로그** 검색 창에 <strong>OpenAI GPT-4o</strong>를 입력합니다.
-1. **+ 추가(Add)** 버튼을 클릭해 모델을 **내 모델(My Models)** 목록에 추가합니다. **GitHub에서 호스팅된** 모델을 선택했는지 확인하세요.
-1. <strong>활동 바</strong>에서 **OpenAI GPT-4o** 모델이 목록에 나타나는지 확인합니다.
+1. 엽니다 **Microsoft Foundry Toolkit** 을 **활동 표시줄**.
+1. 의 <strong>카탈로그</strong> 섹션에서 <strong>모델</strong> 을 선택해 **모델 카탈로그**. 를 엽니다. <strong>모델</strong> 을 선택하면 새 편집기 탭에서 **모델 카탈로그** 가 열립니다.
+1. Microsoft Foundry 프로젝트에 연결하고 **GPT-5.1** 배포를 선택합니다.
+1. 를 클릭합니다 **+ 추가** 를 클릭해 배포를 **내 모델** 목록에 추가합니다.
+1. 활동 표시줄 <strong>에서</strong>, 배포가 목록에 표시되는지 확인합니다.
 
 ### -1- 에이전트 만들기
 
-<strong>Agent (Prompt) Builder</strong>를 이용해 자신만의 AI 에이전트를 생성하고 맞춤화할 수 있습니다. 이 섹션에서는 새 에이전트를 만들고 대화를 구동할 모델을 할당할 것입니다.
+에이전트 **프롬프트 (빌더) 를 사용하면 AI 기반 에이전트를 직접 만들고 사용자 지정할 수 있습니다. 이 섹션에서는 새 에이전트를 만들고 대화를 구동할 모델을 지정합니다.** 새 에이전트를 만들고 대화를 구동할 모델을 지정합니다.
 
-![Visual Studio Code용 AI Toolkit 확장에서 "Calculator Agent" 빌더 인터페이스 스크린샷. 왼쪽 패널에는 선택된 모델이 "OpenAI GPT-4o (GitHub 경유)"로 표시. 시스템 프롬프트에 "당신은 수학을 가르치는 대학 교수입니다." 사용자가 "푸리에 방정식을 쉽게 설명해 주세요."라고 입력. 추가 옵션으로 도구 추가, MCP 서버 활성화, 구조화된 출력 선택 버튼이 있고, 하단에 파란색 “실행” 버튼. 오른쪽 패널에는 "예제로 시작하기" 아래 웹 개발자, 초등학교 2학년 단순화기, 꿈 해석기 등이 예시 에이전트로 나열되어 있음.](../../../../translated_images/ko/aitk-agent-builder.901e3a2960c3e477.webp)
+1. 엽니다 **Microsoft Foundry Toolkit** 을 **활동 표시줄**.
+1. 의 <strong>도구</strong> 섹션에서 **에이전트 (프롬프트) 빌더**. 를 선택합니다. **에이전트 (프롬프트) 빌더** 를 선택하면 새 편집기 탭에서 **에이전트 (프롬프트) 빌더** 가 열립니다.
+1. 버튼을 클릭합니다 **+ 새 에이전트** 확장 프로그램에서 **명령 팔레트**.
+1. 이름을 입력합니다 **계산기 에이전트** 를 누릅니다 **Enter**.
+1. 에이전트 **프롬프트 (빌더) 에서**, GPT-5.1 **Foundry 배포를 선택합니다.** Foundry 배포를 선택합니다.
 
-1. <strong>활동 바</strong>에서 **AI Toolkit** 확장을 엽니다.
-1. **도구(Tools)** 섹션에서 <strong>Agent (Prompt) Builder</strong>를 선택합니다. 새 편집기 탭에서 열립니다.
-1. **+ 새 에이전트(New Agent)** 버튼을 클릭합니다. 명령 팔레트를 통해 설정 마법사가 실행됩니다.
-1. **Calculator Agent** 이름을 입력하고 **Enter** 키를 누릅니다.
-1. <strong>Agent (Prompt) Builder</strong>에서 **모델(Model)** 필드에 **OpenAI GPT-4o (GitHub 경유)** 모델을 선택합니다.
+### -2- 에이전트의 시스템 프롬프트 만들기
 
-### -2- 에이전트 시스템 프롬프트 생성하기
+에이전트 스캐폴딩을 만들었으니 이제 성격과 목적을 정의할 차례입니다. 이 섹션에서는 **시스템 프롬프트 생성** 기능을 사용해 에이전트의 의도된 동작, 즉 계산기 에이전트의 동작을 설명하고 모델이 시스템 프롬프트를 작성하도록 합니다.
 
-에이전트의 틀이 완성되었으니 이제 캐릭터와 목적을 정의할 차례입니다. 이 섹션에서 **시스템 프롬프트 생성** 기능을 사용해, 계산기 에이전트로서의 동작 방식을 설명하고 모델이 시스템 프롬프트를 작성하도록 합니다.
-
-![Visual Studio Code용 AI Toolkit의 "Calculator Agent" 인터페이스에서 "프롬프트 생성" 모달 창이 열려 있음. 모달은 기본 정보를 공유해 프롬프트 템플릿을 생성 가능함을 설명하며, 텍스트 박스에는 "당신은 유용하고 효율적인 수학 도우미입니다. 기본 산술 문제를 받으면 올바른 결과로 답변합니다."라는 샘플 시스템 프롬프트가 있음. 아래에는 닫기 및 생성 버튼이 보임. 배경에는 모델 "OpenAI GPT-4o(GitHub 경유)"가 선택된 에이전트 구성 일부가 보임.](../../../../translated_images/ko/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)
-
-1. **프롬프트(Prompts)** 섹션에서 **시스템 프롬프트 생성(Generate system prompt)** 버튼을 클릭합니다. 이 버튼은 AI를 활용해 시스템 프롬프트를 생성하는 프롬프트 빌더를 엽니다.
-1. **프롬프트 생성(Generate a prompt)** 창에 다음 문장을 입력하세요: `당신은 유용하고 효율적인 수학 도우미입니다. 기본 산술 문제를 받으면 올바른 결과로 답변합니다.`
-1. **생성(Generate)** 버튼을 클릭합니다. 우측 하단에 시스템 프롬트 생성 중임을 알리는 알림이 뜹니다. 완료되면 <strong>Agent (Prompt) Builder</strong>의 **시스템 프롬프트** 필드에 생성된 프롬프트가 표시됩니다.
-1. <strong>시스템 프롬프트</strong>를 검토하고 필요하면 수정하세요.
+1. 프롬프트 <strong>섹션에서</strong> 시스템 프롬프트 생성 **버튼을 클릭합니다. 이 버튼을 누르면 AI를 활용해 에이전트의 시스템 프롬프트를 생성하는 프롬프트 빌더가 열립니다.** 이 버튼을 누르면 AI를 활용해 에이전트의 시스템 프롬프트를 생성하는 프롬프트 빌더가 열립니다.
+1. 창에서 **프롬프트 생성** 다음을 입력합니다. `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. 버튼을 클릭합니다 <strong>생성</strong> 버튼을 클릭합니다. 오른쪽 아래에 시스템 프롬프트를 생성 중이라는 알림이 표시됩니다. 프롬프트 생성이 완료되면 **시스템 프롬프트** 필드에 **에이전트 (프롬프트) 빌더**.
+1. 의 **시스템 프롬프트** 를 검토하고 필요하면 수정합니다.
 
 ### -3- MCP 서버 만들기
 
-에이전트의 시스템 프롬프트를 정의했으니 이제 실용적인 기능을 추가할 차례입니다. 이 섹션에서는 덧셈, 뺄셈, 곱셈, 나눗셈 계산을 수행하는 도구가 포함된 계산기 MCP 서버를 만듭니다. 이 서버는 자연어 프롬프트에 실시간 수학 연산을 수행하도록 에이전트를 지원합니다.
+에이전트의 동작과 응답을 안내하는 시스템 프롬프트를 정의했으니, 이제 실용적인 기능을 갖추도록 할 차례입니다. 이 섹션에서는 덧셈, 뺄셈, 곱셈, 나눗셈을 수행하는 도구가 포함된 계산기 MCP 서버를 만듭니다. 이 서버를 사용하면 에이전트가 자연어 프롬프트에 응답해 실시간으로 수학 연산을 수행할 수 있습니다.
 
-![Visual Studio Code용 AI Toolkit의 Calculator Agent 하단 섹션 스크린샷. “도구(Tools)”와 “구조화된 출력(Structure output)” 확장 가능한 메뉴와, “출력 형식 선택(Choose output format)” 드롭다운 메뉴가 “텍스트(text)”로 설정됨. 오른쪽에 MCP 서버 추가용 “+ MCP Server” 버튼이 있음. 도구 섹션 위에 이미지 아이콘 자리 표시자가 보임.](../../../../translated_images/ko/aitk-add-mcp-server.9742cfddfe808353.webp)
+![Visual Studio Code용 Microsoft Foundry Toolkit의 계산기 에이전트 인터페이스 하단 부분 스크린샷.](../../../../translated_images/ko/aitk-add-mcp-server.9742cfddfe808353.webp)
 
-AI Toolkit은 MCP 서버를 쉽게 만들 수 있도록 템플릿을 제공합니다. 이번에는 Python 템플릿을 사용해 계산기 MCP 서버를 생성할 것입니다.
+Microsoft Foundry Toolkit에는 MCP 서버를 만드는 템플릿이 포함되어 있습니다. 여기서는
+계산기 MCP 서버용 Python 템플릿을 사용합니다.
 
-<em>참고</em>: AI Toolkit은 현재 Python 및 TypeScript를 지원합니다.
+이 로컬 실습에서는 서버를 루프백에 바인딩된 상태로 유지하세요. 민감한
+데이터를 프롬프트에 입력하거나 자격 증명을 공유하지 마세요. 모델 공급자가 프롬프트를 받습니다.
 
-1. <strong>Agent (Prompt) Builder</strong>의 **도구(Tools)** 섹션에서 **+ MCP Server** 버튼을 클릭합니다. 명령 팔레트를 통해 설정 마법사가 시작됩니다.
-1. <strong>+ 서버 추가(Add Server)</strong>를 선택합니다.
-1. <strong>새 MCP 서버 만들기(Create a New MCP Server)</strong>를 선택합니다.
-1. 템플릿으로 <strong>python-weather</strong>를 선택합니다.
-1. MCP 서버 템플릿을 저장할 <strong>기본 폴더(Default folder)</strong>를 선택합니다.
-1. 서버 이름을 <strong>Calculator</strong>로 입력합니다.
-1. 새 Visual Studio Code 창이 열립니다. <strong>예, 작성자를 신뢰합니다(Yes, I trust the authors)</strong>를 선택합니다.
-1. 터미널(<strong>터미널</strong> > **새 터미널**)을 열고 가상 환경을 생성합니다: `python -m venv .venv`
-1. 터미널에서 가상 환경을 활성화합니다:
-    1. Windows - `.venv\Scripts\activate`
+<em>참고</em>: 현재 Toolkit은 Python 및 TypeScript MCP 템플릿을 지원합니다.
+
+1. 에이전트 <strong>프롬프트</strong> 빌더의 **도구 (섹션에서) MCP 서버**, 버튼을 클릭합니다. 확장 프로그램에서 **+ 명령 팔레트** 를 통해 설정 마법사가 시작됩니다. **를 선택합니다**.
+1. 서버 추가 **+ 를 선택합니다**.
+1. 새 MCP 서버 만들기 **를 선택합니다**.
+1. python-weather **템플릿으로 선택합니다.** 템플릿으로 선택합니다.
+1. 기본 폴더 **를 선택해 MCP 서버 템플릿을 저장합니다.** MCP 서버 템플릿을 저장합니다.
+1. 서버 이름을 다음과 같이 입력합니다. <strong>계산기</strong>
+1. 새 Visual Studio Code 창이 열립니다. 다음을 선택합니다 **예, 작성자를 신뢰합니다**.
+1. 터미널에서 (<strong>터미널</strong> > **새 터미널**)을 만든 다음 가상 환경을 만듭니다. `python -m venv .venv`
+1. 터미널에서 가상 환경을 활성화합니다.
+    1. Windows PowerShell - `.\.venv\Scripts\Activate.ps1`
     1. macOS/Linux - `source .venv/bin/activate`
-1. 터미널에서 종속성을 설치합니다: `pip install -e .[dev]`
-1. <strong>활동 바</strong>의 **탐색기(Explorer)** 뷰에서 **src** 디렉터리를 확장하고 **server.py** 파일을 선택하여 편집기에서 엽니다.
-1. **server.py** 파일의 코드를 다음으로 교체하고 저장하세요:
+1. 엽니다 **pyproject.toml** 을 열고 `mcp` 종속성이 이 강의에서 사용하는 2.x Python SDK로 고정되어 있는지 확인합니다. `"mcp[cli]>=2.3.0,<3"`.
+1. 터미널에서 종속성을 설치합니다. `pip install -e .[dev]`
+1. 활동 표시줄의 <strong>탐색기</strong> 보기에서 <strong>소스</strong>, 디렉터리를 확장한 다음 **src** 를 선택해 **server.py** 파일을 편집기에서 엽니다.
+1. 파일의 코드를 다음 코드로 **server.py** 바꾸고 저장합니다.
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
+    ```
+
+1. src **src/\_\_init\_\_.py**. mcp 2.x에서는 `host` 와 `port` 가 설정되는 대신 `server.run()` 에 전달됩니다 `server.settings`. 템플릿에 `server.settings.port = port` 와 `server.settings.host = "127.0.0.1"`가 포함되어 있다면 이 두 줄을 제거하고 `server.run(...)` 호출도 같은 분기에서 변경해 서버가 더 이상 사용되지 않는 SSE 전송 대신 Streamable HTTP 전송 (엔드포인트 `/mcp`) 를 사용하도록 합니다.
+
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
+
+1. 엽니다 **.aitk/mcp.json**. 서버 항목에서 `"type": "sse"` 로 끝나는 URL을 사용하는 경우, Agent Builder가 Streamable HTTP 엔드포인트에 연결하도록 변경합니다 `/sse`템플릿에서 생성된 서버 이름과 포트는 그대로 둡니다 (템플릿에서 생성된 서버 이름과 포트는 그대로 둡니다):
+
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
     ```
 
 ### -4- 계산기 MCP 서버로 에이전트 실행하기
 
-이제 에이전트에 도구가 갖춰졌으니 이를 활용할 시간입니다! 이 섹션에서는 프롬프트를 에이전트에 제출해 에이전트가 계산기 MCP 서버의 적절한 도구를 활용하는지 테스트하고 검증합니다.
+이제 에이전트에 도구가 준비되었으니 도구를 사용해 볼 차례입니다! 이 섹션에서는 에이전트에 프롬프트를 제출해 계산기 MCP 서버의 적절한 도구를 활용하는지 테스트하고 확인합니다.
 
-![Visual Studio Code용 AI Toolkit 확장의 Calculator Agent 인터페이스 스크린샷. 왼쪽 패널의 “도구” 아래에 local-server-calculator_server 라는 MCP 서버가 추가되어 있으며, 네 개의 도구(덧셈, 뺄셈, 곱셈, 나눗셈)를 보유. 네 도구가 활성화됐음을 나타내는 배지가 있음. 그 아래 “구조화된 출력” 섹션이 접혀 있고 파란색 “실행” 버튼이 있음. 오른쪽 패널의 “모델 응답”에는 입력값 {"a": 3, "b": 25} 와 {"a": 75, "b": 20} 로 각각 곱셈 및 뺄셈 도구가 호출되고, 최종 “도구 응답”은 75.0 으로 표시. 하단에 “코드 보기(View Code)” 버튼 있음.](../../../../translated_images/ko/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+![Microsoft Foundry Toolkit에서 MCP 계산기 도구를 호출하는 계산기 에이전트의 스크린샷.](../../../../translated_images/ko/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
 
-계산기 MCP 서버는 MCP 클라이언트 역할을 하는 <strong>Agent Builder</strong>를 통해 로컬 개발 머신에서 실행할 것입니다.
+로컬 컴퓨터에서 계산기 MCP 서버를 실행합니다. 그러면 **에이전트
+빌더** 가 서버에 연결하는 MCP 클라이언트를 호스팅합니다.
 
-1. `F5` 키를 눌러 MCP 서버 디버깅을 시작합니다. <strong>Agent (Prompt) Builder</strong>가 새 편집기 탭에서 열립니다. 터미널에서 서버 상태를 확인할 수 있습니다.
-1. <strong>Agent (Prompt) Builder</strong>의 **사용자 프롬프트(User prompt)** 필드에 다음 프롬프트를 입력하세요: `나는 3개의 상품을 각각 $25에 샀고, $20 할인을 받았다. 총 얼마를 지불했나요?`
-1. **실행(Run)** 버튼을 클릭해 에이전트의 응답을 생성합니다.
-1. 에이전트 출력을 검토합니다. 모델은 당신이 <strong>$55</strong>를 지불했다고 결론 내려야 합니다.
-1. 예상되는 과정은 다음과 같습니다:
-    - 에이전트가 계산을 돕기 위해 **곱하기(multiply)** 및 **빼기(subtract)** 도구를 선택합니다.
-    - 곱하기 도구의 `a`와 `b` 값이 각각 할당됩니다.
-    - 빼기 도구의 `a`와 `b` 값이 각각 할당됩니다.
-    - 각 도구 응답이 해당 **도구 응답** 필드에 제공됩니다.
-    - 최종 모델 출력이 최종 **모델 응답** 필드에 표시됩니다.
-1. 추가 프롬프트를 입력해 에이전트를 더 테스트할 수 있습니다. 기존 프롬프트를 클릭하여 수정하세요.
-1. 테스트가 끝나면 터미널에서 <strong>CTRL/CMD+C</strong>를 눌러 서버를 종료할 수 있습니다.
+1. 를 눌러 `F5` MCP 서버 디버깅을 시작합니다. 그러면 **에이전트 (프롬프트) 빌더** 가 새 편집기 탭에서 열립니다. 서버 상태는 터미널에서 확인할 수 있습니다.
+1. 에이전트 <strong>프롬프트</strong> 빌더의 **사용자 프롬프트 (필드에) 다음 프롬프트를 입력합니다.**, 다음 프롬프트를 입력합니다. `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. 버튼을 클릭합니다 <strong>실행</strong> 버튼을 클릭해 에이전트 응답을 생성합니다.
+1. 에이전트 출력을 확인합니다. 올바른 산술 결과는 **$55**.
+1. 도구 호출 세부 정보를 확인합니다. 모델은 다른 도구를 선택하거나 도구를 사용하지 않고 답변할 수도 있습니다.
+   도구를 사용하는 실행은 다음과 같은 단계를 거칠 수 있습니다.
+    - 에이전트가 <strong>곱하기</strong> 및 <strong>빼기</strong> 도구를 선택합니다.
+    - 각각의 `a` 및 `b` 값이 <strong>곱하기</strong> 도구에 할당됩니다.
+    - 각각의 `a` 및 `b` 값이 <strong>빼기</strong> 도구에 할당됩니다.
+    - 각 도구의 응답은 해당 **도구 응답**.
+    - 모델의 최종 출력은 최종 **모델 응답**.
+1. 에 제공됩니다. 에이전트를 더 테스트하려면 추가 프롬프트를 제출하세요. 기존 프롬프트를 수정하려면 **사용자 프롬프트** 필드를 클릭하고 기존 프롬프트를 바꾸면 됩니다.
+1. 에이전트 테스트가 끝나면 <strong>터미널</strong> 에서 **CTRL/CMD+C** 를 입력해 서버를 중지할 수 있습니다.
+
+## 문제 해결
+
+종속성 설치에 실패하면 Python 버전과 터미널 출력을 확인한 다음
+가상 환경을 활성화한 뒤 다시 시도하세요. 에이전트가
+연결되지 않으면 생성된 포트와 서버의 터미널 출력을 확인하세요.
 
 ## 과제
 
-**server.py** 파일에 추가 도구(예: 숫자의 제곱근 반환)를 더해보세요. 새 도구(또는 기존 도구)를 활용하는 프롬프트를 제출해 에이전트를 테스트하세요. 추가 후 서버를 재시작해야 새 도구가 로드됩니다.
+에 **server.py** 파일에 (예: 숫자의 제곱근 반환)같은 도구 항목을 추가해 보세요. 에이전트가 새 도구 또는 기존 도구를 사용해야 하는 추가 프롬프트를 제출합니다 (또는 기존 도구)를 사용하도록 합니다. 새로 추가한 도구를 불러오려면 서버를 다시 시작해야 합니다.
 
-## 솔루션
+## 해결 방법
 
-[솔루션](./solution/README.md)
+[해결 방법](./solution/README.md)
 
-## 주요 내용 정리
+## 핵심 내용
 
-이 장에서 얻은 주요 내용은 다음과 같습니다:
+이 장의 핵심 내용은 다음과 같습니다.
 
-- AI Toolkit 확장은 MCP 서버 및 도구를 사용할 수 있게 하는 훌륭한 클라이언트입니다.
-- MCP 서버에 새로운 도구를 추가해 에이전트의 기능을 확장할 수 있습니다.
-- AI Toolkit은 맞춤형 도구 생성을 쉽게 해주는 템플릿(예: Python MCP 서버 템플릿)을 포함합니다.
+- Microsoft Foundry Toolkit으로 MCP 서버와 해당 도구를 사용할 수 있습니다.
+- MCP 서버에 새 도구를 추가해 변화하는 요구 사항에 맞게 에이전트의 기능을 확장할 수 있습니다.
+- Microsoft Foundry Toolkit에는 사용자 지정 도구를 만들기 위한 MCP 서버 템플릿이 포함되어 있습니다.
+
+## 이해도 확인
+
+실행 중인 서버에 도구를 추가한 후에는 무엇을 해야 하나요? 서버를 다시 시작한 다음
+호스트가 새 도구를 검색하고 호출하는지 확인합니다.
 
 ## 추가 자료
 
-- [AI Toolkit 문서](https://aka.ms/AIToolkit/doc)
+- [Microsoft Foundry Toolkit 설명서](https://aka.ms/AIToolkit/doc)
 
 ## 다음 단계
-- 다음: [테스트 및 디버깅](../08-testing/README.md)
+
+돌아가기: [학습 경로](../README.md#your-learning-path) 를 따라 계속 진행하세요
+핵심 교훈과 보안 단계.
 
 ---
 

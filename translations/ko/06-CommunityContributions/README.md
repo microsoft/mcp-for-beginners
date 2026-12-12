@@ -1,848 +1,314 @@
-# 커뮤니티 및 기여
+# 커뮤니티와 기여
 
-[![MCP 기여 방법: 도구, 문서, 코드 등](../../../translated_images/ko/07.1179f6de46ff196e.webp)](https://youtu.be/v1pvCYAWpRE)
+이 강의의 대상은 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(위 이미지를 클릭하면 이 강의의 영상을 볼 수 있습니다)_
+**수준:** 중급입니다. **예상 소요 시간:** 설정 시간 제외 20~40분입니다.
+선택 사항인 [CSV 실습](samples/python/README.md) 에는 설정 시간 제외
+약 45~90분이 소요됩니다.
+
+**시작하기 전에:** 먼저 [모듈 05 고급 주제](../05-AdvancedTopics/README.md),
+를 완료하거나 필요에 따라 강의를 복습하세요. MCP 클라이언트가 서버의 도구를 호출하는 방식을 알고 있어야 하며,
+서버의 Python 함수와 JSON을 읽는 데 익숙해야 합니다. 선택 사항인 실습을 하려면 터미널과 Python도 필요합니다. 예제 README에
+설정 방법이 안내되어 있습니다.
+(해당 없음)
+
+[![MCP에 기여하는 방법: 도구, 문서, 코드 등](../../../translated_images/ko/07.1179f6de46ff196e.webp)](https://youtu.be/v1pvCYAWpRE)
+
+이미지를 선택해 강의를 시청하세요. 동영상에 이전 SDK 구문이나 기여 절차가 나오면
+아래의 버전이 명시된 소스를 참고하세요.
 
 ## 개요
 
-이 강의는 MCP 커뮤니티와 교류하는 방법, MCP 생태계에 기여하는 방법, 협업 개발을 위한 모범 사례를 따르는 방법에 중점을 둡니다. 오픈 소스 MCP 프로젝트에 참여하는 방법을 이해하는 것은 이 기술의 미래를 형성하려는 사람들에게 필수적입니다.
+Model Context Protocol에 (MCP) 문서, 이슈
+보고서, 소프트웨어 개발 키트 (SDK) 수정, 그리고 독립적으로 유지관리되는
+서버를 통해 기여합니다. 이 강의에서는 커뮤니티 지침과 실행 가능한
+쉼표로 구분된 값 (CSV)라는 표 형식의 텍스트를 다루는 도구를 함께 살펴봅니다.
+
+SDK는 프로토콜 구현을 돕는 라이브러리입니다. 이 예제는
+Python SDK `mcp==2.3.0` 와 CPython `3.13.17`을 사용합니다. 패키지 버전과
+프로토콜 리비전은 서로 다른 식별자입니다.
 
 ## 학습 목표
 
-이 강의를 마치면 다음을 할 수 있습니다:
+이 강의를 마치면 다음을 할 수 있습니다.
 
-- MCP 커뮤니티와 생태계 구조 이해하기
-- MCP 커뮤니티 포럼과 토론에 효과적으로 참여하기
-- MCP 오픈 소스 저장소에 기여하기
-- 맞춤형 MCP 도구 및 서버 생성 및 공유하기
-- MCP 개발 및 협업을 위한 모범 사례 따르기
-- MCP 개발을 위한 커뮤니티 자원과 프레임워크 발견하기
+- 적절한 MCP 커뮤니티와 기여 채널을 찾습니다.
+- 명세 변경과 SDK 및 서버 기여를 구분합니다.
+- 사용자 지정 MCP 도구를 실행하고 살펴봅니다.
+- 재현 가능한 근거를 바탕으로 범위가 명확한 기여를 준비합니다.
+- 프로토콜 수준의 패키지 API를 지어내지 않고 서버를 공유하는 방법을 설명합니다.
 
 ## MCP 커뮤니티 생태계
 
-MCP 생태계는 프로토콜을 발전시키기 위해 함께 작업하는 다양한 구성 요소와 참여자로 구성되어 있습니다.
+프로토콜 관리자, SDK 관리자, 서버 제작자, 통합 제공자,
+사용자는 각기 다른 저장소에서 기여합니다. 모든 곳에 단일한 절차가 적용된다고 가정하지 말고 프로젝트의
+기여 지침부터 확인하세요.
+이슈 **는 문제나 제안을 설명하고,** 풀 리퀘스트 **(PR) (는)** 다른 사람이 검토할 수 있도록 구체적인 변경 사항을 제안합니다. 서버는
+도구
+**라고 하는 작업을 제공하고, 클라이언트는 호스트를 대신해 해당 작업을 요청합니다.**, (해당 없음)
 
-### 주요 커뮤니티 구성 요소
-
-1. **핵심 프로토콜 유지 관리자**: 공식 [Model Context Protocol GitHub 조직](https://github.com/modelcontextprotocol)이 핵심 MCP 사양과 참조 구현을 유지합니다
-2. **도구 개발자**: MCP 도구와 서버를 만드는 개인 및 팀
-3. **통합 제공자**: MCP를 자사 제품 및 서비스에 통합하는 회사
-4. **최종 사용자**: MCP를 애플리케이션에 사용하는 개발자 및 조직
-5. <strong>기여자</strong>: 코드, 문서 또는 기타 자원을 기여하는 커뮤니티 구성원
-
-### 커뮤니티 자원
-
-#### 공식 채널
+### 공식 채널 및 자료
 
 - [MCP GitHub 조직](https://github.com/modelcontextprotocol)
 - [MCP 문서](https://modelcontextprotocol.io/)
-- [MCP 사양](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [GitHub 토론](https://github.com/orgs/modelcontextprotocol/discussions)
-- [MCP 예제 및 서버 저장소](https://github.com/modelcontextprotocol/servers)
+- [MCP 명세](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [MCP 커뮤니케이션 채널](https://modelcontextprotocol.io/community/communication)
+- [워킹 그룹 및 관심 그룹](https://modelcontextprotocol.io/community/working-interest-groups)
+- [참조 서버](https://github.com/modelcontextprotocol/servers)
+- [공식 SDK 개요](https://modelcontextprotocol.io/docs/sdk)
+- [MCP Registry](https://modelcontextprotocol.io/registry/about)
 
-#### 커뮤니티 주도 자원
+### 커뮤니티 자료
 
-- [MCP 클라이언트](https://modelcontextprotocol.io/clients) - MCP 통합을 지원하는 클라이언트 목록
-- [커뮤니티 MCP 서버](https://github.com/modelcontextprotocol/servers?tab=readme-ov-file#-community-servers) - 커뮤니티가 개발한 MCP 서버 목록
-- [Awesome MCP 서버](https://github.com/wong2/awesome-mcp-servers) - 엄선된 MCP 서버 목록
-- [PulseMCP](https://www.pulsemcp.com/) - MCP 자원 발견을 위한 커뮤니티 허브 및 뉴스레터
-- [Remote OpenClaw](https://www.remoteopenclaw.com/) - MCP 서버, 에이전트 스킬, 플러그인의 무료 검색 가능 디렉터리
-- [Discord 서버](https://discord.gg/jHEGxQu2a5) - MCP 개발자들과 연결
-- 언어별 SDK 구현
-- 블로그 게시글과 튜토리얼
+다음과 같은 커뮤니티 관리 디렉터리
+[Awesome MCP Servers](https://github.com/wong2/awesome-mcp-servers) 와
+[PulseMCP](https://www.pulsemcp.com/) 를 통해 프로젝트를 찾을 수 있습니다. 그러나 이것만으로 서버가 안전하거나 유지관리되고 있거나 사용자의 호스트와 호환된다는
+근거가 되지는 않습니다.
+소스, 릴리스 내역, 요청 권한, 테스트 근거를 검토하세요.
+확인되지 않은 초대 링크나 태그에 의존하지 말고, 현재 이용 가능한 토론 채널은 공식 커뮤니케이션 페이지에서
+확인하세요.
 
 ## MCP에 기여하기
 
-### 기여 유형
-
-MCP 생태계는 다양한 유형의 기여를 환영합니다:
-
-1. **코드 기여**:
-   - 핵심 프로토콜 향상
-   - 버그 수정
-   - 도구 및 서버 구현
-   - 다양한 언어의 클라이언트/서버 라이브러리
-
-2. <strong>문서화</strong>:
-   - 기존 문서 개선
-   - 튜토리얼 및 가이드 작성
-   - 문서 번역
-   - 예제 및 샘플 애플리케이션 작성
-
-3. **커뮤니티 지원**:
-   - 포럼 및 토론에서 질문 답변
-   - 테스트 및 문제 보고
-   - 커뮤니티 이벤트 조직
-   - 신규 기여자 멘토링
-
-### 기여 프로세스: 핵심 프로토콜
-
-핵심 MCP 프로토콜이나 공식 구현에 기여하려면 [공식 기여 가이드라인](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md)에 제시된 원칙을 따르십시오:
-
-1. **단순성과 미니멀리즘**: MCP 사양은 새 개념 추가에 엄격합니다. 규격에 뭔가를 추가하는 것은 제거하는 것보다 쉽습니다.
-
-2. **구체적 접근법**: 사양 변경은 추측이 아닌 특정 구현 도전 과제에 근거해야 합니다.
-
-3. **제안 단계**:
-   - 정의: 문제 영역 탐색, 다른 MCP 사용자도 유사한 문제를 갖는지 확인
-   - 프로토타입: 예제 솔루션 구축 및 실제 적용 시연
-   - 작성: 프로토타입을 바탕으로 사양 제안서 작성
-
-### 개발 환경 설정
-
-```bash
-# 저장소를 포크하세요
-git clone https://github.com/YOUR-USERNAME/modelcontextprotocol.git
-cd modelcontextprotocol
-
-# 의존성을 설치하세요
-npm install
-
-# 스키마 변경 시, schema.json을 검증하고 생성하세요:
-npm run check:schema:ts
-npm run generate:schema
-
-# 문서 변경을 위한
-npm run check:docs
-npm run format
-
-# 문서를 로컬에서 미리 보기(선택 사항):
-npm run serve:docs
-```
-
-### 예제: 버그 수정 기여
-
-```javascript
-// 타입스크립트 SDK에서 버그가 있는 원본 코드
-export function validateResource(resource: unknown): resource is MCPResource {
-  if (!resource || typeof resource !== 'object') {
-    return false;
-  }
-  
-  // 버그: 속성 검증 누락
-  // 현재 구현:
-  const hasName = 'name' in resource;
-  const hasSchema = 'schema' in resource;
-  
-  return hasName && hasSchema;
-}
-
-// 기여에서 수정된 구현
-export function validateResource(resource: unknown): resource is MCPResource {
-  if (!resource || typeof resource !== 'object') {
-    return false;
-  }
-  
-  // 개선된 검증
-  const hasName = 'name' in resource && typeof (resource as MCPResource).name === 'string';
-  const hasSchema = 'schema' in resource && typeof (resource as MCPResource).schema === 'object';
-  const hasDescription = !('description' in resource) || typeof (resource as MCPResource).description === 'string';
-  
-  return hasName && hasSchema && hasDescription;
-}
-```
-
-### 예제: 표준 라이브러리에 새 도구 기여
-
-```python
-# 예시 기여: MCP 표준 라이브러리를 위한 CSV 데이터 처리 도구
-
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-import pandas as pd
-import io
-import json
-from typing import Dict, Any, List, Optional
-
-class CsvProcessingTool(Tool):
-    """
-    Tool for processing and analyzing CSV data.
-    
-    This tool allows models to extract information from CSV files,
-    run basic analysis, and convert data between formats.
-    """
-    
-    def get_name(self):
-        return "csvProcessor"
-        
-    def get_description(self):
-        return "Processes and analyzes CSV data"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "csvData": {
-                    "type": "string", 
-                    "description": "CSV data as a string"
-                },
-                "csvUrl": {
-                    "type": "string",
-                    "description": "URL to a CSV file (alternative to csvData)"
-                },
-                "operation": {
-                    "type": "string",
-                    "enum": ["summary", "filter", "transform", "convert"],
-                    "description": "Operation to perform on the CSV data"
-                },
-                "filterColumn": {
-                    "type": "string",
-                    "description": "Column to filter by (for filter operation)"
-                },
-                "filterValue": {
-                    "type": "string",
-                    "description": "Value to filter for (for filter operation)"
-                },
-                "outputFormat": {
-                    "type": "string",
-                    "enum": ["json", "csv", "markdown"],
-                    "default": "json",
-                    "description": "Output format for the processed data"
-                }
-            },
-            "oneOf": [
-                {"required": ["csvData", "operation"]},
-                {"required": ["csvUrl", "operation"]}
-            ]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # 매개변수 추출
-            operation = request.parameters.get("operation")
-            output_format = request.parameters.get("outputFormat", "json")
-            
-            # 직접 데이터 또는 URL에서 CSV 데이터 가져오기
-            df = await self._get_dataframe(request)
-            
-            # 요청된 작업에 따라 처리
-            result = {}
-            
-            if operation == "summary":
-                result = self._generate_summary(df)
-            elif operation == "filter":
-                column = request.parameters.get("filterColumn")
-                value = request.parameters.get("filterValue")
-                if not column:
-                    raise ToolExecutionException("filterColumn is required for filter operation")
-                result = self._filter_data(df, column, value)
-            elif operation == "transform":
-                result = self._transform_data(df, request.parameters)
-            elif operation == "convert":
-                result = self._convert_format(df, output_format)
-            else:
-                raise ToolExecutionException(f"Unknown operation: {operation}")
-            
-            return ToolResponse(result=result)
-        
-        except Exception as e:
-            raise ToolExecutionException(f"CSV processing failed: {str(e)}")
-    
-    async def _get_dataframe(self, request: ToolRequest) -> pd.DataFrame:
-        """Gets a pandas DataFrame from either CSV data or URL"""
-        if "csvData" in request.parameters:
-            csv_data = request.parameters.get("csvData")
-            return pd.read_csv(io.StringIO(csv_data))
-        elif "csvUrl" in request.parameters:
-            csv_url = request.parameters.get("csvUrl")
-            return pd.read_csv(csv_url)
-        else:
-            raise ToolExecutionException("Either csvData or csvUrl must be provided")
-    
-    def _generate_summary(self, df: pd.DataFrame) -> Dict[str, Any]:
-        """Generates a summary of the CSV data"""
-        return {
-            "columns": df.columns.tolist(),
-            "rowCount": len(df),
-            "columnCount": len(df.columns),
-            "numericColumns": df.select_dtypes(include=['number']).columns.tolist(),
-            "categoricalColumns": df.select_dtypes(include=['object']).columns.tolist(),
-            "sampleRows": json.loads(df.head(5).to_json(orient="records")),
-            "statistics": json.loads(df.describe().to_json())
-        }
-    
-    def _filter_data(self, df: pd.DataFrame, column: str, value: str) -> Dict[str, Any]:
-        """Filters the DataFrame by a column value"""
-        if column not in df.columns:
-            raise ToolExecutionException(f"Column '{column}' not found")
-            
-        filtered_df = df[df[column].astype(str).str.contains(value)]
-        
-        return {
-            "originalRowCount": len(df),
-            "filteredRowCount": len(filtered_df),
-            "data": json.loads(filtered_df.to_json(orient="records"))
-        }
-    
-    def _transform_data(self, df: pd.DataFrame, params: Dict[str, Any]) -> Dict[str, Any]:
-        """Transforms the data based on parameters"""
-        # 구현에는 다양한 변환이 포함될 것임
-        return {
-            "status": "success",
-            "message": "Transformation applied"
-        }
-    
-    def _convert_format(self, df: pd.DataFrame, format: str) -> Dict[str, Any]:
-        """Converts the DataFrame to different formats"""
-        if format == "json":
-            return {
-                "data": json.loads(df.to_json(orient="records")),
-                "format": "json"
-            }
-        elif format == "csv":
-            return {
-                "data": df.to_csv(index=False),
-                "format": "csv"
-            }
-        elif format == "markdown":
-            return {
-                "data": df.to_markdown(),
-                "format": "markdown"
-            }
-        else:
-            raise ToolExecutionException(f"Unsupported output format: {format}")
-```
-
-### 기여 지침
-
-MCP 프로젝트에 성공적으로 기여하려면:
-
-1. **작게 시작하기**: 문서, 버그 수정, 작은 개선으로 시작하세요
-2. **스타일 가이드 따르기**: 프로젝트 코딩 스타일과 규칙 준수
-3. **테스트 작성**: 코드 기여에 단위 테스트 포함
-4. **작업 문서화**: 새 기능이나 변경 사항을 명확히 문서화
-5. **명확한 PR 제출**: 하나의 이슈나 기능에 집중된 풀 리퀘스트 제출
-6. **피드백에 대응**: 기여에 대한 피드백에 적극적으로 응답
-
-### 예제 기여 워크플로우
-
-```bash
-# 저장소를 클론하세요
-git clone https://github.com/modelcontextprotocol/typescript-sdk.git
-cd typescript-sdk
-
-# 기여를 위한 새 브랜치를 만드세요
-git checkout -b feature/my-contribution
-
-# 변경사항을 만드세요
-# ...
-
-# 변경사항이 기존 기능을 깨뜨리지 않는지 확인하기 위해 테스트를 실행하세요
-npm test
-
-# 설명이 포함된 메시지와 함께 변경사항을 커밋하세요
-git commit -am "Fix validation in resource handler"
-
-# 브랜치를 포크에 푸시하세요
-git push origin feature/my-contribution
-
-# 메인 저장소로부터 브랜치에 대한 풀 리퀘스트를 만드세요
-# 그런 다음 피드백에 참여하고 필요에 따라 PR을 반복하세요
-```
-
-## MCP 서버 생성 및 공유
-
-MCP 생태계에 기여하는 가장 가치 있는 방법 중 하나는 맞춤형 MCP 서버를 생성하고 공유하는 것입니다. 커뮤니티는 이미 다양한 서비스와 사용 사례를 위한 수백 개의 서버를 개발했습니다.
-
-### MCP 서버 개발 프레임워크
-
-MCP 서버 개발을 단순화하기 위한 여러 프레임워크가 있습니다:
-
-1. **공식 SDK** ([MCP 사양 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)에 부합):
-   - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-   - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-   - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-   - [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
-   - [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
-   - [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-   - [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk)
-   - [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk)
-
-2. **커뮤니티 프레임워크**:
-   - [MCP-Framework](https://mcp-framework.com/) - TypeScript로 우아하고 빠르게 MCP 서버 구축
-   - [MCP 선언적 Java SDK](https://github.com/codeboyzhou/mcp-declarative-java-sdk) - Java로 주석 기반 MCP 서버
-   - [Quarkus MCP 서버 SDK](https://github.com/quarkiverse/quarkus-mcp-server) - MCP 서버용 Java 프레임워크
-   - [Next.js MCP 서버 템플릿](https://github.com/vercel-labs/mcp-for-next.js) - MCP 서버용 Next.js 시작 프로젝트
-
-### 공유 가능한 도구 개발
-
-#### .NET 예제: 공유 가능한 도구 패키지 생성
-
-```csharp
-// Create a new .NET library project
-// dotnet new classlib -n McpFinanceTools
-
-using Microsoft.Mcp.Tools;
-using System.Threading.Tasks;
-using System.Net.Http;
-using System.Text.Json;
-
-namespace McpFinanceTools
-{
-    // Stock quote tool
-    public class StockQuoteTool : IMcpTool
-    {
-        private readonly HttpClient _httpClient;
-        
-        public StockQuoteTool(HttpClient httpClient = null)
-        {
-            _httpClient = httpClient ?? new HttpClient();
-        }
-        
-        public string Name => "stockQuote";
-        public string Description => "Gets current stock quotes for specified symbols";
-        
-        public object GetSchema()
-        {
-            return new {
-                type = "object",
-                properties = new {
-                    symbol = new { 
-                        type = "string",
-                        description = "Stock symbol (e.g., MSFT, AAPL)" 
-                    },
-                    includeHistory = new { 
-                        type = "boolean",
-                        description = "Whether to include historical data",
-                        default = false
-                    }
-                },
-                required = new[] { "symbol" }
-            };
-        }
-        
-        public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-        {
-            // Extract parameters
-            string symbol = request.Parameters.GetProperty("symbol").GetString();
-            bool includeHistory = false;
-            
-            if (request.Parameters.TryGetProperty("includeHistory", out var historyProp))
-            {
-                includeHistory = historyProp.GetBoolean();
-            }
-            
-            // Call external API (example)
-            var quoteResult = await GetStockQuoteAsync(symbol);
-            
-            // Add historical data if requested
-            if (includeHistory)
-            {
-                var historyData = await GetStockHistoryAsync(symbol);
-                quoteResult.Add("history", historyData);
-            }
-            
-            // Return formatted result
-            return new ToolResponse {
-                Result = JsonSerializer.SerializeToElement(quoteResult)
-            };
-        }
-        
-        private async Task<Dictionary<string, object>> GetStockQuoteAsync(string symbol)
-        {
-            // Implementation would call a real stock API
-            // This is a simplified example
-            return new Dictionary<string, object>
-            {
-                ["symbol"] = symbol,
-                ["price"] = 123.45,
-                ["change"] = 2.5,
-                ["percentChange"] = 1.2,
-                ["lastUpdated"] = DateTime.UtcNow
-            };
-        }
-        
-        private async Task<object> GetStockHistoryAsync(string symbol)
-        {
-            // Implementation would get historical data
-            // Simplified example
-            return new[]
-            {
-                new { date = DateTime.Now.AddDays(-7).Date, price = 120.25 },
-                new { date = DateTime.Now.AddDays(-6).Date, price = 122.50 },
-                new { date = DateTime.Now.AddDays(-5).Date, price = 121.75 }
-                // More historical data...
-            };
-        }
-    }
-}
-
-// Create package and publish to NuGet
-// dotnet pack -c Release
-// dotnet nuget push bin/Release/McpFinanceTools.1.0.0.nupkg -s https://api.nuget.org/v3/index.json -k YOUR_API_KEY
-```
-
-#### Java 예제: 도구용 Maven 패키지 생성
-
-```java
-// 공유 가능한 MCP 도구 패키지용 pom.xml 구성
-<!-- 
-<project>
-    <groupId>com.example</groupId>
-    <artifactId>mcp-weather-tools</artifactId>
-    <version>1.0.0</version>
-    
-    <dependencies>
-        <dependency>
-            <groupId>com.mcp</groupId>
-            <artifactId>mcp-server</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-    </dependencies>
-    
-    <distributionManagement>
-        <repository>
-            <id>github</id>
-            <name>GitHub Packages</name>
-            <url>https://maven.pkg.github.com/username/mcp-weather-tools</url>
-        </repository>
-    </distributionManagement>
-</project>
--->
-
-package com.example.mcp.weather;
-
-import com.mcp.tools.Tool;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-import com.mcp.tools.ToolExecutionException;
-
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.URI;
-import java.util.HashMap;
-import java.util.Map;
-
-public class WeatherForecastTool implements Tool {
-    private final HttpClient httpClient;
-    private final String apiKey;
-    
-    public WeatherForecastTool(String apiKey) {
-        this.httpClient = HttpClient.newHttpClient();
-        this.apiKey = apiKey;
-    }
-    
-    @Override
-    public String getName() {
-        return "weatherForecast";
-    }
-    
-    @Override
-    public String getDescription() {
-        return "Gets weather forecast for a specified location";
-    }
-    
-    @Override
-    public Object getSchema() {
-        Map<String, Object> schema = new HashMap<>();
-        // 스키마 정의...
-        return schema;
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        try {
-            String location = request.getParameters().get("location").asText();
-            int days = request.getParameters().has("days") ? 
-                request.getParameters().get("days").asInt() : 3;
-            
-            // 날씨 API 호출
-            Map<String, Object> forecast = getForecast(location, days);
-            
-            // 응답 생성
-            return new ToolResponse.Builder()
-                .setResult(forecast)
-                .build();
-        } catch (Exception ex) {
-            throw new ToolExecutionException("Weather forecast failed: " + ex.getMessage(), ex);
-        }
-    }
-    
-    private Map<String, Object> getForecast(String location, int days) {
-        // 구현은 날씨 API를 호출합니다
-        // 단순화된 예제
-        Map<String, Object> result = new HashMap<>();
-        // 예보 데이터 추가...
-        return result;
-    }
-}
-
-// Maven을 사용하여 빌드 및 배포
-// mvn clean package
-// mvn deploy
-```
-
-#### Python 예제: PyPI 패키지 배포
-
-```python
-# PyPI 패키지용 디렉토리 구조:
-# mcp_nlp_tools/
-# ├── LICENSE
-# ├── README.md
-# ├── setup.py
-# ├── mcp_nlp_tools/
-# │   ├── __init__.py
-# │   ├── sentiment_tool.py
-# │   └── translation_tool.py
-
-# setup.py 예시
-"""
-from setuptools import setup, find_packages
-
-setup(
-    name="mcp_nlp_tools",
-    version="0.1.0",
-    packages=find_packages(),
-    install_requires=[
-        "mcp_server>=1.0.0",
-        "transformers>=4.0.0",
-        "torch>=1.8.0"
-    ],
-    author="Your Name",
-    author_email="your.email@example.com",
-    description="MCP tools for natural language processing tasks",
-    long_description=open("README.md").read(),
-    long_description_content_type="text/markdown",
-    url="https://github.com/username/mcp_nlp_tools",
-    classifiers=[
-        "Programming Language :: Python :: 3",
-        "License :: OSI Approved :: MIT License",
-        "Operating System :: OS Independent",
-    ],
-    python_requires=">=3.8",
-)
-"""
-
-# NLP 도구 구현 예시 (sentiment_tool.py)
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-from transformers import pipeline
-import torch
-
-class SentimentAnalysisTool(Tool):
-    """MCP tool for sentiment analysis of text"""
-    
-    def __init__(self, model_name="distilbert-base-uncased-finetuned-sst-2-english"):
-        # 감정 분석 모델 로드
-        self.sentiment_analyzer = pipeline("sentiment-analysis", model=model_name)
-    
-    def get_name(self):
-        return "sentimentAnalysis"
-        
-    def get_description(self):
-        return "Analyzes the sentiment of text, classifying it as positive or negative"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "text": {
-                    "type": "string", 
-                    "description": "The text to analyze for sentiment"
-                },
-                "includeScore": {
-                    "type": "boolean",
-                    "description": "Whether to include confidence scores",
-                    "default": True
-                }
-            },
-            "required": ["text"]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # 매개변수 추출
-            text = request.parameters.get("text")
-            include_score = request.parameters.get("includeScore", True)
-            
-            # 감정 분석
-            sentiment_result = self.sentiment_analyzer(text)[0]
-            
-            # 결과 형식 지정
-            result = {
-                "sentiment": sentiment_result["label"],
-                "text": text
-            }
-            
-            if include_score:
-                result["score"] = sentiment_result["score"]
-            
-            # 결과 반환
-            return ToolResponse(result=result)
-            
-        except Exception as e:
-            raise ToolExecutionException(f"Sentiment analysis failed: {str(e)}")
-
-# 배포 방법:
-# python setup.py sdist bdist_wheel
-# python -m twine upload dist/*
-```
-
-### 모범 사례 공유
-
-MCP 도구를 커뮤니티와 공유할 때:
-
-1. **완전한 문서화**:
-   - 목적, 사용법, 예제 문서화
-   - 매개변수와 반환 값 설명
-   - 외부 종속성 문서화
-
-2. **오류 처리**:
-   - 견고한 오류 처리 구현
-   - 유용한 오류 메시지 제공
-   - 모서리 케이스를 부드럽게 처리
-
-3. **성능 고려**:
-   - 속도와 자원 사용 모두 최적화
-   - 적절할 때 캐싱 구현
-   - 확장성 고려
-
-4. <strong>보안</strong>:
-   - 안전한 API 키와 인증 사용
-   - 입력 값 검증 및 정화
-   - 외부 API 호출에 속도 제한 구현
-
-5. <strong>테스트</strong>:
-   - 포괄적인 테스트 범위 포함
-   - 다양한 입력 유형과 모서리 케이스 테스트
-   - 테스트 절차 문서화
-
-## 커뮤니티 협업 및 모범 사례
-
-효과적인 협업은 번성하는 MCP 생태계의 핵심입니다.
-
-### 소통 채널
-
-- GitHub 이슈 및 토론
-- Microsoft 기술 커뮤니티
-- Discord 및 Slack 채널
-- Stack Overflow (태그: `model-context-protocol` 또는 `mcp`)
-
-### 코드 리뷰
-
-MCP 기여 검토 시:
-
-1. <strong>명확성</strong>: 코드가 명확하고 잘 문서화되어 있나요?
-2. <strong>정확성</strong>: 예상대로 작동하나요?
-3. <strong>일관성</strong>: 프로젝트 규칙을 따르나요?
-4. <strong>완전성</strong>: 테스트와 문서가 포함되어 있나요?
-5. <strong>보안</strong>: 보안 문제는 없나요?
-
-### 버전 호환성
-
-MCP 개발 시:
-
-1. **프로토콜 버전 관리**: 도구가 지원하는 MCP 프로토콜 버전을 준수
-2. **클라이언트 호환성**: 이전 버전 호환성 고려
-3. **서버 호환성**: 서버 구현 지침 준수
-4. **브레이킹 변경 사항**: 브레이킹 변경 사항 명확히 문서화
-
-## 예제 커뮤니티 프로젝트: MCP 도구 레지스트리
-
-중요한 커뮤니티 기여는 MCP 도구를 위한 공개 레지스트리를 개발하는 것입니다.
-
-```python
-# 커뮤니티 도구 등록 API를 위한 예제 스키마
-
-from fastapi import FastAPI, HTTPException, Depends
-from pydantic import BaseModel, Field, HttpUrl
-from typing import List, Optional
-import datetime
-import uuid
-
-# 도구 등록을 위한 모델들
-class ToolSchema(BaseModel):
-    """JSON Schema for a tool"""
-    type: str
-    properties: dict
-    required: List[str] = []
-
-class ToolRegistration(BaseModel):
-    """Information for registering a tool"""
-    name: str = Field(..., description="Unique name for the tool")
-    description: str = Field(..., description="Description of what the tool does")
-    version: str = Field(..., description="Semantic version of the tool")
-    schema: ToolSchema = Field(..., description="JSON Schema for tool parameters")
-    author: str = Field(..., description="Author of the tool")
-    repository: Optional[HttpUrl] = Field(None, description="Repository URL")
-    documentation: Optional[HttpUrl] = Field(None, description="Documentation URL")
-    package: Optional[HttpUrl] = Field(None, description="Package URL")
-    tags: List[str] = Field(default_factory=list, description="Tags for categorization")
-    examples: List[dict] = Field(default_factory=list, description="Example usage")
-
-class Tool(ToolRegistration):
-    """Tool with registry metadata"""
-    id: uuid.UUID = Field(default_factory=uuid.uuid4)
-    created_at: datetime.datetime = Field(default_factory=datetime.datetime.now)
-    updated_at: datetime.datetime = Field(default_factory=datetime.datetime.now)
-    downloads: int = Field(default=0)
-    rating: float = Field(default=0.0)
-    ratings_count: int = Field(default=0)
-
-# 등록을 위한 FastAPI 애플리케이션
-app = FastAPI(title="MCP Tool Registry")
-
-# 이 예제를 위한 메모리 내 데이터베이스
-tools_db = {}
-
-@app.post("/tools", response_model=Tool)
-async def register_tool(tool: ToolRegistration):
-    """Register a new tool in the registry"""
-    if tool.name in tools_db:
-        raise HTTPException(status_code=400, detail=f"Tool '{tool.name}' already exists")
-    
-    new_tool = Tool(**tool.dict())
-    tools_db[tool.name] = new_tool
-    return new_tool
-
-@app.get("/tools", response_model=List[Tool])
-async def list_tools(tag: Optional[str] = None):
-    """List all registered tools, optionally filtered by tag"""
-    if tag:
-        return [tool for tool in tools_db.values() if tag in tool.tags]
-    return list(tools_db.values())
-
-@app.get("/tools/{tool_name}", response_model=Tool)
-async def get_tool(tool_name: str):
-    """Get information about a specific tool"""
-    if tool_name not in tools_db:
-        raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
-    return tools_db[tool_name]
-
-@app.delete("/tools/{tool_name}")
-async def delete_tool(tool_name: str):
-    """Delete a tool from the registry"""
-    if tool_name not in tools_db:
-        raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
-    del tools_db[tool_name]
-    return {"message": f"Tool '{tool_name}' deleted"}
-```
-
-## 주요 요점
-
-- MCP 커뮤니티는 다양하며 다양한 유형의 기여를 환영합니다
-- MCP에 기여하는 범위는 핵심 프로토콜 향상에서 맞춤 도구 제작까지 다양합니다
-- 기여 지침을 따르면 PR 승인 가능성이 높아집니다
-- MCP 도구 생성 및 공유는 생태계 강화에 가치 있는 방법입니다
-- 커뮤니티 협업은 MCP 성장과 개선에 필수적입니다
-
-## 연습
-
-1. 자신의 기술과 관심사에 기반해 MCP 생태계에서 기여할 수 있는 영역을 식별하세요
-2. MCP 저장소를 포크하고 로컬 개발 환경을 설정하세요
-3. 커뮤니티에 도움이 될 작은 개선, 버그 수정, 도구를 만드세요
-4. 적절한 테스트와 문서와 함께 기여 내용을 기록하세요
-5. 적절한 저장소에 풀 리퀘스트를 제출하세요
+### 적절한 기여 방식 선택
+
+스키마는 데이터 구조를 <strong>설명</strong> 합니다. 회귀 테스트는 문제가 **다시 발생하면 이를 찾아냅니다.** (해당 없음)
+(해당 없음)
+
+| 기여 유형 | 포함할 근거 |
+| --- | --- |
+| 명세 또는 스키마 | 문제, 리비전, 그룹 논의, 프로토타입 |
+| SDK 버그 수정 | 정확한 릴리스 버전, 재현 방법, 실패하는 회귀 테스트 |
+| 문서 | 소스에 근거한 정정 내용, 링크, 실행 가능한 예제 |
+| 새 도구 또는 서버 | 버전, 스키마, 제한 사항, 테스트, 설치 방법 |
+| 커뮤니티 지원 | 개인 정보를 제외한 재현 정보 |
+
+프로토콜 변경에는 명세 기여 지침을, SDK 버그에는 해당 SDK의
+이슈 트래커를, 문서 수정에는 문서 저장소의 지침을 이용하세요.
+새 서버는 자체 저장소에 둘 수 있습니다.
+
+문서 작성, 이슈 분류, 테스트, 멘토링, 접근성 개선도
+모두 가치 있는 기여입니다. 각 저장소의 행동 강령,
+라이선스, 기여 요건, AI 지원 공개 정책을 따르세요.
+
+### 명세 기여 절차
+
+공식 [기여 지침](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md)
+에서는 구체적인 구현 근거를 요구하며 제안은
+[명세 개선 제안 ((SEP)) 절차를 따르도록 안내합니다.](https://modelcontextprotocol.io/community/sep-guidelines).
+제안서 초안을 작성하기 전에 관련 워킹 그룹과 논의하고, SEP 풀 리퀘스트를 검토 준비 상태로 표시하기 전에
+후원자를 확보하세요.
+
+확인한 날짜 기준으로 명세 저장소에 풀 리퀘스트를 열 수 있는 사람은 `modelcontextprotocol` GitHub
+조직의 구성원뿐입니다.
+비구성원은 이슈 템플릿이나 워킹 그룹을 이용해 변경 사항을 검토 대상으로 제안해야 합니다.
+이 제한은 SDK나 독립 서버 저장소에 일괄 적용되는 규칙이 아닙니다.
+각 저장소의 지침을 확인하세요.
+
+### 대상 저장소 설정
+
+명세 관련 작업은 최신
+[설정 안내](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md#getting-started).
+를 따르세요. 안내에 명시된 `.nvmrc` (Node 버전) 과 잠금 파일의 (의존성 버전)을 사용하세요. 관련 없는 SDK의
+런타임 요구 사항을 적용하면 안 됩니다. 아래 스크립트 이름은 다음 기준으로 확인했습니다:
+[`package.json` 기준 `a9a4523`](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/a9a45238191648195b4ebff61afe88d9dfdc0a8b/package.json):
+
+| 작업 | 업스트림 스크립트 |
+| --- | --- |
+| TypeScript 스키마 소스 검증 | `npm run check:schema:ts` |
+| 스키마 아티팩트 재생성 | `npm run generate:schema` |
+| 문서 검사 | `npm run check:docs` |
+| 소스 및 문서 형식 지정 | `npm run format` |
+| 문서 미리 보기 | `npm run serve:docs` |
+
+로컬 CSV 실습에서는 이러한 업스트림 명령을 실행하지 않습니다. 일부 명령에는 Bash 같은
+POSIX 호환 셸이 필요합니다. 사용 중인 환경에 대한 내용은 업스트림 안내를 참고하세요.
+생성된 스키마 아티팩트를 직접 수정하지 마세요.
+
+## 기여 실습: 로컬 CSV 서버
+
+MCP 도구는 서버가 제공하는 작업이지, 프로토콜에서 정의한
+‘표준 라이브러리’의 하위 클래스가 아닙니다. 이 교육용 예제는
+공식 Python SDK의 `MCPServer` 및 `@mcp.tool()` API를 사용합니다.
+
+실행 가능한 예제와 [설정 안내](samples/python/README.md).
+를 여세요. 이 실습은 선택 사항입니다. 기여 지침만 읽고 아무것도 설치하지 않은 채
+모듈 07로 넘어가도 됩니다. 이 예제는 표준
+입출력 ((stdio))을 통해 통신합니다. 이는 로컬 프로세스 간 통신 채널입니다.
+전체 소스는 다음과 같습니다.
+
+- [서버](../../../06-CommunityContributions/samples/python/csv_server.py): CSV 요약, 리터럴 부분 문자열로 행 필터링, 또는 행을 JSON 호환 레코드로 변환.
+  (해당 없음)
+- [클라이언트](../../../06-CommunityContributions/samples/python/client.py): stdio로 서버를 실행하고,
+  검색을 요청하고, 도구를 나열하고, 각 작업을 실행합니다.
+- [테스트](../../../06-CommunityContributions/samples/python/test_csv_server.py): CSV 동작, 입력 제한, 오류 표시, 실제 프로토콜 요청을 검증합니다.
+  (해당 없음)
+
+실습에서는 CSV 텍스트만 허용합니다. URL을 가져오거나 로컬 파일을 읽지 않으며,
+모델을 불러오거나 pandas를 요구하지도 않습니다. 입력은 UTF-8 기준 16,384바이트,
+(100개 데이터 행, 32개 열로 제한됩니다. 헤더가 중복되거나 비어 있는 경우, 행 너비가 서로 다르면 거부합니다.)(해당 없음)
+CSV 값은 문자열로 유지됩니다. 변환 과정에서
+숫자 유형을 추론하거나 수식을 실행하거나 파일을 수정하지 않습니다.
+(해당 없음)
+
+### 버그 수정에 기여하기
+
+CSV 필터가 사용자의 검색값을 정규식으로 잘못 처리한다고 가정해 봅시다. 그러면 리터럴
+마침표 `.` 가 거의 모든 행과 일치하게 됩니다. 예제의
+회귀 테스트
+[`test_literal_filter`](../../../06-CommunityContributions/samples/python/test_csv_server.py) 는 실제 도구 호출로 의도한 동작을 확인합니다. 이는 교육용 실습이며,
+공식 SDK에 실제로 해당 버그가 있다는 뜻은 아닙니다.
+(해당 없음)
+
+기존 프로젝트에 기여할 때는 다음을 따르세요.
+
+1. 정확한 릴리스 버전에서 보고된 동작을 재현합니다.
+2. 수정 전에는 실패하는, 범위가 명확한 회귀 테스트를 추가합니다.
+3. 최소한의 수정만 하고 프로젝트에서 정한 검사를 실행합니다.
+4. 풀 리퀘스트에 원인, 예상 동작, 관찰 결과를 설명합니다.
+
+### 도구 확장하기
+
+열 일부 선택과 같은 개선 사항 하나를 고르세요. 구현을 변경하기 전에
+입력/및 출력 계약을 정의하고, 기존 제한을 유지하며, 알 수 없는 열을 거부하고,
+실제 클라이언트 테스트를 추가하세요. 구현하지 않은 작업에 성공 메시지를 반환하지 마세요.
+(해당 없음)
+
+서버에는 이미 요약, 필터링, 변환 기능이 구현되어 있습니다. 변환
+작업은 의도적으로 제공되지 않습니다. 이를 추가하는 것은 확장 과제이지, 성공 응답 뒤에 숨겨진 미완성 경로가 아닙니다.
+(해당 없음)
+
+### 현재 프로토콜 동작 이해하기
+
+MCP `2026-07-28` 는 각 요청에 버전, ID, 기능 정보를 담습니다.
+초기화 핸드셰이크나 MCP 세션 ID는 사용하지 않습니다. 자세한 내용은
+[버전 관리 및 호환성](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+
+예제 클라이언트는 `server/discover` 를 요청해 서버가 지원하는 프로토콜
+버전과 기능을 확인합니다. 응답을 검증하고 대상 리비전을 선택합니다.
+고정된 Python 클라이언트는 그렇지 않으면 로컬에서 만든 검색 결과를 사용할 수 있으므로, 명시적인 요청을 통해 실제 서버를 확인합니다. 그런 다음
+도구를 나열하고
+실제 stdio 호출을 수행합니다.
+
+SDK는 주석이 추가된 함수 시그니처로부터 도구의 입력 스키마를 생성하고 검증합니다. (이는
+허용되는 인수에 대한 설명입니다.) 애플리케이션 수준의
+검증은 UTF-8 바이트 및 행 제한을 계속 적용합니다.
+유효하지 않은 CSV는 오류 도구 결과를 반환하며, 데이터를 지어내거나 성공한 것처럼 빈 응답을 보내지 않습니다.
+테스트에서는 지원되지 않는 프로토콜 리비전이 거부되는지도 확인합니다.
+
+## MCP 서버 만들기 및 공유하기
+
+### 공식 SDK 사용하기
+
+SDK [개요](https://modelcontextprotocol.io/docs/sdk) 에는 언어별 구현과
+지원 수준이 연결되어 있습니다. 다른 언어를 사용한다면 Python 클래스 이름을 추측해 옮기기보다,
+해당 언어의 최신 예제와 패키지 매니페스트부터 확인하세요.
+(해당 없음)
+
+이 모듈의 실행 가능한 예제는 Python으로 작성되었습니다. 다른 언어에서는
+해당 SDK의 기여 지침을 따르고 게시하기 전에 사용할 릴리스를 확인하세요.
+
+### 코드 및 설치 안내 공유하기
+
+라이선스, 고정된 의존성, 실행 가능한
+소스, 테스트, README를 갖춘 서버 저장소를 공유하세요. 전송 방식, 지원하는 프로토콜
+리비전, 입력/및 출력 스키마, 오류 사례, 권한, 리소스 제한을 문서화하세요.
+로컬 stdio 프로세스와 원격 서비스를 구분하세요.
+
+Python 패키지를 배포한다면
+[Python Packaging User Guide](https://packaging.python.org/en/latest/tutorials/packaging-projects/).
+를 따르세요. 최신 `pyproject.toml` 워크플로를 사용하고 빌드한
+아티팩트를 깨끗한 환경에 설치해 테스트하세요. 존재하지 않는
+`mcp_tools` 또는 `mcp_server` 패키지를 가져오기만 하면 MCP SDK가 구현된다고 가정하지 마세요. 여기서 사용한 공식 SDK
+의존성은 다음과 같습니다. `mcp`.
+
+이 실습에서는 패키지를 게시하거나, 레지스트리 항목을 제출하거나, 원격 서비스를 배포하지 않습니다.
+게시하려면 자체 패키지 식별자, 자격 증명, 릴리스 검토가 필요합니다.
+소스나 로그에 자격 증명을 넣지 마세요.
+
+### 기존 MCP Registry 사용하기
+
+공식 [MCP Registry](https://modelcontextprotocol.io/registry/about)
+는 이미 서버 메타데이터 검색 기능을 제공합니다. 패키지나 원격 서버를 가리키지만,
+패키지 호스트도 개별 도구 호출의 레지스트리도 아닙니다.
+현재 미리 보기로 문서화되어 있으므로 메타데이터를 제출하기 전에 최신 스키마와
+[게시 안내](https://modelcontextprotocol.io/registry/quickstart)
+를 확인하세요.
+
+커뮤니티 프로젝트에서는 문서를 개선하거나 문서화된 API를 사용하는
+읽기 전용 디렉터리를 만드는 방안을 고려해 보세요. 인메모리 CRUD 데모를 프로덕션 레지스트리로
+착각하지 마세요. 게시 및 삭제에는 신원 확인, 권한 부여, 영구 저장소, 악용 방지 조치,
+운영 책임자가 필요합니다.
+레지스트리 항목만으로 서버 검토를 대체할 수는 없습니다.
+
+### 실습: 검색과 신뢰는 다릅니다
+
+[검색과 신뢰는 다릅니다](discover-vs-trust/README.md) (45~60분,
+선택 과제 15분 추가) 이 실습에서는 Registry 항목, Server
+Card, `server/discover`를 비교합니다. 로컬 `tools/list`을 고정된 스키마 및 패키지 메타데이터와 대조해 검증하고, 도구 정의를 고정하여 설명이 변경되면 새 승인을 요구하도록 하며, 검색과 `server.json`
+권한을 분리합니다. 확장 비교에서는 Skills, Server Cards, Events의 공개된 수명 주기 단계를 표시합니다.
+(해당 없음)
+확장 비교 [를 참고하세요.](discover-vs-trust/extensions-comparison.md)
+(해당 없음)
+실제 레지스트리에는 아무것도 게시되지 않습니다.
+
+## 협업 및 공유 모범 사례
+
+풀 리퀘스트의 범위를 좁게 유지하고 검토 의견에 건설적으로 응답하세요. 유용한
+검토에서는 다음을 확인합니다.
+
+- **명확성:** 다른 기여자가 예제를 설치하고 이해할 수 있는가?
+- **정확성:** 테스트가 실제 프로토콜 동작과 실패 경로를 다루는가?
+- **호환성:** SDK, 런타임, 프로토콜 리비전이 명시되어 있는가?
+- **권한:** 데이터 접근, 외부 호출, 부수 효과가 명확한가?
+- **완전성:** 의존성, 제한 사항, 명령이 문서화되어 있는가?
+
+보안 문제는 대상 프로젝트의 보안 정책에 따라 비공개로 보고하세요.
+공개 이슈나 풀 리퀘스트에 미공개 세부 정보, 토큰, 비공개 CSV 데이터, 민감한
+재현 로그를 올리지 마세요.
+
+## 핵심 요점
+
+- 적절한 저장소를 선택하고 최신 기여 절차를 따르세요.
+- 공식 SDK API를 사용하고 교육용 예제임을 분명히 밝히세요.
+- 실제 전송 방식을 사용해 성공적인 작업과 실패를 테스트하세요.
+- 실행하지 않은 예제가 작동한다고 주장하지 말고 재현 가능한 근거를 공유하세요.
+- 패키지 배포, 서버 검색, 도구 호출을 구분하세요.
+
+## 이해도 확인
+
+1. 서버가 리터럴 필터에 대해 잘못된 행을 반환합니다. 어디에 문제를 신고해야
+   하며, 유지 관리자가 문제를 재현하는 데 어떤 증거가 도움이 될까요?
+2. 레지스트리에 등록되어 있다는 사실만으로 서버를 안전하게 실행할 수 있다는 증거가 되지 않는 이유는 무엇인가요?
+3. 예제에서 명시적으로 요청하는 항목은 `server/discover`?
+
+<details>
+<summary>예상 답변</summary>
+
+1. 해당 서버의 이슈 트래커에 신고하고 버전, 민감하지 않은 간단한
+   입력, 예상 결과, 실제 결과 및 재현 단계를 포함합니다.
+2. 목록은 서버를 설명할 뿐, 서버의 코드,
+   권한, 유지 관리 상태 또는 호환성을 독립적으로 검증하지 않습니다.
+3. 이 요청은 클라이언트가 로컬에서 생성한 검색 결과에 의존하는 대신, 실제 서버가 알리는 버전과 기능을 확인합니다.
+   실제 서버가 알리는 버전과 기능을 확인합니다.
+
+</details>
+
+연습을 위해 [선택 사항인 CSV 연습](samples/python/README.md)을 실행한 다음
+다음에서 개선 기능을 [도구 확장](#extend-the-tool)해 보세요. 변경 사항을
+공유한다면 대상 프로젝트의 기여 정책을 따르세요.
 
 ## 추가 자료
 
+- [Python SDK `v2.3.0` 소스](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Python SDK 기여 가이드](https://github.com/modelcontextprotocol/python-sdk/blob/main/CONTRIBUTING.md)
 - [MCP 커뮤니티 프로젝트](https://github.com/topics/model-context-protocol)
-
----
 
 ## 다음 단계
 
-다음: [초기 채택에서 얻은 교훈](../07-LessonsfromEarlyAdoption/README.md)
+이전: [고급 주제](../05-AdvancedTopics/README.md) |
+선택 연습: [로컬 CSV 예제](samples/python/README.md) |
+다음: [초기 도입에서 얻은 교훈](../07-LessonsfromEarlyAdoption/README.md)
 
 ---
 

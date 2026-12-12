@@ -1,33 +1,66 @@
-# 🚀 MCP 工具
+# MCP 工具
 
-## 🧠 MCP 數據庫整合學習路徑概述
+本課程針對 [MCP 規格（2026-07-28）](https://modelcontextprotocol.io/specification/2026-07-28).
 
-在這裡你將學習如何使用使用 MCP 的工具。當你將 MCP 伺服器連接到這些工具時，使用體驗將會提升。
+## 您的最後階段：深入探索
 
-## 🔗 官方 MCP 資源
+**上一課程:** [MCP 資料庫及 RAG 實驗](../11-MCPServerHandsOnLabs/README.md)
 
-- 📘 [MCP 文件](https://modelcontextprotocol.io/) – 詳細教學與使用者指南
-- 📜 [MCP 規範 (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – 協議架構與技術參考
-- 🧑‍💻 [MCP GitHub 倉庫](https://github.com/modelcontextprotocol) – 開源 SDK、工具及範例程式碼
-- 🌐 [MCP 社區](https://github.com/orgs/modelcontextprotocol/discussions) – 參加討論並貢獻社群
-- 🔒 [OWASP MCP 十大](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – 安全最佳實踐與風險緩解
+**程度:** 中級。 **時間:** 花 20 至 40 分鐘探索此概覽及
+其資源，不包括安裝、下載及雲端佈建。
 
+完成資料庫及 RAG 實驗後，可選擇此最後階段，將 MCP
+伺服器連接至主機應用程式：這個
+程式會讓 AI 代理使用伺服器工具。此處的練習不需要
+Azure 部署或正在運作的資料庫。
 
+您應已透過以下內容了解用戶端、伺服器、工具及安全使用工具：
+[核心概念](../01-CoreConcepts/README.md) 及
+[安全性](../02-Security/README.md)。如果您不熟悉其中任何術語，
+請先複習那些單元。
 
-## 🌟 社區與支援
+## 選擇下一步
 
-### 獲取幫助
+1. 按照 [GitHub Copilot 應用程式中的 MCP 伺服器使用指南](./01-copilot-app/README.md)
+   連接公開文件伺服器和本機計算機，然後檢視
+   實際工具結果。此逐步指南需時 45 至 90 分鐘，不包括設定。
+2. 比較主機及伺服器的行為與現行規格。單是
+   成功呼叫工具，並不能證明使用了哪個協定版本。
+3. 使用以下資源探索與您工作相關的伺服器。連接前請先檢視
+   其發佈者、權限及安全指引。
 
-- **Azure AI Discord**： [加入取得專家支援](https://discord.com/invite/ByRwuEEgH4)
-- **MCP 社區**： [加入更廣泛的 MCP 討論](https://github.com/orgs/modelcontextprotocol/discussions)
+## 檢查您是否理解
 
-## 🚀 準備開始了嗎？
+繼續之前，請說明 AI 答案與工具
+結果之間的差異。答案可能是在未呼叫伺服器的情況下產生；工具結果
+則會顯示伺服器呼叫及其傳回的資料。
 
-開始你的旅程，使用 **[GitHub Copilot 應用程式](./01-copilot-app/README.md)**
+## 官方 MCP 資源
 
----
+- 📘 [MCP 文件](https://modelcontextprotocol.io/) –
+  詳細教學及使用者指南
+- 📜 [MCP 規格 (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+  協定架構及技術參考資料
+- 🧑‍💻 [MCP GitHub 組織](https://github.com/modelcontextprotocol) –
+  開源 SDK、工具及程式碼範例
+- 🌐 [MCP 社群](https://modelcontextprotocol.io/community/communication) –
+  加入討論並為社群作出貢獻
+- 🔒 [MCP Azure 安全指南](https://microsoft.github.io/mcp-azure-security-guide/mcp/)
+  安全最佳做法及風險緩解措施
 
-*掌握這些工具中的 MCP 以提升生產力及實現無縫整合。*
+## 社群及支援
+
+### 尋求協助
+
+- **Azure AI Discord**: [加入以獲取專家支援](https://discord.com/invite/ByRwuEEgH4)
+- **MCP 社群**: [加入更廣泛的 MCP 討論](https://modelcontextprotocol.io/community/communication)
+
+## 完成整個學習旅程
+
+完成逐步指南後，選擇一項您希望透過 MCP 改善的工作，並確定
+所需的最少工具及資料，然後在連接
+伺服器前，先檢視相關 [課程首頁](../README.md) 以重溫某個主題，或
+與上述社群分享您的學習心得。
 
 ---
 

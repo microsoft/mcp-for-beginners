@@ -1,113 +1,82 @@
-# Rularea acestui exemplu
+# Primul server MCP în Python
 
-Se recomandă instalarea `uv`, dar nu este obligatoriu, vezi [instrucțiuni](https://docs.astral.sh/uv/#highlights)
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Creează un mediu virtual
+Creează un server local care oferă instrumente aritmetice și o resursă de salut.
+Serverul utilizează intrarea și ieșirea standard (stdio) pentru a face schimb de
+mesaje JSON-RPC cu un client.
 
-```bash
-python -m venv venv
+## Ce vei învăța
+
+Pornește un server stdio și conectează un client la instrumentele și resursa acestuia.
+
+## Cerințe preliminare
+
+Utilizează CPython **3.13.17** și SDK-ul oficial Python **mcp==2.3.0**.
+
+## Configurare și rulare
+
+Din acest director, creează și activează un mediu virtual:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- Activează mediul virtual
+Pe macOS sau Linux, activează-l cu `source .venv/bin/activate` în schimb.
+Serverul așteaptă mesaje JSON-RPC pe stdin; este normal ca terminalul să rămână inactiv.
+Apasă Ctrl+C pentru a-l opri. Pentru a încerca clientul exemplu, deschide un al doilea terminal,
+activează același mediu virtual și rulează din acest director:
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- Instalează dependențele
+Clientul pornește propriul server, îl descoperă, apelează `add` și `subtract`,
+și citește `greeting://World`. Rezultatul său include rezultate `8` și `6` și
+salutul `Hello, World!`. Rezolvă calea serverului independent de
+directorul curent. Oprește separat primul server când ai terminat.
 
-```bash
-pip install "mcp[cli]"
-```
+## Ce înveți
 
-## -3- Rulează exemplul
+`MCPServer` derivă schemele instrumentelor din indicațiile de tip și înregistrează dinamic un
+șablon de resursă.
+Șablonul include o variabilă, precum `{name}` în `greeting://{name}`. O indicație de tip
+precum `a: int`, declară tipul așteptat al valorii Python. SDK-ul gestionează
+descoperirea, metadatele solicitării (informațiile care însoțesc o solicitare), și erorile.
+Nu este necesar niciun adaptor personalizat pentru fluxul protocolului și nicio negociere inițială.
 
-```bash
-mcp run server.py
-```
+Din rădăcina depozitului, urmează
+[instrucțiunile comune de testare Python](../../../tests/python/README.md).
+Acestea testează serverul stdio propriu-zis, ambele instrumente, șablonul de resursă,
+argumentele nevalide, listele deterministe, indicațiile de cache și versiunile nesuportate.
 
-## -4- Testează exemplul
+Model de implementare: [primii pași din SDK-ul oficial](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-Cu serverul pornit într-un terminal, deschide un alt terminal și rulează următoarea comandă:
+## Depanare
 
-```bash
-mcp dev server.py
-```
+Dacă clientul nu poate importa `mcp`, activează mediul în care ai instalat
+dependențele. Dacă serverul pare inactiv, este normal până când un client
+trimite o solicitare prin stdio.
 
-Aceasta ar trebui să pornească un server web cu o interfață vizuală care îți permite să testezi exemplul.
+## Verifică-ți înțelegerea
 
-După ce serverul este conectat:
+Clientul exemplu are nevoie de serverul pe care l-ai pornit în primul terminal?
+Nu. Acesta pornește propriul proces de server.
 
-- încearcă să listezi uneltele și rulează `add`, cu argumentele 2 și 4, ar trebui să vezi 6 în rezultat.
+## Rezumat
 
-- mergi la resurse și șablonul de resurse și apelează `get_greeting`, introdu un nume și ar trebui să vezi un mesaj de salut cu numele pe care l-ai furnizat.
+Serverul oferă instrumente aritmetice și o resursă de salut prin stdio.
 
-### Testarea în modul CLI
+## Ce urmează
 
-Inspectorul pe care l-ai rulat este de fapt o aplicație Node.js, iar `mcp dev` este un wrapper în jurul acesteia.
-
-Poți să-l lansezi direct în modul CLI rulând următoarea comandă:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-Aceasta va lista toate uneltele disponibile în server. Ar trebui să vezi următorul output:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-Pentru a invoca o unealtă, tastează:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-Ar trebui să vezi următorul output:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> De obicei, este mult mai rapid să rulezi inspectorul în modul CLI decât în browser.
-> Citește mai multe despre inspector [aici](https://github.com/modelcontextprotocol/inspector).
+Continuă cu [primul tău client](../../../02-client/README.md).
 
 ---
 
-**Declinare de responsabilitate**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim să asigurăm acuratețea, vă rugăm să fiți conștienți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa natală ar trebui considerat sursa autoritară. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care pot apărea din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

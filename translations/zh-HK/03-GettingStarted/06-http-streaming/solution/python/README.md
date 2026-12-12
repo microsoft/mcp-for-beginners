@@ -1,142 +1,81 @@
-# 執行此範例
+# 透過 HTTP 串流傳送 MCP 進度
 
-以下是如何使用 Python 執行經典 HTTP 串流伺服器和客戶端，以及 MCP 串流伺服器和客戶端。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### 概述
+執行本機 HTTP 伺服器和用戶端，並在工具呼叫期間回報進度。
 
-- 您將設置一個 MCP 伺服器，該伺服器在處理項目時向客戶端串流進度通知。
-- 客戶端將即時顯示每個通知。
-- 本指南涵蓋了前置條件、設置、執行以及故障排除。
+## 你會學到甚麼
 
-### 前置條件
+透過 Streamable HTTP 接收與要求關聯的進度通知。
+這些通知屬於觸發通知的工具要求。
 
-- Python 3.9 或更新版本
-- `mcp` Python 套件（使用 `pip install mcp` 安裝）
+## 先決條件
 
-### 安裝與設置
+使用 CPython **3.13.17** 及 **mcp==2.3.0**.
 
-1. 克隆存儲庫或下載解決方案文件。
+## 設定及執行
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+在這個目錄中執行：
 
-1. **建立並啟用虛擬環境（建議）：**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+在 macOS 或 Linux 上，使用以下指令啟用 `source .venv/bin/activate`.
+在使用相同環境的第二個終端機中執行 `python client.py`.
+端點是 `http://127.0.0.1:8000/mcp`.
+預期會收到遞增的進度報告 `1.0/3.0`, `2.0/3.0`, `3.0/3.0`，然後
+列出已處理的檔案名稱及訊息 `hello`.
 
-1. **安裝所需的依賴項：**
+## 你會學到甚麼
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` 會模擬工作；不會從磁碟讀取檔案。
+`ctx.report_progress` 會以 Server-Sent Events 形式傳送通知 (SSE) 在
+HTTP POST 回應中。一般 FastAPI `/stream` 路由並非 MCP
+實作，因此此處不會使用。舊有的 `welcome.html` 不會由
+此範例提供服務。
 
-### 文件
+伺服器是無狀態的：每個要求都會帶有自己的協定內容。它
+只會繫結至 loopback (本機電腦) 並會驗證 Host 和 Origin
+標頭，以限制它接受的地址和瀏覽器來源。
+用戶端會使用現代探索方式和每個要求的中繼資料。它不會傳送
+`initialize`、使用工作階段標頭，或開啟獨立的 GET 串流。
+需要串流傳送進度時，不要啟用 `json_response=True` 。
+本課程未經驗證，只適用於本機，並非供互聯網部署；在向其他使用者公開端點之前，請先繼續學習
+授權課程。
 
-- **伺服器：** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **客戶端：** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+執行 [共用的 Python 測試](../../../tests/python/README.md) 在
+儲存庫根目錄。這些測試會驗證實際的 HTTP 進度、路由標頭、版本
+錯誤，以及遭拒的 Host/和 Origin 值。
 
-### 執行經典 HTTP 串流伺服器
+原始碼模式： [SDK 進度](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+及 [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. 進入解決方案目錄：
+## 疑難排解
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+如果用戶端無法連線，請檢查伺服器是否仍在第一個終端機中執行，以及連接埠 8000 是否未被佔用。如果匯入失敗，
+請啟用已安裝所需套件的環境。
+（空）
 
-2. 啟動經典 HTTP 串流伺服器：
+## 檢查你是否理解
 
-   ```pwsh
-   python server.py
-   ```
+會否 `process_files` 從磁碟讀取檔案？不會。它會模擬工作，並回報
+所提供名稱的進度。
 
-3. 伺服器將啟動並顯示：
+## 摘要
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+本機 HTTP 伺服器執行期間，用戶端會收到與要求關聯的進度。
 
-### 執行經典 HTTP 串流客戶端
+## 下一步
 
-1. 打開一個新的終端（啟用相同的虛擬環境並進入目錄）：
+繼續學習 [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. 您應該會看到串流消息依次打印：
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### 執行 MCP 串流伺服器
-
-1. 進入解決方案目錄：
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. 使用 streamable-http 傳輸啟動 MCP 伺服器：
-   ```pwsh
-   python server.py mcp
-   ```
-3. 伺服器將啟動並顯示：
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### 執行 MCP 串流客戶端
-
-1. 打開一個新的終端（啟用相同的虛擬環境並進入目錄）：
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. 當伺服器處理每個項目時，您應該會看到通知即時打印：
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### 主要實現步驟
-
-1. **使用 FastMCP 創建 MCP 伺服器。**
-2. **定義一個工具，該工具處理列表並使用 `ctx.info()` 或 `ctx.log()` 發送通知。**
-3. **使用 `transport="streamable-http"` 運行伺服器。**
-4. **實現一個客戶端，該客戶端使用消息處理器來顯示到達的通知。**
-
-### 代碼講解
-- 伺服器使用異步函數和 MCP 上下文來發送進度更新。
-- 客戶端實現了一個異步消息處理器，用於打印通知和最終結果。
-
-### 提示與故障排除
-
-- 使用 `async/await` 進行非阻塞操作。
-- 在伺服器和客戶端中始終處理異常以提高穩定性。
-- 使用多個客戶端進行測試以觀察即時更新。
-- 如果遇到錯誤，請檢查您的 Python 版本並確保所有依賴項已安裝。
-
-**免責聲明**：  
-本文件已使用人工智能翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。我們致力於提供準確的翻譯，但請注意，自動翻譯可能包含錯誤或不準確之處。應以原始語言的文件作為權威來源。對於關鍵資訊，建議使用專業的人工作業翻譯。我們對因使用此翻譯而引起的任何誤解或錯誤解讀概不負責。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責聲明**：
+本文件由 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻譯而成。雖然我們致力於確保準確性，但請注意，機器自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議進行專業人工翻譯。我們不對因使用本翻譯而產生的任何誤解或誤釋承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

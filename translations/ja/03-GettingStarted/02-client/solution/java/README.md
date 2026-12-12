@@ -1,168 +1,94 @@
-# MCP Java Client - 電卓デモ
+# MCP Java計算機クライアント
 
-このプロジェクトは、MCP（Model Context Protocol）サーバーに接続してやり取りするJavaクライアントの作成方法を示しています。ここでは、Chapter 01の電卓サーバーに接続し、さまざまな数学的操作を実行します。
+このレッスンが対象とするのは [MCP仕様2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+公式MCP Java SDK 2.2.0を使用し、Spring AI 2.1.0で管理します。
+Spring Boot 4.1.2上で動作します。
+
+## 学習内容
+
+- サーバーを検出し、ツールの一覧を取得する。
+- 型付きSDKリクエストビルダーを使って、各計算機ツールを呼び出す。
+- セッションや起動時のハンドシェイクなしで、独立したHTTPリクエストを送信する。
 
 ## 前提条件
 
-このクライアントを実行する前に、以下を準備してください：
+- Temurin 25.0.5.1+2などのJava 25 LTS。
+- Maven 3.9.16、または付属のMavenラッパー。
+- 次の [第1章の計算機サーバー](../../../01-first-server/solution/java/README.md)
+  で稼働しており `http://127.0.0.1:8080/mcp` を使用している `spring.ai.mcp.server.protocol=MODERN`.
+- 次のレッスンを [最初のクライアントレッスン](../../README.md).
 
-1. Chapter 01の**電卓サーバーを起動**する：
-   - 電卓サーバーのディレクトリに移動：`03-GettingStarted/01-first-server/solution/java/`
-   - 電卓サーバーをビルドして実行：
-     ```cmd
-     cd ..\01-first-server\solution\java
-     .\mvnw clean install -DskipTests
-     java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
-     ```
-   - サーバーは`http://localhost:8080`で動作しているはずです
+## ビルドとテスト
 
-2. システムに**Java 21以上**がインストールされていること
-3. **Maven**（Maven Wrapper経由で含まれています）
+このディレクトリから実行します。
 
-## SDKClientとは？
-
-`SDKClient`は、以下を示すJavaアプリケーションです：
-- Server-Sent Events（SSE）トランスポートを使ってMCPサーバーに接続する方法
-- サーバーから利用可能なツールを一覧表示する方法
-- 電卓のさまざまな関数をリモートで呼び出す方法
-- レスポンスを処理し、結果を表示する方法
-
-## 動作の仕組み
-
-クライアントはSpring AI MCPフレームワークを使って：
-
-1. **接続の確立**：WebFlux SSEクライアントトランスポートを作成し、電卓サーバーに接続
-2. **クライアントの初期化**：MCPクライアントをセットアップし、接続を確立
-3. **ツールの検出**：利用可能な電卓操作をすべて一覧表示
-4. **操作の実行**：サンプルデータを使ってさまざまな数学関数を呼び出し
-5. **結果の表示**：各計算の結果を表示
-
-## プロジェクト構成
-
-```
-src/
-└── main/
-    └── java/
-        └── com/
-            └── microsoft/
-                └── mcp/
-                    └── sample/
-                        └── client/
-                            └── SDKClient.java    # Main client implementation
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-## 主要な依存関係
+macOSまたはLinuxでは、 `./mvnw clean verify`.
 
-プロジェクトでは以下の主要な依存関係を使用しています：
+## 実行する
 
-```xml
-<dependency>
-    <groupId>org.springframework.ai</groupId>
-    <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
-</dependency>
+計算機サーバーを別のターミナルで起動したままにします。
+
+```powershell
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-この依存関係は以下を提供します：
-- `McpClient` - メインのクライアントインターフェース
-- `WebFluxSseClientTransport` - Webベース通信のためのSSEトランスポート
-- MCPプロトコルのスキーマおよびリクエスト/レスポンス型
+クライアントは、検出結果、ツール一覧、および加算、
+減算、乗算、除算、べき乗、平方根、剰余、
+絶対値、ヘルプの結果を出力します。たとえば、加算の結果は `5.00 + 3.00 = 8.00`.
+小数点の区切り文字はロケールによって異なります。
 
-## プロジェクトのビルド
+## リクエストの仕組み
 
-Maven Wrapperを使ってプロジェクトをビルドします：
+`SDKClient.java` は、公式SDKの最新のパッケージを使用します。
 
-```cmd
-.\mvnw clean install
-```
-
-## クライアントの実行
-
-```cmd
-java -jar .\target\calculator-client-0.0.1-SNAPSHOT.jar
-```
-
-**注意**：これらのコマンドを実行する前に、電卓サーバーが`http://localhost:8080`で起動していることを確認してください。
-
-## クライアントの動作内容
-
-クライアントを実行すると、以下の処理を行います：
-
-1. `http://localhost:8080`の電卓サーバーに**接続**
-2. **ツール一覧表示** - 利用可能な電卓操作をすべて表示
-3. **計算の実行**：
-   - 加算: 5 + 3 = 8
-   - 減算: 10 - 4 = 6
-   - 乗算: 6 × 7 = 42
-   - 除算: 20 ÷ 4 = 5
-   - 累乗: 2^8 = 256
-   - 平方根: √16 = 4
-   - 絶対値: |-5.5| = 5.5
-   - ヘルプ: 利用可能な操作を表示
-
-## 期待される出力
-
-```
-Available Tools = ListToolsResult[tools=[Tool[name=add, description=Add two numbers together, ...], ...]]
-Add Result = CallToolResult[content=[TextContent[text="5,00 + 3,00 = 8,00"]], isError=false]
-Subtract Result = CallToolResult[content=[TextContent[text="10,00 - 4,00 = 6,00"]], isError=false]
-Multiply Result = CallToolResult[content=[TextContent[text="6,00 * 7,00 = 42,00"]], isError=false]
-Divide Result = CallToolResult[content=[TextContent[text="20,00 / 4,00 = 5,00"]], isError=false]
-Power Result = CallToolResult[content=[TextContent[text="2,00 ^ 8,00 = 256,00"]], isError=false]
-Square Root Result = CallToolResult[content=[TextContent[text="√16,00 = 4,00"]], isError=false]
-Absolute Result = CallToolResult[content=[TextContent[text="|-5,50| = 5,50"]], isError=false]
-Help = CallToolResult[content=[TextContent[text="Basic Calculator MCP Service\n\nAvailable operations:\n1. add(a, b) - Adds two numbers\n2. subtract(a, b) - Subtracts the second number from the first\n..."]], isError=false]
-```
-
-**注意**：最後にMavenのスレッド残留に関する警告が表示されることがありますが、これはリアクティブアプリケーションでは正常な動作であり、エラーではありません。
-
-## コードの理解
-
-### 1. トランスポートの設定
 ```java
-var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
 ```
-これは電卓サーバーに接続するSSE（Server-Sent Events）トランスポートを作成します。
 
-### 2. クライアントの作成
+同期クライアントを作成して、サーバーを検出します。
+
 ```java
 var client = McpClient.sync(this.transport).build();
-client.initialize();
+System.out.println("Server = " + client.discover());
 ```
-同期的なMCPクライアントを作成し、接続を初期化します。
 
-### 3. ツールの呼び出し
+ツールを呼び出します。
+
 ```java
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 ```
-パラメータa=5.0、b=3.0で「add」ツールを呼び出します。
+
+SDKはリクエストごとのバージョンおよび機能メタデータに加えて、
+`MCP-Protocol-Version`, `Mcp-Method` と `Mcp-Name` HTTPヘッダーを提供します。
+サーバーは結果を `resultType: "complete"` およびキャッシュメタデータとともに返します
+検出と一覧取得に使用されます。
 
 ## トラブルシューティング
 
-### サーバーが起動していない場合
-接続エラーが発生したら、Chapter 01の電卓サーバーが起動しているか確認してください：
-```
-Error: Connection refused
-```
-**解決策**：まず電卓サーバーを起動してください。
+接続が拒否された場合は、先に第1章のサーバーを起動してください。検出に
+失敗する場合は、Spring AI 2.1.0と `MODERN`を使用していることを確認してください。従来のセッションベースの
+トランスポート方式ではありません。このクライアントは組み込みサーバーを起動しません。
 
-### ポートがすでに使用中の場合
-ポート8080が使用中の場合：
-```
-Error: Address already in use
-```
-**解決策**：ポート8080を使用している他のアプリケーションを停止するか、サーバーのポートを変更してください。
+## 理解度を確認する
 
-### ビルドエラーが発生した場合
-ビルドエラーが発生した場合：
-```cmd
-.\mvnw clean install -DskipTests
-```
+なぜ計算機サーバーを別に起動する必要があるのでしょうか。このクライアントは、
+サーバープロセスを起動するのではなく、そのStreamable HTTPエンドポイントに接続します。
 
-## さらに学ぶ
+## まとめ
 
-- [Spring AI MCP Documentation](https://docs.spring.io/spring-ai/reference/api/mcp/)
-- [Model Context Protocol Specification](https://modelcontextprotocol.io/)
-- [Spring WebFlux Documentation](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html)
+このクライアントは、稼働中のHTTPサーバーを検出し、その計算機ツールを呼び出します。
 
-**免責事項**：  
-本書類はAI翻訳サービス「[Co-op Translator](https://github.com/Azure/co-op-translator)」を使用して翻訳されました。正確性を期しておりますが、自動翻訳には誤りや不正確な部分が含まれる可能性があります。原文の言語によるオリジナル文書が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じた誤解や誤訳について、当方は一切の責任を負いかねます。
+## 次のステップ
+
+続けて、 [LLMクライアントのレッスン](../../../03-llm-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責事項**：
+本書類は AI 翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を期していますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知おきください。原文の原語版が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や解釈違いについても、当方は責任を負いかねます。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

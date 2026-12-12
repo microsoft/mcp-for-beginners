@@ -1,716 +1,861 @@
-# MCP 核心概念：精通 AI 整合的模型上下文協議
+# MCP 核心概念：主機、用戶端與伺服器
 
-[![MCP Core Concepts](../../../translated_images/zh-TW/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
+**上一頁:** [MCP 簡介](../00-Introduction/README.md) ·
+**下一頁:** [2026-07-28 修訂版](./mcp-2026-07-28.md)
 
-_(點擊上方圖片觀看本課程影片)_
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[模型上下文協議（Model Context Protocol，MCP）](https://github.com/modelcontextprotocol) 是一個強大且標準化的框架，可優化大型語言模型（LLM）與外部工具、應用程式和資料來源之間的通訊。 
-本指南將引導您了解 MCP 的核心概念。您將學習其客戶端-伺服器架構、主要組件、通信機制與實作最佳實踐。
+[![MCP 核心概念](../../../translated_images/zh-TW/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
 
-- <strong>明確用戶同意</strong>：所有資料存取和操作皆需事先獲得用戶明確同意。用戶必須清楚了解將存取哪些資料及執行哪些操作，並可細緻控制權限和授權。
+選取上方圖片即可觀看選修課程影片。影片可能呈現
+較早期的通訊協定修訂版；目前的請求模型請以本課程為準。
 
-- <strong>資料隱私保護</strong>：用戶資料僅在明確同意下才會暴露，並必須透過強健的存取控制保護整個互動生命週期。實作必須防止未授權資料傳輸，並維護嚴格的隱私界限。
+「 [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol)
+」提供一種標準方式，讓應用程式連線至外部工具和
+資料。大型語言模型（ (LLM) ）可能會建議使用某項工具，但
+是否傳送請求以及要分享哪些內容，則由應用程式決定。
 
-- <strong>工具執行安全</strong>：每次工具調用均需用戶明確同意，並清楚了解工具功能、參數與潛在影響。必須透過嚴密安全邊界防止非預期、不安全或惡意工具執行。
+**先備知識:** 請先閱讀 [簡介](../00-Introduction/README.md)。不需要
+程式設計環境、帳戶或 MCP 使用經驗，即可完成這項
+概念練習。
 
-- <strong>傳輸層安全性</strong>：所有通訊管道應採用適當的加密和身份驗證機制。遠端連線應實施安全傳輸協定及妥善的憑證管理。
+**預估時間:** 20–40 分鐘，不含設定和下載時間。閱讀
+架構、伺服器原語、資訊流和重點整理，然後
+完成練習。通訊協定細節和特定語言的程式碼是
+選讀參考資料；讀完第一堂伺服器課程後再回頭參閱。
 
-#### 實作指引：
+## 重要術語
 
-- <strong>權限管理</strong>：實作細緻的權限系統，允許用戶控制可存取的伺服器、工具及資源
-- <strong>身份驗證與授權</strong>：使用安全的身份驗證方式（OAuth、API 金鑰），並妥善管理令牌和過期時間  
-- <strong>輸入驗證</strong>：根據定義架構驗證所有參數和資料輸入，防止注入攻擊
-- <strong>稽核日誌</strong>：維護所有操作的完整日誌，用於安全監控和合規
-
-## 概述
-
-本課程探討組成模型上下文協議（MCP）生態系統的基本架構與組件。您將學習 MCP 交互所基於的客戶端-伺服器架構、關鍵組件與通訊機制。
+- **通訊協定:** 交換訊息時共同遵守的規則。
+- **主機:** 你使用的應用程式。其 <strong>用戶端</strong> 會將 MCP 訊息傳送至
+  <strong>伺服器</strong>, 提供功能的程式。
+- **傳輸方式:** 訊息傳遞的方式。標準輸入/輸出（ (stdio) ）可連線至
+  本機程序；可串流 HTTP 則透過 HTTP 傳送訊息。
+- **JSON-RPC:** 以 JSON 撰寫請求和回應的格式。
+  <strong>結構描述</strong> 會描述資料的形狀和限制，例如工具輸入。
+- **功能:** 支援的功能。 <strong>探索</strong> 可讓用戶端了解
+  伺服器支援的項目； **URI** 是資源的識別碼。
+- **多次往返請求 (MRTR):** 伺服器會回傳
+  需要輸入的結果，用戶端可以使用所要求的輸入重試。
 
 ## 主要學習目標
 
-本課程結束時，您將能夠：
+完成本課程後，你將能夠：
 
-- 理解 MCP 的客戶端-伺服器架構。
-- 辨識主機、客戶端與伺服器的角色與責任。
-- 分析使 MCP 成為靈活整合層的核心特性。
-- 學習 MCP 生態系統中資訊的流動方式。
-- 透過 .NET、Java、Python 與 JavaScript 的程式碼範例獲得實務見解。
+- 了解 MCP 用戶端－伺服器架構。
+- 辨識主機、用戶端和伺服器的角色與責任。
+- 分析讓 MCP 成為彈性整合層的核心功能。
+- 了解 MCP 生態系統中的資訊流。
+- 說明安全的工具請求，並透過範例檢查理解程度。
 
-## MCP 架構：深入解析
+## 深入了解 MCP 架構
 
-MCP 生態系統建立於客戶端-伺服器模式。此模組化結構使 AI 應用能有效與工具、資料庫、API 和上下文資源互動。我們將拆解此架構的核心組件。
+MCP 生態系統以用戶端－伺服器模型為基礎。這種模組化架構可讓 AI 應用程式有效率地與工具、資料庫、API 和情境資源互動。讓我們將此架構拆解為核心元件。
 
-MCP 核心遵循客戶端-伺服器架構，一個主機應用可連接多個伺服器：
+MCP 的核心採用用戶端－伺服器架構，主機應用程式可連線至多個伺服器：
 
 ```mermaid
 flowchart LR
-    subgraph "你的電腦"
-        Host["搭載 MCP 的主機 (Visual Studio、VS Code、IDE、工具)"]
-        S1["MCP 伺服器 A"]
-        S2["MCP 伺服器 B"]
-        S3["MCP 伺服器 C"]
-        Host <-->|"MCP 協定"| S1
-        Host <-->|"MCP 協定"| S2
-        Host <-->|"MCP 協定"| S3
-        S1 <--> D1[("本機\Data Source A")]
-        S2 <--> D2[("本機\Data Source B")]
+    Model["Language model (local or remote)"]
+    subgraph "Host application"
+        Host["Orchestration, policy, and consent"]
+        C1["MCP client A"]
+        C2["MCP client B"]
+        C3["MCP client C"]
+        Host <--> C1
+        Host <--> C2
+        Host <--> C3
     end
-    subgraph "網際網路"
-        S3 <-->|"Web API"| D3[("遠端\Services")]
-    end
+    Host <-->|"Model provider API"| Model
+    C1 <-->|"MCP"| S1["Local MCP server A"]
+    C2 <-->|"MCP"| S2["Local MCP server B"]
+    C3 <-->|"MCP"| S3["Remote MCP server C"]
+    S1 <--> D1[("Local data source A")]
+    S2 <--> D2[("Local data source B")]
+    S3 <-->|"Web API"| D3[("Remote service")]
 ```
 
-- **MCP 主機（Hosts）**：像是 VSCode、Claude Desktop、IDE 或希望透過 MCP 存取資料的 AI 工具
-- **MCP 客戶端（Clients）**：與伺服器維護一對一連接的協議客戶端
-- **MCP 伺服器（Servers）**：輕量級程式，每個透過標準化模型上下文協議暴露特定功能
-- <strong>本地資料來源</strong>：電腦的檔案、資料庫與 MCP 伺服器可安全存取的服務
-- <strong>遠端服務</strong>：MCP 伺服器能透過 API 連接的互聯網外部系統
+- **MCP 主機**: 例如 VSCode、Claude Desktop、IDE 或 AI 工具等，想透過 MCP 存取資料的程式
+- **MCP 用戶端**: 維持一種邏輯關係的通訊協定元件
+  與伺服器；MCP `2026-07-28` 請求不依賴單一持續存在的
+  連線或工作階段
+- **MCP 伺服器**: 透過標準化的 Model Context Protocol，各自公開特定功能的輕量程式
+- <strong>本機資料來源</strong>: 你的電腦檔案、資料庫和服務，MCP 伺服器可安全地存取這些資源
+- <strong>遠端服務</strong>: 可透過網際網路存取的外部系統，MCP 伺服器可透過 API 連線至這些系統。
 
-MCP 協議是一個不斷演進的標準，採用以日期為基礎的版本控制（格式為 YYYY-MM-DD）。目前的協議版本為 **2025-11-25**。您可查看[協議規範最新更新](https://modelcontextprotocol.io/specification/2025-11-25/)。
+MCP 規格是持續演進的標準，採用以日期為基礎的版本編號
+(YYYY-MM-DD 格式)。目前的穩定通訊協定版本為 **2026-07-28**
+(截至 2026 年 12 月 3 日查核)。請參閱
+[2026-07-28 通訊協定規格](https://modelcontextprotocol.io/specification/2026-07-28/).
 
-> **展望未來：** 下一版本規範釋出候選版本 **2026-07-28** 於 2026 年 5 月宣布，計劃於 2026 年 7 月 28 日正式發佈。該版本將使協議在傳輸層無狀態（移除 `initialize` 握手及會話 ID）、正式化擴展框架，並棄用舊有根（Roots）、採樣（Sampling）與日誌（Logging）機制，改採新模式。詳情請參閱 [MCP 2026-07-28 釋出候選版本更新說明](./mcp-2026-07-28-release-candidate.md)。
+> **目前版本:** MCP `2026-07-28` 透過移除
+> 交握和通訊協定層級的 `initialize` 工作階段 ID，讓傳輸層
+> 不具狀態。此版本也正式納入 Extensions 架構，並將 Roots、Sampling 和 Logging 標記為棄用，改採較新的模式。請參閱
+> ，了解詳細資訊。
+> [MCP 有哪些變更：2026-07-28 規格](./mcp-2026-07-28.md)
+> 以取得說明和遷移指引。以下選用的程式碼範例
+> 以 `2026-07-28`為目標版本；該版本課程會標示其歷史比較內容。
 
-### 1. 主機（Hosts）
+### 1. 主機
 
-在模型上下文協議（MCP）中，<strong>主機</strong>是作為用戶與協議主要互動介面的 AI 應用。主機通過為每個伺服器連線創建專用 MCP 客戶端，協調並管理與多個 MCP 伺服器的連線。主機範例包括：
+在 Model Context Protocol（ (MCP), **）中，** 主機是 AI 應用程式，是使用者與通訊協定互動的主要介面。主機透過專用用戶端協調多個 MCP 伺服器，每個伺服器各有一個邏輯用戶端關係。主機的範例包括：
 
-- **AI 應用**：Claude Desktop、Visual Studio Code、Claude Code
-- <strong>開發環境</strong>：整合 MCP 的 IDE 與程式碼編輯器  
-- <strong>自訂應用</strong>：專門打造的 AI 代理與工具
+- **AI 應用程式**: Claude Desktop、Visual Studio Code、Claude Code
+- <strong>開發環境</strong>: 整合 MCP 的 IDE 和程式碼編輯器  
+- <strong>自訂應用程式</strong>: 專為特定用途打造的 AI 代理程式和工具
 
-<strong>主機</strong>負責協調 AI 模型互動。他們：
+<strong>主機</strong> 是協調 AI 模型互動的應用程式。它們會：
 
-- **協調 AI 模型**：執行或互動 LLM 以生成回應並協調 AI 工作流程
-- <strong>管理客戶端連結</strong>：為每個 MCP 伺服器連線建立並維護一個 MCP 客戶端
-- <strong>控制使用者介面</strong>：處理對話流程、用戶互動及回應展示  
-- <strong>執行安全機制</strong>：控制權限、安全限制與身份驗證
-- <strong>處理用戶同意</strong>：管理用戶對資料共享與工具執行的批准
+- **協調 AI 模型**: 執行或與 LLM 互動以產生回應，並協調 AI 工作流程
+- <strong>管理用戶端關係</strong>: 為每個 MCP 建立並管理一個用戶端
+  伺服器，供主機使用
+- <strong>控制使用者介面</strong>: 處理對話流程、使用者互動和回應呈現  
+- <strong>強制執行安全性</strong>: 控制權限、安全限制和驗證
+- <strong>處理使用者同意</strong>: 管理使用者對資料分享和工具執行的核准
 
+### 2. 用戶端
 
-### 2. 客戶端（Clients）
+<strong>用戶端</strong> 是由主機為特定 MCP 伺服器建立的通訊協定元件。
+這是一對一的邏輯關係，並不代表必須維持
+持續存在的網路連線。在 MCP `2026-07-28`中，每個請求都是
+獨立完整的，且可由任何伺服器執行個體處理。
 
-<strong>客戶端</strong>是與主機和 MCP 伺服器間保持一對一專用連線的關鍵組件。每個 MCP 客戶端由主機實例化，連接到特定 MCP 伺服器，確保通訊通道有序且安全。多個客戶端允許主機同時連接多個伺服器。
+<strong>用戶端</strong> 是主機應用程式中的連接器元件。它們會：
 
-<strong>客戶端</strong>是主機應用中的連接組件。他們：
+- <strong>通訊協定通訊</strong>: 傳送 JSON-RPC 2.0 請求，例如 `tools/call`, `resources/read`，以及 `prompts/get`；使用者的聊天訊息本身並不是 MCP 請求
+- <strong>功能探索</strong>: 使用 `server/discover` 了解伺服器支援的
+  通訊協定版本、功能和擴充功能
+- <strong>工具執行</strong>: 傳送經主機授權的工具呼叫，並將結果傳回主機
+- <strong>即時更新</strong>: 選擇接收支援的變更通知，使用 `subscriptions/listen`
+- <strong>回應處理</strong>: 解碼通訊協定結果；由主機決定哪些內容會傳給模型和使用者介面
 
-- <strong>協議通信</strong>：以 JSON-RPC 2.0 向伺服器發送提示與指令請求
-- <strong>能力協商</strong>：在初始化時與伺服器協商支援的功能與協議版本
-- <strong>工具執行</strong>：管理模型的工具執行請求及處理回應
-- <strong>即時更新</strong>：處理來自伺服器的通知與即時更新
-- <strong>回應處理</strong>：處理並格式化伺服器回應供用戶展示
+### 3. 伺服器
 
-### 3. 伺服器（Servers）
+<strong>伺服器</strong> 是向 MCP 用戶端提供情境、工具和功能的程式。它們可在本機執行（ (與主機位於同一台機器) ），也可遠端執行（ (位於外部平台)），並負責處理用戶端請求和提供結構化回應。伺服器透過標準化的 Model Context Protocol 公開特定功能。
 
-<strong>伺服器</strong>是為 MCP 客戶端提供上下文、工具和能力的程式。它們可以在本地（與主機同機器）或遠端（外部平台）執行，負責處理客戶端請求並提供結構化回應。伺服器透過標準化的模型上下文協議暴露特定功能。
+<strong>伺服器</strong> 是提供情境和功能的服務。它們會：
 
-<strong>伺服器</strong>是提供上下文和能力的服務。他們：
+- <strong>功能註冊</strong>: 註冊並公開可用的原語 (資源、提示、工具) 給用戶端
+- <strong>請求處理</strong>: 接收並執行用戶端的工具呼叫、資源請求和提示請求
+- <strong>提供情境資訊</strong>: 提供情境資訊和資料，以改善模型回應
+- <strong>狀態管理</strong>: 透過明確傳遞的控制代碼維護應用程式狀態
+  （必要時）放在請求中；MCP `2026-07-28` 沒有通訊協定層級的工作階段
+- <strong>即時通知</strong>: 僅向透過下列方式選擇接收的用戶端傳送變更通知： `subscriptions/listen`；與請求相關的進度則留在原始請求的回應串流中
 
-- <strong>功能註冊</strong>：登記並向客戶端公開可用原語（資源、提示、工具）
-- <strong>請求處理</strong>：接收並執行客戶端的工具調用、資源請求和提示請求
-- <strong>上下文提供</strong>：提供上下文資訊與資料，以提升模型回應品質
-- <strong>狀態管理</strong>：維護會話狀態與必要的有狀態互動
-- <strong>即時通知</strong>：向已連接的客戶端發送能力變更與更新通知
+任何人都可以開發伺服器，透過專門功能擴充模型能力，並支援本機和遠端部署情境。
 
-伺服器可由任何人開發，以專門化功能擴展模型能力，且支援本地及遠端部署情境。
+### 4. 伺服器原語
 
-### 4. 伺服器原語（Server Primitives）
+Model Context Protocol（ (MCP) ）中的伺服器提供三種核心 <strong>原語</strong> ，這些原語定義了用戶端、主機和語言模型之間豐富互動的基本構成要素。這些原語會指定可透過通訊協定使用的情境資訊和動作類型。
 
-MCP 中的伺服器提供三種核心<strong>原語</strong>，定義客戶端、主機與語言模型之間豐富互動的基本構件。這些原語規範了透過協議可用的上下文資訊類型與動作。
+MCP 伺服器可公開以下三種核心原語中的任意組合：
 
-MCP 伺服器可暴露下列三種核心原語的任意組合：
+#### 資源
 
-#### 資源（Resources）
+<strong>資源</strong> 是向 AI 應用程式提供情境資訊的資料來源。它們代表靜態或動態內容，可增進模型的理解和決策能力：
 
-<strong>資源</strong>是為 AI 應用提供上下文資訊的資料來源。它們代表靜態或動態內容，可增強模型的理解與決策能力：
+- <strong>情境資料</strong>: 供 AI 模型使用的結構化資訊和情境
+- <strong>知識庫</strong>: 文件儲存庫、文章、手冊和研究論文
+- <strong>本機資料來源</strong>: 檔案、資料庫和本機系統資訊  
+- <strong>外部資料</strong>: API 回應、網路服務和遠端系統資料
+- <strong>動態內容</strong>: 會依外部條件更新的即時資料
 
-- <strong>上下文資料</strong>：結構化資訊與上下文供 AI 模型使用
-- <strong>知識庫</strong>：文件庫、文章、手冊與研究論文
-- <strong>本地資料來源</strong>：檔案、資料庫與本地系統資訊  
-- <strong>外部資料</strong>：API 回應、網路服務與遠端系統資料
-- <strong>動態內容</strong>：基於外部條件更新的即時資料
-
-資源以 URI 辨識，並支援透過 `resources/list` 進行發現與 `resources/read` 進行存取：
+資源以 URI 識別，並支援透過 `resources/list` 探索，以及透過 `resources/read` 方法擷取：
 
 ```text
-file://documents/project-spec.md
+file:///documents/project-spec.md
 database://production/users/schema
 api://weather/current
 ```
 
-#### 提示（Prompts）
+這些 URI 是示意用的識別碼，並非要求存取那些系統的請求。
+參數化資源會透過 `resources/templates/list`.
+主機會選擇要納入模型情境的資源內容。
 
-<strong>提示</strong>是可重用的模板，用以結構化與語言模型的互動。它們提供標準化的互動模式與流程模板：
+#### 提示
 
-- <strong>基於模板的互動</strong>：預備結構化的訊息與對話啟始語
-- <strong>工作流程模板</strong>：常見任務和互動的標準序列
-- <strong>少量範例</strong>：示例基礎的模型指令模板
-- <strong>系統提示</strong>：定義模型行為與上下文的基礎提示
-- <strong>動態模板</strong>：可參數化、適應特定上下文的提示
+<strong>提示</strong> 是可重複使用的範本，有助於建立與語言模型互動的架構。它們提供標準化的互動模式和範本化工作流程：
 
-提示支援變數替換，可透過 `prompts/list` 發現，並可透過 `prompts/get` 取得：
+- <strong>範本式互動</strong>: 預先建構的訊息和對話開場白
+- <strong>工作流程範本</strong>: 適用於常見任務和互動的標準化流程
+- <strong>少樣本範例</strong>: 用於模型指示的範例式範本
+- <strong>由主機選取的指示</strong>: 主機可將範本納入模型情境；這並非伺服器覆寫主機系統指示的方式
+- <strong>動態範本</strong>: 可依特定情境調整的參數化提示
+
+提示支援變數替換，並可透過 `prompts/list` 探索及擷取： `prompts/get`:
 
 ```markdown
 Generate a {{task_type}} for {{product}} targeting {{audience}} with the following requirements: {{requirements}}
 ```
 
-#### 工具（Tools）
+這是示意用的範本文字，並非 MCP 線上訊息，也不是必須使用的
+插值語法。伺服器會實作引數替換；使用者
+通常會透過主機選擇提示。
 
-<strong>工具</strong>是 AI 模型可調用以執行特定動作的可執行函式。它們是 MCP 生態系的「動詞」，使模型能與外部系統互動：
+#### 工具
 
-- <strong>可執行函式</strong>：模型可利用特定參數調用的離散操作
-- <strong>外部系統整合</strong>：API 調用、資料庫查詢、檔案操作、計算
-- <strong>獨特身份</strong>：每個工具皆有獨特名稱、說明和參數架構
-- **結構化輸入/輸出**：工具接受經驗證參數並回傳結構化且型別化的回應
-- <strong>行動能力</strong>：允許模型執行現實世界動作並取得即時資料
+<strong>工具</strong> 是模型可提議使用的可執行函式。主機會套用政策和同意檢查，然後由其 MCP 用戶端將呼叫傳送至伺服器。工具代表 MCP 生態系統中的「動詞」：
 
-工具以 JSON Schema 定義參數驗證，支援透過 `tools/list` 發現並以 `tools/call` 執行。工具還可包含<strong>圖示</strong>作為額外元資料，提升使用者介面展現。
+- <strong>可執行函式</strong>: 模型可使用特定參數呼叫的個別作業
+- <strong>外部系統整合</strong>: API 呼叫、資料庫查詢、檔案作業、計算
+- <strong>唯一識別</strong>: 每個工具都有獨特的名稱、描述和參數結構描述
+- **結構化 I/O**: 工具會接受經過驗證的參數，並傳回結構化、具型別的回應
+- <strong>動作能力</strong>: 讓模型能執行真實世界的動作並擷取即時資料
 
-<strong>工具註解</strong>：工具支援行為註解（例如 `readOnlyHint`、`destructiveHint`），描述該工具是否僅讀或破壞性，協助客戶端作出明智的工具執行決策。
+工具使用 JSON Schema 定義，以驗證參數，並透過 `tools/list` 探索及透過 `tools/call`執行。工具也可包含 <strong>圖示</strong> 作為額外中繼資料，以改善 UI 呈現。
 
-工具範例定義：
+<strong>工具註記</strong>: 工具支援行為註記 (例如 `readOnlyHint`, `destructiveHint`) ，用來描述預期行為。這些是不可信的提示，不是授權，也不能證明安全。
 
-```typescript
-server.tool(
-  "search_products", 
-  {
-    query: z.string().describe("Search query for products"),
-    category: z.string().optional().describe("Product category filter"),
-    max_results: z.number().default(10).describe("Maximum results to return")
-  }, 
-  async (params) => {
-    // 執行搜尋並返回結構化結果
-    return await productService.search(params);
+這項概念性工具定義是通訊協定資料，不是 SDK 註冊呼叫：
+
+```json
+{
+  "name": "search_products",
+  "description": "Search the product catalog",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "minLength": 1 },
+      "category": { "type": "string" },
+      "max_results": { "type": "integer", "minimum": 1, "maximum": 100 }
+    },
+    "required": ["query"],
+    "additionalProperties": false
   }
-);
+}
 ```
 
-## 客戶端原語（Client Primitives）
+伺服器會驗證引數，並在實作中套用任何省略引數的預設值；
+JSON Schema `default` 註記不會填入值。
+為模型供應商調整 MCP 工具時，請保留完整的
+`inputSchema`，包括 `$defs`、參照和組合關鍵字。不要
+只使用 `properties` 和 `required`來重建。如果供應商不
+支援某項結構描述功能，請回報此限制，而不是悄悄移除
+限制。即使主機也會驗證，仍須保留伺服器端驗證。
+請參閱最後一節的 [工具結構描述規則](https://modelcontextprotocol.io/specification/2026-07-28/server/tools).
 
-在模型上下文協議（MCP）中，<strong>客戶端</strong>可暴露原語，使伺服器得以向主機應用請求額外能力。這些客戶端端原語允許伺服器實作更豐富與互動性強的功能，能存取 AI 模型能力與用戶互動。
+## 用戶端原語
 
-### 採樣（Sampling）
+在 Model Context Protocol（ (MCP), **）中，用戶端** 可公開原語，讓伺服器能向主機應用程式要求額外功能。這些用戶端原語可讓伺服器實作更豐富、互動性更高的功能，進而存取 AI 模型能力並處理使用者互動。
 
-> **棄用通知：** `2026-07-28` 釋出候選版本標示採樣功能棄用，轉向直接整合 LLM 供應商 API。該功能於 `2025-11-25` 版本仍有效，且棄用後至少一年內可繼續使用，但新設計應優先採用替代模式。詳見 [MCP 2026-07-28 釋出候選版本更新說明](./mcp-2026-07-28-release-candidate.md)。
+### Sampling
 
-<strong>採樣</strong>允許伺服器從客戶端 AI 應用請求語言模型的補全。此原語使伺服器能在不嵌入自身模型依賴的情況下存取 LLM 能力：
+> **已在 MCP 中棄用 `2026-07-28`:** Sampling 仍可用於
+> 相容性，但新的實作應直接整合 LLM
+> 供應商 API。若在 2027 年 7 月 28 日當天或之後
+> 發布的第一個規格修訂版中，此功能可能會被移除。請參閱
+> [MCP 有哪些變更：2026-07-28 規格](./mcp-2026-07-28.md).
 
-- <strong>獨立模型訪問</strong>：伺服器可請求補全，無需包含 LLM SDK 或管理模型存取
-- **伺服器主動 AI**：使伺服器能自主利用客戶端的 AI 模型生成內容
-- **遞迴 LLM 互動**：支援伺服器在多層處理中需要 AI 協助的複雜場景
-- <strong>動態內容生成</strong>：允許伺服器使用主機模型創造上下文回應
-- <strong>工具調用支援</strong>：伺服器可包含 `tools` 與 `toolChoice` 參數，讓客戶端模型在採樣中調用工具
+**Sampling** 可讓伺服器向用戶端的 AI 應用程式請求語言模型補全。這項原語讓伺服器無須嵌入自己的模型相依項目，也能使用 LLM 功能：
 
-採樣透過 `sampling/complete` 方法啟動，由伺服器向客戶端發送補全請求。
+- <strong>不依賴特定模型的存取方式</strong>: 伺服器可在不包含 LLM SDK 或管理模型存取的情況下請求補全
+- **限定於請求範圍的 AI**: 處理受支援的用戶端請求時，伺服器可依主機政策請求補全
+- **遞迴 LLM 互動**: 支援伺服器需要 AI 協助處理工作的複雜情境
+- <strong>動態內容產生</strong>: 讓伺服器使用主機的模型建立情境式回應
+- <strong>支援工具呼叫</strong>: 伺服器可包含 `tools` 和 `toolChoice` 參數，讓用戶端的模型能在 Sampling 期間呼叫工具
 
-### 根目錄（Roots）
+在此修訂版中，相容性 Sampling 會將 `sampling/createMessage` 嵌入
+一個 `InputRequiredResult`；這不是獨立的伺服器至用戶端 RPC。
 
-> **棄用通知：** `2026-07-28` 釋出候選版本標示根目錄功能棄用，改以工具參數、資源 URI 或伺服器設定替代。該功能於 `2025-11-25` 版本仍有效，且棄用後至少一年內可繼續使用。詳見 [MCP 2026-07-28 釋出候選版本更新說明](./mcp-2026-07-28-release-candidate.md)。
+### Roots
 
-<strong>根目錄</strong>提供標準化方式，讓客戶端向伺服器揭露檔案系統邊界，幫助伺服器理解其可存取的目錄與檔案範圍：
+> **已在 MCP 中棄用 `2026-07-28`:** Roots 仍可用於
+> 相容性，但新的實作應透過以下方式傳遞目錄或檔案
+> 工具參數、資源 URI 或伺服器設定。Roots 符合在
+> 2027 年 7 月 28 日當天或之後發布的第一個規格修訂版本中移除的資格。請參閱
+> 「MCP 的變更：2026-07-28 規格」
+> [MCP 的變更：2026-07-28 規格](./mcp-2026-07-28.md).
 
-- <strong>檔案系統邊界</strong>：定義伺服器可作用的檔案系統範圍
-- <strong>存取控制</strong>：協助伺服器了解可存取的目錄和檔案權限
-- <strong>動態更新</strong>：根目錄清單變更時，客戶端可通知伺服器
-- **基於 URI 的辨識**：根目錄以 `file://` URI 辨識可存取的目錄及檔案
+**Roots** 提供標準化方式，讓用戶端識別與伺服器相關的檔案系統
+位置：
 
-根目錄透過 `roots/list` 方法發現，且根目錄變化時客戶端會發送 `notifications/roots/list_changed`。
+- <strong>檔案系統提示</strong>: 識別與要求相關的目錄和檔案
+- <strong>與授權分開</strong>: 不會授予存取權或強制執行安全邊界
+- <strong>每個要求的功能</strong>: 用戶端會在要求中繼資料中宣告支援 Roots
+- **以 URI 為基礎的識別**: Roots 使用 `file://` URI 識別可存取的目錄和檔案
 
-### 問詢（Elicitation）  
+在 MCP `2026-07-28`中，伺服器會透過 `roots/list` 在處理受支援的用戶端要求時提出要求。用戶端
+`InputRequiredResult` 用戶端在重試原始要求時傳回 roots。
+用戶端在重試原始要求時傳回 roots。
 
-<strong>問詢</strong>允許伺服器透過客戶端介面向用戶請求額外資訊或確認：
+### 引導式輸入
 
-- <strong>用戶輸入請求</strong>：當工具執行需補充資訊時，伺服器可提出請求
-- <strong>確認對話框</strong>：針對敏感或具影響力操作請求用戶批准
-- <strong>互動式工作流程</strong>：使伺服器能建立逐步引導的用戶互動
-- <strong>動態參數收集</strong>：在工具執行中收集缺少或選用參數
+<strong>引導式輸入</strong> 讓伺服器能透過用戶端介面向使用者要求其他資訊或確認：
 
-問詢請求透過 `elicitation/request` 方法發出，由客戶端介面收集用戶輸入。
+- <strong>使用者輸入要求</strong>: 伺服器可在工具執行需要時要求其他資訊
+- <strong>確認對話方塊</strong>: 要求使用者核准敏感或影響重大的作業
+- <strong>互動式工作流程</strong>: 讓伺服器建立逐步的使用者互動
+- <strong>動態參數收集</strong>: 在工具執行期間收集缺少或選填的參數
 
-**URL 模式問詢**：伺服器也可請求基於 URL 的用戶互動，讓用戶導向外部網頁進行身份驗證、確認或資料輸入。
+引導式輸入會使用 `elicitation/create` 方法，在
+`InputRequiredResult` 中透過用戶端介面收集使用者輸入。
+主機必須宣告相關的引導式輸入功能。使用者可以拒絕
+或取消，伺服器不得假設會進行重試。表單引導式輸入
+不得收集密碼、權杖或其他敏感憑證。
 
-### 記錄（Logging）
+**URL 模式引導式輸入**: 伺服器可以要求在帶外網頁進行互動。
+主機會顯示目的地供使用者檢視；完成該互動
+本身並不代表已授權執行無關的工具動作。在此
+修訂版本中，用戶端會透過重試原始要求來得知結果，而不是
+透過 `notifications/elicitation/complete`.
 
+### 記錄
 
-> **停用公告：** `2026-07-28` 版本候選標記記錄功能已被標記為停用，改用 `stderr` 作為 stdio 傳輸的日誌方案，以及使用 OpenTelemetry 進行結構化可觀察性。在 `2025-11-25` 版本及任何停用後至少一年內仍將繼續運作。請參閱 [MCP 變更內容：2026-07-28 版本候選](./mcp-2026-07-28-release-candidate.md)。
+> **在 MCP 中已棄用 `2026-07-28`:** 記錄仍可使用，以維持
+> 相容性，但新的實作應使用 `stderr` 搭配 stdio，並使用
+> OpenTelemetry 進行結構化可觀測性。記錄符合在
+> 2027 年 7 月 28 日當天或之後發布的第一個規格修訂版本中移除的資格。請參閱
+> [MCP 的變更：2026-07-28 規格](./mcp-2026-07-28.md).
 
-<strong>記錄功能</strong>允許伺服器向客戶端發送結構化日誌訊息，以利除錯、監控和操作能見度：
+<strong>記錄</strong> 允許伺服器向用戶端傳送結構化記錄訊息，以便進行偵錯、監控及營運狀態檢視：
 
-- <strong>除錯支援</strong>：讓伺服器提供詳細的執行日誌以進行故障排除
-- <strong>操作監控</strong>：向客戶端傳送狀態更新和性能指標
-- <strong>錯誤報告</strong>：提供詳細的錯誤上下文和診斷資訊
-- <strong>稽核追蹤</strong>：建立完整的伺服器操作和決策日誌
+- <strong>偵錯支援</strong>: 讓伺服器提供詳細的執行記錄，以利疑難排解
+- <strong>營運監控</strong>: 向用戶端傳送狀態更新和效能指標
+- <strong>錯誤回報</strong>: 提供詳細的錯誤脈絡和診斷資訊
+- <strong>稽核軌跡</strong>: 建立伺服器作業與決策的完整記錄
 
-記錄訊息會發送給客戶端，以提供伺服器操作的透明度並協助除錯。
+相容性記錄需要在 `io.modelcontextprotocol/logLevel` 中包含
+原始要求的 `_meta`；若沒有此項，伺服器不得發出
+`notifications/message`. `logging/setLevel` 已移除。切勿將診斷
+記錄寫入 stdio 伺服器的 stdout，因為 stdout 保留供通訊協定訊息使用。
 
-## MCP 中的信息流程
+## MCP 中的資訊流
 
-模型上下文協議 (MCP) 定義了主機、客戶端、伺服器與模型之間的結構化資訊流。理解此流程有助於說明使用者請求如何處理以及外部工具和資料如何整合進模型的回應中。
+模型脈絡通訊協定 (MCP) 定義主機、用戶端、伺服器與模型之間的結構化資訊流。了解此資訊流有助於釐清使用者要求的處理方式，以及外部工具和資料如何整合至模型回應。
 
-- <strong>主機發起連線</strong>  
-  主機應用程式（如 IDE 或聊天介面）透過 STDIO、WebSocket 或其他支援的傳輸方式，建立與 MCP 伺服器的連線。
+- <strong>主機建立用戶端</strong>
+  主機會透過 stdio 或 Streamable HTTP（兩種標準傳輸方式）為伺服器建立通訊協定用戶端。自訂傳輸方式需要明確協議；WebSocket 並非標準 MCP 傳輸方式。
 
-- <strong>能力協商</strong>  
-  客戶端（嵌入於主機中）與伺服器交換有關支援功能、工具、資源和協議版本的資訊，確保雙方了解會話可用的能力。
+- <strong>版本與功能探索</strong>
+  用戶端可以呼叫 `server/discover` 以了解伺服器支援的版本和功能。每個要求都會在 `_meta`中攜帶其版本與用戶端功能；不會透過初始化交握建立工作階段。
 
-- <strong>使用者請求</strong>  
-  使用者與主機互動（例如輸入提示或指令）。主機收集此輸入並傳遞給客戶端以處理。
+- <strong>使用者要求</strong>  
+  使用者與主機互動 (例如輸入提示或命令)。主機負責協調模型對話；MCP 用戶端不會取代主機，也不會代表主機呼叫模型。
 
-- <strong>資源或工具使用</strong>  
-  - 客戶端可能會從伺服器請求額外的上下文或資源（例如檔案、資料庫條目或知識庫文章），以豐富模型的理解。
-  - 如果模型判定需要使用工具（例如擷取資料、執行計算或呼叫 API），客戶端會向伺服器發送工具調用請求，指定工具名稱和參數。
+- <strong>使用資源或工具</strong>  
+  - 用戶端可以向伺服器要求其他脈絡或資源 (例如檔案、資料庫項目或知識庫文章) 以增進模型的理解。
+  - 如果模型提議使用工具 (例如擷取資料或執行計算)，主機會檢查權限以及任何必要的核准，然後才由其用戶端將名稱和引數傳送至伺服器。
 
 - <strong>伺服器執行</strong>  
-  伺服器接收資源或工具請求，執行必要的操作（如執行函式、查詢資料庫或擷取檔案），並以結構化格式回傳結果給客戶端。
+  伺服器會接收資源或工具要求，並執行必要作業 (例如執行函式、查詢資料庫或擷取檔案)，再以結構化格式將結果傳回用戶端。
 
-- <strong>回應生成</strong>  
-  客戶端整合伺服器的回應（資源資料、工具輸出等）進入正在進行的模型互動中。模型使用此資訊產生完整且具上下文相關性的回應。
+- <strong>產生回應</strong>  
+  用戶端會將通訊協定結果傳回主機。主機會將伺服器內容視為不受信任的資料，並決定要在模型互動中納入哪些內容。
 
-- <strong>結果呈現</strong>  
-  主機接收來自客戶端的最終輸出並呈現給使用者，通常包含模型產生的文字以及來自工具執行或資源查詢的結果。
+- <strong>呈現結果</strong>  
+  主機會向使用者呈現模型的回應，以及相關的工具或資源結果。MCP 不會標準化模型提供者 API 或主機的使用者介面。
 
-這套流程使 MCP 能夠支援先進、互動式且具上下文感知的 AI 應用，透過無縫連結模型與外部工具及資料來源。
+此資訊流讓 MCP 能透過無縫連結模型與外部工具及資料來源，支援進階、互動式且具脈絡感知能力的 AI 應用程式。
 
-## 協議架構與層級
+## 通訊協定架構與層
 
-MCP 由兩個相互協作的獨立架構層組成，提供完整的通訊框架：
+MCP 由兩個不同的架構層組成，兩者協同運作以提供完整的通訊架構：
 
 ### 資料層
 
-<strong>資料層</strong>使用 **JSON-RPC 2.0** 作為基礎，實作 MCP 的核心協議。此層定義訊息結構、語意及互動模式：
+此 <strong>資料層</strong> 以 **JSON-RPC 2.0** 為基礎實作核心 MCP 通訊協定。此層定義訊息結構、語意和互動模式：
 
-#### 核心元件：
+#### 核心元件
 
-- **JSON-RPC 2.0 協議**：所有通訊均使用標準化的 JSON-RPC 2.0 訊息格式，涵蓋方法調用、回應和通知
-- <strong>生命週期管理</strong>：處理客戶端與伺服器間的連線初始化、能力協商與會話終止
-- <strong>伺服器原語</strong>：使伺服器能透過工具、資源與提示提供核心功能
-- <strong>客戶端原語</strong>：使伺服器能請求大型語言模型取樣、引導使用者輸入並傳送日誌訊息
-- <strong>即時通知</strong>：支援非同步通知以動態更新，無需輪詢
+- **JSON-RPC 2.0 通訊協定**: 所有通訊都使用標準化的 JSON-RPC 2.0 訊息格式來表示方法呼叫、回應和通知
+- <strong>版本管理與探索</strong>: 在每個要求中宣告通訊協定版本和用戶端功能； `server/discover` 則公開伺服器支援的功能
+- <strong>伺服器原語</strong>: 讓伺服器透過工具、資源和提示提供核心功能
+- <strong>用戶端輸入</strong>: 使用 MRTR 進行使用者引導式輸入 (要求額外輸入)；Sampling 和 Roots 仍是已棄用的相容性功能
+- <strong>通知</strong>: 將選擇加入的變更訂閱與要求相關進度分開處理
 
-#### 主要特點：
+#### 主要功能
 
-- <strong>協議版本協商</strong>：使用以日期為基礎的版本管理（YYYY-MM-DD）確保相容性
-- <strong>能力探索</strong>：客戶端與伺服器於初始化時交換支援功能資訊
-- <strong>有狀態會話</strong>：維持多次互動間的連線狀態以保持上下文連續性
+- <strong>通訊協定版本協商</strong>: 使用以日期為基礎的版本號 (YYYY-MM-DD) 以確保相容性
+- <strong>功能探索</strong>: 用戶端可以探索伺服器功能，並在每個要求中宣告自己的功能
+- <strong>明確的應用程式狀態</strong>: 狀態會透過一般引數指定，例如由伺服器產生的購物籃代碼，而非隱藏的通訊協定工作階段；代碼永遠不能取代授權
 
 ### 傳輸層
 
-<strong>傳輸層</strong>負責 MCP 參與者間的通訊管道、訊息分段和驗證：
+此 <strong>傳輸層</strong> 負責管理 MCP 參與者之間的通訊通道、訊息框架和驗證：
 
-#### 支援的傳輸機制：
+#### 支援的傳輸機制
 
-1. **STDIO 傳輸**：
-   - 使用標準輸入/輸出流進行直接進程間通訊
-   - 最適合於同機器上的本地進程，無網路開銷
-   - 常用於本地 MCP 伺服器實作
+1. **STDIO 傳輸**:
+   - 使用以換行符號分隔的 JSON-RPC，透過標準輸入/輸出進行直接的程序通訊
+   - 適用於同一部機器上、無需 HTTP 接聽程式的本機程序
+   - 常用於本機 MCP 伺服器實作
 
-2. **可串流 HTTP 傳輸**：
-   - 使用 HTTP POST 傳送客戶端到伺服器的訊息  
-   - 選用的伺服器傳送事件 (SSE) 用於伺服器到客戶端的串流
-   - 支援跨網路的遠端伺服器通訊
-   - 支援標準 HTTP 驗證（攜帶者令牌、API 密鑰、自訂標頭）
-   - MCP 推薦使用 OAuth 以確保安全的令牌驗證
+2. **Streamable HTTP 傳輸**:
+   - 使用 HTTP POST 傳送用戶端至伺服器的訊息  
+   - 傳回 JSON 或要求範圍內的伺服器傳送事件 (SSE) 回應，即透過 HTTP 傳送的事件串流；HTTP 用戶端必須同時支援這兩種形式
+   - 可透過網路與遠端伺服器通訊
+   - 對受保護的遠端伺服器使用 MCP 的 OAuth 授權規格
+   - 沒有獨立的 GET 事件串流；選擇接收的變更會使用 POST `subscriptions/listen` 回應串流
 
-#### 傳輸抽象：
+#### 傳輸抽象
 
-傳輸層將通訊細節抽象化，使資料層可在所有傳輸機制上使用相同的 JSON-RPC 2.0 訊息格式。此抽象化允許應用程式在本地與遠端伺服器間無縫切換。
+傳輸層會將通訊細節與資料層抽象分離，讓所有傳輸機制都能使用相同的 JSON-RPC 2.0 訊息格式。此抽象讓應用程式能在本機與遠端伺服器之間順暢切換。
 
 ### 安全性考量
 
-MCP 實作必須遵循多項重要安全原則，以確保所有協議操作中的安全、可信賴與安全互動：
+MCP 實作必須遵循數項重要的安全原則，以確保所有通訊協定作業都安全、可信且可靠：
 
-- <strong>使用者同意與控制</strong>：使用者必須明確同意才能存取資料或執行操作，並且應清楚控制資料的分享範圍及授權的行動，輔以直覺的使用者介面以審核與核准活動。
+- <strong>使用者同意與控制</strong>: 存取任何資料或執行任何作業之前，使用者都必須明確同意。他們應能清楚掌控要分享哪些資料，以及授權哪些動作，並透過直覺的使用者介面檢視及核准相關活動。
 
-- <strong>資料隱私</strong>：使用者資料只有在明確同意下才會被暴露，並須受適當存取控制保護。MCP 實作必須防止未授權資料傳輸，確保所有互動過程中維護隱私。
+- <strong>資料隱私</strong>: 只有在取得明確同意後，才能公開使用者資料，且必須透過適當的存取控制加以保護。MCP 實作必須防止未經授權的資料傳輸，並確保所有互動過程都維持隱私。
 
-- <strong>工具安全</strong>：調用任何工具前必須取得明確使用者同意。使用者應清楚了解每項工具功能，且須強制執行嚴格的安全邊界，防止意外或不安全的工具執行。
+- <strong>工具安全性</strong>: 讓可用工具及其呼叫過程清楚可見，讓使用者能拒絕使用，並確認敏感或影響重大的作業。MCP 不要求每次呼叫都必須顯示獨立的確認對話方塊。即使主機已核准呼叫，伺服器端授權仍是必要的。
 
-遵循這些安全原則，MCP 確保協議互動中使用者信任、隱私與安全得以維護，同時啟用強大的 AI 整合能力。
+這些是實作責任，並非僅憑
+使用 MCP 就能獲得的保證。對於 HTTP，請驗證 `Origin`，並將本機開發接聽程式繫結至
+迴路介面，並驗證受保護的要求。請參閱
+[傳輸安全性要求](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint).
 
-## 程式碼範例：關鍵元件
+## 程式碼範例：主要元件
 
-以下為數個熱門程式語言的範例程式碼，說明如何實作關鍵 MCP 伺服器元件與工具。
+以下完整的 stdio 伺服器會公開一個 `add` 工具。算術運算讓範例保持
+確定性：不需要天氣 API、憑證或模型提供者帳戶。
+每個 SDK 都會處理訊息框架、探索、每個要求的中繼資料和結果封裝。
+請使用設定為 MCP 的用戶端 `2026-07-28`，而非只支援 `initialize`的用戶端。
+這些是參考實作，並非完成概念
+練習的必要條件。如需引導式設定，請執行
+[第一個伺服器課程](../03-GettingStarted/01-first-server/README.md) ；
+該課程會提供環境和測試工作流程。
 
-### .NET 範例：建立簡單 MCP 伺服器及工具
+### .NET：屬性與相依性插入
 
-以下為 .NET 實作範例，展示如何建構一個具備自訂工具的簡易 MCP 伺服器。此範例展示了如何定義與註冊工具、處理請求以及使用模型上下文協議連接伺服器。
+使用 .NET SDK 10，建立主控台專案並加入固定版本的套件：
+
+```shell
+dotnet new console -f net10.0 -n ConceptsServer
+cd ConceptsServer
+dotnet add package ModelContextProtocol --version 2.4.0
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
+```
+
+將 `Program.cs` 替換為：
 
 ```csharp
-using System;
-using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
-using ModelContextProtocol.Server.Transport;
-using ModelContextProtocol.Server.Tools;
+using System.ComponentModel;
 
-public class WeatherServer
-{
-    public static async Task Main(string[] args)
-    {
-        // Create an MCP server
-        var server = new McpServer(
-            name: "Weather MCP Server",
-            version: "1.0.0"
-        );
-        
-        // Register our custom weather tool
-        server.AddTool<string, WeatherData>("weatherTool", 
-            description: "Gets current weather for a location",
-            execute: async (location) => {
-                // Call weather API (simplified)
-                var weatherData = await GetWeatherDataAsync(location);
-                return weatherData;
-            });
-        
-        // Connect the server using stdio transport
-        var transport = new StdioServerTransport();
-        await server.ConnectAsync(transport);
-        
-        Console.WriteLine("Weather MCP Server started");
-        
-        // Keep the server running until process is terminated
-        await Task.Delay(-1);
-    }
-    
-    private static async Task<WeatherData> GetWeatherDataAsync(string location)
-    {
-        // This would normally call a weather API
-        // Simplified for demonstration
-        await Task.Delay(100); // Simulate API call
-        return new WeatherData { 
-            Temperature = 72.5,
-            Conditions = "Sunny",
-            Location = location
-        };
-    }
-}
+var builder = Host.CreateApplicationBuilder(args);
+builder.Logging.AddConsole(options =>
+    options.LogToStandardErrorThreshold = LogLevel.Trace);
+builder.Services
+    .AddMcpServer(options => options.ProtocolVersion = "2026-07-28")
+    .WithStdioServerTransport()
+    .WithTools<CalculatorTools>();
 
-public class WeatherData
+await builder.Build().RunAsync();
+
+[McpServerToolType]
+public sealed class CalculatorTools
 {
-    public double Temperature { get; set; }
-    public string Conditions { get; set; }
-    public string Location { get; set; }
+    [McpServerTool(Name = "add"), Description("Add two numbers.")]
+    public static double Add(double a, double b) => a + b;
 }
 ```
 
-### Java 範例：MCP 伺服器元件
+使用 `dotnet build`建置。設定 MCP 用戶端以啟動 `dotnet` ，並使用
+已編譯的 `ConceptsServer.dll` 路徑作為引數。請使用已編譯的 DLL
+，而非 `dotnet run` ，以免建置輸出污染 stdout。
+屬性會描述工具；.NET 泛型主機會註冊工具，並負責
+伺服器程序的關閉。此 .NET 裝載抽象並非本課程前面
+提到的 AI 主機。
+明確指定通訊協定版本可拒絕舊版初始化。
 
-本範例展示與上述 .NET 範例相同的 MCP 伺服器與工具註冊，但以 Java 實現。
+來源： [C# SDK v2.4.0 快速入門](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/samples/QuickstartWeatherServer/Program.cs)
+以及 [通訊協定版本選項](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/src/ModelContextProtocol.Core/Server/McpServerOptions.cs).
+
+### Java：現代伺服器功能
+
+Java SDK 將現代通訊協定分為
+`io.modelcontextprotocol.modern`。工具功能提供清單操作
+和名稱查詢；傳輸層會提供通訊協定服務，且不需要初始化
+交握。
+
+使用 JDK 25 和 Maven，建立空白專案目錄，並將以下內容放入
+`pom.xml` 其中：
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId>
+  <artifactId>concepts-server</artifactId>
+  <version>1.0.0</version>
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+      </plugin>
+    </plugins>
+  </build>
+  <dependencies>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp</artifactId>
+      <version>2.2.0</version>
+    </dependency>
+  </dependencies>
+</project>
+```
+
+在專案中建立 `src/main/java` 目錄，然後將此內容儲存為
+`src/main/java/AddServer.java`:
 
 ```java
-import io.modelcontextprotocol.server.McpServer;
-import io.modelcontextprotocol.server.McpToolDefinition;
-import io.modelcontextprotocol.server.transport.StdioServerTransport;
-import io.modelcontextprotocol.server.tool.ToolExecutionContext;
-import io.modelcontextprotocol.server.tool.ToolResponse;
+import io.modelcontextprotocol.json.McpJsonDefaults;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.Implementation;
+import io.modelcontextprotocol.modern.McpSchema.TextContent;
+import io.modelcontextprotocol.modern.McpSchema.Tool;
+import io.modelcontextprotocol.modern.server.McpRequestContext;
+import io.modelcontextprotocol.modern.server.McpServer;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
+import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
+import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
+import io.modelcontextprotocol.modern.server.feature.ToolsPage;
+import io.modelcontextprotocol.modern.server.transport.StdioMcpTransport;
+import java.util.List;
+import java.util.Map;
 
-public class WeatherMcpServer {
-    public static void main(String[] args) throws Exception {
-        // 建立一個 MCP 伺服器
-        McpServer server = McpServer.builder()
-            .name("Weather MCP Server")
-            .version("1.0.0")
-            .build();
-            
-        // 註冊一個天氣工具
-        server.registerTool(McpToolDefinition.builder("weatherTool")
-            .description("Gets current weather for a location")
-            .parameter("location", String.class)
-            .execute((ToolExecutionContext ctx) -> {
-                String location = ctx.getParameter("location", String.class);
-                
-                // 取得天氣資料（簡化版）
-                WeatherData data = getWeatherData(location);
-                
-                // 回傳格式化的回應
-                return ToolResponse.content(
-                    String.format("Temperature: %.1f°F, Conditions: %s, Location: %s", 
-                    data.getTemperature(), 
-                    data.getConditions(), 
-                    data.getLocation())
-                );
-            })
-            .build());
-        
-        // 使用 stdio 傳輸連接伺服器
-        try (StdioServerTransport transport = new StdioServerTransport()) {
-            server.connect(transport);
-            System.out.println("Weather MCP Server started");
-            // 保持伺服器運行直到程序終止
-            Thread.currentThread().join();
+public class AddServer {
+    public static void main(String[] args) {
+        var definition = Tool.builder("add", Map.of(
+                "type", "object",
+                "properties", Map.of("a", Map.of("type", "number"),
+                                     "b", Map.of("type", "number")),
+                "required", List.of("a", "b"),
+                "additionalProperties", false))
+                .description("Add two numbers.").build();
+        var add = McpSyncTool.of(definition, (context, request) -> {
+            double a = ((Number) request.arguments().get("a")).doubleValue();
+            double b = ((Number) request.arguments().get("b")).doubleValue();
+            return McpSyncResponse.result(CallToolResult.builder()
+                    .addContent(TextContent.builder(Double.toString(a + b)).build())
+                    .build());
+        });
+        var tools = new McpSyncToolRepository() {
+            public ToolsPage list(McpRequestContext context, String cursor) {
+                return ToolsPage.of(List.of(definition));
+            }
+            public McpSyncTool find(McpRequestContext context, String name) {
+                return "add".equals(name) ? add : null;
+            }
+        };
+        var server = McpServer.builder()
+                .serverInfo(Implementation.builder("Concepts", "1.0.0").build())
+                .supportedVersions(List.of("2026-07-28"))
+                .feature(ToolsFeature.ofSync(tools)).build();
+        var transport = new StdioMcpTransport(server, McpJsonDefaults.getMapper());
+        try {
+            transport.start().block();
+        } finally {
+            transport.closeGracefully().block();
+            server.closeGracefully();
         }
     }
-    
-    private static WeatherData getWeatherData(String location) {
-        // 實作會呼叫天氣 API
-        // 為範例目的簡化處理
-        return new WeatherData(72.5, "Sunny", location);
-    }
-}
-
-class WeatherData {
-    private double temperature;
-    private String conditions;
-    private String location;
-    
-    public WeatherData(double temperature, String conditions, String location) {
-        this.temperature = temperature;
-        this.conditions = conditions;
-        this.location = location;
-    }
-    
-    public double getTemperature() {
-        return temperature;
-    }
-    
-    public String getConditions() {
-        return conditions;
-    }
-    
-    public String getLocation() {
-        return location;
-    }
 }
 ```
 
-### Python 範例：建立 MCP 伺服器
+建置類別並複製其執行階段相依項目：
 
-此範例使用 fastmcp，請先確保安裝：
-
-```python
-pip install fastmcp
+```shell
+mvn -B -ntp compile dependency:copy-dependencies
 ```
- 程式碼示例：
+
+設定用戶端以啟動 `java` ，並提供引數 `-cp`,
+`target/classes;target/dependency/*`和 `AddServer`，將專案
+目錄設為工作目錄。在 Linux 和 macOS 上，請使用 `:` 取代
+`;` 作為類別路徑分隔符號。此功能會在
+處理常式執行之前驗證引數。使用 `start().block()` 讓程序在 stdin 關閉前持續運作。
+
+如需以架構為基礎的 Java 專案和建置指示，請使用
+[第一個伺服器 Java 解決方案](../03-GettingStarted/01-first-server/solution/java/README.md).
+來源： [現代 stdio 伺服器範例](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-test/src/test/java/io/modelcontextprotocol/modern/client/StdioTestServer.java)
+以及 [經過驗證的工具功能](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/feature/ToolsFeature.java).
+
+### Python：型別提示與裝飾器
+
+使用 Python 3.13.17 和官方 `mcp` 套件，而非另一個獨立的
+第三方 `fastmcp` 套件：
+
+```shell
+python -m venv .venv
+python -m pip --python .venv install "mcp==2.3.0"
+```
+
+使用支援 `--python`的新版 pip 執行安裝命令，或
+啟用 `.venv` 並執行 `python -m pip install "mcp==2.3.0"`.
+將以下內容儲存為 `server.py`:
 
 ```python
-#!/usr/bin/env python3
-import asyncio
-from fastmcp import FastMCP
-from fastmcp.transports.stdio import serve_stdio
+from mcp.server import MCPServer
 
-# 建立一個 FastMCP 伺服器
-mcp = FastMCP(
-    name="Weather MCP Server",
-    version="1.0.0"
-)
+mcp = MCPServer("Concepts", version="1.0.0")
+
 
 @mcp.tool()
-def get_weather(location: str) -> dict:
-    """Gets current weather for a location."""
-    return {
-        "temperature": 72.5,
-        "conditions": "Sunny",
-        "location": location
-    }
+def add(a: float, b: float) -> float:
+    """Add two numbers."""
+    return a + b
 
-# 使用類別的替代方法
-class WeatherTools:
-    @mcp.tool()
-    def forecast(self, location: str, days: int = 1) -> dict:
-        """Gets weather forecast for a location for the specified number of days."""
-        return {
-            "location": location,
-            "forecast": [
-                {"day": i+1, "temperature": 70 + i, "conditions": "Partly Cloudy"}
-                for i in range(days)
-            ]
-        }
 
-# 註冊類別工具
-weather_tools = WeatherTools()
-
-# 啟動伺服器
 if __name__ == "__main__":
-    asyncio.run(serve_stdio(mcp))
+    mcp.run(transport="stdio")
 ```
 
-### JavaScript 範例：建立 MCP 伺服器
+設定用戶端以啟動虛擬環境的 Python 解譯器
+，並使用絕對 `server.py` 路徑。型別提示會產生引數結構描述；
+裝飾器則會註冊函式。此伺服器支援現代要求；
+SDK 也支援舊版用戶端，因此在檢視本課程時，請明確將用戶端設定為
+`2026-07-28` 。
 
-本範例展示如何用 JavaScript 建立 MCP 伺服器，並註冊兩個與天氣相關的工具。
+來源： [Python SDK v2.3.0 最簡伺服器](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs_src/index/tutorial001.py)
+以及 [伺服器實作](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/server.py).
+
+### JavaScript：結構描述與伺服器工廠
+
+使用 Node.js 26.14.0。在空白目錄中安裝模組化伺服器
+套件和 Zod：
+
+```shell
+npm init -y
+npm install --save-exact @modelcontextprotocol/server@2.4.0 zod@4.6.7
+```
+
+將以下內容儲存為 `server.mjs` (； `.mjs` 副檔名會啟用 ES 模組):
 
 ```javascript
-// 使用官方的模型上下文協定 SDK
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod"; // 用於參數驗證
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-// 建立一個 MCP 伺服器
-const server = new McpServer({
-  name: "Weather MCP Server",
-  version: "1.0.0"
-});
-
-// 定義一個天氣工具
-server.tool(
-  "weatherTool",
-  {
-    location: z.string().describe("The location to get weather for")
-  },
-  async ({ location }) => {
-    // 這通常會呼叫天氣 API
-    // 為示範簡化
-    const weatherData = await getWeatherData(location);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `Temperature: ${weatherData.temperature}°F, Conditions: ${weatherData.conditions}, Location: ${weatherData.location}` 
-        }
-      ]
-    };
-  }
-);
-
-// 定義一個預報工具
-server.tool(
-  "forecastTool",
-  {
-    location: z.string(),
-    days: z.number().default(3).describe("Number of days for forecast")
-  },
-  async ({ location, days }) => {
-    // 這通常會呼叫天氣 API
-    // 為示範簡化
-    const forecast = await getForecastData(location, days);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `${days}-day forecast for ${location}: ${JSON.stringify(forecast)}` 
-        }
-      ]
-    };
-  }
-);
-
-// 輔助函式
-async function getWeatherData(location) {
-  // 模擬 API 呼叫
-  return {
-    temperature: 72.5,
-    conditions: "Sunny",
-    location: location
-  };
+function createServer() {
+  const server = new McpServer({ name: "Concepts", version: "1.0.0" });
+  server.registerTool(
+    "add",
+    {
+      description: "Add two numbers.",
+      inputSchema: z.object({ a: z.number(), b: z.number() })
+    },
+    ({ a, b }) => ({
+      content: [{ type: "text", text: String(a + b) }]
+    })
+  );
+  return server;
 }
 
-async function getForecastData(location, days) {
-  // 模擬 API 呼叫
-  return Array.from({ length: days }, (_, i) => ({
-    day: i + 1,
-    temperature: 70 + Math.floor(Math.random() * 10),
-    conditions: i % 2 === 0 ? "Sunny" : "Partly Cloudy"
-  }));
-}
-
-// 使用 stdio 傳輸連接伺服器
-const transport = new StdioServerTransport();
-server.connect(transport).catch(console.error);
-
-console.log("Weather MCP Server started");
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
-此 JavaScript 範例示範如何使用模型上下文協議 SDK 建立 MCP 伺服器。顯示如何註冊兩個名稱為 `weatherTool` 和 `forecastTool` 的工具，並透過 `StdioServerTransport` 讓 MCP 客戶端使用。
+設定用戶端以啟動 `node` ，並使用絕對 `server.mjs` 路徑。
+`registerTool` 會將經過驗證的結構描述與其實作關聯。
+`serveStdio` 會選擇現代服務行為；在此 SDK 中，直接將伺服器連線至
+`StdioServerTransport` 屬於舊版路徑，即使已
+設定版本亦然。 `legacy: "reject"` 可避免意外回退。
+
+來源： [TypeScript SDK v2.4.0 註冊範例](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/mcp.examples.ts)
+和 [現代 stdio 進入點](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/serveStdio.ts).
+
+### 跨語言嘗試相同操作
+
+如果您已設定好現代用戶端，請傳送 `server/discover`，接著 `tools/list`，並呼叫 `add`
+使用 `{"a": 2, "b": 3}`。結果應代表 `5`。SDK 可能會以不同方式包裝
+基本型別結果，因此請檢查 `content` 以及（若有）
+`structuredContent` ，而不要假設每個 SDK 都會傳回相同文字。
+也請傳送非數字引數，並確認它會失敗，而不是產生
+成功的總和。請檢查探索到的支援版本，以及實際請求的
+中繼資料：程序正在執行本身，並不能證明它提供哪個協定。
+
+這四個內嵌伺服器都使用 stdio，並等待用戶端輸入；在一般終端機中
+執行其中一個不會印出聊天回應。請將 stdout 保留給 MCP 訊息，
+並使用 stderr 顯示診斷資訊。如果用戶端無法啟動
+伺服器，請檢查可執行檔、指令碼或 DLL 的絕對路徑、工作
+目錄，以及已安裝的 SDK 版本。如果探索失敗，請檢查
+用戶端是否使用 `2026-07-28` 而非較舊的初始化交握。
+請檢查伺服器的 stderr，而不要假設正在執行的程序就有
+回應。若要使用引導式用戶端，請參閱
+[用戶端課程](../03-GettingStarted/02-client/README.md).
 
 ## 安全性與授權
 
-MCP 包含多項內建概念和機制，以管理協議中的安全性與授權：
+MCP 包含數個內建概念和機制，用於在整個協定中管理安全性與授權：
 
-1. <strong>工具使用權限控制</strong>：  
-  客戶端在會話期間可指定模型被允許使用的工具，確保僅能存取明確授權的工具，降低非預期或不安全操作的風險。權限可依使用者偏好、組織政策或互動上下文動態配置。
+1. <strong>工具權限控管</strong>:  
+  用戶端可以指定模型在每個請求或工作流程中可使用哪些工具。
+  這可減少模型意外接觸資訊的情況，但並非伺服器端的存取
+  控制。伺服器必須對每個請求獨立授權呼叫者。
 
-2. <strong>驗證</strong>：  
-  伺服器可要求驗證後，才授權工具、資源或敏感操作的存取。可能使用 API 密鑰、OAuth 代幣或其他驗證方案。適當的驗證確保只有受信任的客戶端與使用者能調用伺服器端能力。
+2. <strong>驗證</strong>:  
+  受保護的遠端伺服器會遵循 MCP OAuth 授權規範。
+  請驗證持有者權杖是否適用於預期資源，並區分
+  驗證 (誰在呼叫) 與授權 (他們可以做什麼).
 
-3. <strong>參數驗證</strong>：  
-  對所有工具調用執行參數驗證。各工具會定義其參數的預期類型、格式和限制，伺服器會相應驗證傳入請求。這可阻止格式錯誤或惡意輸入進入工具實作，維護操作完整性。
+3. <strong>驗證</strong>:  
+  每個工具都會定義預期型別和限制，伺服器必須在執行前
+  驗證引數。僅進行結構描述驗證無法防止注入：
+  請在實作中使用參數化資料庫查詢、安全的子程序 API，以及明確的路徑
+  界線。
 
-4. <strong>速率限制</strong>：  
-  為防止濫用並確保伺服器資源公平使用，MCP 伺服器可對工具呼叫和資源存取實施速率限制。速率限制可依使用者、會話或全域設定，有助防止拒絕服務攻擊或過度資源消耗。
+4. <strong>速率限制</strong>:  
+  為防止濫用並確保公平使用伺服器資源，MCP 伺服器可以
+  對工具呼叫和資源存取實施速率限制。速率限制可以按使用者、憑證、
+  操作或全域套用。
 
-藉由結合上述機制，MCP 為語言模型與外部工具及資料來源整合提供安全基礎，並賦予使用者與開發者細粒度的存取與使用控制。
+結合這些機制後，MCP 為語言模型與外部工具及資料來源的整合提供安全基礎，同時讓使用者和開發人員能細緻控管存取與使用方式。
 
-## 協議訊息與通訊流程
+## 協定訊息與通訊流程
 
-MCP 通訊使用結構化的 **JSON-RPC 2.0** 訊息，以促進主機、客戶端與伺服器間清晰可靠的互動。協議定義針對不同操作類型的特定訊息模式：
+MCP 通訊使用結構化的 **JSON-RPC 2.0** 訊息，促進主機、用戶端與伺服器之間清晰且可靠的互動。協定會針對不同類型的操作定義特定訊息模式：
 
-### 核心訊息類型：
+### 核心訊息類型
 
-#### <strong>初始化訊息</strong>
-- **`initialize` 請求**：建立連線並協商協議版本與能力
-- **`initialize` 回應**：確認支援的特性與伺服器資訊  
-- **`notifications/initialized`**：訊號初始化完成，會話準備就緒
+#### 請求中繼資料與探索
 
-#### <strong>探索訊息</strong>
-- **`tools/list` 請求**：探索伺服器可用工具
-- **`resources/list` 請求**：列出可用資源（資料來源）
-- **`prompts/list` 請求**：取得可用提示範本
+- <strong>每個請求的中繼資料</strong>: 每個 `2026-07-28` 請求都是獨立完整的。
+  中的協定版本與用戶端能力 `_meta` 都是必要項目。用戶端
+  身分 (`clientInfo`) 則是 SHOULD：本課程的範例會依慣例傳送此資訊，
+  也接受未包含此資訊的請求。這三者都是用戶端自行宣告的
+  聲明，而非驗證資訊；絕不可據此授權請求。
+  中的 `identity-is-optional` 步驟
+  [3.17 線上記錄](../../../03-GettingStarted/17-stateless-core/wire-transcript.json)
+  會測試此行為。
+- **`server/discover` 請求**: 取得支援的協定版本、伺服器
+  身分、能力與擴充功能（用戶端需要時）。
+- **Streamable HTTP 標頭**: HTTP 請求會包含 `MCP-Protocol-Version` 和
+  `Mcp-Method`; `tools/call`, `resources/read`，也會包含 `prompts/get` ，並符合本文中的
+  `Mcp-Name`或資源 `name` 。協定標頭 `uri`必須與本文的版本中繼資料相符。
+  必須與本文的版本中繼資料相符。
 
-#### <strong>執行訊息</strong>  
-- **`tools/call` 請求**：使用指定參數執行特定工具
-- **`resources/read` 請求**：擷取特定資源內容
-- **`prompts/get` 請求**：取得提示範本，可帶選用參數
+較早協定版本中的 `initialize`/`notifications/initialized` 交握與協定層級工作階段 ID
+並非 MCP 的一部分 `2026-07-28`.
 
-#### <strong>客戶端訊息</strong>
-- **`sampling/complete` 請求**：伺服器請求客戶端提供大型語言模型完成
-- **`elicitation/request`**：伺服器透過客戶端介面請求使用者輸入
-- <strong>記錄訊息</strong>：伺服器向客戶端發送結構化日誌訊息
+#### 探索訊息
 
-#### <strong>通知訊息</strong>
-- **`notifications/tools/list_changed`**：伺服器通知客戶端工具列表變更
-- **`notifications/resources/list_changed`**：伺服器通知客戶端資源列表變更  
-- **`notifications/prompts/list_changed`**：伺服器通知客戶端提示列表變更
+- **`tools/list` 請求**: 探索伺服器上可用的工具
+- **`resources/list` 請求**: 列出可用資源 (資料來源)
+- **`prompts/list` 請求**: 取得可用的提示範本
 
-### 訊息結構：
+#### 執行訊息
 
-所有 MCP 訊息均依照 JSON-RPC 2.0 格式：
-- <strong>請求訊息</strong>：含 `id`、`method` 及選用的 `params`
-- <strong>回應訊息</strong>：含 `id` 與 `result` 或 `error`  
-- <strong>通知訊息</strong>：含 `method` 及選用的 `params`（無 `id`，不需回應）
+- **`tools/call` 請求**: 使用提供的參數執行特定工具
+- **`resources/read` 請求**: 從特定資源取得內容
+- **`prompts/get` 請求**: 使用可選參數擷取提示範本
 
-此結構化通訊確保互動可被可靠追蹤且具擴充性，支持如即時更新、工具串接與強健錯誤處理等進階場景。
+#### 用戶端端輸入請求
 
-### 任務 (實驗性)
+- **`elicitation/create`**: 伺服器透過用戶端請求使用者輸入
+  介面，同時處理用戶端請求。
+- **`sampling/createMessage`**: 已棄用的伺服器 LLM 完成請求。
+- **`roots/list`**: 已棄用的伺服器用戶端檔案系統根目錄請求。
 
-> **展望未來：** `2026-07-28` 版本候選將任務從實驗核心規範中分出，放入專屬任務擴展，並重新設計生命週期（含 `tasks/get`、`tasks/update`、`tasks/cancel`，移除 `tasks/list`）。如果您使用下述實驗性 API，請計劃遷移。詳見 [MCP 變更內容：2026-07-28 版本候選](./mcp-2026-07-28-release-candidate.md)。
+在 `2026-07-28`之下，伺服器對用戶端的輸入請求會使用多輪往返
+`InputRequiredResult` 模式，而非依賴持續存在的工作階段。
 
-<strong>任務</strong>為實驗功能，提供耐久執行包裝，啟用延遲結果檢索與狀態追蹤的 MCP 請求：
+#### 通知訊息
 
-- <strong>長時間執行操作</strong>：追蹤昂貴計算、工作流程自動化與批次處理
-- <strong>延遲結果</strong>：輪詢任務狀態並於操作完成時取得結果
-- <strong>狀態追蹤</strong>：透過定義的生命週期狀態監控任務進度
-- <strong>多階段操作</strong>：支援跨多次互動的複雜工作流程
+變更通知需要使用支援的 `subscriptions/listen` 請求，並包含
+對應的選擇加入篩選條件及確認。這些通知不會廣播
+給每個已連線的用戶端：
 
-任務將標準 MCP 請求包裝起來，啟用非同步執行模式，適用於無法立即完成的操作。
+- **`notifications/tools/list_changed`**: 伺服器通知用戶端工具有所變更
+- **`notifications/resources/list_changed`**: 伺服器通知用戶端資源有所變更  
+- **`notifications/prompts/list_changed`**: 伺服器通知用戶端提示有所變更
 
-## 主要摘要
+限定於請求的 `notifications/progress` 需要用戶端提供進度權杖，且仍與其來源請求相關聯，而非
+變更訂閱串流。已完成且可快取的探索、清單和
+資源讀取結果需要
+及 `ttlMs` ；請採用公布的 `cacheScope`新鮮度，並依授權情境隔離私人快取，而不只是依
+使用者隔離。請勿快取 MRTR 中間結果，或帶有
+或
+`inputResponses` 的重試結果。請參閱 `requestState`訂閱
+[與](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+快取 [。](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching).
 
-- <strong>架構</strong>：MCP 採用客戶端-伺服器架構，主機管理多個客戶端與伺服器連線
-- <strong>參與者</strong>：生態系包括主機（AI 應用）、客戶端（協議連接器）及伺服器（能力提供者）
-- <strong>傳輸機制</strong>：通訊支援 STDIO（本地）與可串流 HTTP（具選用 SSE，遠端）
-- <strong>核心原語</strong>：伺服器開放工具（可執行函數）、資源（資料來源）與提示模板
-- <strong>客戶端原語</strong>：伺服器可請求取樣（支援工具呼叫的大型語言模型完成）、引導（包含 URL 模式的使用者輸入）、根目錄（檔案系統邊界）及日誌
-- <strong>實驗功能</strong>：任務為長時間操作提供耐久執行包裝
-- <strong>協議基礎</strong>：建構於 JSON-RPC 2.0，使用基於日期的版本控制（目前為 2025-11-25）
-- <strong>即時能力</strong>：支援通知以動態更新與即時同步
-- <strong>重視安全</strong>：明確的使用者同意、資料隱私保護及安全傳輸為核心要求
+### 訊息結構
 
-## 練習
+所有 MCP 訊息都遵循 JSON-RPC 2.0 格式，包含：
 
-設計一個在您領域中有用的簡單 MCP 工具。定義：
-1. 工具名稱為何
-2. 接受哪些參數
-3. 會回傳什麼輸出
-4. 模型如何使用該工具來解決使用者問題
+- <strong>請求訊息</strong>: 包含 `id` 和 `method`；現代 MCP 請求也必須包含 `params._meta`，儘管基礎 JSON-RPC 將 `params` 視為可選項目
+- <strong>回應訊息</strong>: 包含 `id` ，以及 `result` 或 `error`  
+- <strong>通知訊息</strong>: 包含 `method` 以及可選的 `params` (不 `id` 需要回應)
 
+成功的結果物件也必須包含 `resultType`: `"complete"` 作為最終
+結果，或包含 `"input_required"` 作為 MRTR 中間結果。若缺少
+`resultType` ，則視為 `"complete"` 僅適用於較早協定版本伺服器的情況；2026-07-28 伺服器必須傳送此欄位。用戶端必須將
+無法辨識的值視為無效。協定錯誤
+`resultType` 使用 JSON-RPC
+；工具執行失敗則可能是已完成的 `error`工具結果，且帶有
+。兩者都不可視為成功輸出。 `isError: true`這種結構化通訊可確保互動可靠、可追蹤且可擴充，支援即時更新、工具串接和健全錯誤處理等進階情境。
+
+Tasks 擴充功能
+
+### 在 MCP
+
+中，Tasks 是正式擴充功能，而非實驗性 `2026-07-28`核心功能。它使用重新設計的
+，以及 `tasks/get`, `tasks/update`生命週期；
+`tasks/cancel` 已移除。實驗性的 `tasks/list` Tasks API 與此擴充功能不具回溯相容性。請參閱
+`2025-11-25` MCP 的變更內容：2026-07-28 規範
+[Tasks](./mcp-2026-07-28.md).
+
+**提供持久的執行包裝層，以便延後擷取結果並** 追蹤狀態：
+長時間執行的作業
+
+- **追蹤耗時的運算、工作流程自動化和批次處理**: 延後的結果
+- **輪詢工作狀態，並在作業完成時取得結果**: 狀態追蹤
+- <strong>透過定義的生命週期狀態監控工作進度</strong>: 多步驟作業
+- <strong>支援跨越多次互動的複雜工作流程</strong>: Tasks 會包裝標準 MCP 請求，讓無法立即完成的作業可以採用非同步執行模式。
+
+重點摘要
+
+## 架構
+
+- **MCP 採用用戶端－伺服器架構，由主機管理與伺服器的多個用戶端連線**: 參與者
+- <strong>此生態系統包含主機</strong>: AI 應用程式 (、用戶端)協定連接器 (以及伺服器)能力提供者 (傳輸機制)
+- **通訊支援 stdio**: 本機 (以及 Streamable) HTTP
+  遠端 (移除了獨立的 GET 事件串流); `2026-07-28` 核心基本元素
+- <strong>伺服器提供工具</strong>: 可執行函式 (、資源)資料來源 (以及提示)範本 (用戶端基本元素)
+- **Elicitation 支援使用者輸入，而 Sampling 和**: Roots 僅保留為已棄用的相容性功能
+  擴充功能
+- **正式的 Tasks 擴充功能提供持久的執行**: 包裝層，適用於長時間執行的作業
+  協定基礎
+- **以 JSON-RPC 2.0 為基礎，並採用日期版本控制**: 目前版本：
+  (即時能力 `2026-07-28`)
+- <strong>支援選擇加入的變更訂閱和限定於請求的進度通知</strong>: 安全優先
+- **明確的使用者同意、資料隱私保護和安全傳輸都是核心要求**: 練習
+
+## 不必安裝任何東西即可練習：
+
+使用者請助理將 2 和 3 相加。請辨識此情境中的主機、用戶端、伺服器、
+
+1. 工具、輸入和結果。
+   請說出主機在執行影響重大的工具呼叫之前應採取的一項行動。
+2. 設計一個適用於您領域的工具。寫出其名稱、輸入參數、
+3. 預期輸出，以及模型可能建議使用它的情境。
+   檢查您的答案
+
+**助理應用程式是主機，其 MCP 元件:** 是用戶端，而計算機程式是伺服器。其
+工具 `add` 接收
+和 `2` ，並傳回 `3` 。如果操作敏感或影響重大，主機應顯示該操作並要求 `5`確認；伺服器仍必須
+授權此請求。您自行設計的工具答案會因人而異。
+接下來
 
 ---
 
-## 接下來
+## 繼續閱讀
 
-下一章節：[第 2 章：安全性](../02-Security/README.md)
-
-
-好奇 `2025-11-25` 之後會發生什麼嗎？請閱讀 [MCP 的變更：2026-07-28 候選版本](./mcp-2026-07-28-release-candidate.md)。
+2026-07-28 修訂版 [，以了解](./mcp-2026-07-28.md) 目前的請求模型並辨識較舊範例。接著建立
+第一個伺服器
+[。](../03-GettingStarted/01-first-server/README.md)安全性課程
+[接續在入門實作](../02-Security/README.md) 學習順序中
+。
 
 ---
 

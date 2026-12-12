@@ -1,57 +1,77 @@
-# MCP計算機サーバー (Python)
+# Python計算機MCPサンプル
 
+このレッスンは [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+CPython **3.13.17** と **mcp==2.3.0**.
 
+この任意のサンプルは、 [最初のサーバー](../../01-first-server/README.md).
+ローカルのstdio接続を介して4つの算術ツールを提供し、AIサービスやAPIキーを
+必要としません。
 
-Pythonで実装されたシンプルなModel Context Protocol（MCP）サーバーで、基本的な計算機能を提供します。
+## 学べること
 
+ローカルの計算機を実行し、無効な除算がどのように報告されるかを確認します。
 
-## インストール
+## 前提条件
 
-必要な依存関係をインストールします：
+上記の最初のサーバーのレッスンを確認し、MCP Python SDKとともにCPython 3.13.17を
+使用してください。
 
-```bash
-pip install -r requirements.txt
-```
+## セットアップと実行
 
-またはMCP Python SDKを直接インストールします：
+このディレクトリから実行します:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
-
-## 使い方
-
-### サーバーの起動
-
-サーバーはMCPクライアント（Claude Desktopなど）による利用を想定しています。サーバーを起動するには：
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-<strong>注意</strong>：ターミナルで直接実行するとJSON-RPCの検証エラーが表示されます。これは正常な動作で、サーバーは正しい形式のMCPクライアントメッセージを待機しています。
+macOSまたはLinuxでは、次のコマンドで有効化します `source .venv/bin/activate`.
+サーバーは標準入力でJSON-RPCを待ち受けます。最新のMCPホストを、
+この環境のPython実行ファイルとスクリプトの絶対パスを使って設定してください。
+ウェブページを表示するのではなく、クライアントの接続を待つのが通常の動作です。
+停止するにはCtrl+Cを押します。
 
-### 関数のテスト
+## 学習内容と確認事項
 
-計算機能が正しく動作するか確認するには：
+SDKは次のツールのスキーマを生成します: `add`, `subtract`, `multiply`、および `divide`.
+各スキーマには、ツールが想定する入力が記述されています。stdioでは、クライアントと
+サーバーは標準入力と標準出力を介して通信します。
+ゼロ除算では `isError: true`が返されます。成功を示す文字列ではありません。
+このサンプルでは、バージョンの注入やエラーレスポンスの書き換えを行う独自のストリームラッパーではなく、
+SDK標準のディスカバリーとメタデータを使用します。
 
-```bash
-python test_calculator.py
+リポジトリのルートから実行します:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
+
+通信プロトコルのテスト範囲と [共通テストマトリクス](../../tests/python/README.md) については、
+制限事項も確認してください。 `test_calculator.py` また、pytestで単独実行することもできます。
 
 ## トラブルシューティング
 
-### インポートエラー
+Pythonで `mcp`をインポートできない場合は、仮想環境を有効にして、
+`requirements.txt` このサンプルディレクトリからインストールしてください。 `pytest` が見つからない場合は、
+上記のテスト要件をインストールしてください。ホストはHTTPポートに接続するのではなく、stdioのサブプロセスとしてサーバーを起動する必要があります。
+ソースパターン:
 
-`ModuleNotFoundError: No module named 'mcp'`が表示された場合は、MCP Python SDKをインストールしてください：
+ソースパターン: [公式SDKツール](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
+## 理解度を確認する
 
-### 直接実行時のJSON-RPCエラー
+除数がゼロの場合、どうなりますか？ツールはエラー結果を返します。
 
-直接サーバー実行時に「Invalid JSON: EOF while parsing a value」のようなエラーが出るのは予期された現象です。サーバーはMCPクライアントのメッセージを必要とし、直接ターミナルからの入力には対応していません。
+## まとめ
+
+ローカルサーバーは4つの算術ツールを提供し、ゼロ除算を拒否します。
+
+## 次のステップ
+
+引き続き [最初のクライアント](../../02-client/README.md).
 
 ---
 

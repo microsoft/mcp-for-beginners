@@ -1,98 +1,180 @@
-# नमूना
+# C# HTTP के माध्यम से कैलकुलेटर
 
-पिछला उदाहरण दिखाता है कि कैसे स्थानीय .NET प्रोजेक्ट को `stdio` प्रकार के साथ उपयोग किया जाता है। और कैसे कंटेनर में सर्वर को स्थानीय रूप से चलाया जाता है। यह कई स्थितियों में एक अच्छा समाधान है। हालांकि, सर्वर को दूरस्थ रूप से चलाना, जैसे कि किसी क्लाउड वातावरण में, उपयोगी हो सकता है। यही वह जगह है जहां `http` प्रकार आता है।
+यह पाठ [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) आधिकारिक C# SDK 2.4.1 के साथ।
 
-`04-PracticalImplementation` फोल्डर में समाधान को देखने पर, यह पिछली तुलना में बहुत अधिक जटिल लग सकता है। लेकिन वास्तव में ऐसा नहीं है। यदि आप प्रोजेक्ट `src/Calculator` को ध्यान से देखेंगे, तो आप पाएंगे कि यह ज्यादातर पिछला उदाहरण जैसा ही है। एकमात्र अंतर यह है कि हम HTTP अनुरोधों को संभालने के लिए एक अलग लाइब्रेरी `ModelContextProtocol.AspNetCore` का उपयोग कर रहे हैं। और हम `IsPrime` मेथड को प्राइवेट कर देते हैं, सिर्फ यह दिखाने के लिए कि आप अपने कोड में प्राइवेट मेथड्स भी रख सकते हैं। बाकी का कोड पहले जैसा ही है।
+इस्तेमाल करें [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0)
+(runtime 10.0.15) और repository का पूरा clone। SDK सॉफ़्टवेयर बनाने के लिए टूल और
+लाइब्रेरी का एक सेट है। स्वचालित परीक्षण,
+Module 03 के साथ एक सहायक साझा करता है, इसलिए केवल इस directory को कॉपी करना पर्याप्त नहीं है।
 
-अन्य प्रोजेक्ट [Aspire](https://aspire.dev/get-started/what-is-aspire/) से हैं। समाधान में Aspire होने से डेवलपर के लिए विकास और परीक्षण के दौरान अनुभव बेहतर होता है और यह प्रेक्षणीयता में मदद करता है। सर्वर चलाने के लिए आवश्यक नहीं है, लेकिन इसे अपने समाधान में रखना अच्छी प्रैक्टिस है।
+यह एक विकल्प है [व्यावहारिक कार्यान्वयन पाठ](../../README.md),
+जिसमें setup और downloads को छोड़कर 60–120 मिनट लगने का अनुमान है। पहले पूरा करें
+[पहले सर्वर वाला](../../../03-GettingStarted/01-first-server/README.md) पाठ
+और .NET project चलाना सीखें।
+आप कैलकुलेटर को HTTP के माध्यम से चलाएँगे, उसके टूल कॉल करेंगे, और उन
+अतिरिक्त नियंत्रणों की पहचान करेंगे जो दूरस्थ पहुँच के लिए आवश्यक हैं।
+
+मानक इनपुट/आउटपुट के माध्यम से लॉन्च किए गए सर्वर के विपरीत (`stdio`), यह उदाहरण
+स्थानीय रूप से HTTP पर अनुरोध सुनता है। नेटवर्क ट्रांसपोर्ट से सर्वर अपने-आप
+दूरस्थ रूप से उपलब्ध कराने के लिए सुरक्षित नहीं हो जाता।
+
+यह `src/Calculator` project, पहले के sample के अंकगणितीय टूल फिर से इस्तेमाल करता है
+और जोड़ता है `next_five_prime_numbers`। यह HTTP अनुरोधों को संभालने के लिए `ModelContextProtocol.AspNetCore`
+का इस्तेमाल करता है। इसका अभाज्य संख्या जाँचने वाला सहायक private है, न कि
+टूल के रूप में उपलब्ध।
+
+ये [Aspire](https://aspire.dev/get-started/what-is-aspire/) projects
+स्थानीय सर्वर को व्यवस्थित करते हैं और एक dashboard देते हैं। कैलकुलेटर को सीधे
+चलाने के लिए Aspire आवश्यक नहीं है।
+
+खोज सुविधा से client पता लगा सकता है कि सर्वर किन चीज़ों का समर्थन करता है। SDK
+खोज और स्वतंत्र अनुरोधों को संभालता है: हर अनुरोध में protocol का विवरण और
+आवश्यक HTTP `Mcp-Method`/`Mcp-Name` headers होते हैं। Header वह जानकारी है
+जो HTTP अनुरोध के साथ जुड़ी होती है। मौजूदा protocol
+कनेक्शन-स्तर का session स्थापित नहीं करता।
+
+## Azure के बिना build और परीक्षण करें
+
+repository के root से:
+
+```powershell
+dotnet build 04-PracticalImplementation/samples/csharp/Calculator.sln --configuration Debug
+if ($LASTEXITCODE -ne 0) { throw "Build failed" }
+dotnet run --project 04-PracticalImplementation/samples/csharp/tests/SmokeTests.csproj
+if ($LASTEXITCODE -ne 0) { throw "Smoke tests failed" }
+```
+
+परीक्षण अंकगणित की जाँच करते हैं और loopback HTTP पर आधिकारिक SDK client का इस्तेमाल करते हैं,
+जो आपकी मशीन तक सीमित रहता है। वे सर्वर का पता लगाते हैं, हर
+टूल को सूचीबद्ध करके कॉल करते हैं, और errors तथा HTTP headers की जाँच करते हैं। वे cache fields भी जाँचते हैं, जो
+बताते हैं कि client किसी नतीजे का दोबारा इस्तेमाल कर सकता है या नहीं। सर्वर
+resources या prompts उपलब्ध नहीं कराता।
+
+यह suite सीधे `Calculator` लॉन्च करती है, फिर Aspire AppHost शुरू करती है और
+इसके दिए गए HTTP address के ज़रिए जाँच दोहराती है।
+
+अगर आप portable SDK का इस्तेमाल कर रहे हैं, तो `DOTNET_HOST_PATH` को उसके executable पर सेट करें, `DOTNET_ROOT` को उसकी installation directory पर सेट करें, और उस directory को मौजूदा process के `PATH`में सबसे आगे जोड़ें। Aspire की child processes केवल `dotnet`; `DOTNET_ROOT` को invoke करती हैं; इससे SDK executable नहीं चुना जाता। मशीन-व्यापी `PATH`.
+
+अपेक्षित सारांश:
+
+```text
+PASS Aspire-managed calculator: dynamic endpoint and complete MCP HTTP checks.
+PASS Module 04: calculator units, standalone and Aspire HTTP MCP tools, protocol 2026-07-28.
+```
+
+Aspire के बिना केवल कैलकुलेटर चलाने के लिए, इस directory से यह command इस्तेमाल करें:
+
+```shell
+dotnet run --project src/Calculator --launch-profile http
+```
+
+डिफ़ॉल्ट address है `http://127.0.0.1:5058/mcp`। सर्वर केवल
+कॉन्फ़िगर किए गए स्थानीय Host नाम और addresses स्वीकार करता है। `Origin` header उस
+scheme, host और port की पहचान करता है जिस page से browser अनुरोध शुरू हुआ था। अनुरोध में
+न हो सकता है `Origin`; अगर यह दिया गया हो, तो इसे अनुरोध के scheme और
+address से मेल खाना चाहिए। यह बिना authentication वाला स्थानीय demo है। दूरस्थ deployment से पहले
+authorization और
+उपयुक्त origin policy जोड़ें। `AllowedHosts` को अपने deployment hostname पर सेट करें,
+इसके बजाय `*`.
+
+परीक्षण करते समय terminal खुला रखें और सर्वर रोकने के लिए Ctrl+C दबाएँ। अगर
+port व्यस्त है, तो दूसरी process रोकें या कोई अलग
+loopback port कॉन्फ़िगर करें, फिर अपने client में वही port इस्तेमाल करें। अगर build में
+SDK error आए, तो आवश्यक SDK के लिए `dotnet --list-sdks` देखें।
 
 ## सर्वर को स्थानीय रूप से शुरू करें
 
-1. VS Code (C# DevKit एक्सटेंशन के साथ) से, `04-PracticalImplementation/samples/csharp` निर्देशिका में जाएं।
-1. सर्वर शुरू करने के लिए निम्न कमांड चलाएं:
+1. किसी terminal में, `04-PracticalImplementation/samples/csharp` directory पर जाएँ।
+1. सर्वर शुरू करने के लिए यह command चलाएँ:
 
    ```bash
-    dotnet watch run --project ./src/AppHost
+   dotnet watch run --project ./src/AppHost --launch-profile http
    ```
 
-1. जब वेब ब्राउज़र Aspire डैशबोर्ड खोलता है, तो `http` URL नोट करें। यह कुछ ऐसा होना चाहिए `http://localhost:5058/`।
+   इस `http` profile को HTTPS certificate की आवश्यकता नहीं है। इसके बजाय डिफ़ॉल्ट `https` profile इस्तेमाल करने के लिए, पहले .NET development certificate को इस command से trust करें `dotnet dev-certs https --trust`.
 
-   ![Aspire Dashboard](../../../../../translated_images/hi/dotnet-aspire-dashboard.0a7095710e9301e9.webp)
+1. terminal में छपे login link का इस्तेमाल करके Aspire dashboard खोलें।
+   में **Resources** सूची में, `calc-mcp`का endpoint URL नोट करें। इसका port
+   standalone server के port से अलग हो सकता है।
 
-## MCP इंस्पेक्टर के साथ स्ट्रीम करने योग्य HTTP का परीक्षण करें
+   ![चलते हुए कैलकुलेटर और उसके endpoint को दिखाने वाले Aspire dashboard का स्क्रीनशॉट।](../../../../../translated_images/hi/dotnet-aspire-dashboard.0a7095710e9301e9.webp)
 
-यदि आपके पास Node.js 22.7.5 या उससे ऊपर है, तो आप MCP इंस्पेक्टर का उपयोग करके अपने सर्वर का परीक्षण कर सकते हैं।
+## MCP Inspector के साथ Streamable HTTP का परीक्षण करें
 
-सर्वर शुरू करें और टर्मिनल में निम्न कमांड चलाएं:
+इस्तेमाल करें [Node.js 26.14.0](https://nodejs.org/) और
+[source से बनाया गया Inspector CLI](../../README.md#inspector-cli-setup)। जब
+standalone calculator चल रहा हो, तो दूसरा PowerShell terminal खोलें,
+`INSPECTOR_CLI` जैसा कि setup में बताया गया है, उसे सेट करें और यह चलाएँ:
 
-```bash
-npx @modelcontextprotocol/inspector http://localhost:5058
+```powershell
+node $env:INSPECTOR_CLI "http://127.0.0.1:5058/mcp" --transport http --method tools/list --protocol-era modern --connect-timeout 15000 --format json
+node $env:INSPECTOR_CLI "http://127.0.0.1:5058/mcp" --transport http --method tools/call --tool-name next_five_prime_numbers --tool-arg startNumber=10 --protocol-era modern --connect-timeout 15000 --format json
 ```
 
-![MCP Inspector](../../../../../translated_images/hi/mcp-inspector.c223422b9b494fb4.webp)
+इस सूची में पाँच टूल हैं; prime call यह लौटाता है `[11,13,17,19,23]`.
+dashboard का वास्तविक endpoint इस्तेमाल करें और अंत में `/mcp` जोड़ें, अगर Aspire का परीक्षण कर रहे हों
+। अगर connection विफल हो, तो पुष्टि करें कि सर्वर चल रहा है और
+port मेल खाता है।
 
-- ट्रांसपोर्ट प्रकार के रूप में `Streamable HTTP` चुनें।
-- Url फील्ड में, पहले नोट किए गए सर्वर के URL को दर्ज करें, और उसके बाद `/mcp` जोड़ें। यह `http` (https नहीं) होना चाहिए, कुछ ऐसा `http://localhost:5058/mcp`।
-- Connect बटन चुनें।
+## VS Code में GitHub Copilot Chat के साथ परीक्षण करें
 
-इंस्पेक्टर का एक अच्छा पहलू यह है कि यह आपको क्या हो रहा है उस पर अच्छी दृश्यता प्रदान करता है।
+standalone server चलने पर, VS Code में Copilot harness चुनें।
+चलाएँ **Chat: Open Customizations**, चुनें **MCP Servers**, फिर **Add Server**.
+HTTP server चुनें और यह दर्ज करें `http://127.0.0.1:5058/mcp`।
+workspace-root `.mcp.json` destination चुनें, अगर विकल्प दिया जाए, या **Global** >
+**Copilot Global** अपनी व्यक्तिगत configuration के लिए चुनें।
 
-- उपलब्ध टूल्स की सूची बनाने का प्रयास करें
-- कुछ टूल्स का प्रयोग करें, यह पहले की तरह काम करना चाहिए।
+इसके बजाय, यह entry `mcpServers` object में, workspace-root
+`.mcp.json` में या अपनी Copilot user configuration में जोड़ें। मौजूदा entries को बनाए रखें;
+देखें [configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+file के स्थानों और setup के लिए:
 
-## VS Code में GitHub Copilot Chat के साथ MCP Server का परीक्षण करें
-
-Streamable HTTP ट्रांसपोर्ट का उपयोग करने के लिए, पहले बनाए गए `calc-mcp` सर्वर की कॉन्फ़िगरेशन को इस तरह बदलें:
-
-```jsonc
-// .vscode/mcp.json
+```json
 {
-  "servers": {
+  "mcpServers": {
     "calc-mcp": {
       "type": "http",
-      "url": "http://localhost:5058/mcp"
+      "url": "http://127.0.0.1:5058/mcp",
+      "tools": ["*"]
     }
   }
 }
 ```
 
-कुछ परीक्षण करें:
+पुराना `.vscode/mcp.json` editor द्वारा प्रबंधित `servers` format इस्तेमाल करता है
+Local compatibility के लिए; पात्र definitions को Copilot तक भेजा जा सकता है, लेकिन
+Copilot harness उस file को सीधे नहीं पढ़ता।
 
-- "3 prime numbers after 6780" पूछें। ध्यान दें कि Copilot नए टूल्स `NextFivePrimeNumbers` का उपयोग करेगा और केवल पहले 3 अभाज्य संख्याएँ लौटाएगा।
-- "7 prime numbers after 111" पूछें, यह देखने के लिए कि क्या होता है।
-- "John has 24 lollies and wants to distribute them all to his 3 kids. How many lollies does each kid have?" पूछें, यह देखने के लिए कि क्या होता है।
+chat में, "6780 के बाद 3 अभाज्य संख्याएँ" माँगें और संकेत मिलने पर tool call को मंज़ूरी दें।
+लौटाए गए मान जाँचें: tool पाँच अभाज्य संख्याएँ लौटाता है, इसलिए
+assistant को पहली तीन चुननी चाहिए। अगर tool उपलब्ध न हो, तो पुष्टि करें
+कि server चल रहा है और इसकी स्थिति **MCP Servers**.
+में देखें।
+आप 111 के बाद सात अभाज्य संख्याएँ भी माँग सकते हैं, या पूछ सकते हैं कि 24 टॉफ़ियाँ
+तीन बच्चों में बराबर कैसे बाँटी जाएँ, और देख सकते हैं कि assistant कौन-से tools इस्तेमाल करता है।
 
-## सर्वर को Azure पर तैनात करें
+## Azure पर deployment करने पर विचार करें
 
-आइए सर्वर को Azure पर तैनात करें ताकि अधिक लोग इसका उपयोग कर सकें।
+स्थानीय परीक्षण Azure पर deployment नहीं करते और न ही live cloud calls चलाते हैं। Deployment
+से शुल्क लग सकता है। इस demo को सार्वजनिक रूप से
+पहुँच योग्य बनाने से पहले authorization कॉन्फ़िगर करें, और cloud व्यवहार की अलग से पुष्टि करें।
 
-टर्मिनल से, `04-PracticalImplementation/samples/csharp` फोल्डर में जाएं और निम्न कमांड चलाएं:
+शामिल `azure.yaml` Azure Container Apps deployment का विवरण देता है, लेकिन
+स्थानीय sample में दूरस्थ authentication या authorization उपलब्ध नहीं है।
+इसे ज्यों का त्यों प्रकाशित न करें और न ही किसी उदाहरण के deployment URL को अपना बताकर इस्तेमाल करें। इन निर्देशों का पालन करें
+और [दूरस्थ deployment की जाँच-सूची](../../README.md#secure-a-remote-deployment),
+पहुँच नियंत्रण कॉन्फ़िगर और सत्यापित करें, और
+provisioning से पहले संसाधनों की सफ़ाई की व्यवस्था करें।
 
-```bash
-azd up
-```
+## आगे क्या?
 
-तैनाती समाप्त होने के बाद, आपको ऐसा संदेश दिखाई देगा:
+**जाँचें:** क्या HTTP address किसी caller को इन tools का इस्तेमाल करने की अनुमति देता है? नहीं।
+HTTP अनुरोधों को पहुँचाता है; दूरस्थ रूप से उपलब्ध server को callers की पहचान
+सत्यापित करनी होती है और उनके कार्यों को अधिकृत करना होता है।
 
-![Azd deployment success](../../../../../translated_images/hi/azd-deployment-success.bd42940493f1b834.webp)
-
-URL लें और इसे MCP इंस्पेक्टर और GitHub Copilot Chat में उपयोग करें।
-
-```jsonc
-// .vscode/mcp.json
-{
-  "servers": {
-    "calc-mcp": {
-      "type": "http",
-      "url": "https://calc-mcp.gentleriver-3977fbcf.australiaeast.azurecontainerapps.io/mcp"
-    }
-  }
-}
-```
-
-## अगला क्या है?
-
-हमने विभिन्न ट्रांसपोर्ट प्रकार और परीक्षण टूल्स को आजमाया। हमने आपके MCP सर्वर को Azure पर भी तैनात किया। लेकिन क्या होगा अगर हमारे सर्वर को निजी संसाधनों तक पहुंचने की आवश्यकता हो? उदाहरण के लिए, किसी डेटाबेस या निजी API तक? अगले अध्याय में, हम देखेंगे कि हम अपने सर्वर की सुरक्षा को कैसे सुधार सकते हैं।
+HTTP server अंकगणितीय tools को स्थानीय रूप से उपलब्ध कराता है; केवल HTTP उन्हें
+दूरस्थ उपयोगकर्ताओं के लिए सुरक्षित नहीं बनाता। वापस जाएँ [पाठ के अभ्यास पर](../../README.md#exercise)
+या आगे बढ़ें [सर्वोत्तम प्रथाओं पर](../../../08-BestPractices/README.md).
 
 ---
 

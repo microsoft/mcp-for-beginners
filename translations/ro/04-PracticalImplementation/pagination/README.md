@@ -1,465 +1,234 @@
-# Paginarea și Seturile Mari de Rezultate în MCP
+# Paginare și seturi mari de rezultate
 
-Când serverul tău MCP gestionează seturi mari de date - fie listând mii de fișiere, înregistrări din bazele de date sau rezultate ale căutărilor - ai nevoie de paginare pentru a gestiona memoria eficient și a oferi experiențe de utilizator rapide. Acest ghid explică cum să implementezi și să folosești paginarea în MCP.
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## De ce este importantă Paginarea
+**Nivel:** Intermediar. **Durată estimată:** 45–90 de minute, fără a include configurarea
+și descărcările. Folosiți CPython `3.13.17` și SDK-ul oficial `mcp` SDK `2.3.0`.
 
-Fără paginare, răspunsurile mari pot cauza:
+Înainte de a începe, parcurgeți [implementarea practică](../README.md) sau familiarizați-vă cu
+rularea unui client și a unui server Python prin intrarea standard/ieșirea standard
+(`stdio`). Un cursor este un marcaj furnizat de server pentru pagina următoare; un
+cursor opac este o valoare pe care clientul o tratează ca pe un șir neinterpretat.
 
-- **Epuizarea memoriei** - Încărcarea a milioane de înregistrări simultan
-- **Timpuri lente de răspuns** - Utilizatorii așteaptă până când toate datele se încarcă
-- **Erori de timeout** - Cererile depășesc limitele de timp
-- **Performanță slabă AI** - LLM-urile au dificultăți cu un context masiv
+Aflați cum să returnați pagini limitate, să transmiteți un cursor opac, să păstrați o ordine stabilă
+și să respingeți cursorii invalizi. Exemplele executabile de
+[server](../../../../04-PracticalImplementation/pagination/server.py) și [client](../../../../04-PracticalImplementation/pagination/client.py) folosesc SDK-ul oficial.
 
-MCP folosește **paginare bazată pe cursor** pentru o paginare fiabilă și constantă prin seturile de rezultate.
+## De ce să folosiți paginarea?
 
----
+Returnarea unei baze de date sau a unui director întreg poate epuiza memoria, poate întârzia primul
+răspuns util și poate depăși limita de context sau bugetul de solicitări al clientului. Preluați și
+procesați câte o pagină limitată.
 
-## Cum Funcționează Paginarea în MCP
-
-### Conceptul de Cursor
-
-Un **cursor** este un șir opac care marchează poziția ta într-un set de rezultate. Gândește-te la el ca la un semn de carte într-o carte lungă.
+MCP acceptă paginarea cu cursor pentru `tools/list`, `resources/list`,
+`prompts/list`, și `resources/templates/list`. O pagină conține înregistrări și,
+atunci când există o altă pagină, `nextCursor`. Clientul trimite acea valoare exactă ca
+`cursor` în solicitarea următoare. Un cursor absent sau null `nextCursor` încheie parcurgerea.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: tools/list (fără cursor)
-    Server-->>Client: tools [1-10], nextCursor: "abc123"
-    
-    Client->>Server: tools/list (cursor: "abc123")
-    Server-->>Client: tools [11-20], nextCursor: "def456"
-    
-    Client->>Server: tools/list (cursor: "def456")
-    Server-->>Client: tools [21-25], nextCursor: null (sfârșit)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### Paginarea în Metodele MCP
+## Rulați exemplul complet
 
-Aceste metode MCP suportă paginare:
+Din acest director, folosiți Python `3.13.17`:
 
-| Metodă | Returnează | Suport Cursor |
-|--------|---------|----------------|
-| `tools/list` | Definiții unelte | ✅ |
-| `resources/list` | Definiții resurse | ✅ |
-| `prompts/list` | Definiții prompturi | ✅ |
-| `resources/templates/list` | Șabloane resurse | ✅ |
-
----
-
-## Implementare Server
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# Set de date simulat mare
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # Decodează cursorul pentru a obține indexul de pornire
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # Obține pagina de rezultate
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # Calculează următorul cursor
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+Clientul pornește propriul subproces și afișează numele tuturor celor douăsprezece elemente în JSON.
+Suita de teste acoperă acest catalog, un dispozitiv de testare cu cursor gol, laboratorul de memorare în cache
+și exemplul practic în Python.
+Căutați `"items": ["Item 001", ... "Item 012"]` și
+`"supported_versions"` care conțin `2026-07-28`. JSON-ul exact este afișat pe
+o singură linie. Pentru a opri mai devreme, apăsați Ctrl+C.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+Dacă PowerShell blochează activarea, folosiți direct interpretorul:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+apoi `.\.venv\Scripts\python.exe client.py` și
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` după
+instalare. Dacă un import eșuează, verificați dacă instalarea s-a încheiat cu succes
+în mediul activ.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Depanarea problemelor în Windows:** Detectarea poate expira chiar și cu
+`PYTHONUNBUFFERED=1`. Dacă clientul sau testele expiră în așteptarea
+`server/discover`, verificați versiunile Python și `mcp` , înregistrați eroarea
+și nu presupuneți că s-a parcurs catalogul.
 
-// Set de date mare simulat
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+Catalogul este public, imuabil și intenționat de mici dimensiuni: douăsprezece resurse
+servite în pagini de câte patru. Nu demonstrează performanța unei baze de date sau
+autorizarea. Ambele puncte finale sunt procese locale stdio, nu servicii la distanță.
 
-const PAGE_SIZE = 10;
+## Înțelegeți implementarea
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // Decodează cursorul
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // Obține pagina de rezultate
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // Calculează cursorul următor
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### Funcțiile de callback ale serverului
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) folosește `on_list_resources` funcția callback
+de nivel inferior a SDK-ului, deoarece trebuie să controleze explicit paginarea. O funcție callback este o funcție pe care
+SDK-ul o apelează la sosirea unei solicitări. Această funcție callback primește parametrii de paginare
+și returnează un `ListResourcesResult`. SDK-ul adaugă detaliile
+serverului și sugestiile de memorare în cache: private înseamnă că rezultatul nu este destinat unei memorii cache partajate,
+iar durata zero înseamnă că nu trebuie reutilizat ca rezultat nou.
+
+Serverul recunoaște doar marcajele exacte pe care le poate emite pentru versiunea
+catalogului `v1`. Nu transformă niciodată o intrare arbitrară într-un decalaj de listă neverificat.
+Un cursor gol, malformat, în afara intervalului sau învechit returnează `-32602`
+(`Invalid Params`), în loc să reia în tăcere prima pagină. Acest
+server nu emite niciodată `""`, așadar aici un cursor gol este pur și simplu unul pe care nu l-a
+emis. Un alt server poate emite `""` ca un cursor real; consultați
+[Deosebiți un cursor gol de unul omis](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` rezolvă doar URI-urile prezente în același catalog; un element
+necunoscut returnează, de asemenea, `-32602`.
+
+Reprezentarea textuală a acestor marcaje nu este un API pentru clienți. Clienții
+nu trebuie să le analizeze, să le incrementeze sau să-și creeze propriile marcaje.
+
+### Parcurgerea de către client
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) selectează versiunea de protocol curentă și trimite
+`server/discover` pentru a afla ce acceptă serverul. SDK-ul păstrează și un rezultat de detectare
+precompletat atunci când este selectată o versiune. Numai acel rezultat local
+nu dovedește că serverul a primit o solicitare, așa că clientul verifică și
+folosește răspunsul efectiv.
+
+Parcurgerea apoi:
+
+1. Solicită prima pagină fără cursor.
+2. Procesează înregistrările returnate și le citește resursele.
+3. Transmite `next_cursor` neschimbat.
+4. Se oprește doar când nu există niciun cursor următor. Verificarea este `cursor is None`, astfel încât
+   un cursor sub formă de șir gol continuă parcurgerea.
+5. Respinge un cursor repetat în loc să intre într-o buclă infinită.
+
+Funcția de `iter_pages(client)` ajutor din [client.py](../../../../04-PracticalImplementation/pagination/client.py) implementează pașii 1,
+3, 4 și 5 și furnizează câte o pagină.
+
+Această demonstrație minusculă acumulează numele a douăsprezece elemente, pentru o ieșire ușor de citit.
+Pentru seturi mari de date, procesați sau furnizați fiecare pagină în interiorul buclei în loc să
+păstrați toate înregistrările. De asemenea, limitați numărul total de pagini, timpul scurs și citirile de resurse
+din aval, în funcție de bugetul aplicației.
+
+## Deosebiți un cursor gol de unul omis
+
+O solicitare fără `cursor` cere prima pagină. O solicitare cu
+`cursor: ""` cere pagina indicată de server prin șirul gol.
+Acestea sunt solicitări diferite, așa că tratați-le diferit.
+
+Specificația de [paginare](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+spune:
+
+- Clienții **TREBUIE** să trateze cursorii ca pe niște tokenuri opace.
+- Șirul gol este un cursor valid și, prin urmare, **NU TREBUIE** tratat ca
+  sfârșitul rezultatelor.
+- Clienții **AR TREBUI** să trateze un `nextCursor` absent ca sfârșitul rezultatelor.
+- Cursorii invalizi **AR TREBUI** să genereze o eroare cu codul `-32602`.
+- Clienții **NU TREBUIE** să presupună o dimensiune fixă a paginii.
+
+Specificația de [memorare în cache](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+adaugă că serverele **TREBUIE** să aplice aceeași `cacheScope` tuturor paginilor de răspuns
+pentru o anumită solicitare de listă.
+
+Exercițiu: în Python, comparați cursorul cu `None`. `if not cursor` și
+`if cursor:` ambele tratează `""` ca „nu mai există pagini”, astfel încât parcurgerea se oprește mai devreme
+și omite în tăcere restul listei. În TypeScript, comparați cu
+`undefined` în loc să verificați valoarea de adevăr.
+
+Testele de [paginare](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) folosesc un mic
+server de testare al cărui prim `nextCursor` este `""`. Fiecare caz este verificat
+separat:
+
+| Test | Solicitare | Ce demonstrează |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | Fără cursor | Serverul returnează prima pagină, iar valoarea sa `nextCursor` este `""`, ceea ce înseamnă că urmează mai multe rezultate. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | Serverul returnează a doua pagină, nu prima. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | Parcurgerea nu trimite niciun cursor, apoi `""`, apoi `page-3`, returnează toate cele cinci elemente, iar fiecare pagină are aceeași valoare `ttlMs` și `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | Prima pagină din cache, apoi `cursor: ""` | Clientul SDK a memorat în cache doar pagina fără cursor. Solicitarea `""` a ajuns totuși la server. |
+
+Pentru a verifica singur testele, modificați `if cursor is None` din `iter_pages` în
+`if not cursor` și rulați-le. Testul de parcurgere eșuează, deoarece este preluată doar prima
+pagină. Anulați apoi modificarea.
+
+## Alegeți o strategie pentru cursor
+
+| Date | Abordare potrivită | Limitare importantă |
+| --- | --- | --- |
+| Catalog imuabil | Marcaje exacte, cu versiune | Respingeți versiunile învechite |
+| Tabel în schimbare | Cheie stabilă plus criteriu de departajare | Definiți comportamentul la inserare/și ștergere |
+| Raport instantaneu, fixat la un anumit moment | ID-ul instantaneului și ultima cheie | Expirați instantaneele păstrate |
+| Interogare privată | Stare protejată și asociată apelantului | Reautorizați fiecare pagină |
+
+Când rândurile au aceeași valoare de sortare, un criteriu de departajare este o valoare unică suplimentară,
+cum ar fi ID-ul unui element, care le asigură o ordine consecventă.
+
+Opac nu înseamnă criptat sau imposibil de ghicit. Un cursor nu este o autentificare
+sau o permisiune de a citi un element. Base64 reprezintă datele ca text și se poate
+decodifica ușor; nu este criptare. Base64 singur nu oferă nici integritate, nici
+confidențialitate. Pentru date sensibile, asociați starea oricărui cursor apelantului
+verificat, interogării, ordinii de sortare, versiunii setului de date și expirării. Respingeți stările
+modificate sau expirate și evitați includerea secretelor în cursor.
+
+Pentru bazele de date, aplicați sortarea, filtrarea și limitele paginilor la sursa de date.
+Încărcarea tuturor rândurilor și apoi extragerea unei porțiuni nu rezolvă presiunea asupra memoriei.
+Nu presupuneți că ordinea de iterare a unui director rămâne stabilă între solicitările de pagină.
+
+## Validați comportamentul
+
+Testele de [protocol](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) folosesc clienți SDK reali
+și subprocese. Acestea verifică:
+
+- Toate cele trei pagini sunt limitate, ordonate, complete și fără suprapuneri.
+- Ultima pagină nu are cursor de continuare.
+- O solicitare repetată pentru prima pagină este deterministă.
+- Cursorii invalizi și învechiți eșuează în loc să returneze o pagină cu aspect de succes.
+- Resursele listate pot fi citite; resursele necunoscute eșuează.
+- Sunt prezente tipurile de rezultat curente și câmpurile de memorare în cache.
+
+Testele de [paginare](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) verifică
+separat cursorii omiși și cei sub formă de șir gol, după cum se descrie în
+[Deosebiți un cursor gol de unul omis](#tell-an-empty-cursor-from-an-omitted-one).
+Din acest director, rulați ambele fișiere:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+Cu [configurarea Inspector CLI](../README.md#inspector-cli-setup), rulați:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // Inițializează setul mare de date
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // Decodează cursorul
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // Obține pagina de rezultate
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // Calculează următorul cursor
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Comanda de listare din Inspector poate parcurge automat cursorii și afișa toate
+cele douăsprezece elemente. Folosiți testele SDK pentru a inspecta paginile individuale de câte patru elemente.
 
-## Implementare Client
+## Continuați să învățați
 
-### Client Python
+**Verificați:** De ce trebuie clientul să transmită `nextCursor` neschimbat? Serverul
+definește semnificația marcajului; crearea sau modificarea lui poate selecta
+pagina greșită sau poate produce o eroare de cursor invalid.
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# Utilizare
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### Client TypeScript
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// Utilizare
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### Pattern de Încărcare Lazy
-
-Pentru seturi foarte mari de date, încarcă paginile la cerere:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # Returnează din buffer dacă este disponibil
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # Verifică dacă am epuizat toate paginile
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # Preia pagina următoare
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# Utilizare - eficient din punct de vedere al memoriei pentru seturi mari de date
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## Paginarea pentru Resurse
-
-Resursele au adesea nevoie de paginare pentru directoare sau seturi mari de date:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # Decodează cursorul (indexul fișierului)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # Creează lista de resurse pentru această pagină
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # Calculează următorul cursor
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## Strategii de Design pentru Cursor
-
-### Strategia 1: Bazată pe Index (Simplă)
-
-```python
-# Cursorul este doar indexul
-cursor = "50"  # Începe la elementul 50
-```
-
-**Pro:** Simplu, fără stare
-**Contra:** Rezultatele pot fi modificate dacă se adaugă/scoate elemente
-
-### Strategia 2: Bazată pe ID (Stabilă)
-
-```python
-# Cursorul este ultimul ID văzut
-cursor = "item_abc123"  # Începe după acest element
-```
-
-**Pro:** Stabil chiar dacă elementele se schimbă
-**Contra:** Necesită ID-uri ordonate
-
-### Strategia 3: Stare Codificată (Complexă)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# Cursorul conține mai multe câmpuri de stare
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**Pro:** Poate codifica stări complexe
-**Contra:** Mai complexă, șiruri de cursor mai mari
-
----
-
-## Cele Mai Bune Practici
-
-### 1. Alege Dimensiuni Potrivite pentru Pagină
-
-```python
-# Ia în considerare dimensiunea datelor
-PAGE_SIZE_SMALL_ITEMS = 100   # Metadate simple
-PAGE_SIZE_MEDIUM_ITEMS = 20   # Obiecte mai bogate
-PAGE_SIZE_LARGE_ITEMS = 5     # Conținut complex
-```
-
-### 2. Gestionează Cursorii Invălizi cu Grație
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # Resetează la început
-    except (ValueError, TypeError):
-        start_index = 0  # Cursor nevalid, începe de la capăt
-    # ...
-```
-
-### 3. Include Numărul Total (Opțional)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # Unele implementări includ totalul pentru progresul UI
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. Testează Cazurile Limită
-
-```python
-async def test_pagination():
-    # Set de rezultate gol
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # Pagină unică
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # Cursor invalid
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # Ar trebui să returneze prima pagină
-```
-
----
-
-## Capcane Comune
-
-### ❌ Returnarea tuturor rezultatelor apoi paginarea pe client
-
-```python
-# RĂU: Încarcă totul în memorie
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 1 milion de unelte!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ Paginați la Sursa de Date
-
-```python
-# BUN: Încarcă doar ce este necesar
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## Ce Urmează
-
-- [Modul 5.14 - Ingineria Contextului](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Modul 8 - Cele Mai Bune Practici](../../08-BestPractices/README.md)
-- [3.8 - Testarea Serverului MCP](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## Resurse Suplimentare
-
-- [Specificația MCP - Paginare](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Paginarea bazată pe cursor explicată](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Teste paginare SDK Python](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+Ați parcurs trei pagini limitate și ați învățat că un cursor nu este o
+autorizație. Reveniți la [implementarea practică](../README.md), sau
+continuați la [cele mai bune practici](../../08-BestPractices/README.md) și
+[studii de caz](../../09-CaseStudy/README.md). Pentru un context mai amplu privind gestionarea contextului,
+consultați lecția opțională despre [ingineria contextului](../../05-AdvancedTopics/mcp-contextengineering/README.md) .
 
 ---
 

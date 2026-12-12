@@ -1,637 +1,338 @@
-# 實時數據串流的模型上下文協議
+# 透過 MCP 處理即時資料
 
-## 概述
+> 本課程以 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-實時數據串流在當今數據驅動的世界中變得至關重要，企業和應用程序需要即時訪問信息以做出及時決策。模型上下文協議（MCP）代表了優化這些實時串流過程的重要進展，提升數據處理效率、保持上下文完整性並改善整體系統性能。
+可執行範例使用 Python **3.13.17** 及 `mcp` **2.3.0** 中的
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-本模塊探討了 MCP 如何通過為 AI 模型、串流平台和應用程序提供標準化的上下文管理方式來改變實時數據串流。
-
-## 實時數據串流簡介
-
-實時數據串流是一種技術範式，能夠在數據生成時持續傳輸、處理和分析，讓系統能立即響應新資訊。與傳統對靜態數據集進行批處理不同，串流處理的是流動數據，以極低的延遲提供見解和行動。
-
-### 實時數據串流的核心概念：
-
-- <strong>連續數據流</strong>：數據作為不間斷的事件或記錄流持續處理。
-- <strong>低延遲處理</strong>：系統設計以最大限度減少數據生成與處理之間的時間。
-- <strong>可擴展性</strong>：串流架構必須應對可變的數據量和速度。
-- <strong>容錯性</strong>：系統需要具備對故障的韌性，確保數據流不中斷。
-- <strong>有狀態處理</strong>：跨事件保持上下文對有意義的分析至關重要。
-
-### 模型上下文協議與實時串流
-
-模型上下文協議（MCP）解決了實時串流環境中的多個關鍵挑戰：
-
-1. <strong>上下文連續性</strong>：MCP 標準化跨分佈式串流元件的上下文維護，確保 AI 模型與處理節點可訪問相關的歷史和環境上下文。
-
-2. <strong>高效狀態管理</strong>：通過提供結構化的上下文傳輸機制，MCP 減少了串流管道中的狀態管理負擔。
-
-3. <strong>互操作性</strong>：MCP 創建了不同串流技術與 AI 模型間共享上下文的共通語言，實現更靈活且可擴展的架構。
-
-4. <strong>串流優化的上下文</strong>：MCP 實作可優先處理最適合實時決策的上下文元素，在性能與精確度間取得最佳平衡。
-
-5. <strong>自適應處理</strong>：藉由 MCP 的正確上下文管理，串流系統可根據不斷變化的數據條件及模式動態調整處理方式。
-
-在從物聯網感測器網絡到金融交易平台的現代應用中，MCP 與串流技術的整合使處理更具智慧與上下文感知，能夠即時對複雜且不斷演變的情況採取適當反應。
+**階段 5 · 進階 · 預計需時 60–120 分鐘**, 不包括設定、下載，
+以及雲端資源配置。請先完成 [Module 09](../../09-CaseStudy/README.md)
+並準備好 [本機測試環境](../README.md#run-and-validate).
+代理程式是接收並在應用程式之間分發事件的服務。
+Pulsar 訂閱會定義消費者如何共享及確認訊息。
+伺服器傳送事件 (SSE) 是伺服器透過 HTTP 傳送事件的一種方式。
 
 ## 學習目標
 
-完成本課程後，您將能夠：
+- 區分代理程式資料串流與 MCP 回應串流。
+- 使用限定範圍的事件批次，並提供請求範圍內的進度。
+- 套用背壓、取消、排序及重播政策。
+- 選擇工作代號、訂閱或請求進度，並
+  從各自的失敗中復原。
+- 設計 Kafka/Pulsar 整合，並置於可互通的 MCP 端點之後。
 
-- 理解實時數據串流的基本原理及挑戰
-- 解釋模型上下文協議（MCP）如何增強實時數據串流
-- 使用如 Kafka 和 Pulsar 等流行框架實作基於 MCP 的串流解決方案
-- 設計和部署具容錯、高效能的 MCP 串流架構
-- 將 MCP 概念應用於物聯網、金融交易及 AI 驅動的分析案例
-- 評估 MCP 串流技術的最新趨勢與未來創新
+## 執行範例
 
+先從 `stream_observations` 開始，位於
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py)。它會處理 1 至 10 個
+合成觀測資料，每處理一筆便回報進度，並傳回最終的
+結構化結果。這些合成值是明確的測試資料，並非
+代理程式失效時的正式環境後備方案。
 
-### 定義與意義
+在 `05-AdvancedTopics`:
 
-實時數據串流包括數據的持續產生、處理與傳遞，且延遲最低。與批次處理中數據以集合形式收集及處理不同，串流數據於到達時即逐步處理，實現即時見解與行動。
-
-實時數據串流的主要特性包括：
-
-- <strong>低延遲</strong>：在毫秒至秒級內處理及分析數據
-- <strong>連續流動</strong>：來自多個來源的不間斷數據流
-- <strong>即時處理</strong>：數據一到即分析，而非等批量處理
-- <strong>事件驅動架構</strong>：對事件發生即時作出回應
-
-### 傳統數據串流的挑戰
-
-傳統串流方法面臨多種限制：
-
-1. <strong>上下文流失</strong>：難以跨分散系統維持上下文
-2. <strong>可擴展性問題</strong>：難以擴展以應對高量高速數據
-3. <strong>整合複雜性</strong>：不同系統間互操作性困難
-4. <strong>延遲管理</strong>：需要在吞吐率與處理時間間平衡
-5. <strong>數據一致性</strong>：確保數據在整個串流中的準確與完整
-
-## 了解模型上下文協議 (MCP)
-
-### 什麼是 MCP？
-
-模型上下文協議（MCP）是一種標準化通訊協議，用以促進 AI 模型與應用間的高效互動。在實時數據串流中，MCP 提供下列架構：
-
-- 保留整個數據管道的上下文
-- 標準化數據交換格式
-- 優化大型數據集的傳輸
-- 強化模型與模型、模型與應用間的通訊
-
-### 核心組件與架構
-
-MCP 的實時串流架構包含若干關鍵組件：
-
-1. <strong>上下文管理器</strong>：管理與維護串流管道中的上下文資訊
-2. <strong>串流處理器</strong>：使用上下文感知技術處理進入的數據流
-3. <strong>協議適配器</strong>：在不同串流協議間轉換，同時保持上下文
-4. <strong>上下文存儲</strong>：高效存取上下文資訊
-5. <strong>串流連接器</strong>：連接多種串流平台（Kafka、Pulsar、Kinesis 等）
-
-```mermaid
-graph TD
-    subgraph "資料來源"
-        IoT[物聯網裝置]
-        APIs[API]
-        DB[資料庫]
-        Apps[應用程式]
-    end
-
-    subgraph "MCP 串流層"
-        SC[串流連接器]
-        PA[協定適配器]
-        CH[上下文處理器]
-        SP[串流處理器]
-        CS[上下文儲存]
-    end
-
-    subgraph "處理與分析"
-        RT[即時分析]
-        ML[機器學習模型]
-        CEP[複雜事件處理]
-        Viz[視覺化]
-    end
-
-    subgraph "應用程式與服務"
-        DA[決策自動化]
-        Alerts[警示系統]
-        DL[資料湖/資料倉庫]
-        API[API 服務]
-    end
-
-    IoT -->|資料| SC
-    APIs -->|資料| SC
-    DB -->|變更| SC
-    Apps -->|事件| SC
-    
-    SC -->|原始串流| PA
-    PA -->|標準化串流| CH
-    CH <-->|上下文操作| CS
-    CH -->|上下文增強資料| SP
-    SP -->|處理後串流| RT
-    SP -->|特徵| ML
-    SP -->|事件| CEP
-    
-    RT -->|洞察| Viz
-    ML -->|預測| DA
-    CEP -->|複雜事件| Alerts
-    Viz -->|儀表板| Users((使用者))
-    
-    RT -.->|歷史資料| DL
-    ML -.->|模型結果| DL
-    CEP -.->|事件日誌| DL
-    
-    DA -->|操作| API
-    Alerts -->|通知| API
-    DL <-->|資料存取| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### MCP 如何提升實時數據處理
+測試會透過官方 SDK 呼叫，驗證觀測資料的順序及
+三次進度更新，並檢查最終的 `resultType: "complete"`.
+在用戶端輸出中，請查看是否有一個包含三筆觀測資料的結果，其
+序列值為 `0`, `1`，以及 `2`。如果 Python 匯入失敗，請啟用
+模組設定中的 [模組設定](../README.md#run-and-validate).
+此 [佇列介面卡](../../../../05-AdvancedTopics/samples/queue_transport.py) 展示有界的
+單訊息佇列及確定性的傳輸清理。
 
-MCP 通過以下方式應對傳統串流挑戰：
+## 三種不同的串流
 
-- <strong>上下文完整性</strong>：維持管道中數據點關聯
-- <strong>優化傳輸</strong>：透過智慧上下文管理減少數據交換冗餘
-- <strong>標準化接口</strong>：為串流元件提供一致 API
-- <strong>降低延遲</strong>：高效處理上下文以減少開銷
-- <strong>增強可擴展性</strong>：支持橫向擴展同時保持上下文
+| 串流 | 用途 | 生命週期 |
+| --- | --- | --- |
+| 代理程式主題 | 持久事件及檢查點 | 獨立於 MCP |
+| 工具回應/進度 | 回報單一操作的工作進度 | 該請求 |
+| `subscriptions/listen` | 已選擇加入的變更通知 | 單一 POST 串流 |
 
-## 整合與實作
+不要將任意遙測資料當作 MCP 資源變更通知傳送，也不要讓
+工具請求永遠保持開啟，充當通用代理程式訂閱。請提供有界的
+查詢、快照或由伺服器產生的游標代號，以配合
+應用程式需要。代號必須會過期、可撤銷，並且每次使用時都要授權。
 
-實時數據串流系統需仔細的架構設計與實施，才能兼顧性能與上下文完整。模型上下文協議為 AI 模型與串流技術的整合提供標準方法，使處理管道更為複雜並具上下文感知。
+MCP 沒有跨連線的初始化或協定工作階段。回應串流中斷時，
+進行中的請求便會遺失；目前的 Streamable HTTP 不會透過 SSE 事件 ID 或
+來恢復。應用程式游標可以 `Last-Event-ID`支援刻意執行的重播，但這並不代表傳輸可恢復。
+恢復。
 
-### MCP 在串流架構中的整合概述
+## 稍後再問、告訴我有變更時，或告訴我進度如何
 
-在實時串流環境中實施 MCP 需考慮數項要點：
+當用戶端無法單純等待回覆時，它其實是在提出三個問題
+之一。MCP 2026-07-28 會以不同機制回答每個問題，而每種機制
+的失敗方式亦各不相同。應按你提出的問題選擇，而不是按
+「串流」這個詞：
 
-1. <strong>上下文序列化及傳輸</strong>：MCP 提供高效編碼串流數據包內上下文資訊機制，確保關鍵上下文隨數據穿越管道。包括針對串流傳輸優化的標準序列化格式。
+| 模式 | MCP 機制 | 使用的串流 | 由誰啟動 | 失敗時會怎樣 | 用戶端接下來的操作 | 實驗 |
+| --- | --- | --- | --- | --- | --- | --- |
+| <strong>稍後再問</strong> | Tasks 擴充功能， `io.modelcontextprotocol/tasks`。這是需要選擇加入的 Beta 擴充功能，並非核心協定。呼叫會傳回工作代號；接著你會使用 `tasks/get`, `tasks/update`及 `tasks/cancel`. | 不會保持任何串流開啟。每次輪詢都是一個有獨立回應的短請求。 | 用戶端會宣告該擴充功能。伺服器會按每個請求決定是否傳回代號。 | 另一個呼叫者的 `tasks/get` 會取得 `-32602`。當工作仍在 `tasks/cancel` 時， `working`. | 請將工作 ID 存入持久儲存，並以 `pollIntervalMs` 輪詢，直至工作進入終止狀態。 | [Tasks 實驗](../mcp-tasks/README.md#run-the-lab) |
+| <strong>有目錄變更時通知我</strong> | 核心 `subscriptions/listen`，並可使用例如 `toolsListChanged` 或 `resourceSubscriptions`等篩選條件、確認訊息，以及附有訂閱 ID 標記的通知。 | 監聽請求本身的長時間回應串流。 | 用戶端透過指定所需的通知類型來啟動。 | 串流結束時不會有 `subscriptions/listen` 結果。串流中斷期間發生的變更不會重播。 | 使用新的請求 ID 再次監聽，等待新的確認訊息，然後重新讀取你所依賴的內容。 | [訂閱實驗](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| <strong>告訴我這個請求的進度</strong> | 核心 `notifications/progress`，由該請求傳送的 `progressToken` 與 `_meta`. | 該單一請求的回應串流。 | 用戶端透過傳送 `progressToken`啟動。伺服器會決定是否回報。 | 進度到達 2/2 後，回覆遺失。串流不會恢復，回覆也不會重新傳送。 | 重新讀取以了解結果，或使用新的請求 ID 傳送新請求。若要寫入，請一併傳送操作鍵。 | [訂閱實驗、呼叫串流](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. <strong>有狀態串流處理</strong>：MCP 促進更智能的有狀態處理，在節點間保持一致上下文表示，對分散架構中的狀態管理尤為重要。
+你可以同時使用這些機制。訂閱實驗會保持監聽串流開啟，
+同時呼叫一個會回報進度的工具，而用戶端會透過
+及 `subscriptionId` 將兩者區分開來 `progressToken`.
 
-3. <strong>事件時間與處理時間</strong>：MCP 實作需解決事件發生時間與處理時間的區分，協議可包含保持事件時間語義的時間上下文。
+### 擷取並檢查追蹤記錄
 
-4. <strong>背壓管理</strong>：MCP 標準化上下文處理，有助管理串流系統背壓，系統元件能通訊其處理能力並調整流量。
+以下各項失敗追蹤記錄均來自實驗本身的伺服器程式碼實際執行，
+並非手寫範例。 [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) 會
+在獨立的 Python 程序中執行每個情境，記錄每則訊息，並注入
+一項故障。請從 `05-AdvancedTopics/mcp-realtimestreaming/traces`執行：
 
-5. <strong>上下文窗口與聚合</strong>：MCP 支持更複雜的窗口操作，通過結構化時間及關聯上下文展示，實現事件流間更有意義的聚合。
-
-6. <strong>精確一次處理</strong>：在需精確一次語義的串流系統中，MCP 可包含處理元資料協助追蹤並驗證分散元件的處理狀態。
-
-MCP 在多種串流技術中的實施創造一種統一的上下文管理方案，減少定制整合代碼，並加強系統在數據在線流轉時對有意義上下文的維持能力。
-
-### MCP 在多種數據串流框架中的應用
-
-以下範例根據現行 MCP 規範（以 JSON-RPC 為基礎協議，具不同傳輸機制）撰寫。程式碼示範如何實作自定義傳輸，將 Kafka 和 Pulsar 等串流平台整合，同時完全兼容 MCP 協議。
-
-範例旨在展示串流平台如何與 MCP 整合，提供實時數據處理且保持 MCP 所強調的上下文意識。此方法確保程式碼範例準確反映至 2025 年 6 月的 MCP 規範現狀。
-
-MCP 可整合於下列熱門串流框架：
-
-#### Apache Kafka 整合
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# 用於接駁 MCP 與 Kafka 的自訂傳輸類別
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # 將訊息值解析為 JSON-RPC
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # 觸發回呼函式
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Kafka MCP 傳輸的使用示範
-async def kafka_mcp_example():
-    # 使用 Kafka 傳輸建立 MCP 客戶端
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # 建立並連接 Kafka 傳輸
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # 初始化 MCP 會話
-        await client.initialize()
-        
-        # 透過 MCP 執行工具的示範
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # 清理關閉程序
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# 執行示範程式
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### Apache Pulsar 實作
+`--check` 會重新執行兩個實驗，並將新擷取的內容與已儲存的
+測試資料比較。它會列印 `Checked 3 fixtures: a fresh capture of each lab matches.`
+執行指令碼時不要加上 `--check` ，以免實驗有變更後覆寫測試資料。
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) 只會讀取已儲存的測試資料，因此
+不需要網絡。它會以 `Ran 19 tests` 及 `OK`結束，而每項測試均會
+以其驗證的聲明命名，例如
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+每段摘錄均會濃縮為每則訊息一行：
 
-# 建立一個使用 Pulsar 的自訂 MCP 傳輸
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # 非阻塞接收並設置超時
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # 處理訊息
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # 確認訊息已收到
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # 若發生錯誤則負確認
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # 處理超時或其他例外
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` 表示用戶端至伺服器， `<-` 表示伺服器至用戶端，而 `XX` 表示測試轉送器捨棄的伺服器
+  訊息。
+- `#` 各行會顯示用戶端應用程式所見的內容，或實驗執行的步驟。
+- 摘錄會省略 `jsonrpc`、每個請求的 `_meta` (協定版本、
+  用戶端資訊及能力)、快取提示、TTL、工作時間戳記、
+  `isError: false`、內容 `type`，以及資源的 `uri` 和 `mimeType` 在
+  讀取結果中的內容。亦會省略 `server/discover` 及 `tools/list`
+  交換內容，但會保留 `progressToken` 及訂閱 ID。測試資料
+  包含所有訊息，而 `test_readme_excerpts_come_from_the_fixtures`
+  會逐行檢查每段摘錄是否與之相符。
 
-# 定義一個處理串流數據的範例 MCP 工具
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # 使用 MCP 上下文的示範處理
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # 從 MCP 存取對話上下文
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # 回傳附加強化上下文的結果
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### 失敗追蹤記錄：稍後再問
 
-# 使用 Pulsar 傳輸的 MCP 伺服器範例實作
-async def run_mcp_server_with_pulsar():
-    # 建立 MCP 伺服器
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # 註冊我們的工具
-    server.register_tool(process_streaming_data)
-    
-    # 建立並連接 Pulsar 傳輸
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # 使用 Pulsar 傳輸啟動伺服器
-        await server.run(transport)
-    finally:
-        await transport.close()
+來源： [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+擷取自 [Python Tasks 實驗](../mcp-tasks/solution/python/README.md)
+在記憶體內透過 Streamable HTTP 執行。每組 `->` 及 `<-` 配對均為一次 POST 及其
+HTTP 回應。Alice 和 Bob 是不同的用戶端，各自持有 bearer
+權杖，因此兩者的請求 ID 都從 1 開始，並以 `server/discover`. `<taskId>`
+取代隨機工作 ID，而測試資料不會記錄 `Authorization`
+標頭。
 
-# 執行伺服器
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### 部署最佳實踐
+**顯示內容:** 工作代號並非憑證，而取消
+確認訊息亦不代表工作已結束。Bob 的請求遭拒，而 Alice 的工作仍然
+保持 `working` 狀態，直至之後的輪詢顯示 `cancelled`.
 
-實施 MCP 於實時串流時：
+在 `tasks/get` 回覆中， `resultType: "complete"` 描述回覆本身，
+而 `status` 描述工作。這些規則來自
+[Tasks 規格](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. <strong>設計具容錯能力</strong>：
-   - 正確錯誤處理
-   - 失敗訊息使用死信佇列
-   - 設計冪等處理器
+- [工作取消](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  「成功時，伺服器 <strong>必須</strong> 以空的
+  結果確認該請求。」工作的可觀察狀態 "<strong>可以</strong> 維持 `working` (或其他某種
+  非終止狀態) ，即使已確認取消亦然」。「取消屬於
+  <strong>協作式</strong>: 該請求會表明取消意圖，而伺服器會決定是否
+  以及何時予以處理。」
+- [安全注意事項](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  「伺服器 <strong>必須</strong> 對每個與工作相關的請求執行身份驗證及授權檢查，
+  以確保用戶端有權存取該
+  工作。」
+- [工作輪詢](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  「用戶端 <strong>應</strong> 將工作 ID 儲存於持久儲存，以便在當機或重新啟動後
+  恢復輪詢。」
 
-2. <strong>優化性能</strong>：
-   - 配置適當緩衝大小
-   - 適用時使用批次處理
-   - 實施背壓機制
+對於「無效或不存在的 `taskId`」，規格中的
+[協定錯誤](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+規定「伺服器 <strong>必須</strong> 對此情況傳回此錯誤，」 `tasks/get`即 `-32602`。
+規格沒有為其他呼叫者的工作定義錯誤。傳回相同的
+`-32602` 是實驗採用的
+[做法](../mcp-tasks/README.md#practice-in-this-lab)，因此呼叫者無法
+得知其他人的工作是否存在。規格亦容許用戶端在呼叫
+後停止輪詢。如果結果對你很重要，請繼續 `tasks/cancel`輪詢：工作仍可能以
+狀態完成 `completed`.
 
-3. <strong>監控與觀察</strong>：
-   - 跟蹤串流處理指標
-   - 監控上下文傳播
-   - 設定異常告警
+### 失敗追蹤記錄：有目錄變更時通知我
 
-4. <strong>保障串流安全</strong>：
-   - 敏感數據加密
-   - 身份驗證與授權
-   - 合理存取控制
+來源：
+[subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+擷取自 [訂閱實驗](../../03-GettingStarted/19-subscriptions/README.md)
+透過官方 SDK 的記憶體內串流執行，這些串流承載的訊息與
+stdio 相同。 `A`, `writer`、及 `B` 是連接至同一伺服器及
+同一個看板的三個用戶端連線。請求 ID 是 SDK 自行產生的，沒有任何內容被遮蔽。
 
-
-### MCP 在物聯網與邊緣計算中的應用
-
-MCP 強化物聯網串流：
-
-- 跨管道保留裝置上下文
-- 支援高效邊緣到雲端數據串流
-- 支援物聯網數據流的實時分析
-- 促進具上下文的裝置間通訊
-
-範例：智慧城市感測器網絡
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**顯示內容:** 新的監聽串流會取得新的 ID 及新的
+確認訊息，但不會收到錯過的變更。用戶端只能透過重新讀取看板，才會得知
+`Missed during disconnect` 該變更；看板版本已由
+版本 0 更新至版本 1。
+
+這些規則來自
+[訂閱](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+頁面：
+
+- [確認](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  「伺服器 <strong>必須</strong> 傳送 `notifications/subscriptions/acknowledged` 作為在
+  中承載訂閱 ID 的第一則訊息， `_meta` 並遵循
+  `io.modelcontextprotocol/subscriptionId`".
+- [正常關閉](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  若傳輸在未傳送完成結果的情況下關閉，表示發生「意外中斷；用戶端
+  可以 <strong>將其視為</strong> 重新連線的觸發條件。」在 stdio 上，「用戶端
+  必須 <strong>重新傳送</strong> 以 `subscriptions/listen` 重新建立其訂閱——伺服器不會在重新連線之間
+  保留任何訂閱狀態。」
+  」
+
+新串流不會重新傳送錯過的變更，因此在收到新的
+確認訊息後重新讀取，便可讓用戶端追上最新狀態。實驗會訂閱單一
+資源的更新。 `toolsListChanged`, `promptsListChanged`而
+`resourcesListChanged` 篩選條件會使用相同的監聽串流、確認訊息及
+復原方式，但此追蹤記錄並未測試這些功能。
+
+### 失敗追蹤記錄：告訴我這個請求的進度
+
+來源： [progress-request-status.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+擷取自訂閱實驗的 `import_tasks` 及 `add_task` 工具，並透過
+相同的記憶體內串流執行。連線 `C` 已開啟監聽串流
+`listen-1` 。轉送器會捨棄兩個回覆： `import_tasks` 兩次進度通知之後的結果，以及對帶有鍵的
+的回覆。SDK 的 `add_task`一秒逾時隨後會回報
+。 `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### 在金融交易與高頻交易的角色
+**顯示內容:** 進度已到達 2/2，但回覆始終未到，因此
+進度通知告訴客戶端工作正在進行，而不是工作如何結束。客戶端
+會透過讀取結果得知匯入的結果，並以新的請求重試寫入
+(ID 4，而非 3) 並使用相同的操作金鑰，伺服器不會再次套用
+。
 
-MCP 為金融數據串流帶來重大優勢：
+這些規則來自規格：
 
-- 極低延遲處理以支持交易決策
-- 保持交易上下文於整個處理過程中
-- 支援具上下文感知的複雜事件處理
-- 保證分散交易系統間數據一致性
+- [更新記錄，重大變更 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  「請求範圍內的通知，例如 `notifications/progress` 及
+  `notifications/message` 會繼續透過其所屬
+  請求的回應串流傳送，而非透過 `subscriptions/listen` 串流。」
+- [更新記錄，重大變更 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  「回應串流中斷會令進行中的請求遺失；客戶端 <strong>必須</strong>
+  以新的請求 ID 重新發出該請求。」
+- [進度](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  「進度通知 <strong>必須</strong> 在完成後停止。」
+- [取消](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  在 stdio 上，「客戶端 <strong>必須</strong> 傳送一則 `notifications/cancelled`
+  引用該請求 ID 的通知。」在 Streamable HTTP 上，「關閉
+  SSE 回應串流就是取消訊號。」
 
-### 強化 AI 驅動的數據分析
+在這些記憶體內串流上，與 stdio 一樣，監聽更新和進度通知
+共用同一個通道； `subscriptionId` 並且 `progressToken` 將兩者分開。在
+Streamable HTTP 上，進度通知會透過 `tools/call` POST 自己的 SSE
+回應串流傳送。 `-32001` 是 Python SDK 的逾時程式碼，並非規格錯誤：
+更新記錄將 `-32000` 交由 `-32019` 實作自行決定。
+`operation_key` 這個論點屬於實驗室的工程實踐，而非協定
+功能；請參閱 [可靠性附加元件](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP 開拓串流分析新可能：
+## 在工具後方連接 Kafka 或 Pulsar
 
-- 實時模型訓練與推論
-- 持續從串流數據中學習
-- 上下文感知的特徵擷取
-- 保留上下文的多模型推論管道
+保留標準 MCP 伺服器作為公開介面，並在內部使用訊息代理
+消費者。對於 Kafka，請定義主題/分區授權、
+消費者群組所有權、位移提交及重複項目處理。對於 Pulsar，
+請定義訂閱類型、確認、否定確認及
+重新投遞政策。不要使用模型提供的主題或訂閱來繞過
+允許清單。
 
-## 未來趨勢與創新
+限制內部佇列容量，並使用背壓，而非讓記憶體無限增長。
+傳遞期限和取消訊號，並在生命週期
+清理時關閉消費者。將收到訊息的確認與成功處理分開。
+只有在應用程式的不變條件得到滿足後，才記錄安全檢查點。
+MCP 和訊息代理都不會自動令副作用達到恰好一次。
 
-### MCP 在實時環境中的演進
+對於物聯網，請使用事件時間並容許延遲讀數。對於金融或營運
+決策，不要將低延遲等同於正確性；請定義資料過期和
+亂序處理政策。對於分析，請將重播/回填工作負載與
+互動式請求分開，並保護共用配額。
 
-展望未來，預計 MCP 將解決以下課題：
+## 限制測試與證據
 
-- <strong>量子計算整合</strong>：為量子基串流系統做準備
-- <strong>邊緣原生處理</strong>：更多具上下文感知的處理轉移至邊緣設備
-- <strong>自治式串流管理</strong>：自我優化的串流管道
-- <strong>聯邦串流</strong>：分散處理同時維護隱私
+將合成觀測資料產生器換成由你控制的訊息代理，同時保留
+有界限的工具介面。測試重複和亂序事件、消費者
+故障、游標過期、取消及內部佇列已滿的情況。量度
+端到端事件時延，以及請求延遲。
 
-### 技術潛在發展
+本機範例測試 MCP 邊界；它並不能證明即時
+Kafka/或 Pulsar 連線、持久重播、雲端部署、吞吐量，或完整的
+事件處理平台。請使用已配置的訊息代理進行這些測試。
 
-將塑造 MCP 串流未來的新興技術：
+故障追蹤使用記憶體內傳輸和虛擬時鐘。它們並未呈現
+真實網絡中斷、Streamable HTTP 回應串流在傳送進度時
+中途斷開，或 C# Tasks 實驗。
 
-1. **AI 優化的串流協議**：專為 AI 工作負載設計的協議
-2. <strong>神經形態計算整合</strong>：類腦計算用於串流處理
-3. <strong>無伺服器串流</strong>：事件驅動、可擴展的無基礎結構管理串流
-4. <strong>分散式上下文存儲</strong>：全球分布且高度一致的上下文管理
+## 檢查與回顧
 
-## 實作練習
+某次工具呼叫的進度串流，是持久的訊息代理訂閱嗎？
+不是。它屬於該請求；持久重播和檢查點是另外的
+應用程式和訊息代理事項。本機範例處理的是有界限的
+合成批次，而非即時事件。
 
-### 練習 1：建立基本 MCP 串流管道
+伺服器已確認你的 `tasks/cancel`。工作已停止嗎？未必
+如此。取消是協作式的，所以如果結果很重要，請繼續輪詢。若監聽
+串流中斷，請重新監聽並重新讀取：新的
+串流不會重播你錯過的內容。
 
-本練習將學習如何：
-- 配置基本 MCP 串流環境
-- 實作串流處理的上下文管理器
-- 測試並驗證上下文保存
+## 下一步
 
-### 練習 2：建立實時分析儀表板
-
-打造完整應用程式，完成：
-- 使用 MCP 擷取串流數據
-- 處理串流並保持上下文
-- 即時視覺化結果
-
-### 練習 3：使用 MCP 實作複雜事件處理
-
-進階練習涵蓋：
-- 串流中的模式偵測
-- 跨多串流的上下文關聯
-- 生成保留上下文的複雜事件
-
-## 附加資源
-
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) - 官方 MCP 規範與文件
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - 學習 Kafka 串流處理
-- [Apache Pulsar](https://pulsar.apache.org/) - 統一訊息與串流平台
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - 串流架構全面指南
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - 託管事件串流服務
-- [MLflow Documentation](https://mlflow.org/docs/latest/index.html) - 針對機器學習模型追蹤與部署
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - 實時計算處理框架
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - Apache Flink 的機器學習函式庫
-- [LangChain Documentation](https://python.langchain.com/docs/get_started/introduction) - 使用大型語言模型構建應用
-
-## 學習成果
-
-完成本模塊後，您將能夠：
-
-- 理解實時數據串流的基本原理及挑戰
-- 解釋模型上下文協議（MCP）如何增強實時數據串流
-- 使用如 Kafka 和 Pulsar 等流行框架實作基於 MCP 的串流解決方案
-- 設計和部署具容錯、高效能的 MCP 串流架構
-- 將 MCP 概念應用於物聯網、金融交易與 AI 驅動分析案例
-- 評估 MCP 串流技術的趨勢與未來創新
-
-## 接下來學習
-
-- [5.11 Realtime Search](../mcp-realtimesearch/README.md)
+**上一頁:** [網頁搜尋](../web-search-mcp/README.md) ·
+**下一頁:** [即時網頁搜尋](../mcp-realtimesearch/README.md).
 
 ---
 

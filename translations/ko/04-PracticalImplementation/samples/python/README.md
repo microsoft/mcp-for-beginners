@@ -1,121 +1,125 @@
-# Model Context Protocol (MCP) Python 구현
+# Python 실습 서버 및 클라이언트
 
-이 저장소에는 Model Context Protocol (MCP)의 Python 구현이 포함되어 있으며, MCP 표준을 사용하여 통신하는 서버와 클라이언트 애플리케이션을 만드는 방법을 보여줍니다.
+이 강의는 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 개요
+CPython `3.13.17`, 공식 `mcp` SDK `2.3.0`, 그리고 pytest를 사용합니다 `9.2.0`.
+이는 다음의 한 가지 선택지입니다 [실습 구현 강의](../../README.md):
+설정 및 다운로드 시간을 제외하고 60~120분이 소요됩니다. 다음 사항에
+익숙해야 합니다. Python을 실행할 수 있고 도구와 리소스를 이해해야 합니다.
+클라이언트를 실행하고 도구 호출을 추적하며 프롬프트와
+모델 응답을 구분합니다.
+SDK는 MCP 애플리케이션을 빌드하기 위한 라이브러리입니다. 리소스 템플릿은
+다음과 같은 리소스 주소군을 설명합니다 `greeting://{name}`.
 
-MCP 구현은 두 가지 주요 구성 요소로 이루어져 있습니다:
+[server.py](../../../../../04-PracticalImplementation/samples/python/server.py) 다음 기능을 제공합니다:
 
-1. **MCP 서버 (`server.py`)** - 다음을 제공하는 서버:
-   - **Tools**: 원격으로 호출할 수 있는 함수들
-   - **Resources**: 가져올 수 있는 데이터
-   - **Prompts**: 언어 모델용 프롬프트 템플릿
+| 종류 | 이름 또는 URI | 용도 |
+| --- | --- | --- |
+| 도구 | `completion` | 다음의 모의 응답을 반환 `demo-model` |
+| 도구 | `add` | 두 정수 더하기 |
+| 리소스 | `models://` | 로컬 데모 모델 설명 |
+| 리소스 템플릿 | `greeting://{name}` | 개인화된 인사말 반환 |
+| 프롬프트 | `review_code` | 코드 검토 프롬프트 구성 |
 
-2. **MCP 클라이언트 (`client.py`)** - 서버에 연결하여 기능을 사용하는 클라이언트 애플리케이션
+모델 제공자에 연결하지 않습니다. 온도 및 토큰 매개변수는
+설명을 위한 입력일 뿐, 실제 모델 생성 또는 사용의 증거가 아닙니다.
+토큰은 모델이 사용하는 텍스트 조각이며, 온도는 일반적으로
+모델 응답의 다양성에 영향을 줍니다. 어느 설정도 이 시뮬레이션을 바꾸지 않습니다.
 
-## 기능
+## 설치 및 실행
 
-이 구현은 여러 주요 MCP 기능을 보여줍니다:
-
-### Tools
-- `completion` - AI 모델로부터 텍스트 완성을 생성 (시뮬레이션)
-- `add` - 두 숫자를 더하는 간단한 계산기
-
-### Resources
-- `models://` - 사용 가능한 AI 모델에 대한 정보 반환
-- `greeting://{name}` - 주어진 이름에 대한 맞춤 인사 반환
-
-### Prompts
-- `review_code` - 코드 리뷰용 프롬프트 생성
-
-## 설치
-
-이 MCP 구현을 사용하려면 필요한 패키지를 설치하세요:
+이 디렉터리에서 대상 Python 인터프리터를 사용해 실행합니다:
 
 ```powershell
-pip install mcp-server mcp-client
-```
-
-## 서버 및 클라이언트 실행
-
-### 서버 시작
-
-한 터미널 창에서 서버를 실행하세요:
-
-```powershell
-python server.py
-```
-
-서버는 MCP CLI를 사용하여 개발 모드로도 실행할 수 있습니다:
-
-```powershell
-mcp dev server.py
-```
-
-또는 Claude Desktop에 설치하여 실행할 수도 있습니다 (사용 가능한 경우):
-
-```powershell
-mcp install server.py
-```
-
-### 클라이언트 실행
-
-다른 터미널 창에서 클라이언트를 실행하세요:
-
-```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-test.txt
+$env:PYTHONUNBUFFERED = "1"
 python client.py
 ```
 
-이렇게 하면 서버에 연결되어 모든 기능을 시연합니다.
+[client.py](../../../../../04-PracticalImplementation/samples/python/client.py) 자체 서버 하위 프로세스를 시작하고 종료하며
+같은 Python 인터프리터를 사용합니다. 별도의 터미널에서 다른 서버를 시작하지 마세요.
+발견된 버전, 도구 이름, 합계, `12`,
+모의 완료 응답, 모델 설명, 인사말 및 검토 프롬프트가 포함된 JSON을 출력합니다.
+예를 들어 `"sum": "12"` 를 찾으세요 `"greeting": "Hello, MCP Explorer!"`.
 
-### 클라이언트 사용법
+활성화가 차단되면 다음을 실행하세요
+`.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt`,
+그런 다음 `.\.venv\Scripts\python.exe client.py` 활성화하지 않고 실행합니다. 아래 테스트에도
+같은 인터프리터를 사용하세요. 가져오기에 실패하면
+클라이언트를 실행하는 인터프리터에 설치가 완료되었는지 확인하세요.
 
-클라이언트(`client.py`)는 MCP의 모든 기능을 보여줍니다:
+**Windows 제한 사항:** 테스트 중 검색 시간 초과가 발생한 Python
+`3.13.14` 및 `mcp` `2.3.0`. 위 설정은 클라이언트의 버퍼링을 해제하지만
+SDK는 `PYTHONUNBUFFERED` 를 서버 하위 프로세스에 전달하지 않습니다. 해당 프로세스의 버퍼링을 해제하려면
+명시적으로 설정하세요 `env={"PYTHONUNBUFFERED": "1"}` 에서
+`StdioServerParameters` 또는 다음을 추가하세요 `-u` Python 서버 스크립트 앞의 인수에
+. 어느 변경도 페이지 매김 시간 초과를 해결하는 검증된 방법은 아닙니다.
+
+다른 stdio 클라이언트가 서버를 시작하도록 하려면 다음을 설정하세요 `python server.py`.
+이 명령을 직접 시작하면 표준
+입력// (stdio)로 MCP 메시지를 기다립니다. 서버 로그는 표준 오류 (stderr)로 전송되며, 절대로
+표준 출력 (stdout)으로는 전송되지 않습니다. stdout에는 프로토콜 메시지가 담깁니다. 이 예제에는 원격
+리스너나 OAuth가 없습니다. OAuth는 다음에 대한 액세스 권한을 부여하는 프레임워크입니다
+서비스
+
+## 현재 프로토콜의 검색 이해하기
+
+검색을 통해 클라이언트는 서버가 지원하는 기능을 알아낼 수 있습니다. 클라이언트는
+`mode="2026-07-28"` 버전을 자동으로 사용하지 않습니다.
+버전입니다. SDK `2.3.0`에서는 버전을 선택하면 로컬 검색 결과도 미리 채워집니다.
+를 호출하면 `session.discover()` 저장된 결과만 반환할 수 있습니다
+서버에 요청하지 않고도 가능합니다. 실제 서버를 확인하려면 클라이언트가
+`session.send_discover`를 보내고 응답을 검증하며 제공된 버전을 확인한 뒤
+해당 응답을 사용합니다.
+
+후속 요청에는 프로토콜 버전과 클라이언트 메타데이터가 포함됩니다.
+클라이언트를 식별하는 정보입니다. 여기에는 `initialize` /
+`notifications/initialized` 최신 방식의 교환이 없습니다.
+
+## 테스트 실행
 
 ```powershell
-python client.py
+python -m pytest -q tests
 ```
 
-서버에 연결하여 tools, resources, prompts를 포함한 모든 기능을 사용합니다. 출력 결과는 다음을 보여줍니다:
+다섯 가지 검사는 실제 SDK 서버를 실행하고 모든 기능을 시험하며,
+지원되지 않는 모델과 잘못된 인수를 거부하고, 문서화된 두 클라이언트를 모두 실행하며,
+원시 stdio 결과 메타데이터와 지원되지 않는 버전 오류를 확인합니다.
+테스트 모음에는 다음도 포함됩니다:
+[페이지 매김 서버 및 클라이언트](../../pagination/README.md)여기에는 모든
+페이지, 오래되었거나 잘못된 커서, 누락된 리소스가 포함됩니다.
 
-1. 계산기 도구 결과 (5 + 7 = 12)
-2. "What is the meaning of life?"에 대한 completion 도구 응답
-3. 사용 가능한 AI 모델 목록
-4. "MCP Explorer"에 대한 맞춤 인사
-5. 코드 리뷰 프롬프트 템플릿
+## 서버 살펴보기
 
-## 구현 세부사항
+다음의 [Inspector CLI 설정](../../README.md#inspector-cli-setup):
 
-서버는 MCP 서비스를 정의하기 위한 고수준 추상화를 제공하는 `FastMCP` API를 사용하여 구현되었습니다. 다음은 도구가 정의되는 간단한 예시입니다:
-
-```python
-@mcp.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers together
-    
-    Args:
-        a: First number
-        b: Second number
-    
-    Returns:
-        The sum of the two numbers
-    """
-    logger.info(f"Adding {a} and {b}")
-    return a + b
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
 ```
 
-클라이언트는 MCP 클라이언트 라이브러리를 사용하여 서버에 연결하고 호출합니다:
+가상 환경을 활성화된 상태로 유지하여 Inspector가 같은 인터프리터와
+설치된 SDK를 사용해 실행되도록 하세요.
 
-```python
-async with stdio_client(server_params) as (reader, writer):
-    async with ClientSession(reader, writer) as session:
-        await session.initialize()
-        result = await session.call_tool("add", arguments={"a": 5, "b": 7})
-```
+## 확인하고 계속하기
 
-## 더 알아보기
+다음을 찾으세요 `add` 안에서 [server.py](../../../../../04-PracticalImplementation/samples/python/server.py) 및 그 호출 위치를 [client.py](../../../../../04-PracticalImplementation/samples/python/client.py).
+왜 `review_code` 자체로는 코드 검토가 아닐까요? 프롬프트를 반환할 뿐, 모델을
+호출하지 않기 때문입니다.
 
-MCP에 대한 자세한 정보는 다음을 방문하세요: https://modelcontextprotocol.io/
+클라이언트는 서버를 검색하고 서버의 도구, 리소스, 프롬프트를 사용합니다.
+완료 응답은 모델이 생성한 것이 아니라 시뮬레이션한 것입니다. 다음으로 돌아가세요
+다음으로 [강의 실습](../../README.md#exercise) 또는 다음을 시도해 보세요
+[페이지 매김](../../pagination/README.md).
 
-**면책 조항**:  
-이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 위해 최선을 다하고 있으나, 자동 번역에는 오류나 부정확한 부분이 있을 수 있음을 유의해 주시기 바랍니다. 원문은 해당 언어의 원본 문서가 권위 있는 출처로 간주되어야 합니다. 중요한 정보의 경우 전문적인 인간 번역을 권장합니다. 본 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**면책 조항**:
+이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 기하기 위해 노력하고 있으나, 자동 번역은 오류나 부정확한 부분이 있을 수 있음을 유의하시기 바랍니다. 원본 문서의 원어본이 권위 있는 자료로 간주되어야 합니다. 중요한 정보의 경우, 전문가의 인간 번역을 권장합니다. 이 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,850 +1,314 @@
 # 社群與貢獻
 
-[![如何對 MCP 做出貢獻：工具、文件、程式碼及更多](../../../translated_images/zh-TW/07.1179f6de46ff196e.webp)](https://youtu.be/v1pvCYAWpRE)
+本課程以 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(點擊上方圖片觀看本課程影片)_
+**程度:** 中級。 **預估時間:** 20–40 分鐘，不含設定時間。
+選擇性的 [CSV 實作練習](samples/python/README.md) 預估需要
+45–90 分鐘，不含設定時間。
 
-## 概述
+**開始之前:** 完成 [Module 05 進階主題](../05-AdvancedTopics/README.md),
+，或視需要複習其中的課程。你應該了解 MCP 用戶端如何呼叫
+伺服器的工具，並且能夠閱讀 Python 函式與 JSON。若要進行
+選擇性的練習，你還需要終端機和 Python；範例 README
+提供設定說明。
 
-本課程聚焦於如何參與 MCP 社群、貢獻 MCP 生態系統，以及遵循協作開發的最佳實踐。了解如何參與開源 MCP 專案對於希望塑造此技術未來的人至關重要。
+[![如何為 MCP 貢獻：工具、文件、程式碼等](../../../translated_images/zh-TW/07.1179f6de46ff196e.webp)](https://youtu.be/v1pvCYAWpRE)
 
-## 學習目標
+選取圖片觀看課程。若影片中使用較舊的 SDK 語法或貢獻流程，請參考
+下方版本化的原始資料。
 
-完成本課程後，你將能夠：
+## 概覽
 
-- 了解 MCP 社群與生態系統的結構
-- 有效參與 MCP 社群論壇與討論
-- 為 MCP 開源庫做出貢獻
-- 創建並分享自訂 MCP 工具與伺服器
-- 遵循 MCP 開發與協作的最佳實踐
-- 探索 MCP 開發的社群資源與框架
+透過文件、問題 (MCP) 回報、軟體開發套件
+SDK (修正，以及獨立維護的) 伺服器，為 Model Context Protocol 貢獻。本課程結合社群指南與可執行的
+逗號分隔值
+CSV (這是一種表格資料的文字格式。)SDK 是協助你實作此通訊協定的程式庫。範例使用
 
-## MCP 社群生態系統
+Python SDK
+與 CPython `mcp==2.3.0` 。其套件版本與 `3.13.17`通訊協定修訂版是不同的識別資訊。
+學習目標
 
-MCP 生態系統包含多個元件與參與者，共同推動協定的發展。
+## 完成本課程後，你將能夠：
 
-### 主要社群元件
+找到合適的 MCP 社群與貢獻管道。
 
-1. <strong>核心協定維護者</strong>：官方的 [Model Context Protocol GitHub 組織](https://github.com/modelcontextprotocol) 負責維護核心 MCP 規範與參考實作
-2. <strong>工具開發者</strong>：建立 MCP 工具與伺服器的個人與團隊
-3. <strong>整合提供者</strong>：將 MCP 整合至其產品與服務的公司
-4. <strong>終端使用者</strong>：在其應用中使用 MCP 的開發者與組織
-5. <strong>貢獻者</strong>：提交程式碼、文件或其他資源的社群成員
+- 區分規格變更與 SDK、伺服器方面的貢獻。
+- 執行並探索自訂 MCP 工具。
+- 準備附有可重現證據、範圍明確的貢獻。
+- 說明如何分享伺服器，而不憑空捏造通訊協定層級的套件 API。
+- MCP 社群生態系
 
-### 社群資源
+## 通訊協定維護者、SDK 維護者、伺服器作者、整合服務提供者
 
-#### 官方頻道
+和使用者會在不同的儲存庫中貢獻。請先參考專案的
+貢獻指南，不要假設所有地方都適用同一套流程。
+一個
+問題 **描述問題或提案；而** 提取要求 **（ (PR)** ）則提出
+具體變更，供他人審查。伺服器會提供稱為
+<strong>工具</strong>, 的操作，而用戶端則代表其宿主請求這些操作。
+
+### 官方管道與資源
 
 - [MCP GitHub 組織](https://github.com/modelcontextprotocol)
 - [MCP 文件](https://modelcontextprotocol.io/)
-- [MCP 規範](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [GitHub 討論區](https://github.com/orgs/modelcontextprotocol/discussions)
-- [MCP 範例與伺服器儲存庫](https://github.com/modelcontextprotocol/servers)
-
-#### 社群驅動資源
-
-- [MCP 用戶端](https://modelcontextprotocol.io/clients) - 支援 MCP 整合的用戶端列表
-- [社群 MCP 伺服器](https://github.com/modelcontextprotocol/servers?tab=readme-ov-file#-community-servers) - 持續增長的社群開發 MCP 伺服器列表
-- [Awesome MCP 伺服器](https://github.com/wong2/awesome-mcp-servers) - 精選 MCP 伺服器清單
-- [PulseMCP](https://www.pulsemcp.com/) - MCP 資源探索的社群中心與電子報
-- [Remote OpenClaw](https://www.remoteopenclaw.com/) - 免費可搜尋的 MCP 伺服器、代理技能與插件目錄
-- [Discord 伺服器](https://discord.gg/jHEGxQu2a5) - 與 MCP 開發者交流
-- 特定語言的 SDK 實作
-- 部落格文章與教學
-
-## 對 MCP 的貢獻
-
-### 貢獻類型
-
-MCP 生態系統歡迎多種貢獻：
-
-1. <strong>程式碼貢獻</strong>：
-   - 核心協定增強
-   - 錯誤修正
-   - 工具與伺服器實作
-   - 不同語言的用戶端/伺服器庫
-
-2. <strong>文件</strong>：
-   - 改善現有文件
-   - 撰寫教學與指南
-   - 文件翻譯
-   - 建立範例與示範應用
-
-3. <strong>社群支持</strong>：
-   - 在論壇與討論區解答問題
-   - 測試與回報問題
-   - 組織社群活動
-   - 指導新貢獻者
-
-### 貢獻流程：核心協定
-
-要為核心 MCP 協定或官方實作做出貢獻，請遵循 [官方貢獻指南](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md) 中的原則：
-
-1. <strong>簡潔與極簡主義</strong>：MCP 規範對新增概念有很高的標準。新增項目比刪除更容易。
-
-2. <strong>具體方法</strong>：規範修改應基於具體實作挑戰，而非推測想法。
-
-3. <strong>提案階段</strong>：
-   - 定義：探索問題範圍，驗證其他 MCP 使用者是否面臨相似問題
-   - 原型：建立實例解決方案，展示實際應用
-   - 撰寫：根據原型，編寫規範提案
-
-### 開發環境設定
-
-```bash
-# 派生此儲存庫
-git clone https://github.com/YOUR-USERNAME/modelcontextprotocol.git
-cd modelcontextprotocol
-
-# 安裝相依套件
-npm install
-
-# 對於結構變更，驗證並產生 schema.json：
-npm run check:schema:ts
-npm run generate:schema
-
-# 對於文件變更
-npm run check:docs
-npm run format
-
-# 在本機預覽文件（選用）：
-npm run serve:docs
-```
-
-### 範例：提交錯誤修正
-
-```javascript
-// typescript-sdk 中的原始有錯誤的程式碼
-export function validateResource(resource: unknown): resource is MCPResource {
-  if (!resource || typeof resource !== 'object') {
-    return false;
-  }
-  
-  // 錯誤：缺少屬性驗證
-  // 目前的實作：
-  const hasName = 'name' in resource;
-  const hasSchema = 'schema' in resource;
-  
-  return hasName && hasSchema;
-}
-
-// 貢獻中的修正實作
-export function validateResource(resource: unknown): resource is MCPResource {
-  if (!resource || typeof resource !== 'object') {
-    return false;
-  }
-  
-  // 改進的驗證
-  const hasName = 'name' in resource && typeof (resource as MCPResource).name === 'string';
-  const hasSchema = 'schema' in resource && typeof (resource as MCPResource).schema === 'object';
-  const hasDescription = !('description' in resource) || typeof (resource as MCPResource).description === 'string';
-  
-  return hasName && hasSchema && hasDescription;
-}
-```
-
-### 範例：向標準庫提交新工具
-
-```python
-# 範例貢獻：MCP 標準函式庫的 CSV 資料處理工具
-
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-import pandas as pd
-import io
-import json
-from typing import Dict, Any, List, Optional
-
-class CsvProcessingTool(Tool):
-    """
-    Tool for processing and analyzing CSV data.
-    
-    This tool allows models to extract information from CSV files,
-    run basic analysis, and convert data between formats.
-    """
-    
-    def get_name(self):
-        return "csvProcessor"
-        
-    def get_description(self):
-        return "Processes and analyzes CSV data"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "csvData": {
-                    "type": "string", 
-                    "description": "CSV data as a string"
-                },
-                "csvUrl": {
-                    "type": "string",
-                    "description": "URL to a CSV file (alternative to csvData)"
-                },
-                "operation": {
-                    "type": "string",
-                    "enum": ["summary", "filter", "transform", "convert"],
-                    "description": "Operation to perform on the CSV data"
-                },
-                "filterColumn": {
-                    "type": "string",
-                    "description": "Column to filter by (for filter operation)"
-                },
-                "filterValue": {
-                    "type": "string",
-                    "description": "Value to filter for (for filter operation)"
-                },
-                "outputFormat": {
-                    "type": "string",
-                    "enum": ["json", "csv", "markdown"],
-                    "default": "json",
-                    "description": "Output format for the processed data"
-                }
-            },
-            "oneOf": [
-                {"required": ["csvData", "operation"]},
-                {"required": ["csvUrl", "operation"]}
-            ]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # 擷取參數
-            operation = request.parameters.get("operation")
-            output_format = request.parameters.get("outputFormat", "json")
-            
-            # 從直接資料或 URL 取得 CSV 資料
-            df = await self._get_dataframe(request)
-            
-            # 根據請求的操作進行處理
-            result = {}
-            
-            if operation == "summary":
-                result = self._generate_summary(df)
-            elif operation == "filter":
-                column = request.parameters.get("filterColumn")
-                value = request.parameters.get("filterValue")
-                if not column:
-                    raise ToolExecutionException("filterColumn is required for filter operation")
-                result = self._filter_data(df, column, value)
-            elif operation == "transform":
-                result = self._transform_data(df, request.parameters)
-            elif operation == "convert":
-                result = self._convert_format(df, output_format)
-            else:
-                raise ToolExecutionException(f"Unknown operation: {operation}")
-            
-            return ToolResponse(result=result)
-        
-        except Exception as e:
-            raise ToolExecutionException(f"CSV processing failed: {str(e)}")
-    
-    async def _get_dataframe(self, request: ToolRequest) -> pd.DataFrame:
-        """Gets a pandas DataFrame from either CSV data or URL"""
-        if "csvData" in request.parameters:
-            csv_data = request.parameters.get("csvData")
-            return pd.read_csv(io.StringIO(csv_data))
-        elif "csvUrl" in request.parameters:
-            csv_url = request.parameters.get("csvUrl")
-            return pd.read_csv(csv_url)
-        else:
-            raise ToolExecutionException("Either csvData or csvUrl must be provided")
-    
-    def _generate_summary(self, df: pd.DataFrame) -> Dict[str, Any]:
-        """Generates a summary of the CSV data"""
-        return {
-            "columns": df.columns.tolist(),
-            "rowCount": len(df),
-            "columnCount": len(df.columns),
-            "numericColumns": df.select_dtypes(include=['number']).columns.tolist(),
-            "categoricalColumns": df.select_dtypes(include=['object']).columns.tolist(),
-            "sampleRows": json.loads(df.head(5).to_json(orient="records")),
-            "statistics": json.loads(df.describe().to_json())
-        }
-    
-    def _filter_data(self, df: pd.DataFrame, column: str, value: str) -> Dict[str, Any]:
-        """Filters the DataFrame by a column value"""
-        if column not in df.columns:
-            raise ToolExecutionException(f"Column '{column}' not found")
-            
-        filtered_df = df[df[column].astype(str).str.contains(value)]
-        
-        return {
-            "originalRowCount": len(df),
-            "filteredRowCount": len(filtered_df),
-            "data": json.loads(filtered_df.to_json(orient="records"))
-        }
-    
-    def _transform_data(self, df: pd.DataFrame, params: Dict[str, Any]) -> Dict[str, Any]:
-        """Transforms the data based on parameters"""
-        # 實作將包含各種轉換
-        return {
-            "status": "success",
-            "message": "Transformation applied"
-        }
-    
-    def _convert_format(self, df: pd.DataFrame, format: str) -> Dict[str, Any]:
-        """Converts the DataFrame to different formats"""
-        if format == "json":
-            return {
-                "data": json.loads(df.to_json(orient="records")),
-                "format": "json"
-            }
-        elif format == "csv":
-            return {
-                "data": df.to_csv(index=False),
-                "format": "csv"
-            }
-        elif format == "markdown":
-            return {
-                "data": df.to_markdown(),
-                "format": "markdown"
-            }
-        else:
-            raise ToolExecutionException(f"Unsupported output format: {format}")
-```
-
-### 貢獻指南
-
-為了成功貢獻 MCP 專案：
-
-1. <strong>從小做起</strong>：從文件、錯誤修正或小改進開始
-2. <strong>遵循風格指南</strong>：遵守專案的程式風格與慣例
-3. <strong>撰寫測試</strong>：為程式碼貢獻包含單元測試
-4. <strong>撰寫文件</strong>：為新功能或變更加入清楚說明
-5. **提交專注的 PR**：將拉取請求集中於單一議題或功能
-6. <strong>積極回應反饋</strong>：對貢獻的意見保持回應
-
-### 範例貢獻流程
-
-```bash
-# 複製此儲存庫
-git clone https://github.com/modelcontextprotocol/typescript-sdk.git
-cd typescript-sdk
-
-# 為你的貢獻建立一個新的分支
-git checkout -b feature/my-contribution
-
-# 進行你的更改
-# ...
-
-# 執行測試以確保你的更改不會破壞現有功能
-npm test
-
-# 使用具描述性的訊息提交你的更改
-git commit -am "Fix validation in resource handler"
-
-# 將你的分支推送至你的 Fork
-git push origin feature/my-contribution
-
-# 從你的分支建立一個拉取請求到主儲存庫
-# 然後參與回饋並根據需要迭代你的拉取請求
-```
-
-## 建立並分享 MCP 伺服器
-
-對 MCP 生態系統最有價值的貢獻方式之一是建立並分享自訂 MCP 伺服器。社群已開發數百個服務不同用途的伺服器。
-
-### MCP 伺服器開發框架
-
-有幾個框架可協助簡化 MCP 伺服器開發：
-
-1. **官方 SDK**（請查看
-    [SDK 文件](https://modelcontextprotocol.io/docs/sdk) 了解每個
-    SDK 支援的協定版本）：
-   - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-   - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-   - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-   - [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
-   - [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
-   - [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-   - [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk)
-   - [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk)
-
-2. <strong>社群框架</strong>：
-   - [MCP-Framework](https://mcp-framework.com/) - 使用 TypeScript 優雅且快速地建立 MCP 伺服器
-   - [MCP 宣告式 Java SDK](https://github.com/codeboyzhou/mcp-declarative-java-sdk) - 用 Java 建立註解驅動的 MCP 伺服器
-   - [Quarkus MCP 伺服器 SDK](https://github.com/quarkiverse/quarkus-mcp-server) - MCP 伺服器的 Java 框架
-   - [Next.js MCP 伺服器範本](https://github.com/vercel-labs/mcp-for-next.js) - MCP 伺服器的 Next.js 入門專案
-
-### 開發可分享的工具
-
-#### .NET 範例：建立可分享的工具套件
-
-```csharp
-// Create a new .NET library project
-// dotnet new classlib -n McpFinanceTools
-
-using Microsoft.Mcp.Tools;
-using System.Threading.Tasks;
-using System.Net.Http;
-using System.Text.Json;
-
-namespace McpFinanceTools
-{
-    // Stock quote tool
-    public class StockQuoteTool : IMcpTool
-    {
-        private readonly HttpClient _httpClient;
-        
-        public StockQuoteTool(HttpClient httpClient = null)
-        {
-            _httpClient = httpClient ?? new HttpClient();
-        }
-        
-        public string Name => "stockQuote";
-        public string Description => "Gets current stock quotes for specified symbols";
-        
-        public object GetSchema()
-        {
-            return new {
-                type = "object",
-                properties = new {
-                    symbol = new { 
-                        type = "string",
-                        description = "Stock symbol (e.g., MSFT, AAPL)" 
-                    },
-                    includeHistory = new { 
-                        type = "boolean",
-                        description = "Whether to include historical data",
-                        default = false
-                    }
-                },
-                required = new[] { "symbol" }
-            };
-        }
-        
-        public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-        {
-            // Extract parameters
-            string symbol = request.Parameters.GetProperty("symbol").GetString();
-            bool includeHistory = false;
-            
-            if (request.Parameters.TryGetProperty("includeHistory", out var historyProp))
-            {
-                includeHistory = historyProp.GetBoolean();
-            }
-            
-            // Call external API (example)
-            var quoteResult = await GetStockQuoteAsync(symbol);
-            
-            // Add historical data if requested
-            if (includeHistory)
-            {
-                var historyData = await GetStockHistoryAsync(symbol);
-                quoteResult.Add("history", historyData);
-            }
-            
-            // Return formatted result
-            return new ToolResponse {
-                Result = JsonSerializer.SerializeToElement(quoteResult)
-            };
-        }
-        
-        private async Task<Dictionary<string, object>> GetStockQuoteAsync(string symbol)
-        {
-            // Implementation would call a real stock API
-            // This is a simplified example
-            return new Dictionary<string, object>
-            {
-                ["symbol"] = symbol,
-                ["price"] = 123.45,
-                ["change"] = 2.5,
-                ["percentChange"] = 1.2,
-                ["lastUpdated"] = DateTime.UtcNow
-            };
-        }
-        
-        private async Task<object> GetStockHistoryAsync(string symbol)
-        {
-            // Implementation would get historical data
-            // Simplified example
-            return new[]
-            {
-                new { date = DateTime.Now.AddDays(-7).Date, price = 120.25 },
-                new { date = DateTime.Now.AddDays(-6).Date, price = 122.50 },
-                new { date = DateTime.Now.AddDays(-5).Date, price = 121.75 }
-                // More historical data...
-            };
-        }
-    }
-}
-
-// Create package and publish to NuGet
-// dotnet pack -c Release
-// dotnet nuget push bin/Release/McpFinanceTools.1.0.0.nupkg -s https://api.nuget.org/v3/index.json -k YOUR_API_KEY
-```
-
-#### Java 範例：建立 Maven 工具套件
-
-```java
-// 用於可共享 MCP 工具包的 pom.xml 配置
-<!-- 
-<project>
-    <groupId>com.example</groupId>
-    <artifactId>mcp-weather-tools</artifactId>
-    <version>1.0.0</version>
-    
-    <dependencies>
-        <dependency>
-            <groupId>com.mcp</groupId>
-            <artifactId>mcp-server</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-    </dependencies>
-    
-    <distributionManagement>
-        <repository>
-            <id>github</id>
-            <name>GitHub Packages</name>
-            <url>https://maven.pkg.github.com/username/mcp-weather-tools</url>
-        </repository>
-    </distributionManagement>
-</project>
--->
-
-package com.example.mcp.weather;
-
-import com.mcp.tools.Tool;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-import com.mcp.tools.ToolExecutionException;
-
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.URI;
-import java.util.HashMap;
-import java.util.Map;
-
-public class WeatherForecastTool implements Tool {
-    private final HttpClient httpClient;
-    private final String apiKey;
-    
-    public WeatherForecastTool(String apiKey) {
-        this.httpClient = HttpClient.newHttpClient();
-        this.apiKey = apiKey;
-    }
-    
-    @Override
-    public String getName() {
-        return "weatherForecast";
-    }
-    
-    @Override
-    public String getDescription() {
-        return "Gets weather forecast for a specified location";
-    }
-    
-    @Override
-    public Object getSchema() {
-        Map<String, Object> schema = new HashMap<>();
-        // 架構定義...
-        return schema;
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        try {
-            String location = request.getParameters().get("location").asText();
-            int days = request.getParameters().has("days") ? 
-                request.getParameters().get("days").asInt() : 3;
-            
-            // 呼叫天氣 API
-            Map<String, Object> forecast = getForecast(location, days);
-            
-            // 建立回應
-            return new ToolResponse.Builder()
-                .setResult(forecast)
-                .build();
-        } catch (Exception ex) {
-            throw new ToolExecutionException("Weather forecast failed: " + ex.getMessage(), ex);
-        }
-    }
-    
-    private Map<String, Object> getForecast(String location, int days) {
-        // 實作將呼叫天氣 API
-        // 簡化範例
-        Map<String, Object> result = new HashMap<>();
-        // 新增預報資料...
-        return result;
-    }
-}
-
-// 使用 Maven 建置並發佈
-// mvn clean package
-// mvn deploy
-```
-
-#### Python 範例：發佈 PyPI 套件
-
-```python
-# PyPI 套件的目錄結構：
-# mcp_nlp_tools/
-# ├── LICENSE
-# ├── README.md
-# ├── setup.py
-# ├── mcp_nlp_tools/
-# │   ├── __init__.py
-# │   ├── sentiment_tool.py
-# │   └── translation_tool.py
-
-# setup.py 範例
-"""
-from setuptools import setup, find_packages
-
-setup(
-    name="mcp_nlp_tools",
-    version="0.1.0",
-    packages=find_packages(),
-    install_requires=[
-        "mcp_server>=1.0.0",
-        "transformers>=4.0.0",
-        "torch>=1.8.0"
-    ],
-    author="Your Name",
-    author_email="your.email@example.com",
-    description="MCP tools for natural language processing tasks",
-    long_description=open("README.md").read(),
-    long_description_content_type="text/markdown",
-    url="https://github.com/username/mcp_nlp_tools",
-    classifiers=[
-        "Programming Language :: Python :: 3",
-        "License :: OSI Approved :: MIT License",
-        "Operating System :: OS Independent",
-    ],
-    python_requires=">=3.8",
-)
-"""
-
-# NLP 工具實作範例（sentiment_tool.py）
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-from transformers import pipeline
-import torch
-
-class SentimentAnalysisTool(Tool):
-    """MCP tool for sentiment analysis of text"""
-    
-    def __init__(self, model_name="distilbert-base-uncased-finetuned-sst-2-english"):
-        # 載入情感分析模型
-        self.sentiment_analyzer = pipeline("sentiment-analysis", model=model_name)
-    
-    def get_name(self):
-        return "sentimentAnalysis"
-        
-    def get_description(self):
-        return "Analyzes the sentiment of text, classifying it as positive or negative"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "text": {
-                    "type": "string", 
-                    "description": "The text to analyze for sentiment"
-                },
-                "includeScore": {
-                    "type": "boolean",
-                    "description": "Whether to include confidence scores",
-                    "default": True
-                }
-            },
-            "required": ["text"]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # 擷取參數
-            text = request.parameters.get("text")
-            include_score = request.parameters.get("includeScore", True)
-            
-            # 分析情感
-            sentiment_result = self.sentiment_analyzer(text)[0]
-            
-            # 格式化結果
-            result = {
-                "sentiment": sentiment_result["label"],
-                "text": text
-            }
-            
-            if include_score:
-                result["score"] = sentiment_result["score"]
-            
-            # 回傳結果
-            return ToolResponse(result=result)
-            
-        except Exception as e:
-            raise ToolExecutionException(f"Sentiment analysis failed: {str(e)}")
-
-# 發佈方式：
-# python setup.py sdist bdist_wheel
-# python -m twine upload dist/*
-```
-
-### 分享最佳實踐
-
-與社群分享 MCP 工具時：
-
-1. <strong>完整文件</strong>：
-   - 說明目的、使用方法與範例
-   - 解釋參數和回傳值
-   - 記錄任何外部相依性
-
-2. <strong>錯誤處理</strong>：
-   - 實作穩健的錯誤處理
-   - 提供有用的錯誤訊息
-   - 優雅地處理邊緣案例
-
-3. <strong>效能考量</strong>：
-   - 優化速度與資源使用
-   - 適時實作快取機制
-   - 考量可擴展性
-
-4. <strong>安全性</strong>：
-   - 使用安全的 API 密鑰和身份驗證
-   - 驗證與淨化輸入
-   - 對外部 API 呼叫實施速率限制
-
-5. <strong>測試</strong>：
-   - 包含完整的測試覆蓋
-   - 測試不同輸入類型及邊緣情況
-   - 記錄測試程序
-
-## 社群協作與最佳實踐
-
-有效的協作是 MCP 生態系統蓬勃發展的關鍵。
-
-### 溝通渠道
-
-- GitHub 問題與討論區
-- Microsoft 技術社群
-- Discord 與 Slack 頻道
-- Stack Overflow（標籤：`model-context-protocol` 或 `mcp`）
-
-### 程式碼審查
-
-審查 MCP 貢獻時：
-
-1. <strong>清晰度</strong>：程式碼是否清晰且有良好文件？
-2. <strong>正確性</strong>：程式碼是否如預期運作？
-3. <strong>一致性</strong>：是否遵守專案慣例？
-4. <strong>完整性</strong>：是否包含測試和文件？
-5. <strong>安全性</strong>：是否存在安全疑慮？
-
-### 版本相容性
-
-開發 MCP 相關功能時：
-
-1. <strong>協定版本控管</strong>：遵循你所支援的 MCP 協定版本
-2. <strong>用戶端相容性</strong>：考慮向下相容性
-3. <strong>伺服器相容性</strong>：遵守伺服器實作指導方針
-4. <strong>重大變更</strong>：清楚文件說明任何重大不相容修改
-
-## 範例社群專案：MCP 工具註冊表
-
-一項重要的社群貢獻可能是開發 MCP 工具的公共註冊表。
-
-```python
-# 社群工具註冊 API 的範例結構
-
-from fastapi import FastAPI, HTTPException, Depends
-from pydantic import BaseModel, Field, HttpUrl
-from typing import List, Optional
-import datetime
-import uuid
-
-# 工具註冊的模型
-class ToolSchema(BaseModel):
-    """JSON Schema for a tool"""
-    type: str
-    properties: dict
-    required: List[str] = []
-
-class ToolRegistration(BaseModel):
-    """Information for registering a tool"""
-    name: str = Field(..., description="Unique name for the tool")
-    description: str = Field(..., description="Description of what the tool does")
-    version: str = Field(..., description="Semantic version of the tool")
-    schema: ToolSchema = Field(..., description="JSON Schema for tool parameters")
-    author: str = Field(..., description="Author of the tool")
-    repository: Optional[HttpUrl] = Field(None, description="Repository URL")
-    documentation: Optional[HttpUrl] = Field(None, description="Documentation URL")
-    package: Optional[HttpUrl] = Field(None, description="Package URL")
-    tags: List[str] = Field(default_factory=list, description="Tags for categorization")
-    examples: List[dict] = Field(default_factory=list, description="Example usage")
-
-class Tool(ToolRegistration):
-    """Tool with registry metadata"""
-    id: uuid.UUID = Field(default_factory=uuid.uuid4)
-    created_at: datetime.datetime = Field(default_factory=datetime.datetime.now)
-    updated_at: datetime.datetime = Field(default_factory=datetime.datetime.now)
-    downloads: int = Field(default=0)
-    rating: float = Field(default=0.0)
-    ratings_count: int = Field(default=0)
-
-# 用於註冊的 FastAPI 應用程式
-app = FastAPI(title="MCP Tool Registry")
-
-# 此範例的記憶體資料庫
-tools_db = {}
-
-@app.post("/tools", response_model=Tool)
-async def register_tool(tool: ToolRegistration):
-    """Register a new tool in the registry"""
-    if tool.name in tools_db:
-        raise HTTPException(status_code=400, detail=f"Tool '{tool.name}' already exists")
-    
-    new_tool = Tool(**tool.dict())
-    tools_db[tool.name] = new_tool
-    return new_tool
-
-@app.get("/tools", response_model=List[Tool])
-async def list_tools(tag: Optional[str] = None):
-    """List all registered tools, optionally filtered by tag"""
-    if tag:
-        return [tool for tool in tools_db.values() if tag in tool.tags]
-    return list(tools_db.values())
-
-@app.get("/tools/{tool_name}", response_model=Tool)
-async def get_tool(tool_name: str):
-    """Get information about a specific tool"""
-    if tool_name not in tools_db:
-        raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
-    return tools_db[tool_name]
-
-@app.delete("/tools/{tool_name}")
-async def delete_tool(tool_name: str):
-    """Delete a tool from the registry"""
-    if tool_name not in tools_db:
-        raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
-    del tools_db[tool_name]
-    return {"message": f"Tool '{tool_name}' deleted"}
-```
-
-## 主要重點
-
-- MCP 社群多元且歡迎各種類型的貢獻
-- MCP 貢獻涵蓋從核心協定到自訂工具的廣泛範圍
-- 遵循貢獻指南可提升 PR 被接受的機率
-- 創建並分享 MCP 工具是提升生態系統的寶貴方式
-- 社群協作對 MCP 的成長與改進至關重要
-
-## 練習
-
-1. 根據你的技能和興趣，找出 MCP 生態系統中你能做出貢獻的領域
-2. 分叉 MCP 儲存庫並設置本地開發環境
-3. 創建一個小改進、錯誤修正或能夠造福社群的工具
-4. 以適當的測試與文件記錄你的貢獻
-5. 向相應的儲存庫提交拉取請求
-
-## 額外資源
-
+- [MCP 規格](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [MCP 溝通管道](https://modelcontextprotocol.io/community/communication)
+- [工作組與興趣小組](https://modelcontextprotocol.io/community/working-interest-groups)
+- [參考伺服器](https://github.com/modelcontextprotocol/servers)
+- [官方 SDK 概覽](https://modelcontextprotocol.io/docs/sdk)
+- [MCP Registry](https://modelcontextprotocol.io/registry/about)
+
+### 社群資源
+
+由社群維護的目錄，例如
+[Awesome MCP Servers](https://github.com/wong2/awesome-mcp-servers) 和
+[PulseMCP](https://www.pulsemcp.com/) 可協助你探索專案。但它們並不能
+證明伺服器安全、有人維護，或與你的宿主相容。
+請檢視其原始碼、發行記錄、要求的權限，以及測試證據。
+請使用官方溝通頁面尋找目前的討論管道，
+不要依賴未經查證的邀請連結或標籤。
+
+## 為 MCP 貢獻
+
+### 選擇合適的貢獻方式
+
+一份 <strong>結構描述</strong> 描述資料的結構。一個 <strong>回歸測試</strong> 可在問題再次出現時捕捉
+先前觀察到的問題。
+
+| 貢獻類型 | 應附上的證據 |
+| --- | --- |
+| 規格或結構描述 | 問題、修訂版、工作組討論、原型 |
+| SDK 錯誤修正 | 確切版本、重現步驟、失敗的回歸測試 |
+| 文件 | 有來源佐證的修正、連結、可執行範例 |
+| 新工具或伺服器 | 版本、結構描述、限制、測試、安裝方式 |
+| 社群支援 | 不含私人資料的重現細節 |
+
+通訊協定變更請遵循規格貢獻指南；SDK 錯誤請使用受影響
+SDK 的問題追蹤系統；文件修正則請遵循文件儲存庫的指南。
+新伺服器可以放在自己的儲存庫中。
+
+文件撰寫、問題分類、測試、指導與無障礙改善
+也都是有價值的貢獻。請遵守各儲存庫的行為準則、
+授權條款、貢獻要求，以及 AI 協助揭露政策。
+
+### 規格貢獻流程
+
+官方的 [貢獻指南](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md)
+要求提供具體的實作證據，並指示提案須透過
+[規格增強提案 (（) SEP）流程提出](https://modelcontextprotocol.io/community/sep-guidelines).
+請先與相關工作組討論提案，再開始撰寫；將 SEP 提取要求標記為可供審查前，
+須先取得贊助者支持。
+
+截至查核日期，只有 `modelcontextprotocol` GitHub
+組織的成員才能向規格儲存庫提交提取要求。
+非成員應使用該儲存庫的問題範本或工作組，讓變更
+進入考量。此限制並非適用於 SDK 或獨立伺服器
+儲存庫的通則；請閱讀各自的指南。
+
+### 設定目標儲存庫
+
+若要處理規格，請遵循目前的
+[設定說明](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md#getting-started).
+使用其 `.nvmrc` (Node 版本) 與鎖定檔中的 (相依性版本)，不要使用無關 SDK 的
+執行階段需求。下列指令碼名稱已對照
+[`package.json` 核對。 `a9a4523`](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/a9a45238191648195b4ebff61afe88d9dfdc0a8b/package.json):
+
+| 工作 | 上游指令碼 |
+| --- | --- |
+| 驗證 TypeScript 結構描述原始碼 | `npm run check:schema:ts` |
+| 重新產生結構描述產物 | `npm run generate:schema` |
+| 檢查文件 | `npm run check:docs` |
+| 格式化原始碼與文件 | `npm run format` |
+| 預覽文件 | `npm run serve:docs` |
+
+本機 CSV 練習不會執行這些上游指令。部分指令需要
+POSIX 相容的 Shell，例如 Bash；請參閱上游指南，了解你的
+環境。請勿手動編輯產生的結構描述產物。
+
+## 貢獻練習：本機 CSV 伺服器
+
+MCP 工具是伺服器提供的操作，不是通訊協定定義的
+「標準程式庫」子類別。這份由課程編寫的範例使用
+官方 Python SDK 的 `MCPServer` 與 `@mcp.tool()` API。
+
+開啟 [可執行範例與設定說明](samples/python/README.md).
+這項練習是選擇性的：你可以閱讀貢獻指南，然後
+直接前往 Module 07，不必安裝任何內容。此範例透過標準
+輸入與輸出 (（stdio）)通道，在本機程序之間通訊。
+完整來源如下：
+
+- [伺服器](../../../06-CommunityContributions/samples/python/csv_server.py)：摘要 CSV、依
+  字面子字串篩選列，或將列轉換為 JSON 相容的記錄。
+- [用戶端](../../../06-CommunityContributions/samples/python/client.py)：透過 stdio 啟動伺服器、傳送
+  探索請求、列出其工具，並測試每項操作。
+- [測試](../../../06-CommunityContributions/samples/python/test_csv_server.py)：驗證 CSV 行為、輸入限制、可見的失敗情況，以及實際的通訊協定請求。
+  本練習只接受 CSV 文字。它不會擷取 URL、讀取本機檔案、
+
+載入模型，也不需要 pandas。輸入限制為 16,384 位元組的 UTF-8
+（
+(字元編碼)）、100 筆資料列與 32 欄。它會拒絕
+重複或空白的標頭，以及欄數不一致的列。CSV 值仍維持
+字串：轉換不會推斷
+數值型別、執行公式或修改檔案。
+
+### 貢獻錯誤修正
+
+假設 CSV 篩選器錯誤地將使用者的搜尋值視為正規
+運算式。這樣一來，字面上的 `.` 就會符合幾乎每一列，而不是只符合一個
+句點。範例中的
+[`test_literal_filter`](../../../06-CommunityContributions/samples/python/test_csv_server.py) 會透過真正的工具呼叫呈現預期的
+行為。這是課程練習，並非聲稱
+官方 SDK 中存在這項錯誤。
+
+若要為現有專案貢獻：
+
+1. 針對確切版本重現回報的行為。
+2. 新增範圍明確的回歸測試，確認修正前測試會失敗。
+3. 採用最小幅度的修正，並執行專案規定的檢查。
+4. 在提取要求中說明原因、預期行為與觀察結果。
+
+### 擴充工具
+
+選擇一項增強功能，例如選取部分欄位。定義
+輸入/／輸出契約、保留既有的限制、拒絕未知欄位，
+並在變更實作前新增實際的用戶端測試。尚未實作的操作，
+不可回傳成功訊息。
+
+伺服器已實作摘要、篩選與轉換功能。transform
+操作刻意未列入宣告；新增此操作是擴充工作，
+而不是藏在成功回應背後的未完成路徑。
+
+### 了解目前的通訊協定行為
+
+MCP `2026-07-28` 會在每個請求中傳遞版本、身分與功能；
+它不使用初始化交握或 MCP 工作階段 ID。請參閱
+[版本管理與相容性](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+
+範例用戶端會提出 `server/discover` 請求，詢問伺服器支援哪些通訊協定
+版本與功能。它會驗證回覆並選擇目標修訂版。固定版本的 Python 用戶端原本
+也可以使用本機建立的探索結果，因此明確提出請求是為了檢查實際伺服器。接著它會
+列出工具，並透過 stdio 進行實際呼叫。
+SDK 會根據註記函式簽章產生並驗證工具的輸入結構描述
+
+（ (也就是
+可接受引數的描述）。應用程式) 驗證仍會強制執行 UTF-8 位元組數與資料列數限制。
+無效的 CSV 會回傳錯誤工具結果，不會捏造資料，也不會回傳成功的
+空回應。測試也會檢查是否拒絕不支援的通訊協定修訂版。
+建立並分享 MCP 伺服器
+
+## 使用官方 SDK
+
+### SDK
+
+概覽 [提供各語言的](https://modelcontextprotocol.io/docs/sdk) 實作與支援程度連結。若使用其他語言，請參考
+其目前的範例與套件清單，不要把 Python
+類別名稱直接翻譯成猜測出來的 API。
+本模組的可執行範例使用 Python。若使用其他語言，請遵循其
+
+SDK 貢獻指南，並在發佈前確認所選版本。
+分享程式碼與安裝說明
+
+### 分享伺服器儲存庫時，應包含授權條款、固定版本的相依性、可執行的
+
+原始碼、測試與 README。請說明其傳輸方式、支援的通訊協定
+修訂版、輸入
+／輸出結構描述、錯誤情況、權限與資源限制。/區分本機 stdio 程序與遠端服務。
+若要散佈 Python 套件，請遵循
+
+Python Packaging User Guide
+[。使用目前的](https://packaging.python.org/en/latest/tutorials/packaging-projects/).
+工作流程，並在乾淨的環境中測試安裝建置好的 `pyproject.toml` 成品。不要假設匯入虛構的
+或
+`mcp_tools` 套件就能實作 MCP SDK。此處使用的官方 SDK `mcp_server` 相依套件是
+。 `mcp`.
+
+本練習不會發佈套件、提交 Registry 項目，也不會部署
+遠端服務。發佈需要你自己的套件識別資訊、憑證，
+以及發行審查。絕不可將憑證放進原始碼或記錄檔。
+
+### 使用現有的 MCP Registry
+
+官方的 [MCP Registry](https://modelcontextprotocol.io/registry/about)
+已提供伺服器中繼資料探索功能。它會指向套件或遠端
+伺服器；它不是套件主機，也不是個別工具呼叫的登錄處。
+目前文件將其標示為預覽版，因此提交中繼資料前，請先查看最新的結構描述與
+[發佈指南](https://modelcontextprotocol.io/registry/quickstart)
+。
+
+若是社群專案，可以考慮改善文件，或依照其文件化 API 建立
+唯讀目錄。不要把記憶體內的 CRUD 示範誤當成正式環境的 Registry。發佈與刪除需要
+身分驗證、授權、持久性儲存、濫用防護，以及
+負責營運的人員。Registry 項目不能取代伺服器審查。
+實驗：探索不等於信任
+
+### 探索不等於信任
+
+[45–60 分鐘，](discover-vs-trust/README.md) (另加 15 分鐘的選修內容
+會比較 Registry 項目、Server) Card，
+以及 `server/discover`。你會依據固定版本的結構描述及套件中繼資料驗證本機 `tools/list`，並固定工具定義，讓描述變更時必須重新核准，同時將探索與 `server.json`
+權限分開。
+extensions 比較
+會標示 Skills、Server Cards 與 Events 已公布的生命週期階段。 [不會向實際的 Registry 發佈任何內容。](discover-vs-trust/extensions-comparison.md)
+協作與分享的最佳做法
+讓提取要求保持聚焦，並以建設性的方式回應審查意見。實用的
+
+## 審查會檢查：
+
+清晰度
+其他貢獻者能否安裝並了解此範例？
+
+- **正確性:** 測試是否涵蓋實際的通訊協定行為與失敗路徑？
+- **相容性:** 是否明確說明 SDK、執行階段與通訊協定修訂版？
+- **權限:** 資料存取、外部呼叫與副作用是否清楚說明？
+- **完整性:** 是否記錄相依性、限制與指令？
+- **請依照目標專案的安全政策私下回報安全疑慮。不要在公開問題或:** 提取要求中張貼未公開的細節、權杖、私人 CSV 資料或敏感的
+
+重現記錄。
+重點摘要
+選擇正確的儲存庫，並遵循其目前的貢獻流程。
+
+## 使用官方 SDK API，並如實說明課程範例的性質。
+
+- 透過實際傳輸方式測試成功操作與失敗情況。
+- 提供可重現的證據，而不是宣稱未執行的範例可以運作。
+- 區分套件散佈、伺服器探索與工具呼叫。
+- 檢查你是否理解內容
+- （保留）
+
+## （保留）
+
+1. 伺服器針對字面值篩選條件傳回了錯誤的資料列。你會在哪裡回報
+   這個問題？哪些證據有助於維護者重現問題？
+2. 為什麼登錄清單不能證明伺服器可以安全執行？
+3. 為什麼範例會明確要求 `server/discover`?
+
+<details>
+<summary>建議答案</summary>
+
+1. 請使用該伺服器的問題追蹤系統，並附上其版本、簡短且不含敏感資訊的
+   輸入、預期結果、實際結果，以及重現步驟。
+2. 清單描述的是伺服器；它不會獨立驗證伺服器的程式碼、
+   權限、維護狀況或相容性。
+3. 此要求會檢查實際伺服器所宣告的版本和功能，
+   而不是依賴用戶端在本機建立的探索結果。
+
+</details>
+
+你可以執行 [選用的 CSV 練習](samples/python/README.md)來練習，接著
+試試看在 [擴充工具](#extend-the-tool)中的改進功能。如果你分享
+變更，請遵循目標專案的貢獻政策。
+
+## 其他資源
+
+- [Python SDK `v2.3.0` 原始碼](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Python SDK 貢獻指南](https://github.com/modelcontextprotocol/python-sdk/blob/main/CONTRIBUTING.md)
 - [MCP 社群專案](https://github.com/topics/model-context-protocol)
 
----
+## 接下來呢？
 
-## 接下來的內容
-
-下一課：[早期採用的經驗教訓](../07-LessonsfromEarlyAdoption/README.md)
+上一頁： [進階主題](../05-AdvancedTopics/README.md) |
+選用練習： [本機 CSV 範例](samples/python/README.md) |
+下一頁： [早期採用的經驗](../07-LessonsfromEarlyAdoption/README.md)
 
 ---
 

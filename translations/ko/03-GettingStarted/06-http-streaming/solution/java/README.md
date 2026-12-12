@@ -1,193 +1,120 @@
-# Calculator HTTP Streaming Demo
+# HTTP를 통한 스트리밍 MCP 계산 진행 상황
 
-이 프로젝트는 Spring Boot WebFlux를 사용하여 Server-Sent Events(SSE)를 통한 HTTP 스트리밍을 보여줍니다. 두 개의 애플리케이션으로 구성되어 있습니다:
+이 강의는 다음 사양을 기준으로 합니다 [MCP 사양 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: 계산을 수행하고 SSE를 통해 결과를 스트리밍하는 리액티브 웹 서비스
-- **Calculator Client**: 스트리밍 엔드포인트를 소비하는 클라이언트 애플리케이션
+HTTP를 통해 계산 진행 상황을 스트리밍하는 Java 서버와 클라이언트를 실행합니다.
 
-## Prerequisites
+## 사전 요구 사항
 
-- Java 17 이상
-- Maven 3.6 이상
+Java 25 LTS를 사용하세요 (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 및 MCP Java SDK 2.2.0.
+먼저 [Streamable HTTP 강의](../../README.md) 를 살펴보세요.
 
-## Project Structure
+## 학습 내용
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Streamable HTTP를 통해 실제 MCP 도구로 산술 연산을 제공합니다.
+- 계산이 완료되기 전에 진행 상황 알림을 보냅니다.
+- 공식 SDK를 사용해 스트리밍되는 진행 상황과 최종 결과를 처리합니다.
+- 잘못된 연산에 대해 명시적인 도구 오류를 반환합니다.
 
-## How It Works
+**레거시 참고:** 이전의 임시 `GET /calculate` SSE 데모는
+로 대체되었습니다 `POST /mcp`. SSE는 여전히 스트리밍 POST 응답의 프레이밍에 사용되며,
+별도의 레거시 전송 방식이나 재개 가능한 GET 연결은 아닙니다.
 
-1. **Calculator Server**는 `/calculate` 엔드포인트를 제공합니다:
-   - 쿼리 파라미터: `a` (숫자), `b` (숫자), `op` (연산)
-   - 지원하는 연산: `add`, `sub`, `mul`, `div`
-   - 계산 진행 상황과 결과를 Server-Sent Events로 반환
+## 설정
 
-2. **Calculator Client**는 서버에 연결하여:
-   - `7 * 5` 계산 요청을 보냄
-   - 스트리밍 응답을 소비
-   - 각 이벤트를 콘솔에 출력
+디렉터리에서: `calculator-server` 디렉터리에서:
 
-## Running the Applications
-
-### Option 1: Using Maven (Recommended)
-
-#### 1. Calculator Server 시작하기
-
-터미널을 열고 서버 디렉터리로 이동:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-서버는 `http://localhost:8080`에서 시작됩니다.
+서버는 `127.0.0.1:8080` 에 바인딩되며 루프백 Host 및 Origin
+헤더만 허용합니다. 세션이나 초기화 핸드셰이크는 필요하지 않습니다.
+이 로컬 예제에는 인증이 없습니다. 공개적으로 노출하지 마세요.
 
-다음과 같은 출력이 보일 것입니다:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+다른 터미널에서 `calculator-client`:
 
-#### 2. Calculator Client 실행하기
-
-**새 터미널**을 열고 클라이언트 디렉터리로 이동:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-클라이언트가 서버에 연결하여 계산을 수행하고 스트리밍 결과를 표시합니다.
+macOS 및 Linux에서는 JAR 경로에 `/` 를 사용하세요.
 
-### Option 2: Using Java directly
+## 스트리밍 작동 방식
 
-#### 1. 서버 컴파일 및 실행:
+`CalculatorController.calculate` 은 `@McpTool` 메서드입니다. 해당
+`McpSyncNotifier` 매개변수는 Spring AI에 응답을 스트리밍하도록 지시합니다.
+`notifier.progress` 도구가
+최종 MCP 결과를 반환하기 전에 진행 상황 알림을 내보냅니다. SDK가 HTTP 프레이밍과 요청 메타데이터를 처리합니다.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+클라이언트는 서버를 검색한 다음 다음을 호출합니다:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. 클라이언트 컴파일 및 실행:
+다음이 표시됩니다 `Calculating: 7.0 mul 5.0`, `Calculation complete`, 그리고 최종
+다음 내용이 포함된 도구 결과 `35.0`. 각 결과에는 `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## 연산 및 오류
+
+도구는 `calculate` 숫자 `a`숫자 `b`및 `op` 문자열을 요구합니다:
+`add`, `sub`, `mul`, 또는 `div`. 0으로 나누거나 알 수 없는 연산을 지정하면
+성공적인 결과 대신 도구 오류가 발생합니다 `NaN`.
+
+## 테스트
+
+`mvn clean verify` 를 서버에서 실행하면 무작위 로컬 포트를 열고
+공식 SDK 클라이언트를 실행합니다. 검색, 도구 목록, 네 가지 연산,
+순서가 있는 진행 이벤트, 오류 사례 및 비어 있는 리소스/및 프롬프트 목록을 확인합니다.
+자격 증명이나 외부 서비스가 필요하지 않습니다.
+
+서버를 실행한 상태에서 명령줄로 도구를 검사합니다:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Testing the Server Manually
+명시적인 프로토콜 버전을 사용하면 임시
+대상에 대한 Inspector의 이전 기본값을 피할 수 있습니다. 최종 도구 콘텐츠는 `35.0`.
 
-웹 브라우저나 curl을 사용하여 서버를 테스트할 수도 있습니다:
+클라이언트는 `127.0.0.1:8080` 을 고정 엔드포인트로 사용합니다. 포트 8080이
+사용 중이면 본인이 관리하는 다른 서비스를 중지한 다음 서버를 시작하세요. 애플리케이션은
+각 애플리케이션이 실행 중인 터미널에서 Ctrl+C를 눌러 중지하세요.
 
-### 웹 브라우저 사용:
-다음 주소 방문: `http://localhost:8080/calculate?a=10&b=5&op=add`
+## 문제 해결
 
-### curl 사용:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
+클라이언트가 연결할 수 없다면 서버가 다음 주소에서 실행 중인지 확인하세요
+`127.0.0.1:8080`. Maven 명령을 찾을 수 없다면 Maven 3.9.16을 설치하고
+경로에 등록되어 있는지 확인하세요.
 
-## Expected Output
+## 이해도 확인
 
-클라이언트를 실행하면 다음과 유사한 스트리밍 출력이 나타납니다:
+클라이언트는 언제 진행 상황 알림을 받나요? 요청이 처리되는 동안,
+최종 도구 결과가 반환되기 전에 받습니다.
 
-```
-event:info
-data:Calculating: 7.0 mul 5.0
+## 요약
 
-event:result
-data:35.0
-```
+서버는 도구 결과를 반환하기 전에 진행 상황 알림을 스트리밍합니다.
 
-## Supported Operations
+## 다음 단계
 
-- `add` - 덧셈 (a + b)
-- `sub` - 뺄셈 (a - b)
-- `mul` - 곱셈 (a * b)
-- `div` - 나눗셈 (a / b, b가 0일 경우 NaN 반환)
+계속해서 [MCP Inspector를 사용해 보세요.](../../../13-mcp-inspector/README.md).
 
-## API Reference
+---
 
-### GET /calculate
-
-**파라미터:**
-- `a` (필수): 첫 번째 숫자 (double)
-- `b` (필수): 두 번째 숫자 (double)
-- `op` (필수): 연산 (`add`, `sub`, `mul`, `div`)
-
-**응답:**
-- Content-Type: `text/event-stream`
-- 계산 진행 상황과 결과를 Server-Sent Events로 반환
-
-**요청 예시:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**응답 예시:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
-
-## Troubleshooting
-
-### Common Issues
-
-1. **포트 8080이 이미 사용 중인 경우**
-   - 포트 8080을 사용하는 다른 애플리케이션을 종료하세요
-   - 또는 `calculator-server/src/main/resources/application.yml`에서 서버 포트를 변경하세요
-
-2. **연결 거부 오류**
-   - 클라이언트를 시작하기 전에 서버가 실행 중인지 확인하세요
-   - 서버가 포트 8080에서 정상적으로 시작되었는지 확인하세요
-
-3. **파라미터 이름 문제**
-   - 이 프로젝트는 `-parameters` 플래그가 포함된 Maven 컴파일러 설정을 사용합니다
-   - 파라미터 바인딩 문제 발생 시, 해당 설정으로 프로젝트가 빌드되었는지 확인하세요
-
-### 애플리케이션 종료 방법
-
-- 각 애플리케이션이 실행 중인 터미널에서 `Ctrl+C`를 누르세요
-- 또는 백그라운드 프로세스로 실행 중일 경우 `mvn spring-boot:stop` 명령을 사용하세요
-
-## Technology Stack
-
-- **Spring Boot 3.3.1** - 애플리케이션 프레임워크
-- **Spring WebFlux** - 리액티브 웹 프레임워크
-- **Project Reactor** - 리액티브 스트림 라이브러리
-- **Netty** - 논블로킹 I/O 서버
-- **Maven** - 빌드 도구
-- **Java 17+** - 프로그래밍 언어
-
-## Next Steps
-
-코드를 수정해 보세요:
-- 더 많은 수학 연산 추가
-- 잘못된 연산에 대한 에러 처리 포함
-- 요청/응답 로깅 추가
-- 인증 기능 구현
-- 단위 테스트 추가
-
-**면책 조항**:  
-이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 위해 최선을 다하고 있으나, 자동 번역에는 오류나 부정확한 부분이 있을 수 있음을 유의하시기 바랍니다. 원문은 해당 언어의 원본 문서가 권위 있는 출처로 간주되어야 합니다. 중요한 정보의 경우 전문적인 인간 번역을 권장합니다. 본 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**면책 조항**:
+이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 기하기 위해 노력하고 있으나, 자동 번역은 오류나 부정확한 부분이 있을 수 있음을 유의하시기 바랍니다. 원본 문서의 원어본이 권위 있는 자료로 간주되어야 합니다. 중요한 정보의 경우, 전문가의 인간 번역을 권장합니다. 이 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

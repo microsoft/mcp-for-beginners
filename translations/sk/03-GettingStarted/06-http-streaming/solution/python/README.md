@@ -1,142 +1,81 @@
-# Spustenie tejto ukážky
+# Streamujte priebeh MCP cez HTTP
 
-Tu je návod, ako spustiť klasický HTTP streaming server a klient, ako aj MCP streaming server a klient pomocou Pythonu.
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### Prehľad
+Spustite lokálny HTTP server a klienta, ktorí počas volania nástroja hlásia priebeh.
 
-- Nastavíte MCP server, ktorý bude počas spracovania položiek odosielať klientovi notifikácie o priebehu.
-- Klient bude zobrazovať každú notifikáciu v reálnom čase.
-- Tento návod pokrýva predpoklady, nastavenie, spustenie a riešenie problémov.
+## Čo sa naučíte
 
-### Predpoklady
+Prijímať oznámenia o priebehu viazané na požiadavku cez Streamable HTTP.
+Tieto oznámenia patria k požiadavke nástroja, ktorá ich vyvolala.
 
-- Python 3.9 alebo novší
-- Python balík `mcp` (nainštalujte pomocou `pip install mcp`)
+## Predpoklady
 
-### Inštalácia a nastavenie
+Použite CPython **3.13.17** a **mcp==2.3.0**.
 
-1. Naklonujte repozitár alebo stiahnite súbory riešenia.
+## Nastavenie a spustenie
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+Z tohto adresára:
 
-1. **Vytvorte a aktivujte virtuálne prostredie (odporúčané):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+V systéme macOS alebo Linux aktivujte prostredie pomocou `source .venv/bin/activate`.
+V druhom termináli s použitím rovnakého prostredia spustite `python client.py`.
+Endpoint je `http://127.0.0.1:8000/mcp`.
+Očakávajte postupne sa zvyšujúce hlásenia o priebehu `1.0/3.0`, `2.0/3.0`, `3.0/3.0`, po ktorých budú nasledovať
+spracované názvy súborov a správa `hello`.
 
-1. **Nainštalujte potrebné závislosti:**
+## Čo sa tu naučíte
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` simuluje prácu; nečíta súbory z disku.
+`ctx.report_progress` odosiela oznámenia ako Server-Sent Events (SSE) v
+odpovedi HTTP POST. Bežná trasa FastAPI `/stream` nie je implementáciou MCP
+a tu sa nepoužíva. Starý `welcome.html` nie je obsluhovaný
+touto ukážkou.
 
-### Súbory
+Server je bezstavový: každá požiadavka nesie vlastný kontext protokolu. Je
+naviazaný iba na loopback (miestny počítač) a overuje hlavičky Host a Origin
+s cieľom obmedziť adresy a pôvody prehliadača, ktoré prijíma.
+Klient používa moderné zisťovanie a metadáta pre každú požiadavku. Neodosiela
+`initialize`, nepoužíva hlavičku relácie ani neotvára samostatný prúd GET.
+Nepovoľujte `json_response=True` ak potrebujete priebežne prenášaný priebeh.
+Táto lokálna lekcia bez overovania totožnosti nie je určená na nasadenie na internete; pred
+sprístupnením endpointu ďalším používateľom pokračujte lekciou o autorizácii.
 
-- **Server:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **Klient:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+Spustite [spoločné testy Pythonu](../../../tests/python/README.md) z
+koreňového adresára repozitára. Overujú skutočný priebeh cez HTTP, hlavičky smerovania, chyby verzie
+a odmietnuté hodnoty Host/a Origin.
 
-### Spustenie klasického HTTP streaming servera
+Vzory v zdrojovom kóde: [priebeh cez SDK](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+a [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. Prejdite do adresára riešenia:
+## Riešenie problémov
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+Ak sa klient nedokáže pripojiť, skontrolujte, či server stále beží v
+prvom termináli a či sa port 8000 už nepoužíva. Ak importy zlyhajú,
+aktivujte prostredie, v ktorom ste nainštalovali závislosti.
 
-2. Spustite klasický HTTP streaming server:
+## Overte si svoje porozumenie
 
-   ```pwsh
-   python server.py
-   ```
+Číta `process_files` súbory z disku? Nie. Simuluje prácu a hlási
+priebeh pre zadané názvy.
 
-3. Server sa spustí a zobrazí:
+## Zhrnutie
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+Klient prijíma hlásenia o priebehu viazané na požiadavku, kým beží lokálny HTTP server.
 
-### Spustenie klasického HTTP streaming klienta
+## Čo ďalej
 
-1. Otvorte nový terminál (aktivujte rovnaké virtuálne prostredie a adresár):
+Pokračujte s [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. Mali by ste vidieť postupne vypisované správy:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### Spustenie MCP streaming servera
-
-1. Prejdite do adresára riešenia:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. Spustite MCP server s transportom streamable-http:
-   ```pwsh
-   python server.py mcp
-   ```
-3. Server sa spustí a zobrazí:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### Spustenie MCP streaming klienta
-
-1. Otvorte nový terminál (aktivujte rovnaké virtuálne prostredie a adresár):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. Mali by ste vidieť notifikácie vypisované v reálnom čase, ako server spracováva jednotlivé položky:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### Kľúčové kroky implementácie
-
-1. **Vytvorte MCP server pomocou FastMCP.**
-2. **Definujte nástroj, ktorý spracováva zoznam a odosiela notifikácie pomocou `ctx.info()` alebo `ctx.log()`.**
-3. **Spustite server s `transport="streamable-http"`.**
-4. **Implementujte klienta so správcom správ, ktorý zobrazuje notifikácie pri ich príchode.**
-
-### Prehľad kódu
-- Server používa asynchrónne funkcie a MCP kontext na odosielanie aktualizácií o priebehu.
-- Klient implementuje asynchrónneho správcu správ na vypisovanie notifikácií a konečného výsledku.
-
-### Tipy a riešenie problémov
-
-- Používajte `async/await` pre neblokujúce operácie.
-- Vždy ošetrite výnimky na strane servera aj klienta pre vyššiu spoľahlivosť.
-- Testujte s viacerými klientmi, aby ste videli aktualizácie v reálnom čase.
-- Ak narazíte na chyby, skontrolujte verziu Pythonu a uistite sa, že všetky závislosti sú nainštalované.
-
-**Upozornenie**:  
-Tento dokument bol preložený pomocou služby na automatický preklad [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, upozorňujeme, že automatické preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho pôvodnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nenesieme zodpovednosť za akékoľvek nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vyhlásenie o zodpovednosti**:
+Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, vezmite prosím na vedomie, že automatické preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho natívnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za žiadne nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

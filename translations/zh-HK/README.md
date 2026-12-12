@@ -1,379 +1,290 @@
-![MCP-for-beginners](../../translated_images/zh-HK/mcp-beginners.2ce2b317996369ff.webp) 
+# Model Context Protocol (MCP) 初學者指南
 
-[![GitHub contributors](https://img.shields.io/github/contributors/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/graphs/contributors)
-[![GitHub issues](https://img.shields.io/github/issues/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/issues)
-[![GitHub pull-requests](https://img.shields.io/github/issues-pr/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/pulls)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
-[![MCP Toplist](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
+![MCP 初學者指南](../../translated_images/zh-HK/mcp-beginners.2ce2b317996369ff.webp) 
 
-[![GitHub watchers](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://GitHub.com/microsoft/mcp-for-beginners/watchers)
-[![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-[![GitHub stars](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://GitHub.com/microsoft/mcp-for-beginners/stargazers)
+[![GitHub 貢獻者](https://img.shields.io/github/contributors/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/graphs/contributors)
+[![GitHub 問題](https://img.shields.io/github/issues/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/issues)
+[![GitHub 提取要求](https://img.shields.io/github/issues-pr/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/pulls)
+[![歡迎提交 PR](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
+[![MCP 排行榜](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
+
+[![GitHub 觀察者](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://github.com/microsoft/mcp-for-beginners)
+[![GitHub 分支](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
+[![GitHub 星標](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://github.com/microsoft/mcp-for-beginners)
 
 
 [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
 
-跟隨以下步驟開始使用這些資源：
-1. **Fork 存儲庫**：點擊 [![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-2. **Clone 存儲庫**：   `git clone https://github.com/microsoft/mcp-for-beginners.git`
-3. <strong>加入</strong> [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
+這套開源課程透過 .NET (MCP) 、 (C#)、Java、TypeScript、JavaScript、Rust 和 Python 的真實跨語言示例，介紹 Model Context Protocol 的基本概念。課程專為開發人員而設，聚焦於建置模組化、可擴充且安全的 AI 工作流程的實用技巧，內容涵蓋從第一個以請求為基礎的伺服器，到探索、授權、測試、部署、路由和擴充。
 
+## 你將學到甚麼
 
-### 🌐 多語言支援
+- 說明 MCP 主機、用戶端、伺服器及其功能。
+- 說明 MCP 無狀態、以請求為基礎的模型如何運作：無須設定工作階段，伺服器會以 `server/discover`自我描述，而每個請求都會帶有自己的中繼資料。
+- 建置並測試 MCP 伺服器，並連接用戶端。
+- 在 MCP 應用程式中實踐安全措施。
+- 在實用專案中使用 MCP，並探索進階模式。
 
-#### 透過 GitHub Action 支援（自動且保持最新）
+## 快速入門
+
+你需要具備基本程式設計知識、 [Git](https://git-scm.com/downloads), [Visual Studio Code](https://code.visualstudio.com/)，以及 [Node.js 26.14.0 LTS](https://nodejs.org/dist/v26.14.0/)（當中包括 npm）。
+
+1. 複製存放庫，並在 VS Code 中開啟：
+
+   ```bash
+   git clone https://github.com/microsoft/mcp-for-beginners.git
+   cd mcp-for-beginners
+   code .
+   ```
+
+   如要下載不含翻譯的版本，請使用 [多語言支援](#multi-language-support).
+2. 安裝並建置 [TypeScript 第一個伺服器範例](./03-GettingStarted/01-first-server/solution/typescript/README.md):
+
+   ```bash
+   cd 03-GettingStarted/01-first-server/solution/typescript
+   npm ci
+   npm run build
+   ```
+
+3. 按照範例中的說明執行 `npm run inspector` 。使用已修補的 Inspector 2.18.0 版本，選取現代協定、連線，並呼叫 `add` ，使用 `1` 和 `2`；結果應為 `3`。 [Inspector 指南](./03-GettingStarted/13-mcp-inspector/README.md) 會說明此工具以及 2.17.0 安全公告。
+
+   如果你的登錄檔中沒有 Inspector 套件，請按照 [從原始碼建置的指示](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md)，然後在範例目錄執行以下命令，並以已建置的 CLI 路徑取代 `<inspector-cli-path>` ：
+
+   ```bash
+   node "<inspector-cli-path>" node build/index.js stdio --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
+   ```
+4. 繼續閱讀 [第一個伺服器課程](./03-GettingStarted/01-first-server/README.md) 和 [學習歷程](#your-learning-journey)。如要使用其他語言，請選擇一個 [計算機範例](#basic-mcp-calculator-samples)，例如 [Python 計算機](./03-GettingStarted/samples/python/README.md).
+
+## MCP 版本
+
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)為目標版本。MCP 使用以日期為基礎的協定版本；詳情請參閱 [規格版本管理](https://modelcontextprotocol.io/specification/versioning) 及 [MCP 的變更](./01-CoreConcepts/mcp-2026-07-28.md) 。
+
+版本 `2026-07-28` 已移除 `initialize` 交握和 `Mcp-Session-Id` 協定工作階段。呼叫工具前無須開啟工作階段：每個請求都會包含協定版本和用戶端功能，而用戶端可以先呼叫 `server/discover` 以了解伺服器支援哪些功能。應用程式仍可保留自己的狀態；MCP 只是不要求協定承載該狀態。有意保留舊行為的課程會標示為舊版。
+
+## 目前狀態
+
+截至 2026 年 12 月 4 日，00 至 12 模組中的課程和第一方範例均以 MCP `2026-07-28`為目標版本。課程提及的外部伺服器、主機和供應商或會支援其他修訂版本。
+
+- **自動化檢查:** 「 [範例驗證工作流程](https://github.com/microsoft/mcp-for-beginners/actions/runs/48531343374) ([」定義](../../.github/workflows/samples-ci.yml)) 在 `main` 的提交版本中通過了 60 項工作 `7977ad14`；其中一項條件式工作遭略過。檢查涵蓋 Rust、Java、JavaScript 和 TypeScript、.NET 及 Python。部分工作是涵蓋多個範例的共用測試套件。後續變更會在各自的提取要求中進行驗證。
+- **檢查無法證明的事項:** 檢查會執行離線建置和測試，但不會執行課程中的每段程式碼，也不會測試即時模型或雲端供應商、登入流程或圖形工具。需要使用你自己的帳戶或資源的步驟，請查看各課程的先決條件。
+- **詳情和歷史記錄:** 「 [變更記錄](./changelog.md) 」按日期列出課程變更。「 [修正報告](./REMEDIATION_REPORT.md) 」記錄驗證範圍和仍待解決的差距，而「 [審核報告](./AUDIT_REPORT.md) 」則是 12 月 2 日的歷史基準。
+- **翻譯:** 只有英文檔案會由人工更新。翻譯版本會自動產生，可能未反映最新的英文變更。
+
+## 你的學習歷程
+
+請依次完成以下階段，或使用課程表選擇主題。
+
+1. **了解:** 從 [簡介](./00-Introduction/README.md) 和 [核心概念](./01-CoreConcepts/README.md).
+2. **建置:** 建立 [第一個伺服器](./03-GettingStarted/01-first-server/README.md), [用戶端](./03-GettingStarted/02-client/README.md)和 [LLM 用戶端](./03-GettingStarted/03-llm-client/README.md)。然後探索 [VS Code](./03-GettingStarted/04-vscode/README.md), [stdio](./03-GettingStarted/05-stdio-server/README.md), [可串流 HTTP](./03-GettingStarted/06-http-streaming/README.md)及 [Inspector](./03-GettingStarted/13-mcp-inspector/README.md)。你亦可選擇試用 [Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) 和其他 [MCP 主機](./03-GettingStarted/12-mcp-hosts/README.md).
+3. **保護安全:** 研習 [安全性](./02-Security/README.md), [簡易驗證](./03-GettingStarted/11-simple-auth/README.md), [OAuth](./05-AdvancedTopics/mcp-oauth2-demo/README.md)及 [Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md).
+4. **應用:** 探索 [測試](./03-GettingStarted/08-testing/README.md), [部署](./03-GettingStarted/09-deployment/README.md), [實用實作](./04-PracticalImplementation/README.md), [最佳做法](./08-BestPractices/README.md)和 [案例研究](./09-CaseStudy/README.md).
+5. **深入探索:** 從其餘的 [進階主題](./05-AdvancedTopics/README.md), [社群貢獻](./06-CommunityContributions/README.md), [早期採用課程](./07-LessonsfromEarlyAdoption/README.md), [工作坊](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md), [資料庫實驗](./11-MCPServerHandsOnLabs/README.md)和 [工具](./12-tooling/README.md)。你亦可選擇探索 [進階伺服器用法](./03-GettingStarted/10-advanced/README.md), [MRTR 引導](./05-AdvancedTopics/mcp-protocol-features/README.md)和 [MCP Apps](./03-GettingStarted/15-mcp-apps/README.md).
+
+## 完整課程
+
+時間為大約的規劃估算，並非實際測量的時長，亦不包括設定、下載和雲端資源配置。索引僅供導覽，並非額外的計時課程。 <strong>初級</strong> 代表沒有 MCP 經驗； <strong>中級</strong> 代表懂得建置本機工具； <strong>高級</strong> 代表懂得保護工具安全並進行測試。每個連結課程都列有自己的先決條件。
+
+| 模組 | 主題 | 描述 | 連結 | 程度 | 預計時間 |
+|--------|-------|-------------|------|-------|----------------|
+| 00 | MCP 簡介 | 概述 Model Context Protocol 及其在 AI 管道中的重要性 | [閱讀詳情](./00-Introduction/README.md) | 初級 | 20–40 分鐘 |
+| 0.1 | MCP 詞彙表 | 以淺白語言解釋主機、用戶端、伺服器、探索、授權和其他核心術語 | [詞彙表](./00-Introduction/glossary.md) | 初級 | 參考資料 |
+| 01 | 核心概念解說 | 深入探索 MCP 核心概念 | [閱讀詳情](./01-CoreConcepts/README.md) | 初級 | 20–40 分鐘 |
+| 1.1 | MCP 的變更 (2026-07-28) | 目前規格中的無狀態協定、Extensions 架構及已棄用功能 | [指南](./01-CoreConcepts/mcp-2026-07-28.md) | 初級 | 20–40 分鐘 |
+| 02 | MCP 安全性 | 安全威脅和最佳做法；企業檢查清單為選讀內容 | [閱讀詳情](./02-Security/README.md) | 初級 | 20–40 分鐘 |
+| 2.1 | CIMD 和 DCR 授權 | 透過受保護的 MCP 伺服器，比較建議使用的 CIMD 註冊方式與已棄用的 DCR 後備方式 | [範例](./02-Security/samples/cimd-dcr-auth/README.md) | 高級 | 60–120 分鐘 |
+| 03 | MCP 入門 | 環境設定、基本伺服器/用戶端、整合 | [閱讀詳情](./03-GettingStarted/README.md) | 初級 | 導覽 |
+| 3.1 | 第一個伺服器 | 建立你的第一個 MCP 伺服器 | [指南](./03-GettingStarted/01-first-server/README.md) | 初級 | 45–90 分鐘 |
+| 3.2 | 第一個用戶端 | 開發基本 MCP 用戶端 | [指南](./03-GettingStarted/02-client/README.md) | 初級 | 45–90 分鐘 |
+| 3.3 | 配合 LLM 的用戶端 | 整合大型語言模型 | [指南](./03-GettingStarted/03-llm-client/README.md) | 初級 | 45–90 分鐘 |
+| 3.4 | VS Code 整合 | 在 VS Code 中使用 MCP 伺服器 | [指南](./03-GettingStarted/04-vscode/README.md) | 初級 | 45–90 分鐘 |
+| 3.5 | stdio 伺服器 | 使用 stdio 傳輸建立伺服器 | [指南](./03-GettingStarted/05-stdio-server/README.md) | 初級 | 45–90 分鐘 |
+| 3.6 | HTTP 串流 | 在 MCP 中實作 HTTP 串流 | [指南](./03-GettingStarted/06-http-streaming/README.md) | 初級 | 45–90 分鐘 |
+| 3.7 | Microsoft Foundry Toolkit | 在 MCP 中使用 Microsoft Foundry Toolkit | [指南](./03-GettingStarted/07-aitk/README.md) | 初級 | 45–90 分鐘 |
+| 3.8 | 測試 | 測試你的 MCP 伺服器實作 | [指南](./03-GettingStarted/08-testing/README.md) | 中級 | 45–90 分鐘 |
+| 3.9 | 部署 | 將 MCP 伺服器部署至正式環境 | [指南](./03-GettingStarted/09-deployment/README.md) | 中級 | 60–120 分鐘 |
+| 3.10 | 進階伺服器用法 | 使用進階伺服器以運用進階功能並改善架構 | [指南](./03-GettingStarted/10-advanced/README.md) | 高級 | 60–120 分鐘 |
+| 3.11 | 簡易驗證 | 從頭開始介紹驗證和 RBAC 的章節 | [指南](./03-GettingStarted/11-simple-auth/README.md) | 中級 | 60–120 分鐘 |
+| 3.12 | MCP 主機 | 設定 Claude Desktop、Cursor、Cline 和其他 MCP 主機 | [指南](./03-GettingStarted/12-mcp-hosts/README.md) | 初級 | 45–90 分鐘 |
+| 3.13 | MCP Inspector | 使用 Inspector 工具偵錯和測試 MCP 伺服器 | [指南](./03-GettingStarted/13-mcp-inspector/README.md) | 初級 | 30–45 分鐘 |
+| 3.14 | 詢問使用者或模型 (已移動) | 保留供舊書籤使用：在 3.18 詢問使用者，在 5.6 或 3.3 詢問模型 | [接下來的去向](./03-GettingStarted/14-sampling/README.md) | 參考資料 | 5 分鐘 |
+| 3.15 | MCP Apps | 建置 MCP Apps | [指南](./03-GettingStarted/15-mcp-apps/README.md) | 高級 | 60–120 分鐘 |
+| 3.16 | 甚麼是 Foundry Toolbox？ | **選讀——需要雲端.** 使用 MCP Inspector 和 Python 列出 Microsoft Foundry 工具箱中的工具；需要 Azure (付費資源) | [指南](./03-GettingStarted/16-foundry-toolbox/README.md) | 中級 | 30–45 分鐘 |
+| 3.17 | 無狀態請求與明確控制代碼 | 探索、metadata、綁定呼叫者的籃子，以及透過循環路由連接的兩個副本；Python、TypeScript、C#，以及核心交換功能的 Java 和 Rust 移植版本 | [指南](./03-GettingStarted/17-stateless-core/README.md) | 中級 | 45–60 分鐘 |
+| 3.18 | 多輪使用者輸入 | 引導、明確同意、受保護的續接狀態及安全重試；URL 模式會在瀏覽器中提出要求，而不會暴露認證資料；Python、TypeScript、C#，以及具備 Java URL 模式相容性的用戶端 | [指南](./03-GettingStarted/18-multi-round-trip/README.md) | 中級 | 45–60 分鐘 |
+| 3.19 | 訂閱與變更事件 | 監聽變更、確認、篩選、在串流中斷後重新監聽，並使用操作金鑰去重重試；Python | [指南](./03-GettingStarted/19-subscriptions/README.md) | 中級 | 30–45 分鐘 |
+| 3.20 | 遷移 November 對等端 | 探查新舊對等端，只在允許時才回退，絕不在授權錯誤時回退，並透過線上追蹤證明執行了哪個版本；Python 實驗，另附適用於 Python、TypeScript、C 的遷移卡#、Java 和 Rust | [指南](./03-GettingStarted/20-migrate-legacy-peer/README.md) | 高級 | 60–75 分鐘 |
+| 04 | 實務實作 | SDK、偵錯、測試、可重用提示範本 | [閱讀更多](./04-PracticalImplementation/README.md) | 中級 | 60–120 分鐘 |
+| 4.1 | 分頁 | 使用以游標為基礎的分頁處理大型結果集 | [指南](./04-PracticalImplementation/pagination/README.md) | 中級 | 45–90 分鐘 |
+| 4.2 | 快取 | 快取目錄，但不共用租戶資料： `ttlMs`, `cacheScope`，按授權情境使用私人快取，並在變更時作廢 | [指南](./04-PracticalImplementation/caching/README.md) | 中級 | 30–45 分鐘 |
+| 05 | MCP 進階主題 | 多模態 AI、擴展、企業應用 | [閱讀更多](./05-AdvancedTopics/README.md) | 高級 | 導覽 |
+| 5.1 | Azure 整合 | 與 Azure 整合 MCP | [指南](./05-AdvancedTopics/mcp-integration/README.md) | 高級 | 60–120 分鐘 |
+| 5.2 | 多模態 | 使用多種模態 | [指南](./05-AdvancedTopics/mcp-multi-modality/README.md) | 高級 | 60–120 分鐘 |
+| 5.3 | OAuth2 示範 | 實作 OAuth2 驗證 | [指南](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | 中級 | 60–120 分鐘 |
+| 5.4 | 明確情境 | 使用引數、資源 URI 和伺服器簽發的控制代碼；MCP 已棄用舊版 Roots `2026-07-28` | [指南](./05-AdvancedTopics/mcp-root-contexts/README.md) | 高級 | 60–120 分鐘 |
+| 5.5 | 路由 | MCP 路由策略 | [指南](./05-AdvancedTopics/mcp-routing/README.md) | 高級 | 60–120 分鐘 |
+| 5.6 | 直接呼叫模型 | 直接透過模型提供者生成內容，並設定成本上限及個別同意；MCP 已棄用舊版 Sampling `2026-07-28` | [指南](./05-AdvancedTopics/mcp-sampling/README.md) | 高級 | 60–120 分鐘 |
+| 5.7 | 擴展 | 擴展 MCP 實作 | [指南](./05-AdvancedTopics/mcp-scaling/README.md) | 高級 | 60–120 分鐘 |
+| 5.8 | 安全性 | 進階安全性考量 | [指南](./05-AdvancedTopics/mcp-security/README.md) | 高級 | 60–120 分鐘 |
+| 5.9 | 網絡搜尋 | 實作網絡搜尋功能 | [指南](./05-AdvancedTopics/web-search-mcp/README.md) | 高級 | 60–120 分鐘 |
+| 5.10 | 即時串流 | 建立即時串流功能 | [指南](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | 高級 | 60–120 分鐘 |
+| 5.11 | 即時搜尋 | 實作即時搜尋 | [指南](./05-AdvancedTopics/mcp-realtimesearch/README.md) | 高級 | 60–120 分鐘 |
+| 5.12 | Entra ID 驗證 | 使用 Microsoft Entra ID 驗證 | [指南](./05-AdvancedTopics/mcp-security-entra/README.md) | 中級 | 60–120 分鐘 |
+| 5.13 | Foundry 整合 | 與 Microsoft Foundry 整合 | [指南](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | 高級 | 60–120 分鐘 |
+| 5.14 | 情境工程 | 有效情境工程的技巧 | [指南](./05-AdvancedTopics/mcp-contextengineering/README.md) | 高級 | 60–120 分鐘 |
+| 5.15 | MCP 自訂傳輸 | 自訂傳輸實作 | [指南](./05-AdvancedTopics/mcp-transport/README.md) | 高級 | 60–120 分鐘 |
+| 5.16 | 通訊協定功能 | 進度通知、取消、資源範本 | [指南](./05-AdvancedTopics/mcp-protocol-features/README.md) | 高級 | 60–120 分鐘 |
+| 5.17 | 對抗式多智能體推理 | 兩個智能體使用共用 MCP 工具辯論相反立場，再由評審智能體評估 | [指南](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | 高級 | 60–120 分鐘 |
+| 5.18 | 使用 Foundry Toolbox 的託管智能體 | **選修 – 需要雲端.** 使用 Foundry toolbox 的 Python 或 .NET 託管智能體，具備呼叫端核准檢查、版本固定及工具搜尋；需要 Azure (付費資源) | [指南](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) | 高級 | 60–90 分鐘 |
+| 5.19 | Beta 擴充功能 | **選修.** 按生命週期階段比較 Skills、Server Cards 和 Events；執行本機輪詢模式的 Events 測試裝置 | [指南](./05-AdvancedTopics/mcp-beta-extensions/README.md) | 高級 | 45–60 分鐘 |
+| 5.20 | Tasks 擴充功能 | 傳回任務，而非承諾：選擇加入、輪詢、提供輸入、取消，並在重新啟動後繼續 (Beta 擴充功能)；Python、C# | [指南](./05-AdvancedTopics/mcp-tasks/README.md) | 高級 | 60–75 分鐘 |
+| 5.21 | 閘道政策 | 授權閘道實際轉送的請求：檢查路由及 `Mcp-Param-*` 標頭是否與本文相符、根據權杖授權、提升權限範圍、傳遞 W3C 追蹤情境，並安全地重試遺失的寫入；Python、TypeScript；可選用 APIM 政策 | [指南](./05-AdvancedTopics/mcp-gateway-policy/README.md) | 高級 | 75–90 分鐘 |
+| 5.22 | 企業驗證 (選修) | 這個權杖由誰簽發，又是發給誰？比較使用者委派、用戶端認證 (M2M) 以及 Enterprise-Managed Authorization ID-JAG 交換方式，按簽發者和受眾比較，僅使用本機簽發者；Python、TypeScript | [指南](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | 高級 | 60–90 分鐘 |
+| 06 | 社群貢獻 | 如何為 MCP 生態系統作出貢獻 | [指南](./06-CommunityContributions/README.md) | 中級 | 20–40 分鐘 |
+| 6.1 | 探索不等於信任 | 驗證登錄項目、固定工具定義，並將探索與權限分開處理 | [指南](./06-CommunityContributions/discover-vs-trust/README.md) | 中級 | 45–60 分鐘 |
+| 07 | 早期採用心得 | 真實世界的實作故事 | [指南](./07-LessonsfromEarlyAdoption/README.md) | 中級 | 20–40 分鐘 |
+| 7.1 | Microsoft MCP 伺服器 | 探索 Microsoft MCP 伺服器範例 | [指南](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | 中級 | 20–40 分鐘 |
+| 08 | MCP 最佳做法 | 效能、容錯能力、復原能力 | [指南](./08-BestPractices/README.md) | 中級 | 20–40 分鐘 |
+| 8.1 | 可靠性 Sidecar | 探索可靠性模式 | [指南](./08-BestPractices/reliability-sidecars/README.md) | 中級 | 60–120 分鐘 |
+| 8.2 | 工具設計 | 設計模型能夠選用、用戶端能夠信任的工具：結構化結果、結構描述限制、固定定義 | [指南](./08-BestPractices/tool-design/README.md) | 中級 | 60–90 分鐘 |
+| 09 | MCP 個案研究 | 實務實作範例 | [指南](./09-CaseStudy/README.md) | 中級 | 20–40 分鐘 |
+| 9.1 | 文件 MCP 個案研究 | 探索文件伺服器情境 | [指南](./09-CaseStudy/docs-mcp/README.md) | 中級 | 45–90 分鐘 |
+| 10 | 實作工作坊 | 使用 Microsoft Foundry Toolkit 建立 MCP 伺服器 | [工作坊](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) | 中級 | 導覽 |
+| 10.1 | 模型與智能體 | 探索模型與智能體 | [實驗 1](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | 中級 | 45–90 分鐘 |
+| 10.2 | 瀏覽器智能體 | 連接瀏覽器智能體 | [實驗 2](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | 中級 | 45–90 分鐘 |
+| 10.3 | 天氣伺服器 | 建立天氣伺服器 | [實驗 3](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | 中級 | 45–90 分鐘 |
+| 10.4 | 開發工作流程 | 自動化 Git 和編輯器工作流程 | [實驗 4](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | 中級 | 45–90 分鐘 |
+| 11 | MCP 伺服器資料庫整合 | 包含 13 個實驗的完整實作學習路徑，涵蓋 PostgreSQL 整合 | [實驗](./11-MCPServerHandsOnLabs/README.md) | 高級 | 導覽 |
+| 11.1 | 簡介 | MCP 資料庫整合概覽及零售分析應用案例 | [實驗 00](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | 高級 | 每個 45–90 分鐘 |
+| 11.2 | 核心架構 | 了解 MCP 伺服器架構、資料庫層及安全模式 | [實驗 01](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | 高級 | 每個 45–90 分鐘 |
+| 11.3 | 安全性與多租戶 | 資料列層級安全性、驗證及多租戶資料存取 | [實驗 02](./11-MCPServerHandsOnLabs/02-Security/README.md) | 高級 | 每個 45–90 分鐘 |
+| 11.4 | 環境設定 | 設定開發環境、Docker 和 Azure 資源 | [實驗 03](./11-MCPServerHandsOnLabs/03-Setup/README.md) | 高級 | 每個 45–90 分鐘 |
+| 11.5 | 資料庫設計 | PostgreSQL 設定、零售結構描述設計及範例資料 | [實驗 04](./11-MCPServerHandsOnLabs/04-Database/README.md) | 高級 | 每個 45–90 分鐘 |
+| 11.6 | MCP 伺服器實作 | 建立整合資料庫的伺服器 | [實驗 05](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | 高級 | 每個 45–90 分鐘 |
+| 11.7 | 工具開發 | 建立資料庫查詢工具及結構描述檢查功能 | [實驗 06](./11-MCPServerHandsOnLabs/06-Tools/README.md) | 高級 | 每個 45–90 分鐘 |
+| 11.8 | 語意搜尋 | 使用 Azure OpenAI 和 pgvector 實作向量嵌入 | [實驗 07](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | 高級 | 每個 45–90 分鐘 |
+| 11.9 | 測試與偵錯 | 測試策略、偵錯工具及驗證方法 | [實驗 08](./11-MCPServerHandsOnLabs/08-Testing/README.md) | 高級 | 每個 45–90 分鐘 |
+| 11.10 | VS Code 整合 | 設定 VS Code MCP 整合及 AI Chat 用法 | [實驗 09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | 高級 | 每個 45–90 分鐘 |
+| 11.11 | 部署策略 | Docker 部署、Azure Container Apps 及擴展考量 | [實驗 10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | 高級 | 每個 45–90 分鐘 |
+| 11.11a | 兩個真實副本 | **選修.** 使用共用儲存區，在兩個副本程序上執行相同呼叫，重新啟動其中一個副本、安全重試並關聯追蹤；可選用設有預算上限的 Azure 範本 | [指南](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | 高級 | 45–60 分鐘 |
+| 11.12 | 監控 | Application Insights、記錄、效能監控 | [實驗 11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | 高級 | 每個 45–90 分鐘 |
+| 11.13 | 最佳做法 | 效能最佳化、安全性強化及正式環境提示 | [實驗 12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | 高級 | 每個 45–90 分鐘 |
+| 12 | 工具 | 將 MCP 伺服器連接至主機應用程式 | [指南](./12-tooling/README.md) | 中級 | 20–40 分鐘 |
+| 12.1 | Copilot 應用程式 | 在 Copilot 應用程式中使用 MCP 伺服器 | [指南](./12-tooling/01-copilot-app/README.md) | 中級 | 45–90 分鐘 |
+
+## 範例程式碼專案
+
+選擇一個計算機範例開始，再探索實務實作。
+
+### 基本 MCP 計算機範例
+
+| 語言 | 說明 | 連結 |
+|----------|-------------|------|
+| C# | MCP 伺服器範例 | [檢視程式碼](./03-GettingStarted/samples/csharp/README.md) |
+| Java | MCP 計算機 | [檢視程式碼](./03-GettingStarted/samples/java/calculator/README.md) |
+| JavaScript | MCP 示範 | [查看程式碼](./03-GettingStarted/samples/javascript/README.md) |
+| Python | MCP 伺服器 | [查看程式碼](./03-GettingStarted/samples/python/README.md) |
+| TypeScript | MCP 範例 | [查看程式碼](./03-GettingStarted/samples/typescript/README.md) |
+| Rust | MCP 範例 | [查看程式碼](./03-GettingStarted/samples/rust/README.md) |
+
+### 進階 MCP 實作
+
+| 語言 | 描述 | 連結 |
+|----------|-------------|------|
+| C# | 進階範例 | [查看程式碼](./04-PracticalImplementation/samples/csharp/README.md) |
+| Java with Spring | 容器應用程式範例 | [查看程式碼](./04-PracticalImplementation/samples/java/containerapp/README.md) |
+| JavaScript | 進階範例 | [查看程式碼](./04-PracticalImplementation/samples/javascript/README.md) |
+| Python | 複雜實作 | [查看程式碼](./04-PracticalImplementation/samples/python/README.md) |
+| TypeScript | 容器範例 | [查看程式碼](./04-PracticalImplementation/samples/typescript/README.md) |
+
+## 必要背景知識
+
+MCP 是一種協定：一套用於交換資訊的共通規則。MCP <strong>主機</strong> 是一個管理與模型互動的應用程式，並會為每個 MCP <strong>用戶端</strong> 建立一個，用以連接至該 MCP <strong>伺服器</strong> 。每個用戶端只會與一部伺服器通訊。伺服器會提供工具、資源和提示等功能。模型本身並不是 MCP 用戶端。
+
+## 協助與資源
+
+- 使用 [學習指南](./study_guide.md) 查看視覺化概覽和建議的學習路徑，使用 [詞彙表](./00-Introduction/glossary.md) 查閱不熟悉的詞彙，並透過 [變更記錄](./changelog.md) 了解課程更新。
+- 加入 [Microsoft Foundry Discord](https://discord.gg/nTYy5BXMWG) 討論 MCP，或前往 [Microsoft Foundry 開發人員論壇](https://aka.ms/foundry/forum) 提供產品意見或回報錯誤。
+- 瀏覽 [MCP 文件](https://modelcontextprotocol.io/) 和 [MCP 社群](https://modelcontextprotocol.io/community/communication).
+
+### 多語言支援
+
+#### 翻譯由以下團隊維護： [Co-op Translator](https://github.com/Azure/co-op-translator)
 
 <!-- CO-OP TRANSLATOR LANGUAGES TABLE START -->
-[Arabic](../ar/README.md) | [Bengali](../bn/README.md) | [Bulgarian](../bg/README.md) | [Burmese (Myanmar)](../my/README.md) | [Chinese (Simplified)](../zh-CN/README.md) | [Chinese (Traditional, Hong Kong)](./README.md) | [Chinese (Traditional, Macau)](../zh-MO/README.md) | [Chinese (Traditional, Taiwan)](../zh-TW/README.md) | [Croatian](../hr/README.md) | [Czech](../cs/README.md) | [Danish](../da/README.md) | [Dutch](../nl/README.md) | [Estonian](../et/README.md) | [Finnish](../fi/README.md) | [French](../fr/README.md) | [German](../de/README.md) | [Greek](../el/README.md) | [Hebrew](../he/README.md) | [Hindi](../hi/README.md) | [Hungarian](../hu/README.md) | [Indonesian](../id/README.md) | [Italian](../it/README.md) | [Japanese](../ja/README.md) | [Kannada](../kn/README.md) | [Khmer](../km/README.md) | [Korean](../ko/README.md) | [Lithuanian](../lt/README.md) | [Malay](../ms/README.md) | [Malayalam](../ml/README.md) | [Marathi](../mr/README.md) | [Nepali](../ne/README.md) | [Nigerian Pidgin](../pcm/README.md) | [Norwegian](../no/README.md) | [Persian (Farsi)](../fa/README.md) | [Polish](../pl/README.md) | [Portuguese (Brazil)](../pt-BR/README.md) | [Portuguese (Portugal)](../pt-PT/README.md) | [Punjabi (Gurmukhi)](../pa/README.md) | [Romanian](../ro/README.md) | [Russian](../ru/README.md) | [Serbian (Cyrillic)](../sr/README.md) | [Slovak](../sk/README.md) | [Slovenian](../sl/README.md) | [Spanish](../es/README.md) | [Swahili](../sw/README.md) | [Swedish](../sv/README.md) | [Tagalog (Filipino)](../tl/README.md) | [Tamil](../ta/README.md) | [Telugu](../te/README.md) | [Thai](../th/README.md) | [Turkish](../tr/README.md) | [Ukrainian](../uk/README.md) | [Urdu](../ur/README.md) | [Vietnamese](../vi/README.md)
+[阿拉伯文](../ar/README.md) | [孟加拉文](../bn/README.md) | [保加利亞文](../bg/README.md) | [緬甸文 (緬甸)](../my/README.md) | [中文 (簡體)](../zh-CN/README.md) | [中文 (繁體，香港)](./README.md) | [中文 (繁體，澳門)](../zh-MO/README.md) | [中文 (繁體，台灣)](../zh-TW/README.md) | [克羅地亞文](../hr/README.md) | [捷克文](../cs/README.md) | [丹麥文](../da/README.md) | [荷蘭文](../nl/README.md) | [愛沙尼亞文](../et/README.md) | [芬蘭文](../fi/README.md) | [法文](../fr/README.md) | [德文](../de/README.md) | [希臘文](../el/README.md) | [希伯來文](../he/README.md) | [印地文](../hi/README.md) | [匈牙利文](../hu/README.md) | [印尼文](../id/README.md) | [意大利文](../it/README.md) | [日文](../ja/README.md) | [卡納達文](../kn/README.md) | [高棉文](../km/README.md) | [韓文](../ko/README.md) | [立陶宛文](../lt/README.md) | [馬來文](../ms/README.md) | [馬拉雅拉姆文](../ml/README.md) | [馬拉地文](../mr/README.md) | [尼泊爾文](../ne/README.md) | [尼日利亞皮欽語](../pcm/README.md) | [挪威文](../no/README.md) | [波斯文 (波斯語)](../fa/README.md) | [波蘭文](../pl/README.md) | [葡萄牙文 (巴西)](../pt-BR/README.md) | [葡萄牙文 (葡萄牙)](../pt-PT/README.md) | [旁遮普文 (古木基文)](../pa/README.md) | [羅馬尼亞文](../ro/README.md) | [俄文](../ru/README.md) | [塞爾維亞文 (西里爾字母)](../sr/README.md) | [斯洛伐克文](../sk/README.md) | [斯洛文尼亞文](../sl/README.md) | [西班牙文](../es/README.md) | [斯瓦希里文](../sw/README.md) | [瑞典文](../sv/README.md) | [他加祿文 (菲律賓文)](../tl/README.md) | [泰米爾文](../ta/README.md) | [泰盧固文](../te/README.md) | [泰文](../th/README.md) | [土耳其文](../tr/README.md) | [烏克蘭文](../uk/README.md) | [烏爾都文](../ur/README.md) | [越南文](../vi/README.md)
 
-> **想要本地 Clone？**
+> **偏好在本機複製存放庫?**
 >
-> 本存儲庫包含 50 多種語言翻譯，這會顯著增加下載大小。如欲 Clone 不包含翻譯的版本，請使用 sparse checkout：
+> 此存放庫包含 50 多種語言的翻譯，大幅增加了下載檔案大小。如要在不下載翻譯的情況下複製存放庫，請使用 sparse checkout：
 >
-> **Bash / macOS / Linux：**
+> **Bash / macOS / Linux:**
 > ```bash
 > git clone --filter=blob:none --sparse https://github.com/microsoft/mcp-for-beginners.git
 > cd mcp-for-beginners
 > git sparse-checkout set --no-cone '/*' '!translations' '!translated_images'
 > ```
 >
-> **CMD（Windows）：**
+> **CMD (Windows):**
 > ```cmd
 > git clone --filter=blob:none --sparse https://github.com/microsoft/mcp-for-beginners.git
 > cd mcp-for-beginners
 > git sparse-checkout set --no-cone "/*" "!translations" "!translated_images"
 > ```
 >
-> 這將提供完成課程所需的所有內容，下載速度更快。
+> 這樣便可取得完成課程所需的一切，同時大幅加快下載速度。
 <!-- CO-OP TRANSLATOR LANGUAGES TABLE END -->
 
-# 🚀 初學者的 Model Context Protocol (MCP) 課程
+## 🤝 為學習社群作出貢獻
 
-## **通過 C#、Java、JavaScript、Rust、Python 及 TypeScript 的實戰代碼學習 MCP**
+有你這樣的學習者參與貢獻，課程內容便能不斷完善! 無論是修正錯字、建議更清晰的解說，還是加入新範例，你的貢獻都能幫助其他初學者取得成功。
 
-## 🧠 Model Context Protocol 課程綜覽
-歡迎開始你的 Model Context Protocol 探索之旅！如果你曾好奇如何 AI 應用能與不同工具和服務溝通交流，你即將發現一個優雅的解決方案，正改變開發者構建智能系統的方式。
+感謝 Microsoft 傑出專業人士 [Shivam Goyal](https://www.linkedin.com/in/shivam2003/) 提供程式碼範例。
 
-把 MCP 想象成 AI 應用的萬用翻譯器——就像 USB 接口讓你將任何裝置接駁到電腦一樣，MCP 讓 AI 模型能以標準化方式連接任何工具或服務。無論你是在建造第一個聊天機器人，還是處理複雜的 AI 工作流，理解 MCP 都能賦予你創建更強大、靈活應用的力量。
-
-這套課程充滿耐心和細心設計，適合你的學習旅程。我們將從你已熟悉的簡單概念開始，通過實際操作和你喜愛的程式語言逐步建立專業知識。每個步驟都有清晰說明、實用範例，並隨時給予鼓勵。
-
-完成這段旅程後，你將有信心自行構建 MCP 伺服器，將其整合到熱門 AI 平台，並了解這項技術如何重塑 AI 開發的未來。讓我們一起開始這激動人心的冒險吧！
-
-### 官方文件與規範
-
-本課程根據 **2025-11-25 MCP 規範**（最新穩定版本）制定。MCP 規範採用日期版本控制（YYYY-MM-DD 格式），確保協議版本清晰可追蹤。
-
-> **展望未來：** 下一版本規範的候選釋出版本 **2026-07-28** 預計於 2026 年 7 月 28 日發布。該版本使協議在傳輸層上無狀態，正式化 Extensions 框架（MCP Apps, Tasks）、加強授權安全，並棄用 Roots、Sampling 和 Logging。詳情請參考 [MCP 的變革：2026-07-28 候選版本](./01-CoreConcepts/mcp-2026-07-28-release-candidate.md)。
-
-這些資源隨著你的理解深入將更見價值，但不用急於一次讀完。先從你最感興趣的部分開始吧！
-- 📘 [MCP 文件](https://modelcontextprotocol.io/) – 這是你的首選資源，提供循序漸進的教程和用戶指南。文件為初學者撰寫，提供清晰範例，讓你能跟隨並以自己的節奏學習。
-- 📜 [MCP 規範](https://modelcontextprotocol.io/specification/2025-11-25) – 可視為你的全面參考手冊。學習過程中，你會回來查閱具體細節和探索高級功能。
-- 📜 [MCP 規範版本控制](https://modelcontextprotocol.io/specification/versioning) – 含協議版本歷史信息及 MCP 如何使用日期版本控制（YYYY-MM-DD 格式）。
-- 🧑‍💻 [MCP GitHub 存儲庫](https://github.com/modelcontextprotocol) – 這裡有多種程式語言的 SDK、工具與範例代碼，是一個實用範例和即用元件的寶庫。
-- 🌐 [MCP 社區](https://github.com/orgs/modelcontextprotocol/discussions) – 加入其他學習者及經驗豐富的開發者，共同討論 MCP。這是個支持互助的社區，歡迎提問並自由分享知識。
-  
-## 學習目標
-
-完成本課程後，你將感到自信且樂於運用所學。你將達成以下目標：
-
-• **理解 MCP 基本原理**：你將掌握 Model Context Protocol 是什麼，為何它推動 AI 應用協作方式的革命，透過通俗類比和實例讓你易懂。
-
-• **打造你的第一個 MCP 伺服器**：你將用喜歡的程式語言創建一個工作中的 MCP 伺服器，從簡單例子入手，逐步提升技能。
-
-• **將 AI 模型連接至真實工具**：你將學會如何架起 AI 模型與實際服務之間的橋梁，賦予應用強大新功能。
-
-• <strong>實施安全最佳實踐</strong>：你將明白如何保障 MCP 實現的安全性，保護你的應用和使用者。
-
-• <strong>自信部署</strong>：你將了解如何將 MCP 項目從開發階段帶到生產環境，並掌握切實可行的部署策略。
-
-• **加入 MCP 社群**：你將成為一個不斷壯大的開發者社群一員，共同開創 AI 應用開發的未來。 
-
-## 基礎背景知識
-
-在深入 MCP 細節之前，讓我們確保你對一些基礎概念感到熟悉。別擔心如果你不是這些領域的專家——我們會在過程中解釋所需的一切！
-
-### 了解協議（基石）
-
-把協議想象成對話規則。當你打電話給朋友時，你們都知道接電話要說「你好」、輪流講話，結束時要說「再見」。電腦程式也需要類似規則才能有效溝通。
-
-MCP 是一種協議——一套約定俗成的規則，幫助 AI 模型與應用與工具和服務進行高效「對話」。就像規則讓人類溝通更順暢，MCP 讓 AI 應用溝通更可靠且強大。
-
-### 客戶端-伺服器關係（程式如何協作）
-
-你每天都在使用客戶端-伺服器關係！當你用瀏覽器（客戶端）訪問網站時，你是連接到伺服器，該伺服器會把頁面內容傳給你。瀏覽器知道如何提出請求，伺服器知道如何回應。
-
-在 MCP 裡，我們有類似的關係：AI 模型作為客戶端來請求資料或行為，而 MCP 伺服器則提供這些功能。這就像有一位幫手（伺服器），AI 可以請它執行特定任務。
-
-### 為何標準化重要（讓系統協同工作）
-
-想像每個汽車廠商都用不同形狀的加油槍——你得為每輛車準備不同轉接頭！標準化就是統一規格，讓東西協調搭配。
-
-MCP 為 AI 應用提供這樣的標準化。AI 模型不用針對每種工具寫特製代碼，MCP 建立通用溝通方式，讓開發者一次建好工具，就能用於多個不同 AI 系統。
-
-## 🧭 你的學習路徑總覽
-
-你的 MCP 旅程安排井然有序，逐步建立自信和技能。每個階段介紹新概念，同時鞏固已學知識。
-
-### 🌱 基礎階段：理解基本概念（模組 0-2）
-
-冒險就從這裡開始！我們會用熟悉的類比和簡單示例介紹 MCP 概念。你將明白 MCP 是什麼、它的存在意義，以及它如何融入 AI 開發更大生態。
-
-
-• **模組 0 - MCP 介紹**：我們將從探索什麼是 MCP 及其對現代 AI 應用的重要性開始。你將看到 MCP 在現實世界中的實際例子，並了解它如何解決開發人員常遇到的問題。
-
-• **模組 1 - 核心概念解析**：在這裡你將學習 MCP 的基本構建塊。我們將使用大量類比和視覺示例，確保這些概念自然而易於理解。
-
-• **模組 2 - MCP 的安全性**：安全性可能聽起來令人畏懼，但我們會展示 MCP 如何內建安全功能，並教你從一開始就保護應用的最佳做法。
-
-### 🔨 建構階段：創建你的首個實作（模組 3）
-
-真正的樂趣現在開始了！你將實際動手構建 MCP 伺服器和客戶端。別擔心——我們會從簡單開始，並引導你完成每一步。
-
-本模組包含多個動手指導，讓你能以偏好的程式語言實作。你將建立第一個伺服器，開發連接該伺服器的客戶端，甚至整合受歡迎的開發工具如 VS Code。
-
-每個指導均附完整程式範例、故障排除技巧以及我們選擇特定設計的說明。結束該階段時，你會擁有可自豪的運作中 MCP 實作！
-
-### 🚀 成長階段：進階概念與實務應用（模組 4-5）
-
-掌握基礎後，你準備好探索更複雜的 MCP 功能。我們將涵蓋實務實作策略、除錯技術以及像多模態 AI 整合等進階主題。
-
-你還會學習如何將你的 MCP 實作擴展到生產使用，並與像 Azure 這樣的雲端平台整合。這些模組幫助你建立能應對現實需求的 MCP 解決方案。
-
-### 🌟 精通階段：社群與專精領域（模組 6-11）
-
-最終階段著重於加入 MCP 社群並專注於你最感興趣的領域。你會學習如何為開源 MCP 專案貢獻代碼，實作進階認證模式，並建立綜合的資料庫整合解決方案。
-
-模組 11 特別值得一提——它是完整的 13 個實驗室動手學習路徑，教你建立整合 PostgreSQL 的生產就緒 MCP 伺服器。就像一個結合你所學所有知識的頂點專案！
-
-### 📚 完整課程結構
-
-| 模組 | 主題 | 說明 | 連結 |
-|--------|-------|-------------|------|
-| **模組 0-3：基礎入門** | | | |
-| 00 | MCP 介紹 | 模型上下文協議概覽及其在 AI 流程中的重要性 | [閱讀更多](./00-Introduction/README.md) |
-| 01 | 核心概念解析 | 深入探討 MCP 核心概念 | [閱讀更多](./01-CoreConcepts/README.md) |
-| 1.1 | MCP 變更概述 (2026-07-28 RC) | 無狀態協議、擴展框架及下一版本規範中即將廢除的功能 | [指南](./01-CoreConcepts/mcp-2026-07-28-release-candidate.md) |
-| 02 | MCP 的安全性 | 安全威脅與最佳實踐 | [閱讀更多](./02-Security/README.md) |
-| 03 | MCP 快速入門 | 環境設定、基礎伺服器/客戶端、整合 | [閱讀更多](./03-GettingStarted/README.md) |
-| **模組 3：打造你的第一個伺服器與客戶端** | | | |
-| 3.1 | 第一個伺服器 | 建立你的第一個 MCP 伺服器 | [指南](./03-GettingStarted/01-first-server/README.md) |
-| 3.2 | 第一個客戶端 | 開發基礎 MCP 客戶端 | [指南](./03-GettingStarted/02-client/README.md) |
-| 3.3 | 具備大型語言模型的客戶端 | 整合大型語言模型 | [指南](./03-GettingStarted/03-llm-client/README.md) |
-| 3.4 | VS Code 整合 | 在 VS Code 中使用 MCP 伺服器 | [指南](./03-GettingStarted/04-vscode/README.md) |
-| 3.5 | stdio 伺服器 | 使用 stdio 傳輸創建伺服器 | [指南](./03-GettingStarted/05-stdio-server/README.md) |
-| 3.6 | HTTP 串流 | 在 MCP 中實作 HTTP 串流 | [指南](./03-GettingStarted/06-http-streaming/README.md) |
-| 3.7 | Microsoft Foundry 工具組 | 使用 Microsoft Foundry 工具組搭配 MCP | [指南](./03-GettingStarted/07-aitk/README.md) |
-| 3.8 | 測試 | 測試你的 MCP 伺服器實作 | [指南](./03-GettingStarted/08-testing/README.md) |
-| 3.9 | 部署 | 將 MCP 伺服器部署到生產環境 | [指南](./03-GettingStarted/09-deployment/README.md) |
-| 3.10 | 進階伺服器使用 | 使用進階伺服器以實現進階功能與改善架構 | [指南](./03-GettingStarted/10-advanced/README.md) |
-| 3.11 | 簡易認證 | 從頭學習認證及 RBAC | [指南](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP 主機 | 設定 Claude Desktop、Cursor、Cline 及其他 MCP 主機 | [指南](../../03-GettingStarted/12-mcp-hosts/README.md) |
-| 3.13 | MCP 檢查器 | 使用 Inspector 工具除錯和測試 MCP 伺服器 | [指南](./03-GettingStarted/13-mcp-inspector/README.md) |
-| 3.14 | 抽樣 | 使用抽樣與客戶端協作 | [指南](./03-GettingStarted/14-sampling/README.md) |
-| 3.15 | MCP 應用程式 | 建立 MCP 應用程式 | [指南](./03-GettingStarted/15-mcp-apps/README.md) |
-| **模組 4-5：實務與進階** | | | |
-| 04 | 實務實作 | SDKs、除錯、測試、可重用提示範本 | [閱讀更多](./04-PracticalImplementation/README.md) |
-| 4.1 | 分頁 | 使用游標分頁處理大量結果集 | [指南](./04-PracticalImplementation/pagination/README.md) |
-| 05 | MCP 進階主題 | 多模態 AI、擴展、企業應用 | [閱讀更多](./05-AdvancedTopics/README.md) |
-| 5.1 | Azure 整合 | MCP 與 Azure 的整合 | [指南](./05-AdvancedTopics/mcp-integration/README.md) |
-| 5.2 | 多模態 | 處理多種模態資料 | [指南](./05-AdvancedTopics/mcp-multi-modality/README.md) |
-| 5.3 | OAuth2 示範 | 實作 OAuth2 認證 | [指南](./05-AdvancedTopics/mcp-oauth2-demo/README.md) |
-| 5.4 | 根上下文 | 理解並實作根上下文 | [指南](./05-AdvancedTopics/mcp-root-contexts/README.md) |
-| 5.5 | 路由 | MCP 路由策略 | [指南](./05-AdvancedTopics/mcp-routing/README.md) |
-| 5.6 | 抽樣 | MCP 中的抽樣技巧 | [指南](./05-AdvancedTopics/mcp-sampling/README.md) |
-| 5.7 | 擴展 | 擴展 MCP 實作 | [指南](./05-AdvancedTopics/mcp-scaling/README.md) |
-| 5.8 | 安全性 | 進階安全考量 | [指南](./05-AdvancedTopics/mcp-security/README.md) |
-| 5.9 | 網頁搜尋 | 實作網頁搜尋功能 | [指南](./05-AdvancedTopics/web-search-mcp/README.md) |
-| 5.10 | 即時串流 | 建構即時串流功能 | [指南](./05-AdvancedTopics/mcp-realtimestreaming/README.md) |
-| 5.11 | 即時搜尋 | 實作即時搜尋 | [指南](./05-AdvancedTopics/mcp-realtimesearch/README.md) |
-| 5.12 | Entra ID 認證 | 使用 Microsoft Entra ID 認證 | [指南](./05-AdvancedTopics/mcp-security-entra/README.md) |
-| 5.13 | Foundry 整合 | 與 Microsoft Foundry 整合 | [指南](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) |
-| 5.14 | 上下文工程 | 有效上下文工程技巧 | [指南](./05-AdvancedTopics/mcp-contextengineering/README.md) |
-| 5.15 | MCP 自訂傳輸 | 自訂傳輸實作 | [指南](./05-AdvancedTopics/mcp-transport/README.md) |
-| 5.16 | 協定功能 | 進度通知、取消、資源範本 | [指南](./05-AdvancedTopics/mcp-protocol-features/README.md) |
-| 5.17 | 對抗性多代理推理 | 兩代理使用共享 MCP 工具辯論相反立場，由評審代理評估 | [指南](./05-AdvancedTopics/mcp-adversarial-agents/README.md) |
-| **模組 6-10：社群與最佳實踐** | | | |
-| 06 | 社群貢獻 | 如何為 MCP 生態系統貢獻 | [指南](./06-CommunityContributions/README.md) |
-| 07 | 早期採用的心得 | 現實世界實作案例分享 | [指南](./07-LessonsfromEarlyAdoption/README.md) |
-| 08 | MCP 最佳實踐 | 效能、容錯、韌性 | [指南](./08-BestPractices/README.md) |
-| 09 | MCP 案例研究 | 實務實作範例 | [指南](./09-CaseStudy/README.md) |
-| 10 | 實務工作坊 | 使用 Microsoft Foundry 工具組建立 MCP 伺服器 | [實驗室](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
-| **模組 11：MCP 伺服器實作實驗室** | | | |
-| 11 | MCP 伺服器資料庫整合 | 針對 PostgreSQL 整合的完整 13 個實驗室動手學習路徑 | [實驗室](./11-MCPServerHandsOnLabs/README.md) |
-| 11.1 | 介紹 | MCP 與資料庫整合概覽及零售分析案例 | [實驗室 00](./11-MCPServerHandsOnLabs/00-Introduction/README.md) |
-| 11.2 | 核心架構 | 理解 MCP 伺服器架構、資料庫層與安全模式 | [實驗室 01](./11-MCPServerHandsOnLabs/01-Architecture/README.md) |
-| 11.3 | 安全性與多租戶 | 列級安全性、認證及多租戶資料存取 | [實驗室 02](./11-MCPServerHandsOnLabs/02-Security/README.md) |
-| 11.4 | 環境設定 | 設置開發環境、Docker、Azure 資源 | [實驗室 03](./11-MCPServerHandsOnLabs/03-Setup/README.md) |
-| 11.5 | 資料庫設計 | PostgreSQL 設定、零售架構設計與範例資料 | [實驗室 04](./11-MCPServerHandsOnLabs/04-Database/README.md) |
-| 11.6 | MCP 伺服器實作 | 建立具資料庫整合的 FastMCP 伺服器 | [實驗室 05](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) |
-| 11.7 | 工具開發 | 建立資料庫查詢工具與架構檢查 | [實驗室 06](./11-MCPServerHandsOnLabs/06-Tools/README.md) |
-| 11.8 | 語意搜尋 | 使用 Azure OpenAI 與 pgvector 實作向量嵌入 | [實驗室 07](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) |
-| 11.9 | 測試與除錯 | 測試策略、除錯工具與驗證方法 | [實驗室 08](./11-MCPServerHandsOnLabs/08-Testing/README.md) |
-| 11.10 | VS Code 整合 | 設定 VS Code MCP 整合與 AI 聊天使用 | [實驗室 09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) |
-| 11.11 | 部署策略 | Docker 部署、Azure 容器應用與擴展考量 | [實驗室 10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) |
-| 11.12 | 監控 | 應用洞察、日誌記錄、效能監控 | [實驗室 11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) |
-| 11.13 | 最佳實踐 | 性能優化、安全加固與生產建議 | [實驗室 12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) |
-| **模組 12：MCP 工具** | | | |
-| 12.1 | 工具 | MCP 在 Copilot App 中的應用 | [指南](./12-tooling/README.md) |
-
-### 💻 範例程式專案
-
-學習 MCP 最令人興奮的部分之一是你程式技能的逐步提升。我們設計的程式範例從簡單開始，隨著你理解的加深，逐漸變得更精細。以下是我們介紹概念的方式——以容易理解卻展示真正 MCP 原理的程式碼，你不僅能理解這段程式碼做了什麼，還會明白為什麼要這樣設計，以及它如何融入更大的 MCP 應用中。
-
-#### 基礎 MCP 計算器範例
-
-| 語言 | 描述 | 連結 |
-|----------|-------------|------|
-| C# | MCP 伺服器範例 | [觀看程式碼](./03-GettingStarted/samples/csharp/README.md) |
-| Java | MCP 計算機 | [觀看程式碼](./03-GettingStarted/samples/java/calculator/README.md) |
-| JavaScript | MCP 演示 | [觀看程式碼](./03-GettingStarted/samples/javascript/README.md) |
-| Python | MCP 伺服器 | [觀看程式碼](../../03-GettingStarted/samples/python/mcp_calculator_server.py) |
-| TypeScript | MCP 範例 | [觀看程式碼](./03-GettingStarted/samples/typescript/README.md) |
-| Rust | MCP 範例 | [觀看程式碼](./03-GettingStarted/samples/rust/README.md) |
-
-#### 進階 MCP 實作
-
-| 語言 | 描述 | 連結 |
-|----------|-------------|------|
-| C# | 進階範例 | [觀看程式碼](./04-PracticalImplementation/samples/csharp/README.md) |
-| Java with Spring | 容器應用程式範例 | [觀看程式碼](./04-PracticalImplementation/samples/java/containerapp/README.md) |
-| JavaScript | 進階範例 | [觀看程式碼](./04-PracticalImplementation/samples/javascript/README.md) |
-| Python | 複雜實作 | [觀看程式碼](./04-PracticalImplementation/samples/python/README.md) |
-| TypeScript | 容器範例 | [觀看程式碼](./04-PracticalImplementation/samples/typescript/README.md) |
-
-
-## 🎯 MCP 學習先決條件
-
-為了從此課程中獲益最大，您應該具備：
-
-- 至少具備以下其中一種語言的基礎程式設計知識：C#、Java、JavaScript、Python 或 TypeScript
-- 理解用戶端-伺服器模型及 API
-- 熟悉 REST 與 HTTP 概念
-- （選擇性）AI/機器學習概念背景
-
-- 參與我們的社群討論以獲得支援
-
-## 📚 學習指南與資源
-
-本儲存庫包含多項資源，幫助您有效學習與導覽：
-
-### 學習指南
-
-提供完整的[學習指南](./study_guide.md)，協助您有效導覽本儲存庫。此視覺化課程地圖說明所有主題如何連結，並指導您如何有效使用範例專案。對喜歡全局視野的視覺型學習者尤其有幫助。
-
-指南內容包括：
-- 顯示涵蓋所有主題的視覺化課程地圖
-- 各儲存庫部分的詳細拆解
-- 使用範例專案的指引
-- 依技能層級推薦的學習路徑
-- 補充學習旅程的額外資源
-
-### 更新紀錄
-
-我們維護詳盡的[更新紀錄](./changelog.md)，追蹤課程教材中的所有重大更新，讓您隨時掌握最新改進與新增內容。
-- 新增內容
-- 結構變更
-- 功能改進
-- 文件更新
-
-## 🛠️ 如何有效使用本課程
-
-本指南中的每課包含：
-
-1. 清晰解釋 MCP 概念  
-2. 多語言實時程式碼範例  
-3. 建構真實 MCP 應用的練習題  
-4. 進階學習者的額外資源
-
-### 一起用 C# 學 MCP - 教學系列
-讓我們學習 Model Context Protocol (MCP)，這是設計用來標準化 AI 模型與用戶端應用交互的尖端框架。透過這個適合初學者的單元，我們將引導您認識 MCP 並建立第一個 MCP 伺服器。
-#### C#: [https://aka.ms/letslearnmcp-csharp](https://aka.ms/letslearnmcp-csharp)
-#### Java: [https://aka.ms/letslearnmcp-java](https://aka.ms/letslearnmcp-java)
-#### JavaScript: [https://aka.ms/letslearnmcp-javascript](https://aka.ms/letslearnmcp-javascript)
-#### Python: [https://aka.ms/letslearnmcp-python](https://aka.ms/letslearnmcp-python)
-
-## 🎓 你的 MCP 旅程開始了
-
-恭喜！你剛邁出了這段擴展程式技能並連結 AI 前沿的精彩旅程的第一步。
-
-### 你已達成的目標
-
-閱讀此入門介紹，即已開始建立你的 MCP 知識基礎。你理解了 MCP 是什麼、重要性，以及此課程如何支持你的學習之路。這是個重大成就，也是你在這項重要技術中累積專業知識的起點。
-
-### 接下來的冒險
-
-隨著你繼續學習各模組，請記得每位專家都曾是初學者。現在看似複雜的概念，透過練習與應用將成為你的第二天性。每一步微小的進步都會累積成強大的能力，陪伴你整個開發生涯。
-
-### 你的支援網絡
-
-你將加入一個熱衷 MCP 且樂於助人的學習者與專家社群。無論你遇到程式挑戰無法解決，或有突破想分享，社群都會支持你的旅程。
-
-如果遇到困難或有關 AI 應用開發的問題，加入同伴學習者與資深開發者的 MCP 討論，這是一個歡迎提問且願意共享知識的支持性社區。
-
-[![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
-
-如果在開發過程中有產品回饋或錯誤，請訪問：
-
-[![Microsoft Foundry Developer Forum](https://img.shields.io/badge/GitHub-Microsoft_Foundry_Developer_Forum-blue?style=for-the-badge&logo=github&color=000000&logoColor=fff)](https://aka.ms/foundry/forum)
-
-### 準備好開始了嗎？
-
-你的 MCP 冒險即刻展開！從模組 0 開始，投入首次 MCP 實作體驗，或探索範例專案，看看你將建立什麼。記得——每位專家都是從你現在的位置開始，透過耐心和練習，你會為自己的成就感到驚喜。
-
-歡迎來到 Model Context Protocol 開發的世界。讓我們一起打造非凡作品！
-
-## 🤝 參與學習社群
-
-此課程會隨著像你這樣的學習者貢獻而茁壯！不論是修正錯字、建議更清晰的說明，或新增範例，你的貢獻都幫助其他初學者成功。
-
-感謝 Microsoft 杰出專業人士 [Shivam Goyal](https://www.linkedin.com/in/shivam2003/) 貢獻程式碼範例。
-
-貢獻流程設計友善且支持絕大多數貢獻需簽署貢獻者授權協議（CLA），自動化工具將引導你順利完成。
+我們致力令貢獻流程友善而且互相扶持。大部分貢獻都需要簽署貢獻者授權協議 (CLA)，而自動化工具會引導你順利完成整個流程。
 
 ## 📜 開放原始碼學習
 
-本課程完全依 MIT [LICENSE](../../LICENSE) 開放，您可自由使用、修改及分享，支持我們推動 MCP 知識普及給所有開發者的使命。
-## 🤝 貢獻指南
+整個課程均採用 MIT [授權條款](../../LICENSE)，即你可以自由使用、修改和分享。這有助我們實踐使命，讓世界各地的開發人員都能取得 MCP 知識。
+## 🤝 貢獻指引
 
-本專案歡迎貢獻及建議。絕大多數貢獻需同意一份
-貢獻者授權協議（CLA），聲明您有權且實際授權我們
-使用您的貢獻。詳情請參閱 <https://cla.opensource.microsoft.com>。
+本專案歡迎各位提出貢獻和建議。大部分貢獻都需要你同意
+貢獻者授權協議 (CLA) ，聲明你有權並確實授予我們
+使用你的貢獻的權利。詳情請瀏覽 <https://cla.opensource.microsoft.com>.
 
-當您提交 pull request 時，CLA 機器人會自動判定您是否需要提供
-CLA 並適當裝飾 PR（例如狀態檢查、留言）。請只需依機器人指示操作，
-此流程在所有採用本 CLA 的儲存庫中只需執行一次。
+提交提取要求時，CLA 機械人會自動判斷你是否需要提供
+CLA，並為提取要求加上適當標示 (例如狀態檢查或留言)。只需按照機械人提供的指示
+操作即可。使用我們 CLA 的所有存放庫只需完成一次。
 
-本專案已採納 [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/)。
-詳細資訊請參閱 [行為準則 FAQ](https://opensource.microsoft.com/codeofconduct/faq/)，或
-與我們聯絡 [opencode@microsoft.com](mailto:opencode@microsoft.com) 詢問其他問題或提出意見。
+本專案已採納 [Microsoft 開放原始碼行為守則](https://opensource.microsoft.com/codeofconduct/).
+如需更多資訊，請參閱 [行為守則常見問題](https://opensource.microsoft.com/codeofconduct/faq/) ，或
+聯絡 [opencode@microsoft.com](mailto:opencode@microsoft.com) 提出其他問題或意見。
 
 ---
 
-*準備好開始你的 MCP 旅程了嗎？從 [Module 00 - MCP 介紹](./00-Introduction/README.md) 開始，邁出進入 Model Context Protocol 開發世界的第一步！*
+*準備好踏上 MCP 旅程了嗎？請從 [模組 00 - MCP 簡介](./00-Introduction/README.md) 開始，踏出探索 Model Context Protocol 開發世界的第一步!*
 
 
 
 ## 🎒 其他課程
-我們團隊還製作其他課程！請查看：
+我們的團隊亦有製作其他課程! 歡迎瀏覽：
 
 <!-- CO-OP TRANSLATOR OTHER COURSES START -->
 ### LangChain
-[![LangChain4j 初學者](https://img.shields.io/badge/LangChain4j%20for%20Beginners-22C55E?style=for-the-badge&&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchain4j-for-beginners)
-[![LangChain.js 初學者](https://img.shields.io/badge/LangChain.js%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchainjs-for-beginners?WT.mc_id=m365-94501-dwahlin)
-[![LangChain 初學者](https://img.shields.io/badge/LangChain%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://github.com/microsoft/langchain-for-beginners?WT.mc_id=m365-94501-dwahlin)
+[![LangChain4j 初學者課程](https://img.shields.io/badge/LangChain4j%20for%20Beginners-22C55E?style=for-the-badge&&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchain4j-for-beginners)
+[![LangChain.js 初學者課程](https://img.shields.io/badge/LangChain.js%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchainjs-for-beginners?WT.mc_id=m365-94501-dwahlin)
+[![LangChain 初學者課程](https://img.shields.io/badge/LangChain%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://github.com/microsoft/langchain-for-beginners?WT.mc_id=m365-94501-dwahlin)
 ---
 
-### Azure / Edge / MCP / Agents
-[![AZD 初學者](https://img.shields.io/badge/AZD%20for%20Beginners-0078D4?style=for-the-badge&labelColor=E5E7EB&color=0078D4)](https://github.com/microsoft/AZD-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![Edge AI 初學者](https://img.shields.io/badge/Edge%20AI%20for%20Beginners-00B8E4?style=for-the-badge&labelColor=E5E7EB&color=00B8E4)](https://github.com/microsoft/edgeai-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![MCP 初學者](https://img.shields.io/badge/MCP%20for%20Beginners-009688?style=for-the-badge&labelColor=E5E7EB&color=009688)](https://github.com/microsoft/mcp-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![AI Agents 初學者](https://img.shields.io/badge/AI%20Agents%20for%20Beginners-00C49A?style=for-the-badge&labelColor=E5E7EB&color=00C49A)](https://github.com/microsoft/ai-agents-for-beginners?WT.mc_id=academic-105485-koreyst)
+### Azure / Edge / MCP / 代理程式
+[![AZD 初學者課程](https://img.shields.io/badge/AZD%20for%20Beginners-0078D4?style=for-the-badge&labelColor=E5E7EB&color=0078D4)](https://github.com/microsoft/AZD-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![Edge AI 初學者課程](https://img.shields.io/badge/Edge%20AI%20for%20Beginners-00B8E4?style=for-the-badge&labelColor=E5E7EB&color=00B8E4)](https://github.com/microsoft/edgeai-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![MCP 初學者課程](https://img.shields.io/badge/MCP%20for%20Beginners-009688?style=for-the-badge&labelColor=E5E7EB&color=009688)](https://github.com/microsoft/mcp-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![AI 代理程式初學者課程](https://img.shields.io/badge/AI%20Agents%20for%20Beginners-00C49A?style=for-the-badge&labelColor=E5E7EB&color=00C49A)](https://github.com/microsoft/ai-agents-for-beginners?WT.mc_id=academic-105485-koreyst)
 
 ---
  
 ### 生成式 AI 系列
-[![生成式 AI 初學者](https://img.shields.io/badge/Generative%20AI%20for%20Beginners-8B5CF6?style=for-the-badge&labelColor=E5E7EB&color=8B5CF6)](https://github.com/microsoft/generative-ai-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![生成式 AI 初學者課程](https://img.shields.io/badge/Generative%20AI%20for%20Beginners-8B5CF6?style=for-the-badge&labelColor=E5E7EB&color=8B5CF6)](https://github.com/microsoft/generative-ai-for-beginners?WT.mc_id=academic-105485-koreyst)
 [![生成式 AI (.NET)](https://img.shields.io/badge/Generative%20AI%20(.NET)-9333EA?style=for-the-badge&labelColor=E5E7EB&color=9333EA)](https://github.com/microsoft/Generative-AI-for-beginners-dotnet?WT.mc_id=academic-105485-koreyst)
 [![生成式 AI (Java)](https://img.shields.io/badge/Generative%20AI%20(Java)-C084FC?style=for-the-badge&labelColor=E5E7EB&color=C084FC)](https://github.com/microsoft/generative-ai-for-beginners-java?WT.mc_id=academic-105485-koreyst)
 [![生成式 AI (JavaScript)](https://img.shields.io/badge/Generative%20AI%20(JavaScript)-E879F9?style=for-the-badge&labelColor=E5E7EB&color=E879F9)](https://github.com/microsoft/generative-ai-with-javascript?WT.mc_id=academic-105485-koreyst)
@@ -381,21 +292,20 @@ CLA 並適當裝飾 PR（例如狀態檢查、留言）。請只需依機器人�
 ---
  
 ### 核心學習
-[![ML 初學者](https://img.shields.io/badge/ML%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=22C55E)](https://aka.ms/ml-beginners?WT.mc_id=academic-105485-koreyst)
-[![資料科學初學者](https://img.shields.io/badge/Data%20Science%20for%20Beginners-84CC16?style=for-the-badge&labelColor=E5E7EB&color=84CC16)](https://aka.ms/datascience-beginners?WT.mc_id=academic-105485-koreyst)
-[![AI 初學者](https://img.shields.io/badge/AI%20for%20Beginners-A3E635?style=for-the-badge&labelColor=E5E7EB&color=A3E635)](https://aka.ms/ai-beginners?WT.mc_id=academic-105485-koreyst)
-
-[![初學者網絡安全](https://img.shields.io/badge/Cybersecurity%20for%20Beginners-F97316?style=for-the-badge&labelColor=E5E7EB&color=F97316)](https://github.com/microsoft/Security-101?WT.mc_id=academic-96948-sayoung)
-[![初學者網頁開發](https://img.shields.io/badge/Web%20Dev%20for%20Beginners-EC4899?style=for-the-badge&labelColor=E5E7EB&color=EC4899)](https://aka.ms/webdev-beginners?WT.mc_id=academic-105485-koreyst)
-[![初學者物聯網](https://img.shields.io/badge/IoT%20for%20Beginners-14B8A6?style=for-the-badge&labelColor=E5E7EB&color=14B8A6)](https://aka.ms/iot-beginners?WT.mc_id=academic-105485-koreyst)
-[![初學者XR開發](https://img.shields.io/badge/XR%20Development%20for%20Beginners-38BDF8?style=for-the-badge&labelColor=E5E7EB&color=38BDF8)](https://github.com/microsoft/xr-development-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![機器學習初學者課程](https://img.shields.io/badge/ML%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=22C55E)](https://aka.ms/ml-beginners?WT.mc_id=academic-105485-koreyst)
+[![數據科學初學者課程](https://img.shields.io/badge/Data%20Science%20for%20Beginners-84CC16?style=for-the-badge&labelColor=E5E7EB&color=84CC16)](https://aka.ms/datascience-beginners?WT.mc_id=academic-105485-koreyst)
+[![AI 初學者課程](https://img.shields.io/badge/AI%20for%20Beginners-A3E635?style=for-the-badge&labelColor=E5E7EB&color=A3E635)](https://aka.ms/ai-beginners?WT.mc_id=academic-105485-koreyst)
+[![網絡安全初學者課程](https://img.shields.io/badge/Cybersecurity%20for%20Beginners-F97316?style=for-the-badge&labelColor=E5E7EB&color=F97316)](https://github.com/microsoft/Security-101?WT.mc_id=academic-96948-sayoung)
+[![網頁開發初學者課程](https://img.shields.io/badge/Web%20Dev%20for%20Beginners-EC4899?style=for-the-badge&labelColor=E5E7EB&color=EC4899)](https://aka.ms/webdev-beginners?WT.mc_id=academic-105485-koreyst)
+[![物聯網初學者課程](https://img.shields.io/badge/IoT%20for%20Beginners-14B8A6?style=for-the-badge&labelColor=E5E7EB&color=14B8A6)](https://aka.ms/iot-beginners?WT.mc_id=academic-105485-koreyst)
+[![XR 開發初學者課程](https://img.shields.io/badge/XR%20Development%20for%20Beginners-38BDF8?style=for-the-badge&labelColor=E5E7EB&color=38BDF8)](https://github.com/microsoft/xr-development-for-beginners?WT.mc_id=academic-105485-koreyst)
 
 ---
  
 ### Copilot 系列
-[![AI 配對編程的 Copilot](https://img.shields.io/badge/Copilot%20for%20AI%20Paired%20Programming-FACC15?style=for-the-badge&labelColor=E5E7EB&color=FACC15)](https://aka.ms/GitHubCopilotAI?WT.mc_id=academic-105485-koreyst)
-[![C#/.NET 的 Copilot](https://img.shields.io/badge/Copilot%20for%20C%23/.NET-FBBF24?style=for-the-badge&labelColor=E5E7EB&color=FBBF24)](https://github.com/microsoft/mastering-github-copilot-for-dotnet-csharp-developers?WT.mc_id=academic-105485-koreyst)
-[![Copilot 冒險](https://img.shields.io/badge/Copilot%20Adventure-FDE68A?style=for-the-badge&labelColor=E5E7EB&color=FDE68A)](https://github.com/microsoft/CopilotAdventures?WT.mc_id=academic-105485-koreyst)
+[![AI 結對程式設計 Copilot](https://img.shields.io/badge/Copilot%20for%20AI%20Paired%20Programming-FACC15?style=for-the-badge&labelColor=E5E7EB&color=FACC15)](https://aka.ms/GitHubCopilotAI?WT.mc_id=academic-105485-koreyst)
+[![Copilot for C#/.NET](https://img.shields.io/badge/Copilot%20for%20C%23/.NET-FBBF24?style=for-the-badge&labelColor=E5E7EB&color=FBBF24)](https://github.com/microsoft/mastering-github-copilot-for-dotnet-csharp-developers?WT.mc_id=academic-105485-koreyst)
+[![Copilot 冒險課程](https://img.shields.io/badge/Copilot%20Adventure-FDE68A?style=for-the-badge&labelColor=E5E7EB&color=FDE68A)](https://github.com/microsoft/CopilotAdventures?WT.mc_id=academic-105485-koreyst)
 <!-- CO-OP TRANSLATOR OTHER COURSES END -->
 
 ---

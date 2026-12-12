@@ -1,109 +1,66 @@
 # 使用 stdio 傳輸的 MCP 伺服器
 
-> **⚠️ 重要更新**：自 MCP 規範 2025-06-18 起，獨立的 SSE（伺服器傳送事件）傳輸已被<strong>廢止</strong>，並被「可串流 HTTP」傳輸取代。當前 MCP 規範定義了兩種主要的傳輸機制：
-> 1. **stdio** - 標準輸入/輸出（推薦用於本地伺服器）
-> 2. **可串流 HTTP** - 用於可能在內部使用 SSE 的遠端伺服器
->
-> 本課程已更新為專注於 **stdio 傳輸**，這是大多數 MCP 伺服器實現推薦的方式。
+本課程適用於 [MCP 規範 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-stdio 傳輸允許 MCP 伺服器通過標準輸入和輸出串流與客戶端通訊。這是目前 MCP 規範中最常用且推薦的傳輸機制，提供了一種簡單且高效的方法來構建 MCP 伺服器，能夠輕鬆整合各種客戶端應用程式。
+**程度:** 初學者。 **預估時間:** 45–90 分鐘，不含設定時間。
+**先備知識:** [你的第一個伺服器](../01-first-server/README.md).
 
-## 概覽
+**學習路徑:** [上一課：VS Code](../04-vscode/README.md) |
+[下一課：Streamable HTTP](../06-http-streaming/README.md).
 
-本課程涵蓋如何使用 stdio 傳輸來構建和使用 MCP 伺服器。
+當用戶端啟動本機伺服器程序時，請使用 **stdio** 。若使用獨立託管的伺服器，請使用
+**Streamable HTTP** ，並搭配驗證機制
+和 HTTP 安全控制。這兩種傳輸方式都沒有普遍較安全
+或較快速；請依部署邊界選擇。
+
+stdio 傳輸會透過子程序的標準
+輸入和輸出傳遞 MCP 訊息。舊版 HTTP+SSE 傳輸已棄用；這並不代表
+目前 Streamable HTTP 中的 SSE 回應格式也已棄用。
+
+## 概觀
+
+本課程將介紹如何使用 stdio 傳輸建置和使用 MCP 伺服器。
 
 ## 學習目標
 
-完成本課程後，您將能：
+完成本課程後，你將能夠：
 
-- 使用 stdio 傳輸建立 MCP 伺服器。
+- 使用 stdio 傳輸建置 MCP 伺服器。
 - 使用 Inspector 偵錯 MCP 伺服器。
-- 使用 Visual Studio Code 使用 MCP 伺服器。
-- 了解當前 MCP 傳輸機制及為何推薦 stdio。
+- 使用 Visual Studio Code 連線至 MCP 伺服器。
+- 為由用戶端管理的本機程序選擇 stdio，為託管伺服器選擇 HTTP。
 
 
-## stdio 傳輸 - 運作方式
+## stdio 傳輸－運作方式
 
-stdio 傳輸是 MCP 規範
-`2026-07-28` 中的兩種標準傳輸之一。其運作方式如下：
+stdio 傳輸是 MCP 規範中兩種標準傳輸方式之一
+`2026-07-28`。運作方式如下：
 
-- <strong>簡單通訊</strong>：伺服器從標準輸入（`stdin`）讀取 JSON-RPC 訊息，並將訊息送至標準輸出（`stdout`）。
-- <strong>基於進程</strong>：客戶端將 MCP 伺服器作為子進程啟動。
-- <strong>訊息格式</strong>：訊息為獨立的 JSON-RPC 請求、通知或回應，以換行符號分隔。
-- <strong>日誌記錄</strong>：伺服器可將 UTF-8 字串寫入標準錯誤（`stderr`）以作日誌用途。
+- <strong>簡單通訊</strong>: 伺服器從標準輸入讀取 JSON-RPC 訊息 (`stdin`) 並將訊息傳送至標準輸出 (`stdout`).
+- <strong>以程序為基礎</strong>: 用戶端會將 MCP 伺服器啟動為子程序。
+- <strong>訊息格式</strong>: 每則訊息都是以換行符號分隔的個別 JSON-RPC 要求、通知或回應。
+- <strong>記錄</strong>: 伺服器可以將 UTF-8 字串寫入標準錯誤輸出 (`stderr`) 以供記錄使用。
 
-### 主要要求：
-- 訊息必須以換行符分隔，且不可包含內嵌換行符
-- 伺服器不可對 `stdout` 寫入非有效 MCP 訊息
-- 客戶端不可對伺服器的 `stdin` 寫入非有效 MCP 訊息
+### 重要要求：
+- 訊息必須以換行符號分隔，且不得包含內嵌換行符號
+- 伺服器不得寫入任何非有效 MCP 訊息的內容至 `stdout` 。
+- 用戶端不得寫入任何非有效 MCP 訊息的內容至伺服器的 `stdin` 。
 
 ### TypeScript
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-
-const server = new Server(
-  {
-    name: "example-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-runServer().catch(console.error);
-```
-
-上述程式碼中：
-
-- 我們從 MCP SDK 匯入 `Server` 類別和 `StdioServerTransport`
-- 使用基本配置和功能建立伺服器實例
-- 創建 `StdioServerTransport` 實例並將伺服器連接到它，實現透過 stdin/stdout 的通訊
+此 [TypeScript 範例](#typescript-stdio-server-example) 使用新式
+服務入口，而非舊式交握連線。
 
 ### Python
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# 建立伺服器實例
-server = Server("example-server")
-
-@server.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers"""
-    return a + b
-
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-上述程式碼中我們：
-
-- 使用 MCP SDK 創建伺服器實例
-- 使用裝飾器定義工具
-- 使用 stdio_server 上下文管理器處理傳輸
+此 [Python 實作練習](#step-1-create-a-basic-stdio-server) 會建立一個 `MCPServer`
+(，在 SDK 1.x 中稱為 `FastMCP` ，並使用裝飾器註冊工具，再啟動)。
+stdio 傳輸時會使用 `server.run(transport="stdio")`.
 
 ### .NET
+
+此片段設定傳輸方式；下方完整範例也會
+定義 `Tools` 類別。
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -118,134 +75,99 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<Tools>();
 
-builder.Services.AddLogging(logging => logging.AddConsole());
+// The console logger writes to stdout by default; stdout carries the JSON-RPC
+// messages, so send all log output to stderr instead
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 var app = builder.Build();
 await app.RunAsync();
 ```
 
-與 SSE 相比，stdio 伺服器的主要差異為：
+不同於使用舊版 HTTP+SSE 傳輸的伺服器，stdio 伺服器：
 
-- 不需要設置網頁伺服器或 HTTP 端點
-- 由客戶端啟動為子進程
-- 通過 stdin/stdout 串流通訊
-- 實作與偵錯更簡單
+- 不需要設定 Web 伺服器或 HTTP 端點
+- 由用戶端以子程序方式啟動
+- 透過 stdin/和 stdout 串流進行通訊
+- 實作和偵錯都較簡單
 
 ## 練習：建立 stdio 伺服器
 
-建立伺服器時，我們需記住兩件事：
+若要建立伺服器，我們需要留意兩件事：
 
-- 我們需要使用網頁伺服器以公開連接和訊息端點。
-## 實驗室：建立簡單 MCP stdio 伺服器
+- 用戶端會以子程序方式啟動伺服器，並透過 stdin 與其通訊/和 stdout，因此不需要 Web 伺服器或 HTTP 端點。
+- stdout 專供 JSON-RPC 訊息使用，因此所有記錄都必須寫入 stderr。
 
+## 實作練習：建立簡易 MCP stdio 伺服器
 
-在本實驗中，我們將使用推薦的 stdio 傳輸來建立一個簡單的 MCP 伺服器。該伺服器將公開客戶端可以使用標準 Model Context Protocol 呼叫的工具。
+在本實作練習中，請建立一個本機 stdio 伺服器，其中包含可由 MCP 用戶端呼叫的工具。
 
-### 先決條件
+### 先備條件
 
-- Python 3.8 或更新版本
-- MCP Python SDK：`pip install mcp`
-- 基本的非同步程式設計理解
+- Python 3.10 或更新版本
+- MCP Python SDK： `pip install "mcp[cli]>=2.3.0,<3"`
+- 具備非同步程式設計的基本概念
 
-讓我們從建立第一個 MCP stdio 伺服器開始：
+## 與已棄用 SSE 作法的主要差異
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-from mcp import types
+此處所指的已棄用作法是舊版 HTTP+SSE 傳輸，而不是
+Streamable HTTP 使用的 SSE 回應格式。
 
-# 配置日誌記錄
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+**stdio 傳輸 (目前的標準):**
 
-# 創建伺服器
-server = Server("example-stdio-server")
+- 簡單的子程序模型－用戶端將伺服器啟動為子程序
+- 透過 stdin/和 stdout 使用 JSON-RPC 訊息進行通訊
+- 不需要設定 HTTP 伺服器
+- 本機伺服器程序不需要網路監聽器
+- 更容易偵錯和開發
 
-@server.tool()
-def calculate_sum(a: int, b: int) -> int:
-    """Calculate the sum of two numbers"""
-    return a + b
+**HTTP+SSE 傳輸** (自
+[MCP 2025-03-26 起已棄用](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#backwards-compatibility)):
 
-@server.tool() 
-def get_greeting(name: str) -> str:
-    """Generate a personalized greeting"""
-    return f"Hello, {name}! Welcome to MCP stdio server."
-
-async def main():
-    # 使用標準輸入輸出傳輸
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## 與已棄用的 SSE 方法的主要差異
-
-**Stdio 傳輸（目前標準）：**
-- 簡單的子程序模型 — 客戶端作為子程序啟動伺服器
-- 使用 JSON-RPC 訊息通過 stdin/stdout 通訊
-- 無需設置 HTTP 伺服器
-- 更好的效能與安全性
-- 更容易的除錯與開發
-
-**SSE 傳輸（自 MCP 2025-06-18 起已棄用）：**
-- 需要帶有 SSE 端點的 HTTP 伺服器
-- 需要更複雜的網頁伺服器基礎設施設定
+- 需要搭配 SSE 端點的 HTTP 伺服器
+- 需要更複雜的 Web 伺服器基礎架構設定
 - HTTP 端點的額外安全考量
-- 現已由 Streamable HTTP 取代，用於基於網路的場景
+- 現在 Web 架構情境已改用 Streamable HTTP
 
 ### 使用 stdio 傳輸建立伺服器
 
-要建立我們的 stdio 伺服器，我們需要：
+若要建立 stdio 伺服器，我們需要：
 
-1. <strong>匯入所需套件</strong> - 需要 MCP 伺服器元件和 stdio 傳輸
-2. <strong>建立伺服器實例</strong> - 定義具備功能的伺服器
+1. <strong>匯入所需的程式庫</strong> - 我們需要 MCP 伺服器元件和 stdio 傳輸
+2. <strong>建立伺服器執行個體</strong> - 定義伺服器及其功能
 3. <strong>定義工具</strong> - 新增我們想要公開的功能
-4. <strong>設定傳輸</strong> - 配置 stdio 通訊
+4. <strong>設定傳輸方式</strong> - 設定 stdio 通訊
 5. <strong>執行伺服器</strong> - 啟動伺服器並處理訊息
 
-讓我們逐步建立：
+讓我們逐步建置：
 
-### 步驟 1：建立基礎 stdio 伺服器
+### 步驟 1：建立基本的 stdio 伺服器
 
 ```python
-import asyncio
 import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
 
-# 配置日誌記錄
+from mcp.server import MCPServer
+
+# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# 創建伺服器
-server = Server("example-stdio-server")
+# Create the server
+server = MCPServer("example-stdio-server")
 
 @server.tool()
 def get_greeting(name: str) -> str:
     """Generate a personalized greeting"""
     return f"Hello, {name}! Welcome to MCP stdio server."
 
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Run the server over the stdio transport
+    server.run(transport="stdio")
 ```
 
 ### 步驟 2：新增更多工具
+
+將這些函式新增至 `server.py` 前面，並置於 `if __name__ == "__main__"`
+區塊之前。否則伺服器會在工具註冊前啟動。
 
 ```python
 @server.tool()
@@ -271,90 +193,72 @@ def get_server_info() -> dict:
 
 ### 步驟 3：執行伺服器
 
-將程式碼儲存為 `server.py` 並從命令列執行：
+將程式碼儲存為 `server.py` ，然後從命令列執行：
 
 ```bash
 python server.py
 ```
 
-伺服器會啟動並等待來自 stdin 的輸入。它使用 JSON-RPC 訊息透過 stdio 傳輸進行通訊。
+伺服器會啟動並等待 stdin 輸入。它會透過 stdio 傳輸使用 JSON-RPC 訊息進行通訊。
 
 ### 步驟 4：使用 Inspector 測試
 
-你可以使用 MCP Inspector 來測試你的伺服器：
+你可以使用 MCP Inspector 測試伺服器：
 
-1. 安裝 Inspector：`npx @modelcontextprotocol/inspector`
-2. 執行 Inspector 並指向你的伺服器
+1. 啟動 Inspector： `npx @modelcontextprotocol/inspector@2.18.0 python server.py`
+2. 選取 <strong>新式</strong> 協定時期，然後連線至伺服器
 3. 測試你建立的工具
 
-### .NET
-
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-builder.Services
-    .AddMcpServer();
- ```
-## 除錯你的 stdio 伺服器
+## 偵錯 stdio 伺服器
 
 ### 使用 MCP Inspector
 
-MCP Inspector 是除錯與測試 MCP 伺服器的寶貴工具。以下是如何使用它與你的 stdio 伺服器：
+MCP Inspector 是偵錯和測試 MCP 伺服器的實用工具。以下說明如何搭配 stdio 伺服器使用：
 
-1. **安裝 Inspector**：
+1. **執行 Inspector**:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **執行 Inspector**：
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+2. <strong>選取新式協定模式並連線</strong>, 然後測試伺服器：
+   - 檢視伺服器功能
+   - 使用不同參數測試工具
+   - 監看 JSON-RPC 訊息
+   - 偵錯連線問題
 
-3. <strong>測試你的伺服器</strong>：Inspector 提供一個網頁介面，你可以：
-   - 查看伺服器功能
-   - 測試帶有不同參數的工具
-   - 監控 JSON-RPC 訊息
-   - 除錯連線問題
+如果你的 npm 登錄庫未提供 Inspector 2.18.0，請參閱
+[透過 CLI 從原始碼建置的替代方法](../13-mcp-inspector/README.md#installation).
 
 ### 使用 VS Code
 
-你也可以直接在 VS Code 中除錯你的 MCP 伺服器：
+Inspector 會啟動自己的伺服器程序。VS Code 的個別偵錯啟動
+會啟動另一個程序，因此其中的中斷點無法觀察 Inspector 的
+伺服器。請使用 stderr 記錄，或附加偵錯工具至由
+用戶端啟動的程序。
 
-1. 在 `.vscode/launch.json` 建立啟動設定：
-   ```json
-   {
-     "version": "0.2.0",
-     "configurations": [
-       {
-         "name": "Debug MCP Server",
-         "type": "python",
-         "request": "launch",
-         "program": "server.py",
-         "console": "integratedTerminal"
-       }
-     ]
-   }
-   ```
+### 常見的偵錯提示
 
-2. 在伺服器程式碼中設定中斷點
-3. 執行除錯器並搭配 Inspector 測試
+- 使用 `stderr` 進行記錄－絕不可寫入 `stdout` ，因為它專供 MCP 訊息使用
+- 確保所有 JSON-RPC 訊息都以換行符號分隔
+- 先使用簡單工具測試，再新增複雜功能
+- 使用 Inspector 確認訊息格式
 
-### 常見除錯技巧
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="consuming-your-stdio-server-in-vs-code"></a>
 
-- 使用 `stderr` 進行記錄 — 千萬不要寫入 `stdout`，因為那是保留給 MCP 訊息用的
-- 確保所有 JSON-RPC 訊息以換行字元分隔
-- 先以簡單的工具測試，再逐步加入複雜功能
+## 將 stdio 伺服器連線至 Claude Desktop
 
-- 使用 Inspector 來驗證訊息格式
-
-## 在 VS Code 中使用你的 stdio 伺服器
-
-
-當你建立好你的 MCP stdio 伺服器後，你可以將它和 VS Code 整合，用來和 Claude 或其他相容 MCP 的客戶端一起使用。
+建置 MCP stdio 伺服器後，你可以將它連線至 Claude Desktop
+作為獨立主機，前提是其 MCP 用戶端支援該伺服器的協定版本。
+若要搭配 Copilot 使用 VS Code，請參閱
+[VS Code 課程](../04-vscode/README.md) 。
 
 ### 設定
 
-1. **建立一個 MCP 設定檔** 在 `%APPDATA%\Claude\claude_desktop_config.json`（Windows）或 `~/Library/Application Support/Claude/claude_desktop_config.json`（Mac）：
+1. **新增 MCP 伺服器項目** 至 `%APPDATA%\Claude\claude_desktop_config.json`
+   (Windows) 或 `~/Library/Application Support/Claude/claude_desktop_config.json`
+   (Mac)。若檔案不存在，請建立檔案，並保留現有項目。
+   將範例路徑替換為伺服器的絕對路徑：
 
    ```json
    {
@@ -367,78 +271,56 @@ MCP Inspector 是除錯與測試 MCP 伺服器的寶貴工具。以下是如何�
    }
    ```
 
-2. **重新啟動 Claude**：關閉並重新開啟 Claude 以載入新的伺服器設定。
+   將 `command` 設為你安裝伺服器相依項目的環境中的 Python 執行檔
+   。Windows 路徑中的反斜線請跳脫
+   為 `\\` ，以符合 JSON 格式。
 
-3. <strong>測試連線</strong>：開始和 Claude 對話並試用你的伺服器工具：
-   - 「你可以用問候工具向我打招呼嗎？」
-   - 「計算 15 與 27 的和」
+2. **重新啟動 Claude**: 關閉並重新開啟 Claude，以載入新的伺服器設定。
+
+3. <strong>測試連線</strong>: 與 Claude 開始對話，並嘗試使用伺服器的工具：
+   - 「可以使用問候工具向我問好嗎？」
+   - 「計算 15 和 27 的總和」
    - 「伺服器資訊是什麼？」
 
 ### TypeScript stdio 伺服器範例
 
-以下是一個完整的 TypeScript 範例供參考：
+已納入版本控制的 [TypeScript 解決方案](solution/typescript/README.md) 實作了這四個工具。以下是完整的進入點：
 
 ```typescript
 #!/usr/bin/env node
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-stdio-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-// 新增工具
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "get_greeting",
-        description: "Get a personalized greeting",
-        inputSchema: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Name of the person to greet",
-            },
-          },
-          required: ["name"],
-        },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === "get_greeting") {
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${request.params.arguments?.name}! Welcome to MCP stdio server.`,
-        },
-      ],
-    };
-  } else {
-    throw new Error(`Unknown tool: ${request.params.name}`);
-  }
-});
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
 
 ### .NET stdio 伺服器範例
@@ -451,6 +333,8 @@ using ModelContextProtocol.Server;
 using System.ComponentModel;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 builder.Services
     .AddMcpServer()
@@ -477,125 +361,115 @@ public class Tools
 }
 ```
 
-## 總結
+## 摘要
 
-在這次更新的課程中，你學會了如何：
+在這個更新版課程中，你學會了如何：
 
-- 使用目前的 **stdio 傳輸** 建立 MCP 伺服器（推薦方式）
-- 理解為什麼 SSE 傳輸被棄用，改用 stdio 和 Streamable HTTP
-- 創建可被 MCP 客戶端呼叫的工具
-- 使用 MCP Inspector 來除錯你的伺服器
-- 將你的 stdio 伺服器與 VS Code 及 Claude 整合
+- 使用目前的 **stdio 傳輸建置本機 MCP 伺服器**
+- 區分已棄用的 HTTP+SSE 傳輸、stdio 和 Streamable HTTP
+- 建立可由 MCP 用戶端呼叫的工具
+- 使用 MCP Inspector 偵錯伺服器
+- 將 stdio 伺服器整合至 VS Code 和 Claude
 
-stdio 傳輸提供比已棄用的 SSE 方案更簡單、更安全且更高效的 MCP 伺服器建構方式。根據 2025-06-18 規範，它是大部分 MCP 伺服器實作的推薦傳輸方式。
+stdio 可讓本機子程序不必開啟 HTTP 監聽器。它並不能取代
+授權、安全的工具設計，或供遠端部署使用的新式 HTTP 傳輸。
+。
 
-
-### .NET
-
-1. 我們先來建立一些工具，為此我們會建立一個 *Tools.cs* 檔案，內容如下：
-
-  ```csharp
-  using System.ComponentModel;
-  using System.Text.Json;
-  using ModelContextProtocol.Server;
-  ```
 
 ## 練習：測試你的 stdio 伺服器
 
-現在你已經建立了 stdio 伺服器，讓我們來測試它是否正常運作。
+現在你已建置 stdio 伺服器，讓我們測試它，確認運作正常。
 
-### 先決條件
+### 先備條件
 
-1. 確認你已安裝 MCP Inspector：
+1. 備妥 Node.js 和 npm，以供 Inspector 2.18.0 使用。
+2. 將伺服器程式碼儲存為 `server.py`.
+
+### 使用 Inspector 測試
+
+1. **使用你的伺服器啟動 Inspector**:
    ```bash
-   npm install -g @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. 你的伺服器程式碼應該已儲存（例如 `server.py`）
+2. **開啟 Web 介面**, 選取新式協定模式，然後連線。
 
-### 使用 Inspector 進行測試
+3. <strong>測試工具</strong>: 
+   - 試試 `get_greeting` 工具並使用不同名稱
+   - 測試 `calculate_sum` 工具並使用不同數字
+   - 呼叫 `get_server_info` 工具以查看伺服器中繼資料
 
-1. **啟動 Inspector 與你的伺服器**：
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+4. <strong>監看通訊</strong>: Inspector 會顯示用戶端與伺服器之間交換的 JSON-RPC 訊息。
 
-2. <strong>開啟網頁介面</strong>：Inspector 將打開瀏覽器視窗，顯示你的伺服器功能。
+### 預期結果
 
-3. <strong>測試各工具</strong>：
-   - 嘗試 `get_greeting` 工具搭配不同的名字
-   - 使用各種數字測試 `calculate_sum` 工具
-   - 呼叫 `get_server_info` 工具查看伺服器資訊
-
-4. <strong>監控通訊</strong>：Inspector 會顯示客戶端與伺服器間交換的 JSON-RPC 訊息。
-
-### 你應該會看到什麼
-
-當你的伺服器正確啟動時，你會看到：
-- Inspector 中列出伺服器能力
-- 可測試的工具
-- 成功的 JSON-RPC 訊息交換
+伺服器正確啟動時，你應該會看到：
+- Inspector 中列出的伺服器功能
+- 可供測試的工具
+- 成功交換的 JSON-RPC 訊息
 - 介面中顯示的工具回應
 
-### 常見問題與解決方案
+### 常見問題與解決方法
 
-**伺服器無法啟動：**
-- 檢查是否安裝了所有依賴：`pip install mcp`
-- 驗證 Python 語法和縮排
-- 留意主控台的錯誤訊息
+**伺服器無法啟動:**
+- 確認已安裝所有相依項目： `pip install "mcp[cli]>=2.3.0,<3"`
+- 確認 Python 語法和縮排
+- 查看主控台中的錯誤訊息
 
-**工具未出現：**
-- 確保有加上 `@server.tool()` 裝飾器
-- 確認工具函式定義在 `main()` 之前
-- 驗證伺服器是否正確設定
+**沒有顯示工具:**
+- 確認已加入 `@server.tool()` 裝飾器
+- 確認工具函式是在 `main()`
+- 之前定義
 
-**連線問題：**
+**連線問題:**
 - 確認伺服器正確使用 stdio 傳輸
-- 確定沒有其他程序干擾
-- 驗證 Inspector 命令語法正確
+- 確認沒有其他程序造成干擾
+- 確認 Inspector 命令語法
 
 ## 作業
 
-嘗試為你的伺服器添加更多功能。參見 [這個頁面](https://api.chucknorris.io/) 以例如新增呼叫 API 的工具。你可自行決定伺服器應該呈現的功能。祝你玩得開心 :)
+將一個本機工具新增至伺服器，並使用數個輸入值測試。如果你
+選擇呼叫外部 API，請避免傳送敏感資料，並將其
+回應視為不受信任的內容。
 ## 解答
 
-[解答](./solution/README.md) 這裡是一個含有可運作程式碼的可能解決方案。
+[解答](./solution/README.md) 以下提供一個可運作程式碼的解決方案。
 
-## 重要摘要
+## 重點摘要
 
-本章的重點摘要如下：
+本章重點如下：
 
-- stdio 傳輸是本地 MCP 伺服器推薦的機制。
-- stdio 傳輸利用標準輸入和輸出流實現 MCP 伺服器與客戶端無縫溝通。
-- 你可以直接使用 Inspector 和 Visual Studio Code 消費 stdio 伺服器，使除錯與整合變得簡單。
+- stdio 傳輸是建議用於本機 MCP 伺服器的機制。
+- stdio 傳輸可透過標準輸入和輸出串流，讓 MCP 伺服器與用戶端順暢通訊。
+- 你可以直接使用 Inspector 和 Visual Studio Code 連線至 stdio 伺服器，讓偵錯與整合更簡單。
 
-## 範例
+## 檢查理解程度
+
+stdio 伺服器應將診斷記錄寫到哪裡？請使用 stderr；stdout 會傳送
+MCP 訊息給用戶端。
+
+## 範例 
 
 - [Java 計算機](../samples/java/calculator/README.md)
-- [.Net 計算機](../../../../03-GettingStarted/samples/csharp)
+- [.NET 計算機](../../../../03-GettingStarted/samples/csharp)
 - [JavaScript 計算機](../samples/javascript/README.md)
 - [TypeScript 計算機](../samples/typescript/README.md)
-- [Python 計算機](../../../../03-GettingStarted/samples/python)
+- [Python 計算機](../../../../03-GettingStarted/samples/python) 
+
+## 接下來
+
+現在你已學會如何使用 stdio 傳輸建置 MCP 伺服器，可以進一步探索更進階的主題：
+
+- <strong>下一步</strong>: [使用 MCP 進行 HTTP 串流 (Streamable HTTP)](../06-http-streaming/README.md) - 了解遠端伺服器可使用的另一種傳輸機制
+- <strong>進階</strong>: [MCP 安全性最佳實務](../../02-Security/README.md) - 在 MCP 伺服器中實作安全性
+- <strong>正式環境</strong>: [部署策略](../09-deployment/README.md) - 將伺服器部署至正式環境
 
 ## 其他資源
 
 - [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
-
-## 接下來要做什麼
-
-## 下一步
-
-現在你已學會如何使用 stdio 傳輸建造 MCP 伺服器，可以探索更進階的主題：
-
-- <strong>下一章</strong>：[HTTP 流（Streamable HTTP）上的 MCP](../06-http-streaming/README.md) - 學習另一個支援的遠端伺服器傳輸機制
-- <strong>進階</strong>：[MCP 安全最佳實踐](../../02-Security/README.md) - 在你的 MCP 伺服器中實作安全性
-- <strong>正式環境</strong>：[部署策略](../09-deployment/README.md) - 部署你的伺服器以供正式使用
-
-## 其他資源
-
-- [MCP 規範 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - 最新規範
-- [MCP SDK 文件](https://github.com/modelcontextprotocol/sdk) - 支援所有語言的 SDK 參考
-- [社群範例](../../06-CommunityContributions/README.md) - 更多由社群提供的伺服器範例
+- [MCP 規範 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - 目前的規範
+- [MCP SDK 文件](https://github.com/modelcontextprotocol) - 所有語言的 SDK 參考資料
+- [社群範例](../../06-CommunityContributions/README.md) - 更多社群提供的伺服器範例
 
 ---
 

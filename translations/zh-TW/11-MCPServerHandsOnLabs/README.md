@@ -1,160 +1,82 @@
-# 🚀 MCP 伺服器與 PostgreSQL - 完整學習指南
+# MCP 資料庫與檢索實驗
 
-## 🧠 MCP 資料庫整合學習路徑概述
+本課程的目標是 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-本全面學習指南將教您如何透過實務零售分析案例建置可投入生產的 **Model Context Protocol (MCP) 伺服器** 並與資料庫整合。您將學習企業級架構模式，包括 **列級安全 (Row Level Security, RLS)**、<strong>語意搜尋</strong>、**Azure AI 整合**，以及 <strong>多租戶資料存取</strong>。
+這條選修進階學習路徑接續模組 10，並將先前的 MCP 概念應用
+於零售情境。使用 PostgreSQL 建置唯讀零售分析伺服器，
+列層級安全性 (RLS)，並使用 Microsoft 的 Azure OpenAI 進行產品檢索
+Foundry。使用 **CPython 3.13.17**, **mcp 2.3.0**, 以及（選用）
+**MCP Inspector 2.18.0**.
+這些 [固定版本的相依套件](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) 和
+[可執行的解決方案](./solution/README.md) 皆屬於本課程內容。
+檢索增強生成 (RAG) 會使用檢索到的資料，為模型的內容提供依據
+多輪往返請求 (MRTR) 可讓伺服器向用戶端要求
+缺少的輸入資料，再完成作業。
 
-無論您是後端開發人員、AI 工程師或資料架構師，本指南提供有結構的學習，並搭配實際範例與動手練習，引導您完成以下 MCP 伺服器 https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail。
+## 選擇下一個實驗
 
-## 🔗 官方 MCP 資源
+這 13 個實驗共用同一個應用程式，並非各自獨立的伺服器。請預留
+每個實驗 45–90 分鐘，不包括環境設定、下載和雲端資源佈建時間。
+前面的實驗會說明設計；後續實驗則會以環境設定和資料庫
+作業為基礎。雲端與主機練習皆為選修，且需要額外服務。
+此教學範例並非正式環境認證。
 
-- 📘 [MCP 文件](https://modelcontextprotocol.io/) – 詳細教學與用戶指南
-- 📜 [MCP 規格 (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – 協定架構與技術參考
-- 🧑‍💻 [MCP GitHub 倉庫](https://github.com/modelcontextprotocol) – 開源 SDK、工具與程式碼範例
-- 🌐 [MCP 社群](https://github.com/orgs/modelcontextprotocol/discussions) – 參與討論並貢獻社群
-- 🔒 [OWASP MCP 十大](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – 安全最佳實務與風險緩解
+| 課程 | 重點 | 來源或練習 |
+| --- | --- | --- |
+| [00 簡介](./00-Introduction/README.md) | MCP 優點、零售需求、架構、企業模式、技術 | 商業案例與信任邊界 |
+| [01 架構](./01-Architecture/README.md) | 層級、多租戶、連線集區、資源生命週期、錯誤與取捨 | `server.py`, `retail.py`, `schema.sql` |
+| [02 安全性](./02-Security/README.md) | RLS、Azure 身分識別、授權、稽核、測試與威脅因應 | 主體檢查、交易區域性內容、目前的 HTTP 授權設計 |
+| [03 設定](./03-Setup/README.md) | 工具、Azure 佈建、容器、連線、疑難排解、工作流程 | 先進行離線設定；服務可選，並由操作人員控制 |
+| [04 資料庫](./04-Database/README.md) | 零售結構描述、pgvector、RLS、合成資料、效能、備份與復原 | `schema.sql`, `seed.sql`，實際資料庫驗證 |
+| [05 伺服器](./05-MCP-Server/README.md) | SDK 伺服器、連線集區、內省、查詢執行、內容、健康狀態、本機測試 | 官方 `MCPServer`、探索、stdio 組合 |
+| [06 工具](./06-Tools/README.md) | 驗證、安全查詢、內省、分析、錯誤、最佳化 | 五個路由工具與 MRTR 商店選取 |
+| [07 搜尋](./07-Semantic-Search/README.md) | 嵌入、pgvector、語意/混合式搜尋、最佳化、推薦 | 提供者介接器、資料匯入、排名與推薦工具 |
+| [08 測試](./08-Testing/README.md) | 單元/整合測試、偵錯、逼真負載、監控、CI | 離線 SDK/線路測試，以及選擇性執行的即時 RLS 測試 |
+| [09 VS Code](./09-VS-Code/README.md) | 主機設定、聊天、偵錯、提示、工作區與多部伺服器 | 目前的 stdio 設定與明確的請求引數 |
+| [10 部署](./10-Deployment/README.md) | 多階段容器、Container Apps、網路、PostgreSQL HA、CI/CD、擴縮、監控 | stdio 容器與設有門檻的遠端部署練習；選修 [雙複本實驗](./10-Deployment/two-replicas/README.md) |
+| [11 監控](./11-Monitoring/README.md) | Application Insights、記錄、指標、警示、儀表板、操作手冊 | 本機遙測與選用的雲端可觀測性練習 |
+| [12 最佳做法](./12-Best-Practices/README.md) | 效能、強化安全性、擴展、維運、成本、社群 | 可衡量的整合專題與正式環境驗收門檻 |
 
+## 從這裡開始
 
-## 🧭 MCP 資料庫整合學習路徑
+**上一段學習路徑:** [模組 10](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
+如果你已具備執行 MCP 伺服器與用戶端的同等經驗，
+可以接著進行這個選修階段。熟悉 Python、終端機、基本
+SQL 和環境變數會有所幫助。
+閱讀 [簡介](./00-Introduction/README.md)，然後依序完成各個實驗
+。請先從 [離線測試](./solution/README.md#run-without-external-services)
+開始，再佈建任何資源。離線測試需要 Python 和相依套件下載；
+但不需要 Azure、PostgreSQL、Docker 或 VS Code。
 
-### 📚 https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail 完整學習架構
+此應用程式提供具名且參數化的唯讀操作，而非不受限制的
+由模型撰寫的 SQL。安全查詢課程仍會涵蓋內省與
+分析，但不會將 SQL 關鍵字篩選說成安全邊界。
+若未指定選取項目，則使用
+多輪往返請求 (MRTR)，而非連線狀態。
 
-| 實驗室 | 主題 | 說明 | 連結 |
-|--------|-------|-------------|------|
-| **實驗室 1-3：基礎篇** | | | |
-| 00 | [MCP 資料庫整合簡介](./00-Introduction/README.md) | MCP 與資料庫整合及零售分析案例概述 | [從此開始](./00-Introduction/README.md) |
-| 01 | [核心架構觀念](./01-Architecture/README.md) | 理解 MCP 伺服器架構、資料庫層和安全模式 | [學習](./01-Architecture/README.md) |
-| 02 | [安全性與多租戶](./02-Security/README.md) | 列級安全、驗證與多租戶資料存取 | [學習](./02-Security/README.md) |
-| 03 | [環境設定](./03-Setup/README.md) | 設定開發環境、Docker 及 Azure 資源 | [設定](./03-Setup/README.md) |
-| **實驗室 4-6：建置 MCP 伺服器** | | | |
-| 04 | [資料庫設計與結構](./04-Database/README.md) | PostgreSQL 設定、零售資料結構設計與範例資料 | [建置](./04-Database/README.md) |
-| 05 | [MCP 伺服器實作](./05-MCP-Server/README.md) | 以資料庫整合構建 FastMCP 伺服器 | [建置](./05-MCP-Server/README.md) |
-| 06 | [工具開發](./06-Tools/README.md) | 建置資料庫查詢工具與結構檢視 | [建置](./06-Tools/README.md) |
-| **實驗室 7-9：進階功能** | | | |
-| 07 | [語意搜尋整合](./07-Semantic-Search/README.md) | 使用 Azure OpenAI 與 pgvector 實作向量嵌入 | [進階](./07-Semantic-Search/README.md) |
-| 08 | [測試與除錯](./08-Testing/README.md) | 測試策略、除錯工具與驗證方法 | [測試](./08-Testing/README.md) |
-| 09 | [VS Code 整合](./09-VS-Code/README.md) | 設定 VS Code MCP 整合與 AI 聊天使用 | [整合](./09-VS-Code/README.md) |
-| **實驗室 10-12：生產與最佳實務** | | | |
-| 10 | [部署策略](./10-Deployment/README.md) | Docker 部署、Azure Container Apps 與擴充考量 | [部署](./10-Deployment/README.md) |
-| 11 | [監控與可觀察性](./11-Monitoring/README.md) | Application Insights、日誌記錄與效能監控 | [監控](./11-Monitoring/README.md) |
-| 12 | [最佳實務與優化](./12-Best-Practices/README.md) | 效能優化、安全強化與生產環境建議 | [優化](./12-Best-Practices/README.md) |
+## 選擇適當的檢查
 
-### 💻 您將建置的內容
+離線測試會測試 **實際的官方 SDK**, 探索、JSON-RPC stdio、
+必填 `resultType`、版本拒絕、全部五個工具、MRTR、引數
+驗證、stderr 操作人員記錄，以及注入的資料庫/提供者邊界。
+這些測試 <strong>不會</strong> 證明 PostgreSQL RLS、pgvector 排名品質、Azure 身分識別、
+Foundry 部署可用性、VS Code 互通性、容器建置，
+或 Azure 基礎架構。
 
-完成本學習路徑後，您將完成一個完整的 **Zava 零售分析 MCP 伺服器**，具備：
+即時資料庫測試只會在 `TEST_DATABASE_URL` 指出一個已經
+佈建並填入種子資料的可拋棄實驗資料庫時執行。若未設定該值，pytest
+會略過即時測試；請使用實際資料庫檢查 RLS。預設測試指令
+不會部署雲端資源、啟動 Docker，也不會產生雲端費用。
 
-- <strong>多表零售資料庫</strong>，包含客戶訂單、產品與庫存
-- <strong>基於店舖的列級安全</strong>
-- **使用 Azure OpenAI 向量嵌入的語意產品搜尋**
-- **VS Code AI 聊天整合**，支援自然語言查詢
-- <strong>生產環境部署</strong>，使用 Docker 和 Azure
-- <strong>全面監控</strong>，利用 Application Insights
+## 官方參考資料
 
-## 🎯 學習先決條件
+- [修訂紀錄](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [Python SDK 2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)
+- [授權](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [安全性最佳做法](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+- [MCP 社群](https://modelcontextprotocol.io/community/communication)
 
-為了最大化學習成效，您應具備：
-
-- <strong>程式設計經驗</strong>：熟悉 Python(優選)或相似語言
-- <strong>資料庫知識</strong>：基本 SQL 和關聯式資料庫概念
-- **API 概念**：了解 REST API 和 HTTP 基礎
-- <strong>開發工具</strong>：使用命令列、Git 與程式編輯器經驗
-- <strong>雲端基礎</strong>：(選擇性) 了解 Azure 或類似雲端平台
-- **Docker 熟悉度**：(選擇性) 了解容器化概念
-
-### 必備工具
-
-- **Docker Desktop** - 執行 PostgreSQL 與 MCP 伺服器
-- **Azure CLI** - 部署雲端資源
-- **VS Code** - 開發與 MCP 整合
-- **Git** - 版本控制
-- **Python 3.8+** - MCP 伺服器開發
-
-## 📚 學習指南與資源
-
-本學習路徑包含豐富資源，助您有效導航：
-
-### 學習指南
-
-各實驗室包含：
-- <strong>明確學習目標</strong> - 您將達成的成果
-- <strong>逐步操作指引</strong> - 詳細實作說明
-- <strong>程式碼範例</strong> - 可運作範例與解說
-- <strong>練習題</strong> - 實作練習機會
-- <strong>除錯指南</strong> - 常見問題及解決方案
-- <strong>附加資源</strong> - 進階閱讀與探索
-
-### 先決條件檢查
-
-每個實驗室開始前，您可參考：
-- <strong>必要知識</strong> - 您應具備的預備能力
-- <strong>環境驗證</strong> - 如何確認環境配置準備完成
-- <strong>時間預估</strong> - 預計完成時間
-- <strong>學習成效</strong> - 完成後您將掌握的內容
-
-### 推薦學習路徑
-
-可依經驗層級選擇適合的路徑：
-
-#### 🟢 <strong>初學者路徑</strong>（MCP 新手）
-1. 確認已完成 [MCP 初學者指南](https://aka.ms/mcp-for-beginners) 0-10 節
-2. 完成 00-03 實驗室，強化基礎理解
-3. 進行 04-06 實驗室動手建置
-4. 嘗試 07-09 實驗室，應用實務
-
-#### 🟡 <strong>中階路徑</strong>（具備部分 MCP 經驗）
-1. 複習 00-01 實驗室，掌握資料庫專屬概念
-2. 專注 02-06 實驗室的實作
-3. 深入 07-12 實驗室，探索進階功能
-
-#### 🔴 <strong>進階路徑</strong>（具備 MCP 經驗）
-1. 快速瀏覽 00-03 實驗室獲得背景知識
-2. 專注 04-09 實驗室完成資料庫整合
-3. 集中 10-12 實驗室的生產部署各階段
-
-## 🛠️ 如何有效利用此學習路徑
-
-### 依序學習（推薦）
-
-按順序完成實驗室，獲得完整理解：
-
-1. <strong>閱讀總覽</strong> - 瞭解您將學習內容
-2. <strong>檢查先決條件</strong> - 確保具備必要知識
-3. <strong>跟著步驟操作</strong> - 一邊學一邊實作
-4. <strong>完成練習題</strong> - 強化理解
-5. <strong>回顧重點</strong> - 鞏固學習成果
-
-### 針對性學習
-
-若您需要特定技能：
-
-- <strong>資料庫整合</strong>：專注 04-06 實驗室
-- <strong>安全性實作</strong>：重點在 02、08、12 實驗室
-- **AI / 語意搜尋**：深入 07 實驗室
-- <strong>生產部署</strong>：研讀 10-12 實驗室
-
-### 實務練習
-
-各實驗室包含：
-- <strong>可運作程式碼範例</strong> - 複製、修改與嘗試
-- <strong>實際場景</strong> - 實務零售分析案例
-- <strong>漸進難度</strong> - 從簡單到進階建置
-- <strong>驗證步驟</strong> - 確認您的實作效果
-
-## 🌟 社群與支援
-
-### 尋求幫助
-
-- **Azure AI Discord**： [加入專家支援](https://discord.com/invite/ByRwuEEgH4)
-- **GitHub 倉庫與實作範例**： [部署範例與資源](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/)
-- **MCP 社群**： [參與更廣泛的 MCP 討論](https://github.com/orgs/modelcontextprotocol/discussions)
-
-## 🚀 準備開始了嗎？
-
-從 **[實驗室 00：MCP 資料庫整合簡介](./00-Introduction/README.md)** 開始您的旅程
-
----
-
-*透過這個全面且實務的學習體驗，精通建置可投入生產的 MCP 與資料庫整合伺服器。*
+完成整合專題後，請繼續前往 [模組 12](../12-tooling/README.md).
 
 ---
 

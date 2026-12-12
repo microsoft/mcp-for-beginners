@@ -1,224 +1,119 @@
-# 확장성 및 고성능 MCP
+# 무상태 MCP 애플리케이션 확장하기
 
-기업 환경에서 MCP 구현은 종종 최소한의 지연 시간으로 대량의 요청을 처리해야 합니다.
+이 강의는 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+실행 가능한 예제는 Python을 사용하며 **3.13.17**, `mcp` **2.3.0**, 모듈의
+[고정된 종속성을 사용합니다](../../../../05-AdvancedTopics/requirements.txt).
 
-## 소개
-
-이번 강의에서는 대규모 작업 부하를 효율적으로 처리하기 위한 MCP 서버 확장 전략을 살펴봅니다. 수평 및 수직 확장, 자원 최적화, 분산 아키텍처에 대해 다룹니다.
+**5단계 · 고급 · 예상 소요 시간 60~120분**, 설정, 다운로드
+및 클라우드 프로비저닝은 제외합니다. 먼저 [모듈 09](../../09-CaseStudy/README.md)
+을 완료하고 [로컬 테스트 환경을 준비하세요](../README.md#run-and-validate).
+확장이란 리소스나 서비스 복제본을 추가해 용량을 늘리는 것입니다 (복제본).
+예를 들어 p95 지연 시간은 측정된 요청 중 95%가 완료된
+응답 시간입니다.
+TTL (TTL) 은 캐시된 결과를 재사용할 수 있는 기간입니다.
+멱등 작업은 추가 효과를 일으키지 않고 반복할 수 있습니다.
+서버 전송 이벤트 (SSE) 는 HTTP를 통해 서버 이벤트를 전달합니다. JSON-RPC는
+요청과 응답에 사용되는 메시지 형식입니다.
 
 ## 학습 목표
 
-이 강의를 마치면 다음을 수행할 수 있습니다:
+- MCP 연결 상태에 의존하지 않고 복제본을 확장합니다.
+- CPU, I/O, 동시성 및 공급자 비용을 제한합니다.
+- 권한 부여 경계를 넘지 않도록 캐시 힌트를 사용합니다.
+- 오류 처리를 설계하고 처리량 및 꼬리 지연 시간을 측정합니다.
 
-- 로드 밸런싱과 분산 캐싱을 활용한 수평 확장 구현.
-- 수직 확장 및 자원 관리를 위한 MCP 서버 최적화.
-- 고가용성과 장애 허용을 위한 분산 MCP 아키텍처 설계.
-- 성능 모니터링 및 최적화를 위한 고급 도구와 기법 활용.
-- 운영 환경에서 MCP 서버 확장을 위한 모범 사례 적용.
+## 실제 프로토콜부터 시작하기
 
-## 확장 전략
+다음을 사용하세요: [http_server.py](../../../../05-AdvancedTopics/samples/http_server.py). 산술
+도구를 제공하고 Streamable HTTP를 사용하며
+Host 및 Origin 검사와 함께 루프백에만 바인딩합니다.
 
-MCP 서버를 효과적으로 확장하기 위한 여러 전략이 있습니다:
+다음에서 `05-AdvancedTopics`:
 
-- **수평 확장**: 로드 밸런서 뒤에 여러 MCP 서버 인스턴스를 배포하여 들어오는 요청을 고르게 분산합니다.
-- **수직 확장**: 단일 MCP 서버 인스턴스의 자원(CPU, 메모리)을 늘리고 설정을 세밀하게 조정하여 더 많은 요청을 처리하도록 최적화합니다.
-- **자원 최적화**: 효율적인 알고리즘, 캐싱, 비동기 처리를 사용해 자원 소비를 줄이고 응답 시간을 개선합니다.
-- **분산 아키텍처**: 여러 MCP 노드가 함께 작동하며 부하를 분산하고 중복성을 제공하는 분산 시스템을 구현합니다.
-
-## 수평 확장
-
-수평 확장은 여러 MCP 서버 인스턴스를 배포하고 로드 밸런서를 사용해 들어오는 요청을 분산하는 방식입니다. 이를 통해 동시에 더 많은 요청을 처리할 수 있고 장애 허용성을 제공합니다.
-
-수평 확장과 MCP 구성 예제를 살펴보겠습니다.
-
-### [.NET](../../../../05-AdvancedTopics/mcp-scaling)
-
-```csharp
-// ASP.NET Core MCP load balancing configuration
-public class McpLoadBalancedStartup
-{
-    public void ConfigureServices(IServiceCollection services)
-    {
-        // Configure distributed cache for session state
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = Configuration.GetConnectionString("RedisConnection");
-            options.InstanceName = "MCP_";
-        });
-        
-        // Configure MCP with distributed caching
-        services.AddMcpServer(options =>
-        {
-            options.ServerName = "Scalable MCP Server";
-            options.ServerVersion = "1.0.0";
-            options.EnableDistributedCaching = true;
-            options.CacheExpirationMinutes = 60;
-        });
-        
-        // Register tools
-        services.AddMcpTool<HighPerformanceTool>();
-    }
-}
+```powershell
+python samples\http_server.py
 ```
 
-위 코드에서는 다음을 수행했습니다:
+서버는 `http://127.0.0.1:8000` 에서 수신 대기하며, 사용자가
+Ctrl+C를 누를 때까지 계속 실행됩니다. 프로세스가 실행 중이라는 사실만으로는 확장을 입증할 수 없습니다.
+포트가 이미 사용 중이면 다른 로컬 서비스를 중지하거나
+예제 사본에서 사용 가능한 포트를 선택한 뒤 다시 시도하세요.
 
-- Redis를 사용해 세션 상태와 도구 데이터를 저장하는 분산 캐시를 구성했습니다.
-- MCP 서버 설정에서 분산 캐싱을 활성화했습니다.
-- 여러 MCP 인스턴스에서 사용할 수 있는 고성능 도구를 등록했습니다.
+이것은 공개 데이터용 **로컬 픽스처이지**, 인증된 배포 환경이 아닙니다.
+보호된 워크로드의 경우 먼저
+[OAuth 샘플](../mcp-oauth2-demo/README.md) 과
+[보안 요구 사항](../mcp-security/README.md) 을 살펴본 다음 서비스를 공개하세요.
 
----
+## 수평 확장과 수직 확장
 
-## 수직 확장 및 자원 최적화
+각 요청에는 프로토콜 버전과 클라이언트 기능이 포함됩니다.
+초기화 핸드셰이크나 `Mcp-Session-Id`도 없습니다. 무상태
+복제본은 서로 독립적인 요청을 처리할 수 있습니다. 검색은 연결에 고정된 세션을
+생성하지 않으며, 카탈로그 목록도 연결에 따라 달라지지 않습니다.
 
-수직 확장은 단일 MCP 서버 인스턴스를 최적화해 더 많은 요청을 효율적으로 처리하는 데 중점을 둡니다. 설정을 세밀하게 조정하고, 효율적인 알고리즘을 사용하며, 자원을 효과적으로 관리하는 방식으로 달성할 수 있습니다. 예를 들어, 스레드 풀, 요청 타임아웃, 메모리 제한을 조정해 성능을 개선할 수 있습니다.
+애플리케이션 상태는 권한이 부여된 공유 서비스에 보관하고, 이를 명시적으로 서버가 발급한 핸들로 참조하세요.
+이
+[컨텍스트 픽스처](../../../../05-AdvancedTopics/samples/advanced_server.py) 는 의도적으로
+단일 프로세스에 단기 핸들을 저장합니다. 이는 소유권과 만료를 보여 주는 것이지,
+**분산 저장소가** 아닙니다. 저장소를 교체하지 않고 이 서비스를 로드 밸런서 뒤로 옮기면 다른 복제본에서는 핸들을 사용할 수 없게 됩니다.
+이 됩니다.
 
-수직 확장과 자원 관리를 위한 MCP 서버 최적화 예제를 살펴보겠습니다.
+수직 확장을 위해서는 공급자 연결을 재사용하고, I/O 취소를 인식하도록 하며,
+이벤트 루프를 차단하지 않고 호출당 작업량을 제한하세요. 검색 서버는
+HTTP 클라이언트 하나를 재사용하며 `stream_observations` 레코드를 1~10개만 허용합니다.
+CPU 집약적 작업에는 작업을 무제한 생성하는 대신 크기가 제한된 워커 풀을
+사용하세요.
 
-# [Java](../../../../05-AdvancedTopics/mcp-scaling)
+## 캐싱
 
-```java
-// Java MCP server with resource optimization
-public class OptimizedMcpServer {
-    public static McpServer createOptimizedServer() {
-        // Configure thread pool for optimal performance
-        int processors = Runtime.getRuntime().availableProcessors();
-        int optimalThreads = processors * 2; // Common heuristic for I/O-bound tasks
-        
-        ExecutorService executorService = new ThreadPoolExecutor(
-            processors,       // Core pool size
-            optimalThreads,   // Maximum pool size 
-            60L,              // Keep-alive time
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1000), // Request queue size
-            new ThreadPoolExecutor.CallerRunsPolicy() // Backpressure strategy
-        );
-        
-        // Configure and build MCP server with resource constraints
-        return new McpServer.Builder()
-            .setName("High-Performance MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setExecutor(executorService)
-            .setMaxRequestSize(1024 * 1024) // 1MB
-            .setMaxConcurrentRequests(100)
-            .setRequestTimeoutMs(5000) // 5 seconds
-            .build();
-    }
-}
+검색, 목록 및 리소스 읽기에는 `ttlMs` 및 `cacheScope`.
+TTL이 0인 경우와 공개 데이터 및 비공개 캐시 데이터의 차이를 준수하세요.
+보호된 콘텐츠의 캐시 키에는 권한 부여 컨텍스트와
+관련 매개변수를 포함해야 합니다. URI만 공유하는 것으로는 충분하지 않습니다.
+
+도구를 일관된 순서로 반환하고 캐시를 의도적으로 무효화하세요.
+업스트림 시간 초과나 권한 부여 실패를 빈
+성공 결과로 캐시하지 마세요. 공급자의 최신성 및 라이선스 제약을 준수하세요.
+
+## 안정성과 관측 가능성
+
+종단 간 기한과 공급자별 시간 초과를 설정하세요. 재시도 횟수를 제한하고 적절한 경우 지터를 추가하세요.
+부작용이 있는 작업을 재시도하려면 애플리케이션 수준의 멱등성을 보장하세요. 부작용이 있는
+응답이 끊겼다고 해서 작업이 실행되지 않았다는 뜻은 아닙니다.
+SSE 이벤트 ID와 `Last-Event-ID` 재전달은 현재
+전송 방식에 포함되지 않습니다. 적절한 요청을 새 JSON-RPC ID로 다시 보내세요.
+
+요청률, 오류율, 대기열 깊이, 리소스 사용량, p50/p95/p99
+지연 시간을 측정하세요. 토큰과 비공개 도구 데이터를 원격 측정 데이터에 포함하지 마세요. 입장
+거부, 공급자 오류 및 프로토콜 오류를 구분하세요.
+
+## 실습 및 증거
+
+```powershell
+python -m pytest tests\test_advanced.py tests\test_search.py -q
 ```
 
-위 코드에서는 다음을 수행했습니다:
+이 검사는 기능 확인용이지 용량 벤치마크가 아닙니다. 고정된 워크로드, 동시성 한도, 목표 지연 시간 및 오류 예산을 포함한
+부하 테스트를 설계하세요.
+보호된 복제본 두 개와 공유 컨텍스트 저장소를 대상으로 테스트를 실행하세요. 로컬
+검사만으로는 분산 부하, 자동 확장 또는 클라우드 장애 조치를 입증할 수 없습니다. 이를 확인하려면
+프로비저닝된 배포 환경과 측정이 필요합니다.
 
-- 사용 가능한 프로세서 수에 기반해 최적의 스레드 수로 스레드 풀을 구성했습니다.
-- 최대 요청 크기, 최대 동시 요청 수, 요청 타임아웃과 같은 자원 제한을 설정했습니다.
-- 과부하 상황을 우아하게 처리하기 위해 백프레셔 전략을 사용했습니다.
+## 확인 및 요약
 
----
-
-## 분산 아키텍처
-
-분산 아키텍처는 여러 MCP 노드가 함께 작동해 요청을 처리하고 자원을 공유하며 중복성을 제공합니다. 이 방식은 노드 간 통신과 조정을 통해 확장성과 장애 허용성을 높입니다.
-
-Redis를 사용해 조정을 수행하는 분산 MCP 서버 아키텍처 구현 예제를 살펴보겠습니다.
-
-# [Python](../../../../05-AdvancedTopics/mcp-scaling)
-
-```python
-# Python MCP server in distributed architecture
-from mcp_server import AsyncMcpServer
-import asyncio
-import aioredis
-import uuid
-
-class DistributedMcpServer:
-    def __init__(self, node_id=None):
-        self.node_id = node_id or str(uuid.uuid4())
-        self.redis = None
-        self.server = None
-    
-    async def initialize(self):
-        # Connect to Redis for coordination
-        self.redis = await aioredis.create_redis_pool("redis://redis-master:6379")
-        
-        # Register this node with the cluster
-        await self.redis.sadd("mcp:nodes", self.node_id)
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "starting")
-        
-        # Create the MCP server
-        self.server = AsyncMcpServer(
-            name=f"MCP Node {self.node_id[:8]}",
-            version="1.0.0",
-            port=5000,
-            max_concurrent_requests=50
-        )
-        
-        # Register tools - each node might specialize in certain tools
-        self.register_tools()
-        
-        # Start heartbeat mechanism
-        asyncio.create_task(self._heartbeat())
-        
-        # Start server
-        await self.server.start()
-        
-        # Update node status
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "running")
-        print(f"MCP Node {self.node_id[:8]} running on port 5000")
-    
-    def register_tools(self):
-        # Register common tools across all nodes
-        self.server.register_tool(CommonTool1())
-        self.server.register_tool(CommonTool2())
-        
-        # Register specialized tools for this node (could be based on node_id or config)
-        if int(self.node_id[-1], 16) % 3 == 0:  # Simple way to distribute specialized tools
-            self.server.register_tool(SpecializedTool1())
-        elif int(self.node_id[-1], 16) % 3 == 1:
-            self.server.register_tool(SpecializedTool2())
-        else:
-            self.server.register_tool(SpecializedTool3())
-    
-    async def _heartbeat(self):
-        """Periodic heartbeat to indicate node health"""
-        while True:
-            try:
-                await self.redis.hset(
-                    f"mcp:node:{self.node_id}", 
-                    mapping={
-                        "lastHeartbeat": int(time.time()),
-                        "load": len(self.server.active_requests),
-                        "maxLoad": self.server.max_concurrent_requests
-                    }
-                )
-                await asyncio.sleep(5)  # Heartbeat every 5 seconds
-            except Exception as e:
-                print(f"Heartbeat error: {e}")
-                await asyncio.sleep(1)
-    
-    async def shutdown(self):
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "stopping")
-        await self.server.stop()
-        await self.redis.srem("mcp:nodes", self.node_id)
-        await self.redis.delete(f"mcp:node:{self.node_id}")
-        self.redis.close()
-        await self.redis.wait_closed()
-```
-
-위 코드에서는 다음을 수행했습니다:
-
-- Redis 인스턴스에 자신을 등록해 조정을 수행하는 분산 MCP 서버를 생성했습니다.
-- 노드 상태와 부하를 Redis에 업데이트하는 하트비트 메커니즘을 구현했습니다.
-- 노드 ID에 따라 특화할 수 있는 도구를 등록해 노드 간 부하 분산을 가능하게 했습니다.
-- 리소스 정리와 클러스터에서 노드 등록 해제를 위한 종료 메서드를 제공했습니다.
-- 비동기 프로그래밍을 사용해 요청을 효율적으로 처리하고 응답성을 유지했습니다.
-- 분산 노드 간 조정과 상태 관리를 위해 Redis를 활용했습니다.
-
----
+이 픽스처의 컨텍스트 핸들을 두 복제본이 현재 상태 그대로 안전하게 공유할 수 있나요? 아니요.
+핸들은 단일 프로세스에 저장됩니다. 여러 복제본으로 배포하려면
+권한이 부여된 공유 저장소와 사용 시점 검사가 필요하며, 처리량 목표가 기능 테스트만으로 입증된다고
+가정하지 말고 용량을 측정해야 합니다.
 
 ## 다음 단계
 
-- [5.8 Security](../mcp-security/README.md)
+**이전:** [모델 직접 호출하기](../mcp-sampling/README.md) ·
+**다음:** [보안](../mcp-security/README.md).
 
-**면책 조항**:  
-이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 위해 노력하고 있으나, 자동 번역에는 오류나 부정확한 부분이 있을 수 있음을 유의하시기 바랍니다. 원문은 해당 언어의 원본 문서가 권위 있는 출처로 간주되어야 합니다. 중요한 정보의 경우 전문적인 인간 번역을 권장합니다. 본 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**면책 조항**:
+이 문서는 AI 번역 서비스 [Co-op Translator](https://github.com/Azure/co-op-translator)를 사용하여 번역되었습니다. 정확성을 기하기 위해 노력하고 있으나, 자동 번역은 오류나 부정확한 부분이 있을 수 있음을 유의하시기 바랍니다. 원본 문서의 원어본이 권위 있는 자료로 간주되어야 합니다. 중요한 정보의 경우, 전문가의 인간 번역을 권장합니다. 이 번역 사용으로 인해 발생하는 오해나 잘못된 해석에 대해 당사는 책임을 지지 않습니다.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

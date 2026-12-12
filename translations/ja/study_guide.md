@@ -1,354 +1,342 @@
-# 初心者のためのモデルコンテキストプロトコル（MCP） - 学習ガイド
+# MCP for Beginners 学習ガイド
 
-この学習ガイドは、「初心者のためのモデルコンテキストプロトコル（MCP）」カリキュラムのリポジトリ構造と内容の概要を提供します。このガイドを使ってリポジトリを効率的にナビゲートし、利用可能なリソースを最大限に活用してください。
+MCPの理解から構築、セキュリティ保護、活用まで、5つの段階を進みます。
+独自の統合を始めるには、 [メインREADME](./README.md)を参照し、
+以下のレッスンマップで学習計画を立て、
+[用語集](./00-Introduction/glossary.md) を手元に置いて、わからない用語を確認してください。
 
-## リポジトリ概要
+このレッスンが対象とするのは、 [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+仕様およびリンク先のカリキュラム項目は、
+2026年12月3日に確認しました。レッスンの対象リビジョンは、すべての
+外部ホストやサービスが対応していることを保証するものではありません。そのレッスンの互換性に関する注意事項に従ってください。
 
-モデルコンテキストプロトコル（MCP）は、AIモデルとクライアントアプリケーション間のやり取りに対する標準化されたフレームワークです。Anthropicによって初めて作成され、現在は公式GitHub組織を通じて広範なMCPコミュニティによって維持されています。このリポジトリは、C#、Java、JavaScript、Python、TypeScriptでの実践的なコード例を備えた包括的なカリキュラムを提供し、AI開発者、システムアーキテクト、ソフトウェアエンジニア向けに設計されています。
+## 自分に合った学習ルートを選ぶ
 
-## ビジュアルカリキュラムマップ
+- **MCPを初めて学ぶ方:** 「理解する」から始めてください。 [理解する](#stage-1-understand)を終えたら、
+  [構築する](#stage-2-build), [セキュリティを確保する](#stage-3-secure)、
+  [活用する](#stage-4-apply) を完了してから、 [さらに学ぶ](#stage-5-go-further) トピックを選んでください。
+- **任意の短縮ルート:** [00](./00-Introduction/README.md) ->
+  [01](./01-CoreConcepts/README.md) ->
+  [03.01](./03-GettingStarted/01-first-server/README.md) ->
+  [03.02](./03-GettingStarted/02-client/README.md) ->
+  [03.13](./03-GettingStarted/13-mcp-inspector/README.md) ->
+  [02](./02-Security/README.md).
+  **所要時間の目安は180～345分 (約3～6時間)。セットアップ時間を除く.** このルート
+  では「構築する」のレッスンを省略します。後から [ステージ2](#stage-2-build) で再確認してから、
+  LLMクライアント、ホスト統合、またはリモートトランスポートを利用してください。
+- **すでにローカルサーバーを構築した方:** 「理解する」と「構築する」のマイルストーンを確認し、
+  その後「セキュリティを確保する」から始めてください。すべての実装ではなく、1つの言語を選びましょう。
+- **クラウドにアクセスせずに学ぶ方:** 「理解する」と、「構築する」のローカル
+  サーバー/およびクライアントの演習に取り組んでください。モデルプロバイダー、IDプロバイダー、および
+  デプロイの演習にはそれぞれ別の前提条件があります。カリキュラムを読むだけのためにサービスを
+  プロビジョニングする必要はありません。
 
-```mermaid
-mindmap
-  root((MCP for Beginners))
-    00. Introduction
-      ::icon(fa fa-book)
-      (Protocol Overview)
-      (Standardization Benefits)
-      (Real-world Use Cases)
-      (AI Integration Fundamentals)
-    01. Core Concepts
-      ::icon(fa fa-puzzle-piece)
-      (Client-Server Architecture)
-      (Protocol Components)
-      (Messaging Patterns)
-      (Transport Mechanisms)
-      (Tasks - Experimental)
-      (Tool Annotations)
-    02. Security
-      ::icon(fa fa-shield)
-      (AI-Specific Threats)
-      (Best Practices 2025)
-      (Azure Content Safety)
-      (Auth & Authorization)
-      (Microsoft Prompt Shields)
-      (OWASP MCP Top 10)
-      (Sherpa Security Workshop)
-    03. Getting Started
-      ::icon(fa fa-rocket)
-      (First Server Implementation)
-      (Client Development)
-      (LLM Client Integration)
-      (VS Code Extensions)
-      (SSE Server Setup)
-      (HTTP Streaming)
-      (AI Toolkit Integration)
-      (Testing Frameworks)
-      (Advanced Server Usage)
-      (Simple Auth)
-      (Deployment Strategies)
-      (MCP Hosts Setup)
-      (MCP Inspector)
-    04. Practical Implementation
-      ::icon(fa fa-code)
-      (Multi-Language SDKs)
-      (Testing & Debugging)
-      (Prompt Templates)
-      (Sample Projects)
-      (Production Patterns)
-      (Pagination Strategies)
-    05. Advanced Topics
-      ::icon(fa fa-graduation-cap)
-      (Context Engineering)
-      (Foundry Agent Integration)
-      (Multi-modal AI Workflows)
-      (OAuth2 Authentication)
-      (Real-time Search)
-      (Streaming Protocols)
-      (Root Contexts)
-      (Routing Strategies)
-      (Sampling Techniques)
-      (Scaling Solutions)
-      (Security Hardening)
-      (Entra ID Integration)
-      (Web Search MCP)
-      (Protocol Features Deep Dive)
-      (Adversarial Multi-Agent Reasoning)
-      
-    06. Community
-      ::icon(fa fa-users)
-      (Code Contributions)
-      (Documentation)
-      (MCP Client Ecosystem)
-      (MCP Server Registry)
-      (Image Generation Tools)
-      (GitHub Collaboration)
-    07. Early Adoption
-      ::icon(fa fa-lightbulb)
-      (Production Deployments)
-      (Microsoft MCP Servers)
-      (Azure MCP Service)
-      (Enterprise Case Studies)
-      (Future Roadmap)
-    08. Best Practices
-      ::icon(fa fa-check)
-      (Performance Optimization)
-      (Fault Tolerance)
-      (System Resilience)
-      (Monitoring & Observability)
-    09. Case Studies
-      ::icon(fa fa-file-text)
-      (Azure API Management)
-      (AI Travel Agent)
-      (Azure DevOps Integration)
-      (Documentation MCP)
-      (GitHub MCP Registry)
-      (VS Code Integration)
-      (Real-world Implementations)
-    10. Hands-on Workshop
-      ::icon(fa fa-laptop)
-      (MCP Server Fundamentals)
-      (Advanced Development)
-      (AI Toolkit Integration)
-      (Production Deployment)
-      (4-Lab Structure)
-    11. Database Integration Labs
-      ::icon(fa fa-database)
-      (PostgreSQL Integration)
-      (Retail Analytics Use Case)
-      (Row Level Security)
-      (Semantic Search)
-      (Production Deployment)
-      (13-Lab Structure)
-      (Hands-on Learning)
-    12. Tooling
-      ::icon(fa fa-wrench)
-      (MCP in Copilot app)
-```
+## 始める前に
 
-## リポジトリ構造
+「理解する」にMCPの経験やクラウドアカウントは必要ありません。「構築する」では、サポート対象の言語を1つ使って、
+ファイルを編集し、ターミナルコマンドを実行できることが必要です。
+準備には [はじめに](./03-GettingStarted/README.md) を使って、その言語の
+ランタイム、パッケージマネージャー、エディターを用意してください。各サンプルのREADMEに、個別の
+依存関係とコマンドが記載されています。
 
-リポジトリは、MCPのさまざまな側面に焦点を当てた12の主要セクションに分かれています：
+「 [ホスト](./00-Introduction/glossary.md#host) はモデルへのアクセスと権限を管理し、
+その [クライアント](./00-Introduction/glossary.md#client) は
+[サーバー](./00-Introduction/glossary.md#server)と通信します。モデルは
+[ツール](./00-Introduction/glossary.md#tool) の呼び出しを提案できますが、MCPクライアントではありません。
+実データや書き込み可能なツールに接続する前に、ローカルの計算機から始めてください。
 
-1. **イントロダクション (00-Introduction/)**
-   - モデルコンテキストプロトコルの概要
-   - AIパイプラインにおける標準化の重要性
-   - 実践的なユースケースと利点
+**レベルは受講開始時に必要なスキルを示します:** 初級はMCPの経験が不要、中級はローカルツールを構築して調べられること、上級はさらに
+テストを行い、認可の境界を説明できることを意味します。
+。
 
-2. **コアコンセプト (01-CoreConcepts/)**
-   - クライアントサーバーアーキテクチャ
-   - 主要なプロトコルコンポーネント
-   - MCPのメッセージングパターン
-   - 将来展望: [What's Changing in MCP: The 2026-07-28 Release Candidate](./01-CoreConcepts/mcp-2026-07-28-release-candidate.md) — ステートレスプロトコルコア、拡張フレームワーク、次期仕様版で予定されているRoots/Sampling/Loggingの廃止
+**所要時間はすべて計画用の目安であり、実測した完了時間ではありません.** 概念や事例の読解には
+20～40分、通常のハンズオンレッスンには45～90分、上級の統合には
+60～120分を見込んでください。例外は以下に示します。時間にはランタイムのインストール、ダウンロード、クラウドのプロビジョニング、
+トラブルシューティングは含まれません。ナビゲーション用インデックスや別言語のソリューションは、
+追加の所要時間付きレッスンではありません。
+。
 
-3. **セキュリティ (02-Security/)**
-   - MCPベースシステムのセキュリティ脅威
-   - セキュリティ実装のベストプラクティス
-   - 認証と認可の戦略
-   - <strong>包括的なセキュリティドキュメント</strong>：
-     - MCPセキュリティベストプラクティス2025
-     - Azure Content Safety 実装ガイド
-     - MCPセキュリティコントロールと技術
-     - MCPベストプラクティスクイックリファレンス
-   - <strong>重要なセキュリティトピック</strong>：
-     - プロンプトインジェクションとツールポイズニング攻撃
-     - セッションハイジャックと混乱デピュティ問題
-     - トークンパススルーの脆弱性
-     - 過剰な権限とアクセストークン制御
-     - AIコンポーネントのサプライチェーンセキュリティ
-     - Microsoft Prompt Shields統合
+## 5段階の学習パス
 
-4. **はじめに (03-GettingStarted/)**
-   - 環境設定と構成
-   - 基本的なMCPサーバーとクライアントの作成
-   - 既存アプリケーションとの統合
-   - 以下のセクションを含む：
-     - 最初のサーバー実装
-     - クライアント開発
-     - LLMクライアント統合
-     - VS Code統合
-     - Server-Sent Events (SSE) サーバー
-     - 高度なサーバー利用
-     - HTTPストリーミング
-     - AIツールキット統合
-     - テスト戦略
-     - デプロイメントガイドライン
+| ステージ | 目標 | 次に進む前にできるようになること |
+| --- | --- | --- |
+| [1. 理解する](#stage-1-understand) | プロトコルとその境界を説明する | ホスト、クライアント、サーバー、ツール、リソース、プロンプトを区別する。 |
+| [2. 構築する](#stage-2-build) | ローカルサーバーとクライアントを実行して調べる | ツールを呼び出し、その引数と結果を確認し、トランスポートを説明する。 |
+| [3. セキュリティを確保する](#stage-3-secure) | 統合を共有する前にアクセスを保護する | 認証と認可を区別し、認可されていない操作を拒否する。 |
+| [4. 活用する](#stage-4-apply) | 実際のシナリオで統合をテストして使う | テストの成功を示し、失敗を説明し、デプロイ時の制御を正当化する。 |
+| [5. さらに学ぶ](#stage-5-go-further) | 専門分野を選ぶ、または貢献する | 選んだ分野を完了し、その前提と制約を文書化する。 |
 
-5. **実践的実装 (04-PracticalImplementation/)**
-   - 複数のプログラミング言語でのSDK使用方法
-   - デバッグ、テスト、検証技術
-   - 再利用可能なプロンプトテンプレートとワークフローの作成
-   - 実装例を含むサンプルプロジェクト
+各レッスンには、以下のいずれか1つの <strong>所属ステージ</strong> があります。フォルダー番号は固定です。
+学習順は単純なディレクトリ順とは異なります。補助的なサンプルやソリューションの
+READMEは、親レッスンと同じステージに属します。参考資料と
+用語集は、どのステージでも必要に応じて参照できます。
 
-6. **高度なトピック (05-AdvancedTopics/)**
-   - コンテキストエンジニアリング手法
-   - Foundryエージェント統合
-   - マルチモーダルAIワークフロー
-   - OAuth2認証デモ
-   - リアルタイム検索機能
-   - リアルタイムストリーミング
-   - Root contexts実装
-   - ルーティング戦略
-   - サンプリング手法
-   - スケーリングアプローチ
-   - セキュリティ考慮事項
-   - Entra IDセキュリティ統合
-   - ウェブ検索統合
-   - 対抗的マルチエージェント推論（討論パターン）
+## ステージ1：理解する
 
-7. **コミュニティ貢献 (06-CommunityContributions/)**
-   - コードおよびドキュメントへの貢献方法
-   - GitHubを通じた協力
-   - コミュニティ駆動型の改善とフィードバック
-   - さまざまなMCPクライアントの利用（Claude Desktop、Cline、VSCode）
-   - 画像生成を含む人気のMCPサーバーとの作業
+**受講開始条件:** MCPの経験は不要。 **レベル:** 初級。
+以下の順に読み進めてください。用語集は暗記用ではなく、参考資料として利用します。
 
-8. **早期採用からの教訓 (07-LessonsfromEarlyAdoption/)**
-   - 実世界の実装例と成功事例
-   - MCPベースのソリューションの構築とデプロイ
-   - トレンドと将来のロードマップ
-   - **Microsoft MCPサーバーガイド**：次の10のプロダクション対応Microsoft MCPサーバーに関する包括的ガイド：
-     - Microsoft Learn Docs MCPサーバー
-     - Azure MCPサーバー（15以上の専門コネクター）
-     - GitHub MCPサーバー
-     - Azure DevOps MCPサーバー
-     - MarkItDown MCPサーバー
-     - SQL Server MCPサーバー
-     - Playwright MCPサーバー
-     - Dev Box MCPサーバー
-     - Microsoft Foundry MCPサーバー
-     - Microsoft 365 Agents Toolkit MCPサーバー
+| 順序 | レッスン | 所要時間の目安 |
+| --- | --- | --- |
+| 1 | [00 はじめに](./00-Introduction/README.md) | 20～40分 |
+| 2 | [01 基本概念](./01-CoreConcepts/README.md) | 20～40分 |
+| 3 | [2026-07-28仕様](./01-CoreConcepts/mcp-2026-07-28.md) | 20～40分 |
 
-9. **ベストプラクティス (08-BestPractices/)**
-   - パフォーマンスチューニングと最適化
-   - フォールトトレラントなMCPシステム設計
-   - テストと回復性戦略
+**チェックポイント:** ホストがクライアントを使ってサーバーを呼び出す仕組みを説明し、
+それぞれ1つずつ例を挙げてください。 [リソース](./00-Introduction/glossary.md#resource),
+[プロンプト](./00-Introduction/glossary.md#prompt)、ツールの例です。ツールの
+説明があっても、それを実行する権限が付与されるわけではない理由を説明してください。「構築する」に進みます。
 
-10. **ケーススタディ (09-CaseStudy/)**
-    - 多様なシナリオでのMCPの多用途性を示す<strong>7つの包括的なケーススタディ</strong>：
-    - **Azure AIトラベルエージェント**：Azure OpenAIとAI Searchを用いたマルチエージェントオーケストレーション
-    - **Azure DevOps統合**：YouTubeデータ更新によるワークフロープロセスの自動化
-    - <strong>リアルタイムドキュメント取得</strong>：ストリーミングHTTPを備えたPythonコンソールクライアント
-    - <strong>対話型学習計画ジェネレーター</strong>：Chainlitウェブアプリと会話型AI
-    - <strong>エディタ内ドキュメント</strong>：GitHub Copilotワークフローを備えたVS Code統合
-    - **Azure API管理**：企業API統合およびMCPサーバー作成
-    - **GitHub MCPレジストリ**：エコシステム開発とエージェント統合プラットフォーム
-    - 企業統合、開発者生産性、エコシステム開発にまたがる実装例
+## ステージ2：構築する
 
-11. **ハンズオンワークショップ (10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/)**
-    - MCPとAIツールキットを組み合わせた包括的なハンズオンワークショップ
-    - AIモデルと実世界のツールをつなぐインテリジェントアプリケーションの構築
-    - 基礎からカスタムサーバー開発、プロダクションデプロイ戦略まで実践的なモジュール
-    - <strong>ラボ構成</strong>：
-      - ラボ1：MCPサーバー基礎
-      - ラボ2：高度なMCPサーバー開発
-      - ラボ3：AIツールキット統合
-      - ラボ4：プロダクションデプロイとスケーリング
-    - ステップバイステップの指示付きラボ学習アプローチ
+**受講開始条件:** 「理解する」のチェックポイントを達成し、プログラミング環境を1つ設定済みであること。
+**レベル:** 初級。「
+[環境のセットアップ](./03-GettingStarted/README.md)」を済ませてから、基本の順序に従ってください。
+LLMクライアントには、そのレッスンに記載されたプロバイダー設定が必要です。
+ソースファイルに認証情報を記載しないでください。
 
-12. **MCPサーバーDB統合ラボ (11-MCPServerHandsOnLabs/)**
-    - PostgreSQL統合のプロダクション対応MCPサーバー作成のための<strong>13ラボの包括的学習パス</strong>
-    - Zava Retailユースケースを使用した<strong>実世界の小売分析実装</strong>
-    - 行レベルセキュリティ (RLS)、セマンティック検索、マルチテナントデータアクセスなどの<strong>企業レベルのパターン</strong>
-    - <strong>完全なラボ構成</strong>：
-      - **ラボ00-03：基礎** - イントロダクション、アーキテクチャ、セキュリティ、環境設定
-      - **ラボ04-06：MCPサーバー構築** - データベース設計、MCPサーバー実装、ツール開発
-      - **ラボ07-09：高度な機能** - セマンティック検索、テスト＆デバッグ、VS Code統合
-      - **ラボ10-12：プロダクション＆ベストプラクティス** - デプロイ、監視、最適化
-    - <strong>対象技術</strong>：FastMCPフレームワーク、PostgreSQL、Azure OpenAI、Azure Container Apps、Application Insights
-    - <strong>学習成果</strong>：プロダクション対応MCPサーバー、データベース統合パターン、AI搭載分析、企業セキュリティ
+| 順序 | レッスン | 所要時間の目安 |
+| --- | --- | --- |
+| 1 | [03.01 最初のサーバー](./03-GettingStarted/01-first-server/README.md) | 45～90分 |
+| 2 | [03.02 クライアント](./03-GettingStarted/02-client/README.md) | 45～90分 |
+| 3 | [03.03 LLMを使ったクライアント](./03-GettingStarted/03-llm-client/README.md) | 45～90分 |
+| 4 | [03.04 VS Codeとの統合](./03-GettingStarted/04-vscode/README.md) | 45～90分 |
+| 5 | [03.05 stdioトランスポート](./03-GettingStarted/05-stdio-server/README.md) | 45～90分 |
+| 6 | [03.06 Streamable HTTP](./03-GettingStarted/06-http-streaming/README.md) | 45～90分 |
+| 7 | [03.13 MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) | 30～45分 |
+| 任意 | [03.07 Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | 45～90分 |
+| 任意 | [03.12 MCPホストの設定](./03-GettingStarted/12-mcp-hosts/README.md) | 45～90分 |
+| 任意 — クラウドが必要 | [03.16 Foundry Toolboxとは？](./03-GettingStarted/16-foundry-toolbox/README.md) (Azure、有料リソース) | 30～45分 |
 
-13. **ツーリング (12-tooling/)**
-    - Copilotアプリやその他ツールでのMCPの使い方を学ぶ
+03.02では、 [クライアントの完全なサンプル](./03-GettingStarted/02-client/complete_examples.md)
+は任意の補助資料であり、時間を見積もる基本ステップが追加されるわけではありません。
 
-## 追加リソース
+任意のレッスンは、別のホスト/ツールの実践であり、
+以降のすべてのレッスンの前提条件ではありません。記載されたエディターとアカウントの要件を確認してください。
+モデルプロバイダーのアカウントがない場合は、まずローカルのサーバー、/クライアント
+、トランスポートの演習を完了し、後でLLMの演習に戻ってください。
 
-リポジトリには以下の補助リソースが含まれます：
+Inspectorでは、パッチ適用済みの2.18.0リリースを使用し、最新のプロトコルを選択してください。
+レジストリにそのバージョンがない場合は、
+[Inspectorガイド](./03-GettingStarted/13-mcp-inspector/README.md) に、
+ソースからビルドするCLIの代替手段がリンクされています。問題のある2.17.0リリースで代用しないでください。
 
-- **Imagesフォルダー**：カリキュラム全体で使用される図やイラストを含む
-- <strong>翻訳</strong>：ドキュメントの多言語対応の自動翻訳
-- **公式MCPリソース**：
-  - [MCPドキュメンテーション](https://modelcontextprotocol.io/)
-  - [MCP仕様](https://spec.modelcontextprotocol.io/)
-  - [MCP GitHubリポジトリ](https://github.com/modelcontextprotocol)
+**チェックポイント:** クライアント経由で計算機を呼び出し、結果を確認し、
+さらに、 [stdio](./00-Introduction/glossary.md#stdio) と
+[Streamable HTTP](./00-Introduction/glossary.md#streamable-http).
+の違いを説明してください。必要であれば、今のうちに [03.08 テスト](./03-GettingStarted/08-testing/README.md)
+にあるローカルでの確認方法を実践してください。このレッスンの所属ステージは「活用する」です。認証されていない例はローカルでのみ使用し、
+機密データを使う場合やサーバーを共有する前に、「セキュリティを確保する」に進んでください。
 
-## このリポジトリの使い方
+## ステージ3：セキュリティを確保する
 
-1. <strong>順序学習</strong>：構造化された学習体験のため、章を順番に（00から11まで）進めてください。
-2. <strong>言語別フォーカス</strong>：特定のプログラミング言語に関心がある場合は、サンプルディレクトリで好みの言語の実装を探索してください。
-3. <strong>実践的実装</strong>：「はじめに」セクションから始めて環境を設定し、最初のMCPサーバーとクライアントを作成してください。
-4. <strong>高度な探索</strong>：基礎に慣れたら、高度なトピックに進んで知識を深めてください。
-5. <strong>コミュニティ参加</strong>：GitHubのディスカッションやDiscordチャンネルを通じてMCPコミュニティに参加し、専門家や他の開発者と交流しましょう。
+**受講開始条件:** 「構築する」のチェックポイント。 **レベル:** ハンズオン作業は中級ですが、
+セキュリティの概要は初級者にも取り組みやすい内容です。補助的な読解資料のレベルは、
+以下にそれぞれ記載されています。
+アプリケーションに認証情報を追加する前に、概要を読んでください。
 
-## MCPクライアントとツール
+| 順序 | レッスン | 所要時間の目安 |
+| --- | --- | --- |
+| 1 | [02 セキュリティの概要](./02-Security/README.md) | 20～40分 |
+| 2 | [03.11 シンプル認証](./03-GettingStarted/11-simple-auth/README.md) | 60～120分 |
+| 3 | [05 OAuth認可](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | 60～120分 |
+| 4 | [05 Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md) | 60～120分 |
 
-カリキュラムでは、さまざまなMCPクライアントとツールを取り扱っています：
+Entraの演習には、そのテナントの/アプリケーション設定が必要です。詳細は
+READMEに記載されています。アクセス権がない場合は、プロビジョニングせずに設計を読んでください。
+基本認証や単独の
+[JWT](./00-Introduction/glossary.md#json-web-token-jwt) デモは、MCPのHTTP認可フローの
+代わりにはなりません。
 
-1. <strong>公式クライアント</strong>：
-   - Visual Studio Code 
-   - Visual Studio Code内のMCP
-   - Claude Desktop
-   - VSCode内のClaude 
-   - Claude API
+必要に応じて以下の補助的な資料を利用してください。すべて「セキュリティを確保する」に属します。エンタープライズ向けの
+チェックリストは任意の参考資料であり、最初のローカルサーバーを構築する前提条件ではありません。
 
-2. <strong>コミュニティクライアント</strong>：
-   - Cline（ターミナルベース）
-   - Cursor（コードエディター）
-   - ChatMCP
-   - Windsurf
+| 読解資料または演習 | レベル | 所要時間の目安 |
+| --- | --- | --- |
+| [セキュリティのベストプラクティス](./02-Security/mcp-security-best-practices.md) | 中級～上級 | 30分 |
+| [セキュリティ制御](./02-Security/mcp-security-controls.md) | 上級 | 40分 |
+| [ベストプラクティスのクイックリファレンス](./02-Security/mcp-best-practices.md) | 中級 | 30分 |
+| [Azure Content Safetyの概念](./02-Security/azure-content-safety.md) | 初級～中級 | 20分 |
+| [Azure Content Safetyの実装](./02-Security/azure-content-safety-implementation.md) (設計リファレンス) | 中級 | 20分 |
+| [CIMDと旧式DCRの比較](./02-Security/samples/cimd-dcr-auth/README.md) | 上級 | 60～120分 |
 
-3. **MCP管理ツール**：
-   - MCP CLI
-   - MCP Manager
-   - MCP Linker
-   - MCP Router
+[CIMD](./00-Introduction/glossary.md#client-id-metadata-document-cimd) は
+クライアントメタデータを記述します。 [DCR](./00-Introduction/glossary.md#dynamic-client-registration-dcr)
+は非推奨の登録方法です。
 
-## 人気のMCPサーバー
+**チェックポイント:** 次の違いを説明してください。 [認証](./00-Introduction/glossary.md#authentication)
+と [認可](./00-Introduction/glossary.md#authorization)。また、
+アクセストークンがどのサービス向けであるかを特定し、ローカル演習で認可されていない要求が拒否されることを
+実演してください。OAuthとEntraのレッスンはモジュール05に格納されていますが、所属先は
+ここです。デプロイのレッスンや、IDに依存する「さらに学ぶ」の統合に進む前に、
+再確認してください。
 
-リポジトリは以下のさまざまなMCPサーバーを紹介しています：
+## ステージ4：活用する
 
-1. **公式Microsoft MCPサーバー**：
-   - Microsoft Learn Docs MCPサーバー
-   - Azure MCPサーバー（15以上の専門コネクター）
-   - GitHub MCPサーバー
-   - Azure DevOps MCPサーバー
-   - MarkItDown MCPサーバー
-   - SQL Server MCPサーバー
-   - Playwright MCPサーバー
-   - Dev Box MCPサーバー
-   - Microsoft Foundry MCPサーバー
-   - Microsoft 365 Agents Toolkit MCPサーバー
+**受講開始条件:** 「セキュリティを確保する」のチェックポイント。 **レベル:** 中級。
+モジュール03に戻ってテストとデプロイに取り組み、その後、
+モジュール04でスキルを活用し、08で信頼性を確認してから、09の事例を選んでください。
+デプロイには、そのレッスンに記載されたプラットフォーム固有の前提条件が必要です。また、
+費用が発生する場合があります。デプロイ設計があっても、環境の準備が整っていることの証明にはなりません。
 
-2. <strong>公式リファレンスサーバー</strong>：
-   - Filesystem
-   - Fetch
-   - Memory
-   - Sequential Thinking
+| 順序 | レッスン | 所要時間の目安 |
+| --- | --- | --- |
+| 1 | [03.08 テスト](./03-GettingStarted/08-testing/README.md) | 45～90分 |
+| 2 | [03.09 デプロイ](./03-GettingStarted/09-deployment/README.md) | 60～120分 |
+| 3 | [04 実践的な実装](./04-PracticalImplementation/README.md) | 60～120分 |
+| 4 | [04 ページネーション](./04-PracticalImplementation/pagination/README.md) | 45～90分 |
+| 任意の演習 | [04 キャッシュ](./04-PracticalImplementation/caching/README.md) | 30～45分 |
+| 5 | [08 ベストプラクティス](./08-BestPractices/README.md) | 20～40分 |
+| 任意の演習 | [08 信頼性サイドカー](./08-BestPractices/reliability-sidecars/README.md) | 60～120分 |
+| 任意の演習 | [08 ツール設計](./08-BestPractices/tool-design/README.md) | 60～90分 |
+| 6 | [09 事例の概要](./09-CaseStudy/README.md) | 20～40分 |
 
-3. <strong>画像生成</strong>：
-   - Azure OpenAI DALL-E 3
-   - Stable Diffusion WebUI
-   - Replicate
+基本的な演習の後に事例を選んでください。以下は選択肢であり、参照されているすべてのサービスをデプロイする
+必要はありません。
 
-4. <strong>開発ツール</strong>：
-   - Git MCP
-   - Terminal Control
-   - Code Assistant
+| 事例 | 所要時間の目安 |
+| --- | --- |
+| [旅行代理店](./09-CaseStudy/travelagentsample.md) | 20～40分 |
+| [Azure DevOpsとYouTube](./09-CaseStudy/UpdateADOItemsFromYT.md) | 20～40分 |
+| [ドキュメント検索、学習計画、エディター統合](./09-CaseStudy/docs-mcp/README.md) | 45～90分 |
+| [Azure API Management](./09-CaseStudy/apimsample.md) | 20～40分 |
+| [GitHub MCP Registry](./09-CaseStudy/README.md#7-github-mcp-registry--accelerating-agentic-integration) | 20～40分 |
+| [ソーシャルメディアへの投稿](./09-CaseStudy/publora-social-publishing.md) | 20～40分 |
 
-5. <strong>専門サーバー</strong>：
-   - Salesforce
-   - Microsoft Teams
-   - Jira & Confluence
+**チェックポイント:** 選択したサンプルのチェックを実行し、想定される失敗を1つ説明して、
+その外部サービスと必要な権限を特定します。
+共有する前に「Secure」に戻り、構成を変更した後に「Testing」をもう一度行います。
+「Go further」の分岐に進みます。すべての分岐を完了する必要はありません。
 
-## 貢献について
+## ステージ5：さらに学ぶ
 
-このリポジトリはコミュニティからの貢献を歓迎します。MCPエコシステムへの効果的な貢献方法については、コミュニティ貢献セクションを参照してください。
+**開始条件:** チェックポイントに加え、以下の各分岐の前提条件を満たしてください。
+上級レッスンをディレクトリ順にすべて読むのではなく、目標に合ったトピックを選びましょう。
+上級トピックの [インデックス](./05-AdvancedTopics/README.md)
+と [サンプルの](./05-AdvancedTopics/samples/README.md) インデックスでは、各レッスンと
+その実装を関連付けています。OAuthとEntraは引き続き「Secure」の課題です。
 
-----
+### 実装を拡張する
 
-*この学習ガイドは2026年2月5日に最新のMCP仕様2025-11-25を反映して最後に更新され、その時点でのリポジトリ概要を提供しています。リポジトリ内容はこの日以降更新される場合があります。*
+**レベル:** 上級。テスト済みのローカルサーバーを出発点として使います。
+プロバイダーを利用するトピックでは、各レッスンに記載されている認証情報とリソースが必要です。
+プロバイダーによる直接生成は、非推奨のMCP Sampling機能ではありません。
+直接生成の演習では、Responses APIとreasoning-effort設定に対応するサポート対象のデプロイを選びます。
+レッスンの前提条件と費用を確認してください。ローカルテストにクラウドアカウントは不要です。
+ローカルテストにクラウドアカウントは不要です。
 
-*付録（2026年7月2日）：`2026-07-28` MCP仕様リリース候補に関するレッスンが[01-CoreConcepts](./01-CoreConcepts/mcp-2026-07-28-release-candidate.md)に追加されました。新仕様が出るまではカリキュラム基準は2025-11-25のままです。*
+| レッスン | 追加の前提条件または重点項目 | 所要時間の目安 |
+| --- | --- | --- |
+| [03.10 サーバーの高度な使い方](./03-GettingStarted/10-advanced/README.md) | ツール、リソース、プロンプト | 60～120分 |
+| [03.14 ユーザーまたはモデルに尋ねる (移動済み)](./03-GettingStarted/14-sampling/README.md) | 古いブックマーク用に残されています。リンク先は3.18です。 (ユーザーに尋ねる) および5.6または3.3の (モデルに尋ねる) | 5分 |
+| [03.15 MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | Appsをサポートする互換ホスト | 60～120分 |
+| [03.16 Foundry Toolboxとは？](./03-GettingStarted/16-foundry-toolbox/README.md) (任意 – クラウドが必要) | Azureサブスクリプションと、Toolboxを備えたFoundryプロジェクト (有料リソース) | 30～45分 |
+| [03.17 ステートレスなリクエストと明示的なハンドル](./03-GettingStarted/17-stateless-core/README.md) | 最初のサーバーと/クライアントの各レッスン。Python、TypeScript、またはC# (JavaとRustの移植版では、基本的なやり取りのみを扱います)。クラウド依存なし | 45～60分 |
+| [03.18 複数回の往復によるユーザー入力](./03-GettingStarted/18-multi-round-trip/README.md) | ステートレスなリクエスト。Python、TypeScript、またはC#。機密性のないローカル入力。PythonではURLモード、JavaではURLモードに対応するクライアント | 45～60分 |
+| [03.19 サブスクリプションと変更イベント](./03-GettingStarted/19-subscriptions/README.md) | ステートレスなリクエストとキャッシュの演習。Pythonのみ。クラウド依存なし | 30～45分 |
+| [03.20 11月版のピアを移行し、実行されたプロトコルを証明する](./03-GettingStarted/20-migrate-legacy-peer/README.md) | ステートレスなリクエスト。Pythonの演習に加え、Python、TypeScript、C、#Java、Rust向けの移行カード。クラウド依存なし | 60～75分 |
+| [05 Azureとの統合](./05-AdvancedTopics/mcp-integration/README.md) | 実際の作業に向けたAzureの構成 | 60～120分 |
+| [05 マルチモダリティ](./05-AdvancedTopics/mcp-multi-modality/README.md) | 選択したメディアに対する/モデルプロバイダーのサポート | 60～120分 |
+| [05 OAuthデプロイ設計の付録](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (任意) | [ローカルOAuthレッスン](./05-AdvancedTopics/mcp-oauth2-demo/README.md) と [ケーススタディ](./09-CaseStudy/README.md) | 60～120分 |
+| [05 明示的なコンテキスト](./05-AdvancedTopics/mcp-root-contexts/README.md) | リソースURIと認可 | 60～120分 |
+| [05 ルーティング](./05-AdvancedTopics/mcp-routing/README.md) | リクエスト処理とツールスキーマ | 60～120分 |
+| [05 モデルを直接呼び出す](./05-AdvancedTopics/mcp-sampling/README.md) | 明示的なモデルプロバイダー構成、コスト上限、同意 | 60～120分 |
+| [05 スケーリング](./05-AdvancedTopics/mcp-scaling/README.md) | 信頼性とデプロイに関するレッスンを適用する | 60～120分 |
+| [05 セキュリティの強化](./05-AdvancedTopics/mcp-security/README.md) | まず「Secure」をもう一度確認する | 60～120分 |
+| [05 Web検索ツールのサンプル](./05-AdvancedTopics/web-search-mcp/README.md) | 実際に検索するにはSerpAPIの認証情報が必要 | 60～120分 |
+| [05 リアルタイムストリーミング](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | Streamable HTTPとキャンセル | 60～120分 |
+| [05 リアルタイム検索](./05-AdvancedTopics/mcp-realtimesearch/README.md) | 検索ワークフローと結果の処理 | 60～120分 |
+| [05 Foundryエージェントとの統合](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | 実際の統合に向けたFoundryの構成 | 60～120分 |
+| [05 コンテキストエンジニアリング](./05-AdvancedTopics/mcp-contextengineering/README.md) | 明示的なコンテキストとツールの結果 | 60～120分 |
+| [05 カスタムトランスポート](./05-AdvancedTopics/mcp-transport/README.md) | 標準トランスポートとJSON-RPC | 60～120分 |
+| [05 プロトコル機能](./05-AdvancedTopics/mcp-protocol-features/README.md) | 検出、メタデータ、エラー | 60～120分 |
+| [05 敵対的なマルチエージェント推論](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | エージェントのオーケストレーションと制限付きツールアクセス | 60～120分 |
+| [05.18 Foundry Toolboxを使ったホスト型エージェント](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (任意 – クラウドが必要) | レッスン03.16。Azureサブスクリプション、Toolboxを備えたFoundryプロジェクト、デプロイ済みモデル (有料リソース)。Pythonまたは.NETのみ | 60～90分 |
+| [05.19 ベータ拡張機能：Skills、Server Cards、Events](./05-AdvancedTopics/mcp-beta-extensions/README.md) (選択科目) | プロトコル機能。Pythonのみ。ローカルのポーリングモードEventsフィクスチャ | 45～60分 |
+| [05.20 Tasks拡張機能：promiseではなくtaskを返す](./05-AdvancedTopics/mcp-tasks/README.md) | プロトコル機能。PythonまたはC#。ローカルのtaskストア | 60～75分 |
+| [05.21 ゲートウェイポリシー：ゲートウェイが実際に転送するリクエストを認可する](./05-AdvancedTopics/mcp-gateway-policy/README.md) | ステートレスなリクエストとOAuthの基礎。PythonまたはTypeScript。ローカル発行者。任意のAPIMポリシーは適用されません | 75～90分 |
+| [05.22 エンタープライズ認証：このトークンの発行者と対象者は？](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | OAuthの基礎と [セキュリティのレッスン](./02-Security/README.md)。PythonまたはTypeScript。ローカル発行者のみ。EntraまたはOktaのテナントは不要 | 60～90分 |
+
+### コミュニティから学ぶ
+
+**レベル:** 中級。具体的な質問や、小規模な変更について話し合う準備をしてください。
+まず06を読み、次に07を読みます。サーバーガイドは、掲載されたすべての統合を推奨するものではなく、
+参考資料として利用してください。
+
+| レッスン | 所要時間の目安 |
+| --- | --- |
+| [06 コミュニティへの貢献](./06-CommunityContributions/README.md) | 20～40分 |
+| [06 見つけることと信頼することは同じではない](./06-CommunityContributions/discover-vs-trust/README.md) | 45～60分 |
+| [07 初期導入から得られた教訓](./07-LessonsfromEarlyAdoption/README.md) | 20～40分 |
+| [07 Microsoft MCPサーバーガイド](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | 20～40分 |
+
+### ワークフローを完成させる
+
+**レベル:** 中級。「
+[モジュール10の前提条件](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+」で、Python、Git、エディター、および選択したブラウザーの/モデル演習を確認してください。
+以下の演習を順番に完了してください：
+
+| 演習 | 所要時間の目安 |
+| --- | --- |
+| [10.1 モデルとエージェントを試す](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | 45～90分 |
+| [10.2 ブラウザーエージェントを接続する](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | 45～90分 |
+| [10.3 天気サーバーを作成する](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | 45～90分 |
+| [10.4 開発ワークフローを自動化する](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | 45～90分 |
+
+### データベース検索を追加する
+
+**レベル:** 上級。「
+[データベースとRAGの演習の概要](./11-MCPServerHandsOnLabs/README.md)
+」を参照して、オフライン演習か、構成済みのPostgreSQLを使う/Azureでの作業を選んでください。
+学ぶ内容： [RAG](./00-Introduction/glossary.md#retrieval-augmented-generation-rag)
+と [埋め込み](./00-Introduction/glossary.md#embedding) をアプリケーションの概念として理解します。
+MCPの新たなプリミティブとして捉えないでください。演習は順番に進めます。1つのアプリケーションを段階的に構築します。
+
+| 演習 | 所要時間の目安 |
+| --- | --- |
+| [11.00 はじめに](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | 45～90分 |
+| [11.01 アーキテクチャ](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | 45～90分 |
+| [11.02 セキュリティ](./11-MCPServerHandsOnLabs/02-Security/README.md) | 45～90分 |
+| [11.03 セットアップ](./11-MCPServerHandsOnLabs/03-Setup/README.md) | 45～90分 |
+| [11.04 データベース](./11-MCPServerHandsOnLabs/04-Database/README.md) | 45～90分 |
+| [11.05 MCPサーバー](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | 45～90分 |
+| [11.06 ツール](./11-MCPServerHandsOnLabs/06-Tools/README.md) | 45～90分 |
+| [11.07 セマンティック検索](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | 45～90分 |
+| [11.08 テスト](./11-MCPServerHandsOnLabs/08-Testing/README.md) | 45～90分 |
+| [11.09 VS Code](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | 45～90分 |
+| [11.10 デプロイ](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | 45～90分 |
+| [11.10 選択科目：実際のレプリカを2つ使用する](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | 45～60分 |
+| [11.11 監視](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | 45～90分 |
+| [11.12 ベストプラクティス](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | 45～90分 |
+
+### 別のホストを試す
+
+**レベル:** 中級。「
+[ツールの概要](./12-tooling/README.md) 」を参照し、サーバーを接続する前に、ホストがサポートする
+プロトコルのリビジョンと権限モデルを確認してください。
+
+| レッスン | 所要時間の目安 |
+| --- | --- |
+| [12.01 GitHub CopilotアプリのMCP](./12-tooling/01-copilot-app/README.md) | 45～90分 |
+
+**チェックポイント:** 選択した分岐で追加される内容を説明し、可能であればそのローカル
+演習を再現し、ローカルのフィクスチャと実際のプロバイダーの
+動作を区別します。トランスポート、認証情報、データアクセス、
+または副作用を変更したときは、「Testing」と「Secure」に戻ってください。
+
+## 学習を続ける
+
+定義は [用語集](./00-Introduction/glossary.md) を、
+[公式MCPドキュメント](https://modelcontextprotocol.io/) はプロトコルに関する
+ガイダンスとして、 [MCP GitHub組織](https://github.com/modelcontextprotocol)
+はSDKと仕様の開発状況を確認するために利用してください。
+
+小規模な改善に貢献するには、
+[コミュニティへの貢献](./06-CommunityContributions/README.md).
+カリキュラムには、言語別のサンプル、ソースの図解、自動生成された翻訳が含まれています。
+ソースを変更する際は、英語のレッスンとサンプルの
+READMEを出発点として利用してください。
 
 ---
 

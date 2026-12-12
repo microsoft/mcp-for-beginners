@@ -1,111 +1,140 @@
-Here's a sample demonstrating MCP App
+# Spustenie ukážky aplikácie MCP
+
+Táto lekcia sa riadi špecifikáciou [špecifikácia MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Spustite lokálny server MCP, ktorý poskytuje interaktívne rozhrania aplikácií kompatibilnému
+hostiteľovi.
+
+## Čo sa naučíte
+
+Spustíte server, pripojíte hostiteľa a prezriete si výsledok nástroja aj jeho rozhranie.
+
+## Predpoklady
+
+Dokončite [lekciu MCP Apps](../../README.md), použite Node.js 26.14.0 LTS a
+začnite úplným klonom repozitára. Budete potrebovať VS Code s Copilotom alebo
+zahrnutého základného hostiteľa a prehliadač.
 
 ## Inštalácia
 
-1. Prejdite do priečinka *mcp-app*  
-1. Spustite `npm install`, čím sa nainštalujú závislosti pre frontend aj backend
+1. Prejdite do priečinka *my-app* .
+1. Spustite `npm ci` a nainštalujte uzamknuté závislosti frontendu a backendu.
 
-Overte, či sa backend kompiluje spustením:
+Pred spustením servera vytvorte deklarácie backendu a používateľské rozhranie frontendu:
 
 ```sh
-npx tsc --noEmit
+npm run build
 ```
-  
-Ak je všetko v poriadku, nemal by sa zobraziť žiadny výstup.
+
+Zostavenie skontroluje typy backendu a zapíše balík používateľského rozhrania do `dist/mcp-app.html`.
+Vygenerovaný výstup sa neukladá do repozitára. Spustite `npm test` na opätovné zostavenie a vyskúšanie
+servera bez hostiteľa, ktorý podporuje používateľské rozhranie.
 
 ## Spustenie backendu
 
-> Toto si vyžaduje trochu viac práce, ak používate Windows, pretože riešenie MCP Apps používa knižnicu `concurrently`, na ktorú potrebujete nájsť náhradu. Tu je problémový riadok v *package.json* MCP App:
+`npm start` spustí dva procesy: Vite pri zmenách opätovne zostavuje používateľské rozhranie aplikácie (`mcp-app.html`)
+a `tsx` spúšťa server (`main.ts`). Skript funguje aj v systéme
+Windows.
 
-```json
-"start": "concurrently \"cross-env NODE_ENV=development INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\""
-```
+Táto aplikácia má dve časti: backend a hostiteľa.
 
-Táto aplikácia má dve časti, backendovú a hostiteľskú.
-
-Backend spustíte zavolaním:
+Backend spustíte takto:
 
 ```sh
 npm start
 ```
-  
-Tým by sa mal spustiť backend na `http://localhost:3001/mcp`.
 
-> Poznámka: Ak ste v Codespace, možno budete musieť nastaviť viditeľnosť portu na verejnú. Skontrolujte, či môžete v prehliadači dosiahnuť endpoint na https://<name of Codespace>.app.github.dev/mcp
+Tým sa spustí backend na adrese `http://127.0.0.1:3001/mcp`. Sprístupňuje `get-time`,
+`get-faq`, `play-rps`, `get-app-info`, `simple-click`a nástroj aplikácie
+s názvom `ping` (nie odstránenú metódu ping protokolu). Všetky okrem `ping`
+odkazujú na zdroj používateľského rozhrania (`ui://...`) ktorý hostiteľ vykresľuje.
 
-## Voľba -1 Testovanie aplikácie vo Visual Studio Code
+Ukážka prijíma iba spojenia zo slučkovej adresy a povoľuje pôvody prehliadača `http://127.0.0.1:8080`
+a `http://localhost:8080`. Nesprístupňujte preposlaný port verejne. Vzdialené
+nasadenie vyžaduje explicitné dôveryhodné nastavenia Host/a Origin, HTTPS a
+overenie; nasadenie nie je súčasťou tohto lokálneho cvičenia.
 
-Na otestovanie riešenia vo Visual Studio Code postupujte takto:
+## Možnosť 1: Otestovanie aplikácie vo Visual Studio Code
 
-- Pridajte zápis servera do `mcp.json` takto:
+Keď backend beží, vyberte **Copilot** ako cieľ relácie vo VS Code.
+Spustite **MCP: Add Server**, vyberte **HTTP**, a zadajte
+`http://127.0.0.1:3001/mcp`. Pomenujte server a vyberte **Globálne** >
+**Copilot Global**, a skontrolujte prípadné výzvy na potvrdenie dôvery.
 
-    ```json
-    {
-        "servers": {
-            "my-mcp-server-7178eca7": {
-                "url": "http://localhost:3001/mcp",
-                "type": "http"
-            }
-        },
-        "inputs": []
-    }
+Požiadajte Copilota, aby použil nástroj servera `get-faq` a skontrolujte výsledok nástroja.
+Hostiteľ podporujúci MCP Apps dokáže vykresliť súvisiace rozhranie, ako v tomto
+predchádzajúcom príklade vo VS Code:
+
+![Rozhranie často kladených otázok zobrazuje odpoveď o záruke a pole na zadanie otázky.](../../../../../../translated_images/sk/vscode-ui.f2771dcfce25ca0f.webp)
+
+## Možnosť 2: Otestovanie aplikácie pomocou hostiteľa
+
+Táto lekcia obsahuje kópiu základného hostiteľa z projektu
+<https://github.com/modelcontextprotocol/ext-apps> v priečinku
+[*ext-apps/examples/basic-host*](../../ext-apps/examples/basic-host/README.md).
+Inštaluje sa a zostavuje samostatne, takže nemusíte klonovať nadradený
+repozitár. Obsahuje aj ďalších hostiteľov, ak chcete vyskúšať iných.
+
+Nechajte backend z predchádzajúceho kroku spustený a v samostatnom termináli:
+
+1. Prejdite do priečinka *03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host*.
+
+1. Nainštalujte závislosti:
+
+    ```sh
+    npm ci
     ```
-  
-1. Kliknite na tlačidlo „start“ v *mcp.json*  
-1. Uistite sa, že je otvorené chatovacie okno a napíšte `get-faq`, mali by ste vidieť výsledok ako na obrázku:
 
-![Visual Studio Code MCP Apps](../../../../../../translated_images/sk/vscode-ui.f2771dcfce25ca0f.webp)
-
-## Voľba -2- Testovanie aplikácie s hosťom
-
-Repozitár <https://github.com/modelcontextprotocol/ext-apps> obsahuje niekoľko rôznych hostiteľov, ktorých môžete použiť na testovanie svojich MVP aplikácií.
-
-Predstavíme vám tu dve rôzne možnosti:
-
-### Lokálny počítač
-
-- Prejdite do priečinka *ext-apps* po naklonovaní repozitára.
-- Nainštalujte závislosti
-
-   ```sh
-   npm install
-   ```
-  
-- V inom terminálovom okne prejdite do *ext-apps/examples/basic-host*
-
-> Ak ste v Codespace, musíte prejsť do súboru serve.ts, na riadok 27 a nahradiť http://localhost:3001/mcp URL adresou svojho Codespace backendu, napríklad https://psychic-xylophone-657rpjgvxpc5g64-3001.app.github.dev/mcp
-
-- Spustite hostiteľa:
+1. Zostavte a spustite hostiteľa:
 
     ```sh
     npm start
     ```
-  
-Tým by sa mal hostiteľ spojiť s backendom a mali by ste vidieť aplikáciu bežiacu takto:
 
-![App running](../../../../../../translated_images/sk/mcp-app.50dd20a779bea32f.webp)
+    Tým sa hostiteľ sprístupní na adrese `http://localhost:8080` (a jeho sandbox na porte
+    8081). Otvorte ho v prehliadači; pripojí sa k backendu na adrese
+    `http://127.0.0.1:3001/mcp`. Hostiteľ zobrazuje výber servera a nástroja:
 
-### Codespace
+    ![Basic host with get-time selected and a Call Tool button.](../../../../../../translated_images/sk/mcp-app.50dd20a779bea32f.webp)
 
-Nastavenie prostredia Codespace si vyžaduje trochu viac práce. Ak chcete použiť hostiteľa cez Codespace:  
+Zahrnutý hostiteľ používa pevnú verziu `2026-07-28` a neskúša opätovné pripojenie pomocou staršieho prenosu SSE
+. Použite Node.js 26.14.0 LTS a hostiteľa MCP Apps, ktorý podporuje túto
+revíziu protokolu.
 
-- Pozrite si adresár *ext-apps* a prejdite do *examples/basic-host*.  
-- Spustite `npm install` na nainštalovanie závislostí  
-- Spustite `npm start` na spustenie hostiteľa.
+## Vyskúšanie aplikácie
 
-## Otestujte aplikáciu
+Vyskúšajte aplikáciu takto:
 
-Vyskúšajte aplikáciu nasledovne:
+- Vyberte **tlačidlo Call Tool** s vybratou možnosťou `get-time` . Vrátená hodnota
+  časovej značky sa mení:
 
-- Vyberte tlačidlo „Call Tool“ a mali by ste vidieť výsledky takto:
+    ![Výsledok nástroja zobrazuje časovú značku a indikátor načítavania rozhrania.](../../../../../../translated_images/sk/tool-result.cfec4814ce8e0146.webp)
 
-![Tool result](../../../../../../translated_images/sk/tool-result.cfec4814ce8e0146.webp)
+Pred pokračovaním skontrolujte výsledok nástroja a vykreslené rozhranie.
 
-Výborne, všetko funguje.
+## Riešenie problémov
+
+Ak sa hostiteľ nedokáže pripojiť, skontrolujte, či backend stále beží na adrese
+`http://127.0.0.1:3001/mcp`. Ak sa rozhranie nezobrazí, overte, či
+váš hostiteľ podporuje MCP Apps, a skontrolujte výsledok nástroja.
+
+## Overte si porozumenie
+
+Poskytuje príklad lokálnej aplikácie overovanie vhodné pre produkčné prostredie? Nie. Viaže sa na
+slučkovú adresu a pred vzdialeným nasadením vyžaduje ďalšie bezpečnostné opatrenia.
+
+## Zhrnutie
+
+Hostiteľ MCP Apps dokáže vykresliť zdroj používateľského rozhrania priradený k nástroju.
+
+## Čo ďalej
+
+Prezrite si [základného hostiteľa](../../ext-apps/examples/basic-host/README.md) a zistite,
+ako vykresľuje rozhrania aplikácií.
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Zrieknutie sa zodpovednosti**:
-Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Aj keď sa snažíme o presnosť, vezmite prosím na vedomie, že automatizované preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho rodnom jazyku by sa mal považovať za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nezodpovedáme za žiadne nedorozumenia alebo nesprávne interpretácie vyplývajúce z používania tohto prekladu.
+**Vyhlásenie o zodpovednosti**:
+Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, vezmite prosím na vedomie, že automatické preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho natívnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za žiadne nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,232 +1,167 @@
-# Zefektívnenie pracovných tokov AI: Vytvorenie MCP servera s Microsoft Foundry Toolkit
-
-[![MCP Spec](https://img.shields.io/badge/MCP%20Spec-2025--11--25-blue.svg)](https://modelcontextprotocol.io/specification/2025-11-25/)
-[![Python](https://img.shields.io/badge/Python-3.10+-green.svg)](https://python.org)
-[![VS Code](https://img.shields.io/badge/VS%20Code-Latest-orange.svg)](https://code.visualstudio.com/)
-
-![logo](../../../translated_images/sk/logo.ec93918ec338dadd.webp)
-
-## 🎯 Prehľad
-
-[![Build AI Agents in VS Code: 4 Hands-On Labs with MCP and Microsoft Foundry Toolkit](../../../translated_images/sk/11.0f6db6a0fb606885.webp)](https://youtu.be/r34Csn3rkeQ)
-
-_(Kliknite na obrázok vyššie pre zobrazenie videa tejto lekcie)_
-
-Vitajte na **Model Context Protocol (MCP) Workshope**! Tento komplexný praktický workshop spája dve špičkové technológie na revolúciu vo vývoji AI aplikácií:
-
-> **Poznámka o kompatibilite:** kód workshopu bol vybudovaný a testovaný s MCP
-> `2025-11-25`, ako ukazuje odznak vyššie. Použite
-> [aktuálnu špecifikáciu `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28/)
-> pre nové implementácie protokolu a pred migráciou laboratórnych cvičení si prečítajte
-> poznámky k vydaniu SDK.
-
-- **🔗 Model Context Protocol (MCP)**: Otvorený štandard pre plynulú integráciu AI nástrojov
-- **🛠️ Rozšírenie Microsoft Foundry Toolkit pre VS Code**: Výkonné Microsoft AI rozšírenie na vývoj
-
-### 🎓 Čo sa naučíte
-
-Na konci tohto workshopu budete ovládať umenie vytvárania inteligentných aplikácií, ktoré prepájajú AI modely s reálnymi nástrojmi a službami. Od automatizovaného testovania až po vlastné API integrácie získate praktické zručnosti na riešenie zložitých biznis výziev.
-
-## 🏗️ Technologický stack
-
-### 🔌 Model Context Protocol (MCP)
-
-MCP je **"USB-C pre AI"** - univerzálny štandard prepájajúci AI modely s externými nástrojmi a zdrojmi dát.
-
-**✨ Kľúčové vlastnosti:**
-
-- 🔄 **Štandardizovaná integrácia**: Univerzálne rozhranie pre prepojenie AI nástrojov
-- 🏛️ **Flexibilná architektúra**: Lokálne a vzdialené servery cez stdio/SSE prenos
-- 🧰 **Bohatý ekosystém**: Nástroje, promptové výzvy a zdroje v jednom protokole
-- 🔒 **Pripravenosť pre podniky**: Zabudovaná bezpečnosť a spoľahlivosť
-
-**🎯 Prečo je MCP dôležitý:**
-Rovnako ako USB-C zrušil chaos s káblami, MCP odstraňuje zložitosť AI integrácií. Jeden protokol, nekonečné možnosti.
-
-### 🤖 Rozšírenie Microsoft Foundry Toolkit pre VS Code
-
-Vlajková AI rozšírenie od Microsoftu, ktoré transformuje VS Code na AI siláka.
-
-**🚀 Hlavné schopnosti:**
-
-- 📦 **Katalóg modelov**: Prístup k modelom z Azure AI, GitHub, Hugging Face, Ollama
-- ⚡ **Lokálne inferencie**: ONNX optimalizované CPU/GPU/NPU vykonávanie
-- 🏗️ **Agent Builder**: Vizualizovaný vývoj AI agentov s MCP integráciou
-- 🎭 **Multi-Modalita**: Podpora textu, vízie a štruktúrovaného výstupu
-
-**💡 Výhody vývoja:**
-
-
-- Nasadenie modelu bez konfigurácie
-- Vizuálne inžinierstvo promptov
-- Testovanie v reálnom čase na ihrisku
-- Bezproblémová integrácia MCP servera
-
-## 📚 Vzdelávacia cesta
-
-### [🚀 Modul 1: Základy Microsoft Foundry Toolkit](./lab1/README.md)
-
-**Trvanie**: 15 minút
-
-- 🛠️ Inštalujte a nakonfigurujte Microsoft Foundry Toolkit pre VS Code
-- 🗂️ Preskúmajte katalóg modelov (100+ modelov z GitHub, ONNX, OpenAI, Anthropic, Google)
-- 🎮 Ovládnite interaktívne ihrisko pre testovanie modelov v reálnom čase
-- 🤖 Vytvorte svoj prvý AI agent s Agent Builder
-- 📊 Vyhodnoťte výkon modelu pomocou zabudovaných metrík (F1, relevantnosť, podobnosť, súvislosť)
-- ⚡ Naučte sa dávkové spracovanie a podporu multimodálnych vstupov
-
-**🎯 Výsledok učenia**: Vytvoriť funkčného AI agenta s komplexným pochopením možností Microsoft Foundry Toolkit
-
-### [🌐 Modul 2: MCP so základmi Microsoft Foundry Toolkit](./lab2/README.md)
-
-**Trvanie**: 20 minút
-
-- 🧠 Ovládnite architektúru a koncepty protokolu Model Context (MCP)
-- 🌐 Preskúmajte ekosystém MCP serverov spoločnosti Microsoft
-- 🤖 Vytvorte agenta pre automatizáciu prehliadača pomocou Playwright MCP servera
-- 🔧 Integrujte MCP servery s Microsoft Foundry Toolkit Agent Builder
-- 📊 Nakonfigurujte a testujte nástroje MCP vo vašich agentech
-- 🚀 Exportujte a nasadzujte agentov so silou MCP pre produkčné použitie
-
-**🎯 Výsledok učenia**: Nasadiť AI agenta supernabitého externými nástrojmi cez MCP
-
-### [🔧 Modul 3: Pokročilý vývoj MCP s Microsoft Foundry Toolkit](./lab3/README.md)
-
-**Trvanie**: 20 minút
-
-- 💻 Vytvorte vlastné MCP servery pomocou Microsoft Foundry Toolkit
-- 🐍 Nakonfigurujte a používajte najnovší MCP Python SDK (v1.9.3)
-- 🔍 Nastavte a používajte MCP Inspector pre ladenie
-- 🛠️ Vybudujte Weather MCP Server s profesionálnymi workflow pre ladenie
-- 🧪 Ladte MCP servery v prostredí Agent Builder a Inspector
-
-**🎯 Výsledok učenia**: Vyvinúť a ladiť vlastné MCP servery s modernými nástrojmi
-
-### [🐙 Modul 4: Praktický vývoj MCP - Vlastný GitHub Clone Server](./lab4/README.md)
-
-**Trvanie**: 30 minút
-
-- 🏗️ Vytvorte reálny GitHub Clone MCP Server pre vývojové pracovné postupy
-- 🔄 Implementujte inteligentné klonovanie repozitárov s validáciou a spracovaním chýb
-- 📁 Vytvorte inteligentné spravovanie adresárov a integráciu s VS Code
-- 🤖 Využite režim GitHub Copilot Agent so špeciálnymi MCP nástrojmi
-- 🛡️ Aplikujte spoľahlivosť pripravenú na produkciu a kompatibilitu naprieč platformami
-
-**🎯 Výsledok učenia**: Nasadiť produkčný MCP server, ktorý zefektívňuje reálne vývojové pracovné postupy
-
-## 💡 Aplikácie v reálnom svete a dopad
-
-### 🏢 Podnikové príklady použitia
-
-#### 🔄 Automatizácia DevOps
-
-Transformujte svoj vývojový pracovný postup pomocou inteligentnej automatizácie:
-
-- **Inteligentné spravovanie repozitárov**: AI-riadené kontroly kódu a rozhodnutia o zlúčení
-- **Inteligentné CI/CD**: Automatická optimalizácia pipeline podľa zmien v kóde
-- **Triedenie problémov**: Automatická klasifikácia a priradenie chýb
-
-#### 🧪 Revolúcia v zabezpečení kvality
-
-Zlepšite testovanie s automatizáciou riadenou AI:
-
-- **Inteligentná generácia testov**: Automatické vytváranie komplexných testovacích sád
-- **Testovanie vizuálnej regresie**: AI riadené detekovanie zmien UI
-- **Monitorovanie výkonu**: Proaktívne odhaľovanie a riešenie problémov
-
-
-#### 📊 Inteligencia dátového potrubia
-
-
-Vytvárajte inteligentnejšie pracovné toky spracovania dát:
-
-- **Adaptívne ETL procesy**: Samooptimalizujúce sa dátové transformácie
-- **Detekcia anomálií**: Monitorovanie kvality dát v reálnom čase
-- **Inteligentné smerovanie**: Inteligentná správa toku dát
-
-#### 🎧 Zlepšenie zákazníckej skúsenosti
-
-Vytvárajte výnimočné interakcie so zákazníkmi:
-
-- **Podpora s ohľadom na kontext**: AI agenti s prístupom k histórii zákazníkov
-- **Proaktívne riešenie problémov**: Prediktívna zákaznícka podpora
-- **Integrácia viacerých kanálov**: Jednotný AI zážitok naprieč platformami
-
-## 🛠️ Požiadavky a nastavenie
-
-### 💻 Systémové požiadavky
-
-| Komponent | Požiadavka | Poznámky |
-|-----------|-------------|----------|
-| **Operačný systém** | Windows 10+, macOS 10.15+, Linux | Akýkoľvek moderný OS |
-| **Visual Studio Code** | Najnovšia stabilná verzia | Vyžaduje sa pre Microsoft Foundry Toolkit |
-| **Node.js** | v18.0+ a npm | Na vývoj MCP servera |
-| **Python** | 3.10+ | Voliteľné pre Python MCP servery |
-| **Pamäť** | Minimálne 8 GB RAM | Odporúča sa 16 GB pre lokálne modely |
-
-### 🔧 Vývojové prostredie
-
-#### Odporúčané rozšírenia VS Code
-
-- **Microsoft Foundry Toolkit** (ms-windows-ai-studio.windows-ai-studio)
-- **Python** (ms-python.python)
-- **Python Debugger** (ms-python.debugpy)
-- **GitHub Copilot** (GitHub.copilot) - Voliteľné, ale užitočné
-
-#### Voliteľné nástroje
-
-- **uv**: Moderný správca balíčkov pre Python
-- **MCP Inspector**: Nástroj na vizuálne ladenie MCP serverov
-- **Playwright**: Na príklady webovej automatizácie
-
-## 🎖️ Výsledky učenia a certifikačná cesta
-
-### 🏆 Kontrolný zoznam osvojených zručností
-
-Dokončením tohto workshopu dosiahnete ovládanie v:
-
-#### 🎯 Kľúčové kompetencie
-
-- [ ] **Ovládanie MCP protokolu**: Hlboké porozumenie architektúry a implementačných vzorov
-- [ ] **Znalosť Microsoft Foundry Toolkit**: Expertné využitie Microsoft Foundry Toolkit pre rýchly vývoj
-- [ ] **Vývoj vlastných serverov**: Vytvárať, nasadzovať a udržiavať produkčné MCP servery
-- [ ] **Excelentnosť v integrácii nástrojov**: Bezproblémové prepojenie AI s existujúcimi vývojárskymi pracovnými tokmi
-- [ ] **Aplikácia riešenia problémov**: Použitie naučených zručností na reálne obchodné výzvy
-
-#### 🔧 Technické zručnosti
-
-- [ ] Nastaviť a nakonfigurovať Microsoft Foundry Toolkit vo VS Code
-- [ ] Navrhnúť a implementovať vlastné MCP servery
-- [ ] Integrovať GitHub modely s MCP architektúrou
-- [ ] Vytvárať automatizované testovacie pracovné toky s Playwright
-- [ ] Nasadiť AI agentov do produkčného prostredia
-- [ ] Ladenie a optimalizácia výkonu MCP servera
-
-#### 🚀 Pokročilé schopnosti
-
-- [ ] Navrhovať podnikové AI integrácie v rozsahu
-- [ ] Implementovať najlepšie bezpečnostné postupy pre AI aplikácie
-- [ ] Navrhovať škálovateľné architektúry MCP serverov
-- [ ] Vytvárať vlastné nástrojové reťazce pre špecifické oblasti
-- [ ] Mentorovať iných vo vývoji natívnom pre AI
-
-## 📖 Dodatočné zdroje
-
-- [MCP špecifikácia (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Microsoft Foundry Toolkit GitHub repozitár](https://github.com/microsoft/vscode-ai-toolkit)
-- [Kolekcia ukážkových MCP serverov](https://github.com/modelcontextprotocol/servers)
-- [Sprievodca najlepšími praktikami](https://modelcontextprotocol.io/docs/best-practices)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Najlepšie bezpečnostné postupy
-
----
-
-**🚀 Pripravení zrevolucionizovať váš vývoj AI?**
-
-Poďme spoločne budovať budúcnosť inteligentných aplikácií s MCP a Microsoft Foundry Toolkit!
-
-## Čo ďalej
-
-Pokračujte na: [Modul 11: Praktické laboratóriá MCP serverov](../11-MCPServerHandsOnLabs/README.md)
+# Vytváranie pracovných postupov MCP pomocou Microsoft Foundry Toolkit
+
+Predchádzajúca lekcia: [Modul 07: Poučenia z prvého nasadenia](../07-LessonsfromEarlyAdoption/README.md).
+Využite koncepty MCP v agentovi prehliadača, meteorologickom serveri a pracovnom postupe s
+autorizovaným Gitom/a editorom.
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Ide o **stredne pokročilé** rozšírenie kurzu pre začiatočníkov. Najprv dokončite
+predchádzajúce lekcie o klientoch MCP, serveroch a nástrojoch. Každé cvičenie trvá
+**45–90 minút**, bez započítania inštalácie softvéru, sťahovania a prípadného
+zriaďovania cloudových prostriedkov. Cvičenia na seba nadväzujú; stránka Inspector je
+voliteľným referenčným materiálom pre cvičenia 2–4.
+
+Agent **agentom** je aplikácia, ktorá pomocou modelu a nástrojov vykonáva
+úlohu. Súčasť **hostiteľ** spúšťa agenta, klient MCP **klient** ho pripája k
+**serveru**, a server sprístupňuje funkcie, napríklad nástroje. Nástroj vykonáva
+operáciu; zdroj poskytuje údaje a výzva dodáva opakovane použiteľnú šablónu správy.
+Nasadenie **nasadením** sa označuje pomenovaná inštancia modelu u vášho poskytovateľa.
+Napríklad agent Pythonu v cvičení s prehliadačom je hostiteľ, `mcp.Client` je
+klientom a adaptér prehliadača je serverom.
+**stdio** prepája lokálneho klienta a server pomocou štandardného vstupu a výstupu.
+Streamable HTTP namiesto toho používa požiadavky HTTP; `127.0.0.1` je
+adresa loopback aktuálneho počítača, nie verejná sieťová adresa.
+
+## Cesta učenia
+
+| Cvičenie | Čo sa naučíte | Ukážka na spustenie |
+| --- | --- | --- |
+| [1: Preskúmanie modelov a agentov](lab1/README.md) | Porovnajte nasadenia, navrhujte výzvy a určte hranicu medzi hostiteľom,/klientom/a serverom | V tomto cvičení, ktoré používa iba používateľské rozhranie, nie je server MCP |
+| [2: Pripojenie agenta prehliadača](lab2/README.md) | Objavujte nástroje, automatizujte Chromium a prekladajte volania nástrojov na volania poskytovateľa modelu | [Adaptér prehliadača a agent](lab2/code/README.md) |
+| [3: Vytvorenie meteorologického servera](lab3/README.md) | Zverejňujte typované nástroje, zdroje a výzvy; ladte stdio a HTTP | [Meteorologická ukážka](lab3/code/weather_mcp/README.md) |
+| [4: Automatizácia vývojového pracovného postupu](lab4/README.md) | Autorizujte klonovanie z GitHubu a spúšťanie editora; testujte bez externých zápisov | [Git/ukážka editora](lab4/code/github_mcp_server/README.md) |
+
+Pôvodné [video z workshopu](https://youtu.be/r34Csn3rkeQ) a snímky obrazovky
+predchádzajú tejto migrácii. Používajte kód a príkazy uložené v repozitári namiesto
+obnovovania starých súborov šablón Toolkit.
+
+## Verzie a predpoklady
+
+Reprodukovateľná základná konfigurácia používa CPython **3.13.17**, MCP Python SDK **2.3.0**,
+OpenAI Python SDK **3.65.0**, Playwright **1.65.2**, debugpy **1.8.22**,
+pytest **9.2.0**, a voliteľný Inspector **2.18.0** s Node.js **26.14.0 LTS**.
+Verzie poskytovateľa modelu a knižnice prehliadača sú otestované dostupné verzie,
+nie tvrdenia, že ide o najnovšie zverejnené balíky.
+
+Najprv nainštalujte Python a Git. Na cvičenia s grafickým rozhraním nainštalujte VS Code,
+rozšírenia Python a Python Debugger a
+[Microsoft Foundry Toolkit](https://github.com/microsoft/foundry-dev-tools).
+GitHub Copilot je voliteľný. Pre predvolené postupy s prehliadačom a počasím ani pre automatizované testy
+prehliadača/a počasia nie je potrebný prostriedok Azure ani prihlasovacie údaje.
+
+**Microsoft Foundry** je aktuálny názov produktu. Označenia v používateľskom rozhraní Toolkitu a
+dostupnosť poskytovateľov závisia od verzie rozšírenia a účtu. Názov nasadenia modelu
+patrí vášmu prostriedku; nenahrádzajte ho názvom modelu zo
+starej snímky obrazovky. Voliteľný agent používa
+[Azure OpenAI v rozhraní API v1 služby Microsoft Foundry Models](https://learn.microsoft.com/azure/foundry/openai/api-version-lifecycle)
+na adrese `/openai/v1/`, nie už vyradený koncový bod GitHub Models ani zastarané predbežné rozhranie API.
+
+## Inštalácia a testovanie celého modulu
+
+Spustite tieto príkazy PowerShellu z tohto adresára. Krátka cesta k virtuálnemu prostrediu
+pomáha obísť zastaraný maximálny limit dĺžky cesty v systéme Windows v `pywin32` závislosti.
+Použite nové prostredie, nie interpret z iného projektu.
+
+```powershell
+python --version
+python -m venv "$env:TEMP\mcp10-env"
+$python = "$env:TEMP\mcp10-env\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python -m playwright install chromium
+& $python -m pytest -q tests
+& $python .\lab2\code\agent.py
+```
+
+Očakávajte nenulový počet testov a žiadne zlyhania. Predvolené spustenie agenta otvorí
+Chromium, prejde na pribalenú stránku a vypíše `resultType: "complete"` s hodnotou
+`structuredContent.title` nastavenou na `MCP browser lesson`. Model sa nevolá.
+V systémoch macOS/a Linux použite `python3`, krátku cestu, napríklad `/tmp/mcp10-env`, a dané
+prostredie; `bin/python`predpoklady systému Linux pre Playwright môžu vyžadovať
+`python -m playwright install --with-deps chromium`.
+
+Zamknuté súbory v repozitári zaznamenávajú presné verzie a hashy závislostí. Ako
+alternatívu k pip môžete nainštalovať uv **0.13.10** a spustiť:
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-uv"
+uv sync --frozen --extra dev --python 3.13.17
+uv run --frozen python -m playwright install chromium
+uv run --frozen python -m pytest -q tests
+```
+
+Ide o lekcie spúšťané zo zdrojového kódu, nie o nainštalované distribúcie Pythonu. Ak
+nie je dostupný hostiteľ balíkov, použite schválené zrkadlo alebo vyriešte problém s TLS;
+nevypínajte overovanie certifikátov. Pozrite si
+[nastavenie Inspectora](inspector/README.md) a jeho voliteľný postup zostavenia zo zdrojového kódu.
+
+### Zmena závislostí
+
+Udržujte `pyproject.toml`, `uv.lock`, a `requirements.lock` v synchronizácii. Po
+zámernej zmene závislostí použite zdokumentovanú verziu uv na opätovné vygenerovanie
+oboch zamknutých súborov z tohto adresára:
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+V prípade potreby aktualizujte vyššie uvedený základ verzií. Pracovný postup overovania ukážky
+kontroluje, či sa manifest zhoduje s `uv.lock` a či sa hashmi overené
+požiadavky zhodujú s exportom so zmrazenými verziami. Potom otestuje oba zdokumentované spôsoby inštalácie
+v samostatných čistých prostrediach vrátane testov lokálneho HTTP klienta/a servera
+a predvoleného toku agenta prehliadača s lokálnou stránkou. Tieto kontroly
+neoverujú voliteľný prístup k živému modelu, prihlásenie do Azure ani externé zápisy na GitHub.
+
+## Pochopenie pripojenia
+
+V týchto príkladoch umožňuje zisťovanie klientovi spoznať identitu servera,
+podporované verzie a funkcie. Klient použije
+`Client(..., mode="2026-07-28")` a potom
+`client.session.send_discover("2026-07-28")`, overí typovanú odpoveď
+a prevezme ju. Tým sa obíde syntetická vyrovnávacia pamäť zisťovania, ktorú naplnil
+režim explicitnej verzie. Overí sa inzerovaná verzia a nikdy sa
+nevráti k `initialize`. Verzia SDK 2.3.0 spracúva verziu pre jednotlivé požiadavky, schopnosti klienta
+a metadáta identity, hlavičky HTTP `Mcp-Method`/`Mcp-Name` , identitu servera,
+pokyny pre vyrovnávaciu pamäť a `resultType`. Každá požiadavka HTTP je samostatná;
+príklady nepoužívajú `Mcp-Session-Id`, obnoviteľné SSE ani implicitný stav pripojenia.
+
+Testy pokrývajú trasy SDK pre nástroje, zdroje a výzvy. Používajú
+syntetické údaje o počasí, dočasný lokálny repozitár Git, zachytené
+volanie editora a simulované odpovede poskytovateľa. Nevytvárajú repozitáre GitHub,
+neotvárajú editor, nenasadzujú do Azure ani nespôsobujú náklady na modely.
+
+## Bezpečné pripojenie a nasadzovanie
+
+Pre desktopové nástroje uprednostnite stdio. HTTP sa viaže iba na `127.0.0.1`; zoznam povolených hodnôt Host/a Origin
+je zapnutý. Agent hostovaný v cloude sa nedokáže pripojiť k lokálnej adrese
+loopback. Laboratórne servery HTTP nemajú overovanie a nie sú určené na produkčné
+použitie. Nevystavujte ich cez verejné tunely ani nemeňte adresu naviazania
+na `0.0.0.0` ako skratku.
+
+V produkčnom prostredí implementujte TLS, autorizáciu MCP s tokenmi viazanými na cieľovú skupinu,
+povolenia nástrojov pre jednotlivých používateľov, explicitný zoznam povolených pôvodov, kvóty, časové limity
+a izolované procesy. Nepreposielajte prihlasovacie údaje poskytovateľa serverom MCP ani
+nepovažujte text stránky servera/za oprávnenie vykonávať zmeny. Pred nasadením si prečítajte
+[najlepšie postupy zabezpečenia MCP](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+.
+
+## Riešenie problémov
+
+- Ak `python --version` nemá verziu 3.13.17, nainštalujte túto verziu a pred inštaláciou zamknutého súboru
+  znova vytvorte prostredie.
+- Ak Chromium nie je nainštalované, znova spustite príkaz `playwright install chromium` príkaz
+  s tým istým `$python` interpretom, ktorým spúšťate agenta.
+- Ak sa port 3001 už používa, pred spustením ďalšieho servera zastavte ten druhý
+  alebo nastavte `PORT` a aktualizujte adresu URL klienta.
+- Ak `server/discover` vyprší časový limit, skontrolujte verziu Pythonu, prostredie a chyby
+  servera. Spustenie nie je úspešné, kým sa nedokončí zisťovanie.
+- Test používajúci fixture nedokazuje, že funguje živý poskytovateľ, klonovanie z GitHubu
+  ani desktopový hostiteľ. Voliteľné kroky pre živé prostredie vykonajte osobitne podľa pokynov každého cvičenia.
+
+## Ďalšie kroky
+
+Začnite [cvičením 1](lab1/README.md). Po cvičení 4 pokračujte na
+[Modul 11: Praktické cvičenia so serverom MCP](../11-MCPServerHandsOnLabs/README.md).
 
 ---
 

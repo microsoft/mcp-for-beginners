@@ -1,85 +1,94 @@
-# Spustenie ukážky
+# Miestna autorizácia JWT
 
-## Inštalácia závislostí
+Táto lekcia vychádza z [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Spustite lokálny server, ktorý overuje podpísaný výukový token a jeho rozsah.
+
+## Čo sa naučíte
+
+Vygenerujte token, zavolajte chránený nástroj a preskúmajte odmietnutý rozsah.
+
+## Predpoklady
+
+Používajte Node.js 26.14.0 LTS. Toto miestne cvičenie s HS256 učí overovanie tokenov a
+kontrolu rozsahu, nie produkčné OAuth. Nevystavujte ho verejne ani opakovane nepoužívajte jeho
+výukové tokeny.
+Preštudujte si [lekciu o autentifikácii](../../README.md) najprv.
+
+## Nastavenie a spustenie
+
+Z tohto adresára nainštalujte závislosti a zostavte projekt:
 
 ```sh
-npm install
-```
-
-## Zostavenie
-
-```sh
+npm ci
 npm run build
 ```
 
-## Generovanie tokenov
+Vygenerujte podpisový tajný kľúč v PowerShelli a potom krátkodobý token:
 
-```sh
+```powershell
+$env:JWT_SECRET = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 npm run generate
-```
-
-Týmto sa vytvorí token v súbore *.env*. Klient bude čítať z tohto súboru.
-
-## Spustenie kódu
-
-Spustite server pomocou:
-
-```sh
 npm start
 ```
 
-Spustite klienta v samostatnom termináli pomocou:
+Generátor ukladá token do ignorovaného `.env.token` súboru bez
+jeho vypísania alebo zmeny `.env`. Vygenerovaním ďalšieho tokenu sa nahradí `.env.token`.
+Nezdieľajte token ani nezaraďujte súbor do systému správy verzií. Obmedzte prístup k súboru pomocou
+oprávnení vášho operačného systému. Platnosť tokenu uplynie po jednej hodine.
+V systémoch POSIX generátor pred zápisom nastaví oprávnenia iba pre vlastníka,
+a to aj pri nahrádzaní existujúceho súboru. V systéme Windows nakonfigurujte zoznam riadenia prístupu (ACL) súboru
+sami; bitové masky režimu POSIX neposkytujú ochranu pomocou ACL systému Windows.
+V druhom termináli v tomto adresári spustite `npm run client`. Klient číta
+tento token a pripne `2026-07-28`;
+server overuje HS256, expiráciu, vydavateľa, cieľovú skupinu, používateľa a `User.Read` rozsah
+pri každej požiadavke. Pri reštartovaní servera nastavte rovnaký `JWT_SECRET` .
 
-```sh
-npm run client
-```
+Server sa naviaže na `127.0.0.1:8000/mcp`a odmieta nedôveryhodné hodnoty hlavičky Host/a hodnoty Origin,
+a neudržiava prenosy relácií. `process-files` dostáva svoj súbor
+explicitne, namiesto uchovávania skrytého stavu jednotlivých relácií. Klient
+uvádza `Files processed: 3`: príklad počíta dodané názvy; tieto súbory
+nečíta. V `src/server.ts`zmeňte požadovaný rozsah z `User.Read`
+na `User.Write`, znovu zostavte a reštartujte, aby ste to pozorovali `403`. Obnovte pôvodný
+rozsah a po dokončení znovu zostavte projekt.
 
-V termináli servera by ste mali vidieť výstup podobný:
+## Pojmy
 
-```text
-User exists
-User has required scopes
-Middleware executed
-```
+Webový token JSON (JWT) obsahuje deklarácie, ako sú vydavateľ a cieľová skupina.
+HS256 podpisuje token pomocou zdieľaného tajného kľúča; rozsah označuje oprávnenie.
+Toto miestne cvičenie nie je autorizačný server OAuth.
 
-a v termináli klienta by ste mali vidieť výstup podobný:
+## Riešenie problémov
 
-```text
-Connected to MCP server with session ID: c1e50d7b-acff-4f11-8f96-5ae490ca1eaa
-Available tools: { tools: [ { name: 'process-files', inputSchema: [Object] } ] }
-Client disconnected.
-Exiting...
-```
+Ak klient alebo skript na kontrolu tokenu vypíše `Run npm run generate first`,
+, spustite `npm run generate` z tohto adresára, aby ste vytvorili `.env.token`, a skúste to znova.
 
-### Zmeny
+Ak klient dostane `401`, vygenerujte nový token s rovnakým `JWT_SECRET`
+používaným spusteným serverom. Ak je spojenie
+odmietnuté, skontrolujte, či server beží.
 
-Poďme sa uistiť, že rozumieme rozsahom. Nájdite súbor *server.ts* a tento kód:
+## Spustenie regresných testov
 
-```typescript
- if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-```
+Spustite `npm test` z tohto adresára na vykonanie regresných testov generovania tokenov a súborov tokenov
+. Zdieľaná validačná sada JavaScriptu spúšťa aj tieto testy.
+Test oprávnení POSIX sa v systéme Windows preskočí a neoveruje ACL systému Windows.
 
-Toto hovorí, že odovzdaný token musí mať "User.Read". Zmeňme to na "User.Write". Teraz spustite `npm run build` a reštartujte server pomocou `npm start`. Teraz by ste mali vidieť, že autentifikácia zlyhala, pretože nemáme tento rozsah (máme User.Read a Admin.Write):
+## Overte si, či ste porozumeli
 
-Klient teraz hovorí
+Stačí na udelenie prístupu platný podpis? Nie. Tento server kontroluje aj
+deklarácie tokenu a požadovaný rozsah.
 
-```text
-Error initializing client: Error: Error POSTing to endpoint (HTTP 403): Forbidden - insufficient scopes
-```
+## Zhrnutie
 
-a v termináli servera môžete vidieť, že hovorí:
+Server kontroluje podpis tokenu, jeho deklarácie a požadovaný rozsah.
 
-```text
-User exists
-```
+## Čo ďalej
 
-a že sa nedostane ďalej.
-
-Buď pridajte tento rozsah "User.Write" a spustite `npm run generate` a znovu spustite klienta, ALEBO zmeňte kód servera späť.
+Pokračujte na [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Upozornenie**:  
-Tento dokument bol preložený pomocou služby AI prekladu [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, upozorňujeme, že automatizované preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho pôvodnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za akékoľvek nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vyhlásenie o zodpovednosti**:
+Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, vezmite prosím na vedomie, že automatické preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho natívnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za žiadne nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

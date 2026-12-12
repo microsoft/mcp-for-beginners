@@ -1,31 +1,73 @@
-# サンプルの実行
+# VS Code の構成例
 
-ここでは、すでに動作するサーバーコードがあることを想定しています。前の章のいずれかからサーバーを見つけてください。
+このレッスンでは、 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## mcp.json の設定
+VS Code で Copilot 用のローカルサーバーを構成し、従来の
+エディター管理の構成形式と比較します。
 
-参照用のファイルはこちらです、[mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json)。
+## 学べること
 
-サーバーエントリを必要に応じて変更し、実行に必要な完全なコマンドを含めた絶対パスを指定してください。
+stdio サーバーを追加し、ツール呼び出しの結果を確認します。
 
-上記の参照ファイルの例では、サーバーエントリは次のようになっています：
+## 前提条件
+
+Copilot を備えた VS Code と、 [TypeScript ファーストサーバー](../../01-first-server/solution/typescript/README.md)
+をリポジトリ全体のクローン内でビルドしておきます。
+
+## 現在の Copilot のセットアップ
+
+次をビルドします。 [TypeScript ファーストサーバー](../../01-first-server/solution/typescript/README.md).
+Copilot セッションで、次を実行します **MCP: Add Server**, を選択し、 **Command (stdio)**,
+を選択して、次を入力します `node` 続けて、ビルド済みのものへの絶対パスを入力します `build/index.js`.
+名前を付けて `hello-mcp` 次を選択します **Global** > **Copilot Global**. Copilot に依頼して
+その `add` ツールを使用し、ツールの結果を確認します。詳しい手順については、 [レッスン](../README.md)
+をご覧ください。
+
+## 従来の構成例
+
+以下は、非推奨となった
+Local harness 用の古いエディター管理の例です。対象となるエントリは Copilot に転送できますが、
+.NET の例にある Local 固有の入力プロンプトは転送できません。再利用する前に、
+[構成リファレンス](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+をご覧ください。
+
+### 従来のエディター管理の mcp.json
+
+参考用のファイルを次に示します。 [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json)。これを、 `.vscode` VS Code で開くワークスペース内のフォルダーにコピーします。
+
+サーバーエントリを必要に応じて変更し、実行するコマンド全体を指定します。絶対パスを使用するか、 `${workspaceFolder}`：次のような相対パスは `build/index.js` 開いたワークスペースがサーバー自身のフォルダーである場合にのみ機能します。
+
+前述の例のファイルでは、サーバーエントリは次のようになっています。リポジトリをワークスペースとして開いたことを前提に、TypeScript サーバーを次の場所から起動します [01-first-server](../../../../../03-GettingStarted/01-first-server/solution/typescript)。そのため、まずこのサーバーをビルドします。
+
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
+```
 
 <details>
 <summary>node.js</summary>
+
 ```json
-"hello-mcp": {
-    "command": "node",
-    "args": [
-        "build/index.js"
-    ]
+{
+    "servers": {
+        "hello-mcp": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
+            ]
+        }
+    }
 }
 ```
+
 </details>
 
 <details>
 <summary>.NET</summary>
 
-GitHub リポジトリのルートを入力する必要があるかもしれません。これは、`git rev-parse --show-toplevel` コマンドで取得できます。
+GitHub リポジトリのルートを入力する必要がある場合があります。これは次のコマンドで取得できます。 `git rev-parse --show-toplevel`.
 
 ```jsonc
 {
@@ -52,25 +94,45 @@ GitHub リポジトリのルートを入力する必要があるかもしれま�
 
 </details>
 
-これは次のようなコマンドを実行することに対応します：`node build/index.js`。
+node.js のエントリは、次を実行することに相当します `node <repository-root>/03-GettingStarted/01-first-server/solution/typescript/build/index.js`。.NET のエントリでは、代わりに `${workspaceFolder}` を使用することもできます `${input:repository-root}` リポジトリをワークスペースとして開いている場合。
 
-- 選択したランタイムやサーバーの場所に応じて、サーバーファイルがある場所やサーバー起動に必要な内容に合わせて、このサーバーエントリを変更してください。
+- サーバーファイルの場所や、選択したランタイムとサーバーの場所に応じた起動方法に合わせて、このサーバーエントリを変更します。
 
-## サーバーの機能を利用する
+## 従来のサーバーの機能を利用する
 
-- *mcp.json* を *./vscode* フォルダーに追加したら、`play` アイコンをクリックします。
+- 次の `play` アイコンをクリックします。追加した *mcp.json* を *.vscode* フォルダーに追加すると、
 
-    GitHub Copilot のチャットフィールドのすぐ上にあるツールアイコンの変化を観察してください。利用可能なツールの数が増えます。
+    利用可能なツール数が増えるようにツールアイコンが変化することを確認します。ツールアイコンは GitHub Copilot のチャット入力欄のすぐ上にあります。
 
-## ツールを実行する
+## 従来のインターフェースでツールを実行する
 
-- ツールの説明に合ったプロンプトをチャットウィンドウに入力します。例えば、ツール `add` を起動するには「add 3 to 20」のように入力します。
+- チャットウィンドウに、ツールの説明に合ったプロンプトを入力します。たとえば、ツールを起動するには `add` 「add 3 to 20」のように入力します。
 
-    チャットテキストボックスの上にツールを選択して実行するように促す表示が見えるはずです。次の画像のように：
+    次の例のように、ツールを実行するために選択するよう促す表示が、チャット入力欄の上に表示されます。
 
-    ![ツールを実行したいことを示す VS Code](../../../../../translated_images/ja/vscode-agent.d5a0e0b897331060.webp)
+    ![add ツールの実行許可を求める以前のチャットインターフェース。](../../../../../translated_images/ja/vscode-agent.d5a0e0b897331060.webp)
 
-    ツールを選択すると、もし先ほどのようにプロンプトを入力していれば「23」という数値結果が得られます。
+    ツールを選択すると、前述のようなプロンプトの場合、「23」という数値結果が表示されます。
+
+## トラブルシューティング
+
+Copilot がサーバーを起動できない場合は、サーバーがビルド済みであること、および
+設定した絶対パスが `build/index.js`.
+
+## 理解度チェック
+
+は何を `${workspaceFolder}` エディター管理の例で指していますか？これは、VS Code で開いた
+フォルダーを指すため、サーバーのパスはその
+フォルダーからの相対パスである必要があります。ネイティブの Copilot 構成では異なる形式を使用します。
+
+## まとめ
+
+現在の Copilot のセットアップと従来のエディター管理構成では、サーバーの登録に異なる
+形式を使用します。
+
+## 次のステップ
+
+次は、 [stdio トランスポート](../../05-stdio-server/README.md).
 
 ---
 

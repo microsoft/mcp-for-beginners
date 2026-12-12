@@ -1,141 +1,189 @@
-# 建立客戶端
+# 建立用戶端
 
-客戶端是自訂應用程式或腳本，直接與 MCP 伺服器通訊以請求資源、工具和提示。與使用檢查器工具不同，後者提供與伺服器互動的圖形界面，而編寫自己的客戶端則允許程式化和自動化的互動。這使得開發人員能將 MCP 功能整合到自己的工作流程中，自動化任務，並打造符合特定需求的自訂解決方案。
+本課程以 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 概述
+**程度:** 初級。 **預計時間:** 45–90 分鐘，不包括設定時間。
+**先修課程:** [你的第一個伺服器](../01-first-server/README.md).
 
-本課介紹 Model Context Protocol (MCP) 生態系中的客戶端概念。您將學習如何撰寫自己的客戶端並連線到 MCP 伺服器。
+**學習路徑:** [上一課：第一個伺服器](../01-first-server/README.md) |
+[下一課：配備 LLM 的用戶端](../03-llm-client/README.md).
+
+用戶端是自訂應用程式或指令碼，會直接與 MCP 伺服器通訊，以要求資源、工具和提示。與提供圖形介面以便與伺服器互動的檢查工具不同，編寫自己的用戶端可進行程式化及自動化互動。這讓開發人員能將 MCP 功能整合至自己的工作流程、自動執行任務，並建置切合特定需要的自訂解決方案。
+
+## 概覽
+
+本課程會介紹 Model Context Protocol (MCP) 生態系統中的用戶端概念。你將學習如何編寫自己的用戶端，並讓它連線至 MCP 伺服器。
 
 ## 學習目標
 
-在本課結束時，您將能夠：
+完成本課程後，你將能夠：
 
-- 了解客戶端的功能。
-- 撰寫您自己的客戶端。
-- 連接並測試客戶端與 MCP 伺服器，確保其運作正常。
+- 了解用戶端可以做甚麼。
+- 編寫自己的用戶端。
+- 連線用戶端並與 MCP 伺服器進行測試，確保伺服器如預期般運作。
 
-## 撰寫客戶端需要什麼？
+## 編寫用戶端需要甚麼？
 
-撰寫客戶端時，您需要執行以下步驟：
+編寫用戶端時，你需要進行以下步驟：
 
-- <strong>匯入正確的函式庫</strong>。您將會使用與之前相同的函式庫，只是使用不同結構。
-- <strong>實例化客戶端</strong>。這會涉及建立客戶端實例並連接到選擇的通訊傳輸方式。
-- <strong>決定要列出哪些資源</strong>。您的 MCP 伺服器帶有資源、工具和提示，您需要決定列出其中的哪一項。
-- <strong>將客戶端整合到主機應用程式</strong>。一旦了解伺服器能力，您需要將此整合到主機應用程式，讓使用者輸入提示或指令時，能呼叫相應的伺服器功能。
+- <strong>匯入正確的程式庫</strong>. 你將使用與之前相同的程式庫，只是採用不同的構件。
+- <strong>建立用戶端實例</strong>. 這包括建立用戶端實例，並將其連線至所選的傳輸方式。
+- <strong>決定要列出哪些資源</strong>. 你的 MCP 伺服器包含資源、工具和提示，你需要決定要列出哪些項目。
+- <strong>將用戶端整合至主應用程式</strong>. 了解伺服器的功能後，你需要將其整合至主應用程式，讓使用者輸入提示或其他指令時，便會呼叫相應的伺服器功能。
 
-現在我們大致了解接下來要做的事，讓我們看一下範例。
+現在我們已大致了解接下來要做甚麼，讓我們看看一個例子。
 
-### 範例客戶端
+### 哪個要求會先發出？
 
-讓我們看看這個範例客戶端：
+在 `2026-07-28` 沒有 `initialize` 握手，也沒有規定必須先發出哪個呼叫。
+每個要求都會在 `_meta`,
+中附帶其通訊協定版本和用戶端功能，因此以下兩者都可以作為第一個要求：
+
+| 第一個要求 | 用戶端選擇它時 | 伺服器的回應 |
+| --- | --- | --- |
+| `server/discover` | 它希望先取得支援的版本和伺服器功能，再進行其他操作。 | `supportedVersions`、功能和伺服器資訊。 |
+| `tools/list` (或任何其他一般要求) | 它已知道要使用的版本。 | 一般回應，或在版本錯誤時回傳 `-32022` 支援的版本。 |
+
+伺服器必須實作 `server/discover`；用戶端則可以呼叫它。以下幾個
+範例會先進行探索；這是那些用戶端自行選擇的做法，並非
+通訊協定規定。 `first-request-without-discovery` 中的
+[3.17 線路傳輸記錄](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) 證明
+另一種次序也能在實際伺服器上運作。
+
+如想選擇進行本機程式碼及處理程序權限的實作練習，請試試
+[Python stdio 程式碼查詢練習](./solution/python/code-lookup/README.md).
+它會使用一次性儲存庫，而且不需要模型或雲端帳戶。
+
+### 用戶端範例
+
+來看看這個用戶端範例：
 
 ### TypeScript
 
+這個完整用戶端會從 `solution/typescript` 開始執行， `npm ci` 之後再執行 `npm run build`:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 
-// 列出提示
+// List prompts
 const prompts = await client.listPrompts();
 
-// 取得提示
+// Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
 
-// 列出資源
+console.log("Prompt: ", prompt.messages[0].content);
+
+// List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
 
-// 閱讀資源
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
+
+// Read a resource
 const resource = await client.readResource({
-  uri: "file:///example.txt"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
-// 呼叫工具
+// Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
+
+console.log("Tool result: ", result);
+
+await client.close();
 ```
 
-在上面程式碼，我們：
+已簽入的用戶端會 `for...in` 迴圈列印資源索引，而非資源
+名稱。如果伺服器沒有列出任何具體資源，就不會列印資源索引；範本會另行列出。
+範本會另行列出。
 
-- 匯入函式庫
-- 建立客戶端實例並使用 stdio 做為傳輸連接。
-- 列出提示、資源和工具並呼叫它們。
+## 練習：編寫用戶端
 
-就是這樣，一個能與 MCP 伺服器通訊的客戶端誕生了。
+如上所述，讓我們逐步解說程式碼；如果你想一邊跟着編寫，也完全沒問題。
+選擇一種語言。以下程式碼片段會逐步建構；如使用 Python，請將列出項目和呼叫項目的程式碼片段
+放在已連線的 `async with`
+區塊內，並在它結束前執行。連結中的解答提供完整檔案。
 
-下一個練習部分我們將慢慢拆解每段程式碼並解釋其運作原理。
+### -1- 匯入程式庫
 
-## 練習：撰寫客戶端
-
-如前所述，我們慢慢解說程式碼，如果您願意，歡迎一起實作。
-
-### -1- 匯入函式庫
-
-先匯入我們需要的函式庫，我們需要引用客戶端以及所選通訊協定 stdio。stdio 是設計在本機執行的通訊協定。SSE 是另一個通訊協定，會在未來章節介紹，但目前先以 stdio 進行。
+匯入用戶端和傳輸程式庫。使用 **stdio**, 時，用戶端會啟動
+本機伺服器，並透過其標準輸入和輸出交換訊息。
+如要連線至另外託管的伺服器，請參閱
+[Streamable HTTP](../06-http-streaming/README.md)。較舊的 HTTP+SSE
+傳輸方式已棄用；請勿在新的實作中使用。
 
 #### TypeScript
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 ```
 
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp import Client, StdioServerParameters
 ```
 
 #### .NET
 
 ```csharp
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 ```
 
 #### Java
 
-對於 Java，您將建立一個連線至前一練習的 MCP 伺服器之客戶端。使用 [Getting Started with MCP Server](../../../../03-GettingStarted/01-first-server/solution/java) 範例中的 Java Spring Boot 專案結構，於 `src/main/java/com/microsoft/mcp/sample/client/` 目錄內建立新的 Java 類別 `SDKClient`，並加入以下匯入：
+使用 Java 時，你將建立一個用戶端，連線至上一個練習中的 MCP 伺服器。沿用同一個 Java Spring Boot 專案結構，該結構來自 [開始使用 MCP 伺服器](../../../../03-GettingStarted/01-first-server/solution/java)，建立名為 `SDKClient` 的新 Java 類別，並在 `src/main/java/com/microsoft/mcp/sample/client/` 資料夾中加入以下匯入項目：
 
 ```java
 import java.util.Map;
-import org.springframework.web.reactive.function.client.WebClient;
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
 ```
 
 #### Rust
 
-您需在 `Cargo.toml` 文件中加入以下相依性。
+你需要在 `Cargo.toml` 檔案中加入以下相依項目。
 
 ```toml
 [package]
@@ -144,117 +192,84 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
-從此，您就可以在客戶端程式碼中匯入所需函式庫。
+接下來，你可以在用戶端程式碼中匯入所需的程式庫。
 
 ```rust
 use rmcp::{
     RmcpError,
-    model::CallToolRequestParam,
-    service::ServiceExt,
+    model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use tokio::process::Command;
 ```
 
-接著進入實例化部分。
+接着來看看如何建立實例。
 
-### -2- 實例化客戶端與傳輸
+### -2- 建立用戶端和傳輸方式的實例
 
-我們需要建立傳輸實例以及客戶端實例：
+我們需要分別建立傳輸方式和用戶端的實例：
 
 #### TypeScript
+
+明確指定修訂版本。 `connect()` 會執行 `server/discover`；若伺服器不支援此版本，便會失敗，而不是靜默地降級。
 
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
 
-在上方程式中我們：
-
-- 建立 stdio 傳輸實例。注意它如何指定指令及參數以搜尋並啟動伺服器，這是建立客戶端時必須處理的部分。
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- 透過名稱與版本實例化客戶端。
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- 將客戶端連接至所選用的傳輸。
-
-    ```typescript
-    await client.connect(transport);
-    ```
-
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# 建立 stdio 連線的伺服器參數
-server_params = StdioServerParameters(
-    command="mcp",  # 可執行檔
-    args=["run", "server.py"],  # 可選的命令列參數
-    env=None,  # 可選的環境變數
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # 初始化連線
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-在上述程式中我們：
-
-- 匯入必要函式庫
-- 實例化伺服器參數物件，用以運行伺服器並讓客戶端連線。
-- 定義一個 `run` 方法，呼叫 `stdio_client` 啟動客戶端工作階段。
-- 建立一個入口點，將 `run` 方法提供給 `asyncio.run` 執行。
+在此範例中， `StdioServerParameters` 會識別伺服器處理程序。
+`main` 會連線用戶端、傳送探索要求、驗證回應，
+並採用伺服器宣告的功能。進入點會以 `main`
+執行 `asyncio.run`.
 
 #### .NET
 
-```dotnet
-using Microsoft.Extensions.AI;
+```csharp
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -262,24 +277,30 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddUserSecrets<Program>();
 
-
-
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "dotnet",
-    Arguments = ["run", "--project", "path/to/file.csproj"],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
-在上述程式中，我們：
+在前面的程式碼中，我們已：
 
-- 匯入必要函式庫。
-- 建立 stdio 傳輸並建立名為 `mcpClient` 的客戶端，後者用於列出與呼叫 MCP 伺服器功能。
+- 匯入所需的程式庫。
+- 建立 stdio 傳輸方式和用戶端 `mcpClient`。之後我們會用它來列出及呼叫 MCP 伺服器上的功能。
 
-注意在 "Arguments" 欄，您可以指定 *.csproj* 檔案或執行檔。
+此引數指向已編譯的伺服器 DLL。執行此用戶端前，請先建置同級的
+[伺服器專案](./solution/server/README.md) 。
 
 #### Java
 
@@ -287,7 +308,7 @@ await using var mcpClient = await McpClient.CreateAsync(clientTransport);
 public class SDKClient {
     
     public static void main(String[] args) {
-        var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+        var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
         new SDKClient(transport).run();
     }
     
@@ -299,46 +320,48 @@ public class SDKClient {
 
     public void run() {
         var client = McpClient.sync(this.transport).build();
-        client.initialize();
+        System.out.println("Server = " + client.discover());
         
-        // 你嘅客戶端邏輯寫喺呢度
+        // Your client logic goes here
     }
 }
 ```
 
-在上述程式中，我們：
+在前面的程式碼中，我們已：
 
-- 建立 main 方法，設定 SSE 傳輸，指向我們在 `http://localhost:8080` 執行的 MCP 伺服器。
-- 建立一個客戶端類別，建構子參數為該傳輸。
-- 在 `run` 方法中創建同步 MCP 客戶端並初始化連線。
-- 使用 SSE（伺服器發送事件）傳輸，適合與 Java Spring Boot MCP 伺服器的 HTTP 通訊。
+- 建立一個 main 方法，設定指向 `http://localhost:8080`的 Streamable HTTP 傳輸方式；它會連線至伺服器的預設 MCP 端點， `/mcp`.
+- 建立一個以傳輸方式作為建構函式參數的用戶端類別。
+- 使用官方 SDK 的 `io.modelcontextprotocol.modern` 套件建立同步用戶端，並探索 `2026-07-28`.
+- 使用 `HttpClientMcpTransport` 進行每個要求各自的 Streamable HTTP 傳輸，不使用舊式初始化或通訊協定工作階段。
 
 #### Rust
 
-注意此 Rust 客戶端假設伺服器是同一目錄下名為 "calculator-server" 的兄弟專案。下方程式啟動伺服器並連線。
+已簽入的 Rust 用戶端會從 `03-GettingStarted/01-first-server/solution/rust`啟動伺服器。它會進行探索，並只將 `2026-07-28` 設為偏好的版本。
 
 ```rust
-async fn main() -> Result<(), RmcpError> {
-    // 假設伺服器是一個名為 "calculator-server" 的同層級專案，位於同一目錄下
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("failed to locate workspace root")
-        .join("calculator-server");
+        .join("../../../01-first-server/solution/rust");
 
-    let client = ()
-        .serve(
+    let client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // 待辦事項：初始化
+    // Discovery has completed; later requests carry their own protocol context.
 
-    // 待辦事項：列出工具
+    // TODO: List tools
 
-    // 待辦事項：使用參數 {"a": 3, "b": 2} 呼叫 add 工具
+    // TODO: Call add tool with arguments = {"a": 3, "b": 2}
 
     client.cancel().await?;
     Ok(())
@@ -347,269 +370,196 @@ async fn main() -> Result<(), RmcpError> {
 
 ### -3- 列出伺服器功能
 
-現在，當程式執行時，我們有一個能連線的客戶端。但它尚未列出功能，接下來來實作這部分：
+現在，我們有一個在程式執行時可以連線的用戶端。不過，它實際上還沒有列出伺服器的功能，接下來就來處理這部分：
 
 #### TypeScript
 
+檢查伺服器宣告的功能：
+
 ```typescript
-// 列出提示
-const prompts = await client.listPrompts();
-
-// 列出資源
-const resources = await client.listResources();
-
-// 列出工具
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
 #### Python
 
 ```python
-# 列出可用資源
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# 列出可用工具
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
-此處我們列出可用資源 `list_resources()` 和工具 `list_tools`，並印出它們。
+在此列出可用資源， `list_resources()` 以及工具， `list_tools` 並將它們列印出來。
 
 #### .NET
 
-```dotnet
-foreach (var tool in await client.ListToolsAsync())
+```csharp
+Console.WriteLine("Listing tools");
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
 {
-    Console.WriteLine($"{tool.Name} ({tool.Description})");
+    Console.WriteLine($"Connected to server with tools: {tool.Name}");
 }
 ```
 
-以上為如何列出伺服器上的工具範例，並對每個工具印出其名稱。
+以上示範了如何列出伺服器上的工具。接着，我們會列印每個工具的名稱。
 
 #### Java
 
 ```java
-// 列出及示範工具
-ListToolsResult toolsList = client.listTools();
+// List and demonstrate tools
+ListToolsResult toolsList = client.tools().list();
 System.out.println("Available Tools = " + toolsList);
-
-// 你亦可以 Ping 伺服器以驗證連接
-client.ping();
 ```
 
-在上述程式我了：
+在前面的程式碼中，我們已：
 
-- 呼叫 `listTools()` 取得 MCP 伺服器所有可用工具。
-- 使用 `ping()` 驗證與伺服器之連線是否正常。
-- `ListToolsResult` 物件包含所有工具資訊，包含名稱、描述與輸入結構。
+- 呼叫 `client.tools().list()` 以取得伺服器的工具。
+- 接收一個 `ListToolsResult` ，其中包含所有工具的資訊，包括名稱、說明和輸入結構描述。
 
-很好，現在取得所有功能。問題是何時使用它們？此客戶端很簡單，意味須明確呼叫相應功能。下一章我們會建立更進階的客戶端，並能存取它自己的大型語言模型 (LLM)。不過先看看如何呼叫伺服器功能：
+通訊協定已不再定義 `ping`。如需檢查版本支援或功能，請呼叫 `server/discover`.
+
+很好，現在我們已取得所有功能。那麼問題來了：甚麼時候會用到它們？這個用戶端相當簡單，意思是我們需要在想使用功能時明確呼叫它們。下一章會建立一個更進階的用戶端，讓它能使用自己的大型語言模型（LLM）。不過現在，先來看看如何呼叫伺服器上的功能：
 
 #### Rust
 
-在 main 函數中，初始化客戶端後，可初始化伺服器並列出部分功能。
+在 `main` 函式中，連線用戶端後，讀取伺服器資訊並列出部分功能。沒有 `initialize` 握手；每個要求都會附帶自己的通訊協定中繼資料。
 
 ```rust
-// 初始化
 let server_info = client.peer_info();
 println!("Server info: {:?}", server_info);
 
-// 列出工具
+// List tools
 let tools = client.list_tools(Default::default()).await?;
 println!("Available tools: {:?}", tools);
 ```
 
 ### -4- 呼叫功能
 
-要呼叫功能需指定正確的參數，某些情況還需指定呼叫名稱。
+要呼叫功能，我們必須確保指定正確的引數；在某些情況下，還需要指定要呼叫的項目名稱。
 
 #### TypeScript
 
+讀取問候內容、取得審閱提示，並呼叫加法功能：
+
 ```typescript
-
-// 閱讀資源
-const resource = await client.readResource({
-  uri: "file:///example.txt"
-});
-
-// 呼叫工具
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// 呼叫提示
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
-
-在上述程式中，我們：
-
-- 讀取資源，我們呼叫 `readResource()` 並指定 `uri`。伺服器端大概是這模樣：
-
-    ```typescript
-    server.resource(
-        "readFile",
-        new ResourceTemplate("file://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    我們的 `uri` 值 `file://example.txt` 對應伺服器的 `file://{name}`。`example.txt` 會綁定至 `name`。
-
-- 呼叫工具，透過指定工具 `name` 及其 `arguments` 來呼叫：
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- 取得提示，呼叫 `getPrompt()` 並指定 `name` 與 `arguments`。伺服器程式碼如下：
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    你的客戶端程式碼如上，即與伺服器宣告相符：
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
 
 #### Python
 
 ```python
-# 讀取一個資源
-print("READING RESOURCE")
-content, mime_type = await session.read_resource("greeting://hello")
+from mcp.types import TextResourceContents
 
-# 調用一個工具
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
-在上述程式中，我們：
+在前面的程式碼中，我們已：
 
-- 呼叫名為 `greeting` 的資源，使用 `read_resource`。
-- 呼叫名為 `add` 的工具，使用 `call_tool`。
+- 使用名為 `greeting` 的資源 `read_resource`.
+- 使用名為 `add` 的工具 `call_tool`.
 
 #### .NET
 
-1. 我們加了程式碼來呼叫工具：
+1. 讓我們加入一些呼叫工具的程式碼：
 
   ```csharp
   var result = await mcpClient.CallToolAsync(
-      "Add",
+      "add",
       new Dictionary<string, object?>() { ["a"] = 1, ["b"] = 3  },
       cancellationToken:CancellationToken.None);
   ```
 
-1. 用以下程式碼印出結果：
+1. 以下是一些用來列印結果的處理程式碼：
 
   ```csharp
-  Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
-  // Sum 4
+  Console.WriteLine("Result: " + ((TextContentBlock)result.Content[0]).Text);
+  // Result: Sum 4
   ```
 
 #### Java
 
 ```java
-// 調用各種計算器工具
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+// Call various calculator tools
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 System.out.println("Add Result = " + resultAdd);
 
-CallToolResult resultSubtract = client.callTool(new CallToolRequest("subtract", Map.of("a", 10.0, "b", 4.0)));
+CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
 System.out.println("Subtract Result = " + resultSubtract);
 
-CallToolResult resultMultiply = client.callTool(new CallToolRequest("multiply", Map.of("a", 6.0, "b", 7.0)));
+CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
 System.out.println("Multiply Result = " + resultMultiply);
 
-CallToolResult resultDivide = client.callTool(new CallToolRequest("divide", Map.of("a", 20.0, "b", 4.0)));
+CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
 System.out.println("Divide Result = " + resultDivide);
 
-CallToolResult resultHelp = client.callTool(new CallToolRequest("help", Map.of()));
+CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
 System.out.println("Help = " + resultHelp);
 ```
 
-在上述程式中，我們：
+在前面的程式碼中，我們已：
 
-- 使用 `callTool()` 方法與 `CallToolRequest` 對象多次呼叫計算機工具。
-- 每次工具呼叫均指定工具名稱及其所需參數 `Map`。
-- 伺服器工具期望特定參數名稱（例如數學運算的 "a", "b"）。
-- 結果透過 `CallToolResult` 物件帶回伺服器回應。
+- 使用新版 SDK 的 `client.tool(...).arguments(...).call()` builder 呼叫計算機工具。
+- 每次工具呼叫都會指定工具名稱，以及該工具所需的 `Map` 引數
+- 。伺服器工具會使用特定的參數名稱 (，例如數學運算會使用「a」和「b」).
+- 結果會以 `CallToolResult` 物件傳回，其中包含伺服器的回應。
 
 #### Rust
 
 ```rust
-// 呼叫加法工具，參數為 = {"a": 3, "b": 2}
+// Call add tool with arguments = {"a": 3, "b": 2}
 let a = 3;
 let b = 2;
 let tool_result = client
-    .call_tool(CallToolRequestParam {
-        name: "add".into(),
-        arguments: serde_json::json!({ "a": a, "b": b }).as_object().cloned(),
-    })
+    .call_tool(
+        CallToolRequestParams::new("add").with_arguments(
+            serde_json::json!({ "a": a, "b": b })
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        ),
+    )
     .await?;
 println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 ```
 
-### -5- 執行客戶端
+### -5- 執行用戶端
 
-要執行客戶端，請在終端機輸入下列指令：
+要執行用戶端，請在終端機中輸入以下指令：
 
 #### TypeScript
 
-將以下條目加入 *package.json* 的 "scripts" 區段：
-
-```json
-"client": "tsc && node build/client.js"
-```
+在 `solution/typescript`中執行：
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
 
+用戶端會啟動同級的 `build/index.js` 伺服器；無須另外開啟伺服器終端機。
+
 #### Python
 
-使用下方指令呼叫客戶端：
+在 `solution/python`中依照其
+[設定指示](./solution/python/README.md)操作，然後執行：
 
 ```sh
 python client.py
@@ -617,34 +567,40 @@ python client.py
 
 #### .NET
 
+建置同級的 [伺服器專案](./solution/server/README.md)，然後執行
+用戶端 `solution/dotnet`:
+
 ```sh
 dotnet run
 ```
 
 #### Java
 
-先確定您的 MCP 伺服器正在 `http://localhost:8080` 運行，然後執行客戶端：
+首先，確保 MCP 伺服器正在 `http://localhost:8080`上執行。然後執行用戶端：
 
 ```bash
-# 建構你的專案
+# Build you project
 ./mvnw clean compile
 
-# 執行客戶端
+# Run the client
 ./mvnw exec:java -Dexec.mainClass="com.microsoft.mcp.sample.client.SDKClient"
 ```
 
-或者，您亦可直接執行方案資料夾 `03-GettingStarted\02-client\solution\java` 中提供的完整客戶端專案：
+或者，你也可以執行解答資料夾中提供的完整用戶端專案 `03-GettingStarted\02-client\solution\java`:
 
 ```bash
-# 導航到解決方案目錄
+# Navigate to the solution directory
 cd 03-GettingStarted/02-client/solution/java
 
-# 建構並執行 JAR
+# Build and run the JAR
 ./mvnw clean package
 java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
 #### Rust
+
+在 `solution/rust`中依照
+[Rust 設定指南](./solution/rust/README.md)操作，然後執行：
 
 ```bash
 cargo fmt
@@ -653,35 +609,38 @@ cargo run
 
 ## 作業
 
-本作業中，您將利用所學建立一個客戶端，但請創建屬於您自己的客戶端。
+在本作業中，你會運用所學來建立用戶端，並親自編寫一個用戶端。
 
-這裡有一個伺服器可供您透過客戶端程式碼呼叫，看看您能否幫伺服器加入更多功能來增加趣味。
+以下是一個可透過用戶端程式碼呼叫的伺服器。試試看能否為伺服器加入更多功能，令它更有趣。
 
 ### TypeScript
 
+作業請使用目前這個伺服器。加入另一個工具，然後擴充已固定版本的用戶端來呼叫它：
+
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// 建立一個 MCP 伺服器
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
-// 新增一個加法工具
-server.tool("add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// 新增一個動態問候資源
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -690,43 +649,52 @@ server.resource(
   })
 );
 
-// 開始從標準輸入接收訊息並在標準輸出發送訊息
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 ### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# 建立一個MCP伺服器
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# 新增一個加法工具
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
 
-# 新增一個動態問候資源
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
 ### .NET
@@ -759,141 +727,104 @@ public static class CalculatorTool
 }
 ```
 
-請參閱此專案學習如何 [新增提示和資源](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs)。
+請參閱官方範例，了解如何加入 [提示](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Prompts) 和 [資源](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Resources).
 
-另可參考此連結學習如何呼叫 [提示與資源](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/src/ModelContextProtocol/Client/)。
+另外，請查看此連結，了解如何呼叫 [提示和資源](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
 ### Rust
 
-在 [前一部分](../../../../03-GettingStarted/01-first-server) 您已學會如何使用 Rust 建立簡易 MCP 伺服器。您可繼續擴展該伺服器，或參考這個連結取得更多 Rust MCP 伺服器範例：[MCP Server Examples](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
+在 [上一節](../../../../03-GettingStarted/01-first-server)中，你已學習如何使用 Rust 建立簡單的 MCP 伺服器。你可以在此基礎上繼續建置，或查看此連結中的更多 Rust MCP 伺服器範例： [MCP 伺服器範例](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
 
 ## 解答
 
-<strong>解答資料夾</strong> 包含完整且可直接執行的客戶端實作，示範本教學涵蓋的所有概念。每份解答包含獨立的客戶端與伺服器程式碼專案。
+解答 <strong>資料夾</strong> 包含各語言的用戶端。有些用戶端會啟動
+本機伺服器，而 Java 用戶端則會連線至另外執行的伺服器。
+各語言的功能和設定各有不同；請參閱相應語言的 README。
 
 ### 📁 解答結構
 
-解答目錄依程式語言組織分類：
+請在 [解答索引](./solution/README.md)中選擇一種語言。每個解答
+都有自己的專案檔案和設定指南。 `solution/server` 目錄
+內還包含一個額外的 .NET 伺服器。
 
-```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
-```
+### 🚀 各解答包含的內容
 
-### 🚀 每套解答包含
-
-各語言解答均提供：
-
-- <strong>完整客戶端實作</strong>，涵蓋教學中所有功能
-- <strong>完善專案結構</strong>，具備正確相依與設定
-- <strong>建置與執行指令腳本</strong>，易於設定與執行
-- **詳細 README**，提供語言特定指導
-- <strong>錯誤處理</strong>與結果處理範例
+各語言的解答都包含一個專案或指令碼，以及一份 README
+，內有設定和執行指示。
 
 ### 📖 使用解答
 
-1. <strong>進入您偏好的語言資料夾</strong>：
+按照所選語言的 README 安裝相依項目、建置並執行
+用戶端。 **TypeScript 範例輸出** 包含一個提示物件和一則問候
+範本、資源文字和工具結果。例如：
 
-   ```bash
-   cd solution/typescript/    # 用於 TypeScript
-   cd solution/java/          # 用於 Java
-   cd solution/python/        # 用於 Python
-   cd solution/dotnet/        # 用於 .NET
-   ```
+```text
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
+```
 
-2. **遵循每個資料夾內的 README 指示**，說明：
-   - 安裝相依套件
-   - 建置專案
-   - 執行客戶端
-
-3. <strong>您應會看到範例輸出</strong>：
-
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: file
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
-
-詳細說明與逐步指引，請參考：**[📖 解答文件](./solution/README.md)**
+如需完整文件和逐步指引，請參閱： **[📖 解決方案文件](./solution/README.md)**
 
 ## 🎯 完整範例
 
-我們提供了本教程覆蓋的所有程式語言的完整工作客戶端實作，這些範例展示上述功能，並可用作參考實作或您專案的起點。
+這些獨立範例展示不同的用戶端操作。它們並非
+全部實作相同的功能或使用相同的傳輸方式。
 
 ### 可用的完整範例
 
-| 語言 | 檔案 | 描述 |
+| 語言 | 檔案 | 說明 |
 |----------|------|-------------|
-| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | 使用 SSE 傳輸的完整 Java 客戶端，具備完善的錯誤處理 |
-| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | 使用 stdio 傳輸的完整 C# 客戶端，自動啟動伺服器 |
-| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | 完整支援 MCP 協議的 TypeScript 客戶端 |
-| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | 使用 async/await 範式的完整 Python 客戶端 |
-| **Rust** | [`client_example_rust.rs`](../../../../03-GettingStarted/02-client/client_example_rust.rs) | 使用 Tokio 作非同步作業的完整 Rust 客戶端 |
+| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | 使用 Streamable HTTP 的 Java 用戶端 |
+| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | 使用標準輸入／輸出傳輸並自動啟動伺服器的完整 C# 用戶端 |
+| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | 展示工具、資源和提示的 TypeScript 用戶端 |
+| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | 會沿用分頁游標以列出所有可用工具的非同步 Python 用戶端 |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | 使用 Tokio 進行非同步操作的現代 Rust 用戶端 |
 
-每份完整範例皆包含：
+**替代方案:** 移除了重複的 Rust 列表，因為它使用了
+舊版生命週期以及不存在的同級伺服器路徑。請使用可執行的
+[Rust 解決方案](./solution/rust/README.md)，它會選用現代探索方式。
+請參閱 [2026-07-28 變更記錄](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+以了解已移除的握手方式。
 
-- ✅ <strong>連線建立與錯誤處理</strong>
-- ✅ <strong>伺服器發現</strong>（可用工具、資源、提示）
-- ✅ <strong>計算機運算功能</strong>（加、減、乘、除、說明）
-- ✅ <strong>結果處理與格式化輸出</strong>
-- ✅ <strong>完善的錯誤處理</strong>
+### 開始使用完整範例
 
-- ✅ **乾淨、有註解的程式碼** 並附有逐步說明
+1. <strong>選擇你偏好的語言</strong> （見上表）
+2. <strong>檢視完整範例檔案</strong> 以了解完整實作
+3. <strong>執行範例</strong> 使用 [`complete_examples.md`](./complete_examples.md)
+   或參閱 Rust 解決方案指南
+4. <strong>修改及擴充</strong> 範例，以配合你的特定用途
 
-### 使用完整範例快速上手
+如需有關執行和自訂這些範例的詳細文件，請參閱： **[📖 完整範例文件](./complete_examples.md)**
 
-1. <strong>從上表選擇你偏好的程式語言</strong>
-2. <strong>檢視完整範例檔案</strong>，了解完整實作內容
-3. **依照 [`complete_examples.md`](./complete_examples.md) 的指示執行範例**
-4. <strong>修改並擴充</strong> 範例以符合你的特定需求
-
-有關執行及自訂這些範例的詳細文件，請參考：**[📖 完整範例文件](./complete_examples.md)**
-
-### 💡 解決方案與完整範例比較
+### 💡 解決方案與完整範例
 
 | <strong>解決方案資料夾</strong> | <strong>完整範例</strong> |
 |--------------------|--------------------- |
-| 完整專案結構，含建置檔案 | 單一檔案實作 |
-| 可立即執行且包含相依性 | 專注於程式碼範例 |
-| 類生產環境設定 | 教學參考 |
-| 依語言特定工具 | 跨語言比較 |
+| 包含建置檔案的完整專案結構 | 單一檔案實作 |
+| 已準備就緒，可連同相依項目一併執行 | 精簡的程式碼範例 |
+| 按語言劃分的專案 | 學習參考資料 |
+| 按語言劃分的工具 | 跨語言比較 |
 
-兩種方式各有價值—使用 <strong>解決方案資料夾</strong> 來進行完整專案，使用 <strong>完整範例</strong> 做為學習與參考。
+兩種方式各有優點——使用 <strong>解決方案資料夾</strong> 來取得完整專案，並使用 <strong>完整範例</strong> 作為學習和參考。
 
-## 主要收穫
+## 重點摘要
 
-本章關於客戶端的主要收穫如下：
+本章關於用戶端的重點如下：
 
-- 可用於伺服器功能的發現與呼叫。
-- 可在伺服器啟動的同時啟動伺服器（如本章所示）且客戶端也能連接至已執行的伺服器。
-- 是測試伺服器功能的好方法，與上一章提到的 Inspector 等其他工具相較。
+- 可用於探索和呼叫伺服器上的功能。
+- 用戶端啟動時亦可啟動伺服器 (（如本章所示）) 但用戶端亦可連接至正在執行的伺服器。
+- 這是測試伺服器功能的好方法，也可與上一章所述的 Inspector 等替代方案一併使用。
 
-## 額外資源
+## 檢查你的理解
 
-- [在 MCP 中建立客戶端](https://modelcontextprotocol.io/quickstart/client)
+為甚麼呼叫工具前要先列出工具？清單會告訴用戶端有哪些工具
+可用，以及每個工具需要甚麼輸入。
+
+## 其他資源
+
+- [在 MCP 中建立用戶端](https://modelcontextprotocol.io/quickstart/client)
 
 ## 範例
 
@@ -904,9 +835,9 @@ solution/
 - [Python 計算機](../../../../03-GettingStarted/samples/python)
 - [Rust 計算機](../../../../03-GettingStarted/samples/rust)
 
-## 接下來
+## 下一步
 
-- 下一步：[使用 LLM 建立客戶端](../03-llm-client/README.md)
+- 下一步： [使用 LLM 建立用戶端](../03-llm-client/README.md)
 
 ---
 

@@ -1,0 +1,86 @@
+# TypeScript 中的無狀態核心
+
+本課程針對 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+了解現代化協商、每次呼叫的中繼資料、明確控制代碼，以及輪流
+路由。執行 HTTP 模式前，請閱讀 [課程及僅限本機的身分識別警告](../../README.md)
+。
+
+## 先決條件及設定
+
+標準程式庫測試執行器使用 Node.js 26.14.0 和 Python 3.13.17。
+在這個目錄中：
+
+```powershell
+npm ci
+npm run build
+```
+
+模組化用戶端/伺服器/核心套件固定為 2.4.0，而 Node 配接器固定為
+2.1.2，Zod 固定為 4.6.7，而 TypeScript 固定為 6.0.3。模組化 SDK 的最低支援版本
+為 2.0.0；範例使用較新的儲存庫目標版本。
+
+此 `cross-spawn` 覆寫會固定上游 7.1.1 發行版本的提交
+`f408280b07671b1c24d22c7282259016da80403a`，遵循儲存庫慣例
+，以使用經修補的 Windows 程序產生相依項目。npm 會驗證
+lockfile 的封存完整性；毋須略過 TLS 驗證。
+
+## 執行
+
+```powershell
+npm run client
+```
+
+用戶端會使用僅支援現代版本的自動協商，探測真正的 STDIO 伺服器。
+預期會看到探索結果、兩個工具名稱，以及包含 `guide`.
+
+如要使用 HTTP，請讓這個伺服器保持執行：
+
+```powershell
+npm start -- --http
+```
+
+在另一個終端機中：
+
+```powershell
+npm run client -- --url http://127.0.0.1:8017/mcp
+```
+
+預期會看到 `guide` 出現在結果中。測試會驗證傳回的副本與建立時的副本不同。
+使用 Ctrl+C 停止伺服器。
+
+## 驗證
+
+```powershell
+npm test
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/list node build\server.js
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/call --tool-name create_basket node build\server.js
+```
+
+預期會有五個測試通過（來自 `test_protocol.py`），然後有一個測試通過（來自
+共用 `test_transcript.py`），並列出兩個工具。測試會啟動並停止
+各自的伺服器。API 來源及證據限制詳載於 [課程](../../README.md#inspector-and-source-provenance).
+
+## 伺服器為何要包裝 STDIO 傳輸
+
+規格指出，伺服器 <strong>必須</strong> 對其不支援的協定版本所屬請求
+回覆 `UnsupportedProtocolVersionError` (`-32022`)，並且
+須獨立接受或拒絕每個請求
+([協定版本協商](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)).
+SDK 2.4.0 的 `serveStdio` 只會在連線開啟時檢查版本。
+第一個現代版本的請求之後，它便會不經檢查地轉送後續請求。
+
+`server.ts` 因此會把一個小型 `VersionCheckedStdio` 傳輸包裝至
+`serveStdio`。它會回傳 `-32022` 給任何聲稱使用不支援
+版本的請求，並轉送其他所有請求。共用測試記錄中的
+`unsupported-version` 步驟若沒有這個包裝便會失敗。HTTP 處理常式已會檢查每個
+請求，因此不需要包裝器。詳情請參閱
+[TypeScript 遷移指南](../../../20-migrate-legacy-peer/cards/typescript.md#known-issue-sdk-240-stdio-checks-the-version-only-while-opening)
+。
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責聲明**：
+本文件由 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻譯而成。雖然我們致力於確保準確性，但請注意，機器自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議進行專業人工翻譯。我們不對因使用本翻譯而產生的任何誤解或誤釋承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,87 +1,123 @@
-# 計算器 LLM 客戶端
+# 計算器 LLM 用戶端
 
-一個示範如何使用 LangChain4j 通過 MiniMax 兼容 OpenAI API 連接至 MCP（模型上下文協議）計算器服務的 Java 應用程式。
+> [!NOTE]
+> 本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> 本範例使用 LangChain4j 1.24.1 和 Spring Boot 4.1.2。用戶端會明確選用
+> `2026-07-28`，因此絕不會靜默退回使用舊版交握方式。
+> 請使用 Spring AI 2.1.0 的 `MODERN` 傳輸方式啟動第 1 章的伺服器。
+
+一個 Java 應用程式，示範如何使用 LangChain4j 連接 MCP (模型上下文協定) 計算器服務，並透過 MiniMax OpenAI 相容 API 使用該服務。
+LLM 是大型語言模型。工具定義會告訴模型有哪些
+操作可供使用，以及這些操作接受哪些參數。
+
+## 你將學到的內容
+
+將模型連接至計算器伺服器，並檢視其回應。
 
 ## 先決條件
 
-- Java 21 或更高版本
-- Maven 3.6+（或使用隨附的 Maven 包裝器）
+- Java 25 LTS (Temurin 25.0.5.1+2)
+- Maven 3.9.16 (或使用隨附的 Maven wrapper)
 - MiniMax API 金鑰
-- 運行在 `http://localhost:8080` 的 MCP 計算器服務
+- 正在執行的 [計算器伺服器](../../../01-first-server/solution/java/README.md)
+  位於 `http://127.0.0.1:8080/mcp`
+
+請在此目錄中執行指令。向服務供應商發出的請求可能會產生費用。
+範例提示和工具定義會傳送至 MiniMax；如要修改，請使用
+非敏感範例。
+
+對於模型建議的每個工具呼叫，請檢查顯示的名稱和參數。
+輸入 `y` 以批准；輸入任何其他答案，或在沒有互動式
+主控台的情況下執行，都會拒絕該呼叫。批准並不代表工具安全。
 
 ## 取得 API 金鑰
 
-本應用使用 MiniMax 兼容 OpenAI 的 API。請按照以下步驟取得您的金鑰和端點：
+此應用程式使用 MiniMax OpenAI 相容 API。請按照以下步驟取得金鑰和端點：
 
 ### 1. 選擇端點
-1. 全球端點使用 `https://api.minimax.io/v1`
-2. 中國端點使用 `https://api.minimaxi.com/v1`
+1. 使用 `https://api.minimax.io/v1` 作為全球端點
+2. 使用 `https://api.minimaxi.com/v1` 作為中國端點
 
 ### 2. 建立 API 金鑰
-1. 從您的 MiniMax 帳戶創建 MiniMax API 金鑰
-2. 將金鑰妥善保存
+1. 從你的 MiniMax 帳戶建立 MiniMax API 金鑰
+2. 將金鑰存放在安全的位置
 
-### 3. 設置環境變數
+### 3. 設定環境變數
 
-#### 在 Windows（命令提示字元）：
+#### 在 Windows 上 (命令提示字元):
 ```cmd
 set OPENAI_API_KEY=your_minimax_api_key_here
 set OPENAI_BASE_URL=https://api.minimax.io/v1
-set MINIMAX_MODEL_ID=MiniMax-M3
+set MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
-#### 在 Windows（PowerShell）：
+#### 在 Windows 上 (PowerShell):
 ```powershell
 $env:OPENAI_API_KEY="your_minimax_api_key_here"
 $env:OPENAI_BASE_URL="https://api.minimax.io/v1"
-$env:MINIMAX_MODEL_ID="MiniMax-M3"
+$env:MINIMAX_MODEL_ID="MiniMax-M3.1-Flash"
 ```
 
-#### 在 macOS/Linux：
+#### 在 macOS/Linux 上：
 ```bash
 export OPENAI_API_KEY=your_minimax_api_key_here
 export OPENAI_BASE_URL=https://api.minimax.io/v1
-export MINIMAX_MODEL_ID=MiniMax-M3
+export MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
-## 安裝與設定
+## 設定與安裝
 
-1. <strong>克隆或切換至專案目錄</strong>
+1. **複製專案，或切換至專案目錄**
 
-2. <strong>安裝依賴</strong>：
+2. <strong>安裝相依項目</strong>:
    ```cmd
    mvnw clean install
    ```
-   或者如果您有全域安裝 Maven：
+   在 macOS/Linux 上：
+   ```bash
+   ./mvnw clean install
+   ```
+   或者，如果你已全域安裝 Maven：
    ```cmd
    mvn clean install
    ```
 
-3. <strong>設定環境變數</strong>（請參考上方「取得 API 金鑰」部分）
+3. <strong>設定環境變數</strong> (請參閱上方的「取得 API 金鑰」一節)
 
-4. **啟動 MCP 計算器服務**：
-   請確保第 1 章的 MCP 計算器服務在 `http://localhost:8080/sse` 運行。啟動客戶端前需先啟動此服務。
+4. **啟動 MCP 計算器服務**:
+   請先啟動連結的計算器伺服器，再啟動用戶端。其 Streamable HTTP
+   端點為 `http://127.0.0.1:8080/mcp`.
 
 ## 執行應用程式
+
+在 Windows 上：
 
 ```cmd
 mvnw clean package
 java -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
-## 應用程式功能說明
+在 macOS/Linux 上：
 
-本應用展示與計算器服務三種主要互動：
+```bash
+./mvnw clean package
+java -jar target/calculator-llm-client-0.0.1-SNAPSHOT.jar
+```
 
-1. <strong>加法</strong>：計算 24.5 與 17.3 的和
-2. <strong>平方根</strong>：計算 144 的平方根
-3. <strong>說明</strong>：顯示可用的計算器函式
+## 應用程式的功能
+
+此應用程式示範與計算器服務的三種主要互動：
+
+1. <strong>加法</strong>: 計算 24.5 和 17.3 的總和
+2. <strong>平方根</strong>: 計算 144 的平方根
+3. <strong>說明</strong>: 顯示可用的計算器函式
 
 ## 預期輸出
 
-成功執行時，您應會看到類似以下輸出：
+成功執行時，你應該會看到類似以下的輸出：
+模型使用的措辭和工具選擇可能會有所不同。
 
-```
+```text
 The sum of 24.5 and 17.3 is 41.8.
 The square root of 144 is 12.
 The calculator service provides the following functions: add, subtract, multiply, divide, sqrt, power...
@@ -91,48 +127,75 @@ The calculator service provides the following functions: add, subtract, multiply
 
 ### 常見問題
 
-1. **「未設定 OPENAI_API_KEY 環境變數」**
-   - 請確定已設定 `OPENAI_API_KEY` 環境變數
-   - 設定後請重新啟動終端機或命令提示字元
+1. **"OPENAI_API_KEY 環境變數尚未設定"**
+   - 請在執行應用程式的同一個終端機中設定 `OPENAI_API_KEY` 。
+   - 如果你開啟新的終端機，請在執行應用程式前再次設定。
 
-2. **「連線被拒絕，無法連接 localhost:8080」**
-   - 確認 MCP 計算器服務是否在 8080 埠運行
-   - 檢查是否有其他服務佔用 8080 埠
+2. **連線至 `127.0.0.1:8080`**
+   - 時遭拒
+   - 請確認 MCP 計算器服務正在連接埠 8080 上執行
 
-3. **「認證失敗」**
-   - 驗證您的 API 金鑰是否有效
-   - 確認 `OPENAI_BASE_URL` 是否對應您想使用的端點
+3. **"檢查是否有其他服務正在使用連接埠 8080"**
+   - 驗證失敗
+   - 請確認你的 API 金鑰有效 `OPENAI_BASE_URL` 檢查
 
-4. **Maven 建置錯誤**
-   - 確認使用 Java 21 或更高版本：`java -version`
-   - 試著清除建置：`mvnw clean`
+4. <strong>是否與你打算使用的端點相符</strong>
+   - Maven 建置錯誤 `java -version`
+   - 請確保使用 Java 25 LTS： `mvnw clean`
 
-### 除錯
+### 嘗試清理建置：
 
-若要啟用除錯日誌，執行時加入以下 JVM 參數：
+偵錯
 ```cmd
 java -Dlogging.level.dev.langchain4j=DEBUG -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
-## 配置
+如要啟用偵錯記錄，執行時請加入以下 JVM 引數：
+記錄可能包含請求資料；請使用非敏感範例，並在分享前
 
-本應用程式配置為：
-- 預設使用 MiniMax-M3；透過設定 `MINIMAX_MODEL_ID` 選擇 `MiniMax-M3` 或 `MiniMax-M2.7`
-- 當設定了 `OPENAI_BASE_URL` 時連接該端點；否則當 `MINIMAX_REGION=cn_zh` 時使用 `https://api.minimaxi.com/v1`，預設則使用 `https://api.minimax.io/v1`
-- 連接 MCP 服務位於 `http://localhost:8080/sse`
-- 請求使用 60 秒超時
+## 先檢查內容。
 
-## 依賴套件
+設定
 
-專案中使用的主要依賴：
-- **LangChain4j**：用於 AI 整合與工具管理
-- **LangChain4j MCP**：用於模型上下文協議支援
-- **LangChain4j OpenAI official**：用於 MiniMax 兼容 OpenAI API 整合
-- **Spring Boot**：應用框架與依賴注入
+- 此應用程式的設定如下： `MiniMax-M3.1-Flash` 預設使用 `MINIMAX_MODEL_ID=MiniMax-M3` ；設定
+  即可使用
+- 其他現行模型 `MINIMAX_MODEL_ID` 保留明確設定的舊版或自訂
+  值；
+- 可用性取決於你的端點 `OPENAI_BASE_URL` 如有設定，便連接至 `https://api.minimaxi.com/v1` ；否則在 `MINIMAX_REGION=cn_zh`時使用 `https://api.minimax.io/v1` ，或預設使用
+- 連接至 MCP 服務 `http://127.0.0.1:8080/mcp` (Streamable HTTP)
+- 請求逾時設定為 60 秒
+
+## 相依項目
+
+此專案使用的主要相依項目：
+- **LangChain4j**: 用於 AI 整合和工具管理
+- **LangChain4j MCP**: 用於支援模型上下文協定
+- **LangChain4j OpenAI official**: 用於整合 MiniMax OpenAI 相容 API
+- **Spring Boot**: 用於應用程式框架和相依注入
+
+## 無需雲端憑證即可測試
+
+執行 `mvn clean verify` 以使用本機模擬程式執行模型請求測試，
+以及一項會測試正式環境用戶端 factory 的現行協定 MCP fixture 測試。
+不會發出任何 MiniMax 或 Azure 請求。即時模型呼叫需要你自己的
+憑證，而離線測試套件不會驗證這些呼叫。
 
 ## 授權條款
 
-本專案採 Apache 許可證 2.0 授權 - 詳情請見 [LICENSE](../../../../../../03-GettingStarted/03-llm-client/solution/java/LICENSE) 文件。
+詳情請參閱儲存庫中的 [授權條款](../../../../../../LICENSE) 。
+
+## 檢查你是否理解
+
+離線測試能否證明你的服務供應商憑證有效？不能。即時呼叫
+需要你自己的憑證，以及可用的部署。
+
+## 摘要
+
+用戶端會將模型連接至 MCP 伺服器提供的計算器工具。
+
+## 下一步
+
+繼續閱讀 [，了解如何在 VS Code 中使用伺服器](../../../04-vscode/README.md).
 
 ---
 

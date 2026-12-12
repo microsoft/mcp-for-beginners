@@ -1,34 +1,62 @@
-# 使用 MCP Inspector 調試
+# 使用 MCP Inspector 偵錯
 
-**MCP Inspector** 是一個重要的調試工具，讓你可以互動式地測試和排除 MCP 伺服器的問題，而無需完整的 AI 主機應用程式。將它想像成「MCP 的 Postman」— 提供視覺化介面來發送請求、查看回應，並了解伺服器的行為。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 為什麼使用 MCP Inspector？
+**程度:** 初級。 **預計時間:** 30–45 分鐘，不包括設定時間。
+**先決條件:** [你的第一個伺服器](../01-first-server/README.md) 及
+[可串流 HTTP](../06-http-streaming/README.md).
 
-在構建 MCP 伺服器時，你經常會遇到這些挑戰：
+**學習路線:** [上一課：可串流 HTTP](../06-http-streaming/README.md) |
+[下一課：MCP 安全性](../../02-Security/README.md).
 
-- **「我的伺服器有在運行嗎？」** - Inspector 顯示連線狀態
-- **「我的工具有註冊正確嗎？」** - Inspector 列出所有可用工具
-- **「回應格式是什麼？」** - Inspector 顯示完整的 JSON 回應
-- **「為什麼這個工具不能正常運作？」** - Inspector 顯示詳細錯誤訊息
+> [!NOTE]
+> 本指南中的網絡範例使用 **可串流 HTTP** 傳輸方式
+> (`--transport http`) 及伺服器的 `/mcp` 端點。較舊的 HTTP+SSE
+> 傳輸方式 (`/sse` 端點) 已在 MCP 規格中棄用 `2025-03-26`；只可用
+> `--transport sse` 來測試尚未遷移的舊伺服器。
 
-## 前置需求
+MCP **Inspector** 是不可或缺的偵錯工具，讓你無需完整的 AI 主機應用程式，即可互動測試及疑難排解 MCP 伺服器。你可以把它想像成「MCP 專用的 Postman」——它提供圖像介面，讓你傳送要求、檢視回應，以及了解伺服器的行為。
 
-- 已安裝 Node.js 18+
-- npm（隨 Node.js 一起提供）
-- 一個可測試的 MCP 伺服器（見 [Module 3.1 - First Server](../01-first-server/README.md)）
+## 你將學到甚麼
+
+將 Inspector 連線至伺服器、檢查其工具和回應，並使用錯誤
+詳細資料來疑難排解要求。
+
+## 為甚麼使用 MCP Inspector？
+
+建置 MCP 伺服器時，你經常會遇到以下問題：
+
+- **"我的伺服器究竟有沒有執行?"** - Inspector 會顯示連線狀態
+- **"我的工具有否正確註冊?"** - Inspector 會列出所有可用工具
+- **"回應格式是甚麼?"** - Inspector 會顯示完整的 JSON 回應
+- **"為甚麼這個工具無法運作?"** - Inspector 會顯示詳細的錯誤訊息
+
+## 先決條件
+
+- Node.js 26.14.0 LTS (用於命令列檢查)
+- npm (隨 Node.js 一同提供)
+- 要測試的 MCP 伺服器 (請參閱 [模組 3.1 - 第一個伺服器](../01-first-server/README.md))
 
 ## 安裝
 
-### 選項 1：使用 npx 執行（快速測試推薦）
+Inspector 2.17.0 受到一項 [上游安全公告](https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-2mr9-588x-f57x).
+影響。請改用已修補的 2.18.0 版本。
+
+這些命令需要從你的 npm 登錄檔取得 Inspector 2.18.0。
+如果登錄檔找不到該版本，請使用
+[從原始碼建置的指示](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+作為僅限 CLI 的替代方案，不要改用較舊版本。
+
+### 選項 1：使用 npx 執行 (建議用於快速測試)
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
 ### 選項 2：全域安裝
 
 ```bash
-npm install -g @modelcontextprotocol/inspector
+npm install -g @modelcontextprotocol/inspector@2.18.0
 mcp-inspector
 ```
 
@@ -36,10 +64,10 @@ mcp-inspector
 
 ```bash
 cd your-mcp-server-project
-npm install --save-dev @modelcontextprotocol/inspector
+npm install --save-dev @modelcontextprotocol/inspector@2.18.0
 ```
 
-加入至 `package.json`：
+新增至 `package.json`:
 ```json
 {
   "scripts": {
@@ -50,42 +78,65 @@ npm install --save-dev @modelcontextprotocol/inspector
 
 ---
 
-## 連接至你的伺服器
+## 連線至你的伺服器
 
-### stdio 伺服器（本地進程）
+在使用者介面中選取協定時代 <strong>現代</strong> 。CLI 命令必須包含
+`--protocol-era modern`；臨時指定目標時，預設值可以是舊版。
+以上從原始碼建置的替代方案適用於 CLI，不適用於網頁使用者介面。
 
-對於透過標準輸入/輸出通訊的伺服器：
+如需完整的本機範例，請按照
+[TypeScript 第一個伺服器指南](../01-first-server/solution/typescript/README.md):
+安裝並建置，然後使用其 Inspector CLI 命令列出 `add`
+工具。以下命令使用佔位伺服器路徑；請換成你自己的伺服器
+路徑。
+
+### stdio 伺服器 (本機程序)
+
+適用於透過標準輸入/輸出通訊的伺服器：
+
+Inspector 會以精簡環境啟動伺服器，因此不會自動轉發 Shell 變數。使用
+只限於非敏感值。 `-e` 。
+如伺服器需要憑證，請使用符合你環境的安全憑證機制，
+而不要把機密資料放進引數。
 
 ```bash
-# Python 伺服器
-npx @modelcontextprotocol/inspector python -m your_server_module
+# Python server
+npx @modelcontextprotocol/inspector@2.18.0 python -m your_server_module
 
-# Node.js 伺服器
-npx @modelcontextprotocol/inspector node ./build/index.js
+# Node.js server
+npx @modelcontextprotocol/inspector@2.18.0 node ./build/index.js
 
-# 配合環境變數
-OPENAI_API_KEY=xxx npx @modelcontextprotocol/inspector python server.py
+# With a non-sensitive environment variable for the server (-e is repeatable)
+npx @modelcontextprotocol/inspector@2.18.0 -e LOG_LEVEL=info python server.py
 ```
 
-### SSE/HTTP 伺服器（網路）
+命令引數可能會出現在程序清單和 Shell 歷程記錄中。不要
+在命令列輸入真實憑證。
 
-對於作為 HTTP 服務運行的伺服器：
+### 可串流 HTTP 伺服器 (網絡)
 
-1. 先啟動你的伺服器：
+適用於以 HTTP 服務形式執行的伺服器：
+
+1. 先啟動伺服器：
    ```bash
-   python server.py  # 伺服器正在 http://localhost:8080 運行
+   python server.py  # Streamable HTTP endpoint at http://localhost:8080/mcp
    ```
 
-2. 啟動 Inspector 並連接：
+2. 啟動 Inspector 並連線：
    ```bash
-   npx @modelcontextprotocol/inspector --sse http://localhost:8080/sse
+   # Streamable HTTP server
+   npx @modelcontextprotocol/inspector@2.18.0 --transport http --server-url http://localhost:8080/mcp
+
+   # Legacy HTTP+SSE server (only exposes /sse)
+   npx @modelcontextprotocol/inspector@2.18.0 --transport sse --server-url http://localhost:8080/sse
    ```
 
 ---
 
 ## Inspector 介面概覽
 
-當 Inspector 啟動時，你會看到一個網頁介面（通常在 `http://localhost:5173`）：
+以下概念圖展示 Inspector 工作階段；它並非
+目前使用者介面的精確截圖：
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -98,10 +149,10 @@ OPENAI_API_KEY=xxx npx @modelcontextprotocol/inspector python server.py
 │  └─────────────┘  └─────────────┘  └─────────────┘         │
 │                                                             │
 │  ┌───────────────────────────────────────────────────────┐ │
-│  │  📋 Message Log                                       │ │
+│  │  📋 Message Log (example ordering)                    │ │
 │  │  ─────────────────────────────────────────────────── │ │
-│  │  → initialize                                         │ │
-│  │  ← initialized (server info)                          │ │
+│  │  → server/discover                                    │ │
+│  │  ← supported versions and capabilities                │ │
 │  │  → tools/list                                         │ │
 │  │  ← tools (3 tools)                                    │ │
 │  └───────────────────────────────────────────────────────┘ │
@@ -115,21 +166,25 @@ OPENAI_API_KEY=xxx npx @modelcontextprotocol/inspector python server.py
 
 ### 列出可用工具
 
-1. 點選 **Tools** 分頁
-2. Inspector 自動呼叫 `tools/list`
-3. 你會看到所有註冊的工具，包括：
+輸入結構描述會說明工具接受的參數。
+
+1. 按一下 <strong>工具</strong> 分頁
+2. Inspector 會自動呼叫 `tools/list`
+3. 你會看到所有已註冊工具及其：
    - 工具名稱
    - 描述
-   - 輸入結構（參數）
+   - 輸入結構描述 (參數)
 
-### 調用工具
+### 呼叫工具
 
-1. 從清單中選擇一個工具
-2. 在表單中填寫需要的參數
-3. 點擊 **Run Tool**
-4. 在結果面板查看回應
+1. 從清單中選取工具
+2. 在表單中填寫必要參數
+3. 按一下 <strong>執行工具</strong>
+4. 在結果窗格中檢視回應
 
 **範例：測試計算機工具**
+
+這是示意結果；實際文字視乎伺服器而定。
 
 ```
 Tool: add
@@ -148,9 +203,12 @@ Response:
 }
 ```
 
-### 工具錯誤除錯
+### 偵錯工具錯誤
 
-當工具失敗時，Inspector 會顯示：
+工具失敗時，Inspector 會顯示：
+
+以下是示意性的協定錯誤。有些工具失敗時則會
+傳回包含 `isError: true`.
 
 ```
 Error Response:
@@ -165,10 +223,10 @@ Error Response:
 常見錯誤代碼：
 | 代碼 | 含義 |
 |------|---------|
-| -32700 | 解析錯誤（無效 JSON） |
-| -32600 | 無效請求 |
+| -32700 | 剖析錯誤 (無效的 JSON) |
+| -32600 | 無效的要求 |
 | -32601 | 找不到方法 |
-| -32602 | 參數無效 |
+| -32602 | 無效的參數 |
 | -32603 | 內部錯誤 |
 
 ---
@@ -177,20 +235,23 @@ Error Response:
 
 ### 列出資源
 
-1. 點選 **Resources** 分頁
-2. Inspector 呼叫 `resources/list`
+URI 用來識別資源；其 MIME 類型則描述資源內容的種類，
+例如 `application/json`.
+
+1. 按一下 <strong>資源</strong> 分頁
+2. Inspector 會呼叫 `resources/list`
 3. 你會看到：
    - 資源 URI
-   - 名稱與描述
+   - 名稱和描述
    - MIME 類型
 
 ### 讀取資源
 
-1. 選擇一個資源
-2. 點擊 **Read Resource**
-3. 查看回傳內容
+1. 選取資源
+2. 按一下 <strong>讀取資源</strong>
+3. 檢視傳回的內容
 
-**範例輸出：**
+**示意輸出:** 你的伺服器資源和內容會有所不同。
 
 ```
 Resource: file:///config/settings.json
@@ -206,52 +267,90 @@ Content-Type: application/json
 
 ---
 
-## 測試提示 (Prompts)
+## 測試提示
 
 ### 列出提示
 
-1. 點選 **Prompts** 分頁
-2. Inspector 呼叫 `prompts/list`
-3. 查看可用的提示模板
+1. 按一下 <strong>提示</strong> 分頁
+2. Inspector 會呼叫 `prompts/list`
+3. 檢視可用的提示範本
 
 ### 取得提示
 
-1. 選擇一個提示
-2. 填寫任何需要的參數
-3. 點擊 **Get Prompt**
-4. 查看呈現的提示訊息
+1. 選取提示
+2. 填寫所需的任何引數
+3. 按一下 <strong>取得提示</strong>
+4. 檢視呈現的提示訊息
 
 ---
 
-## 訊息日誌分析
+## 訊息記錄分析
 
-訊息日誌顯示所有 MCP 協議的訊息：
+訊息記錄會顯示 MCP 協定訊息。 `2026-07-28` 沒有
+`initialize` 握手，而且無需先傳送任何要求。每個伺服器都必須
+實作 `server/discover`；用戶端可以呼叫它，也可以先傳送一般
+要求，因為每個要求都會附帶自己的版本和功能
+於 `_meta`.
+
+以下兩段記錄是 <strong>兩種有效排序方式的範例</strong>, 而非
+Inspector 或任何其他用戶端必須遵循的規則。內容已經簡化：為方便閱讀，省略了
+必需的要求中繼資料和內容。請使用完整的
+[手動 HTTP 範例](../08-testing/README.md#manual-testing) 來傳送原始要求。
+
+**範例 A：此用戶端會先探索.**
 
 ```
-14:32:01 → {"jsonrpc":"2.0","id":1,"method":"initialize",...}
-14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25",...}}
-14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"tools":[...]}}
+14:32:01 → {"jsonrpc":"2.0","id":1,"method":"server/discover",...}
+14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","supportedVersions":["2026-07-28"],...}}
+14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list",...}
+14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","tools":[...],...}}
 14:32:05 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add",...}}
-14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"content":[...]}}
+14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"resultType":"complete","content":[...]}}
 ```
+
+**範例 B：此用戶端略過探索.** `tools/list` 是第一個現代
+要求，而且成功了：
+
+```text
+14:40:10 → {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+14:40:10 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","tools":[...]}}
+```
+
+共用 `first-request-without-discovery` 步驟可在
+[3.17 線路記錄](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) 中檢查
+範例 B 是否能與真實伺服器配合。請使用以下方式執行：
+`python 03-GettingStarted/17-stateless-core/test_transcript.py -- python 03-GettingStarted/17-stateless-core/solution/python/server.py`.
 
 ### 注意事項
 
-- **請求/回應配對**：每個 `→` 應該有對應的 `←`
-- **錯誤訊息**：注意回應中的 `"error"`
-- **時間間隔**：長時間的間隔可能表示效能問題
-- **協議版本**：確保伺服器與客戶端協議版本一致
+- **要求/回應配對**: 每個 `→` 都應該有相應的配對 `←`
+- <strong>錯誤訊息</strong>: 留意 `"error"` 回應中的內容
+- <strong>時間</strong>: 間隔過長可能表示有效能問題
+- <strong>協定版本</strong>: 每個要求的 `_meta` 會聲明伺服器支援的版本；不支援的版本會傳回錯誤 `supportedVersions`； `-32022`
 
 ---
 
 ## VS Code 整合
 
-你可以直接從 VS Code 運行 Inspector：
+你可以直接從 VS Code 執行 Inspector：
 
 ### 使用 launch.json
 
-加入 `.vscode/launch.json`：
+開啟已建置的 [TypeScript 第一個伺服器範例](../01-first-server/solution/typescript/README.md)
+作為 VS Code 工作區。以下設定會使用其
+`build/index.js`；請先建置範例。
+
+首先，在用來啟動 VS Code 的環境中產生一個新的隨機 `MCP_INSPECTOR_API_TOKEN` 。
+例如，在可使用 Node.js 的 Shell 中：
+
+```sh
+export MCP_INSPECTOR_API_TOKEN="$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
+```
+
+從該環境啟動 VS Code，讓其工作和啟動設定
+沿用相同的值。請勿分享此權杖。
+
+新增至 `.vscode/launch.json`:
 
 ```json
 {
@@ -263,26 +362,26 @@ Content-Type: application/json
       "request": "launch",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
-        "@modelcontextprotocol/inspector",
-        "python",
-        "${workspaceFolder}/server.py"
+        "@modelcontextprotocol/inspector@2.18.0",
+        "node",
+        "${workspaceFolder}/build/index.js"
       ],
       "console": "integratedTerminal"
     },
     {
-      "name": "Debug SSE Server with Inspector",
+      "name": "Open MCP Inspector",
       "type": "chrome",
       "request": "launch",
-      "url": "http://localhost:5173",
+      "url": "http://localhost:6274/?MCP_INSPECTOR_API_TOKEN=${env:MCP_INSPECTOR_API_TOKEN}",
       "preLaunchTask": "Start MCP Inspector"
     }
   ]
 }
 ```
 
-### 使用任務 (Tasks)
+### 使用 Tasks
 
-加入 `.vscode/tasks.json`：
+新增至 `.vscode/tasks.json`:
 
 ```json
 {
@@ -291,7 +390,13 @@ Content-Type: application/json
     {
       "label": "Start MCP Inspector",
       "type": "shell",
-      "command": "npx @modelcontextprotocol/inspector node ${workspaceFolder}/build/index.js",
+      "command": "npx @modelcontextprotocol/inspector@2.18.0 node ${workspaceFolder}/build/index.js",
+      "options": {
+        "env": {
+          "MCP_INSPECTOR_API_TOKEN": "${env:MCP_INSPECTOR_API_TOKEN}",
+          "MCP_AUTO_OPEN_ENABLED": "false"
+        }
+      },
       "isBackground": true,
       "problemMatcher": {
         "pattern": {
@@ -299,8 +404,8 @@ Content-Type: application/json
         },
         "background": {
           "activeOnStart": true,
-          "beginsPattern": "Inspector",
-          "endsPattern": "listening"
+          "beginsPattern": "Starting MCP inspector",
+          "endsPattern": "is up and running"
         }
       }
     }
@@ -308,134 +413,166 @@ Content-Type: application/json
 }
 ```
 
+工作和瀏覽器會使用由環境提供的同一個權杖。工作會關閉
+Inspector 自己的瀏覽器視窗；其 `endsPattern` 會等待網頁
+服務的就緒訊息。請妥善保密權杖和本機 URL。
+
 ---
 
-## 常見除錯場景
+## 常見偵錯情況
 
-### 場景 1：伺服器無法連接
+### 情況 1：無法連線至伺服器
 
-**症狀：** Inspector 顯示「Disconnected」或停留在「Connecting...」
+**症狀:** Inspector 顯示「已中斷連線」或停留在「正在連線……」
 
-**檢查清單：**
-1. ✅ 伺服器指令正確嗎？
-2. ✅ 所有相依都已安裝？
-3. ✅ 伺服器路徑是絕對路徑還是相對於目前目錄？
-4. ✅ 必要的環境變數有設定嗎？
+**檢查清單:**
+1. ✅ 伺服器命令是否正確？
+2. ✅ 是否已安裝所有相依項？
+3. ✅ 伺服器路徑是絕對路徑，還是相對於目前目錄的路徑？
+4. ✅ 是否已設定所需的環境變數？
 
-**除錯步驟：**
+**偵錯步驟:**
 ```bash
-# 首先手動測試伺服器
+# Test server manually first
 python -c "import your_server_module; print('OK')"
 
-# 檢查導入錯誤
-python -m your_server_module 2>&1 | head -20
+# Start the server and check for import errors; stop it with Ctrl+C
+python -m your_server_module
 
-# 確認已安裝 MCP SDK
+# Verify MCP SDK is installed
 pip show mcp
 ```
 
-### 場景 2：工具未顯示
+### 情況 2：沒有顯示工具
 
-**症狀：** Tools 分頁顯示空白清單
+**症狀:** 「工具」分頁顯示空白清單
 
-**可能原因：**
-1. 工具未在伺服器初始化時註冊
-2. 伺服器啟動後崩潰
-3. `tools/list` 處理器回傳空陣列
+**可能原因:**
+1. 伺服器初始化期間沒有註冊工具
+2. 伺服器啟動後當機
+3. `tools/list` 處理常式傳回空陣列
 
-**除錯步驟：**
-1. 查看訊息日誌中 `tools/list` 的回應
-2. 在工具註冊程式碼中加入日誌
-3. 確認 Python 中有 `@mcp.tool()` 裝飾器
+**偵錯步驟:**
+1. 檢查訊息記錄中的 `tools/list` 回應
+2. 在工具註冊程式碼中加入記錄
+3. 確認 `@mcp.tool()` 裝飾器已存在 (Python)
 
-### 場景 3：工具回傳錯誤
+### 情況 3：工具傳回錯誤
 
-**症狀：** 調用工具時回傳錯誤訊息
+**症狀:** 工具呼叫傳回錯誤回應
 
-**除錯方法：**
+**偵錯方法:**
 1. 仔細閱讀錯誤訊息
-2. 檢查參數型別是否符合結構
-3. 加入 try/catch，顯示詳細錯誤訊息
-4. 查看伺服器日誌是否有堆疊追蹤
+2. 檢查參數類型是否符合結構描述
+3. 加入 try/catch，並提供詳細錯誤訊息
+4. 檢查伺服器記錄中的堆疊追蹤
 
-**改進的錯誤處理範例：**
+**改良錯誤處理的範例:**
 
 ```python
+from mcp.server.mcpserver.exceptions import ToolError
+
 @mcp.tool()
-async def my_tool(param1: str, param2: int) -> str:
-    try:
-        # 工具邏輯在此
-        result = process(param1, param2)
-        return str(result)
-    except ValueError as e:
-        raise McpError(f"Invalid parameter: {e}")
-    except Exception as e:
-        raise McpError(f"Tool failed: {type(e).__name__}: {e}")
+def divide(a: float, b: float) -> float:
+    if b == 0:
+        raise ToolError("Cannot divide by zero")
+    return a / b
 ```
 
-### 場景 4：資源內容為空
+### 情況 4：資源內容為空
 
-**症狀：** 資源有回傳但內容為空或 null
+**症狀:** 資源有傳回，但內容是空的或 null
 
-**檢查清單：**
+**檢查清單:**
 1. ✅ 檔案路徑或 URI 正確
-2. ✅ 伺服器有權限讀取該資源
-3. ✅ 資源內容正確回傳
+2. ✅ 伺服器有權限讀取資源
+3. ✅ 資源內容已正確傳回
 
 ---
 
-## 進階 Inspector 功能
+## Inspector 進階功能
 
-### 自訂標頭（SSE）
+### 自訂標頭 (HTTP 和 SSE)
+
+這些命令使用佔位權杖。避免在命令列傳入真實憑證，
+因為其他程序或 Shell 歷程記錄可能會將其洩露。
 
 ```bash
-npx @modelcontextprotocol/inspector \
-  --sse http://localhost:8080/sse \
+# Web UI, preconfigured for an SSE server
+npx @modelcontextprotocol/inspector@2.18.0 \
+  --transport sse \
+  --server-url http://localhost:8080/sse \
   --header "Authorization: Bearer your-token"
+
+# CLI mode against a Streamable HTTP server
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://localhost:8080/mcp \
+  --transport http \
+  --header "Authorization: Bearer your-token" \
+  --protocol-era modern \
+  --method tools/list
 ```
 
-### 詳細日誌紀錄
+### Inspector 錯誤的堆疊追蹤
 
 ```bash
-DEBUG=mcp* npx @modelcontextprotocol/inspector python server.py
+MCP_DEBUG=1 npx @modelcontextprotocol/inspector@2.18.0 python server.py
 ```
 
-### 錄製工作階段
+`MCP_DEBUG` (或 `DEBUG`) 會在 Inspector 失敗時列印完整堆疊追蹤。如要查看伺服器的運作情況，請檢視其 stderr 輸出；Inspector 會在網頁使用者介面中顯示這些輸出，以及歷程記錄窗格中的訊息。
 
-Inspector 可以匯出訊息日誌以供後續分析：
-1. 在訊息面板點擊 **Export Log**
+### 記錄工作階段
+
+Inspector 可以匯出訊息記錄，以供日後分析：
+1. 按一下 <strong>匯出記錄</strong> （位於訊息窗格中）
 2. 儲存 JSON 檔案
-3. 與團隊成員分享以便除錯
+3. 分享前，請從記錄中移除憑證、權杖、個人資料及其他
+   敏感資料。
 
 ---
 
-## 最佳實踐
+## 最佳做法
 
-1. **早測試、多測試** — 在開發階段就在使用 Inspector，而非等到出問題時才用
-2. **從簡單開始** — 先測試基礎連線，再測複雜的工具呼叫
-3. **檢查結構** — 許多錯誤源於參數型別不匹配
-4. **細讀錯誤訊息** — MCP 的錯誤訊息通常很描述性
-5. **保持 Inspector 開啟** — 有助於在開發時即時捕捉問題
-
----
-
-## 接下來做什麼
-
-你已完成 Module 3：入門教學！繼續學習：
-
-- [Module 4: Practical Implementation](../../04-PracticalImplementation/README.md)
+1. <strong>及早並經常測試</strong> - 在開發期間使用 Inspector，不要等到出問題才用
+2. <strong>由簡入手</strong> - 先測試基本連線，再測試複雜的工具呼叫
+3. <strong>檢查結構描述</strong> - 很多錯誤都是參數類型不符所致
+4. <strong>閱讀錯誤訊息</strong> - MCP 錯誤通常會提供清晰描述
+5. **保持 Inspector 開啟** - 它有助你在開發期間及早發現問題
 
 ---
 
-## 額外資源
+## 摘要
 
-- [MCP Inspector GitHub 倉庫](https://github.com/modelcontextprotocol/inspector)
-- [MCP 規範 - 協議訊息](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [JSON-RPC 2.0 規範](https://www.jsonrpc.org/specification)
+Inspector 可助你探索和呼叫伺服器功能，並調查
+回應。本課程的範例請使用現代協定模式。
+
+## 檢查你是否理解
+
+1. 列出工具時，Inspector 會顯示甚麼？
+2. 本機工具呼叫成功，能否證明遠端部署安全？
+
+工具清單會列出伺服器提供的工具。呼叫成功有助你
+檢查行為，但不能證明遠端部署安全。
+
+## 下一步
+
+繼續學習 [MCP 安全性](../../02-Security/README.md)。然後學習
+[簡單驗證](../11-simple-auth/README.md),
+[OAuth](../../05-AdvancedTopics/mcp-oauth2-demo/README.md)和
+[Microsoft Entra 安全性](../../05-AdvancedTopics/mcp-security-entra/README.md).
+之後，請返回 [測試](../08-testing/README.md) 和
+[部署](../09-deployment/README.md).
+
+---
+
+## 其他資源
+
+- [MCP Inspector GitHub 存放庫](https://github.com/modelcontextprotocol/inspector)
+- [MCP 規格 - 協定訊息](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [JSON-RPC 2.0 規格](https://www.jsonrpc.org/specification)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**免責聲明**：  
-本文件乃使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 所翻譯。雖然我們致力於確保準確性，但請注意自動翻譯可能包含錯誤或不準確之處。原文文件（以其本地語言撰寫者）應視為最具權威的來源。對於重要資訊，建議採用專業人工翻譯。我們不對使用此翻譯所引起的任何誤解或曲解負責。
+**免責聲明**：
+本文件由 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻譯而成。雖然我們致力於確保準確性，但請注意，機器自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議進行專業人工翻譯。我們不對因使用本翻譯而產生的任何誤解或誤釋承擔責任。
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

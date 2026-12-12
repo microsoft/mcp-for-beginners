@@ -1,110 +1,127 @@
-# Weather MCP サーバー
+# GitHubワークフローMCPサーバー
 
-これは、モックレスポンスを使った天気ツールを実装したPythonのサンプルMCPサーバーです。独自のMCPサーバーのスキャフォールドとして使用できます。以下の機能が含まれています：
+Gitのクローン作成とエディターの起動を明示的に許可する方法を学びます。
+このレッスンは [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+CPython **3.13.17**, MCP SDK **2.3.0**, オプションのdebugpy **1.8.22**,
+およびオプションのInspector **2.18.0**. これらのローカル学習用ツールは、
+認証された本番サービスではありません。
 
-- **Weather Tool**: 指定された場所に基づいてモックされた天気情報を提供するツール。
-- **Git Clone Tool**: Gitリポジトリを指定したフォルダーにクローンするツール。
-- **VS Code Open Tool**: フォルダーをVS CodeまたはVS Code Insidersで開くツール。
-- **Agent Builderへの接続**: MCPサーバーをAgent Builderに接続してテストやデバッグを可能にする機能。
-- **[MCP Inspector](https://github.com/modelcontextprotocol/inspector)でのデバッグ**: MCP Inspectorを使ってMCPサーバーをデバッグする機能。
+これは、 [Lab 4](../../README.md)の実行可能な補助資料です。サーバーは
+2つのツールを公開しますが、その副作用を実行するには、オペレーターが明示的に許可する必要があります。
+許可リストとは、オペレーターが許可したリポジトリURLの一覧です。
 
-## Weather MCP Server テンプレートの開始方法
+## インストールと実行
 
-> **前提条件**
-> 
-> ローカル開発マシンでMCPサーバーを実行するには、以下が必要です：
-> 
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/)（git_clone_repoツールで必要）
-> - [VS Code](https://code.visualstudio.com/) または [VS Code Insiders](https://code.visualstudio.com/insiders/)（open_in_vscodeツールで必要）
-> - （任意 - uvを好む場合）[uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+PowerShellでこのディレクトリから実行します。
 
-## 環境準備
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-このプロジェクトの環境設定には2つの方法があります。好みに応じてどちらかを選択してください。
+エンドポイントは `http://127.0.0.1:3001/mcp`です。stdioクライアントでは、同じ
+インタープリターを `src\__init__.py stdio`で使用します。どちらのツールもすぐに一覧表示されますが、
+オペレーターが権限を設定するまで、副作用を伴う処理は拒否されます。
+終了したら、Ctrl+CでHTTPサーバーを停止します。
 
-> 注意：仮想環境作成後にVSCodeやターミナルをリロードして、仮想環境のPythonが使われるようにしてください。
+uvの場合は、 `UV_PROJECT_ENVIRONMENT` を、次のような短く専用のパスに設定します。
+`$env:TEMP\mcp10-github-uv`。コミット済みの推移的依存関係の解決を使用するには、
+`uv sync --frozen --extra dev
+--python 3.13.17`を実行してから、 `uv run --frozen python src/__init__.py http`.
+については [モジュールのセットアップとプラットフォームに関する注意事項](../../../README.md#install-and-test-the-complete-module).
 
-| 方法 | 手順 |
-| ------ | ----- |
-| `uv` を使う | 1. 仮想環境を作成：`uv venv` <br>2. VSCodeコマンド「***Python: Select Interpreter***」を実行し、作成した仮想環境のPythonを選択<br>3. 依存関係をインストール（dev依存も含む）：`uv pip install -r pyproject.toml --extra dev` |
-| `pip` を使う | 1. 仮想環境を作成：`python -m venv .venv` <br>2. VSCodeコマンド「***Python: Select Interpreter***」を実行し、作成した仮想環境のPythonを選択<br>3. 依存関係をインストール（dev依存も含む）：`pip install -e .[dev]` |
+## 特定のワークフローを許可する
 
-環境設定後は、Agent BuilderをMCPクライアントとしてローカル開発マシンでサーバーを起動して始めましょう：
-1. VS Codeのデバッグパネルを開きます。`Debug in Agent Builder` を選択するか、`F5`キーを押してMCPサーバーのデバッグを開始します。
-2. Microsoft Foundry Toolkit for Visual Studio Code Agent Builder で、`gpt-5.1` などのアクティブな Foundry デプロイメントを選択し、「What is the weather in Shanghai?」と入力します。サーバーへの接続が自動的に行われます。
-3. `Run` をクリックしてプロンプトでサーバーをテストします。
+環境を変更する前に、リスナーを停止します。自分のターミナルで、
+カリキュラムのチェックアウトとは別の、既存の専用ワークスペースを選択します。
+読み取り権限のあるHTTPSのGitHubリポジトリを使用します。
 
-**おめでとうございます！** Agent BuilderをMCPクライアントとして使用し、ローカル開発マシンでWeather MCP Serverを正常に実行できました。
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## テンプレートに含まれるもの
+まず `C:\mcp-workshop` を自分で作成してください。サーバーはワークスペースを選択しません。
+macOS/Linuxでは、シェルラッパーではなく、ネイティブのVS Code実行ファイルへの絶対パスを使用します。
+Insidersでは `MCP_VSCODE_INSIDERS_EXE` を使用し、
+`use_insiders: true` ツール引数を指定します。
 
-| フォルダー / ファイル | 内容                                      |
-| ----------------- | ----------------------------------------- |
-| `.vscode`         | デバッグ用のVSCodeファイル                   |
-| `.aitk`           | AI Toolkit用の設定ファイル                   |
-| `src`             | Weather MCPサーバーのソースコード              |
+| ツール | 引数 | 成功時の構造化された結果 |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | フォルダーとURL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | フォルダーとエディター |
 
-## Weather MCP Server のデバッグ方法
+クローン作成には、許可リストに完全一致するURLと、新しい相対パスのターゲットフォルダーを指定します。
+エディターの起動には、既存の相対パスのフォルダーと、オプションの `use_insiders`.
+複数の承認済みリポジトリURLは、カンマ区切りで指定できます。ワイルドカード、
+URL内の認証情報、ローカルGit URL、任意のホストは受け付けません。
+サブモジュールは再帰的にクローンされません。フォルダーの引数は厳密に
+ワークスペース内に解決される必要があります。信頼できないローカルユーザーに、その
+ワークスペースへの書き込みアクセスを許可しないでください。パスの検査は、同時進行するファイルシステムの変更に対するサンドボックスではありません。
 
-> 注意：
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) はMCPサーバーのテストやデバッグ用のビジュアル開発ツールです。
-> - すべてのデバッグモードでブレークポイントがサポートされており、ツール実装コードにブレークポイントを追加できます。
+まず、
+[共通のInspector手順](../../../inspector/README.md)を使って、ツールの検出と拒否の動作をテストしてください。実際のクローン作成には、
+オペレーターの承認とネットワークアクセスが必要です。エディターの
+起動を確認するツール結果が返っても、GUIが表示されたことや、プロジェクトが信頼できることの証明にはなりません。
+クローンしたコードを確認し、拡張機能、タスク、またはプロジェクトスクリプトを有効にする前に、VS Codeのワークスペースの信頼を使用してください。
+。
 
-## 利用可能なツール
+## デバッグとテスト
 
-### Weather Tool
-`get_weather` ツールは指定した場所のモックされた天気情報を提供します。
+リスナーを停止し、debugpyの下で起動します。
 
-| パラメーター | 型 | 説明 |
-| ---------- | --- | ---- |
-| `location` | string | 天気情報を取得する場所（例：都市名、州、または座標） |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Git Clone Tool
-`git_clone_repo` ツールはGitリポジトリを指定したフォルダーにクローンします。
+VS Codeで環境を選択し、Python Debuggerを使ってポート5678にアタッチします。
+MCPクライアントは別途接続してください。Toolkitの自動起動プロファイルはありません。
 
-| パラメーター | 型 | 説明 |
-| ----------- | --- | ---- |
-| `repo_url` | string | クローンするGitリポジトリのURL |
-| `target_folder` | string | リポジトリをクローンするフォルダーのパス |
+外部のGitHubやデスクトップでの操作を行わずにツールを実行するには、
+[モジュールルートの検証環境](../../../README.md#install-and-test-the-complete-module).
+を使用します。モジュールディレクトリから実行します。
 
-ツールは以下のJSONオブジェクトを返します：
-- `success`: 処理が成功したかを示すブール値
-- `target_folder` または `error`: クローンされたリポジトリのパス、またはエラーメッセージ
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### VS Code Open Tool
-`open_in_vscode` ツールはフォルダーをVS CodeまたはVS Code Insidersアプリケーションで開きます。
+テストでは、一時的なGitリポジトリ、出力を捕捉するエディタープロセス、および実際のMCP
+ツールディスパッチを使用します。GitHubからクローンしたり、カリキュラムのチェックアウトを変更したり、実際のエディターを起動したりすることはありません。
+。
 
-| パラメーター | 型 | 説明 |
-| ------------ | --- | ---- |
-| `folder_path` | string | 開くフォルダーのパス |
-| `use_insiders` | boolean (オプション) | 通常のVS CodeではなくVS Code Insidersを使うかどうか |
+## デプロイ上の境界
 
-ツールは以下のJSONオブジェクトを返します：
-- `success`: 処理が成功したかを示すブール値
-- `message` または `error`: 確認メッセージまたはエラーメッセージ
+HTTPはループバックにバインドされ、Hostと/Originが完全一致する許可リストを使用します。 `PORT` を設定すると
+変更できます。認証されていないリスナーを公開しないでください。
+デスクトップアプリケーションではstdioを優先してください。本番環境での使用には、
+[承認と分離の制御](../../../README.md#connect-and-deploy-safely)
+が必要です。詳細はモジュールの概要を参照してください。
 
-| デバッグモード | 説明 | デバッグ手順 |
-| -------------- | ---- | ----------- |
-| Agent Builder | AI ToolkitのAgent Builder内でMCPサーバーをデバッグする。 | 1. VS Codeのデバッグパネルを開き、`Debug in Agent Builder` を選択し `F5` を押してMCPサーバーのデバッグを開始。<br>2. Select an active Foundry deployment such as `gpt-5.1`, then enter `What is the weather in Shanghai?`. The server will be connected automatically.<br>3. `Run` をクリックしてプロンプトでテスト。 |
-| MCP Inspector | MCP Inspectorを使ってMCPサーバーをデバッグする。 | 1. [Node.js](https://nodejs.org/) をインストール<br>2. Inspectorをセットアップ：`cd inspector` && `npm install`<br>3. VS Codeのデバッグパネルを開き、`Debug SSE in Inspector (Edge)` または `Debug SSE in Inspector (Chrome)` を選択し、`F5`キーでデバッグ開始。<br>4. MCP Inspectorがブラウザで起動したら、`Connect`ボタンをクリックしてMCPサーバーに接続。<br>5. その後、`List Tools` でツールを選択し、パラメーターを入力し、`Run Tool` でサーバーコードをデバッグ。 |
+## トラブルシューティング
 
-## デフォルトポートとカスタマイズ
+- クローン作成が拒否された場合は、URLが
+  `MCP_ALLOWED_REPOSITORIES`にあるエントリと完全に一致し、 `MCP_WORKSPACE` が存在することを確認してください。環境変数を変更した後は、サーバーを再起動してください。
+  。
+- ターゲットがすでに存在する場合は、別の相対パスのフォルダーを選択してください。
+  タイムアウトした場合は、再試行する前に、不完全なターゲットがないか確認してください。
+- エディターの起動が拒否された場合は、承認内容、 `MCP_ALLOW_EDITOR`,
+  ネイティブ実行ファイルのパス、および既存のフォルダーを確認してください。起動を試みても、
+  エディターのウィンドウが開いた証明にはなりません。
+- ポート3001が使用中の場合は、他のリスナーを停止するか、 `PORT` を設定して、
+  クライアントのURLを更新してください。
 
-| デバッグモード | ポート | 定義ファイル | カスタマイズ方法 | 備考 |
-| -------------- | ------ | ----------- | ---------------- | ---- |
-| Agent Builder  | 3001   | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json)、[tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json)、[\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py)、[mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) を編集してポートを変更可能 | N/A |
-| MCP Inspector  | 3001（サーバー）；5173 と 3000（Inspector） | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json)、[tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json)、[\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py)、[mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) を編集してポートを変更可能 | N/A |
-
-## フィードバック
-
-このテンプレートに関してフィードバックや提案がありましたら、[AI Toolkit GitHubリポジトリ](https://github.com/microsoft/vscode-ai-toolkit/issues)にIssueを投稿してください。
+戻る [Lab 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**免責事項**：  
-本書類はAI翻訳サービス「[Co-op Translator](https://github.com/Azure/co-op-translator)」を使用して翻訳されています。正確性の確保に努めていますが、自動翻訳には誤りや不正確な箇所が含まれる場合があります。原文の母国語による文書を正本としてご参照ください。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じた誤解や誤訳について、当方は一切の責任を負いかねます。
+**免責事項**：
+本書類は AI 翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を期していますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知おきください。原文の原語版が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や解釈違いについても、当方は責任を負いかねます。
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

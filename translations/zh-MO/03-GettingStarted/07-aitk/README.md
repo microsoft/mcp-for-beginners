@@ -1,192 +1,246 @@
-# 在 Visual Studio Code 的 AI Toolkit 擴充功能中使用伺服器
+# 使用 Visual Studio Code 的 Microsoft Foundry Toolkit 連接 MCP 伺服器
 
-當您在打造 AI 代理時，不僅僅是要產生智能回應；更重要的是讓代理具備採取行動的能力。這就是模型上下文協議（Model Context Protocol，MCP）發揮作用的地方。MCP 使代理能以一致的方式輕鬆存取外部工具和服務。可以把它想像成把您的代理接駁到一個真正 <em>能用</em> 的工具箱裡。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-假設您將代理連接到您的計算機 MCP 伺服器。突然間，您的代理只需收到像是「47 乘以 89 是多少？」這類的提示，就能執行數學運算—無需硬編碼邏輯或建構自訂 API。
+**程度:** 初級；可選。 **預計時間:** 45–90 分鐘，不包括
+設定時間。 **先決條件:** [你的第一個伺服器](../01-first-server/README.md).
 
-## 概述
+**可選路徑:** 從 [你的第一個伺服器](../01-first-server/README.md);
+然後返回 [學習路徑](../README.md#your-learning-path).
 
-本課程涵蓋如何使用 Visual Studio Code 內的 [AI Toolkit](https://aka.ms/AIToolkit) 擴充功能，將計算機 MCP 伺服器連接至代理，讓您的代理能透過自然語言執行加、減、乘、除等數學運算。
+建立 AI 代理程式時，不只是產生智能回應，還要讓代理程式能夠採取行動。這正是模型內容協定 (MCP) 發揮作用的地方。MCP 讓代理程式能以一致的方式輕鬆存取外部工具和服務。你可以把它想像成將代理程式接駁到一個工具箱，讓它 <em>真正</em> 可以使用。
+這只是一個比喻，並非 Microsoft Foundry Toolbox 產品；請參閱
+[Toolkit、Toolbox 與橋接器的分別](#toolkit-vs-toolbox-vs-bridge).
 
-AI Toolkit 是 Visual Studio Code 的強大擴充套件，簡化了代理的開發。AI 工程師可以輕鬆地透過開發及測試生成式 AI 模型（無論在本地或雲端）來構建 AI 應用程式。該擴充功能支援當今大多數主要的生成模型。
+假設你將代理程式連接到計算機 MCP 伺服器。這樣一來，只要收到「47 乘 89 是多少？」之類的提示，代理程式便可以執行數學運算，無需硬編碼邏輯或建立自訂 API。
 
-<em>註</em>：AI Toolkit 目前支援 Python 與 TypeScript。
+## 概覽
+
+本課程將介紹如何使用
+[Visual Studio Code 的 Microsoft Foundry Toolkit](https://aka.ms/AIToolkit),
+將計算機 MCP 伺服器連接至代理程式，讓代理程式透過自然語言執行數學運算。
+
+Microsoft Foundry Toolkit 可簡化使用本機及雲端託管模型開發和測試生成式
+AI 應用程式的流程。
+
+<em>注意</em>: Toolkit 目前支援 Python 和 TypeScript MCP 範本。
+
+## Toolkit、Toolbox 與橋接器的分別
+
+三個相似的名稱，代表不同的事物
+([詞彙表](../../00-Introduction/glossary.md#foundry-toolkit)).
+
+| 名稱 | 內容 | 適用情況 | 了解更多 |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | 本課程使用的 VS Code 擴充功能 | 你在編輯器中開發代理程式和 MCP 伺服器 | [Toolkit 概覽](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | Foundry 專案中受管理的 MCP 端點，可供多種工具使用：MCP 伺服器、OpenAPI、A2A、網絡搜尋等 | 多個代理程式需要共用一個受管控的端點；需要 Azure (付費資源) | [Toolbox 概覽](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **MCP 橋接器** | 課程中的一種模式：你的主機程式碼會將 MCP 工具作為函式工具提供給 Foundry 代理程式 | 你希望由自己的程式碼核准並執行每次呼叫 | [課程 5.13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) 及 [函式呼叫](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
+
+Toolkit 可以為 toolbox 建立入門程式碼。標記為
+`require_approval=always` 不會封鎖 `tools/call`的 Toolbox 工具，因此代理程式的程式碼必須
+[先詢問使用者](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
+
+> **協定說明:** 尚未測試 Toolbox 與 MCP 2026-07-28 的相容性
+> ；本課程不會對相容性作出任何聲明。請在
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
 ## 學習目標
 
-完成本課程後，您將能夠：
+完成本課程後，你將能夠：
 
-- 透過 AI Toolkit 使用 MCP 伺服器。
-- 配置代理設定，使其能發現並使用 MCP 伺服器提供的工具。
-- 透過自然語言利用 MCP 工具。
+- 使用 Microsoft Foundry Toolkit 連接 MCP 伺服器。
+- 設定代理程式組態，讓代理程式能夠探索和使用 MCP 伺服器提供的工具。
+- 透過自然語言使用 MCP 工具。
 
 ## 方法
 
-下面是我們應該採取的高層次步驟：
+以下是我們需要採取的整體步驟：
 
-- 建立代理並定義其系統提示。
-- 創建具有計算工具的 MCP 伺服器。
-- 將代理建立器連接到 MCP 伺服器。
-- 透過自然語言測試代理的工具調用。
+- 建立代理程式並定義其系統提示。
+- 建立一個提供計算機工具的 MCP 伺服器。
+- 將 Agent Builder 連接至 MCP 伺服器。
+- 透過自然語言測試代理程式呼叫工具。
 
-很好！既然了解流程，讓我們設定一個 AI 代理，透過 MCP 利用外部工具，提升其能力！
+很好，現在我們已了解整個流程，接下來設定 AI 代理程式，讓它透過 MCP 使用外部工具，進一步提升其能力!
 
-## 前置條件
+## 先決條件
 
 - [Visual Studio Code](https://code.visualstudio.com/)
-- [AI Toolkit for Visual Studio Code](https://aka.ms/AIToolkit)
+- [Visual Studio Code 的 Microsoft Foundry Toolkit](https://aka.ms/AIToolkit)
+- Python 3.13.17，以及已部署模型的 Microsoft Foundry 專案。
+  模型請求可能會產生費用。
 
-## 練習：使用伺服器
+## 練習：連接伺服器
 
-> [!WARNING]
-> macOS 使用者注意。目前我們正在調查一個影響 macOS 依賴項安裝的問題。因此，macOS 使用者暫時無法完成本教程。解決方案一出，我們將立即更新說明。感謝您的耐心和諒解！
+在本練習中，你將使用
+Visual Studio Code 中的 Microsoft Foundry Toolkit，建置、執行並擴充一個使用 MCP 伺服器工具的 AI 代理程式。
 
-在本練習中，您將使用 AI Toolkit 在 Visual Studio Code 內建構、執行並增強一個帶有 MCP 伺服器工具的 AI 代理。
+### -0- 前置步驟：新增 Microsoft Foundry GPT-5.1 部署
 
-### -0- 預備步驟，將 OpenAI GPT-4o 模型新增至「我的模型」
+建立 Microsoft Foundry 資源，部署 **GPT-5.1**, 並將部署新增
+至 <strong>我的模型</strong>. 選擇部署時，請參閱
+[模型淘汰時間表](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+。
 
-本練習使用 **GPT-4o** 模型。該模型應先新增至 <strong>我的模型</strong>，才開始建立代理。
+1. 開啟 **Microsoft Foundry Toolkit** 在 <strong>活動列</strong>.
+1. 的 <strong>目錄</strong> 區段中，選取 <strong>模型</strong> 以開啟 <strong>模型目錄</strong>. 選取 <strong>模型</strong> 會在新的編輯器索引標籤中開啟 <strong>模型目錄</strong> 。
+1. 連接你的 Microsoft Foundry 專案，並選取你的 **GPT-5.1** 部署。
+1. 按一下 **+ 新增** ，將部署新增至你的 <strong>我的模型</strong> 清單。
+1. 在 <strong>活動列</strong>, 中確認部署已出現在清單內。
 
-![Visual Studio Code 中 AI Toolkit 擴充功能的模型選擇界面截圖。標題為「尋找適合您的 AI 解決方案的模型」，副標題鼓勵用戶探索、測試與部署 AI 模型。下面「熱門模型」展示六個模型卡片：DeepSeek-R1（GitHub託管）、OpenAI GPT-4o、OpenAI GPT-4.1、OpenAI o1、Phi 4 Mini（CPU - 小型，快速）及 DeepSeek-R1（Ollama 託管）。每個卡片包含「新增」或「在沙盒測試」選項。](../../../../translated_images/zh-MO/aitk-model-catalog.2acd38953bb9c119.webp)
+### -1- 建立代理程式
 
-1. 從 <strong>活動列</strong> 開啟 **AI Toolkit** 擴充功能。
-1. 於 <strong>目錄</strong> 區域選擇 <strong>模型</strong>，以開啟 <strong>模型目錄</strong>。選擇後，模型目錄將於新編輯器分頁中開啟。
-1. 在 <strong>模型目錄</strong> 搜尋列中輸入 **OpenAI GPT-4o**。
-1. 點擊 **+ 新增** 將模型加入至 <strong>我的模型</strong> 清單。請確保所選模型為 **GitHub 託管**。
-1. 在 <strong>活動列</strong> 確認 **OpenAI GPT-4o** 模型已出現在清單中。
+Agent **Prompt (提示) Builder** 可讓你建立和自訂自己的 AI 代理程式。在本節中，你將建立一個新代理程式，並指定一個模型來支援對話。
 
-### -1- 建立代理
+1. 開啟 **Microsoft Foundry Toolkit** 在 <strong>活動列</strong>.
+1. 的 <strong>工具</strong> 區段中，選取 **Agent (Prompt) Builder**. 選取 **Agent (Prompt) Builder** 會在新的編輯器索引標籤中開啟 **Agent (Prompt) Builder** 。
+1. 按一下 **+ 新增代理程式** 按鈕。擴充功能會透過 <strong>命令選擇區</strong>.
+1. 輸入名稱 <strong>計算機代理程式</strong> ，然後按 **Enter**.
+1. 在 **Agent (Prompt) Builder**, 中選取你的 **GPT-5.1** Foundry 部署。
 
-**代理（提示）建立器** 讓您創建並自訂自己的 AI 驅動代理。在此章節中，您將創建新代理並指派模型以驅動對話。
+### -2- 為代理程式建立系統提示
 
-![Visual Studio Code 中 AI Toolkit 擴充功能的「計算機代理」建立介面截圖。左方面板顯示選用的模型為「OpenAI GPT-4o（透過 GitHub）」。系統提示為「您是大學數學教授」，使用者提示為「用簡單語言解釋傅立葉方程式」。額外選項包括添加工具、啟用 MCP 伺服器與選擇結構化輸出。下方有藍色「執行」按鈕。右側面板在「開始示範範例」下列出三個範例代理：網頁開發者（含 MCP 伺服器、小學二年級簡化器與夢境解讀器，都有簡短功能描述）。](../../../../translated_images/zh-MO/aitk-agent-builder.901e3a2960c3e477.webp)
+建立代理程式架構後，便要定義其個性和用途。在本節中，你將使用 <strong>產生系統提示</strong> 功能，描述代理程式預期的行為（本例中為計算機代理程式），並讓模型為你撰寫系統提示。
 
-1. 從 <strong>活動列</strong> 開啟 **AI Toolkit** 擴充功能。
-1. 於 <strong>工具</strong> 區域選擇 **代理（提示）建立器**，將於新編輯器分頁中開啟該建立器。
-1. 點擊 **+ 新代理** 按鈕。擴充功能會透過 <strong>命令面板</strong> 啟動設定嚮導。
-1. 輸入名稱 <strong>計算機代理</strong>，按下 **Enter**。
-1. 在 **代理（提示）建立器** 的 <strong>模型</strong> 欄位，選擇 **OpenAI GPT-4o（透過 GitHub）** 模型。
+1. 在 <strong>提示</strong> 區段中，按一下 <strong>產生系統提示</strong> 按鈕。此按鈕會在提示建立器中開啟，並運用 AI 為代理程式產生系統提示。
+1. 在 <strong>產生提示</strong> 視窗中，輸入以下內容： `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. 按一下 <strong>產生</strong> 按鈕。右下角會出現通知，確認正在產生系統提示。提示產生完成後，內容會顯示在 <strong>系統提示</strong> 欄位（位於 **Agent (Prompt) Builder**.
+1. 中）。檢視 <strong>系統提示</strong> 並按需要修改。
 
-### -2- 為代理創建系統提示
+### -3- 建立 MCP 伺服器
 
-代理骨架搭建完成後，接著定義它的個性及目的。在本節中，您將使用 <strong>產生系統提示</strong> 功能，描述代理的預期行為（在此為計算機代理），並由模型為您撰寫系統提示。
+定義好代理程式的系統提示，為其行為和回應提供指引後，便要為代理程式配備實用功能。在本節中，你將建立一個計算機 MCP 伺服器，並加入可執行加法、減法、乘法和除法運算的工具。這個伺服器可讓代理程式根據自然語言提示即時執行數學運算。
 
-![Visual Studio Code 的 AI Toolkit 中「計算機代理」界面截圖，開啟名為「產生提示」的模態視窗。該視窗說明可透過分享基本資料自動產生提示模板。文本框中示範系統提示為「您是一位樂於幫助且高效率的數學助理。當遇到基礎算術問題時，您會回應正確結果。」下方有「關閉」及「產生」按鈕。背景中可見代理設定，包括已選模型「OpenAI GPT-4o（透過 GitHub）」及系統提示和使用者提示欄位。](../../../../translated_images/zh-MO/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)
+![Microsoft Foundry Toolkit for Visual Studio Code 中計算機代理程式介面下方部分的螢幕截圖。](../../../../translated_images/zh-MO/aitk-add-mcp-server.9742cfddfe808353.webp)
 
-1. 在 <strong>提示</strong> 區域按下 <strong>產生系統提示</strong> 按鈕。此按鈕會開啟提示建立器，利用 AI 自動生成代理的系統提示。
-1. 在 <strong>產生提示</strong> 視窗中輸入以下內容：`您是一位樂於幫助且高效率的數學助理。當遇到基礎算術問題時，您會回應正確結果。`
-1. 點擊 <strong>產生</strong> 按鈕。右下角會顯示通知，確認系統提示正在生成。生成完成後，系統提示會出現在 **代理（提示）建立器** 的 <strong>系統提示</strong> 欄位。
-1. 審閱 <strong>系統提示</strong>，並在必要時修改。
+Microsoft Foundry Toolkit 包含用於建立 MCP 伺服器的範本。我們會
+使用 Python 範本建立計算機 MCP 伺服器。
 
-### -3- 創建 MCP 伺服器
+在這個本機練習中，請將伺服器限定在 loopback。請勿在提示中傳送敏感
+資料或分享認證資料；模型供應商會收到這些提示。
 
-現在您已定義代理的系統提示，引導其行為與回應，下一步是為代理配備實用能力。在本節中，您將創建一個具有加、減、乘、除運算工具的計算機 MCP 伺服器。該伺服器將使代理能根據自然語言提示執行即時數學運算。
+<em>注意</em>: Toolkit 目前支援 Python 和 TypeScript MCP 範本。
 
-![Visual Studio Code 中 AI Toolkit 擴充功能「計算機代理」介面下方截圖。顯示可展開的「工具」和「結構輸出」選單，以及標示為「選擇輸出格式」的下拉選單，設定為「文本」。右側有名為「+ MCP Server」的按鈕，用於新增模型上下文協議伺服器。工具區上方有圖像圖示佔位符。](../../../../translated_images/zh-MO/aitk-add-mcp-server.9742cfddfe808353.webp)
-
-AI Toolkit 內建範本，方便您創建自己的 MCP 伺服器。我們將使用 Python 範本來建立計算機 MCP 伺服器。
-
-<em>註</em>：AI Toolkit 目前支援 Python 和 TypeScript。
-
-1. 在 **代理（提示）建立器** 的 <strong>工具</strong> 區域，按下 **+ MCP Server** 按鈕。擴充功能會透過 <strong>命令面板</strong> 啟動設定嚮導。
-1. 選擇 **+ 新增伺服器**。
-1. 選擇 **創建新的 MCP 伺服器**。
-1. 選擇 **python-weather** 範本。
-1. 選擇 <strong>預設資料夾</strong> 以保存 MCP 伺服器範本。
-1. 為伺服器輸入以下名稱：**Calculator**
-1. 將開啟新的 Visual Studio Code 視窗。選擇 **是，我信任作者**。
-1. 使用終端機（<strong>終端機</strong> > <strong>新終端機</strong>）建立虛擬環境：`python -m venv .venv`
-1. 使用終端機啟用虛擬環境：
-    1. Windows - `.venv\Scripts\activate`
+1. 在 <strong>工具</strong> 區段（位於 **Agent (Prompt) Builder**, 中），按一下 **+ MCP 伺服器** 按鈕。擴充功能會透過 <strong>命令選擇區</strong>.
+1. 選取 **+ 新增伺服器**.
+1. 選取 **建立新的 MCP 伺服器**.
+1. 選取 **python-weather** 作為範本。
+1. 選取 <strong>預設資料夾</strong> 以儲存 MCP 伺服器範本。
+1. 輸入以下伺服器名稱： <strong>計算機</strong>
+1. 新的 Visual Studio Code 視窗會開啟。選取 **是，我信任作者**.
+1. 使用終端機 (<strong>終端機</strong> > <strong>新增終端機</strong>)，建立虛擬環境： `python -m venv .venv`
+1. 使用終端機啟動虛擬環境：
+    1. Windows PowerShell - `.\.venv\Scripts\Activate.ps1`
     1. macOS/Linux - `source .venv/bin/activate`
-1. 使用終端機安裝相依套件：`pip install -e .[dev]`
-1. 在 <strong>活動列</strong> 的 <strong>檔案總管</strong> 視圖中，展開 **src** 目錄並選擇 **server.py**，於編輯器開啟檔案。
-1. 將 **server.py** 檔案中的程式碼以以下內容取代並儲存：
+1. 開啟 **pyproject.toml** 並確保 `mcp` 相依項目已固定為本課程使用的 2.x Python SDK 版本： `"mcp[cli]>=2.3.0,<3"`.
+1. 使用終端機安裝相依項目： `pip install -e .[dev]`
+1. 在 <strong>檔案總管</strong> 檢視（位於 <strong>活動列</strong>, 中），展開 **src** 目錄並選取 **server.py** 以在編輯器中開啟檔案。
+1. 將 **server.py** 檔案中的程式碼替換為以下內容，然後儲存：
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
     ```
 
-### -4- 執行帶有計算機 MCP 伺服器的代理
+1. 開啟 **src/\_\_init\_\_.py**. 在 mcp 2.x 中， `host` 和 `port` 會傳遞至 `server.run()` ，而非設定在 `server.settings`上。如果範本包含 `server.settings.port = port` 和 `server.settings.host = "127.0.0.1"`，請移除這兩行，並修改同一分支中的 `server.run(...)` 呼叫，讓伺服器使用 Streamable HTTP 傳輸 (端點 `/mcp`) ，而非已棄用的 SSE 傳輸：
 
-既然代理已具備工具，現在是時候使用它們了！本節中，您將向代理提交提示，以測試並驗證代理是否能利用來自計算機 MCP 伺服器的適當工具。
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
 
-![Visual Studio Code 的 AI Toolkit 擴充功能中「計算機代理」介面截圖。左側面板「工具」區域新增了一個名為 local-server-calculator_server 的 MCP 伺服器，顯示四個可用工具：加、減、乘、除。標籤註明有四個工具已啟用。下方為摺疊的「結構輸出」區域與藍色「執行」按鈕。右側面板在「模型回應」下顯示代理分別以輸入 {"a": 3, "b": 25} 和 {"a": 75, "b": 20} 呼叫乘與減工具。最終「工具回應」為 75.0。底部有「查看程式碼」按鈕。](../../../../translated_images/zh-MO/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+1. 開啟 **.aitk/mcp.json**. 如果伺服器項目使用 `"type": "sse"` 且網址以 `/sse`結尾，請修改設定，讓 Agent Builder 連接至 Streamable HTTP 端點 (保留範本產生的伺服器名稱和連接埠):
 
-您將透過 <strong>代理建立器</strong> 作為 MCP 客戶端，在本機開發機器執行計算機 MCP 伺服器。
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+    ```
 
-1. 按下 `F5` 開始調試 MCP 伺服器。**代理（提示）建立器** 將在新編輯器分頁中開啟。終端機中可見伺服器狀態。
-1. 在 **代理（提示）建立器** 的 <strong>使用者提示</strong> 欄位中，輸入以下提示：`我買了 3 件商品，每件售價 25 美元，然後使用了 20 美元折扣。我付了多少錢？`
-1. 點擊 <strong>執行</strong> 按鈕，生成代理的回應。
-1. 審閱代理輸出。模型應該會判斷您支付了 **55 美元**。
-1. 以下是應該發生的過程：
-    - 代理選擇了 <strong>乘</strong> 和 <strong>減</strong> 兩個工具來協助計算。
-    - 為 <strong>乘</strong> 工具指派了相應的 `a` 和 `b` 參數值。
-    - 為 <strong>減</strong> 工具指派了相應的 `a` 和 `b` 參數值。
-    - 各工具的回應會顯示在各自的 <strong>工具回應</strong>。
-    - 模型的最終輸出則顯示在 <strong>模型回應</strong>。
-1. 提交更多提示以進一步測試代理。您可以點擊 <strong>使用者提示</strong> 欄位，替換現有提示文字。
-1. 測試完成後，您可透過終端機按 **CTRL/CMD+C** 停止伺服器。
+### -4- 使用計算機 MCP 伺服器執行代理程式
+
+現在代理程式已具備工具，可以開始使用了! 在本節中，你會向代理程式提交提示，以測試和確認它是否會使用計算機 MCP 伺服器中的適當工具。
+
+![Microsoft Foundry Toolkit 中計算機代理程式呼叫 MCP 計算機工具的螢幕截圖。](../../../../translated_images/zh-MO/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+
+你將在本機執行計算機 MCP 伺服器。 **Agent
+Builder** 會在其中託管一個連接至伺服器的 MCP 用戶端。
+
+1. 按 `F5` 以開始偵錯 MCP 伺服器。 **Agent (Prompt) Builder** 會在新的編輯器索引標籤中開啟。伺服器狀態會顯示在終端機中。
+1. 在 <strong>使用者提示</strong> 欄位（位於 **Agent (Prompt) Builder**, 中）輸入以下提示： `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. 按一下 <strong>執行</strong> 按鈕以產生代理程式的回應。
+1. 檢視代理程式輸出。正確的算術結果是 **$55**.
+1. 檢查工具呼叫詳細資料。模型可能會選用不同工具，或不使用工具
+   直接回答。使用工具的執行流程可能如下：
+    - 代理程式選取 <strong>乘法</strong> 和 <strong>減法</strong> 工具。
+    - 相應的 `a` 和 `b` 數值會指派給 <strong>乘法</strong> 工具。
+    - 相應的 `a` 和 `b` 數值會指派給 <strong>減法</strong> 工具。
+    - 各工具的回應會顯示在相應的 <strong>工具回應</strong>.
+    - 模型的最終輸出會顯示在最後的 <strong>模型回應</strong>.
+1. 提交更多提示以進一步測試代理程式。你可以按一下 <strong>使用者提示</strong> 欄位，並替換現有提示以修改內容。
+1. 完成代理程式測試後，你可以在 <strong>終端機</strong> 中輸入 **CTRL/CMD+C** 以停止伺服器。
+
+## 疑難排解
+
+如果安裝相依項目失敗，請檢查 Python 版本和終端機
+輸出，然後啟動虛擬環境並重試。如果代理程式
+無法連接，請檢查產生的連接埠和伺服器的終端機輸出。
 
 ## 作業
 
-嘗試在您的 **server.py** 文件中新增額外的工具條目（例如：回傳數字的平方根）。提交需要代理使用新工具（或現有工具）的更多提示。請記得重新啟動伺服器以載入新添加的工具。
+嘗試在你的 **server.py** 檔案中加入另一個工具項目 (例如：傳回一個數字的平方根)。提交更多需要代理程式使用新工具 (或現有工具)的提示。請務必重新啟動伺服器，以載入新增的工具。
 
 ## 解答
 
 [解答](./solution/README.md)
 
-## 主要重點
+## 重點摘要
 
-本章節的重點如下：
+本章的重點如下：
 
-- AI Toolkit 擴充功能是一款優秀的客戶端，可讓您輕鬆使用 MCP 伺服器及其工具。
-- 您可以為 MCP 伺服器添加新工具，擴展代理能力以應對變化的需求。
-- AI Toolkit 附帶範本（如 Python MCP 伺服器範本），簡化自訂工具的創建。
+- Microsoft Foundry Toolkit 可以連接 MCP 伺服器及其工具。
+- 你可以在 MCP 伺服器中新增工具，以擴充代理程式的能力，滿足不斷變化的需求。
+- Microsoft Foundry Toolkit 包含 MCP 伺服器範本，可用來建立自訂工具。
+
+## 檢查理解程度
+
+在執行中的伺服器新增工具後，應該怎樣做？重新啟動
+伺服器，然後確認主機能探索並呼叫新工具。
 
 ## 其他資源
 
-- [AI Toolkit 文件](https://aka.ms/AIToolkit/doc)
+- [Microsoft Foundry Toolkit 文件](https://aka.ms/AIToolkit/doc)
 
 ## 下一步
-- 下一課：[測試與除錯](../08-testing/README.md)
+
+返回 [學習路徑](../README.md#your-learning-path) 以繼續
+核心課程和安全階段。
 
 ---
 

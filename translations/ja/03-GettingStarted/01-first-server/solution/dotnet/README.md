@@ -1,4 +1,20 @@
-# このサンプルを実行する
+# 最初の .NET サーバー
+
+このレッスンは [MCP 仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) に準拠し、公式の C# SDK 2.4.1 を使用します。
+
+加算ツールを公開するローカル .NET サーバーを実行します。
+
+## 学習内容
+
+サーバーを stdio 経由で起動し、そのツールを確認します。
+
+## 前提条件
+
+以下を使用してください： [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (ランタイム 10.0.15)。Inspector 2.18.0 を使用するには、 [Node.js 26.14.0 LTS](https://nodejs.org/).
+以下のコマンドは、このディレクトリから実行してください。
+「 [最初のサーバーのレッスン](../../README.md).
+
+SDK は `server/discover`、リクエストごとのバージョンおよび機能のメタデータと `resultType` フィールドを処理します。自動テストではプロトコルのバージョンを固定しているため、古いハンドシェイクに暗黙的にフォールバックすることはありません。
 
 ## -1- 依存関係をインストールする
 
@@ -6,90 +22,84 @@
 dotnet restore
 ```
 
-## -3- サンプルを実行する
+## -2- サンプルを実行する
 
 ```bash
 dotnet run
 ```
 
-## -4- サンプルをテストする
+停止するには `Ctrl+C` を押します。
 
-サーバーを1つのターミナルで実行している状態で、別のターミナルを開き、以下のコマンドを実行してください:
+## -3- サンプルをテストする
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+Inspector はサーバーの独自のインスタンスを起動するため、手順 2 で起動したサーバーを実行したままにする必要はありません。次のコマンドを実行してください：
+
+まずビルドしてから、コンパイル済みのサーバーを起動してください。これにより、パッケージの復元やビルド出力がプロトコルに干渉するのを防げます：
+
+```powershell
+dotnet build --configuration Debug
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\dotnet.dll
 ```
 
-これにより、サンプルをテストできるビジュアルインターフェース付きのウェブサーバーが起動します。
+サンプルをテストできるビジュアルインターフェースを備えた Web サーバーが起動します。
 
-サーバーが接続されたら以下を試してください:
+サーバーが接続されたら、ツールの一覧表示を試し、 `add`を実行してください。引数に 2 と 4 を指定すると、結果に `Sum 6` が表示されます。
 
-- ツールをリストし、`add`を実行して、引数に2と4を渡してください。結果に6が表示されるはずです。
-- リソースとリソーステンプレートに移動し、「greeting」を呼び出して名前を入力してください。入力した名前を使った挨拶が表示されるはずです。
+### CLI モードでのテスト
 
-### CLIモードでのテスト
+次のコマンドを実行すれば、CLI モードで直接起動できます：
 
-以下のコマンドを実行することで、直接CLIモードで起動できます:
-
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/list
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
 ```
 
-これにより、サーバーで利用可能なすべてのツールがリストされます。以下のような出力が表示されるはずです:
+一覧には `add` と、その整数引数である `a` および `b`が含まれているはずです。完全な
+レスポンスには、次のようなプロトコルフィールドが含まれます： `resultType`, `ttlMs`、および
+`cacheScope`。サーバーのログが stderr に出力される場合もあります。
 
-```text
-{
-  "tools": [
-    {
-      "name": "Add",
-      "description": "Adds two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "integer"
-          },
-          "b": {
-            "type": "integer"
-          }
-        },
-        "title": "Add",
-        "description": "Adds two numbers",
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
+> [!NOTE]
+> C# メソッドが呼び出されます `Add`が、MCP C# SDK ではツール名が snake_casesnake_case で公開されるため、ツール名は `add`.
+
+ツールを呼び出すには、次のように入力します：
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
 ```
 
-ツールを呼び出すには以下を入力してください:
-
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/call --tool-name Add --tool-arg a=1 --tool-arg b=2
-```
-
-以下のような出力が表示されるはずです:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Sum 3"
-    }
-  ],
-  "isError": false
-}
-```
+ツールの結果には `Sum 3`.
 
 > [!TIP]
-> 通常、CLIモードでインスペクターを実行する方がブラウザで実行するよりもはるかに高速です。
-> インスペクターについての詳細は[こちら](https://github.com/modelcontextprotocol/inspector)をご覧ください。
+> について詳しくは、 [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+### 自動プロトコルテスト
+
+リポジトリ全体をクローンした状態で、 [.NET のテスト手順](../../../tests/dotnet/README.md)に従ってください。この手順では、このサーバーをビルドし、検出、ツールの一覧表示、 `add`およびサポートされていないプロトコルバージョンの拒否を確認します。
+
+npm レジストリに固定バージョンの Inspector がない場合は、リンク先の
+テスト手順で、ソースからビルドする方法を説明しています。次の設定を維持してください：
+`--protocol-era modern` CLI の従来のデフォルト値を避けるためです。
+
+## トラブルシューティング
+
+Inspector がサーバーを起動できない場合は、 `dotnet build` が完了していること、および
+コンパイル済み DLL が上記のパスに存在することを確認してください。
+
+## 理解度チェック
+
+Inspector の起動前にビルドするのはなぜですか？コンパイル済みのサーバーを起動すると、
+ビルド出力が stdio プロトコルのストリームに混入するのを防げます。
+
+## まとめ
+
+Inspector がサーバーを起動し、stdio 経由で加算ツールを呼び出します。
+
+## 次のステップ
+
+続けて、 [最初のクライアントを作成しましょう](../../../02-client/README.md).
 
 ---
 
-**免責事項**:  
-この文書は、AI翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を追求しておりますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知ください。元の言語で記載された文書が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。この翻訳の使用に起因する誤解や誤った解釈について、当方は責任を負いません。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責事項**：
+本書類は AI 翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を期していますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知おきください。原文の原語版が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や解釈違いについても、当方は責任を負いかねます。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

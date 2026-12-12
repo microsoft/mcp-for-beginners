@@ -1,142 +1,81 @@
-# このサンプルを実行する
+# HTTP経由でMCPの進捗をストリーミングする
 
-以下は、Pythonを使用してクラシックなHTTPストリーミングサーバーとクライアント、そしてMCPストリーミングサーバーとクライアントを実行する方法です。
+このレッスンの対象は [MCP仕様2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### 概要
+ツール呼び出し中に進捗を報告する、ローカルHTTPサーバーとクライアントを実行します。
 
-- MCPサーバーをセットアップし、アイテムを処理する際に進捗通知をクライアントにストリーム配信します。
-- クライアントは各通知をリアルタイムで表示します。
-- このガイドでは、前提条件、セットアップ、実行、トラブルシューティングについて説明します。
+## 学習内容
 
-### 前提条件
+Streamable HTTP経由でリクエスト単位の進捗通知を受信します。
+これらの通知は、通知を発生させたツールリクエストに属します。
 
-- Python 3.9以上
-- `mcp` Pythonパッケージ（`pip install mcp`でインストール）
+## 前提条件
 
-### インストールとセットアップ
+CPython **3.13.17** と **mcp==2.3.0**.
 
-1. リポジトリをクローンするか、ソリューションファイルをダウンロードします。
+## セットアップと実行
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+このディレクトリで次を実行します：
 
-1. **仮想環境を作成して有効化します（推奨）：**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+macOSまたはLinuxでは、次のコマンドで有効化します `source .venv/bin/activate`.
+同じ環境を使う2つ目のターミナルで、次を実行します `python client.py`.
+エンドポイントは次のとおりです `http://127.0.0.1:8000/mcp`.
+進捗報告が順次増えていくことを確認してください `1.0/3.0`, `2.0/3.0`, `3.0/3.0`。続いて
+処理済みのファイル名とメッセージが表示されます `hello`.
 
-1. **必要な依存関係をインストールします：**
+## 学習内容
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` は作業をシミュレートします。ディスクからファイルを読み込むことはありません。
+`ctx.report_progress` Server-Sent Eventsとして通知を送信します (SSE) の
+HTTP POSTレスポンス。通常のFastAPI `/stream` ルートはMCPの
+実装ではなく、ここでは使用しません。以前の `welcome.html` は、このサンプルでは提供されていません
+。
 
-### ファイル
+サーバーはステートレスです。各リクエストはそれぞれ独自のプロトコルコンテキストを持ちます。サーバーは
+ループバックインターフェースのみにバインドし (ローカルマシン) 、HostとOriginを検証して
+受け入れるアドレスとブラウザーのオリジンを制限します。
+クライアントは最新のディスカバリーとリクエスト単位のメタデータを使用します。クライアントは
+`initialize`を送信せず、セッションヘッダーも使用せず、独立したGETストリームも開きません。
+進捗のストリーミングが必要な場合は、 `json_response=True` を有効にしないでください。
+認証のないこのローカル向けレッスンは、インターネットに公開するためのものではありません。他のユーザーにエンドポイントを公開する前に、
+認可のレッスンに進んでください。
 
-- **サーバー:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **クライアント:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+次を実行します： [共通のPythonテスト](../../../tests/python/README.md) をリポジトリの
+ルートから実行します。このテストでは、実際のHTTP進捗、ルーティングヘッダー、バージョン
+エラー、および拒否されたHostと/Originの値を検証します。
 
-### クラシックHTTPストリーミングサーバーの実行
+ソースコードの例： [SDKの進捗](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+と [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. ソリューションディレクトリに移動します：
+## トラブルシューティング
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+クライアントが接続できない場合は、最初のターミナルでサーバーが引き続き実行中か、ポート8000がすでに使用されていないかを確認してください。インポートに失敗する場合は、
+requirementsをインストールした環境を有効化してください。
+要件をインストールした環境を有効化してください。
 
-2. クラシックHTTPストリーミングサーバーを起動します：
+## 理解度チェック
 
-   ```pwsh
-   python server.py
-   ```
+は `process_files` ディスクからファイルを読み込みますか？いいえ。作業をシミュレートし、指定された名前について進捗を報告します。
+指定された名前について進捗を報告します。
 
-3. サーバーが起動し、以下が表示されます：
+## まとめ
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+ローカルHTTPサーバーの実行中、クライアントはリクエスト単位の進捗を受信します。
 
-### クラシックHTTPストリーミングクライアントの実行
+## 次のステップ
 
-1. 新しいターミナルを開きます（同じ仮想環境とディレクトリを有効化）：
+次に進みます： [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. ストリームされたメッセージが順次表示されるのを確認できます：
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### MCPストリーミングサーバーの実行
-
-1. ソリューションディレクトリに移動します：
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. MCPサーバーをstreamable-httpトランスポートで起動します：
-   ```pwsh
-   python server.py mcp
-   ```
-3. サーバーが起動し、以下が表示されます：
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### MCPストリーミングクライアントの実行
-
-1. 新しいターミナルを開きます（同じ仮想環境とディレクトリを有効化）：
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. サーバーが各アイテムを処理する際に通知がリアルタイムで表示されるのを確認できます：
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### 主な実装ステップ
-
-1. **FastMCPを使用してMCPサーバーを作成します。**
-2. **リストを処理し、`ctx.info()`または`ctx.log()`を使用して通知を送信するツールを定義します。**
-3. **`transport="streamable-http"`でサーバーを実行します。**
-4. **通知を受信時に表示するメッセージハンドラーを持つクライアントを実装します。**
-
-### コードの解説
-- サーバーは非同期関数とMCPコンテキストを使用して進捗更新を送信します。
-- クライアントは非同期メッセージハンドラーを実装し、通知と最終結果を表示します。
-
-### ヒントとトラブルシューティング
-
-- 非同期操作には`async/await`を使用してください。
-- サーバーとクライアントの両方で例外を適切に処理し、堅牢性を確保してください。
-- 複数のクライアントでテストを行い、リアルタイム更新を確認してください。
-- エラーが発生した場合は、Pythonのバージョンを確認し、すべての依存関係がインストールされていることを確認してください。
-
-**免責事項**:  
-この文書は、AI翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を追求しておりますが、自動翻訳には誤りや不正確な部分が含まれる可能性があります。元の言語で記載された文書が正式な情報源と見なされるべきです。重要な情報については、専門の人間による翻訳を推奨します。この翻訳の使用に起因する誤解や誤認について、当社は一切の責任を負いません。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責事項**：
+本書類は AI 翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を期していますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知おきください。原文の原語版が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や解釈違いについても、当方は責任を負いかねます。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->
