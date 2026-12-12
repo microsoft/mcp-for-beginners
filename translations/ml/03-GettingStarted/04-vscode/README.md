@@ -1,114 +1,107 @@
-# GitHub Copilot ഏജന്റ് മോഡിൽ നിന്ന് ഒരു സർവർ ഉപയോഗിക്കൽ
+# GitHub Copilot Agent mode-ൽ ഒരു server ഉപയോഗിക്കൽ
 
-Visual Studio Code ഉം GitHub Copilot ഉം ഒരു ക്ലയന്റ് ആയി പ്രവർത്തിച്ച് MCP സർവർ ഉപയോഗിക്കാനാകും. നിങ്ങൾ ചോദിക്കാം, നമുക്ക് അത് എന്തിനാണു വേണ്ടത്? അതായത് MCP സർവറിൽ ഉള്ള ഏതൊരു ഫീച്ചറുകളും ഇപ്പോൾ നിങ്ങളുടെ IDE നകകുള്ളിൽ നിന്ന് ഉപയോഗിക്കാനാകും. ഉദാഹരണമായി GitHub ന്റെ MCP സർവർ ചേർത്തുനോക്കുക, ഇതിലൂടെ ട്രമിനലിൽ പ്രത്യേക കമാൻഡുകൾ ടൈപ്പ് ചെയ്യാതെ പ്രമ്പ്റ്റുകൾ വഴിയാണ് GitHub നിയന്ത്രിക്കുന്നതിന് സാധിക്കും. അല്ലെങ്കിൽ സ്വാഭാവിക ഭാഷ ഉപയോഗിച്ച് നിയന്ത്രിക്കാവുന്ന, ഡെവലപ്പർ അനുഭവം മെച്ചപ്പെടുത്താനാകുന്ന ഏതെങ്കിലും സാധനങ്ങൾ ഉള്ളതായി കരുതുക. ഇപ്പോൾ വിജയം കാണാൻ തുടങ്ങുമെന്ന് മതി, അല്ലേ?
+ഈ പാഠം ലക്ഷ്യമിടുന്നത് [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**നില:** തുടക്കക്കാർക്ക്. **കണക്കാക്കിയ സമയം:** സജ്ജീകരണം ഒഴികെ 45–90 മിനിറ്റ്.
+**മുൻവ്യവസ്ഥ:** [ഒരു client സൃഷ്ടിക്കുക](../02-client/README.md), ഒരു പ്രാദേശിക MCP
+server, Visual Studio Code, GitHub Copilot extension എന്നിവ.
+ഈ അഭ്യാസത്തിന് Node.js 26.14.0 LTS-ഉം repository-യുടെ പൂർണ്ണ clone-ഉം ആവശ്യമാണ്.
+
+**പഠനയാത്ര:** [മുമ്പത്തേത്: LLM ഉള്ള client](../03-llm-client/README.md) |
+[അടുത്തത്: stdio transport](../05-stdio-server/README.md).
+
+GitHub Copilot ഉള്ള Visual Studio Code ഒരു MCP host ആണ്. ഓരോ server-നും host ഒരു
+MCP client സൃഷ്ടിച്ച്, ആ server-ന്റെ tools നിങ്ങളുടെ
+editor-ൽ ലഭ്യമാക്കുന്നു. ഉദാഹരണത്തിന്, ഒരു GitHub MCP server വഴി നിങ്ങൾക്ക് GitHub-ൽ പ്രവർത്തിക്കാം; എല്ലാ കമാൻഡുകളും terminal-ൽ ടൈപ്പ് ചെയ്യുന്നതിന് പകരം
+prompts ഉപയോഗിച്ച്.
 
 ## അവലോകനം
 
-ഈ പാഠം Visual Studio Code ഉം GitHub Copilot ഏജന്റ് മോഡും നിങ്ങളുടെ MCP സർവറിനെ ക്ലയന്റായി എങ്ങനെ ഉപയോഗിക്കാമെന്നുകൂടി പഠിപ്പിക്കുന്നു.
+Visual Studio Code-ലെ Copilot session-ലേക്ക് ഒരു MCP server എങ്ങനെ ബന്ധിപ്പിക്കാമെന്ന്
+ഈ പാഠം വിശദീകരിക്കുന്നു.
 
-## പഠന ലക്ഷ്യങ്ങൾ
+## പഠനലക്ഷ്യങ്ങൾ
 
-ഈ പാഠം അവസാനിക്കുന്നപ്പോൾ, നിങ്ങൾക്ക് സാധിക്കും:
+ഈ പാഠത്തിന്റെ അവസാനം, നിങ്ങൾക്ക് ചെയ്യാനാകുന്നത്:
 
-- Visual Studio Code വഴി MCP Server ഉപയോഗിക്കുക.
-- GitHub Copilot വഴി ടൂൾസുകൾ പോലുള്ള കഴിവുകൾ പ്രവർത്തിപ്പിക്കുക.
-- MCP Server കണ്ടെത്താനും നിയന്ത്രിക്കാനും Visual Studio Code കൃംംവിധികരിക്കുക.
+- Visual Studio Code വഴി ഒരു MCP Server ഉപയോഗിക്കുക.
+- GitHub Copilot വഴി tools പോലുള്ള കഴിവുകൾ പ്രവർത്തിപ്പിക്കുക.
+- നിങ്ങളുടെ MCP Server കണ്ടെത്താനും നിയന്ത്രിക്കാനും Visual Studio Code ക്രമീകരിക്കുക.
 
 ## ഉപയോഗം
 
-MCP സർവർ നിങ്ങൾക്ക് നിയന്ത്രിക്കാൻ രണ്ട് മാർഗ്ഗങ്ങൾ ഉണ്ട്:
+Copilot session-ലേക്ക് server ചേർക്കാൻ VS Code ഇന്റർഫേസ് ഉപയോഗിക്കുക. ആരംഭിക്കുന്നതിന് മുമ്പ്
+server-ന്റെ കമാൻഡും അനുമതികളും പരിശോധിക്കുക.
 
-- ഉപയോക്തൃ ഇന്റർഫേസ്, ഇതു പിന്നീട് ഈ അധ്യായത്തിൽ കാണിക്കും.
-- ട്രമിനൽ, `code` എക്സിക്യൂട്ടബിൾ ഉപയോഗിച്ച് ട്രമിനലിൽ നിന്നു കാര്യങ്ങൾ നിയന്ത്രിക്കാനാകും:
+### മുമ്പത്തെ ഇന്റർഫേസ് ഉദാഹരണങ്ങൾ
 
-  നിങ്ങളുടെ ഉപയോക്തൃ പ്രൊഫൈലിൽ MCP സർവർ ചേർക്കാൻ, --add-mcp കമാൻഡ് ലൈൻ ഓപ്ഷൻ ഉപയോഗിക്കുക, കൂടാതെ {\"name\":\"server-name\",\"command\":...} എന്ന JSON സർവർ കോൺഫിഗറേഷൻ നൽകുക.
+ഈ സ്ക്രീൻഷോട്ടുകൾ മുമ്പത്തെ ഒരു ഇന്റർഫേസ് കാണിക്കുന്നു. Copilot sessions-നായി താഴെയുള്ള
+നിലവിലെ ഘട്ടങ്ങൾ പിന്തുടരുക.
 
-  ```
-  code --add-mcp "{\"name\":\"my-server\",\"command\": \"uvx\",\"args\": [\"mcp-server-fetch\"]}"
-  ```
+![Agent തിരഞ്ഞെടുത്തിരിക്കുന്ന പഴയ chat mode മെനു.](../../../../translated_images/ml/chat-mode-agent.729a22473f822216.webp)
+![fetch, memory server tools കാണിക്കുന്ന പഴയ tool selector.](../../../../translated_images/ml/agent-mode-select-tools.522c7ba5df0848f8.webp)
+![നിർത്തിയിട്ടുള്ള fetch, memory servers കാണിക്കുന്ന പഴയ server ലിസ്റ്റ്.](../../../../translated_images/ml/mcp-list-servers.fce89eefe3f30032.webp)
 
-### സ്ക്രീൻഷോട്ടുകൾ
-
-![Visual Studio Code ൽ MCP സർവർ കോൺഫിഗറേഷൻ പ്രക്രിയ](../../../../translated_images/ml/chat-mode-agent.729a22473f822216.webp)
-![ഏജന്റ് സെഷൻ അനുസരിച്ച് ടൂൾ തിരഞ്ഞെടുക്കൽ](../../../../translated_images/ml/agent-mode-select-tools.522c7ba5df0848f8.webp)
-![MCP വികസന സമയത്ത് എളുപ്പത്തിൽ പിഴവുകൾ ഡിബഗ് ചെയ്യുക](../../../../translated_images/ml/mcp-list-servers.fce89eefe3f30032.webp)
-
-അടുത്ത ഭാഗങ്ങളിൽ നമുക്ക് വളരെ വിശദമായി വിസ്വൽ ഇന്റർഫേസ് ഉപയോഗിക്കുന്നത് കാണാം.
+അടുത്ത ഭാഗങ്ങളിൽ ദൃശ്യ ഇന്റർഫേസ് എങ്ങനെ ഉപയോഗിക്കുന്നുവെന്ന് കൂടുതൽ ചർച്ച ചെയ്യാം.
 
 ## സമീപനം
 
-ഉയർന്ന നിരയിൽ ഈ രീതിയിൽ സമീപിക്കാം:
+ഉയർന്ന തലത്തിൽ നമ്മുടെ സമീപനം ഇങ്ങനെയാണ്:
 
-- MCP സെർവർ കണ്ടെത്താൻ ഒരു ഫയൽ ക്രമീകരിക്കുക.
-- ആ സെർവർ സ്റ്റാർട്ട് ചെയ്ത് അതിന്റെ കഴിവുകൾ ലിസ്റ്റ് ചെയ്യണം.
-- GitHub Copilot ചാറ്റ് ഇന്റർഫേസ് വഴി ആ കഴിവുകൾ ഉപയോഗിക്കുക.
+- നമ്മുടെ MCP Server കണ്ടെത്താൻ ഒരു ഫയൽ ക്രമീകരിക്കുക.
+- ആരംഭിക്കുക/അതിന്റെ കഴിവുകൾ ലഭ്യമാക്കാൻ ആ server-ലേക്ക് ബന്ധിപ്പിക്കുക.
+- GitHub Copilot Chat ഇന്റർഫേസ് വഴി ആ കഴിവുകൾ ഉപയോഗിക്കുക.
 
-സുഖം, പ്രക്രിയ മനസിലാക്കി, ഇപ്പോള് Visual Studio Code വഴി MCP Server ഉപയോഗിച്ച് ഒരു വ്യായാമം ചെയ്യാം.
+ശരി, ഇപ്പോൾ പ്രവർത്തനക്രമം മനസ്സിലായതിനാൽ, Visual Studio Code വഴി ഒരു MCP Server ഉപയോഗിക്കുന്ന അഭ്യാസം പരീക്ഷിക്കാം.
 
-## വ്യായാമം: ഒരു സെർവർ ഉപയോഗിക്കുക
+## അഭ്യാസം: ഒരു server ഉപയോഗിക്കൽ
 
-ഈ വ്യായാമത്തിൽ, GitHub Copilot Chat ഇന്റർഫേസ് വഴി MCP സെർവർ ഉപയോഗിക്കാൻ Visual Studio Code ക്രമീകരിക്കുന്നു.
+ഈ അഭ്യാസത്തിൽ, GitHub Copilot Chat ഇന്റർഫേസ് വഴി ഉപയോഗിക്കാനാകുന്നവിധം നിങ്ങളുടെ MCP server കണ്ടെത്താൻ Visual Studio Code ക്രമീകരിക്കും.
 
-### -0- മുൻപടി, MCP Server കണ്ടെത്തൽ പ്രാപ്തമാക്കുക
+### -1- Server നിർമ്മിക്കുക
 
-MCP Servers കണ്ടെത്തൽ പ്രാപ്തമാക്കേണ്ടതായി വരാം.
+ഈ ഉദാഹരണം നിങ്ങൾ ഈ repository VS Code-ൽ തുറന്നിട്ടുണ്ടെന്ന് കരുതുന്നു; ഇത്
+[TypeScript first server](../01-first-server/solution/typescript/README.md).
+ഉപയോഗിച്ചാണ് തുടങ്ങുന്നത്. ആദ്യം, അതിന്റെ സ്വന്തം project folder-ൽ server നിർമ്മിക്കുക:
 
-1. Visual Studio Code ൽ `File -> Preferences -> Settings` ലേക്ക് പോകുക.
-
-1. "MCP" തിരയുക, `chat.mcp.discovery.enabled` settings.json ഫയലിൽ പ്രാപ്തമാക്കുക.
-
-### -1- ഡിസൈൻ ഫയൽ സൃഷ്ടിക്കുക
-
-പ്രോജക്ടിന്റെ റൂട്ടിൽ `.vscode` എന്ന ഫോൾഡറിൽ MCP.json എന്ന ഫയൽ സൃഷ്ടിക്കുക. ഇങ്ങനെ കാണണം:
-
-```text
-.vscode
-|-- mcp.json
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
 ```
 
-ഇനി ഒരു സർവർ എൻട്രി എങ്ങനെ ചേർക്കാമെന്ന് നോക്കാം.
+### -2- Copilot-ലേക്ക് server ചേർക്കുക
 
-### -2- ഒരു സെർവർ ക്രമീകരിക്കുക
+1. VS Code chat session-ൽ, **Copilot** session target ആയി തിരഞ്ഞെടുക്കുക.
+1. Command Palette തുറന്ന് **MCP: Add Server**, പ്രവർത്തിപ്പിക്കുക; തുടർന്ന് **Command
+   (stdio)**.
+1. എന്ന് തിരഞ്ഞെടുക്കുക. നൽകുക `node` തുടർന്ന് നിർമ്മിച്ച
+   `01-first-server/solution/typescript/build/index.js` ഫയലിലേക്കുള്ള നിങ്ങളുടെ checkout-ലെ absolute path നൽകുക.
+   പാതയിൽ ഇടങ്ങൾ ഉണ്ടെങ്കിൽ അതിനെ quotes-ൽ നൽകുക.
+1. server-ന് ഒരു പേര് നൽകുക `hello-mcp`; തുടർന്ന് തിരഞ്ഞെടുക്കുക **Global** > **Copilot Global**.
+   അംഗീകരിക്കുന്നതിന് മുമ്പ് server trust prompt പരിശോധിക്കുക.
 
-*mcp.json* ൽ താഴെയുള്ള ഉള്ളടക്കം ചേർക്കുക:
+ഈ മാർഗനിർദേശമുള്ള സജ്ജീകരണം Copilot-ന്റെ സ്വന്തം configuration ഉപയോഗിക്കുന്നു. പഴയ
+`.vscode/mcp.json` `servers` format എഡിറ്റർ നിയന്ത്രിക്കുന്നതാണ്; അത്
+deprecated Local harness-ലേതാണ്. നിലവിലുള്ള සුදුසු എൻട്രികൾ ഫോർവേഡ് ചെയ്യാനാകുമെങ്കിലും,
+പുതിയ Copilot സജ്ജീകരണത്തിന് സ്ഥിരമായ രീതിയായി ഇത് ഉപയോഗിക്കരുത്. കാണുക:
+[configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+workspace പങ്കിടലിനും compatibility-ക്കും.
 
-```json
-{
-    "inputs": [],
-    "servers": {
-       "hello-mcp": {
-           "command": "node",
-           "args": [
-               "build/index.js"
-           ]
-       }
-    }
-}
-```
+### -3- ഒരു tool പ്രവർത്തിപ്പിക്കുക
 
-മുകളിലുള്ള ഉദാഹരണം നോഡ് ജ എസിൽ എഴുതിയ ഒരു സർവർ സ്റ്റാർട്ട് ചെയ്യുന്നതിന് ഉദാഹരണമാണ്, മറ്റ് റൺടൈമുകൾക്ക് ശരിയായ കമാൻഡ് `command` ഉം `args` ഉം ഉപയോഗിച്ച് നിർദ്ദേശിക്കുക.
+1. Copilot-നോട് `hello-mcp` 22-ഉം 1-ഉം കൂട്ടാൻ addition tool ഉപയോഗിക്കാൻ ആവശ്യപ്പെടുക.
+1. ആവശ്യപ്പെട്ടാൽ tool call പരിശോധിച്ച് അംഗീകരിക്കുക. tool-call വിശദാംശങ്ങൾ പരിശോധിച്ച്, അത്
+   ആണ് ഉപയോഗിച്ചതെന്നും `add` 23 തിരികെ നൽകിയെന്നും ഉറപ്പാക്കുക.
 
-### -3- സർവർ സ്റ്റാർട്ട് ചെയ്യുക
+server ആരംഭിച്ചില്ലെങ്കിൽ absolute path പരിശോധിക്കുക; `node` നിങ്ങളുടെ PATH-ൽ ഉണ്ടെന്ന് ഉറപ്പാക്കുക; കൂടാതെ
+server output പരിശോധിക്കാൻ **MCP: List Servers**. ഉപയോഗിക്കുക. കൂടുതൽ
+സഹായത്തിന്, കാണുക: [MCP troubleshooting](https://code.visualstudio.com/docs/agents/run/manage-mcp-servers).
 
-എൻട്രി ചേർത്തു കഴിഞ്ഞാൽ, സർവർ സ്റ്റാർട്ട് ചെയ്യാം:
+## ചുമതല
 
-1. *mcp.json* ൽ നിങ്ങളുടെ എൻട്രി കണ്ടെത്തുക, "play" ഐക്കൺ കണ്ടെത്തിയിരിക്കണം:
-
-  ![Visual Studio Code ൽ സർവർ ആരംഭിക്കുന്നത്](../../../../translated_images/ml/vscode-start-server.8e3c986612e3555d.webp)  
-
-1. "play" ഐക്കൺ ക്ലിക്ക് ചെയ്യുക, GitHub Copilot Chat ൽ ടൂൾസ് ഐക്കൺ ലഭ്യമായ ടൂളുകളുടെ എണ്ണം വർദ്ധിക്കുന്നത് കാണും. ടൂൾസ് ഐക്കൺ ക്ലിക്ക് 하면 രജിസ്റ്റർ ചെയ്‌ത ടൂളുകളുടെ ലിസ്റ്റ് കാണാം. GitHub Copilot അവയെ കോൺടെക്സ്റായി ഉപയോഗിക്കണമെങ്കിൽ ടൂളുകൾ ഓരോന്നും പരിശോധിക്കുക/അപ്രതീക്ഷിക്കുക.
-
-  ![Visual Studio Code ൽ സർവർ ആരംഭിക്കൽ](../../../../translated_images/ml/vscode-tool.0b3bbea2fb7d8c26.webp)
-
-1. ഒരു ടൂൾ പ്രവർത്തിപ്പിക്കാൻ, നിങ്ങൾക്ക് ടൂൾ വിവരണത്തിനൊപ്പം പൊരുത്തപ്പെടുന്ന പ്രംപ്റ്റ് ടൈപ്പ് ചെയ്യുക, ഉദാഹരണത്തിന് "add 22 to 1" എന്ന പ്രംപ്റ്റ്:
-
-  ![GitHub Copilot ൽ നിന്ന് ഒരു ടൂൾ പ്രവർത്തിപ്പിക്കൽ](../../../../translated_images/ml/vscode-agent.d5a0e0b897331060.webp)
-
-  23 എന്ന് പറയുന്ന ഒരു പ്രതികരണം കാണണം.
-
-## അസൈൻമെന്റ്
-
-*mcp.json* ഫയലിൽ ഒരു സെർവർ എൻട്രി ചേർക്കാൻ ശ്രമിച്ച് സർവർ സ്റ്റാർട്ട്/സ്റ്റോപ്പ് ചെയ്യാൻ സാധിക്കുന്നതായിരിക്കണം. GitHub Copilot Chat ഇന്റർഫേസിലൂടെ സർവറിൽ ഉള്ള ടൂളുകളുമായി ആശയവിനിമയം നടത്താൻ കഴിയും എന്ന് ഉറപ്പാക്കുക.
+Copilot-ലേക്ക് server ചേർത്ത്, അതിന്റെ `add` tool വിളിച്ച്, ഫലം പരിശോധിക്കുക.
+ആവശ്യമില്ലാതാകുമ്പോൾ server പ്രവർത്തനരഹിതമാക്കുക.
 
 ## പരിഹാരം
 
@@ -116,27 +109,34 @@ MCP Servers കണ്ടെത്തൽ പ്രാപ്തമാക്കേ�
 
 ## പ്രധാന കാര്യങ്ങൾ
 
-ഈ അധ്യായത്തിൽ നിന്നുള്ള പ്രധാന കാര്യങ്ങൾ:
+ഈ അധ്യായത്തിലെ പ്രധാന കാര്യങ്ങൾ ഇവയാണ്:
 
-- Visual Studio Code ഒരു മികച്ച ക്ലയന്റ് ആണ്, ഇത് പല MCP സർവറുകളും അവരുടെ ടൂളുകളും ഉപയോഗിക്കാനാകും.
-- GitHub Copilot Chat ഇന്റർഫേസ് സർവറുകളുമായി സംവദിക്കുന്ന രീതിയാണിത്.
-- ഉപയോക്താക്കളിൽ നിന്ന് API കീകൾ പോലുള്ള ഇൻപുട്ടുകൾ ചോദിച്ച് *mcp.json* ഫയലിലെ സെർവർ എൻട്രി ക്രമീകരിക്കുമ്പോൾ MCP Server ന് നൽകാനാകും.
+- GitHub Copilot ഉള്ള Visual Studio Code, ബന്ധിപ്പിക്കുന്ന ഓരോ MCP server-നും ഒരു client സൃഷ്ടിക്കുന്ന host ആണ്.
+  Servers-നോട് ഇടപഴകാനുള്ള മാർഗമാണ് GitHub Copilot Chat ഇന്റർഫേസ്.
+- Copilot-ന്റെ സ്വന്തം configuration, പഴയ എഡിറ്റർ നിയന്ത്രിത format-ിൽ നിന്ന് വ്യത്യസ്തമാണ്.
+- പങ്കിടുന്ന configuration ഫയലുകളിൽ API keys ഇടരുത്.
+  നിങ്ങളുടെ അറിവ് പരിശോധിക്കുക
 
-## ഉദാഹരണങ്ങൾ
+## tool call-ഉം chat response-ഉം പരിശോധിക്കേണ്ടത് എന്തുകൊണ്ട്? tool-call വിശദാംശങ്ങൾ
 
-- [ജാവ കാൽക്കുലേറ്റർ](../samples/java/calculator/README.md)
-- [.Net കാൽക്കുലേറ്റർ](../../../../03-GettingStarted/samples/csharp)
-- [ജാവാസ്‌ക്രിപ്റ്റ് കാൽക്കുലേറ്റർ](../samples/javascript/README.md)
-- [ടൈപ്പ്സ്ക്രിപ്റ്റ് കാൽക്കുലേറ്റർ](../samples/typescript/README.md)
-- [പൈത്തൺ കാൽക്കുലേറ്റർ](../../../../03-GettingStarted/samples/python)
+ഏത് MCP tool ആണ് പ്രവർത്തിപ്പിച്ചതെന്നും അത് എന്താണ് തിരികെ നൽകിയതെന്നും കാണിക്കുന്നു.
+സാമ്പിളുകൾ
 
-## കൂടുതൽ വിഭവങ്ങൾ
+## Java Calculator
 
-- [Visual Studio ഡോക്യുമെൻറേഷൻ](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
+- [.NET Calculator](../samples/java/calculator/README.md)
+- [JavaScript Calculator](../samples/csharp/README.md)
+- [TypeScript Calculator](../samples/javascript/README.md)
+- [Python Calculator](../samples/typescript/README.md)
+- [കൂടുതൽ വിഭവങ്ങൾ](../samples/python/README.md)
 
-## അടുത്തത്
+## Visual Studio ഡോക്യുമെന്റുകൾ
 
-- അടുത്തത്: [stdio Server സൃഷ്ടിക്കൽ](../05-stdio-server/README.md)
+- [അടുത്തത് എന്ത്](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
+
+## അടുത്തത്:
+
+- stdio Server സൃഷ്ടിക്കൽ [stdio Server സൃഷ്ടിക്കൽ](../05-stdio-server/README.md)
 
 ---
 

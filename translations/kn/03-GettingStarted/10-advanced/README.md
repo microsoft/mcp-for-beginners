@@ -1,107 +1,89 @@
-# ಪ್ರಗತಿಶೀಲ ಸರ್ವರ್ ಬಳಕೆ
+# ಉನ್ನತ ಸರ್ವರ್ ಬಳಕೆ
 
-MCP SDK ಯಲ್ಲಿ ಎರಡು ವಿಭಿನ್ನ ರೀತಿಯ ಸರ್ವರ್‌ಗಳು ಬಾಹ್ಯಗುಮೆಯಾಗಿವೆ, ನಿಮ್ಮ ಸಾಮಾನ್ಯ ಸರ್ವರ್ ಮತ್ತು ಕಡಿಮೆ-ಪದರದ ಸರ್ವರ್. ಸಾಮಾನ್ಯವಾಗಿ, ನೀವು ಲಕ್ಷಣಗಳನ್ನು ಸೇರಿಸಲು ನಿಯಮಿತ ಸರ್ವರ್ ಅನ್ನು ಬಳಸುತ್ತೀರಿ. ಆದರೆ ಕೆಲವು ಸಂದರ್ಭಗಳಲ್ಲಿ, ನೀವು ಕಡಿಮೆ-ಪದರದ ಸರ್ವರ್ ಮೇಲೆ ನಂಬಿಕೆ ಇಡಬೇಕು, ಉದಾಹರಣೆಗೆ:
+ಈ ಪಾಠವು ಗುರಿಯಾಗಿರಿಸಿಕೊಂಡಿರುವುದು [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- ಉತ್ತಮ ವಾಸ್ತುಶಿಲ್ಪ. ನಿಯಮಿತ ಸರ್ವರ್ ಮತ್ತು ಕಡಿಮೆ-ಪದರದ ಸರ್ವರ್ ಎರಡನ್ನೂ ಬಳಸಿಕೊಂಡು ಶುದ್ಧ ವಾಸ್ತುಶಿಲ್ಪವನ್ನು ಸೃಷ್ಟಿಸುವುದು ಸಾಧ್ಯ, ಆದರೆ ಕಡಿಮೆ-ಪದರದ ಸರ್ವರ್ ಬಳಸಿದಾಗ ಇದು ಸ್ವಲ್ಪ ಸುಲಭವಾಗಬಹುದು ಎಂದು ವಿವಾದಿಸಬಹುದು.
-- ಲಕ್ಷಣ ಲಭ್ಯತೆ. ಕೆಲವು ಪ್ರಗತಿಶೀಲ ಲಕ್ಷಣಗಳನ್ನು ಮಾತ್ರ ಕೆಳ-ಮಟ್ಟದ ಸರ್ವರ್‌ನಲ್ಲಿ ಬಳಸಬಹುದು.
-    ನಂತರದ ಅಧ್ಯಾಯಗಳಲ್ಲಿ Elicitation ಮತ್ತು ಪೈಪ್ಲೈನ್ Sampling
-    ಲಕ್ಷಣವನ್ನು ಕೂಡ ವಿವರಿಸಲಾಗಿದ್ದು, ಇದು MCP `2026-07-28` ನಲ್ಲಿ ಹಳೆಯದಾಗಿ ಪರಿಗಣಿಸಲಾಗಿದೆ.
+**ಮಟ್ಟ:** ಉನ್ನತ; ಐಚ್ಛಿಕ. **ಯೋಜಿತ ಸಮಯ:** 60–120 ನಿಮಿಷಗಳು, ಇದನ್ನು ಹೊರತುಪಡಿಸಿ
+ಸೆಟಪ್. **ಪೂರ್ವಾಪೇಕ್ಷೆ:** ನಲ್ಲಿ ಸರ್ವರ್ ನಿರ್ಮಿಸಿ ಪರೀಕ್ಷಿಸಿ
+[ಕೋರ್ ಕಲಿಕಾ ಮಾರ್ಗ](../README.md#your-learning-path).
 
-## ನಿಯಮಿತ ಸರ್ವರ್ ವಿರುದ್ಧ ಕಡಿಮೆ-ಪದರದ ಸರ್ವರ್
+**ಐಚ್ಛಿಕ ಮಾರ್ಗ:** ಇಂದ [ಕಲಿಕಾ ಮಾರ್ಗ](../README.md#your-learning-path);
+ನಂತರ ಅದಕ್ಕೆ ಮರಳಿ ಅಥವಾ ಅನ್ವೇಷಿಸಿ
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-ನಿಯಮಿತ ಸರ್ವರ್ ಬಳಸಿ MCP ಸರ್ವರ್ ರಚನೆ ಹೇಗಿರುತ್ತದೆ ಹೀಗಿದೆ
+## ನೀವು ಏನು ಕಲಿಯುವಿರಿ
+
+ಉನ್ನತ-ಮಟ್ಟದ ನೋಂದಣಿಯನ್ನು ಕೆಳಮಟ್ಟದ ಹ್ಯಾಂಡ್ಲರ್‌ಗಳೊಂದಿಗೆ ಹೋಲಿಸಿ, ಟೂಲ್‌ನ
+ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳನ್ನು Pydantic ಅಥವಾ Zod ಬಳಸಿ ಪರಿಶೀಲಿಸಿ.
+
+ಕೆಳಗಿನ ಕೋಡ್ ತುಣುಕುಗಳು ಅನುಷ್ಠಾನದ ಪ್ರತ್ಯೇಕ ಭಾಗಗಳನ್ನು ತೋರಿಸುತ್ತವೆ.
+ಸಂಪೂರ್ಣ ಸೆಟಪ್ ಮತ್ತು ರನ್ ಮಾಡಬಹುದಾದ ಉದಾಹರಣೆಗಳಿಗಾಗಿ, ಆಯ್ಕೆಮಾಡಿ
+[Python ಅಥವಾ TypeScript ಮಾರ್ಗದರ್ಶಿ](./code/README.md).
+
+MCP SDKಯಲ್ಲಿ ಬಹಿರಂಗಗೊಳಿಸಲಾದ ಸರ್ವರ್‌ಗಳಲ್ಲಿ ಎರಡು ವಿಭಿನ್ನ ವಿಧಗಳಿವೆ: ಸಾಮಾನ್ಯ ಸರ್ವರ್ ಮತ್ತು ಕೆಳಮಟ್ಟದ ಸರ್ವರ್. ಸಾಮಾನ್ಯವಾಗಿ, ವೈಶಿಷ್ಟ್ಯಗಳನ್ನು ಸೇರಿಸಲು ನೀವು ಸಾಮಾನ್ಯ ಸರ್ವರ್ ಅನ್ನು ಬಳಸುತ್ತೀರಿ. ಆದರೆ ಕೆಲವು ಸಂದರ್ಭಗಳಲ್ಲಿ, ಕೆಳಮಟ್ಟದ ಸರ್ವರ್ ಅನ್ನು ಅವಲಂಬಿಸಲು ನೀವು ಬಯಸಬಹುದು, ಉದಾಹರಣೆಗೆ:
+
+- ಉತ್ತಮ ಆರ್ಕಿಟೆಕ್ಚರ್. ಸಾಮಾನ್ಯ ಸರ್ವರ್ ಮತ್ತು ಕೆಳಮಟ್ಟದ ಸರ್ವರ್ ಎರಡನ್ನೂ ಬಳಸಿ ಸ್ವಚ್ಛವಾದ ಆರ್ಕಿಟೆಕ್ಚರ್ ರಚಿಸಲು ಸಾಧ್ಯವಿದೆ; ಆದರೆ ಕೆಳಮಟ್ಟದ ಸರ್ವರ್‌ನೊಂದಿಗೆ ಇದು ಸ್ವಲ್ಪ ಸುಲಭ ಎಂದು ವಾದಿಸಬಹುದು.
+- ಪ್ರೋಟೋಕಾಲ್ ನಿಯಂತ್ರಣ. ಕೆಳಮಟ್ಟದ ಸರ್ವರ್ ಟೈಪ್ ಮಾಡಲಾದ ವಿನಂತಿ ಹ್ಯಾಂಡ್ಲರ್‌ಗಳನ್ನು
+  ನೇರವಾಗಿ ಒದಗಿಸುತ್ತದೆ. ಕ್ಲೈಂಟ್-ಮಾಲೀಕತ್ವದ ಮಾದರಿ ಕರೆಗಳಿಗಾಗಿ, ಬಳಸಿ
+  [ನೇರ-ಪ್ರೊವೈಡರ್ LLM ಕ್ಲೈಂಟ್‌ಗಳು](../03-llm-client/README.md), ಅಸಮ್ಮತಿಗೊಳಿಸಲಾದ
+  ಸ್ಯಾಂಪ್ಲಿಂಗ್. ಸೂಕ್ಷ್ಮವಲ್ಲದ ಬಳಕೆದಾರ ಇನ್‌ಪುಟ್‌ಗಾಗಿ, ಬಳಸಿ
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## ಸಾಮಾನ್ಯ ಸರ್ವರ್ ವಿರುದ್ಧ ಕೆಳಮಟ್ಟದ ಸರ್ವರ್
+
+ಸಾಮಾನ್ಯ ಸರ್ವರ್ ಬಳಸಿ MCP ಸರ್ವರ್ ರಚಿಸುವುದು ಹೀಗೆ ಕಾಣುತ್ತದೆ
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# ಒಂದು ಸೇರ್ಪಡೆ ಉಪಕರಣವನ್ನು ಸೇರಿಸಿ
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// ಸೇರಿಸುವ ಉಪಕರಣವನ್ನು ಸೇರಿಸಿ
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-ಅರ್ಥವೆನಂದ್ರೆ ನೀವು ಸರ್ವರ್ ಹೊಂದಿರಬೇಕಾದ ಪ್ರತಿಯೊಂದು ಸಾಧನ, ಸಂಪನ್ಮೂಲ ಅಥವಾ ಪ್ರಾಂಪ್ಟ್ ಅನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಸೇರಿಸುತ್ತೀರಿ. ಇದರಲ್ಲಿ ಏನೂ ತಪ್ಪಿಲ್ಲ.  
+ನೀವು ಸರ್ವರ್‌ನಲ್ಲಿ ಇರಬೇಕೆಂದು ಬಯಸುವ ಪ್ರತಿಯೊಂದು ಟೂಲ್, ಸಂಪನ್ಮೂಲ ಅಥವಾ ಪ್ರಾಂಪ್ಟ್ ಅನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಸೇರಿಸಬೇಕು ಎಂಬುದೇ ಮುಖ್ಯ. ಅದರಲ್ಲಿ ತಪ್ಪೇನಿಲ್ಲ.  
 
-### ಕಡಿಮೆ-ಪದರದ ಸರ್ವರ್ ವಿಧಾನ
+### ಕೆಳಮಟ್ಟದ ಸರ್ವರ್ ವಿಧಾನ
 
-ಆದಾಗ್ಯೂ, ಕಡಿಮೆ-ಪದರದ ಸರ್ವರ್ ಪದ್ದತಿಯನ್ನು ಬಳಸಿದಾಗ ನೀವು ವಿಭಿನ್ನ ರೀತಿಯಲ್ಲಿ ಯೋಚಿಸಬೇಕು. ಪ್ರತಿ ಲಕ್ಷಣ ಪ್ರಕಾರಕ್ಕೆ ಎರಡು ಹ್ಯಾಂಡ್ಲರ್‌ಗಳನ್ನು ಸೃಷ್ಟಿಸಬೇಕು (sadhana, ಸಂಪನ್ಮೂಲಗಳು ಅಥವಾ ಪ್ರಾಂಪ್ಟ್‌ಗಳು). ಉದಾಹರಣೆಗೆ, ಸಾಧನಗಳಿಗೆ ಕೇವಲ ಎರಡು ಕಾರ್ಯಗಳು ಇರುತ್ತವೆ ಹೀಗಾಗಿ:
+ಕೆಳಮಟ್ಟದ ವಿಧಾನದಲ್ಲಿ, ನೀವು ಪ್ರೋಟೋಕಾಲ್ ವಿಧಾನಗಳನ್ನು ನೇರವಾಗಿ ನಿರ್ವಹಿಸುತ್ತೀರಿ. ಈ ಉದಾಹರಣೆಯಲ್ಲಿನ
+ಟೂಲ್‌ಗಳಿಗಾಗಿ, ಎರಡು ಹ್ಯಾಂಡ್ಲರ್‌ಗಳನ್ನು ವ್ಯಾಖ್ಯಾನಿಸಿ:
 
-- ಎಲ್ಲಾ ಸಾಧನಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡುವುದು. ಒಂದು ಕಾರ್ಯವು ಎಲ್ಲಾ ಸಾಧನಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡಲು ಹೊಣೆ ಹೊತ್ತಿರುತ್ತದೆ.
-- ಸಾಧನಗಳನ್ನು ಕರೆಮಾಡುವದು. ಇಲ್ಲಿ ಸಹ ಸರ್ವಕಾಲಿಕ ಕಾರ್ಯವೊಂದೇ ಸಾಧನಕ್ಕೆ ಕರೆಗಳನ್ನು ಸಂಸ್ಕರಿಸುತ್ತದೆ.
+- ಎಲ್ಲಾ ಟೂಲ್‌ಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡುವುದು. ಟೂಲ್‌ಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡುವ ಎಲ್ಲ ಪ್ರಯತ್ನಗಳ ಜವಾಬ್ದಾರಿ ಒಂದು ಫಂಕ್ಷನ್‌ಗೆ ಇರುತ್ತದೆ.
+- ಎಲ್ಲಾ ಟೂಲ್‌ಗಳನ್ನು ಕರೆಯುವುದು. ಇಲ್ಲಿಯೂ, ಟೂಲ್ ಕರೆಯುವಿಕೆಯನ್ನು ನಿರ್ವಹಿಸುವುದು ಒಂದೇ ಫಂಕ್ಷನ್
 
-ಇದು ಕಡಿಮೆ ಕೆಲಸವೆಂದು ತೋರುತ್ತದೆ ಹೌದಾ? ಆದ್ದರಿಂದ ಒಂದು ಸಾಧನವನ್ನು ನೊಂದಾಯಿಸುವ ಬದಲು, ನಾನು ಎಲ್ಲಾ ಸಾಧನಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡುವಾಗ ಸಾಧನ ಪಟ್ಟಿ ಇಲ್ಲಿದೆ ಎಂದು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಬೇಕು ಮತ್ತು ಸಾಧನವನ್ನು ಕರೆಮಾಡುವ ವಿನಂತಿ ಬಂದಾಗ ಅದನ್ನು ಕರೆಮಾಡಬೇಕು. 
+ಹಾಗಾದರೆ ಇದರಿಂದ ಕೆಲಸ ಕಡಿಮೆಯಾಗಬಹುದೆಂದು ತೋರುತ್ತದೆ, ಅಲ್ಲವೇ? ಟೂಲ್ ಅನ್ನು ನೋಂದಾಯಿಸುವ ಬದಲು, ಎಲ್ಲಾ ಟೂಲ್‌ಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡುವಾಗ ಅದು ಪಟ್ಟಿಯಲ್ಲಿದೆ ಮತ್ತು ಟೂಲ್ ಕರೆಯುವ ವಿನಂತಿ ಬಂದಾಗ ಅದನ್ನು ಕರೆಯಲಾಗುತ್ತದೆ ಎಂಬುದನ್ನು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಬೇಕಷ್ಟೆ. 
 
-ಈಗ ನೋಡೋಣ ಈ ಕೋಡ್ ಈಗ ಹೇಗಿದೆ:
+ಕೋಡ್ ಈಗ ಹೇಗೆ ಕಾಣುತ್ತದೆ ಎಂದು ನೋಡೋಣ:
 
-**Python**
+**Python:** SDK 2.xನಲ್ಲಿ (`mcp>=2.3.0,<3`), ಅಸಿಂಕ್ ಹ್ಯಾಂಡ್ಲರ್‌ಗಳನ್ನು
+`Server` ಕನ್‌ಸ್ಟ್ರಕ್ಟರ್‌ಗೆ ಪಾಸ್ ಮಾಡಿ. ಪ್ರತಿಯೊಂದೂ ವಿನಂತಿಯ ಸಂದರ್ಭ ಮತ್ತು ಟೈಪ್ ಮಾಡಲಾದ ಪ್ಯಾರಾಮೀಟರ್‌ಗಳನ್ನು ಪಡೆಯುತ್ತದೆ
+ಮತ್ತು ಪೂರ್ಣ ಫಲಿತಾಂಶದ ಆಬ್ಜೆಕ್ಟ್ ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. ಈ ಅಭ್ಯಾಸವು ತೋರಿಸುವುದು
+[ಪಟ್ಟಿ ಮಾಡುವ ಹ್ಯಾಂಡ್ಲರ್](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+ಇದರ [TypeScript ಪಟ್ಟಿ ಮಾಡುವ ಹ್ಯಾಂಡ್ಲರ್](#-3--handle-tool-listing) ಅದೇ
+ಅಭ್ಯಾಸದಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // ನೋಂದಾಯಿಸಲಾದ ಉಪಕರಣಗಳ ಪಟ್ಟಿ ನೀಡಿರಿ
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-ಇಲ್ಲಿ ನಾವು ಈಗ ಕಾರ್ಯಗಳನ್ನು ಹಿಂತಿರುಗಿಸುವ ಕಾರ್ಯವೊಂದನ್ನು ಹೊಂದಿದ್ದೇವೆ. ಸಾಧನಗಳ ಪಟ್ಟಿಯು ಈಗ `name`, `description` ಮತ್ತು `inputSchema` ಎಂಬ ಕ್ಷೇತ್ರಗಳನ್ನು ಹೊಂದಿದೆ. ಇದು ಪ್ರತ್ಯೇಕವಾಗಿ ಸಾಧನಗಳು ಮತ್ತು ಲಕ್ಷಣ ವ್ಯಾಖ್ಯಾನವನ್ನು ಬೇರೆಯಡೆ ಇಡುವುದಕ್ಕೆ ಅವಕಾಶ ಕೊಡುತ್ತದೆ. ಈಗ ನಾವು ಎಲ್ಲಾ ಸಾಧನಗಳನ್ನು tools ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ರಚಿಸಬಹುದು ಮತ್ತು ನಿಮ್ಮ ಎಲ್ಲ ಲಕ್ಷಣಗಳಿಗೂ ಕೂಡ ಇದನ್ನು ಅನ್ವಯಿಸಬಹುದು. ಆದ್ದರಿಂದ ನಿಮ್ಮ ಯೋಜನೆ ಹೀಗೆಸಿದ್ಧವಾಗಬಹುದು:
+ಈ ಹ್ಯಾಂಡ್ಲರ್‌ಗಳು ಟೂಲ್ ವ್ಯಾಖ್ಯಾನಗಳನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತವೆ. ಪ್ರತಿಯೊಂದು ಟೂಲ್‌ಗೂ ಹೆಸರು ಮತ್ತು ಇನ್‌ಪುಟ್
+ಸ್ಕೀಮಾ ಇರುತ್ತದೆ; Python ಅಭ್ಯಾಸದಲ್ಲಿ ವಿವರಣೆಯೂ ಸೇರಿದೆ. ವ್ಯಾಖ್ಯಾನಗಳನ್ನು
+ಪ್ರತ್ಯೇಕ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಇರಿಸಬಹುದು, ಉದಾಹರಣೆಗೆ:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-ಇದು ಉತ್ತಮ, ನಮ್ಮ ವಾಸ್ತುಶಿಲ್ಪವನ್ನು ಸ್ವಚ್ಛವಾಗಿ ರೂಪಿಸಬಹುದು.
+ಅದ್ಭುತ, ನಮ್ಮ ಆರ್ಕಿಟೆಕ್ಚರ್ ಅನ್ನು ಸಾಕಷ್ಟು ಸ್ವಚ್ಛವಾಗಿ ರೂಪಿಸಬಹುದು.
 
-ಸಾಧನಗಳನ್ನು ಕರೆಮಾಡುವುದರ ಬಗ್ಗೆ, ಇದು ಒಂದೇ ಧಾರಾಳನೆ ಹೌದಾ, ಒಂದು ಹ್ಯಾಂಡ್ಲರ್ ಎಲ್ಲ ಸಾಧನಗಳನ್ನು ಕರೆಮಾಡುತ್ತದೆ? ಹೌದು, ನಿಖರವಾಗಿ, ಇದಕ್ಕಾಗಿ ಕೋಡ್ ಹೀಗಿದೆ:
+ಟೂಲ್‌ಗಳನ್ನು ಕರೆಯುವುದರ ಬಗ್ಗೆ ಏನು? ಅದೇ ಆಲೋಚನೆಯೇ—ಯಾವುದೇ ಟೂಲ್ ಕರೆಯಲು ಒಂದೇ ಹ್ಯಾಂಡ್ಲರ್? ಹೌದು, ನಿಖರವಾಗಿ. ಅದಕ್ಕೆ ಸಂಬಂಧಿಸಿದ ಕೋಡ್ ಇಲ್ಲಿದೆ:
 
-**Python**
+**Python:** ನೋಡಿ [ಕರೆ ಹ್ಯಾಂಡ್ಲರ್](#-4--handle-calling-a-tool) ಅಭ್ಯಾಸದಲ್ಲಿ.
+ಇದು ಹೆಸರಿಸಲಾದ ಟೂಲ್ ಅನ್ನು ಆಯ್ಕೆಮಾಡಿ, ಅದರ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ಟೂಲ್ ಫಲಿತಾಂಶವನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools ಎಂಬುದು ಕೀಲಿಗಳು ಯಂತ್ರೋಪಕರಣಗಳ ಹೆಸರുകൾ ಇರುವ ನಿಘಂಟುವಾಗಿದೆ
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+ಇದರಲ್ಲಿ [TypeScript ಉದಾಹರಣೆ](#-3--handle-tool-listing) ಎರಡೂ ಹ್ಯಾಂಡ್ಲರ್‌ಗಳಿವೆ: ಅದು
+ಹೆಸರಿಸಲಾದ ಟೂಲ್ ಅನ್ನು ಹುಡುಕಿ, ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ಅದರ ಕಾಲ್‌ಬ್ಯಾಕ್ ಅನ್ನು ಕರೆಯುತ್ತದೆ.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## ಪರಿಶೀಲನೆಯೊಂದಿಗೆ ವಿಧಾನವನ್ನು ಸುಧಾರಿಸುವುದು
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+ಟೂಲ್ ಹ್ಯಾಂಡ್ಲರ್‌ಗಳು ತಾವು ಸ್ವೀಕರಿಸುವ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳನ್ನೂ ಪರಿಶೀಲಿಸಬೇಕು. Python ಈ ಉದಾಹರಣೆಯಲ್ಲಿ
+Pydantic ಅನ್ನು ಬಳಸುತ್ತದೆ ಮತ್ತು TypeScript Zod ಅನ್ನು ಬಳಸುತ್ತದೆ. ಇದರ ಉದ್ದೇಶ:
+
+- ವೈಶಿಷ್ಟ್ಯ ರಚಿಸುವ ತರ್ಕವನ್ನು (ಟೂಲ್, ಸಂಪನ್ಮೂಲ ಅಥವಾ ಪ್ರಾಂಪ್ಟ್) ಅದಕ್ಕಾಗಿಯೇ ಮೀಸಲಾದ ಫೋಲ್ಡರ್‌ಗೆ ಸರಿಸುವುದು.
+- ಉದಾಹರಣೆಗೆ, ಟೂಲ್ ಕರೆಯಲು ಕೇಳುವ ಒಳಬರುವ ವಿನಂತಿಯನ್ನು ಪರಿಶೀಲಿಸುವ ವಿಧಾನವನ್ನು ಸೇರಿಸುವುದು.
+
+### ವೈಶಿಷ್ಟ್ಯವನ್ನು ರಚಿಸಿ
+
+ವೈಶಿಷ್ಟ್ಯಗಳಿಗೆ ಬೇರೆ ಬೇರೆ ಅಗತ್ಯ ಕ್ಷೇತ್ರಗಳಿರುತ್ತವೆ. ಈ [ಟೂಲ್ ಅಭ್ಯಾಸವು](#-2--creating-a-tool)
+ಒಂದು `add` ಟೂಲ್ ಮತ್ತು ಅದರ ಇನ್‌ಪುಟ್ ಸ್ಕೀಮಾವನ್ನು ವ್ಯಾಖ್ಯಾನಿಸುತ್ತದೆ. Python ಹ್ಯಾಂಡ್ಲರ್ ಅದರ
+ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳನ್ನು Pydantic ಬಳಸಿ ಪರಿಶೀಲಿಸುತ್ತದೆ; ಪರಿಶೀಲನಾ ದೋಷವನ್ನು ಕ್ಲೈಂಟ್‌ಗೆ
+ಕರೆ ಹ್ಯಾಂಡ್ಲರ್ ವರದಿ ಮಾಡುತ್ತದೆ.
 
 **TypeScript**
 
 ```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO ಸಾಧನವನ್ನು ಕರೆಮಾಡಿ,
+// tools/tool.ts
+import { z } from 'zod';
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { MathInputSchema } from "./schema.js";
 
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-ಮೇಲಿನ ಕೋಡ್ ನೋಡಿದರೆ, ನಾವು ಕರೆಮಾಡುವ ಸಾಧನವನ್ನು ಮತ್ತು ಅದರ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ವಿಶ್ಲೇಷಿಸಲು ಅಗತ್ಯವಿದೆ ಮತ್ತು ನಂತರ ಸಾಧನವನ್ನು ಕರೆಮಾಡುವ ಪ್ರಕ್ರಿಯೆಗೆ ಮುಂದುವರೆಯಬೇಕು.
-
-## ಪರಿಶೀಲನೆ ಮೂಲಕ ವಿಧಾನ ವೃದ್ಧಿ
-
-ಇಷ್ಟು ದೂರ ನೀವು ನೋಡಿದಂತೆ ಸಾಧನಗಳನ್ನು, ಸಂಪನ್ಮೂಲಗಳನ್ನು ಮತ್ತು ಪ್ರಾಂಪ್ಟ್‌ಗಳನ್ನು ಸೇರಿಸುವ ನೊಂದಾಯಿಸುವಿಕೆಗಳನ್ನು ಪ್ರತಿಯೊಂದು ಲಕ್ಷಣ ಪ್ರಕಾರಕ್ಕೆ ಎರಡು ಹ್ಯಾಂಡ್ಲರ್‌ಗಳಿಂದ ಬದಲಾಯಿಸಬಹುದು. ನಾವು ಇನ್ನೇನು ಮಾಡಬೇಕು? ಸರಿಯಾದ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳೊಂದಿಗೆ ಸಾಧನವನ್ನು ಕರೆಯಲಾಗುತ್ತಿದೆ ಎಂದು ಖಚಿತಪಡಿಸಲು ವ suatuಪಶೀಲನೆ ಒಂದನ್ನು ಸೇರಿಸಬೇಕು. ಪ್ರತಿ ರನ್‌ಟೈಮ್ ತಮ್ಮದೇ ರೀತಿಯ ಪರಿಹಾರವನ್ನು ಹೊಂದಿವೆ, ಉದಾಹರಣೆಗೆ Python Pydantic ಅನ್ನು ಮತ್ತು TypeScript Zod ಅನ್ನು ಬಳಸುತ್ತದೆ. ನಮ್ಮ ಯೋಚನೆ ಹೀಗಿದೆ:
-
-- ವೈಶಿಷ್ಟ್ಯ ( ಸಾಧನ, ಸಂಪನ್ಮೂಲ ಅಥವಾ ಪ್ರಾಂಪ್ಟ್ ) ರಚಿಸುವ ಲಾಜಿಕ್ ಅನ್ನು ಅದರ ಸಮರ್ಪಿತ ಫೋಲ್ಡರ್‌ಗೆ ಸರಿಸಿ.
-- ಉದಾಹರಣೆಗೆ ಸಾಧನವನ್ನು ಕರೆಯಲು ಕೇಳುವ ಯಾವುದೇ ನಿರ್ಗಮಿಸುವ ವಿನಂತಿಯನ್ನು ಪರಿಶೀಲಿಸಲು ವಿಧಾನ ಸೇರಿಸಿ.
-
-### ವೈಶಿಷ್ಟ್ಯ ರಚಿಸಿ
-
-ವೈಶಿಷ್ಟ್ಯವನ್ನು ರಚಿಸಲು, ನಾವು ಆ ವೈಶಿಷ್ಟ್ಯದ ಫೈಲ್ ಸೃಷ್ಟಿಸಬೇಕು ಮತ್ತು ಅದರಲ್ಲಿ ಆ ವೈಶಿಷ್ಟ್ಯಕ್ಕೆ ಬೇಕಾದ ಆವಶ್ಯಕ ಕ್ಷೇತ್ರಗಳನ್ನು ಕಾಣಿಸಬೇಕು. ಸಾಧನ, ಸಂಪನ್ಮೂಲ ಮತ್ತು ಪ್ರಾಂಪ್ಟ್‌ಗಳಲ್ಲಿ ಕೆಲವು ಕ್ಷೇತ್ರಗಳ ಭಿನ್ನತೆ ಇದೆ.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # ಪೈಡ್ಯಾಂಟಿಕ್ ಮಾದರಿಯನ್ನು ಬಳಸಿ ಇನ್ಪುಟ್ ಅನ್ನು ಪರಿಶೀಲಿಸಿ
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # ಟುಡೂ: ಪೈಡ್ಯಾಂಟಿಕ್ ಸೇರಿಸು, ಆದ್ದರಿಂದ ನಾವು AddInputModel ರಚಿಸಿ ಮತ್ತು ಆರ್ಗ್ಸ್ ಅನ್ನು ಪರಿಶೀಲಿಸಬಹುದು
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
 ```
 
-ಇಲ್ಲಿ ನಾವು ಹೀಗೆ ಮಾಡುತ್ತೇವೆ:
+ಇದು [TypeScript ಕರೆ ಹ್ಯಾಂಡ್ಲರ್](#-3--handle-tool-listing) ಒಳಬರುವ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಟೂಲ್‌ನ Zod ಸ್ಕೀಮಾದೊಂದಿಗೆ ಪಾರ್ಸ್ ಮಾಡುತ್ತದೆ; ನಂತರ ಅದರ ಕಾಲ್‌ಬ್ಯಾಕ್ ಅನ್ನು ಕರೆಯುತ್ತದೆ. ಇದರಿಂದ
+ಪರಿಶೀಲನೆ ಮತ್ತು ಟೂಲ್ ತರ್ಕವು ಸರ್ವರ್‌ನ ವಿನಂತಿ ಹ್ಯಾಂಡ್ಲರ್‌ಗಳಿಂದ ಪ್ರತ್ಯೇಕವಾಗಿರುತ್ತದೆ.
+ಇದು ಪರಿಶೀಲನೆ ಮತ್ತು ಟೂಲ್ ತರ್ಕವನ್ನು ಸರ್ವರ್‌ನ ವಿನಂತಿ ಹ್ಯಾಂಡ್ಲರ್‌ಗಳಿಂದ ಪ್ರತ್ಯೇಕಿಸುತ್ತದೆ.
 
-- Pydantic `AddInputModel` ಬಳಸಿ `a` ಮತ್ತು `b` ಕ್ಷೇತ್ರಗಳನ್ನು ಹೊಂದಿರುವ ಪಠ್ಯ ರೂಪ ರಚಿಸಿ *schema.py* ಫೈಲ್‌ನಲ್ಲಿ.
-- ಬರುವ ವಿನಂತಿಯನ್ನು `AddInputModel` ರೀತಿಗೆ ವಿಶ್ಲೇಷಿಸಲು ಪ್ರಯತ್ನಿಸಿ, ಪರಿಮಾಣಗಳಲ್ಲಿ ಸೇರಿದಾಗಲ್ಲಿ ಇದು ದೋಷ ಉಂಟುಮಾಡುತ್ತದೆ:
+## ಅಭ್ಯಾಸ: ಕೆಳಮಟ್ಟದ ಸರ್ವರ್ ರಚಿಸುವುದು
 
-   ```python
-   # add.py
-    try:
-        # ಪ್ಯಾಡ್ಯಾಂಟಿಕ್ ಮಾದರಿಯನ್ನು ಬಳಸಿಕೊಂಡು ಇನ್‌ಪುಟ್ ಮಾನ್ಯತೆ ಮಾಡು
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
+ಈ ಅಭ್ಯಾಸದಲ್ಲಿ, ನಾವು ಈ ಕೆಳಗಿನವುಗಳನ್ನು ಮಾಡುತ್ತೇವೆ:
 
-ನೀವು ಈ ವಿಷಯದ ವಿಶ್ಲೇಷಣಾ ಲಾಜಿಕ್ ಅನ್ನು ಸಾಧನದ ಕರೆ ಅಥವಾ ಹ್ಯಾಂಡ್ಲರ್ ಕಾರ್ಯದಲ್ಲಿ ಇರಿಸಬಹುದು.
+1. ಟೂಲ್‌ಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡುವುದು ಮತ್ತು ಟೂಲ್‌ಗಳನ್ನು ಕರೆಯುವುದನ್ನು ನಿರ್ವಹಿಸುವ ಕೆಳಮಟ್ಟದ ಸರ್ವರ್ ರಚಿಸಿ.
+1. ಮುಂದೆ ವಿಸ್ತರಿಸಬಹುದಾದ ಆರ್ಕಿಟೆಕ್ಚರ್ ಅನುಷ್ಠಾನಗೊಳಿಸಿ.
+1. ನಿಮ್ಮ ಟೂಲ್ ಕರೆಗಳನ್ನು ಸರಿಯಾಗಿ ಪರಿಶೀಲಿಸಲಾಗಿದೆಯೆಂದು ಖಚಿತಪಡಿಸಲು ಪರಿಶೀಲನೆ ಸೇರಿಸಿ.
 
-**TypeScript**
+### -1- ಆರ್ಕಿಟೆಕ್ಚರ್ ರಚಿಸಿ
 
-```typescript
-// ಸರ್ವರ್.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ಅನುವೂತಿಸಿ
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// ಸ್ಕೆಮಾ.ts
-import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// ಸೇರಿಸಿ.ts
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
-```
-
-- ಎಲ್ಲಾ ಸಾಧನ ಕರೆಗಳನ್ನು ನಿಭಾಯಿಸುವ ಹ್ಯಾಂಡ್ಲರ್‌ನಲ್ಲಿ, ಬರುವ ವಿನಂತಿಯು ಸಾಧನ ವ್ಯಾಖ್ಯಾನಿಸುವ ಪಠ್ಯ ರೂಪಕ್ಕೆ ಪರಿಗಣಿಸಲು ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    ಅದು ಕಾರ್ಯಗತವಾಗಿದ್ದರೆ ನಿಜವಾದ ಸಾಧನವನ್ನು ಕರೆಮಾಡುತ್ತೇವೆ:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-ನೋಡಿದಂತೆ, ಈ ವಿಧಾನವು ಅದ್ಭುತ ವಾಸ್ತುಶಿಲ್ಪವನ್ನು ಸೃಷ್ಟಿಸುತ್ತದೆ ಏಕೆಂದರೆ ಎಲ್ಲವನ್ನೂ ತನ್ನ ತನ್ನ ಸ್ಥಳದಲ್ಲಿ ಇಡುತ್ತದೆ, *server.ts* ಒಂದು ಚಿಕ್ಕ ಫೈಲ್ ಮಾತ್ರವಾಗಿದೆ ಇದು ವಿನಂತಿ ಹ್ಯಾಂಡ್ಲರ್‌ಗಳನ್ನು ಮಾತ್ರ ಸಂಪರ್ಕಿಸುತ್ತದೆ ಮತ್ತು ಪ್ರತಿ ವೈಶಿಷ್ಟ್ಯವು ತಕ್ಕ ತಕ್ಕ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಇರುತ್ತದೆ ಉದಾಹರಣೆಗೆ tools/, resources/ ಅಥವಾ /prompts.
-
-ಅದ್ಭುತ, ಮುಂದುವರೆದು ಇದನ್ನು ನಿರ್ಮಿಸೋಣ.
-
-## ವ್ಯಾಯಾಮ: ಕಡಿಮೆ-ಪದರದ ಸರ್ವರ್ ರಚನೆ
-
-ಈ ವ್ಯಾಯಾಮದಲ್ಲಿ ನಾವು ಹೀಗೆ ಮಾಡುತ್ತೇವೆ:
-
-1. ಸಾಧನಗಳ ಪಟ್ಟಿ ಮಾಡುವುದು ಮತ್ತು ಸಾಧನಗಳನ್ನು ಕರೆ ಮಾಡುವುದನ್ನು ನಿಭಾಯಿಸುವ ಕಡಿಮೆ-ಪದರದ ಸರ್ವರ್ ರಚಿಸಿ.
-1. ನೀವು ಉಪಯೋಗಿಸಬಹುದಾದ ವಾಸ್ತುಶಿಲ್ಪವನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸಿ.
-1. ನಿಮ್ಮ ಸಾಧನಗಳ ಕರೆಗಳನ್ನು ಸರಿಯಾಗಿ ಪರಿಶೀಲಿಸಲು ವ ಸೂಪಶೀಲನೆಯನ್ನು ಸೇರಿಸಿ.
-
-### -1- ವಾಸ್ತುಶಿಲ್ಪವನ್ನು ರಚಿಸು
-
-ನಾವು ಮಾರುಕಟ್ಟೆಯನ್ನು ಪಿಗಿಸಲಾಗುವುದು ಎಂದರೆ, ಹೆಚ್ಚುವರಿ ಲಕ್ಷಣಗಳನ್ನು ಸೇರಿಸಿದಂತೆ ವಿಸ್ತಾರಗೊಳ್ಳುವ ವಾಸ್ತುಶಿಲ್ಪ ಇದಾಗಿದೆ, ಹೀಗಿದೆ:
+ಮೊದಲು, ಹೆಚ್ಚಿನ ವೈಶಿಷ್ಟ್ಯಗಳನ್ನು ಸೇರಿಸುತ್ತಾ ಹೋದಂತೆ ವಿಸ್ತರಿಸಲು ಸಹಾಯ ಮಾಡುವ ಆರ್ಕಿಟೆಕ್ಚರ್ ಅನ್ನು ರೂಪಿಸಬೇಕು. ಅದು ಹೀಗಿದೆ:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-ಈಗ ನಾವು ಒಂದು ವಾಸ್ತುಶಿಲ್ಪವನ್ನು ಹೊಂದಿದ್ದೇವೆ ಇದು tools ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಹೊಸ ಸಾಧನಗಳನ್ನು ಸುಲಭವಾಗಿ ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಿಸುತ್ತದೆ. resource ಮತ್ತು prompt ಉಪಡೈರೆಕ್ಟರಿಗಳನ್ನು ಸೇರಿಸಲು ನೀವು ಇದನ್ನು ಅನುಸರಿಸಬಹುದು.
+ಈಗ ನಾವು ಆರ್ಕಿಟೆಕ್ಚರ್ ಅನ್ನು ಹೊಂದಿಸಿದ್ದೇವೆ; ಇದರಿಂದ tools ಫೋಲ್ಡರ್‌ಗೆ ಹೊಸ ಟೂಲ್‌ಗಳನ್ನು ಸುಲಭವಾಗಿ ಸೇರಿಸಬಹುದು. ಸಂಪನ್ಮೂಲಗಳು ಮತ್ತು ಪ್ರಾಂಪ್ಟ್‌ಗಳಿಗಾಗಿ ಉಪಡೈರೆಕ್ಟರಿಗಳನ್ನು ಸೇರಿಸಲು ಇದನ್ನೇ ಅನುಸರಿಸಿ.
 
-### -2- ಸಾಧನವನ್ನು ರಚಿಸುವುದು
+### -2- ಟೂಲ್ ರಚಿಸುವುದು
 
-ಮುಂದಿಗೆ ನೋಡೋಣ ಸಾಧನವನ್ನು ರಚಿಸುವುದು ಹೇಗಿದೆ. ಮೊದಲಿಗೆ, ಅದು ತನ್ನ *tool* ಉಪಡೈರೆಕ್ಟರಿಯಲ್ಲಿ ರಚಿಸಬೇಕು ಹೀಗೆ:
+ಮುಂದೆ ಟೂಲ್ ರಚನೆ ಹೇಗಿರುತ್ತದೆ ಎಂದು ನೋಡೋಣ. ಮೊದಲು, ಅದನ್ನು ಅದರ *ಟೂಲ್* ಉಪಡೈರೆಕ್ಟರಿಯಲ್ಲಿ ಈ ರೀತಿ ರಚಿಸಬೇಕು:
 
 **Python**
 
@@ -354,60 +187,55 @@ client.ts
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # ಪೈಡ್ಯಾಂಟಿಕ್ ಮಾದರಿಯನ್ನು ಬಳಸಿ ಇನ್‌ಪುಟ್ ಮಾನ್ಯತೆ ನೀಡಿ
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: ಪೈಡ್ಯಾಂಟಿಕ್ ಅನ್ನು ಸೇರಿಸಿ, ಆದ್ದರಿಂದ ನಾವು AddInputModel ಅನ್ನು ರಚಿಸಿ ಮತ್ತು ಆರ್ಗ್ಸ್ ಅನ್ನು ಮಾನ್ಯತೆಗೊಳಿಸಬಹುದು
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-ಇಲ್ಲಿ ನಾವು ಹೆಸರನ್ನು, ವಿವರಣೆಯನ್ನು ಮತ್ತು ಪೈಡ್ಯಾಂಟಿಕ್ ಉಪಯೋಗಿಸಿ ಇನ್‌ಪುಟ್ ಸ್ಕೀಮಾಗಳನ್ನು ನಿರ್ವಹಿಸುತ್ತೇವೆ ಮತ್ತು ಈ ಸಾಧನ ಕರೆ ಮಾಡಿದಾಗ invoked ಆಗುವ ಹ್ಯಾಂಡ್ಲರ್ ಇರುತ್ತದೆ. ಕೊನೆಯಲ್ಲಿ, `tool_add` ಎಂಬ ಡಿಕ್ಷನರಿ ಹೊಂದಿದ್ದು ಇದರಲ್ಲಿ ಈ ಎಲ್ಲಾ ಗುಣ ಲಕ್ಷಣಗಳಿವೆ.
+ಈ `add` ಡಿಕ್ಷನರಿಯಲ್ಲಿ ಹೆಸರು, ವಿವರಣೆ, ಇನ್‌ಪುಟ್ ಸ್ಕೀಮಾ ಮತ್ತು ಹ್ಯಾಂಡ್ಲರ್ ಇರುತ್ತವೆ.
 
-ಜೊತೆಗೆ *schema.py* ಇದೆ ಇದು ಸಾಧನದ ಇನ್‌ಪುಟ್ ಸ್ಕೀಮಾ ವಿವರಿಸುವುದಕ್ಕೆ ಬಳಸಿಕೊಳ್ಳಲಾಗುತ್ತದೆ:
+ಇದಲ್ಲದೆ *schema.py* ಎಂಬುದನ್ನೂ ಹೊಂದಿದ್ದೇವೆ; ನಮ್ಮ ಟೂಲ್ ಬಳಸುವ ಇನ್‌ಪುಟ್ ಸ್ಕೀಮಾವನ್ನು ವ್ಯಾಖ್ಯಾನಿಸಲು ಇದನ್ನು ಬಳಸಲಾಗುತ್ತದೆ:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-*__init__.py* ಅನ್ನು ಕೂಡ ತುಂಬಿಸುವ ಅಗತ್ಯವಿದೆ ಯಾಕೆಂದರೆ tools ಡೈರೆಕ್ಟರಿಯನ್ನು ಒಂದು ಮాడ್ಯೂಲ್ ಆಗಿ ಪರಿಗಣಿಸಲು. ಜೊತೆಗೆ ಅದರಲ್ಲಿ ಇರುವ ಮಾರುಕಟ್ಟೆಗಳಿಗನುಗುಣವಾಗಿ ಹೊರತಗೆಯಬೇಕು:
+ನಾವು ಇದನ್ನೂ ಸೇರಿಸಬೇಕು *__init__.py* tools ಡೈರೆಕ್ಟರಿಯನ್ನು ಮಾಡ್ಯೂಲ್ ಎಂದು ಪರಿಗಣಿಸಲಾಗುತ್ತದೆ ಎಂದು ಖಚಿತಪಡಿಸಲು. ಜೊತೆಗೆ, ಅದರೊಳಗಿನ ಮಾಡ್ಯೂಲ್‌ಗಳನ್ನು ಈ ರೀತಿ ಬಹಿರಂಗಪಡಿಸಬೇಕು:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-ನಾವು ಈ ಫೈಲಿಗೆ ಹೊಸ ಸಾಧನಗಳನ್ನು ಸೇರಿಸಬಹುದು.
+ಹೆಚ್ಚಿನ ಟೂಲ್‌ಗಳನ್ನು ಸೇರಿಸಿದಂತೆ ಈ ಫೈಲ್‌ಗೆ ಮತ್ತಷ್ಟು ಸೇರಿಸಬಹುದು.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-ಇಲ್ಲಿ ನಾವು ಗುಣಲಕ್ಷಣಗಳ ಡಿಕ್ಷನರಿ ರಚಿಸುತ್ತೇವೆ:
+ಇಲ್ಲಿ ನಾವು ಗುಣಲಕ್ಷಣಗಳನ್ನು ಹೊಂದಿರುವ ಡಿಕ್ಷನರಿಯನ್ನು ರಚಿಸುತ್ತೇವೆ:
 
-- ಹೆಸರು, ಇದು ಸಾಧನದ ಹೆಸರು.
-- rawSchema, ಇದು Zod ಸ್ಕೀಮಾ, ಇದು ಸಾಧನವನ್ನು ಕರೆಯಲು ಬರುವ ವಿನಂತಿಗಳನ್ನು ಪರಿಶೀಲಿಸಲು ಬಳಸಲಾಗುತ್ತದೆ.
-- inputSchema, ಈ ಸ್ಕೀಮಾ ಹ್ಯಾಂಡ್ಲರ್ ಬಳಕೆಗಾಗಿ.
-- callback, ಇದು ಸಾಧನವನ್ನು invoke ಮಾಡಲು ಬಳಕೆಯಾಗುತ್ತದೆ.
+- name, ಇದು ಟೂಲ್‌ನ ಹೆಸರು.
+- rawSchema, ಇದು Zod ಸ್ಕೀಮಾ; ಈ ಟೂಲ್ ಕರೆಯಲು ಬರುವ ವಿನಂತಿಗಳನ್ನು ಪರಿಶೀಲಿಸಲು ಇದನ್ನು ಬಳಸಲಾಗುತ್ತದೆ.
+- inputSchema, ಕ್ಲೈಂಟ್‌ಗಳು ಟೂಲ್‌ಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡುವಾಗ ಅವರಿಗೆ ಪ್ರಕಟಿಸಲಾಗುವ JSON ಸ್ಕೀಮಾ.
+- callback, ಟೂಲ್ ಅನ್ನು ಕರೆಯಲು ಇದನ್ನು ಬಳಸಲಾಗುತ್ತದೆ.
 
-`Tool` ಕೂಡ ಇದೆ ಇದು ಈ ಡಿಕ್ಷನರಿಯನ್ನು mcp ಸರ್ವರ್ ಹ್ಯಾಂಡ್ಲರ್ ಅಂಗೀಕರಿಸುವ ರೀತಿಗೆ ಪರಿವರ್ತಿಸುತ್ತದೆ ಹಾಗೆ ಇದೆ:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-ಮತ್ತು *schema.ts* ಇದೆ ಇಲ್ಲಿ ಪ್ರತಿಯೊಂದು ಸಾಧನಕ್ಕೆ ಇನ್‌ಪುಟ್ ಸ್ಕೀಮಾಗಳನ್ನು ಸಂಗ್ರಹಿಸುತ್ತೇವೆ, ಈಗಾಗಲೇ ಒಂದು ಸ್ಕೀಮಾ ಇದೆ ಆದರೆ ನವ ಸಾಧನಗಳನ್ನು ಸೇರಿಸಿದ್ದಂತೆ entries ಹೆಚ್ಚಿಸಬಹುದು:
+ಈ `schema.ts` ಫೈಲ್ ಇನ್‌ಪುಟ್ ಸ್ಕೀಮಾವನ್ನು ವ್ಯಾಖ್ಯಾನಿಸುತ್ತದೆ:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-ಅದ್ಭುತ, ಈಗ ನಾವು ಸಾಧನ ಪಟ್ಟಿ ಮಾಡುವುದನ್ನು ನಿಭಾಯಿಸೋಣ.
+ಈ `index.ts` ಫೈಲ್ ಸರ್ವರ್‌ಗಾಗಿ ಟೂಲ್‌ಗಳನ್ನು ಒಟ್ಟುಗೂಡಿಸುತ್ತದೆ:
 
-### -3- ಸಾಧನ ಪಟ್ಟಿ ನಿಭಾಯಿಸಿ
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-ನಂತರ, ಸಾಧನವನ್ನು ಪಟ್ಟಿ ಮಾಡಲು ನಾವು ವಿನಂತಿ ಹ್ಯಾಂಡ್ಲರ್ ಅನ್ನು ನಿಯೋಜಿಸಬೇಕು. ಅದನ್ನೂ ನಮ್ಮ ಸರ್ವರ್ ಫೈಲ್‌ಗೆ ಸೇರಿಸಬೇಕು:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+ಒಳ್ಳೆಯದು, ಈಗ ನಮ್ಮ ಟೂಲ್‌ಗಳ ಪಟ್ಟಿಯನ್ನು ನಿರ್ವಹಿಸುವುದನ್ನು ಮುಂದುವರಿಸೋಣ.
+
+### -3- ಟೂಲ್ ಪಟ್ಟಿಯನ್ನು ನಿರ್ವಹಿಸಿ
+
+ಮುಂದೆ, ನಮ್ಮ ಟೂಲ್‌ಗಳ ಪಟ್ಟಿಯನ್ನು ನಿರ್ವಹಿಸಲು ಅದಕ್ಕಾಗಿ ವಿನಂತಿ ಹ್ಯಾಂಡ್ಲರ್ ಅನ್ನು ಸಿದ್ಧಪಡಿಸಬೇಕು. ಸರ್ವರ್ ಫೈಲ್‌ಗೆ ನಾವು ಸೇರಿಸಬೇಕಾದದ್ದು ಇಲ್ಲಿದೆ:
 
 **Python**
 
 ```python
-# ಸಂಕ್ಷಿಪ್ತಕ್ಕೆ ಕೋಡ್ ಆಳವಟ್ಟಿ ಮಾಡಲಾಗಿದೆ
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-ಇಲ್ಲಿ, ನಾವು `@server.list_tools` ಡೆಕೊರೇಟರ್ ಸೇರಿಸಿ `handle_list_tools` ಕಾರ್ಯ ನಿರ್ವಹಿಸುತ್ತೇವೆ. ಇದರಲ್ಲಿ ಸಾಧನಗಳ ಪಟ್ಟಿಯನ್ನು ತಯಾರಿಸಲು ಅಗತ್ಯವಿದೆ. ಪ್ರತಿಯೊಂದು ಸಾಧನದ ಹೆಸರ, ವಿವರಣೆ ಮತ್ತು inputSchema ಇರಬೇಕು.   
+ಇಲ್ಲಿ, ನಾವು ಫಂಕ್ಷನ್ ಅನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸುತ್ತೇವೆ `handle_list_tools` ಮತ್ತು ನಂತರ ಅದನ್ನು ಸರ್ವರ್‌ಗೆ ಹೀಗೆ ಪಾಸ್ ಮಾಡುತ್ತೇವೆ `on_list_tools=handle_list_tools`. ಈ ಫಂಕ್ಷನ್‌ನಲ್ಲಿ, ಟೂಲ್‌ಗಳ ಪಟ್ಟಿಯನ್ನು ರಚಿಸಬೇಕು. ಪ್ರತಿಯೊಂದು ಟೂಲ್‌ಗೂ ಹೆಸರು, ವಿವರಣೆ ಮತ್ತು ಇನ್‌ಪುಟ್ ಸ್ಕೀಮಾ ಇರಬೇಕು ಎಂಬುದನ್ನು ಗಮನಿಸಿ (`input_schema` Pythonನಲ್ಲಿ, `inputSchema` ವೈರ್‌ನಲ್ಲಿ). `convert_to_json` Pydantic ಮಾದರಿಯನ್ನು JSON ಸ್ಕೀಮಾವಾಗಿ ಪರಿವರ್ತಿಸುತ್ತದೆ; ಅನುಷ್ಠಾನಕ್ಕಾಗಿ ನೋಡಿ [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) .   
 
 **TypeScript**
 
-ಸಾಧನ ಪಟ್ಟಿ ಮಾಡುವ ವಿನಂತಿ ಹ್ಯಾಂಡ್ಲರ್ ಸೃಜಿಸಲು, ನಾವು ಸರ್ವರ್‌ನಲ್ಲಿ `setRequestHandler` ಕರೆದಿಟ್ಟು schema ವನ್ನು `ListToolsRequestSchema` ಎಂದರೆ ನಿಗದಿಪಡಿಸಲು ಬೇಕು. 
+ಬಳಸಿ `setRequestHandler` ವಿಧಾನದೊಂದಿಗೆ method string `"tools/list"` ಪಟ್ಟಿ ಮಾಡುವ ಹ್ಯಾಂಡ್ಲರ್ ಅನ್ನು ಸ್ಥಾಪಿಸಲು:
 
 ```typescript
-// ಇನ್ದೆಕ್ಸ.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// ಸರ್ವರ್.ts
-// ಸಂಕ್ಷಿಪ್ತವಾಗಿ ಕೋಡ್ ಬಿಡಲಾಗಿದೆ
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // ನೋಂದಾಯಿಸಲಾದ ಟೂಲ್ಸ್ ಪಟ್ಟಿಯನ್ನು ಹಂಚಿಸಿ
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-ಅದ್ಭುತ, ಈಗ ಸಾಧನ ಪಟ್ಟಿ ಮಾಡುವ ಭಾಗವನ್ನು ಊಕಾದೊಡನೆ ನಡೆಸಿದೆವು, ಈಗ ಸಾಧನಗಳನ್ನು ಕರೆ ಮಾಡುವುದೇನು ಹೇಗಿದ್ದು ನೋಡೋಣ.
+ಒಳ್ಳೆಯದು, ಈಗ ಟೂಲ್‌ಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡುವ ಭಾಗವನ್ನು ಪರಿಹರಿಸಿದ್ದೇವೆ. ಮುಂದೆ ಟೂಲ್‌ಗಳನ್ನು ಹೇಗೆ ಕರೆಯಬಹುದು ಎಂದು ನೋಡೋಣ.
 
-### -4- ಸಾಧನವನ್ನು ಕರೆ ಮಾಡುವುದನ್ನು ನಿಭಾಯಿಸಿ
+### -4- ಟೂಲ್ ಕರೆಯುವಿಕೆಯನ್ನು ನಿರ್ವಹಿಸಿ
 
-ಸಾಧನವನ್ನು ಕರೆ ಮಾಡಲು ಮತ್ತೊಂದು ವಿನಂತಿ ಹ್ಯಾಂಡ್ಲರ್ ಬೇಕು, ಇದರಲ್ಲಿ ಬರೋ ವಿನಂತಿಯು ಯಾವ ಸ_feature_ ಅನ್ನು ಕರೆಮಾಡಬೇಕು ಮತ್ತು ಯಾವ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳೊಂದಿಗೆ ಎಂಬುದು ಸೂಚಿಸಲಾಗಿದೆ.
+ಟೂಲ್ ಕರೆಯಲು, ಮತ್ತೊಂದು ವಿನಂತಿ ಹ್ಯಾಂಡ್ಲರ್ ಅನ್ನು ಸಿದ್ಧಪಡಿಸಬೇಕು. ಈ ಬಾರಿ, ಯಾವ ವೈಶಿಷ್ಟ್ಯವನ್ನು ಮತ್ತು ಯಾವ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳೊಂದಿಗೆ ಕರೆಯಬೇಕೆಂದು ಸೂಚಿಸುವ ವಿನಂತಿಯನ್ನು ನಿರ್ವಹಿಸುವುದಕ್ಕೆ ಇದು ಮೀಸಲಾಗಿರುತ್ತದೆ.
 
 **Python**
 
-ನಾವು `@server.call_tool` ಡೆಕೊರೇಟರ್ ಬಳಸಿ `handle_call_tool` ಎಂಬ ಕಾರ್ಯ ತಯಾರಿಸೋಣ. ಆ ಕಾರ್ಯದಲ್ಲಿ ನಾವು ಸಾಧನದ ಹೆಸರನ್ನು, ಆರ್ಗ್ಯುಮೆಂಟ್ ಗಳನ್ನು ವಿಶ್ಲೇಷಿಸಿ ಆರ್ಮ್ಯುಮೆಂಟ್‌ಗಳು ಸರಳವಾಗಿವೆಯೇ ಎಂದು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಬೇಕು. ಆರ್ಮ್ಯುಮೆಂಟ್‌ಗಳ ಪರಿಶೀಲನೆ ಈ ಕಾರ್ಯದಲ್ಲೇ ಅಥವಾ ನಿಜವಾದ ಸಾಧನದ ಒಳಗೆ ಕೂಡ ನಡೆಯಬಹುದು.
+ಈ ರೀತಿಯ ಫಂಕ್ಷನ್ ಅನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸೋಣ `handle_call_tool` ಮತ್ತು ಅದನ್ನು ಸರ್ವರ್‌ಗೆ ಹೀಗೆ ಪಾಸ್ ಮಾಡೋಣ `on_call_tool=handle_call_tool`. ಆ ಫಂಕ್ಷನ್‌ನಲ್ಲಿ, ಟೂಲ್‌ನ ಹೆಸರನ್ನು ಮತ್ತು ಅದರ ಆರ್ಗ್ಯುಮೆಂಟ್ ಅನ್ನು ಪಾರ್ಸ್ ಮಾಡಿ, ಆ ಟೂಲ್‌ಗೆ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳು ಮಾನ್ಯವಾಗಿವೆಯೆಂದು ಖಚಿತಪಡಿಸಬೇಕು. ಈ ಫಂಕ್ಷನ್‌ನಲ್ಲಿ ಅಥವಾ ನಿಜವಾದ ಟೂಲ್‌ನ ಮುಂದಿನ ಹಂತದಲ್ಲಿ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಬಹುದು.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools ಎಂಬುದು ಸಲಕರಣೆ ಹೆಸರುಗಳನ್ನು ಕೀಲಿಗಳಾಗಿಳ್ಳ ಸಾರಣಿ
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # ಸಲಕರಣೆಯನ್ನು ಕರೆಮಾಡಿ
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-ಇದರಿಂದ ನಡೆಯುವದು:
+ಇಲ್ಲಿ ನಡೆಯುವುದೇನು:
 
-- ನಮ್ಮ ಸಾಧನ ಹೆಸರಿನ ಇನ್‌ಪುಟ್ ಪರಿಮಾಣ `name` ಇರುತ್ತದೆ ಮತ್ತು ಆರ್ಮ್ಯುಮೆಂಟ್‌ಗಳ `arguments` ಡಿಕ್ಷನರಿಯ ರೂಪದಲ್ಲಿ ಇರುತ್ತದೆ.
+- ಟೂಲ್‌ನ ಹೆಸರು ಮತ್ತು ಅದರ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳು ವಿನಂತಿಯ ಪ್ಯಾರಾಮೀಟರ್‌ಗಳಿಂದ ಬರುತ್ತವೆ, `params.name` ಮತ್ತು `params.arguments`.
 
-- `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)` ಅನುಷ್ಠಾನದಿಂದ ಸಾಧನ ಕರೆ ಮಾಡಲಾಗುತ್ತದೆ. ಈ ಕಾರ್ಯದಲ್ಲಿ ಆರ್ಮ್ಯುಮೆಂಟ್‌ಗಳ ಪರಿಶೀಲನೆ ಸದ್ಯದಲ್ಲೇ (handler ಗುಣಲಕ್ಷಣದಲ್ಲಿ) ನಡೆಯುತ್ತದೆ, ದೋಷ ಬಂದರೆ ಹೊರಗಿನ ತೊಂದರೆ ಉಂಟಾಗುತ್ತದೆ.
+- ಟೂಲ್ ಅನ್ನು ಇದರಿಂದ ಕರೆಯಲಾಗುತ್ತದೆ `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳ ಪರಿಶೀಲನೆ ನಡೆಯುವುದು `handler` ಫಂಕ್ಷನ್‌ಗೆ ಸೂಚಿಸುವ ಪ್ರಾಪರ್ಟಿಯಲ್ಲಿ; ಅದು ವಿಫಲವಾದರೆ ಅಪವಾದವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ. 
 
-ಇಂತಿ, ನಾವು ಕಡಿಮೆ-ಪದರದ ಸರ್ವರ್ ಬಳಸಿ ಸಾಧನಗಳ ಪಟ್ಟಿ ಮತ್ತು ಕರೆ ಮಾಡುವುದನ್ನು ಸಂಪೂರ್ಣವಾಗಿ ಅರ್ಥಮಾಡಿಕೊಂಡಿದ್ದೇವೆ.
+ಇದೀಗ, ಕೆಳಮಟ್ಟದ ಸರ್ವರ್ ಬಳಸಿ ಟೂಲ್‌ಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡುವುದು ಮತ್ತು ಕರೆಯುವುದರ ಸಂಪೂರ್ಣ ತಿಳುವಳಿಕೆ ನಮಗಿದೆ.
 
-ಪೂರ್ಣ ಉದಾಹರಣೆಯನ್ನು [ಇಲ್ಲಿ](./code/README.md) ನೋಡಿ
+ಇಲ್ಲಿನ [ಸಂಪೂರ್ಣ ಉದಾಹರಣೆ](./code/README.md) ನೋಡಿ
 
-## ನಿಯೋಜನೆ
+## ಕಾರ್ಯಭಾರ
 
-ನಿಮಗೆ ನೀಡಲಾದ ಕೋಡ್ ಅನ್ನು ಹಲವು ಸಾಧನಗಳು, ಸಂಪನ್ಮೂಲಗಳು ಮತ್ತು ಪ್ರಾಂಪ್ಟ್‌ಗಳು ಸೇರಿಸಿ ವಿಸ್ತರಿಸಿ ಮತ್ತು ಗಮನಿಸಿ ನೀವು tools ಡೈರೆಕ್ಟರಿಯಲ್ಲಿ ಮಾತ್ರ ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಬೇಕು ಮತ್ತು ಇನ್ಯಾವುದೂ ಬೇಡ.
+tools ಡೈರೆಕ್ಟರಿಗೆ ಮತ್ತು ಅದರ indexಗೆ ಒಂದು ಟೂಲ್ ಸೇರಿಸಿ. ಸಂಪನ್ಮೂಲಗಳು ಅಥವಾ ಪ್ರಾಂಪ್ಟ್‌ಗಳಿಗಾಗಿ,
+ಅನುಗುಣವಾದ ಹ್ಯಾಂಡ್ಲರ್‌ಗಳು ಮತ್ತು ನೋಂದಣಿಗಳನ್ನೂ ಸೇರಿಸಿ.
 
-*ಯಾವುದೂ ಪರಿಹಾರ ನೀಡಲಾಗಿಲ್ಲ*
+ಇಲ್ಲಿರುವ [ಸಂಪೂರ್ಣ ಉದಾಹರಣೆಗಳನ್ನು](./code/README.md) ಆರಂಭಿಕ ಮಾದರಿಯಾಗಿ ಬಳಸಿ.
 
 ## ಸಾರಾಂಶ
 
-ಈ ಅಧ್ಯಾಯದಲ್ಲಿ ನಾವು ಕಡಿಮೆ-ಪದರದ ಸರ್ವರ್ ವಿಧಾನ ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ ಮತ್ತು ಅದರಿಂದ ನಾವು ಹೇಗೆ ಒಳ್ಳೆಯ ವಾಸ್ತುಶಿಲ್ಪವನ್ನು ರೂಪಿಸಬಹುದು ಎಂದು ನೋಡಿದ್ದೇವೆ. ಪರಿಶೀಲನೆಯ ಬಗ್ಗೆ ಚರ್ಚೆ ಮಾಡಿದೆವು ಮತ್ತು ಪರಿಚಯಿಸಲ್ಪಟ್ಟಿದ್ದೇವೆ ಹೇಗೆ ಪರಿಶೀಲನಾ ಗ್ರಂಥಾಲಯಗಳನ್ನು ಉಪಯೋಗಿಸಿ ಇನ್‌ಪುಟ್ ಪರಿಶೀಲನೆಯಿಗಾಗಿ ಸ್ಕೀಮಾ ಸೃಷ್ಟಿಸಲು.
+ಈ ಅಧ್ಯಾಯದಲ್ಲಿ, ಕೆಳಮಟ್ಟದ ಸರ್ವರ್ ವಿಧಾನ ಹೇಗೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ ಮತ್ತು ಅದರ ಮೂಲಕ ನಾವು ಮುಂದುವರಿಸಿ ವಿಸ್ತರಿಸಬಹುದಾದ ಉತ್ತಮ ಆರ್ಕಿಟೆಕ್ಚರ್ ಅನ್ನು ಹೇಗೆ ರಚಿಸಬಹುದು ಎಂಬುದನ್ನು ನೋಡಿದೆವು. ಪರಿಶೀಲನೆಯ ಬಗ್ಗೆಯೂ ಚರ್ಚಿಸಿದೆವು ಮತ್ತು ಇನ್‌ಪುಟ್ ಪರಿಶೀಲನೆಗಾಗಿ ಸ್ಕೀಮಾಗಳನ್ನು ರಚಿಸಲು ಪರಿಶೀಲನಾ ಲೈಬ್ರರಿಗಳನ್ನು ಹೇಗೆ ಬಳಸುವುದು ಎಂದು ತೋರಿಸಲಾಯಿತು.
+
+## ನಿಮ್ಮ ತಿಳುವಳಿಕೆಯನ್ನು ಪರಿಶೀಲಿಸಿ
+
+ಕೆಳಮಟ್ಟದ ಹ್ಯಾಂಡ್ಲರ್‌ನಲ್ಲಿ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಏಕೆ ಪರಿಶೀಲಿಸಬೇಕು? ಕರೆ ಮಾಡುವವರು ಅಮಾನ್ಯ ಇನ್‌ಪುಟ್ ಕಳುಹಿಸಬಹುದು;
+ಹ್ಯಾಂಡ್ಲರ್ ಅದನ್ನು ಪ್ರಕಟಿತ ಸ್ಕೀಮಾಗೆ ಹೊಂದುತ್ತದೆ ಎಂದು ಊಹಿಸುವ ಬದಲು ತಿರಸ್ಕರಿಸಬೇಕು.
 
 ## ಮುಂದೇನು
 
-- ಮುಂದಿನದು: [ಸರಳ ಪ್ರಮಾಣೀಕರಣೆ](../11-simple-auth/README.md)
+ಮರಳಿ ಹೋಗಿ [ಕಲಿಕಾ ಮಾರ್ಗಕ್ಕೆ](../README.md#your-learning-path) ಅಥವಾ ಅನ್ವೇಷಿಸಿ
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

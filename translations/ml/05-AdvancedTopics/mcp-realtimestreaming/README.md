@@ -1,635 +1,338 @@
-# റിയൽ-ടൈം ഡാറ്റാ സ്ട്രീമിംഗിനായി മോഡൽ കോൺടെക്സ് പ്രോട്ടോക്കോൾ
+# MCP വഴി തത്സമയ ഡാറ്റ പ്രോസസ് ചെയ്യുക
 
-## അവലോകനം
+> ഈ പാഠം ലക്ഷ്യമിടുന്നത് [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-ഇന്നത്തെ ഡാറ്റാ അധിഷ്ഠിത ലോകത്ത്, ബിസിനസുകളും ആപ്ലിക്കേഷനുകളും സമയബന്ധിത തീരുമാനങ്ങൾ എടുക്കുന്നതിനായി ഉടൻ വിവരങ്ങളിലേക്ക് പ്രവേശനം ആവശ്യപ്പെടുന്ന സാഹചര്യത്തിൽ റിയൽ-ടൈം ഡാറ്റാ സ്ട്രീമിംഗ് അനിവാര്യമായിട്ടുണ്ട്. മോഡൽ കോൺടെക്സ് പ്രോട്ടോക്കോൾ (MCP) ഈ റിയൽ-ടൈം സ്ട്രീമിംഗ് പ്രക്രിയകളെ മെച്ചപ്പെടുത്തുന്നതിൽ അർഥവത്തായ പുരോഗതിയാണ്, ഡാറ്റാ പ്രോസസ്സിങ് കാര്യക്ഷമത വർദ്ധിപ്പിക്കുകയും, കോൺടെക്സ് സംരക്ഷിക്കുകയും, സമഗ്ര സിസ്റ്റം പ്രകടനം മെച്ചപ്പെടുത്തുകയും ചെയ്യുന്നു.
+പ്രവർത്തിപ്പിക്കാവുന്ന ഉദാഹരണങ്ങൾ Python ഉപയോഗിക്കുന്നു **3.13.17** യും `mcp` **2.3.0** യിൽ നിന്ന്
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-ഈ മോഡ്യൂൾ MCP യെ എങ്ങനെ റിയൽ-ടൈം ഡാറ്റാ സ്ട്രീമിംഗ് പരിസ്ഥിതികളിൽ AI മോഡളുകളും സ്ട്രീമിംഗ് പ്ലാറ്റ്‌ഫോമുകളും ആപ്ലിക്കേഷനുകളും തമ്മിലുള്ള കോൺടെക്സ് മാനേജ്മെന്റിന് ഒരു മാനദണ്ഡപരമായ സമീപനം നൽകിക്കൊണ്ട് രൂപാന്തരപ്പെടുത്തുന്നതായാണ് പരിശോധിക്കുന്നത്.
-
-## റിയൽ-ടൈം ഡാറ്റാ സ്ട്രീമിംഗിന്റെ പരിചയം
-
-റിയൽ-ടൈം ഡാറ്റാ സ്രോതസം സൃഷ്ടിച്ചോടിരിക്കുന്നതോടൊപ്പം തുടർച്ചയായ ഡാറ്റാ സംവഹനം, പ്രോസസ്സിങ്, വിശകലനം എന്നിവക്ക് ಅವಕಾಶം നൽകുന്ന സാങ്കേതിക പരിസരമാണ്, പുതിയ വിവരങ്ങൾക്ക് ഉടൻ പ്രതികരിക്കാനാകും. പരമ്പരാഗത ബാച്ച് പ്രോസസ്സിങ്ങ് സ്റ്റാറ്റിക് ഡാറ്റാസെറ്റുകളെ അടിസ്ഥാനമാക്കിയുള്ളതിന്റെ വ്യത്യാസത്തോടെ, സ്ട്രീമിംഗ് സിസ്റ്റങ്ങൾ ജലജിബോധിതമായി ഡാറ്റാ കൈകാര്യം ചെയ്ത് കുറഞ്ഞ വൈകിപ്പുറവും ഉപയോഗخشം അറിയിക്കുകയും ചെയ്യും.
-
-### റിയൽ-ടൈം ഡാറ്റാ സ്ട്രീമിംഗിന്റെ അടിസ്ഥാന ആശയങ്ങൾ:
-
-- **തുടർച്ചയായ ഡാറ്റാ സ്രോതസം**: ഡാറ്റ തിരിച്ചറിയലുകൾ അല്ലെങ്കിൽ രേഖകൾ ഒരവസാനമില്ലാത്ത തുടർച്ചയായ സ്ട്രീമായി പ്രോസസ്സ് ചെയ്യപ്പെടുന്നു.
-- **കുറഞ്ഞ വൈകിപ്പുറം പ്രോസസ്സിങ്**: ഡാറ്റാ സൃഷ്ടിയും പ്രോസസ്സിങും തമ്മിലുള്ള സമയത്തിൻറെ കുറവാക്കലിന് സിസ്റ്റങ്ങൾ രൂപകൽപ്പന ചെയ്യപ്പെട്ടിട്ടുണ്ട്.
-- **സ്കേച്ചബിലിറ്റിയാണ്**: വ്യത്യസ്ത ഡാറ്റാ വോളിയങ്ങളും വേഗതകളും കൈകാര്യം ചെയ്യാനുള്ള സ്ട്രീമിംഗ് ആർക്കിടെക്ചറുകൾ ആവശ്യമാണ്.
-- **ഫോൾട്ട് ടോളറൻസ്**: നിരന്തരമായ ഡാറ്റാ സ്രോതസം ഉറപ്പാക്കാൻ പരാജയങ്ങളിൽ നിന്നുള്ള ലാഠ്യത ചെയ്യണം.
-- **സ്റ്റേറ്റ്‌ഫുൾ പ്രോസസ്സിങ്**: സംഭവങ്ങൾക്ക് ഇടയിൽ കോൺടെക്സ് നിലനിർത്തുന്നത് ഗൂഢാർത്ഥപരമായ വിശകലനത്തിന് അനിവാര്യമാണ്.
-
-### മോഡൽ കോൺടെക്സ് പ്രോട്ടോക്കോൾ (MCP)യും റിയൽ-ടൈം സ്ട്രീമിംഗും
-
-Model Context Protocol (MCP) റിയൽ-ടൈം സ്ട്രീമിംഗ് പരിസ്ഥിതികളിലെ പല പ്രധാനം പ്രശ്‌നങ്ങൾ പരിഹരിക്കുന്നു:
-
-1. **കോൺടെക്സ് തുടർച്ച**: MCC സ്ട്രീമിംഗ് ഘടകങ്ങൾക്കിടയിലെ കോൺടെക്സ് എങ്ങനെ നിലനിർത്തിക്കൊണ്ടിരിക്കണം എന്നതിൽ മാനദണ്ഡം സൃഷ്ടിക്കുന്നു, AI മോഡളുകൾക്കും പ്രോസസ്സിങ് നോമുകൾക്കും പ്രസക്തമായ ചരിത്രപരവും പാരിസ്ഥിതികവും ഉള്ള കോൺടെക്സ് ലഭ്യമാക്കുന്നു.
-
-2. ** കാര്യക്ഷമ സ്റ്റേറ്റ് മാനേജ്‌മെന്റ്**: കോൺടെക്സ് സംപ്രേഷണത്തിന് ഘടനാപരമായ സംവിധാനങ്ങൾ നൽകി, MCP സ്ട്രീമിംഗ് പൈപ്പ്ലൈനുകളിൽ സ്റ്റേറ്റ് മാനേജ്മെന്റിന്റെ മുകളിലെ ഭാരക്കുറയ്ക്കുന്നു.
-
-3. **ഇന്റർഓപ്പറബിലിറ്റി**: MCP വ്യത്യസ്ത സ്ട്രീമിംഗ് സാങ്കേതികവിദ്യകളും AI മോഡളുകളും തമ്മിലുള്ള കോൺടെക്സ് പങ്കുവைப்பിന് ഏകഭാഷ സൃഷ്ടിക്കുന്നു, കൂടുതൽ വഴുക്കും നീളനിലയിലും ആർക്കിടെക്ചറുകൾ രൂപപ്പെടുത്തുന്നു.
-
-4. **സ്ട്രീമിംഗ്-अപ്റ്റിമൈസ്ഡ് കോൺടെക്സ്**: MCP നടപ്പാക്കിയപ്പോൾ, കോൺടെക്സ് ഘടകങ്ങളിൽ യാതൊന്നാണ് റിയൽ-ടൈം തീരുമാനങ്ങൾക്കായി കൂടുതലായി പ്രസക്തമാണെന്ന് മുൻഗണന നൽകാൻ കഴിയും, പ്രകടനവും കൃത്യതയും ഉഭവിച്ച് മെച്ചപ്പെടുത്തുന്നു.
-
-5. **അഡാപ്റ്റീവ് പ്രോസസ്സിങ്**: MCP മുഖേന ശരിയായ കോൺടെക്സ് മാനേജ്മെന്റ് ഉണ്ടായപ്പോൾ, ഡാറ്റയിലെ മാറുന്ന സ്ഥിതികളും മാതൃകകളും അടിസ്ഥാനപ്പെടുത്തി സ്ട്രീമിംഗ് സിസ്റ്റങ്ങൾ ഡൈനാമിക്ക് ആകാം.
-
-ഇന്ന് IoT സെൻസർ നെറ്റ്‌വർക്കുകളിൽ നിന്ന് ഫിനാൻഷ്യൽ ട്രേഡിംഗ് പ്ലാറ്റ്‌ഫോമുകളിലേക്കുള്ള ആധുനിക ആപ്ലിക്കേഷനുകളിൽ MCP സംയോജനം കൂടുതൽ ബുദ്ധിയുള്ള, കോൺടെക്സ്-അവബോധമുള്ള പ്രോസസ്സിങ് സാധ്യമാക്കുന്നു, സങ്കീർണമായ, മാറുന്ന സാഹചര്യങ്ങൾക്ക് യോജിച്ച മറുപടി നൽകാൻ.
+**ഘട്ടം 5 · ഉന്നതം · ഏകദേശ സമയം 60–120 മിനിറ്റ്**, സജ്ജീകരണം, ഡൗൺലോഡുകൾ,
+ക്ലൗഡ് പ്രൊവിഷനിംഗ് എന്നിവ ഒഴികെ. പൂർത്തിയാക്കുക [മൊഡ്യൂൾ 09](../../09-CaseStudy/README.md)
+തയ്യാറാക്കുക [പ്രാദേശിക പരീക്ഷണ പരിസരം](../README.md#run-and-validate).
+ആപ്ലിക്കേഷനുകൾക്കിടയിൽ ഇവന്റുകൾ സ്വീകരിക്കുകയും വിതരണം ചെയ്യുകയും ചെയ്യുന്ന ഒരു സേവനമാണ് ബ്രോക്കർ.
+ഉപഭോക്താക്കൾ സന്ദേശങ്ങൾ എങ്ങനെ പങ്കിടുകയും അംഗീകരിക്കുകയും ചെയ്യണമെന്ന് Pulsar subscription നിർവചിക്കുന്നു.
+സെർവർ അയയ്ക്കുന്ന ഇവന്റുകൾ (SSE) HTTP വഴി സെർവറിന് ഇവന്റുകൾ അയയ്ക്കാനുള്ള ഒരു മാർഗമാണ്.
 
 ## പഠനലക്ഷ്യങ്ങൾ
 
-ഈ പാഠത്തിന് അവസാനം നിങ്ങൾക്ക് സാധിക്കേണ്ടത്:
+- ബ്രോക്കറിലൂടെയുള്ള ഡാറ്റാ സ്ട്രീമിംഗും MCP പ്രതികരണ സ്ട്രീമിംഗും തമ്മിൽ വേർതിരിച്ചറിയുക.
+- അഭ്യർത്ഥനയുടെ പരിധിയിലുള്ള പുരോഗതി ഉപയോഗിച്ച് പരിമിതമായ ഇവന്റ് ബാച്ച് പ്രോസസ് ചെയ്യുക.
+- ബാക്ക്‌പ്രഷർ, റദ്ദാക്കൽ, ക്രമം, റീപ്ലേ നയങ്ങൾ പ്രയോഗിക്കുക.
+- ഒരു ടാസ്‌ക് ഹാൻഡിൽ, സബ്സ്ക്രിപ്ഷൻ, അഭ്യർത്ഥനാ പുരോഗതി എന്നിവയിൽ നിന്ന് തിരഞ്ഞെടുക്കുകയും
+  ഓരോന്നിന്റെയും പരാജയത്തിൽ നിന്ന് വീണ്ടെടുക്കുകയും ചെയ്യുക.
+- Kafka/പരസ്പരം പ്രവർത്തിക്കാവുന്ന MCP എൻഡ്‌പോയിന്റിന് പിന്നിലെ Pulsar ഇന്റഗ്രേഷൻ രൂപകൽപ്പന ചെയ്യുക.
 
-- റിയൽ-ടൈം ഡാറ്റാ സ്ട്രീമിംഗിന്റെ അടിസ്ഥാനവും വെല്ലുവിളികളും മനസിലാക്കുക
-- മോഡൽ കോൺടെക്സ് പ്രോട്ടോക്കോൾ (MCP) റിയൽ-ടൈം ഡാറ്റാ സ്ട്രീമിംഗ് എങ്ങനെ മെച്ചപ്പെടുത്തുന്നു വിശദീകരിക്കുക
-- Kafka, Pulsar പോലുള്ള പ്രശസ്ത ഫ്രെയിംവർക്ക് ഉപയോഗിച്ച് MCP-അധിഷ്ഠിത സ്ട്രീമിംഗ് പരിഹാരങ്ങൾ നടപ്പിലാക്കുക
-- MCP ഉപയോഗിച്ച് ഫോൾട്ട്-ടോളറന്റ്, ഉയർന്ന പ്രകടനം വഹിക്കുന്ന സ്ട്രീമിംഗ് ആർക്കിടെക്ചറുകൾ രൂപകൽപ്പന ചെയ്ത് വിന്യസിക്കുക
-- IoT, ഫിനാൻഷ്യൽ ട്രേഡിംഗ്, AI-നിർദേശിത അനലിറ്റിക്സ് ഉപയോഗകേസുകളിലേക്ക് MCP സിദ്ധാന്തങ്ങൾ പ്രയോഗിക്കുക
-- MCP-അധിഷ്ഠിത സ്ട്രീമിംഗ് സാങ്കേതികവിദ്യകളിലെ പുതിയ രൂപങ്ങൾക്കും ഭാവി നവീകരണങ്ങൾക്കും വിലയിരുത്തൽ നടത്തുക
+## ഉദാഹരണം പ്രവർത്തിപ്പിക്കുക
 
-### നിർവചനം ഒപ്പം പ്രസക്തി
+ആരംഭിക്കുക `stream_observations` ൽ
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py). ഇത് 1-10
+സിന്തറ്റിക് നിരീക്ഷണങ്ങൾ പ്രോസസ് ചെയ്യുകയും ഓരോന്നിനും ശേഷം പുരോഗതി റിപ്പോർട്ട് ചെയ്യുകയും അന്തിമ
+ഘടനാപരമായ ഫലം നൽകുകയും ചെയ്യുന്നു. സിന്തറ്റിക് മൂല്യങ്ങൾ വ്യക്തമായി നിർവചിച്ച ടെസ്റ്റ് ഫിക്‌ചറുകളാണ്; ബ്രോക്കർ തകരാറിലാകുമ്പോഴുള്ള
+പ്രൊഡക്ഷൻ ഫാൾബാക്കല്ല.
 
-റിയൽ-ടൈം ഡാറ്റാ സ്ട്രീമിംഗ് കുറഞ്ഞ വൈകിപ്പുറത്തോടെയാണ് ഡാറ്റാ തുടർച്ചയായി സൃഷ്ടിക്കുകയും പ്രോസസ്സ് ചെയ്യുകയും നൽകുകയും ചെയ്യുന്നത്. ബാച്ച് പ്രോസസ്സിങ്ങിൽ ഡാറ്റ സമുച്ചയങ്ങൾകൂടി ശേഖരിച്ചു പ്രോസസ്സ് ചെയ്യുന്നതിൻറെ വ്യത്യസ്തമായി, സ്ട്രീമിംഗ് ഡാറ്റ സഞ്ചാരിക്കുമ്പോഴേയും പ്രോസസ്സിംഗ് നടക്കുന്നു, ഇതെന്തെങ്കിലും ഒരു നിമിഷത്തിൽ വീക്ഷണവും നടപടികളും നടത്താൻ അവസരം നൽകുന്നു.
+ഇതിൽ നിന്ന് `05-AdvancedTopics`:
 
-റിയൽ-ടൈം ഡാറ്റാ സ്ട്രീമിംഗിന്റെ മുഖ്യ ലക്ഷണങ്ങൾ:
-
-- **കുറഞ്ഞ വൈകിപ്പുറം**: മില്ലിസെക്കൻഡുകൾ മുതൽ സെക്കൻഡുകൾ വരെ ഡാറ്റ പ്രോസസ്സിംഗും വിശകലനവും
-- **തുടർച്ചയായ ഫ്ലോ**: വിവിധ ഉറവിടങ്ങളിൽ നിന്നും തടസ്സമില്ലാത്ത ഡാറ്റാ സ്ട്രീമുകൾ
-- **ഉടൻ പ്രോസസ്സിംഗ്**: ബാച്ചുകളിൽ അല്ല, വരുമ്പോഴേ ഡാറ്റ വിശകലനം ചെയ്യുന്നത്
-- **ഇവന്റ്-ഡ്രിവൻ ആർക്കിടെക്ചർ**: സംഭവങ്ങളുണ്ടാകുമ്പോൾ അവയ്ക്ക് പ്രതികരിക്കൽ
-
-### പരമ്പരാഗത ഡാറ്റാ സ്ട്രീമിംഗിലെ വെല്ലുവിളികൾ
-
-പരമ്പരാഗത സ്ട്രീമിംഗ് സമീപനങ്ങൾ പല ബധിതങ്ങളാണ് നേരിടുന്നത്:
-
-1. **കോൺടെക്സ് നഷ്ടം**: വിതരിച്ചിട്ടുള്ള സിസ്റ്റങ്ങളിലുടനീളം കോൺടെക്സ് നിലനിർത്താൻ പ്രയാസം
-2. **സ്‌കെയിലബിലിറ്റി പ്രശ്‌നങ്ങൾ**: ഉയർന്ന വോളിയം, വീതികരിച്ച വേഗത കൈകാര്യം ചെയ്യുന്നതിൽ വെല്ലുവിളികൾ
-3. **ഇന്റഗ്രേഷൻ സങ്കീർണത**: വ്യത്യസ്ത സിസ്റ്റങ്ങൾ തമ്മിലുള്ള ഇന്റർാപറബിലിറ്റിയിൽ പ്രശ്‌നങ്ങൾ
-4. **വൈകിപ്പുറം മാനേജ്മെന്റ്**: ത്രൂപ്പുട്ട് മെച്ചപ്പെടുത്തുന്നതിനും പ്രോസസ്സിംഗ് സമയത്തിനും മദ്ധ്യേ ബാലൻസ് കണ്ടെത്തൽ
-5. **ഡാറ്റാ സ്ഥിരത**: സ്ട്രീമിലുടനീളം ഡാറ്റയുടെ കൃത്യതയും പരിപൂർണതയും ഉറപ്പാക്കൽ
-
-## മോഡൽ കോൺടെക്സ് പ്രോട്ടോക്കോൾ (MCP) മനസ്സിലാക്കൽ
-
-### MCP എന്താണ്?
-
-Model Context Protocol (MCP) ഒരു മാനദണ്ഡപരമായ ആശയവിനിമയ പ്രോട്ടോക്കോൾ ആണ്, AI മോഡളുകളും ആപ്ലിക്കേഷനുകളും തമ്മിലുള്ള കാര്യക്ഷമ ഇടപെടലിന് രൂപകൽപ്പന ചെയ്തതാണ്. റിയൽ-ടൈം ഡാറ്റാ സ്ട്രീമിംഗ് സന്ദർഭത്തിൽ MCP ഇതിനായി പ്രദാനം ചെയ്യുന്നു:
-
-- ഡാറ്റ പൈപ്പ്‌ലൈൻ മുഴുവൻ കോൺടെക്സ് പാലനം
-- ഡാറ്റാ എക്സ്ചേഞ്ചിന്റെ ഫോർമാറ്റുകൾ മാനദണ്ഡീകരണം
-- വലിയ ഡാറ്റാസെറ്റുകളുടെ സംപ്രേഷണം ഓപ്റ്റിമൈസ് ചെയ്യൽ
-- മോഡൽ-ടു-മോഡൽ, മോഡൽ-ടു-ആപ്ലിക്കേഷൻ ആശയവിനിമയം മെച്ചപ്പെടുത്തൽ
-
-### അടിസ്ഥാന ഘടകങ്ങളും ആർക്കിടെക്ചറും
-
-MCP ആർക്കിടെക്ചർ റിയൽ-ടൈം സ്ട്രീമിംഗ് ആവശ്യങ്ങൾക്കായി വിവിധ അടിസ്ഥാന ഘടകങ്ങളടങ്ങുന്നു:
-
-1. **കോൺടെക്സ് ഹാൻഡലർമാർ**: സ്ട്രീമിംഗ് പൈപ്പ്‌ലൈനിലുടനീളം കോൺടെക്സ് ഇൻഫർമേഷൻ കൈകാര്യം ചെയ്ത് നിലനിർത്തുന്നു
-2. **സ്ട്രീം പ്രോസസ്സറുകൾ**: കോൺടെക്സ്-പ്രവർത്തകമായ സാങ്കേതികവിദ്യകൾ ഉപയോഗിച്ച് ഡാറ്റastream പ്രോസസ്സ് ചെയ്യുന്നു
-3. **പ്രോട്ടോക്കോൾ അഡാപ്റ്റർമാർ**: വ്യത്യസ്ത സ്ട്രീമിംഗ് പ്രോട്ടോക്കോളുകൾ തമ്മിൽ കോൺടെക്സ് സംരക്ഷിച്ച് പരിവർത്തനം ചെയ്യുന്നു
-4. **കോൺടെക്സ് സ്റ്റോർ**: കോൺടെക്സ് ഇൻഫർമേഷൻ കാര്യക്ഷമമായ ശേഖരണം, വീണ്ടെടുക്കൽ നടത്തുന്നു
-5. **സ്ട്രീമിംഗ് കണക്റ്റർമാർ**: വിവിധ സ്ട്രീമിംഗ് പ്ലാറ്റ്‌ഫോമുകളിലേക്ക് (Kafka, Pulsar, Kinesis മുതലായവ) കണക്ട് ചെയ്യുന്നു
-
-```mermaid
-graph TD
-    subgraph "ഡാറ്റാ ഉറവിടങ്ങൾ"
-        IoT[ഐഒടി ദിവൈസുകൾ]
-        APIs[എപിഐകൾ]
-        DB[ഡാറ്റാബേസുകൾ]
-        Apps[ആപ്ലിക്കേഷനുകൾ]
-    end
-
-    subgraph "എംസിപി സ്ട്രീമിംഗ് ലെയർ"
-        SC[സ്ട്രീമിംഗ് കണക്റ്ററുകൾ]
-        PA[പ്രോട്ടോക്കോൾ അഡാപ്റ്ററുകൾ]
-        CH[സന്ദർഭ ഹാൻഡ്ലറുകൾ]
-        SP[സ്ട്രീം പ്രോസസറുകൾ]
-        CS[സന്ദർഭ സ്‌റ്റോർ]
-    end
-
-    subgraph "പ്രോസസിംഗ് & അനലിറ്റിക്സ്"
-        RT[റിയൽ-ടൈം അനലിറ്റിക്സ്]
-        ML[എംഎൽ മോഡലുകൾ]
-        CEP[കമ്പ്ലെക്സ് ഇവന്റ് പ്രോസസ്സിംഗ്]
-        Viz[വിസ്വലൈസേഷൻ]
-    end
-
-    subgraph "ആപ്ലിക്കേഷനുകളും സർവിസുകളും"
-        DA[ഡിസിഷൻ ഓട്ടോമേഷൻ]
-        Alerts[അലേർട്ടിംഗ് സിസ്റ്റംസ്]
-        DL[ഡാറ്റാ ലേക്ക്/വെയർഹൗസ്]
-        API[എപിഐ സർവീസുകൾ]
-    end
-
-    IoT -->|ഡാറ്റ| SC
-    APIs -->|ഡാറ്റ| SC
-    DB -->|മാറ്റങ്ങൾ| SC
-    Apps -->|ഇവന്റുകൾ| SC
-    
-    SC -->|റോ സൂചനകൾ| PA
-    PA -->|സാധാരണപ്പെടുത്തിയ സ്ട്രീമുകൾ| CH
-    CH <-->|സന്ദർഭ പ്രവർത്തനങ്ങൾ| CS
-    CH -->|സന്ദർഭം സമ്പുഷ്ട ഡാറ്റ| SP
-    SP -->|പ്രോസസ്സ് ചെയ്ത സ്ട്രീമുകൾ| RT
-    SP -->|ലക്ഷണങ്ങൾ| ML
-    SP -->|ഇവന്റുകൾ| CEP
-    
-    RT -->|അവലോകനങ്ങൾ| Viz
-    ML -->|ഭവനങ്ങൾ| DA
-    CEP -->|കമ്പ്ലെക്സ് ഇവന്റുകൾ| Alerts
-    Viz -->|ഡാഷ്ബോർഡുകൾ| Users((ഉപയോക്താക്കൾ))
-    
-    RT -.->|ചരിത്ര ഡാറ്റ| DL
-    ML -.->|മോഡൽ ഫലങ്ങൾ| DL
-    CEP -.->|ഇവന്റ് ലോഗുകൾ| DL
-    
-    DA -->|പ്രവർത്തനങ്ങൾ| API
-    Alerts -->|അറിയിപ്പുകൾ| API
-    DL <-->|ഡാറ്റാ ആക്‌സസ്| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### MCP റിയൽ-ടൈം ഡാറ്റാ കൈകാര്യം മെച്ചപ്പെടുത്തുന്നത് ഏങ്ങനെ?
+ടെസ്റ്റ് ഔദ്യോഗിക SDK വഴി വിളിക്കുകയും നിരീക്ഷണങ്ങളുടെ ക്രമവും മൂന്ന്
+പുരോഗതി അപ്‌ഡേറ്റുകളും പരിശോധിക്കുകയും അന്തിമ `resultType: "complete"`.
+ക്ലയന്റ് ഔട്ട്‌പുട്ടിൽ, മൂന്ന് നിരീക്ഷണങ്ങളുള്ളതും
+ക്രമ മൂല്യങ്ങൾ `0`, `1`യും `2`ഉള്ളതുമായ ഫലം നോക്കുക. Python ഇംപോർട്ട് പരാജയപ്പെട്ടാൽ,
+പരിസരം സജ്ജമാക്കുക [മൊഡ്യൂൾ സജ്ജീകരണം](../README.md#run-and-validate).
+ഇത് [ക്യൂ അഡാപ്റ്റർ](../../../../05-AdvancedTopics/samples/queue_transport.py) പരിമിതമായ
+ഒറ്റ-സന്ദേശ ക്യൂകളും നിർണയിക്കാവുന്ന ട്രാൻസ്‌പോർട്ട് ക്ലീൻഅപ്പും കാണിക്കുന്നു.
 
-MCP പരമ്പരാഗത സ്ട്രീമിംഗ് വെല്ലുവിളികൾ ചർച്ച ചെയ്യുന്നു:
+## വ്യത്യസ്തമായ മൂന്ന് സ്ട്രീമുകൾ
 
-- **കോൺടെക്സ് സർഗ്ഗാത്മകത**: പൈപ്പ്‌ലൈനിന്റെ മുഴുവൻ ഘട്ടങ്ങളിലുടനീളം ഡാറ്റാ പോയിന്റുകൾക്കിടയിലെ ബന്ധങ്ങൾ നിലനിർത്തുന്നു
-- **ഓപ്റ്റിമൈസ് ചെയ്ത സംപ്രേഷണം**: ബുദ്ധിമുട്ടുസഹിതമായ കോൺടെക്സ് മാനേജ്മെന്റിലൂടെ ഡാറ്റ എക്സ്ചേഞ്ചിലെ കുറവുകൾ കുറയ്ക്കുന്നു
-- **മാനദണ്ഡം ഇൻഫേസുകൾ**: സ്ട്രീമിംഗ് ഘടകങ്ങൾക്കായി ഏകരൂപ APIs നൽകരുന്നു
-- **വൈകിപ്പുറ കുറവ്**: കാര്യക്ഷമ കോൺടെക്സ് കൈകാര്യം മുഖേന പ്രോസസിങ്ങ് മേല്മుట్టൽ കുറയ്ക്കുന്നു
-- **മെച്ചപ്പെട്ട സ്‌കെയിലബിലിറ്റി**: കോൺടെക്സ് സംരക്ഷണത്തോടെ ആഡംബരമുണ്ടാക്കാതെ സ്കെയിലിംഗ് പിന്തുണയ്ക്കുന്നു
+| സ്ട്രീം | ഉദ്ദേശ്യം | ആയുസ്സ് |
+| --- | --- | --- |
+| ബ്രോക്കർ ടോപ്പിക് | സ്ഥിരമായ ഇവന്റുകളും ചെക്ക്‌പോയിന്റുകളും | MCP-യിൽ നിന്ന് സ്വതന്ത്രം |
+| ടൂൾ പ്രതികരണ/പുരോഗതി | ഒരു പ്രവർത്തനത്തിന്റെ ജോലി റിപ്പോർട്ട് ചെയ്യുക | ആ അഭ്യർത്ഥന |
+| `subscriptions/listen` | തിരഞ്ഞെടുത്ത മാറ്റ അറിയിപ്പുകൾ | ഒരു POST സ്ട്രീം |
 
-## സംയോജനം ഒപ്പം പിൻവലിക്കൽ
+ഇഷ്ടാനുസൃത ടെലിമെട്രി MCP റിസോഴ്‌സ്-മാറ്റ അറിയിപ്പുകളായി അയക്കരുത്; ഒരു ടൂൾ അഭ്യർത്ഥനയെ പൊതുവായ ബ്രോക്കർ സബ്സ്ക്രിപ്ഷനായി
+അനന്തമായി തുറന്നുവെക്കുകയും അരുത്. ആപ്ലിക്കേഷനു യോജിച്ച പരിമിതമായ
+ചോദ്യങ്ങൾ, സ്നാപ്ഷോട്ടുകൾ, അല്ലെങ്കിൽ സെർവർ സൃഷ്ടിച്ച കർസർ ഹാൻഡിലുകൾ നൽകുക.
+ഹാൻഡിലുകൾക്ക് കാലാവധി വേണം, അവ അസാധുവാക്കാനാകണം, ഓരോ ഉപയോഗത്തിലും അനുമതി പരിശോധിക്കണം.
 
-റിയൽ-ടൈം ഡാറ്റാ സ്ട്രീമിംഗ് സിസ്റ്റങ്ങൾ പ്രകടനവും കോൺടെക്സ് സമഗ്രതയും നിലനിർത്താൻ സൂക്ഷ്മമായ ആർക്കിടെക്ചറൽ ഡിസൈൻ ആവശ്യമാണ്. Model Context Protocol AI മോഡളുകളും സ്ട്രീമിംഗ് സാങ്കേതികവിദ്യകളും സംയോജിപ്പിക്കാനുള്ള മാനദണ്ഡപരമായ സമീപനം നൽകുന്നു, കൂടുതൽ സങ്കീർണതയുള്ള കോൺടെക്സ്-അവബോധമുള്ള പ്രോസസ്സിങ് പൈപ്പ്ലൈനുകൾ സാധ്യമാണ്.
+MCP-യ്ക്ക് എല്ലാ കണക്ഷനുകളിലേക്കും വ്യാപിക്കുന്ന ഇനീഷ്യലൈസേഷനോ പ്രോട്ടോക്കോൾ സെഷനോ ഇല്ല. തകരാറിലായ
+പ്രതികരണ സ്ട്രീം അതിലെ പുരോഗമിക്കുന്ന അഭ്യർത്ഥന നഷ്ടപ്പെടുത്തും; നിലവിലെ Streamable HTTP
+SSE ഇവന്റ് ഐഡികളിലൂടെയോ `Last-Event-ID`വഴിയോ പുനരാരംഭിക്കില്ല. ഒരു ആപ്ലിക്കേഷൻ കർസറിന്
+ഉദ്ദേശ്യപൂർവമായ റീപ്ലേ സാധ്യമാക്കാം, പക്ഷേ അതല്ല ട്രാൻസ്‌പോർട്ട് പുനരാരംഭിക്കാനുള്ള സൗകര്യം.
 
-### സ്ട്രീമിംഗ് ആർക്കിടെക്ചറുകളിൽ MCP സംയോജനം - ഒരു അവലോകനം
+## പിന്നീട് വീണ്ടും ചോദിക്കുക, മാറുമ്പോൾ അറിയിക്കുക, അല്ലെങ്കിൽ പുരോഗതി അറിയിക്കുക
 
-റിയൽ-ടൈം സ്ട്രീമിംഗ് പരിസരങ്ങളിലെ MCP നടപ്പിലാക്കൽ താഴെ പറയുന്ന പ്രധാന കാര്യങ്ങൾ ഉൾക്കൊള്ളുന്നു:
+ഒരു ക്ലയന്റിന് മറുപടിക്കായി വെറുതെ കാത്തിരിക്കാനാവാത്തപ്പോൾ, അത് മൂന്ന്
+ചോദ്യങ്ങളിലൊന്നാണ് ചോദിക്കുന്നത്. MCP 2026-07-28 ഓരോന്നിനും വ്യത്യസ്ത സംവിധാനം ഉപയോഗിച്ച് മറുപടി നൽകുന്നു; ഓരോന്നും
+വ്യത്യസ്തമായ രീതിയിൽ പരാജയപ്പെടുന്നു. “സ്ട്രീമിംഗ്” എന്ന വാക്കിനെ ആശ്രയിച്ചല്ല,
+നിങ്ങൾ ചോദിക്കുന്ന ചോദ്യത്തെ അടിസ്ഥാനമാക്കി തിരഞ്ഞെടുക്കുക:
 
-1. **കോൺടെക്സ് സീരിയലൈസേഷൻ, ട്രാൻസ്പോർട്ട്**: MCP സ്ട്രീമിംഗ് ഡേറ്റാ പാക്കറ്റുകളിൽ കോൺടെക്സ് വിവരങ്ങൾ എടുക്കാൻ എളുപ്പവും കാര്യക്ഷമവും ആയ കോഡ് നൽകുന്നു, പ്രോസസ്സിങ് പൈപ്പ്‌ലൈൻ മുഴുവൻ സുപ്രധാന കോൺടെക്സ് പിന്തുടരുന്നു. ഇത് സ്ട്രീമിംഗ് ട്രാൻസ്പോർട്ടിനായി ഓപ്റ്റിമൈസ്ഡ് മാനദണ്ഡപരമായ സീരിയലൈസേഷൻ ഫോർമാറ്റുകൾ ഉൾക്കൊള്ളുന്നു.
+| രീതി | MCP സംവിധാനം | ഉപയോഗിക്കുന്ന സ്ട്രീം | ആരാണ് ആരംഭിക്കുന്നത് | പരാജയപ്പെട്ടാൽ എന്ത് സംഭവിക്കും | ക്ലയന്റ് അടുത്തതായി ചെയ്യുന്നത് | ലാബ് |
+| --- | --- | --- | --- | --- | --- | --- |
+| **പിന്നീട് വീണ്ടും ചോദിക്കുക** | Tasks വിപുലീകരണം, `io.modelcontextprotocol/tasks`. ഇത് കോർ പ്രോട്ടോക്കോളിന്റെ ഭാഗമല്ല; നിങ്ങൾ ഓപ്റ്റ് ഇൻ ചെയ്യുന്ന ബീറ്റ വിപുലീകരണമാണ്. ഒരു കോൾ ടാസ്‌ക് ഹാൻഡിൽ നൽകും; തുടർന്ന് നിങ്ങൾ ഉപയോഗിക്കുന്നത് `tasks/get`, `tasks/update`, ഒപ്പം `tasks/cancel`. | ഒന്നും തുറന്നുവെക്കുന്നില്ല. ഓരോ പോളും അതിന്റേതായ പ്രതികരണമുള്ള ഹ്രസ്വ അഭ്യർത്ഥനയാണ്. | ഏത് അറിയിപ്പ് തരങ്ങളാണ് വേണ്ടതെന്ന് ക്ലയന്റ് വിപുലീകരണം പ്രഖ്യാപിക്കുന്നു. ഓരോ അഭ്യർത്ഥനയ്ക്കും ഹാൻഡിൽ നൽകണമോ എന്ന് സെർവർ തീരുമാനിക്കുന്നു. | മറ്റൊരു കോളറുടെ `tasks/get` ലഭിക്കുന്നു `-32602`. ഒരു `tasks/cancel` ടാസ്‌ക് ഇപ്പോഴും `working`. | ആയിരിക്കുമ്പോൾ അംഗീകരിക്കപ്പെടുന്നു. ടാസ്‌ക് അന്തിമ നിലയിലെത്തുന്നതുവരെ ടാസ്‌ക് ഐഡി സ്ഥിരമായ സംഭരണത്തിൽ സൂക്ഷിച്ച് `pollIntervalMs` ഇടവേളകളിൽ പോൾ ചെയ്യുക. | [Tasks ലാബ്](../mcp-tasks/README.md#run-the-lab) |
+| **കാറ്റലോഗ് മാറുമ്പോൾ അറിയിക്കുക** | കോർ `subscriptions/listen`, പോലുള്ള ഫിൽട്ടറുകൾക്കൊപ്പം `toolsListChanged` അല്ലെങ്കിൽ `resourceSubscriptions`, അംഗീകാരം, സബ്സ്ക്രിപ്ഷൻ ഐഡി ചേർത്ത അറിയിപ്പുകൾ. | ലിസൻ അഭ്യർത്ഥനയുടെ സ്വന്തം ദീർഘകാല പ്രതികരണ സ്ട്രീം. | ആവശ്യമായ അറിയിപ്പ് തരങ്ങൾ വ്യക്തമാക്കുന്ന ക്ലയന്റ്. | ഒരു `subscriptions/listen` ഫലവുമില്ലാതെ സ്ട്രീം അവസാനിക്കുന്നു. സ്ട്രീം പ്രവർത്തനരഹിതമായിരിക്കുമ്പോഴുണ്ടാകുന്ന മാറ്റം വീണ്ടും പ്ലേ ചെയ്യില്ല. | പുതിയ അഭ്യർത്ഥനാ ഐഡി ഉപയോഗിച്ച് വീണ്ടും ലിസൻ ചെയ്യുക, പുതിയ അംഗീകാരം ലഭിക്കുന്നതുവരെ കാത്തിരിക്കുക, തുടർന്ന് ആശ്രയിക്കുന്ന ഡാറ്റ വീണ്ടും വായിക്കുക. | [സബ്സ്ക്രിപ്ഷൻസ് ലാബ്](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **ഈ അഭ്യർത്ഥനയുടെ പുരോഗതി അറിയിക്കുക** | കോർ `notifications/progress`, അഭ്യർത്ഥന അയച്ച `progressToken` ഉപയോഗിച്ച് പൊരുത്തപ്പെടുത്തുന്നത് `_meta`. | ആ ഒരൊറ്റ അഭ്യർത്ഥനയുടെ പ്രതികരണ സ്ട്രീം. | ഒരു `progressToken`അയക്കുന്ന ക്ലയന്റ്. റിപ്പോർട്ട് ചെയ്യണമോ എന്ന് സെർവർ തീരുമാനിക്കുന്നു. | പുരോഗതി 2-ൽ 2 എത്തിയ ശേഷം മറുപടി നഷ്ടപ്പെടുന്നു. സ്ട്രീം പുനരാരംഭിക്കുകയോ മറുപടി വീണ്ടും കൈമാറുകയോ ചെയ്യില്ല. | ഫലം അറിയാൻ വീണ്ടും വായിക്കുക, അല്ലെങ്കിൽ പുതിയ അഭ്യർത്ഥനാ ഐഡി ഉപയോഗിച്ച് പുതിയ അഭ്യർത്ഥന അയയ്ക്കുക. എഴുത്ത് പ്രവർത്തനത്തോടൊപ്പം ഒരു ഓപ്പറേഷൻ കീ അയയ്ക്കുക. | [സബ്സ്ക്രിപ്ഷൻസ് ലാബ്, കോൾ സ്ട്രീം](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. **സ്റ്റേറ്റ്‌ഫുൾ സ്ട്രീം പ്രോസസ്സിംഗ്**: MCP സ്ഥിരമായ കോൺടെക്സ് പ്രതിനിധാനത്തിനായി പ്രോസസ്സിങ് നോഡുകൾക്കിടയിൽ സഹായം നൽകുന്നു, വിതരണമേഖല സ്ട്രീമിംഗ് ആർക്കിടെക്ചറുകളിൽ ചെറുപ്പമില്ലാത്ത സ്റ്റേറ്റ് മാനേജ്മെന്റിന് പ്രധാനമാണ്.
+ഇവ ഒന്നിച്ച് ഉപയോഗിക്കാം. സബ്സ്ക്രിപ്ഷൻസ് ലാബിൽ ടൂൾ വിളിക്കുമ്പോൾ ലിസൻ സ്ട്രീം തുറന്നുതന്നെ
+നിൽക്കുന്നു; പുരോഗതി റിപ്പോർട്ട് ചെയ്യുന്ന ടൂളും വിളിക്കുന്നു. ഇവ രണ്ടിനെയും വേർതിരിച്ചറിയാൻ ക്ലയന്റ്
+ഉപയോഗിക്കുന്നത് `subscriptionId` യും `progressToken`.
 
-3. **ഇവന്റ്-ടൈം vs പ്രോസസ്സിങ്-ടൈം**: സ്ട്രീമിംഗ് സിസ്റ്റങ്ങളിൽ സംഭവമെപ്പോൾ സംഭവിച്ചതും എപ്പോഴാണു പ്രോസസ്സ് ചെയ്യുന്നതെന്നതും വ്യത്യസ്തം തിരിച്ചറിയുക MCP പ്രസക്തമായ ഒരു സവിശേഷതയാണ്. പ്രോട്ടോക്കോൾ ഇവന്റ് ടൈം സെമാന്റിക്സ് സംരക്ഷിക്കുന്ന താപോരായിക കോൺടെക്സ് ഉൾപ്പെടുത്താം.
+### ട്രേസുകൾ പകർത്തി പരിശോധിക്കുക
 
-4. **ബാക്ക്പ്രഷർ മാനേജ്മെന്റ്**: MCP കോൺടെക്സ് കൈകാര്യം മാനദണ്ഡമാക്കുന്നതിലൂടെ സ്ട്രീമിംഗ് സിസ്റ്റങ്ങളിൽ ബാക്ക്പ്രഷർ നിയന്ത്രണം നൽകുന്നു, ഘടകങ്ങൾ അവരുടെ പ്രോസസ്സിംഗ് ശേഷി പങ്കുവച്ച് പ്രവാഹം ക്രമീകരിക്കാൻ കഴിയും.
+താഴെയുള്ള ഓരോ പരാജയ ട്രേസും ലാബുകളുടെ സ്വന്തം സെർവർ കോഡിൽ നടത്തിയ യഥാർത്ഥ റണ്ണിൽ നിന്നുള്ളതാണ്,
+കൈകൊണ്ട് എഴുതിയ ഉദാഹരണമല്ല. [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) ഓരോ സാഹചര്യവും
+വ്യത്യസ്ത Python പ്രോസസിൽ പ്രവർത്തിപ്പിക്കുകയും എല്ലാ സന്ദേശങ്ങളും രേഖപ്പെടുത്തുകയും
+ഒരു പരാജയം കൃത്രിമമായി സൃഷ്ടിക്കുകയും ചെയ്യുന്നു. ഇതിൽ നിന്ന് `05-AdvancedTopics/mcp-realtimestreaming/traces`പ്രവർത്തിപ്പിക്കുക:
 
-5. **കോൺടെക്സ് വിൻഡോഇങ്ങ്, ഒത്തുകൂടൽ**: MCP ടൈംയും ബന്ധപരതയും പ്രകടമാക്കുന്ന ഘടനാപരമായ പ്രതിനിധാനങ്ങൾ നൽകുന്നുവെന്നും, ഇത് സങ്കീർണമായ ഒത്തുചേർക്കലുകൾ ചെയ്യാൻ പ്രസക്തമാണ്.
-
-6. **എഗ്സാക്റ്റ്‌ലി-വൺസ് പ്രോസസ്സിങ്**: എഗ്സാക്റ്റ്-വൺസ് സെമാന്റിക്സ് ആവശ്യമായ സ്ട്രീമിംഗ് സംവിധാനങ്ങൾക്കായി MCP പ്രോസസ്സിങ് മെറ്റാഡാറ്റ ഉൾക്കൊണ്ട് വിതരണ ഘടകങ്ങളിൽ ശരിയായ ട്രാക്കിംഗ് സാധ്യമാക്കുന്നു.
-
-മറ്റ് സ്ട്രീമിംഗ് സാങ്കേതികവിദ്യകളുടെയും MCP നടപ്പിലാക്കലും കോൺടെക്സ് മാനേജ്മെന്റിൽ ഏകീകൃത സമീപനം സൃഷ്ടിക്കുന്നു, കസ്റ്റം ഇന്റഗ്രേഷൻ കോഡ് ആവശ്യം കുറയ്ക്കുകയും, ഡാറ്റ പൈപ്പ്‌ലൈനിലൂടെ ചരിത്രപരമാക്കുന്നതിന്റെ സാധുത മെച്ചപ്പെടുത്തുകയും ചെയ്യുന്നു.
-
-### വിവിധ ഡാറ്റാ സ്ട്രീമിംഗ് ഫ്രെയിംവർക്കുകളിലെ MCP
-
-ഇവിടെ കൊടുത്ത ഉദാഹരണങ്ങൾ MCP യുടെ നിലവിലെ JSON-RPC അടിസ്ഥാന പ്രോട്ടോക്കോൾ ഫോര്‍മാറ്റും വ്യത്യസ്ത ട്രാൻസ്പോർട്ട് വിനിമയങ്ങൾ ഉൾക്കൊള്ളുന്നതുമായ സ്പെസിഫിക്കേഷനായി രൂപകൽപ്പന ചെയ്തതാണെന്ന് കാണിക്കുന്നു. കോഡ് Kafka, Pulsar പോലുളള സ്ട്രീമിംഗ് പ്ലാറ്റ്‌ഫോമുകളുമായി സംയോജിപ്പിക്കുന്നതിനു MCP ഫോർമാറ്റ് പൂർണമായി പിന്തുണയ്ക്കുന്ന കസ്റ്റം ട്രാൻസ്പോർട്ടുകളും എങ്ങനെ നടപ്പിലാക്കാമെന്ന് കാണിക്കുന്നു.
-
-ഈ ഉദാഹരണങ്ങൾ സ്ട്രീമിങ് പ്ലാറ്റ്ഫോമുകൾ MCP യുമായി എങ്ങനെ ഇന്റഗ്രേറ്റ് ചെയ്യാമെന്ന് കാണിക്കാൻ രൂപകൽപ്പനചെയ്തതാണ്, MCP യുടെ കോൺടെക്സ്-അവബോധം സംരക്ഷിക്കാനാണ് പ്രമേയം. ഇത് 2025 ജൂൺ മാസത്തിൽ നിലവിലുള്ള MCP സ്പെസിഫിക്കേഷന്റെ നിലവാരം പ്രതിഫലിപ്പിക്കുന്നു.
-
-MCP പ്രശസ്തമായ സ്ട്രീമിംഗ് ഫ്രെയിംവർക്കുകളുമായി സംയോജിപ്പിക്കാം:
-
-#### Apache Kafka സമന്വയം
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# MCP-നെ Kafka-യുമായി ബന്ധിപ്പിക്കുന്ന കസ്റ്റം ട്രാൻസ്പോർട്ട് ക്ലാസ്
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # സന്ദേശ മൂല്യം JSON-RPC ആയി പാഴ്‌സ് ചെയ്യുക
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # കോൾബാക്കുകൾ ട്രിഗർ ചെയ്യുക
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Kafka MCP ട്രാൻസ്പോർട്ടിന്റെ ഉദാഹരണ გამოყენം
-async def kafka_mcp_example():
-    # Kafka ട്രാൻസ്പോർട്ട് ഉപയോഗിച്ച് MCP ക്ലയന്റ് സൃഷ്‌ടിക്കുക
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # Kafka ട്രാൻസ്പോർട്ട് സൃഷ്‌ടിച്ച് കണക്റ്റ് ചെയ്യുക
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # MCP സെഷൻ ആരംഭിക്കുക
-        await client.initialize()
-        
-        # MCP വഴിയിൽ ഒരു ടൂൾ പ്രവർത്തിപ്പിക്കുന്ന ഉദാഹരണം
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # വൃത്തിയുള്ള ഷട്ട് ഡൗൺ
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# ഉദാഹരണം പ്രവർത്തിപ്പിക്കുക
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### Apache Pulsar നടപ്പാക്കൽ
+`--check` രണ്ട് ലാബുകളും വീണ്ടും പ്രവർത്തിപ്പിച്ച് പുതിയ പകർത്തൽ സംരക്ഷിച്ച
+ഫിക്‌ചറുകളുമായി താരതമ്യം ചെയ്യുന്നു. ഇത് അച്ചടിക്കുന്നത് `Checked 3 fixtures: a fresh capture of each lab matches.`
+സ്ക്രിപ്റ്റ് പ്രവർത്തിപ്പിക്കുക; ലാബ് മാറിയതിനു ശേഷം ഫിക്‌ചറുകൾ തിരുത്താൻ `--check` ഉപയോഗിക്കുക.
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) സംരക്ഷിച്ച ഫിക്‌ചറുകൾ മാത്രം വായിക്കുന്നതിനാൽ ഇതിന്
+നെറ്റ്‌വർക്ക് ആവശ്യമില്ല. ഇത് അവസാനിക്കുന്നത് `Ran 19 tests` യും `OK`യിലുമാണ്; ഓരോ ടെസ്റ്റിനും പരിശോധിക്കുന്ന അവകാശവാദം അനുസരിച്ചാണ് പേര് നൽകിയിരിക്കുന്നത്, ഉദാഹരണത്തിന്
+ഓരോ ഉദ്ധരണിയും ഓരോ സന്ദേശത്തിനും ഒരു വരി എന്ന രീതിയിൽ ചുരുക്കിയിരിക്കുന്നു:
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+ഓരോ ഉദ്ധരണിയും ഓരോ സന്ദേശത്തിനും ഒരു വരി എന്ന രീതിയിൽ ചുരുക്കിയിരിക്കുന്നു:
 
-# പുല്സർ ഉപയോഗിക്കുന്ന ഒരു കസ്റ്റം MCP ട്രാൻസ്പോർട്ട് സൃഷ്‌ടിക്കുക
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # ടൈംഔട്ടോടുകൂടിയ നॉन-ബ്ലോക്കിംഗ് റിസീവുചെയ്യൽ
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # സന്ദേശം പ്രോസസ് ചെയ്യുക
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # സന്ദേശം അംഗീകരിക്കുക
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # പിഴവ് ഉണ്ടെങ്കിൽ നെഗറ്റീവ് അംഗീകാരം നൽകുക
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # ടൈംഔട്ട് അല്ലെങ്കിൽ മറ്റ് wyjąന്തങ്ങള kezelിക്കുക
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` ക്ലയന്റിൽ നിന്ന് സെർവറിലേക്കുള്ളതാണ്, `<-` സെർവറിൽ നിന്ന് ക്ലയന്റിലേക്കുള്ളതാണ്, `XX` സെർവർ
+  സന്ദേശമാണ്; ടെസ്റ്റ് റിലേ അത് ഉപേക്ഷിച്ചു.
+- `#` വരികൾ ക്ലയന്റ് ആപ്പ് കണ്ടതോ ലാബ് ചെയ്ത ഘട്ടമോ കാണിക്കുന്നു.
+- ഉദ്ധരണികളിൽ നിന്ന് ഒഴിവാക്കിയിരിക്കുന്നത് `jsonrpc`, ഓരോ അഭ്യർത്ഥനയിലുമുള്ള `_meta` (പ്രോട്ടോക്കോൾ പതിപ്പ്,
+  ക്ലയന്റ് വിവരങ്ങളും കഴിവുകളും), കാഷെ സൂചനകൾ, TTL-കൾ, ടാസ്‌ക് ടൈംസ്റ്റാമ്പുകൾ,
+  `isError: false`, ഉള്ളടക്കം `type`, ഒരു റിസോഴ്‌സിന്റെ `uri` യും `mimeType` യും
+  റീഡ് ഫലങ്ങളിലെ. ഇവ ഒഴിവാക്കുന്നതോടൊപ്പം `server/discover` യും `tools/list`
+  എക്സ്ചേഞ്ചുകളും ഒഴിവാക്കുന്നു. ഉൾപ്പെടുത്തിയിരിക്കുന്നത് `progressToken` യും സബ്സ്ക്രിപ്ഷൻ ഐഡിയുമാണ്. ഫിക്‌ചറുകളിൽ
+  എല്ലാ സന്ദേശങ്ങളുമുണ്ട്; `test_readme_excerpts_come_from_the_fixtures`
+  ഓരോ ഉദ്ധരണി വരിയും അവയുമായി പരിശോധിക്കുന്നു.
 
-# സ്റ്റ്രീമിംഗ് ഡേറ്റ പ്രോസസ്സ് ചെയ്യുന്ന ഒരു സാമ്പിൾ MCP ടൂൾ നിർവചിക്കുക
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # MCP കോണ്ടെക്‌സ്റ്റ് ഉപയോഗിക്കുന്ന സാമ്പിൾ പ്രോസസിങ്ങ്
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # MCP-യിൽ നിന്ന് സംഭാഷണ കോണ്ടെക്‌സ്റ്റ് ആക്‌സസ് ചെയ്യുക
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # മെച്ചപ്പെട്ട കോണ്ടെക്‌സ്റ്റോടെ ഫലങ്ങൾ തിരിച്ച് നൽകുക
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### പരാജയ ട്രേസ്: പിന്നീട് വീണ്ടും ചോദിക്കുക
 
-# പുല്സർ ട്രാൻസ്പോർട്ട് ഉപയോഗിക്കുന്ന MCP സെർവർ നടപ്പിലാക്കൽ ഉദാഹരണം
-async def run_mcp_server_with_pulsar():
-    # MCP സെർവർ സൃഷ്‌ടിക്കുക
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # ഞങ്ങളുടെ ടൂൾ രജിസ്റ്റർ ചെയ്യുക
-    server.register_tool(process_streaming_data)
-    
-    # പുല്സർ ട്രാൻസ്പോർട്ട് സൃഷ്‌ടിച്ച് കണക്റ്റ് ചെയ്യുക
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # പുല്സർ ട്രാൻസ്പോർട്ടോടെ സെർവർ ആരംഭിക്കുക
-        await server.run(transport)
-    finally:
-        await transport.close()
+ഉറവിടം: [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+പകർത്തിയത് [Python Tasks ലാബിൽ നിന്ന്](../mcp-tasks/solution/python/README.md)
+മെമ്മറിയിലെ Streamable HTTP വഴി. ഓരോ `->` യും `<-` ജോഡിയും ഒരു POST-ഉം അതിന്റെ
+HTTP പ്രതികരണവുമാണ്. Alice-യും Bob-ഉം വ്യത്യസ്ത ബെയറർ ടോക്കണുകളുള്ള വേറിട്ട ക്ലയന്റുകളാണ്; അതിനാൽ ഓരോരുത്തരും അഭ്യർത്ഥനാ ഐഡി 1-ൽ തുടങ്ങുന്നു,
+ടാസ്‌ക് ഐഡിയെ പകരം വയ്ക്കുന്നു, കൂടാതെ ഫിക്‌ചർ ഒരിക്കലും രേഖപ്പെടുത്താത്തത് `server/discover`. `<taskId>`
+റാൻഡം ടാസ്‌ക് ഐഡിയാണ്; ഫിക്‌ചർ `Authorization`
+ഹെഡർ രേഖപ്പെടുത്തുന്നില്ല.
 
-# സെർവർ ഓടിക്കുക
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### വിന്യസനത്തിന് മികച്ച രീതികൾ
+**ഇത് കാണിക്കുന്നത്:** ഒരു ടാസ്‌ക് ഹാൻഡിൽ ക്രെഡൻഷ്യൽ അല്ലെന്നും, റദ്ദാക്കалിന്റെ
+അംഗീകാരം ജോലി അവസാനിച്ചതിനെ സൂചിപ്പിക്കുന്നില്ലെന്നുമാണ്. Bob-നെ നിരസിക്കുന്നു; Alice-ന്റെ ടാസ്‌ക്
+തുടരുന്നു `working` പിന്നീടുള്ള പോളിൽ `cancelled`.
 
- MCP റിയൽ-ടൈം സ്ട്രീമിംഗിനായി നടപ്പിലാക്കുമ്പോൾ:
+കാണുന്നതുവരെ. `tasks/get` മറുപടിയിൽ, `resultType: "complete"` മറുപടിയെ തന്നെയാണ് വിവരിക്കുന്നത്;
+യും `status` ടാസ്‌കിനെ വിവരിക്കുന്നു. ഈ നിയമങ്ങൾ വരുന്നത്
+[Tasks specification](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **ഫോൾട്ട് ടോളറൻസിനായി ഡിസൈൻ ചെയ്യുക**:
-   - യുക്തമായ തെറ്റ് കൈകാര്യം ചെയ്യൽ ക്രമീകരിക്കുക
-   - പരാജയപ്പെട്ട സന്ദേശങ്ങൾക്ക് ഡെഡ്-ലെറ്റർ ക്യൂകൾ ഉപയോഗിക്കുക
-   - ഐഡംപൊറ്റന്റ് പ്രോസസ്സറുകൾ രൂപകൽപ്പന ചെയ്യുക
+- [ടാസ്‌ക് റദ്ദാക്കൽ](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  “വിജയകരമാകുമ്പോൾ, സെർവർ അഭ്യർത്ഥനയെ ശൂന്യമായ **MUST** ഫലത്തോടെ അംഗീകരിക്കണം.” ടാസ്‌കിന്റെ നിരീക്ഷിക്കാവുന്ന നില
+  ആയിരിക്കും.” "**MAY** ആയി തുടരാം `working` (അല്ലെങ്കിൽ മറ്റേതെങ്കിലും
+  അന്തിമമല്ലാത്ത നില) അംഗീകാരത്തിനു ശേഷവും.” “റദ്ദാക്കൽ
+  **സഹകരണപരമാണ്.**: അഭ്യർത്ഥന ഉദ്ദേശ്യം അറിയിക്കുന്നു; അത് നടപ്പാക്കണമോ,
+  എപ്പോൾ നടപ്പാക്കണമോ എന്ന് സെർവർ തീരുമാനിക്കുന്നു.”
+- [സുരക്ഷാ പരിഗണനകൾ](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  “സെർവറുകൾ **MUST** ഓരോ ടാസ്‌കുമായി ബന്ധപ്പെട്ട അഭ്യർത്ഥനയിലും ക്ലയന്റിന്
+  ഒരു ടാസ്‌ക് ആക്‌സസ് ചെയ്യാൻ അനുമതിയുണ്ടെന്ന് ഉറപ്പാക്കുന്നതിനായി
+  ആധികാരികതയും അനുമതിയും പരിശോധിക്കണം.”
+- [ടാസ്‌ക് പോളിംഗ്](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  “ക്ലയന്റുകൾ **SHOULD** തകരാറിനോ പുനരാരംഭത്തിനോ ശേഷം പോളിംഗ്
+  തുടരാനാകുന്നതിനായി ടാസ്‌ക് ഐഡികൾ സ്ഥിരമായ സംഭരണത്തിൽ സൂക്ഷിക്കണം.”
 
-2. **പ്രകടനത്തിന് ഓപ്റ്റിമൈസ് ചെയ്യുക**:
-   - അനുയോജ്യമായ ബഫർ വലിപ്പങ്ങൾ ക്രമീകരിക്കുക
-   - ആവശ്യത്തിന് ബാച്ചിംഗ് ഉപയോഗിക്കുക
-   - ബാക്ക്പ്രഷർ സംവിധാനങ്ങൾ നടപ്പിലാക്കുക
+“അസാധുവായതോ നിലവിലില്ലാത്തതോ ആയ `taskId`” എന്നതിനു, സ്പെക്കിലെ
+[പ്രോട്ടോക്കോൾ പിശകുകൾ](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+പ്രകാരം “സെർവറുകൾ **MUST** ഈ പിശക് നൽകേണ്ടത് `tasks/get`ക്കാണ്” — അതായത് `-32602`. മറ്റൊരു കോളറുടെ ടാസ്‌കിനുള്ള പിശക് സ്പെക്ക് നിർവചിക്കുന്നില്ല. അതേ
+മറുപടി നൽകുന്നത് ലാബിന്റെ
+`-32602` രീതിയാണ്; അതിനാൽ മറ്റൊരാളുടെ ടാസ്‌ക് നിലവിലുണ്ടോ എന്ന് കോളർക്ക്
+[അറിയാനാവില്ല](../mcp-tasks/README.md#practice-in-this-lab). ഒരു ക്ലയന്റ്
+വിളിച്ചുകഴിഞ്ഞാൽ പോളിംഗ് നിർത്താമെന്നും സ്പെക്ക് പറയുന്നു. ഫലം നിങ്ങൾക്ക് പ്രധാനമാണെങ്കിൽ,
+പോളിംഗ് തുടരുക: ജോലി `tasks/cancel`എന്ന നിലയിൽ പൂർത്തിയായേക്കാം
+. `completed`.
 
-3. **മോണിറ്റർ ചെയ്യുകയും നിരീക്ഷിക്കുകയും ചെയ്യുക**:
-   - സ്ട്രീം പ്രോസസ്സിങ് മെട്രിക്സ് ട്രാക്ക് ചെയ്യുക
-   - കോൺടെക്സ് പ്രൊപ്പഗേഷൻ നിരീക്ഷിക്കുക
-   - അനോമലികൾക്കുള്ള അലേർട്ടുകൾ ക്രമീകരിക്കുക
+### പരാജയ ട്രേസ്: കാറ്റലോഗ് മാറുമ്പോൾ അറിയിക്കുക
 
-4. **നിങ്ങളുടെ സ്ട്രീമുകൾ സുരക്ഷിതമാക്കുക**:
-   - സെൻസിറ്റീവ് ഡാറ്റയ്ക്ക് എൻക്രിപ്ഷൻ നടപ്പിലാക്കുക
-   - പ്രാമാണീകരണവും അനുമതിയും ഉപയോഗിക്കുക
-   - അനുയോജ്യമായ ആക്സസ് നിയന്ത്രണങ്ങൾ പ്രയോഗിക്കുക
+ഉറവിടം:
+[subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+പകർത്തിയത് [സബ്സ്ക്രിപ്ഷൻസ് ലാബിൽ നിന്ന്](../../03-GettingStarted/19-subscriptions/README.md)
+ഔദ്യോഗിക SDK-യുടെ മെമ്മറിയിലെ സ്ട്രീമുകൾ വഴി; അവ stdio-യിലെ അതേ സന്ദേശങ്ങളാണ് വഹിക്കുന്നത്.
+ഉൾപ്പെടെ, `A`, `writer`യും `B` ഒരേ സെർവറിലേക്കും
+ഒരു ബോർഡിലേക്കുമുള്ള മൂന്ന് ക്ലയന്റ് കണക്ഷനുകളാണ്. അഭ്യർത്ഥനാ ഐഡികൾ SDK-യുടേതാണ്; ഒന്നും മറച്ചിട്ടില്ല.
 
-### IoT യിലും എഡ്ജ് കംപ്യൂട്ടിംഗിലുമുള്ള MCP
-
-MCP IoT സ്ട്രീമിംഗ് മെച്ചപ്പെടുത്തുന്നു:
-
-- പ്രോസസ്സിങ് പൈപ്പ്‌ലൈനിലുടനീളം ഉപകരണ കോൺടെക്സ് സംരക്ഷിക്കുന്നു
-- കാര്യക്ഷമമായ എഡ്ജ്-ടു-ക്ലൗഡ് ഡാറ്റാ സ്ട്രീമിംഗ് സാധ്യമാക്കുന്നു
-- IoT ഡാറ്റാ സ്ട്രീമുകളിൽ റിയൽ-ടൈം അനലിറ്റിക്സ് പിന്തുണയ്ക്കുന്നു
-- കോൺടെക്സ് ഉൾക്കൊള്ളുന്ന ഉപകരണത്തിന് ഉപകരണ ഇടപഴകൽ സൗകര്യമാക്കുന്നു
-
-ഉദാഹരണം: സ്മാർട്ട് സിറ്റി സെൻസർ നെറ്റ്വർക്കുകൾ
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**ഇത് കാണിക്കുന്നത്:** പുതിയ ലിസൻ സ്ട്രീമിന് പുതിയ ഐഡിയും പുതിയ
+അംഗീകാരവും ലഭിക്കുന്നു; എന്നാൽ നഷ്ടമായ മാറ്റം ലഭിക്കുന്നില്ല. ക്ലയന്റ് അറിയുന്നത്
+`Missed during disconnect` ബോർഡ് വീണ്ടും വായിച്ചുകൊണ്ടുമാത്രമാണ്; ബോർഡ്
+റിവിഷൻ 0-ൽ നിന്ന് റിവിഷൻ 1-ലേക്ക് മാറിയിരിക്കുന്നു.
+
+ഈ നിയമങ്ങൾ വരുന്നത്
+[സബ്സ്ക്രിപ്ഷൻസ്](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+പേജിൽ നിന്നാണ്:
+
+- [അംഗീകാരം](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  “സെർവർ **MUST** അയയ്ക്കണം `notifications/subscriptions/acknowledged` സബ്സ്ക്രിപ്ഷന്റെ ഐഡി ഉൾക്കൊള്ളുന്ന ആദ്യ സന്ദേശമായി
+  യെ `_meta` ന് കീഴിൽ
+  `io.modelcontextprotocol/subscriptionId`".
+- [സുഗമമായ അടച്ചുപൂട്ടൽ](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  പൂർത്തീകരണ ഫലമില്ലാതെ ട്രാൻസ്‌പോർട്ട് അടയുന്നത് “അപ്രതീക്ഷിതമായ വിച്ഛേദനത്തെ സൂചിപ്പിക്കുന്നു; ക്ലയന്റ് അതിനെ
+  ഒരു കാരണമായി **MAY** കണക്കാക്കാം
+  വീണ്ടും ബന്ധിപ്പിക്കാൻ.” stdio-യിൽ, “ക്ലയന്റ് **MUST** വീണ്ടും അയയ്ക്കണം `subscriptions/listen` യെ
+  അതിന്റെ സബ്സ്ക്രിപ്ഷനുകൾ പുനഃസ്ഥാപിക്കാൻ — വീണ്ടും ബന്ധിപ്പിക്കലുകൾക്കിടയിൽ സെർവർ സബ്സ്ക്രിപ്ഷൻ നില സൂക്ഷിക്കുന്നില്ല.”
+  ”
+
+പുതിയ സ്ട്രീമിൽ നഷ്ടമായ മാറ്റം വീണ്ടും കൈമാറുന്നില്ല; അതിനാൽ പുതിയ അംഗീകാരത്തിനു ശേഷം വീണ്ടും വായിക്കുന്നതാണ് ക്ലയന്റിന് മാറ്റങ്ങൾ ലഭിക്കാനുള്ള മാർഗം. ലാബ് ഒരു
+റിസോഴ്‌സിന്റെ അപ്‌ഡേറ്റുകളാണ് സബ്സ്ക്രൈബ് ചെയ്യുന്നത്. ലാബ്
+സബ്സ്ക്രിപ്ഷൻ `toolsListChanged`, `promptsListChanged`യും
+`resourcesListChanged` ഫിൽട്ടറുകളും അതേ ലിസൻ സ്ട്രീം, അംഗീകാരം, വീണ്ടെടുക്കൽ എന്നിവയാണ് ഉപയോഗിക്കുന്നത്; എന്നാൽ ഈ ട്രേസ് അവ പരിശോധിക്കുന്നില്ല.
+ഇവ പരിശോധിക്കുന്നില്ല.
+
+### പരാജയ ട്രേസ്: ഈ അഭ്യർത്ഥനയുടെ പുരോഗതി അറിയിക്കുക
+
+ഉറവിടം: [progress-request-status.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+പകർത്തിയത് സബ്സ്ക്രിപ്ഷൻസ് ലാബിന്റെ `import_tasks` യും `add_task` ടൂളുകളിൽ നിന്ന്
+അതേ മെമ്മറിയിലെ സ്ട്രീമുകൾ വഴി. കണക്ഷൻ `C` ഇതിനകം തുറന്ന ലിസൻ സ്ട്രീമുണ്ട്. റിലേ രണ്ട് മറുപടികൾ ഉപേക്ഷിക്കുന്നു:
+`listen-1` പുരോഗതി അറിയിപ്പുകൾ രണ്ടും വന്നതിന് ശേഷമുള്ള `import_tasks` ഫലം, കൂടാതെ കീ നൽകിയ
+അഭ്യർത്ഥനയ്ക്കുള്ള മറുപടി. SDK-യുടെ `add_task`ഒരു സെക്കൻഡ് സമയപരിധി കഴിഞ്ഞപ്പോൾ
+റിപ്പോർട്ട് ചെയ്യുന്നത് `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### ഫിനാൻഷ്യൽ ഇടപാടുകളിലും ഹൈ-ഫ്രീക്വൻസി ട്രേഡിങ്ങിലും MCP യുടെ പങ്ക്
+**ഇത് കാണിക്കുന്നത്:** പുരോഗതി 2-ൽ 2-ൽ എത്തിയെങ്കിലും മറുപടി എത്തിയില്ല; അതിനാൽ
+പുരോഗതി അറിയിപ്പ് ജോലി നടക്കുകയാണെന്ന് ക്ലയന്റിനോട് പറഞ്ഞു, അത് എങ്ങനെ അവസാനിച്ചെന്ന് അല്ല. ക്ലയന്റ്
+വായിച്ചാണ് ഇംപോർട്ടിന്റെ ഫലം മനസ്സിലാക്കുന്നത്; കൂടാതെ എഴുത്ത് പുതിയൊരു അഭ്യർത്ഥനയായി വീണ്ടും ശ്രമിക്കുന്നു
+((ID 4, 3 അല്ല)) അതേ operation key ഉപയോഗിച്ച്; അങ്ങനെ സെർവർ അത് പ്രയോഗിക്കില്ല
+രണ്ടുതവണ.
 
-ഫിനാൻഷ്യൽ ഡാറ്റാ സ്ട്രീമിങ്ങിനു MCP നൽകിയ പ്രധാന പ്രയോജനങ്ങൾ:
+ഈ നിയമങ്ങൾ സ്പെസിഫിക്കേഷനിൽ നിന്നുള്ളവയാണ്:
 
-- ട്രേഡിംഗ് തീരുമാനങ്ങൾക്കായി അളവ് കുറഞ്ഞ വൈകിപ്പുറം പ്രോസസ്സ് ചെയ്യൽ
-- ഇടപാട് കോൺടെക്സ് പ്രോസസിങ് മുഴുവൻ നിലനിർത്തൽ
-- കോൺടെക്സ് അവബോധമുള്ള സങ്കീർണ ഇവന്റ് പ്രോസസ്സിങ് പിന്തുണയ്ക്ക്
-- വിതരണ പ്രവർത്തനങ്ങളിൽ ഡാറ്റ ഏകോപന ഉറപ്പാക്കൽ
+- [ചേഞ്ച്‌ലോഗ്, പ്രധാന മാറ്റം 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  "അഭ്യർത്ഥനയുടെ പരിധിയിലുള്ള അറിയിപ്പുകളായ `notifications/progress` ഉം
+  `notifications/message` ഉം, അവയുമായി ബന്ധപ്പെട്ട
+  അഭ്യർത്ഥനയുടെ പ്രതികരണ സ്ട്രീമിലൂടെയാണ് തുടർന്നും വരുന്നത്; `subscriptions/listen` സ്ട്രീമിലൂടെയല്ല".
+- [ചേഞ്ച്‌ലോഗ്, പ്രധാന മാറ്റം 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  "പ്രതികരണ സ്ട്രീം തകരാറിലായാൽ, നിലവിൽ പുരോഗമിക്കുന്ന അഭ്യർത്ഥന നഷ്ടപ്പെടും; ക്ലയന്റുകൾ **നിർബന്ധമായും**
+  പുതിയൊരു അഭ്യർത്ഥനയായി, പുതിയ request ID ഉപയോഗിച്ച് അത് വീണ്ടും അയയ്ക്കണം".
+- [പുരോഗതി](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  "പുരോഗതി അറിയിപ്പുകൾ **നിർബന്ധമായും** പൂർത്തിയായതിനു ശേഷം നിർത്തണം".
+- [റദ്ദാക്കൽ](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  stdio-യിൽ, "ക്ലയന്റ് **നിർബന്ധമായും** അഭ്യർത്ഥന ID പരാമർശിക്കുന്ന ഒരു `notifications/cancelled`
+  അറിയിപ്പ് അയയ്ക്കണം." Streamable HTTP-യിൽ, "SSE പ്രതികരണ സ്ട്രീം അടയ്ക്കുന്നതാണ്
+  റദ്ദാക്കൽ സിഗ്നൽ".
 
-### AI-സഹായിത ഡാറ്റ തുറന്ന അന്വേഷണങ്ങൾ മെച്ചപ്പെടുത്തൽ
+ഈ ഇൻ-മെമ്മറി സ്ട്രീമുകളിലും stdio-യിലേതുപോലെ, listen അപ്‌ഡേറ്റും പുരോഗതി അറിയിപ്പും
+ഒരേ ചാനൽ പങ്കിടുന്നു; `subscriptionId` അവയെ `progressToken` വേർതിരിച്ചുനിർത്തുക. Streamable HTTP-യിൽ,
+പുരോഗതി അതിന്റെ സ്വന്തം `tools/call` POST-ന്റെ SSE
+പ്രതികരണ സ്ട്രീമിലൂടെയായിരിക്കും സഞ്ചരിക്കുക. `-32001` ഇത് Python SDK-യുടെ സമയപരിധി കോഡാണ്; സ്പെസിഫിക്കേഷനിലെ പിശകല്ല:
+ചേഞ്ച്‌ലോഗ് `-32000` എന്നത് `-32019` നടപ്പാക്കലിന് നിർവചിക്കാനായി വിടുന്നു. ഇവിടെ
+`operation_key` ആർഗ്യുമെന്റ് ലാബിന്റെ എഞ്ചിനീയറിങ് രീതിയാണ്, പ്രോട്ടോക്കോൾ
+സവിശേഷതയല്ല; കാണുക [reliability sidecars](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP സ്ട്രീമിംഗ് അനലിറ്റിക്സിന് പുതിയ സാധ്യതകൾ സൃഷ്ടിക്കുന്നു:
+## ഒരു ടൂളിന് പിന്നിൽ Kafka അല്ലെങ്കിൽ Pulsar ബന്ധിപ്പിക്കുക
 
-- റിയൽ-ടൈം മോഡൽ പരിശീലനവും ഇൻഫറൻസും
-- സ്ട്രീമിംഗ് ഡാറ്റയിൽ നിന്നുള്ള തുടർച്ചയായ പഠനം
-- കോൺടെക്സ്-അവബോധമുള്ള ഫീച്ചർ എക്സ്ട്രാക്ഷൻ
-- സംരക്ഷിത കോൺടെക്സ് ഉള്ള മൾട്ടി-മോഡൽ ഇൻഫറൻസ് പൈപ്പ്‌ലൈനുകൾ
+സ്റ്റാൻഡേർഡ് MCP സെർവറിനെ പൊതു ഇന്റർഫേസായി നിലനിർത്തി, ഉള്ളിൽ ഒരു ബ്രോക്കർ
+കൺസ്യൂമർ ഉപയോഗിക്കുക. Kafka-യ്ക്ക്, ടോപ്പിക്/പാർട്ടീഷൻ അനുമതി,
+കൺസ്യൂമർ-ഗ്രൂപ്പ് ഉടമസ്ഥത, ഓഫ്‌സെറ്റ് കമ്മിറ്റുകൾ, ഡ്യൂപ്ലിക്കേറ്റ് കൈകാര്യം ചെയ്യൽ എന്നിവ നിർവചിക്കുക. Pulsar-യ്ക്ക്,
+സബ്‌സ്‌ക്രിപ്ഷൻ തരം, അക്നോളഡ്ജ്‌മെന്റുകൾ, നെഗറ്റീവ് അക്നോളഡ്ജ്‌മെന്റുകൾ,
+വീണ്ടും ഡെലിവർ ചെയ്യാനുള്ള നയം എന്നിവ നിർവചിക്കുക. അനുവദനീയ പട്ടിക മറികടക്കാൻ
+മോഡൽ നൽകിയ ടോപ്പിക് അല്ലെങ്കിൽ സബ്‌സ്‌ക്രിപ്ഷൻ ഉപയോഗിക്കരുത്.
 
-## ഭാവി പ്രവണതകളും നവീകരണങ്ങളും
+ഉള്ളിലെ ക്യൂകൾക്ക് പരിധി നിശ്ചയിക്കുക; പരിധിയില്ലാത്ത മെമ്മറിക്കു പകരം ബാക്ക്‌പ്രഷർ ഉപയോഗിക്കുക.
+സമയപരിധികളും റദ്ദാക്കലും കൈമാറുക; ലൈഫ്‌സൈക്കിൾ
+ക്ലീൻഅപ്പിൽ കൺസ്യൂമറുകൾ അടയ്ക്കുക. സ്വീകരിച്ചതിന്റെ അക്നോളഡ്ജ്‌മെന്റും വിജയകരമായ പ്രോസസ്സിങ്ങും വേർതിരിക്കുക.
+നിങ്ങളുടെ ആപ്ലിക്കേഷന്റെ ഇൻവേറിയന്റ് പാലിച്ചതിനു ശേഷമേ സുരക്ഷിതമായ ചെക്ക്‌പോയിന്റ് രേഖപ്പെടുത്താവൂ.
+MCP-യോ ബ്രോക്കറോ സ്വതവേ ഒരു സൈഡ് എഫക്റ്റ് കൃത്യമായി ഒരിക്കൽ മാത്രമേ സംഭവിക്കൂ എന്ന് ഉറപ്പാക്കുന്നില്ല.
 
-### MCP യുടെ റിയൽ-ടൈം പരിസ്ഥിതികളിലെ പരിണാമം
+IoT-യ്ക്ക്, ഇവന്റ് സമയം ഉപയോഗിക്കുകയും വൈകിയെത്തുന്ന റീഡിങ്ങുകൾ അനുവദിക്കുകയും ചെയ്യുക. സാമ്പത്തികമോ പ്രവർത്തനപരമോ ആയ
+തീരുമാനങ്ങളിൽ, കുറഞ്ഞ ലേറ്റൻസിയെ കൃത്യതയായി കണക്കാക്കരുത്; പഴകിയ ഡാറ്റയ്ക്കും
+ക്രമം തെറ്റിയ ഡാറ്റയ്ക്കും നയങ്ങൾ നിർവചിക്കുക. അനലിറ്റിക്സിനായി, റീപ്ലേ/ബാക്ക്‌ഫിൽ ജോലിഭാരങ്ങളെ
+ഇന്ററാക്ടീവ് അഭ്യർത്ഥനകളിൽ നിന്ന് വേർതിരിച്ച്, പങ്കിട്ട ക്വോട്ടകൾ സംരക്ഷിക്കുക.
 
-ഭാവിയിൽ MCP താഴെ പറയുന്ന കാര്യങ്ങൾ പരിഹരിക്കാൻ വികസിക്കുമെന്നാണ് പ്രതീക്ഷ:
+## പരിശീലനവും തെളിവുകളും: പരിധികൾ
 
-- **ക്വാണ്ടം കംപ്യൂട്ടിംഗ് ഇന്റഗ്രേഷൻ**: ക്വാണ്ടം അടിസ്ഥാനമാക്കിയ സ്ട്രീമിംഗ് സിസ്റ്റങ്ങൾക്കായി സജ്ജമാകൽ
-- **എഡ്ജ്-നേറ്റീവ് പ്രോസസ്സിങ്**: കൂടുതൽ കോൺടെക്സ്-അവബോധമുള്ള പ്രോസസ്സിങ് എഡ്ജ് ഉപകരണങ്ങളിലേക്കു മാറ്റം
-- **സ്വയം നിലവാരം മെച്ചപ്പെടുത്തിയ സ്ട്രീം മാനേജ്‌മെന്റ്**: സ്വയം ആപ്റ്റിമൈസ് ചെയ്യുന്ന സ്ട്രീമിംഗ് പൈപ്പ്‌ലൈനുകൾ
-- **ഫെഡറേറ്റഡ് സ്ട്രീമിംഗ്**: സ്വകാര്യത സംരക്ഷിക്കപ്പെടുന്ന വിതരണ പ്രോസസ്സിങ്
+സിന്തറ്റിക് നിരീക്ഷണ പ്രൊഡ്യൂസറിന് പകരം നിങ്ങൾ നിയന്ത്രിക്കുന്ന ഒരു ബ്രോക്കർ ഉപയോഗിക്കുക;
+പരിധിയുള്ള ടൂൾ ഇന്റർഫേസ് നിലനിർത്തുക. ഡ്യൂപ്ലിക്കേറ്റും ക്രമം തെറ്റിയ ഇവന്റുകളും, കൺസ്യൂമർ
+തകരാറും, കാലഹരണപ്പെട്ട കർസറും, റദ്ദാക്കലും, നിറഞ്ഞ ആന്തരിക ക്യൂവും പരിശോധിക്കുക. അളക്കുക
+അഭ്യർത്ഥന ലേറ്റൻസിക്കൊപ്പം, തുടക്കം മുതൽ അവസാനം വരെയുള്ള ഇവന്റ് പ്രായവും.
 
-### സാങ്കേതിക നവീകരണ സാധ്യതകൾ
+പ്രാദേശിക ഉദാഹരണം MCP അതിർത്തി പരിശോധിക്കുന്നു; അത് തത്സമയ
+Kafka/അല്ലെങ്കിൽ Pulsar കണക്റ്റിവിറ്റി, സ്ഥിരമായ റീപ്ലേ, ക്ലൗഡ് ഡിപ്ലോയ്‌മെന്റ്, ത്രൂപുട്ട്, അല്ലെങ്കിൽ
+പൂർണ്ണമായ ഇവന്റ്-പ്രോസസ്സിങ് പ്ലാറ്റ്‌ഫോം എന്നിവ സ്ഥാപിക്കുന്നില്ല. പ്രൊവിഷൻ ചെയ്ത ബ്രോക്കറുകൾ ഉപയോഗിച്ച് അവ പരിശോധിക്കുക.
 
-MCP സ്ട്രീമിംഗിന്റെ ഭാവി ആകൃതിയിൽ രൂപം കൊള്ളാനുള്ള പുതിയ സാങ്കേതികവിദ്യകൾ:
+തകരാർ ട്രേസുകൾ ഇൻ-മെമ്മറി ട്രാൻസ്‌പോർട്ടുകളും ഒരു വ്യാജ ക്ലോക്കും ഉപയോഗിക്കുന്നു. അവ കാണിക്കാത്തത്
+യഥാർത്ഥ നെറ്റ്‌വർക്ക് വിച്ഛേദമോ, പുരോഗതി നടക്കുന്നതിനിടെ Streamable HTTP പ്രതികരണ സ്ട്രീം
+മുറിഞ്ഞുപോകുന്നതോ, C# Tasks ലാബോ ആണ്.
 
-1. **AI-ഓപ്റ്റിമൈസ്ഡ് സ്ട്രീമിംഗ് പ്രോട്ടോക്കോളുകൾ**: AI ലോഡ്‌വർക്കുകൾക്കായി പ്രത്യേകമായി രൂപകൽപ്പന ചെയ്ത പ്രോട്ടോക്കോളുകൾ
-2. **ന്യൂറോമോർഫിക് കംപ്യൂട്ടിംഗ് ഇന്റഗ്രേഷൻ**: സ്ട്രീം പ്രോസസ്സിംഗിനായി മസ്തിഷ്കാത്മക കമ്പ്യൂട്ടിങ്ങ്
-3. **സർവർലെസ് സ്ട്രീമിംഗ്**: സംഭവ-ചാലിതവും, ഇൻഫ്രാസ്ട്രക്ചർ മാനേജ്മെന്റ് ഇല്ലാത്ത സ്കെയിലബിൾ സ്ട്രീമിംഗ്
-4. **വിതരണ കോൺടെക്സ് സ്റ്റോറുകൾ**: ആഗോള തലത്തിൽ വിതരണം ചെയ്തിട്ടും ഉയർന്ന സ്ഥിരതയുള്ള കോൺടെക്സ് മാനേജ്മെന്റ്
+## പരിശോധിച്ച് സംഗ്രഹിക്കുക
 
-## പ്രായോഗിക അഭ്യാസങ്ങൾ
+ഒരു ടൂൾ കോൾ നടത്തുന്ന പുരോഗതി സ്ട്രീം സ്ഥിരമായ ബ്രോക്കർ സബ്‌സ്‌ക്രിപ്ഷനാണോ?
+അല്ല. അത് ആ അഭ്യർത്ഥനയുടേതാണ്; സ്ഥിരമായ റീപ്ലേയും ചെക്ക്‌പോയിന്റുകളും വേറിട്ട
+ആപ്ലിക്കേഷൻ, ബ്രോക്കർ വിഷയങ്ങളാണ്. പ്രാദേശിക ഉദാഹരണം പരിധിയുള്ള
+സിന്തറ്റിക് ബാച്ചാണ് പ്രോസസ്സ് ചെയ്യുന്നത്; തത്സമയ ഇവന്റുകളല്ല.
 
-### അഭ്യാസം 1: അടിസ്ഥാന MCP സ്ട്രീമിംഗ് പൈപ്പ്‌ലൈൻ സജ്ജീകരിക്കൽ
-
-ഈ അഭ്യാസത്തിൽ നിങ്ങൾ പഠിക്കും:
-- അടിസ്ഥാന MCP സ്ട്രീമിംഗ് പരിസ്ഥിതി ക്രമീകരിക്കുക
-- സ്ട്രീം പ്രോസസ്സിംഗിനായുള്ള കോൺടെക്സ് ഹാൻഡലർമാർ നടപ്പിലാക്കുക
-- കോൺടെക്സ് സംരക്ഷണം പരിശോധന നടത്തുക
-
-### അഭ്യാസം 2: റിയൽ-ടൈം അനലിറ്റിക്‌സ് ഡാഷ്ബോർഡ് നിർമ്മാണം
-
-സമ്പൂർണ്ണ ആപ്ലിക്കേഷൻ സൃഷ്ടിക്കുക:
-- MCP ഉപയോഗിച്ച് സ്ട്രീമിംഗ് ഡാറ്റ എടുക്കുക
-- കോൺടെക്സ് സംരക്ഷിച്ച് സ്ട്രീം പ്രോസസ്സ് ചെയ്യുക
-- ഫലങ്ങൾ റിയൽ-ടൈമിൽ ദൃശ്യമാക്കുക
-
-### അഭ്യാസം 3: MCP ഉപയോഗിച്ച് സങ്കീർണ ഇവന്റ് പ്രോസസ്സിങ് നടത്തുക
-
-ഉയർന്നതല അഭ്യാസം:
-- സ്ട്രീമുകളിൽ മുറുകിയ പാറ്റേൺ കണ്ടെത്തൽ
-- നിരവധി സ്ട്രീമുകൾക്കിടയിൽ കോൺടെക്സ് ബന്ധം പരിശോധിക്കൽ
-- സംരക്ഷിത കോൺടെക്സ് ഉള്ള സങ്കീർണ ഇവന്റ് സൃഷ്ടിക്കൽ
-
-## കൂടുതൽ വിഭവങ്ങൾ
-
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) - ഔദ്യോഗിക MCP സ്പെസിഫിക്കേഷനും ഡോക്യുമെന്റേഷനും
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - Kafka സ്ട്രീം പ്രോസസ്സിങിനായി പഠിക്കുക
-- [Apache Pulsar](https://pulsar.apache.org/) - ഏകീകൃത മെസേജിംഗ് ഒപ്പം സ്ട്രീമിംഗ് പ്ലാറ്റ്‌ഫോം
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - സ്ട്രീമിംഗ് ആർക്കിടെക്ചറുകളെക്കുറിച്ചുള്ള സമഗ്ര പുസ്തകം
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - മാനേജുചെയ്യുന്ന ഇവന്റ് സ്ട്രീമിംഗ് സേവനം
-- [MLflow Documentation](https://mlflow.org/docs/latest/index.html) - ML മോഡൽ ട്രാക്കിങ്ങിനും വിന്യാസത്തിനും
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - റിയൽ-ടൈം കംപ്യൂട്ടേഷനുള്ള പ്രോസസ്സിംഗ് ഫ്രെയിംവർക്ക്
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - Apache Flink-ന് വേണ്ടി മെഷീൻ ലേണിംഗ് ലൈബ്രറി
-- [LangChain Documentation](https://python.langchain.com/docs/get_started/introduction) - LLM ആധാരമാക്കി ആപ്ലിക്കേഷനുകൾ നിർമ്മിക്കൽ
-
-## പഠനഫലങ്ങൾ
-
-ഈ മോഡ്യൂൾ പൂർത്തിയാക്കിയാൽ നിങ്ങൾക്ക് സാധിക്കുമെന്ന്:
-
-- റിയൽ-ടൈം ഡാറ്റാ സ്ട്രീമിംഗിന്റെ അടിസ്ഥാനവും വെല്ലുവിളികളും മനസിലാക്കുക
-- മോഡൽ കോൺടെക്സ് പ്രോട്ടോക്കോൾ (MCP) എങ്ങനെ റിയൽ-ടൈം ഡാറ്റാ സ്ട്രീമിംഗ് മെച്ചപ്പെടുത്തുന്നു വിശദീകരിക്കുക
-- Kafka, Pulsar പോലുള്ള പ്രശസ്ത ഫ്രെയിംവർക്ക് ഉപയോഗിച്ച് MCP-അഡിഷ്ടിത സ്ട്രീമിംഗ് പരിഹാരങ്ങൾ നടപ്പിലാക്കുക
-- MCP ഉപയോഗിച്ച് ഫോൾട്ട്-ടോളറന്റ്, ഉയർന്ന പ്രകടനം വഹിക്കുന്ന സ്ട്രീമിംഗ് ആർക്കിടെക്ചറുകൾ രൂപകൽപ്പന ചെയ്ത് വിന്യസിക്കുക
-- IoT, ഫിനാൻഷ്യൽ ട്രേഡിംഗ്, AI-സഹായിത അനലിറ്റിക്സ് ഉപയോഗകേസുകളിലേക്ക് MCP സിദ്ധാന്തങ്ങൾ പ്രയോഗിക്കുക
-- MCP-അധിഷ്ഠിത സ്ട്രീമിംഗ് സാങ്കേതികവിദ്യകളിലെ പുതിയ പ്രവണതകളും ഭാവിയിൽ ഉണ്ടാകുന്ന നവീകരണങ്ങളും വിലയിരുത്തുക
+ഒരു സെർവർ നിങ്ങളുടെ `tasks/cancel`-ന് അക്നോളഡ്ജ്‌മെന്റ് നൽകി. ജോലി നിർത്തിയോ?
+അവശ്യമായും ഇല്ല. റദ്ദാക്കൽ സഹകരണപരമായതിനാൽ, ഫലം
+പ്രധാനമാണെങ്കിൽ പോളിംഗ് തുടരണം. നിങ്ങളുടെ listen സ്ട്രീം നിലച്ചാൽ, വീണ്ടും listen ചെയ്ത് വീണ്ടും വായിക്കുക: പുതിയ
+സ്ട്രീം നിങ്ങൾക്ക് നഷ്ടപ്പെട്ടത് വീണ്ടും നൽകില്ല.
 
 ## അടുത്തത്
 
-- [5.11 Realtime Search](../mcp-realtimesearch/README.md)
+**മുമ്പത്തെത്:** [വെബ് തിരയൽ](../web-search-mcp/README.md) ·
+**അടുത്തത്:** [തത്സമയ വെബ് തിരയൽ](../mcp-realtimesearch/README.md).
 
 ---
 

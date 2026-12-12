@@ -1,141 +1,189 @@
-# క్లయింట్ సృష్టించడం
+# క్లయింట్‌ను సృష్టించడం
 
-క్లయింట్లు అనేవి MCP సర్వర్‌తో నేరుగా కమ్యూనికేట్ చేసే ప్రత్యేక అనువర్తనాలు లేదా స్క్రిప్ట్‌లు, ఇవి వనరులు, టూల్స్ మరియు ప్రాంప్ట్‌లను అభ్యర్థిస్తాయి. సర్వర్‌తో ముచ్చటించడానికి గ్రాఫికల్ ఇంటర్ఫేస్ అందించే ఇన్స్పెక్టర్ టూల్ ఉపయోగించడంనుంచి భిన్నంగా, స్వీయ క్లయింట్ రాయడం ప్రోగ్రామేటిక్ మరియు ఆటోమేటెడ్ ఇంటరాక్షన్లను అనుమతిస్తుంది. ఇది డెవలపర్లకి తమ స్వంత వర్క్‌ఫ్లోలలో MCP సామర్థ్యాలను ఏకీకరించడానికి, పనులను ఆటోమేట్ చేసుకోవడానికి మరియు ప్రత్యేక అవసరాలకు అనుగుణంగా అనుకూల పరిష్కారాలను నిర్మించడానికి సహాయపడుతుంది.
+ఈ పాఠం లక్ష్యంగా చేసుకున్నది [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## సమీక్ష
+**స్థాయి:** ప్రారంభ స్థాయి. **అంచనా సమయం:** సెటప్ సమయం మినహాయించి 45–90 నిమిషాలు.
+**ముందస్తు అవసరం:** [మీ మొదటి సర్వర్](../01-first-server/README.md).
 
-ఈ పాఠం Model Context Protocol (MCP) వ్యవస్థలో క్లయింట్ల అనే కన్సెప్ట్‌ను పరిచయం చేస్తుంది. మీరు మీ స్వంత క్లయింట్‌ను ఎలా రాయాలో, దానిని MCP సర్వర్‌కు ఎలా కనెక్ట్ చేయాలో నేర్చుకుంటారు.
+**ప్రయాణం:** [మునుపటి: మొదటి సర్వర్](../01-first-server/README.md) |
+[తదుపరి: LLMతో క్లయింట్](../03-llm-client/README.md).
 
-## నేర్చుకోవాల్సిన లక్ష్యాలు
+క్లయింట్లు అనేవి MCP సర్వర్‌తో నేరుగా సంభాషించి వనరులు, టూల్స్, ప్రాంప్ట్‌లను అభ్యర్థించే అనుకూల అప్లికేషన్‌లు లేదా స్క్రిప్ట్‌లు. సర్వర్‌తో పరస్పర చర్య కోసం గ్రాఫికల్ ఇంటర్‌ఫేస్‌ను అందించే ఇన్‌స్పెక్టర్ టూల్‌ను ఉపయోగించడానికి భిన్నంగా, మీ స్వంత క్లయింట్‌ను రాయడం ద్వారా ప్రోగ్రామాటిక్, ఆటోమేటెడ్ పరస్పర చర్యలు సాధ్యమవుతాయి. దీనివల్ల డెవలపర్లు MCP సామర్థ్యాలను తమ వర్క్‌ఫ్లోల్లో ఏకీకృతం చేయవచ్చు, పనులను ఆటోమేట్ చేయవచ్చు, నిర్దిష్ట అవసరాలకు అనుగుణంగా అనుకూల పరిష్కారాలను రూపొందించవచ్చు.
 
-ఈ పాఠం ముగిసే సమయానికి, మీరు సాధించగలుగుతారు:
+## అవలోకనం
 
-- ఒక క్లయింట్ ఏం చేయగలదో అర్ధం చేసుకోవడం.
+ఈ పాఠంలో Model Context Protocolలోని క్లయింట్ల భావనను పరిచయం చేస్తాము (MCP) పర్యావరణ వ్యవస్థ. మీ స్వంత క్లయింట్‌ను ఎలా రాయాలో, దాన్ని MCP సర్వర్‌కు ఎలా కనెక్ట్ చేయాలో నేర్చుకుంటారు.
+
+## అభ్యసన లక్ష్యాలు
+
+ఈ పాఠం ముగిసే సమయానికి, మీరు చేయగలిగేవి:
+
+- క్లయింట్ ఏమి చేయగలదో అర్థం చేసుకోవడం.
 - మీ స్వంత క్లయింట్‌ను రాయడం.
-- క్లయింట్‌ను MCP సర్వర్‌తో కనెక్ట్ చేసి పరీక్షించడం, తద్వారా సర్వర్ ప్రతీక్షించినట్లుగా పనిచేస్తున్నదని నిర్ధారించడం.
+- క్లయింట్‌ను MCP సర్వర్‌తో కనెక్ట్ చేసి పరీక్షించి, అది ఆశించిన విధంగా పనిచేస్తోందని నిర్ధారించడం.
 
-## క్లయింట్ రాయడంలో ఏమి అవసరం?
+## క్లయింట్‌ను రాయడానికి ఏమేమి అవసరం?
 
-క్లయింట్ రాయడానికి మీరు ఈ క్రింది పనులు చేయాలి:
+క్లయింట్‌ను రాయడానికి, మీరు ఈ పనులు చేయాలి:
 
-- **సరైన లైబ్రరీలను దిగుమతి చేయండి**. మీరు ముందే ఉపయోగించిన లైబ్రరీతో పాటు వేర్వేరు నిర్మాణాలు ఉపయోగిస్తారు.
-- **క్లయింట్‌ను ఉదాహరించండి**. దీంట్లో క్లయింట్ ఇన్‌స్టాన్స్ సృష్టించడం మరియు ఎంచుకున్న ట్రాన్స్‌పోర్ట్ పద్ధతితో కనెక్ట్ చేయడం ఉంటాయి.
-- **ఏ వనరులు జాబితా చేయాలో నిర్ణయించండి**. మీ MCP సర్వర్ వనరులు, టూల్స్ మరియు ప్రాంప్ట్‌లు కలిగి ఉంటాయి, మీరు వాటిలో ఏది జాబితా చేయాలో నిర్ణయించాలి.
-- **క్లయింట్‌ను హోస్ట్ అనువర్తనంతో ఏకీకృతం చేయండి**. సర్వర్ యొక్క సామర్థ్యాలను తెలిసిన తర్వాత, మీరు మీ హోస్ట్ అనువర్తనంలో దీనిని ఏకీకృతం చేయాలి, తద్వారా యూజర్ ప్రాంప్ట్ లేదా ఇతర ఆదేశాలు టైపు చేసినప్పుడు సంబంధిత సర్వర్ ఫీచర్ పిలవబడుతుంది.
+- **సరైన లైబ్రరీలను దిగుమతి చేసుకోండి**. మునుపటిలాగే అదే లైబ్రరీని ఉపయోగిస్తారు; నిర్మాణాలు మాత్రమే వేరుగా ఉంటాయి.
+- **క్లయింట్‌ను ఇన్‌స్టాంటియేట్ చేయండి**. దీనిలో క్లయింట్ ఇన్‌స్టాన్స్‌ను సృష్టించి, ఎంచుకున్న ట్రాన్స్‌పోర్ట్ పద్ధతికి కనెక్ట్ చేయాలి.
+- **ఏ వనరులను జాబితా చేయాలో నిర్ణయించండి**. మీ MCP సర్వర్‌లో వనరులు, టూల్స్, ప్రాంప్ట్‌లు ఉంటాయి; వీటిలో దేనిని జాబితా చేయాలో మీరు నిర్ణయించాలి.
+- **హోస్ట్ అప్లికేషన్‌లో క్లయింట్‌ను ఏకీకృతం చేయండి**. సర్వర్ సామర్థ్యాలు తెలిసిన తర్వాత, మీ హోస్ట్ అప్లికేషన్‌లో దాన్ని ఏకీకృతం చేయాలి. అప్పుడు వినియోగదారు ప్రాంప్ట్ లేదా ఇతర ఆదేశాన్ని టైప్ చేస్తే, దానికి సంబంధించిన సర్వర్ ఫీచర్ అమలవుతుంది.
 
-ఇప్పుడు మనం ఏం చేయబోతున్నామో హై లెవల్‌గా అర్థం చేసుకున్న తరువాత, మేము ఒక ఉదాహరణను చూద్దాం.
+ఇప్పుడు మనం చేయబోయే పని గురించి ఉన్నత స్థాయిలో అర్థం చేసుకున్నాం కాబట్టి, తర్వాత ఒక ఉదాహరణను చూద్దాం.
 
-### ఒక ఉదాహరణ క్లయింట్
+### మొదట ఏ అభ్యర్థన వస్తుంది?
 
-ఈ ఉదాహరణ క్లయింట్ను చూద్దాం:
+లో `2026-07-28` ఏదీ లేదు `initialize` హ్యాండ్‌షేక్, తప్పనిసరిగా చేయాల్సిన మొదటి కాల్ ఏదీ లేవు.
+ప్రతి అభ్యర్థనలో దాని ప్రోటోకాల్ వెర్షన్, క్లయింట్ సామర్థ్యాలు ఉంటాయి `_meta`,
+కాబట్టి ఈ రెండూ మొదటి అభ్యర్థనలుగా చెల్లుబాటు అవుతాయి:
 
-### టైప్‌స్క్రిప్ట్
+| మొదటి అభ్యర్థన | క్లయింట్ దీన్ని ఎంచుకున్నప్పుడు | సర్వర్ తిరిగి ఇచ్చేది |
+| --- | --- | --- |
+| `server/discover` | మరేదైనా చేసే ముందు మద్దతు ఉన్న వెర్షన్‌లు, సర్వర్ సామర్థ్యాలు కావాలని ఇది కోరుతుంది. | `supportedVersions`, సామర్థ్యాలు, సర్వర్ సమాచారం. |
+| `tools/list` (లేదా మరేదైనా సాధారణ అభ్యర్థన) | తనకు కావాల్సిన వెర్షన్ ఇప్పటికే దానికి తెలుసు. | సాధారణ ఫలితం, లేదా `-32022` వెర్షన్ తప్పయితే మద్దతు ఉన్న వెర్షన్‌లతో కూడిన |
+
+సర్వర్లు తప్పనిసరిగా అమలు చేయాలి `server/discover`; క్లయింట్లు దీన్ని ఐచ్ఛికంగా కాల్ చేయవచ్చు. కింద ఉన్న అనేక
+ఉదాహరణలు ముందుగా డిస్కవరీ చేస్తాయి; అది ఆ క్లయింట్లు ఎంచుకున్న విధానం మాత్రమే,
+ప్రోటోకాల్ నియమం కాదు. ఈ `first-request-without-discovery` దశ
+[3.17 వైర్ ట్రాన్స్‌క్రిప్ట్‌లోని](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) దీనిని నిరూపిస్తుంది:
+నిజమైన సర్వర్‌తో మరో క్రమం కూడా పనిచేస్తుంది.
+
+స్థానిక కోడ్, ప్రాసెస్ అనుమతులతో ఐచ్ఛికంగా సాధన చేయడానికి, ఈ వ్యాయామాన్ని ప్రయత్నించండి:
+[Python stdio కోడ్-లుకప్ వ్యాయామం](./solution/python/code-lookup/README.md).
+ఇది తాత్కాలిక రిపాజిటరీని ఉపయోగిస్తుంది; మోడల్ లేదా క్లౌడ్ ఖాతా అవసరం లేదు.
+
+### ఉదాహరణ క్లయింట్
+
+ఈ ఉదాహరణ క్లయింట్‌ను చూద్దాం:
+
+### TypeScript
+
+ఈ పూర్తి క్లయింట్‌ను ఇక్కడి నుంచి అమలు చేయవచ్చు `solution/typescript` తర్వాత `npm ci` మరియు `npm run build`:
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 
-// ప్రాంప్ట్‌లను జాబితా చేయండి
+// List prompts
 const prompts = await client.listPrompts();
 
-// ఒక ప్రాంప్ట్ పొందండి
+// Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
 
-// వనరులను జాబితా చేయండి
+console.log("Prompt: ", prompt.messages[0].content);
+
+// List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
 
-// ఒక వనరును చదవండి
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
+
+// Read a resource
 const resource = await client.readResource({
-  uri: "file:///example.txt"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
-// ఒక సాధనాన్ని కాల్ చేయండి
+// Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
+
+console.log("Tool result: ", result);
+
+await client.close();
 ```
 
-పూర్వపు కోడ్‌లో మేము:
+చెక్-ఇన్ చేసిన క్లయింట్‌లోని `for...in` లూప్ వనరుల సూచికలను ముద్రిస్తుంది; వనరుల
+పేర్లను కాదు. సర్వర్‌లో నిర్దిష్ట వనరులు ఏవీ జాబితా చేయకపోతే, అది
+వనరుల సూచికలను ముద్రించదు; టెంప్లేట్‌లు విడిగా జాబితా అవుతాయి.
 
-- లైబ్రరీలను దిగుమతి చేసుకుంటాం
-- క్లయింట్ ఇన్‌స్టాన్స్ సృష్టించి, stdio ద్వారా ట్రాన్స్‌పోర్ట్ విధానంగా కనెక్ట్ చేస్తాం
-- ప్రాంప్ట్‌లు, వనరులు మరియు టూల్స్ జాబితా చేసి వాటిని అందరికీ పిలుస్తాం
+## వ్యాయామం: క్లయింట్‌ను రాయడం
 
-ఇక్కడ మీరు చూస్తున్నది, MCP సర్వర్‌తో మాట్లాడగలిగే క్లయింట్.
+పైన చెప్పినట్లుగా, కోడ్‌ను నెమ్మదిగా వివరంగా చూద్దాం; మీకు ఇష్టమైతే మాతో పాటు కోడ్ కూడా రాయండి.
+ఒక భాషను ఎంచుకోండి. కింది స్నిపెట్‌లు ఒకదానిపై మరొకటి ఆధారపడి ఉంటాయి; Python కోసం,
+జాబితా, ఆహ్వాన స్నిపెట్‌లను కనెక్ట్ అయిన `async with`
+బ్లాక్‌లో, అది నిష్క్రమించే ముందు ఉంచండి. లింక్ చేసిన పరిష్కారాల్లో పూర్తి ఫైళ్లు ఉన్నాయి.
 
-తదుపరి వ్యాయామ విభాగంలో ప్రతీ కోడ్ స్నిపెట్‌ను విశ్లేషించి వివరిస్తాము.
+### -1- లైబ్రరీలను దిగుమతి చేసుకోండి
 
-## వ్యాయామం: క్లయింట్ రాయడం
+క్లయింట్, ట్రాన్స్‌పోర్ట్ లైబ్రరీలను దిగుమతి చేసుకోండి. దీనితో **stdio**, క్లయింట్ ఒక
+స్థానిక సర్వర్‌ను ప్రారంభించి, దాని ప్రామాణిక ఇన్‌పుట్, అవుట్‌పుట్ ద్వారా సందేశాలను మార్పిడి చేస్తుంది.
+వేరే చోట హోస్ట్ చేసిన సర్వర్ కోసం, చూడండి
+[Streamable HTTP](../06-http-streaming/README.md). పాత HTTP+SSE
+ట్రాన్స్‌పోర్ట్ నిలిపివేయబడింది; కొత్త అమలుల్లో దీన్ని ఉపయోగించవద్దు.
 
-పైగా చెప్పినట్లుగా, కోడ్‌ని వివరించడంలో మనం సమయం తీసుకుందాం, కావాల్సినంత కోడ్ కూడా రాయండి.
-
-### -1- లైబ్రరీలను దిగుమతి చేయడం
-
-మనకు కావలసిన లైబ్రరీలను దిగుమతి చేద్దాం, మనకు క్లయింట్ మరియు stdio అనే ఉపయుక్త ట్రాన్స్‌పోర్ట్ ప్రోటోకాల్కు రిఫరెన్స్‌లు కావలసి ఉంటుంది. stdio అనేది మీ స్థానిక యంత్రంలో నడిచే పద్ధతుల కోసం ప్రోటోకాల్. SSE మరొక ట్రాన్స్‌పోర్ట్ ప్రోటోకాల్, దీన్ని భవిష్యత్ అధ్యాయాల్లో చూపించబోతున్నాం, అది మీకు మరో ఎంపిక. ప్రస్తుతం stdio తో కొనసాగుదాం.
-
-#### టైప్‌స్క్రిప్ట్
+#### TypeScript
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 ```
 
-#### పైథాన్
+#### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp import Client, StdioServerParameters
 ```
 
 #### .NET
 
 ```csharp
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 ```
 
-#### జావా
+#### Java
 
-జావా కోసం, మీరు గత వ్యాయామం నుండి MCP సర్వర్‌కు కనెక్ట్ చేసే క్లయింట్ సృష్టిస్తారు. [Getting Started with MCP Server](../../../../03-GettingStarted/01-first-server/solution/java) నుండి అందిన జావా స్ప్రింగ్ బూట్ ప్రాజెక్ట్ నిర్మాణాన్నే ఉపయోగించి, `SDKClient` అనే కొత్త జావా తరగతిని `src/main/java/com/microsoft/mcp/sample/client/` ఫోల్డర్లో సృష్టించి క్రింది దిగుమతులను జోడించండి:
+Java కోసం, మునుపటి వ్యాయామంలోని MCP సర్వర్‌కు కనెక్ట్ అయ్యే క్లయింట్‌ను సృష్టిస్తారు. అదే Java Spring Boot ప్రాజెక్ట్ నిర్మాణాన్ని ఉపయోగించి [MCP సర్వర్‌తో ప్రారంభించడం](../../../../03-GettingStarted/01-first-server/solution/java)కొత్త Java క్లాస్‌ను సృష్టించి, దానికి ఈ పేరు పెట్టండి `SDKClient` ఫోల్డర్‌లో `src/main/java/com/microsoft/mcp/sample/client/` కింది దిగుమతులను జోడించండి:
 
 ```java
 import java.util.Map;
-import org.springframework.web.reactive.function.client.WebClient;
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
 ```
 
-#### రస్ట్
+#### Rust
 
-మీరు మీ `Cargo.toml` ఫైల్‌కు క్రింది డిపెండెన్సీలను జోడించాలి.
+మీ `Cargo.toml` ఫైల్‌కు కింది డిపెండెన్సీలను జోడించాలి.
 
 ```toml
 [package]
@@ -144,117 +192,84 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
-ఆ తర్వాత, మీరు మీ క్లయింట్ కోడ్‌లో అవసరమైన లైబ్రరీలను దిగుమతి చేసుకోవచ్చు.
+అక్కడి నుంచి, మీ క్లయింట్ కోడ్‌లో అవసరమైన లైబ్రరీలను దిగుమతి చేసుకోవచ్చు.
 
 ```rust
 use rmcp::{
     RmcpError,
-    model::CallToolRequestParam,
-    service::ServiceExt,
+    model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use tokio::process::Command;
 ```
 
-ఇప్పుడు ఇన్‌స్టాన్షియేషన్ దిశగా పోదాం.
+ఇప్పుడు ఇన్‌స్టాంటియేషన్‌కు వెళ్దాం.
 
-### -2- క్లయింట్ మరియు ట్రాన్స్‌పోర్ట్ ఇన్‌స్టాన్షియేషన్
+### -2- క్లయింట్, ట్రాన్స్‌పోర్ట్‌ను ఇన్‌స్టాంటియేట్ చేయడం
 
-మనం ట్రాన్స్‌పోర్ట్ మరియు క్లయింట్ ఇన్‌స్టాన్స్‌ని సృష్టించాలి:
+ట్రాన్స్‌పోర్ట్, క్లయింట్‌ల ఇన్‌స్టాన్స్‌లను సృష్టించాలి:
 
-#### టైప్‌స్క్రిప్ట్
+#### TypeScript
+
+రివిజన్‌ను స్పష్టంగా పిన్ చేయండి. `connect()` అమలు చేస్తుంది `server/discover`; ఈ వెర్షన్‌ను అందించని సర్వర్, నిశ్శబ్దంగా పాత వెర్షన్‌కు తగ్గకుండా విఫలమవుతుంది.
 
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
 
-పూర్వపు కోడ్‌లో మనం:
-
-- stdio ట్రాన్స్‌పోర్ట్ ఇన్‌స్టాన్స్ సృష్టించాము. ఇది సర్వర్‌ను ఎలా కనుగొని ప్రారంభించాలో వివరించడానికి కమాండ్ మరియు ఆర్గ్యుమెంట్స్ పేర్కొంటుంది, దానిని క్లయింట్ తయారు చేసేటప్పుడు అవసరం.
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- క్లయింట్ ను ఒక పేరుతో మరియు వెర్షన్ తో ఇన్‌స్టాన్షియేట్ చేయడంతో పూర్తయ్యింది.
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- క్లయింట్ ను ఎంచుకున్న ట్రాన్స్‌పోర్ట్ కి కనెక్ట్ చేయబడింది.
-
-    ```typescript
-    await client.connect(transport);
-    ```
-
-#### పైథాన్
+#### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# stdio కనెక్షన్ కోసం సర్వర్ పారామితులను సృష్టించండి
-server_params = StdioServerParameters(
-    command="mcp",  # అమలు చేయదగినది
-    args=["run", "server.py"],  # ఐచ్ఛిక ఆదేశ రేఖా ఆర్గ్యుమెంట్లు
-    env=None,  # ఐచ్ఛిక పర్యావరణ చరాలు
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # కనెక్షన్‌ను Inicialize చేయండి
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-పూర్వపు కోడ్‌లో మనం:
-
-- కావాల్సిన లైబ్రరీలను దిగుమతి చేసుకున్నాం
-- సర్వర్ పరిమితుల ఆబ్జెక్ట్ సృష్టించాం, దీన్ని మనం సర్వర్ నడపడానికి ఉపయోగించబోతున్నాం తద్వారా మన క్లయింట్ అందుకి కనెక్ట్ కావచ్చు
-- `run` అనే పద్ధతిని నిర్వచించాం, ఇది `stdio_client`ని పిలుస్తుంది, ఇది క్లయింట్ సెషన్ ప్రారంభిస్తుంది
-- `asyncio.run`కు `run` మెథడ్‌ను అందించే ఎంట్రీ పాయింట్ సృష్టించాం
+ఈ ఉదాహరణలో, `StdioServerParameters` సర్వర్ ప్రాసెస్‌ను గుర్తిస్తుంది.
+`main` క్లయింట్‌ను కనెక్ట్ చేసి, డిస్కవరీ అభ్యర్థనను పంపి, ప్రతిస్పందనను ధృవీకరించి,
+సర్వర్ ప్రకటించిన సామర్థ్యాలను స్వీకరిస్తుంది. ఎంట్రీ పాయింట్ అమలు చేస్తుంది `main`
+దీనితో `asyncio.run`.
 
 #### .NET
 
-```dotnet
-using Microsoft.Extensions.AI;
+```csharp
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -262,32 +277,38 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddUserSecrets<Program>();
 
-
-
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "dotnet",
-    Arguments = ["run", "--project", "path/to/file.csproj"],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
-పూర్వపు కోడ్‌లో మనం:
+పైనున్న కోడ్‌లో మనం:
 
-- కావాల్సిన లైబ్రరీలను దిగుమతి చేసుకున్నాం.
-- stdio ట్రాన్స్‌పోర్ట్ సృష్టించి `mcpClient` అనే క్లయింట్ క్రియేట్ చేసాము. ఇది MCP సర్వర్‌పై ఫీచర్ల జాబితా చేయడానికి మరియు పిలవడానికి ఉపయోగిస్తారు.
+- అవసరమైన లైబ్రరీలను దిగుమతి చేసుకున్నాం.
+- stdio ట్రాన్స్‌పోర్ట్‌ను సృష్టించి, క్లయింట్‌ను సృష్టించాం `mcpClient`. MCP సర్వర్‌లోని ఫీచర్‌లను జాబితా చేయడానికి, అమలు చేయడానికి రెండోది ఉపయోగిస్తాం.
 
-గమనిక: "Arguments"లో మీరు *.csproj* లేదా ఎజిక్యూటబుల్‌కి పాయింట్ చేయవచ్చు.
+ఈ ఆర్గ్యుమెంట్ కంపైల్ చేసిన సర్వర్ DLLను సూచిస్తుంది. ఈ క్లయింట్‌ను అమలు చేయడానికి ముందు పక్కనే ఉన్న
+[సర్వర్ ప్రాజెక్ట్‌ను](./solution/server/README.md) బిల్డ్ చేయండి.
 
-#### జావా
+#### Java
 
 ```java
 public class SDKClient {
     
     public static void main(String[] args) {
-        var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+        var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
         new SDKClient(transport).run();
     }
     
@@ -299,317 +320,246 @@ public class SDKClient {
 
     public void run() {
         var client = McpClient.sync(this.transport).build();
-        client.initialize();
+        System.out.println("Server = " + client.discover());
         
-        // మీ క్లయింట్ లాజిక్ ఇక్కడ ఉంటుంది
+        // Your client logic goes here
     }
 }
 ```
 
-పూర్వపు కోడ్‌లో మనం:
+పైనున్న కోడ్‌లో మనం:
 
-- `http://localhost:8080`కు పాయింట్ చేసే SSE ట్రాన్స్‌పోర్ట్ సృష్టించే మెయిన్ మెథడ్ తయారు చేసాము, అక్కడ మన MCP సర్వర్ నడుస్తుంది.
-- ట్రాన్స్‌పోర్ట్‌ను కన్స్ట్రక్టర్ పారామీటర్‌గా తీసుకునే క్లయింట్ క్లాస్ సృష్టించాం.
-- `run` మెథడ్‌లో, మనము ట్రాన్స్‌పోర్ట్ ఉపయోగించి సింక్రోనస్ MCP క్లయింట్ తయారు చేసి కనెక్షన్ ప్రారంభించాము.
-- Java Spring Boot MCP సర్వర్‌లకు అనువైన HTTP ఆధారిత కమ్యూనికేషన్ కోసం SSE (సర్వర్-సెంట్ ఈవెంట్స్) ట్రాన్స్‌పోర్ట్ ఉపయోగించాము.
+- Streamable HTTP ట్రాన్స్‌పోర్ట్‌ను సెటప్ చేసే మెయిన్ మెథడ్‌ను సృష్టించాం; అది ఇక్కడికి సూచిస్తుంది `http://localhost:8080`; ఇది సర్వర్ డిఫాల్ట్ MCP ఎండ్‌పాయింట్‌తో సంభాషిస్తుంది, `/mcp`.
+- ట్రాన్స్‌పోర్ట్‌ను కన్స్ట్రక్టర్ పారామీటర్‌గా స్వీకరించే క్లయింట్ క్లాస్‌ను సృష్టించాం.
+- అధికారిక SDKలోని `io.modelcontextprotocol.modern` ప్యాకేజీ నుంచి సింక్రోనస్ క్లయింట్‌ను సృష్టించి, డిస్కవరీ చేయండి `2026-07-28`.
+- ఉపయోగించండి `HttpClientMcpTransport` ప్రతి అభ్యర్థనకు Streamable HTTP కోసం; పాత ఇనిషియలైజేషన్ లేదా ప్రోటోకాల్ సెషన్‌లు అవసరం లేదు.
 
-#### రస్ట్
+#### Rust
 
-ఈ రస్ట్ క్లయింట్ సర్వర్‌ను అదే డైరెక్టరీలో ఉన్న "calculator-server" అనే సిబ్లింగ్ ప్రాజెక్ట్‌గా భావిస్తుంది. క్రింది కోడ్ సర్వర్‌ను వీడియో చేసి దానికి కనెక్ట్ అవుతుంది.
+చెక్-ఇన్ చేసిన Rust క్లయింట్ సర్వర్‌ను ఇక్కడి నుంచి ప్రారంభిస్తుంది `03-GettingStarted/01-first-server/solution/rust`. ఇది డిస్కవరీ కోసం `2026-07-28` దీనినే తన ఏకైక ప్రాధాన్య వెర్షన్‌గా ఉపయోగిస్తుంది.
 
 ```rust
-async fn main() -> Result<(), RmcpError> {
-    // సర్వర్ అదే డైరెక్టరీలో "calculator-server" అనే సిబ్లింగ్ ప్రాజెక్ట్ అని అనుకోండి
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("failed to locate workspace root")
-        .join("calculator-server");
+        .join("../../../01-first-server/solution/rust");
 
-    let client = ()
-        .serve(
+    let client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // చేయాల్సింది: ప్రారంభించండి
+    // Discovery has completed; later requests carry their own protocol context.
 
-    // చేయాల్సింది: సాధనాలను జాబితా చేయండి
+    // TODO: List tools
 
-    // చేయాల్సింది: ఆర్గ్యుమెంట్స్ = {"a": 3, "b": 2}తో add సాధనాన్ని పిలవండి
+    // TODO: Call add tool with arguments = {"a": 3, "b": 2}
 
     client.cancel().await?;
     Ok(())
 }
 ```
 
-### -3- సర్వర్ ఫీచర్ల జాబితా
+### -3- సర్వర్ ఫీచర్‌లను జాబితా చేయడం
 
-ఇప్పుడు మనకు ఒక క్లయింట్ ఉంది, దీన్ని ప్రోగ్రామ్ ఓడినప్పుడు కనెక్ట్ అయిపోతుంది. అయితే, ఇది దాని ఫీచర్లను జాబితా చేయదు, కాబట్టి తదుపరి మనం అది చేయాలి:
+ప్రోగ్రామ్ అమలైనప్పుడు కనెక్ట్ చేయగల క్లయింట్ ఇప్పుడు మన దగ్గర ఉంది. అయితే, అది తన ఫీచర్‌లను జాబితా చేయదు; కాబట్టి తర్వాత అది చేద్దాం:
 
-#### టైప్‌స్క్రిప్ట్
+#### TypeScript
+
+సర్వర్ ప్రకటించిన ఫీచర్‌లను పరిశీలించండి:
 
 ```typescript
-// ప్రాంప్ట్‌ల జాబితా
-const prompts = await client.listPrompts();
-
-// వనరుల జాబితా
-const resources = await client.listResources();
-
-// పరికరాల జాబితా
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
-#### పైథాన్
+#### Python
 
 ```python
-# అందుబాటులో ఉన్న వనరులను జాబితా చేయండి
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# అందుబాటులో ఉన్న సాధనాలను జాబితా చేయండి
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
-ఇక్కడ మనం అందుబాటులో ఉన్న వనరులు, `list_resources()` మరియు టూల్స్, `list_tools`ను జాబితా చేసి, వాటిని ప్రింట్ చేస్తున్నాము.
+ఇక్కడ అందుబాటులో ఉన్న వనరులు, `list_resources()` టూల్స్‌ను జాబితా చేసి, `list_tools` వాటిని ముద్రిస్తాం.
 
 #### .NET
 
-```dotnet
-foreach (var tool in await client.ListToolsAsync())
+```csharp
+Console.WriteLine("Listing tools");
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
 {
-    Console.WriteLine($"{tool.Name} ({tool.Description})");
+    Console.WriteLine($"Connected to server with tools: {tool.Name}");
 }
 ```
 
-పై ఉదాహరణలో మనం సర్వర్ టూల్స్ జాబితా చేసే విధానం చూపించారు. ప్రతి టూల్ కోసం, దాని పేరు ప్రింట్ చేయబడుతుంది.
+సర్వర్‌లోని టూల్స్‌ను ఇలా జాబితా చేయవచ్చు. తర్వాత ప్రతి టూల్‌కు దాని పేరును ముద్రిస్తాం.
 
-#### జావా
+#### Java
 
 ```java
-// ఆపరేటింగ్ టూల్స్ మరియు డెమోన్ట్రేట్ జాబితా
-ListToolsResult toolsList = client.listTools();
+// List and demonstrate tools
+ListToolsResult toolsList = client.tools().list();
 System.out.println("Available Tools = " + toolsList);
-
-// మీరు కనెక్షన్‌ని నిర్ధారించడానికి సర్వర్‌ను పింగ్ కూడా చేయవచ్చు
-client.ping();
 ```
 
-పూర్వపు కోడ్‌లో మనం:
+పైనున్న కోడ్‌లో మనం:
 
-- MCP సర్వర్ నుండి అందుబాటులో ఉన్న అన్ని టూల్స్‌ను పొందడానికి `listTools()` పిలిచాము.
-- కనెక్షన్ పని చేస్తున్నదని ధృవీకరించడానికి `ping()` వాడాము.
-- `ListToolsResult`లో అన్ని టూల్స్ పేరు, వివరణలు మరియు ఇన్పుట్ స్కీమాలు ఉన్నాయి.
+- కాల్ చేశాం `client.tools().list()` సర్వర్‌లోని టూల్స్‌ను పొందడానికి.
+- స్వీకరించాం `ListToolsResult` అన్ని టూల్స్ గురించిన సమాచారం—వాటి పేర్లు, వివరణలు, ఇన్‌పుట్ స్కీమాలు సహా—కలిగినది.
 
-చక్కగా, ఇప్పుడు మనం అన్ని ఫీచర్లను క్యాప్చర్ చేసాము. ఇప్పుడు ప్రశ్న ఏమిటంటే వాటిని ఎప్పుడు ఉపయోగించాలి? ఈ క్లయింట్ చాలా సింపల్‌గా ఉంది, అంటే మనం వాటిని స్పష్టంగా పిలవాల్సి ఉంటుంది. తరువాత అధ్యాయం లో, మనం ఒక అధునాతన క్లయింట్ సృష్టించబోతున్నాం, దీనికి స్వంత LLM ఉంది. ప్రస్తుతం, సర్వర్ ఫీచర్లను ఎలా పిలవాలో చూద్దాం:
+ప్రోటోకాల్‌లో ఇకపై నిర్వచించబడదు `ping`. వెర్షన్ మద్దతు లేదా సామర్థ్యాలను తనిఖీ చేయాల్సినప్పుడు, కాల్ చేయండి `server/discover`.
 
-#### రస్ట్
+చాలా బాగుంది, ఇప్పుడు అన్ని ఫీచర్‌లను సేకరించాం. మరి వాటిని ఎప్పుడు ఉపయోగించాలి? ఈ క్లయింట్ చాలా సరళమైనది; అంటే, ఫీచర్‌లు కావాలనుకున్నప్పుడు మనమే స్పష్టంగా కాల్ చేయాలి. తదుపరి అధ్యాయంలో, దాని స్వంత పెద్ద భాషా మోడల్ (LLM)ను ఉపయోగించగల మరింత అధునాతన క్లయింట్‌ను సృష్టిస్తాం. అయితే ప్రస్తుతానికి, సర్వర్‌లోని ఫీచర్‌లను ఎలా అమలు చేయాలో చూద్దాం:
 
-మైన్ ఫంక్షన్ లో, క్లయింట్‌ను ఇనిషియలైజ్ చేసిన తర్వాత, మనం సర్వర్‌ను ఇనిషియలైజ్ చేసి కొంత ఫీచర్లను జాబితా చేయవచ్చు.
+#### Rust
+
+లోని `main` ఫంక్షన్‌లో, క్లయింట్‌ను కనెక్ట్ చేసిన తర్వాత సర్వర్ సమాచారాన్ని చదివి, దాని ఫీచర్‌లలో కొన్నింటిని జాబితా చేయండి. హ్యాండ్‌షేక్ ఏదీ లేదు; ప్రతి అభ్యర్థనలో దాని ప్రోటోకాల్ మెటాడేటా ఉంటుంది. `initialize` ప్రతి అభ్యర్థనలో దాని స్వంత ప్రోటోకాల్ మెటాడేటా ఉంటుంది.
 
 ```rust
-// ప్రారంభించండి
 let server_info = client.peer_info();
 println!("Server info: {:?}", server_info);
 
-// టూల్స్ జాబితా
+// List tools
 let tools = client.list_tools(Default::default()).await?;
 println!("Available tools: {:?}", tools);
 ```
 
-### -4- ఫీచర్లను పిలవడం
+### -4- ఫీచర్‌లను అమలు చేయడం
 
-ఫీచర్లను పిలవడానికి సరైన ఆర్గ్యుమెంట్స్ ను మరియు కొన్ని సందర్భాల్లో పిలవాలనుకునే విషయం పేరు ను స్పష్టంగా చెప్పడం అవసరం.
+ఫీచర్‌లను అమలు చేయడానికి, సరైన ఆర్గ్యుమెంట్‌లను పేర్కొన్నామని, కొన్ని సందర్భాల్లో అమలు చేయాలనుకున్న ఫీచర్ పేరు సరైనదని నిర్ధారించాలి.
 
-#### టైప్‌స్క్రిప్ట్
+#### TypeScript
+
+శుభాకాంక్షలను చదివి, రివ్యూ ప్రాంప్ట్‌ను పొంది, కూడికను కాల్ చేయండి:
 
 ```typescript
-
-// ఒక వనరును చదవండి
-const resource = await client.readResource({
-  uri: "file:///example.txt"
-});
-
-// ఒక పరికరాన్ని పిలవండి
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// ప్రాంప్ట్‌ను పిలవండి
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
 
-పూర్వపు కోడ్‌లో మనం:
-
-- వనరును చదివాము, `readResource()`ని `uri`తో పిలిచాము. ఇది సర్వర్ పక్కన ఇలా ఉండవచ్చు:
-
-    ```typescript
-    server.resource(
-        "readFile",
-        new ResourceTemplate("file://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    మన `uri` విలువ `file://example.txt` సర్వర్ పక్కన ఉన్న `file://{name}` కి సరిపోతుంది. `example.txt` `name`కి మ్యాప్ అవుతుంది.
-
-- టూల్ పిలవడం, దాని `name` మరియు `arguments`ని ఇలా స్పష్టంచేసి పిలుస్తాం:
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- ప్రాంప్ట్ గెట్ చేయడం, మీరు `getPrompt()`ని `name` మరియు `arguments`తో పిలుస్తారు. సర్వర్ కోడ్ ఇలా ఉంటుంది:
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    మరియు ఫలితంగా మీ క్లయింట్ కోడ్ ఇలా ఉంటుంది, సర్వర్‌లో ప్రకటించినదానికి సరిపోల్చి:
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
-
-#### పైథాన్
+#### Python
 
 ```python
-# ఒక వనరును చదవండి
-print("READING RESOURCE")
-content, mime_type = await session.read_resource("greeting://hello")
+from mcp.types import TextResourceContents
 
-# ఒక పరికరాన్ని పిలవండి
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
-పూర్వపు కోడ్‌లో మనం:
+పైనున్న కోడ్‌లో మనం:
 
-- `greeting` అనే వనరును `read_resource`తో పిలవడం.
-- `add` అనే టూల్‌ను `call_tool`తో పిలవడం.
+- అనే వనరును కాల్ చేశాం `greeting` ఉపయోగించి `read_resource`.
+- అనే టూల్‌ను అమలు చేశాం `add` ఉపయోగించి `call_tool`.
 
 #### .NET
 
-1. టూల్ పిలవడానికి కొంత కోడ్ జోడిద్దాం:
+1. టూల్‌ను కాల్ చేయడానికి కొంత కోడ్‌ను జోడిద్దాం:
 
   ```csharp
   var result = await mcpClient.CallToolAsync(
-      "Add",
+      "add",
       new Dictionary<string, object?>() { ["a"] = 1, ["b"] = 3  },
       cancellationToken:CancellationToken.None);
   ```
 
-1. ఫలితాన్ని ప్రింట్ చేయడానికి దీని కొంత కోడ్:
+1. ఫలితాన్ని ముద్రించడానికి, దాన్ని నిర్వహించే కోడ్ ఇదిగో:
 
   ```csharp
-  Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
-  // Sum 4
+  Console.WriteLine("Result: " + ((TextContentBlock)result.Content[0]).Text);
+  // Result: Sum 4
   ```
 
-#### జావా
+#### Java
 
 ```java
-// వివిధ క్యాల్క్యులేటర్ పరికరాలను కాల్ చేయండి
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+// Call various calculator tools
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 System.out.println("Add Result = " + resultAdd);
 
-CallToolResult resultSubtract = client.callTool(new CallToolRequest("subtract", Map.of("a", 10.0, "b", 4.0)));
+CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
 System.out.println("Subtract Result = " + resultSubtract);
 
-CallToolResult resultMultiply = client.callTool(new CallToolRequest("multiply", Map.of("a", 6.0, "b", 7.0)));
+CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
 System.out.println("Multiply Result = " + resultMultiply);
 
-CallToolResult resultDivide = client.callTool(new CallToolRequest("divide", Map.of("a", 20.0, "b", 4.0)));
+CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
 System.out.println("Divide Result = " + resultDivide);
 
-CallToolResult resultHelp = client.callTool(new CallToolRequest("help", Map.of()));
+CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
 System.out.println("Help = " + resultHelp);
 ```
 
-పూర్వపు కోడ్‌లో మనం:
+పైనున్న కోడ్‌లో మనం:
 
-- బహుళ క్యాలిక్యులేటర్ టూల్స్‌ను `callTool()` మెథడ్‌తో `CallToolRequest` ఆబ్జెక్ట్స్ సహాయంతో పిలిచాము.
-- ప్రతి టూల్ కాల్ టూల్ పేరు మరియు ఆ టూల్ అవసరమైన ఆర్గ్యుమెంట్స్ `Map` specifies చేస్తుంది.
-- సర్వర్ టూల్స్ కొన్ని స్పెసిఫిక్ పేరామీటర్లు (ఉదాహరణకు "a", "b" గణిత నిర్వహణలకు) ఆశిస్తాయి.
-- ఫలితాలు `CallToolResult` ఆబ్జెక్ట్స్‌గా వస్తాయి, ఇవి సర్వర్ నుండి వచ్చిన రెస్పాన్స్‌ను కలిగి ఉంటాయి.
+- ఆధునిక SDKలోని `client.tool(...).arguments(...).call()` బిల్డర్‌ను ఉపయోగించి కాలిక్యులేటర్ టూల్స్‌ను కాల్ చేశాం.
+- ప్రతి టూల్ కాల్‌లో టూల్ పేరు, ఆ టూల్‌కు అవసరమైన ఆర్గ్యుమెంట్‌ల `Map` సెట్ ఉంటాయి.
+- సర్వర్ టూల్స్‌కు నిర్దిష్ట పారామీటర్ పేర్లు అవసరం (ఉదాహరణకు, గణిత కార్యకలాపాలకు "a", "b").
+- ఫలితాలు `CallToolResult` సర్వర్ నుంచి వచ్చిన ప్రతిస్పందనను కలిగిన ఆబ్జెక్టులుగా తిరిగి ఇవ్వబడతాయి.
 
-#### రస్ట్
+#### Rust
 
 ```rust
-// ఆర్గ్యుమెంట్స్ = {"a": 3, "b": 2} తో add టూల్‌ను కాల్ చేయండి
+// Call add tool with arguments = {"a": 3, "b": 2}
 let a = 3;
 let b = 2;
 let tool_result = client
-    .call_tool(CallToolRequestParam {
-        name: "add".into(),
-        arguments: serde_json::json!({ "a": a, "b": b }).as_object().cloned(),
-    })
+    .call_tool(
+        CallToolRequestParams::new("add").with_arguments(
+            serde_json::json!({ "a": a, "b": b })
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        ),
+    )
     .await?;
 println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 ```
 
-### -5- క్లయింట్ నడపడం
+### -5- క్లయింట్‌ను అమలు చేయడం
 
-క్లయింట్‌ను నడిపేందుకు, టెర్మినల్‌లో క్రింద కనిపించే ఆదేశాన్ని టైప్ చేయండి:
+క్లయింట్‌ను అమలు చేయడానికి, టెర్మినల్‌లో ఈ ఆదేశాన్ని టైప్ చేయండి:
 
-#### టైప్‌స్క్రిప్ట్
+#### TypeScript
 
-మీ *package.json* లో "scripts" సెక్షన్లో క్రింది ఎంట్రీని జోడించండి:
-
-```json
-"client": "tsc && node build/client.js"
-```
+నుంచి `solution/typescript`, అమలు చేయండి:
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
 
-#### పైథాన్
+క్లయింట్ పక్కనే ఉన్న `build/index.js` సర్వర్‌ను ప్రారంభిస్తుంది; సర్వర్ కోసం ప్రత్యేక టెర్మినల్ అవసరం లేదు.
 
-క్లయింట్‌ను ఈ ఆదేశంతో పిలవండి:
+#### Python
+
+నుంచి `solution/python`, దాని
+[సెటప్ సూచనలను](./solution/python/README.md)అనుసరించి, తర్వాత అమలు చేయండి:
 
 ```sh
 python client.py
@@ -617,71 +567,80 @@ python client.py
 
 #### .NET
 
+పక్కనే ఉన్న [సర్వర్ ప్రాజెక్ట్‌ను](./solution/server/README.md)బిల్డ్ చేసి, ఆపై అమలు చేయండి
+క్లయింట్‌ను ఇక్కడి నుంచి `solution/dotnet`:
+
 ```sh
 dotnet run
 ```
 
-#### జావా
+#### Java
 
-ముందుగా, మీరు MCP సర్వర్ `http://localhost:8080`లో నడుస్తున్నదని నిర్ధారించండి. ఆ తరువాత క్లయింట్ ని నడపండి:
+మొదట, మీ MCP సర్వర్ ఇక్కడ నడుస్తోందని నిర్ధారించండి `http://localhost:8080`. తర్వాత క్లయింట్‌ను అమలు చేయండి:
 
 ```bash
-# మీ ప్రాజెక్ట్‌ను నిర్మించండి
+# Build you project
 ./mvnw clean compile
 
-# క్లయింట్‌ను నడపండి
+# Run the client
 ./mvnw exec:java -Dexec.mainClass="com.microsoft.mcp.sample.client.SDKClient"
 ```
 
-లేదా, మీరు సొల్యూషన్ ఫోల్డర్ `03-GettingStarted\02-client\solution\java`లో అందిన కంప్లీట్ క్లయింట్ ప్రాజెక్ట్‌ను నడపవచ్చు:
+లేదా, పరిష్కారాల ఫోల్డర్‌లో అందించిన పూర్తి క్లయింట్ ప్రాజెక్ట్‌ను అమలు చేయవచ్చు `03-GettingStarted\02-client\solution\java`:
 
 ```bash
-# సొల్యూషన్ డైరెక్టరీకి నావిగేట్ చేయండి
+# Navigate to the solution directory
 cd 03-GettingStarted/02-client/solution/java
 
-# JARని బిల్డ్ చేయండి మరియు రన్ చేయండి
+# Build and run the JAR
 ./mvnw clean package
 java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-#### రస్ట్
+#### Rust
+
+నుంచి `solution/rust`,
+[Rust సెటప్ గైడ్‌ను](./solution/rust/README.md)అనుసరించి, తర్వాత అమలు చేయండి:
 
 ```bash
 cargo fmt
 cargo run
 ```
 
-## అసైన్‌మెంట్
+## అసైన్‌మెంట్
 
-ఈ అసైన్‌మెంట్‌లో, మీరు క్లయింట్ సృష్టించడంలో నేరించిన దాన్ని ఉపయోగించి, మీ స్వంత క్లయింట్‌ను సృష్టించాలి.
+ఈ అసైన్‌మెంట్‌లో, క్లయింట్‌ను సృష్టించడం గురించి మీరు నేర్చుకున్నదాన్ని ఉపయోగించి మీ స్వంత క్లయింట్‌ను సృష్టిస్తారు.
 
-మీరు ఉపయోగించగల సర్వర్ ఇది, దీన్ని మీరు మీ క్లయింట్ కోడ్ ద్వారా పిలవాలి, మరిన్ని ఫీచర్లు జోడించి మరింత ఆసక్తికరంగా చేస్తారా చూడండి.
+మీ క్లయింట్ కోడ్ ద్వారా కాల్ చేయగల ఈ సర్వర్‌ను ఉపయోగించండి. సర్వర్‌ను మరింత ఆసక్తికరంగా చేయడానికి మరిన్ని ఫీచర్‌లను జోడించగలరో చూడండి.
 
-### టైప్‌స్క్రిప్ట్
+### TypeScript
+
+అసైన్‌మెంట్ కోసం ఈ ప్రస్తుత సర్వర్‌ను ఉపయోగించండి. మరో టూల్‌ను జోడించి, ఆపై పిన్ చేసిన క్లయింట్‌ను దాన్ని కాల్ చేసేలా విస్తరించండి:
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// ఒక MCP సర్వర్ సృష్టించండి
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
-// ఒక అదనపు సాధనం జోడించండి
-server.tool("add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// ఒక డైనమిక్ గ్రీటింగ్ వనరు జోడించండి
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -690,43 +649,52 @@ server.resource(
   })
 );
 
-// stdin పై సందేశాలు స్వీకరించడం ప్రారంభించి stdout పై సందేశాలు పంపించడం ప్రారంభించండి
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
-### పైథాన్
+### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# ఒక MCP సర్వర్‌ను సృష్టించండి
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# ఒక జోడింపు సాధనాన్ని చేర్చండి
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
 
-# ఒక డైనమిక్ గ్రీటింగ్ రిసోర్స్ను చేర్చండి
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
 ### .NET
@@ -759,154 +727,117 @@ public static class CalculatorTool
 }
 ```
 
-ఈ ప్రాజెక్ట్‌ను చూసి ఎలా [ప్రాంప్ట్‌లు మరియు వనరులు జోడించాలో](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs) తెలుసుకోండి.
+జోడించడం గురించి అధికారిక ఉదాహరణలను చూడండి: [ప్రాంప్ట్‌లు](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Prompts) మరియు [వనరులు](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Resources).
 
-అలాగే ఈ లింక్ ద్వారా [ప్రాంప్ట్‌లు మరియు వనరులు పిలవడం](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/src/ModelContextProtocol/Client/) ఎలా చేయాలో చూడండి.
+ఇంకా, వీటిని ఎలా అమలు చేయాలో ఈ లింక్‌ను చూడండి: [ప్రాంప్ట్‌లు, వనరులు](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
-### రస్ట్
+### Rust
 
-[ముందటి సెక్షన్](../../../../03-GettingStarted/01-first-server)లో, మీరు రస్ట్‌తో సాదా MCP సర్వర్ ఎలా సృష్టించాలో నేర్చుకున్నారు. మీరు దీన్ని కొనసాగించి నిర్మించవచ్చు లేదా ఈ లింక్ ద్వారా మరిన్ని రస్ట్ ఆధారిత MCP సర్వర్ ఉదాహరణలను చూడండి: [MCP Server Examples](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
+లోని [మునుపటి విభాగంలో](../../../../03-GettingStarted/01-first-server), Rustతో సరళమైన MCP సర్వర్‌ను ఎలా సృష్టించాలో నేర్చుకున్నారు. దానిపైనే కొనసాగించవచ్చు లేదా Rust ఆధారిత మరిన్ని MCP సర్వర్ ఉదాహరణల కోసం ఈ లింక్‌ను చూడవచ్చు: [MCP సర్వర్ ఉదాహరణలు](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
 
 ## పరిష్కారం
 
-**సొల్యూషన్ ఫోల్డర్** పూర్తిగా, నడిపే తయారైన క్లయింట్ అమలు విధానాలను కలిగి ఉంటుంది, ఇవి ఈ ట్యుటోరియల్‌లో చదివిన అన్ని కాన్సెప్టులను చూపిస్తాయి. ప్రతి సొల్యూషన్‌లో క్లయింట్ మరియు సర్వర్ కోడ్ వేరే వేరే స్వతంత్ర ప్రాజెక్టులుగా ఏర్పాటు చేసినవి.
+ఈ **పరిష్కారాల ఫోల్డర్‌లో** భాషల వారీగా క్లయింట్లు ఉన్నాయి. కొన్ని స్థానిక సర్వర్‌ను
+ప్రారంభిస్తాయి; Java క్లయింట్ మాత్రం వేరుగా నడుస్తున్న సర్వర్‌కు కనెక్ట్ అవుతుంది.
+సామర్థ్యాలు, సెటప్ భిన్నంగా ఉంటాయి; మీ భాషకు సంబంధించిన READMEను అనుసరించండి.
 
-### 📁 సొల్యూషన్ నిర్మాణం
+### 📁 పరిష్కార నిర్మాణం
 
-సొల్యూషన్ డైరెక్టరీ ప్రోగ్రామింగ్ భాషల ఆధారంగా విభజించబడింది:
+లోని [పరిష్కారాల సూచికలో](./solution/README.md)ఒక భాషను ఎంచుకోండి. ప్రతి పరిష్కారానికి
+దాని స్వంత ప్రాజెక్ట్ ఫైళ్లు, సెటప్ గైడ్ ఉంటాయి. ఈ `solution/server` డైరెక్టరీలో
+అదనపు .NET సర్వర్ ఉంది.
+
+### 🚀 ప్రతి పరిష్కారంలో ఏముంటుంది
+
+ప్రతి భాష-నిర్దిష్ట పరిష్కారంలో ఒక ప్రాజెక్ట్ లేదా స్క్రిప్ట్, README ఉంటాయి
+వాటిలో సెటప్, అమలు సూచనలు ఉంటాయి.
+
+### 📖 పరిష్కారాలను ఉపయోగించడం
+
+డిపెండెన్సీలను ఇన్‌స్టాల్ చేసి, బిల్డ్ చేసి, అమలు చేయడానికి ఎంచుకున్న భాషకు సంబంధించిన READMEను అనుసరించండి
+క్లయింట్‌ను. **TypeScript ఉదాహరణ అవుట్‌పుట్‌లో** ప్రాంప్ట్ ఆబ్జెక్ట్, శుభాకాంక్ష ఉంటాయి
+టెంప్లేట్, రిసోర్స్ టెక్స్ట్ మరియు టూల్ ఫలితం. ఉదాహరణకు:
 
 ```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
 ```
 
-### 🚀 ప్రతి సొల్యూషన్‌లో ఏమి ఉంటుంది
-
-ప్రతి భాషకు ప్రత్యేక సొల్యూషన్ అందిస్తుంది:
-
-- **పూర్తి క్లయింట్ అమలు** ట్యుటోరియల్‌లోని అన్ని ఫీచర్లతో
-- **సక్రమమైన ప్రాజెక్ట్ నిర్మాణం** సరైన డిపెండెన్సీలు మరియు కాన్ఫిగరేషన్‌తో
-- **సవరించి నడపడానికి స్ర్కిప్టులు** సులభమైన సెటప్ మరియు అమలుకు
-- **వివరణాత్మక README** భాషా-స్పెసిఫిక్ సూచనలతో
-- **ఎర్రర్ హ్యాండ్లింగ్** మరియు ఫలితాలు ప్రాసెసింగ్ ఉదాహరణలు
-
-### 📖 సొల్యూషన్ల ఉపయోగము
-
-1. **మీ ఇష్టమైన భాష ఫోల్డరకు నావిగేట్ అవ్వండి**:
-
-   ```bash
-   cd solution/typescript/    # టైప్స్క్రిప్ట్ కోసం
-   cd solution/java/          # జావా కోసం
-   cd solution/python/        # పైథాన్ కోసం
-   cd solution/dotnet/        # .NET కోసం
-   ```
-
-2. **ప్రతి ఫోల్డర్లో README సూచనల్ని పాటించండి**:
-   - డిపెండెన్సీలు ఇన్స్‌టాల్ చేయడం
-   - ప్రాజెక్ట్ నిర్మించడం
-   - క్లయింట్ నడపడం
-
-3. **మూసలం అవుట్‌పుట్ ఉదాహరణ** ఇది ఉండాలి:
-
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: file
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
-
-పూర్తి డాక్యుమెంటేషన్ మరియు దశలవారీ సూచనలకు, చూడండి: **[📖 సొల్యూషన్ డాక్యుమెంటేషన్](./solution/README.md)**
+పూర్తి డాక్యుమెంటేషన్ మరియు దశలవారీ సూచనల కోసం, చూడండి: **[📖 పరిష్కార డాక్యుమెంటేషన్](./solution/README.md)**
 
 ## 🎯 పూర్తి ఉదాహరణలు
 
-ఈ ట్యుటోరియల్‌లో చూచిన అన్ని ప్రోగ్రామింగ్ భాషల కోసం పూర్తి, పనిచేసే క్లయింట్ అమలు విధానాలు అందించబడ్డాయి. ఈ ఉదాహరణలు పై చెప్పిన అన్ని ఫంక్షనాలిటీలను చూపిస్తాయి మరియు మీ స్వంత ప్రాజెక్టుల కోసం రిఫరెన్స్ లేదా ప్రారంభ బిందువులుగా ఉపయోగించవచ్చు.
+ఈ స్వతంత్ర ఉదాహరణలు వివిధ క్లయింట్ ఆపరేషన్‌లను వివరిస్తాయి. ఇవి
+అన్నీ ఒకే ఫీచర్‌లను అమలు చేయవు లేదా ఒకే ట్రాన్స్‌పోర్ట్‌ను ఉపయోగించవు.
 
 ### అందుబాటులో ఉన్న పూర్తి ఉదాహరణలు
 
 | భాష | ఫైల్ | వివరణ |
 |----------|------|-------------|
-| **జావా** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | SSE ట్రాన్స్‌పోర్ట్‌తో పూర్తి జావా క్లయింట్, విస్తృత ఎర్రర్ హ్యాండ్లింగ్‌తో |
-| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | stdio ట్రాన్స్‌పోర్ట్ తో పూర్తి C# క్లయింట్, ఆటోమేటిక్ సర్వర్ స్టార్ట్‌తో |
-| **టైప్‌స్క్రిప్ట్** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | MCP ప్రోటోకాల్‌ను పూర్తి మద్దతు చేసే పూర్తి టైప్‌స్క్రిప్ట్ క్లయింట్ |
-| **పైథాన్** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | async/await నమూనాలతో పూర్తి పైథాన్ క్లయింట్ |
-| **రస్ట్** | [`client_example_rust.rs`](../../../../03-GettingStarted/02-client/client_example_rust.rs) | అసంక్రమ కార్యకలాపాల కోసం Tokio ఉపయోగించే పూర్తి రస్ట్ క్లయింట్ |
+| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Streamable HTTP ఉపయోగించే Java క్లయింట్ |
+| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | పూర్తి C# సర్వర్‌ను స్వయంచాలకంగా ప్రారంభించే stdio ట్రాన్స్‌పోర్ట్‌ను ఉపయోగించే క్లయింట్ |
+| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | టూల్స్, రిసోర్స్ మరియు ప్రాంప్ట్‌ను చూపించే TypeScript క్లయింట్ |
+| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | అందుబాటులో ఉన్న ప్రతి టూల్‌ను జాబితా చేయడానికి పేజినేషన్ కర్సర్‌లను అనుసరించే Async Python క్లయింట్ |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | అసింక్ ఆపరేషన్‌ల కోసం Tokioను ఉపయోగించే ప్రస్తుత Rust క్లయింట్ |
 
-ప్రతి పూర్తి ఉదాహరణలో ఉంటుంది:
-
-- ✅ **కనెక్షన్ ఏర్పాట్లు** మరియు ఎర్రర్ హ్యాండ్లింగ్
-- ✅ **సర్వర్ డిస్కవరీ** (టూల్స్, వనరులు, ప్రాంప్ట్‌లు ఉన్న చోట)
-- ✅ **క్యాలిక్యులేటర్ ఆపరేషన్లు** (జోడించు, తీసివేయి, గుణించు, భాగించు, సహాయం)
-- ✅ **ఫలితాల ప్రాసెసింగ్** మరియు ఫార్మాట్ చేయబడిన అవుట్‌పుట్
-- ✅ **విస్తృతమైన ఎర్రర్ హ్యాండ్లింగ్**
-
-- ✅ **శుభ్రంగా, డాక్యుమెంటులో ఉంచబడిన కోడ్** దశల వారీగా వ్యాఖ్యలతో
+**దీని స్థానంలో వచ్చినది:** నకిలీ Rust జాబితాను తొలగించారు, ఎందుకంటే అది
+పాత లైఫ్‌సైకిల్‌ను మరియు ఉనికిలో లేని పక్క సర్వర్ మార్గాన్ని ఉపయోగించింది. అమలు చేయగల
+[Rust పరిష్కారాన్ని](./solution/rust/README.md)ఉపయోగించండి; అది ఆధునిక డిస్కవరీని ఎంచుకుంటుంది.
+తొలగించిన హ్యాండ్‌షేక్ గురించి [2026-07-28 మార్పుల చిట్టా](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+చూడండి.
 
 ### పూర్తి ఉదాహరణలతో ప్రారంభించడం
 
-1. పై పట్టికలో నుండి **మీ ఇష్టమైన భాషను ఎంచుకోండి**
-2. **పూర్తి ఉదాహరణ ఫైల్‌ను సమీక్షించండి** పూర్తి అమలును అర్థం చేసుకోడానికి
-3. [`complete_examples.md`](./complete_examples.md)లో ఉన్న సూచనలను అనుసరించి **ఉదాహరణను జరపండి**
-4. **మీ ప్రత్యేక ఉపయోగ కేస్ కోసం ఉదాహరణను సవరించండి మరియు విస్తరించండి**
+1. **మీకు నచ్చిన భాషను ఎంచుకోండి** పై పట్టిక నుంచి
+2. **పూర్తి ఉదాహరణ ఫైల్‌ను పరిశీలించండి** పూర్తి అమలును అర్థం చేసుకోవడానికి
+3. **ఉదాహరణను నడపండి** దీన్ని ఉపయోగించి [`complete_examples.md`](./complete_examples.md)
+   లేదా Rust పరిష్కార మార్గదర్శిని ఉపయోగించి
+4. **మార్చి విస్తరించండి** మీ నిర్దిష్ట వినియోగ సందర్భానికి అనుగుణంగా ఉదాహరణను
 
-ఈ ఉదాహరణలను నడపడం మరియు అనుకూలీకరించడంపై విపులమైన డాక్యుమెంటేషన్ కోసం, చూడండి: **[📖 Complete Examples Documentation](./complete_examples.md)**
+ఈ ఉదాహరణలను అమలు చేయడం మరియు అనుకూలీకరించడం గురించి వివరమైన డాక్యుమెంటేషన్ కోసం, చూడండి: **[📖 పూర్తి ఉదాహరణల డాక్యుమెంటేషన్](./complete_examples.md)**
 
-### 💡 పరిష్కారం vs. పూర్తి ఉదాహరణలు
+### 💡 పరిష్కారం వర్సెస్ పూర్తి ఉదాహరణలు
 
 | **పరిష్కార ఫోల్డర్** | **పూర్తి ఉదాహరణలు** |
 |--------------------|--------------------- |
-| బిల్డ్ ఫైల్‌లతో పూర్తి ప్రాజెక్ట్ నిర్మాణం | ఒక్కో ఫైల్ అమలు |
-| ఆధారాలతో నడిపేందుకు సిద్ధంగా ఉంటుంది | కేంద్రీకృత కోడ్ ఉదాహరణలు |
-| ఉత్పత్తి-లాగే సెటప్ | విద్యాసంరచనా ఉదాహరణ |
-| భాషా-ప్రముఖ టూలింగ్ | భాషల మధ్య తులనాత్మక వివరాలూ |
+| బిల్డ్ ఫైల్‌లతో కూడిన పూర్తి ప్రాజెక్ట్ నిర్మాణం | ఒకే ఫైల్‌లోని అమలులు |
+| డిపెండెన్సీలతో వెంటనే అమలు చేయడానికి సిద్ధంగా ఉంటాయి | నిర్దిష్ట అంశాలపై దృష్టి పెట్టిన కోడ్ ఉదాహరణలు |
+| భాష-నిర్దిష్ట ప్రాజెక్ట్ | అభ్యాస సూచన |
+| భాష-నిర్దిష్ట టూలింగ్ | భాషల మధ్య పోలిక |
 
-రెండు పద్ధతులు విలువైనవి - పూర్తి ప్రాజెక్టులకి **పరిష్కార ఫోల్డర్**ను, నేర్చుకోవడం మరియు సూచనకి **పూర్తి ఉదాహరణలు**ని ఉపయోగించండి.
+రెండు విధానాలూ ఉపయోగకరమైనవే — **పరిష్కార ఫోల్డర్‌ను** పూర్తి ప్రాజెక్టుల కోసం, **పూర్తి ఉదాహరణలను** నేర్చుకోవడానికి మరియు సూచన కోసం ఉపయోగించండి.
 
-## ముఖ్యమైన పాఠాలు
+## ముఖ్యాంశాలు
 
-ఈ అధ్యాయానికి సంబంధించిన క్లైయింట్లపై ముఖ్యమైన పాఠాలు:
+క్లయింట్‌ల గురించి ఈ అధ్యాయంలోని ముఖ్యాంశాలు ఇవి:
 
-- సర్వర్‌పై ఫీచర్లను కనుగొనటానికి మరియు పిలవడానికి ఉపయోగించవచ్చు.
-- ఇది స్వయంగా ప్రారంభమయ్యే సర్వర్‌ను ప్రారంభించగలదు (ఈ అధ్యాయంలో లాగా), కానీ క్లైయింట్లు ఇప్పటికే నడుస్తున్న సర్వర్‌లకు కూడా కनेक్ట్ అవుతారు.
-- ఇది అన్వేషణలో ఉన్న ఇతర ప్రత్యామ్నాయాలతో పాటు సర్దుబాటు ఫంక్షనాలిటీని పరీక్షించడానికి గొప్ప మార్గం, ఇది గత అధ్యాయంలో వివరించబడినట్లు.
+- సర్వర్‌లోని ఫీచర్‌లను కనుగొనడానికి మరియు వాటిని అమలు చేయడానికి ఉపయోగించవచ్చు.
+- తాను ప్రారంభమవుతున్నప్పుడు సర్వర్‌ను కూడా ప్రారంభించగలదు (ఈ అధ్యాయంలో ఉన్నట్లుగా) అయితే క్లయింట్‌లు ఇప్పటికే నడుస్తున్న సర్వర్‌లకూ కనెక్ట్ కావచ్చు.
+- మునుపటి అధ్యాయంలో వివరించిన Inspector వంటి ప్రత్యామ్నాయాలతో పాటు, సర్వర్ సామర్థ్యాలను పరీక్షించడానికి ఇది గొప్ప మార్గం.
+
+## మీ అవగాహనను తనిఖీ చేసుకోండి
+
+ఒక టూల్‌ను పిలవడానికి ముందు టూల్‌లను ఎందుకు జాబితా చేయాలి? ఆ జాబితా క్లయింట్‌కు ఏ టూల్స్
+అందుబాటులో ఉన్నాయో, ప్రతి టూల్‌కు ఎలాంటి ఇన్‌పుట్ అవసరమో తెలియజేస్తుంది.
 
 ## అదనపు వనరులు
 
-- [MCPలో క్లైయింట్లను నిర్మించడం](https://modelcontextprotocol.io/quickstart/client)
+- [MCPలో క్లయింట్‌లను రూపొందించడం](https://modelcontextprotocol.io/quickstart/client)
 
 ## నమూనాలు
 
-- [జావా క్యాలిక్యులేటర్](../samples/java/calculator/README.md)
-- [.NET క్యాలిక్యులేటర్](../../../../03-GettingStarted/samples/csharp)
-- [జావాస్క్రిప్ట్ క్యాలిక్యులేటర్](../samples/javascript/README.md)
-- [టైప్స్క్రిప్ట్ క్యాలిక్యులేటర్](../samples/typescript/README.md)
-- [పైథాన్ క్యాలిక్యులేటర్](../../../../03-GettingStarted/samples/python)
-- [రస్ట్ క్యాలిక్యులేటర్](../../../../03-GettingStarted/samples/rust)
+- [Java కాలిక్యులేటర్](../samples/java/calculator/README.md)
+- [.NET కాలిక్యులేటర్](../../../../03-GettingStarted/samples/csharp)
+- [JavaScript కాలిక్యులేటర్](../samples/javascript/README.md)
+- [TypeScript కాలిక్యులేటర్](../samples/typescript/README.md)
+- [Python కాలిక్యులేటర్](../../../../03-GettingStarted/samples/python)
+- [Rust కాలిక్యులేటర్](../../../../03-GettingStarted/samples/rust)
 
-## తదుపరి ఏమిటి
+## తర్వాత ఏమిటి
 
-- తదుపరి: [LLMతో క్లైయింట్ సృష్టించడం](../03-llm-client/README.md)
+- తర్వాత: [LLMతో క్లయింట్‌ను సృష్టించడం](../03-llm-client/README.md)
 
 ---
 

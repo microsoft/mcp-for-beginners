@@ -1,642 +1,338 @@
-# రియల్-టైమ్ డేటా స్ట్రీమింగ్ కోసం మోడల్ కాంటెక్స్ ప్రోటోకాల్
+# MCP ద్వారా నిజ-సమయ డేటాను ప్రాసెస్ చేయండి
 
-## అవలోకనం
+> ఈ పాఠం లక్ష్యంగా పెట్టుకుంది [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-రియల్-టైమ్ డేటా స్ట్రీమింగ్ అనేది నేటి డేటా ఆధారిత ప్రపంచంలో చాలా అవసరమైనది, అందులో వ్యాపారాలు మరియు అనువర్తనాలు సమయోచిత నిర్ణయాలు తీసుకోవడానికి సమాచారాన్ని తక్షణమే పొందాలి. మోడల్ కాంటెక్స్ ప్రోటోకాల్ (MCP) ఈ రియల్-టైమ్ స్ట్రీమింగ్ ప్రక్రియలను మెరుగుపరచడంలో ఒక ప్రధాన అభివృద్ధిని సూచిస్తుంది, ఇది డేటా ప్రాసెసింగ్ సామర్థ్యాన్ని పెంచి, సందర్భ సమాచారాన్ని నిర్వహించడంతో పాటు మొత్తం సిస్టమ్ పనితీరును మెరుగుపరుస్తుంది.
+అమలు చేయగల ఉదాహరణలు Pythonను ఉపయోగిస్తాయి **3.13.17** మరియు `mcp` **2.3.0** నుండి
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-ఈ మాడ్యూల్ MCP రియల్-టైమ్ డేటా స్ట్రీమింగ్‌ను ఎలా మారుస్తుందో పరిశీలిస్తుంది. ఇవి AI మోడల్స్, స్ట్రీమింగ్ ప్లాట్‌ఫారమ్‌లు మరియు అనువర్తనాల మధ్య సందర్భ నిర్వహణకు ఒక ప్రమాణీకృత దృష్టికోణాన్ని అందిస్తుంది.
+**దశ 5 · అధునాతన · అంచనా సమయం 60–120 నిమిషాలు**, సెటప్, డౌన్‌లోడ్‌లు,
+మరియు క్లౌడ్ ప్రొవిజనింగ్ మినహా. పూర్తి చేయండి [మాడ్యూల్ 09](../../09-CaseStudy/README.md)
+మరియు సిద్ధం చేసుకోండి [స్థానిక పరీక్షా వాతావరణాన్ని](../README.md#run-and-validate).
+బ్రోకర్ అనేది అప్లికేషన్ల మధ్య ఈవెంట్‌లను స్వీకరించి పంపిణీ చేసే సేవ.
+Pulsar సబ్‌స్క్రిప్షన్ వినియోగదారులు సందేశాలను ఎలా పంచుకుంటారు, ధృవీకరిస్తారు అనేదాన్ని నిర్వచిస్తుంది.
+సర్వర్-పంపిన ఈవెంట్‌లు (SSE) HTTP ద్వారా సర్వర్ ఈవెంట్‌లను పంపే ఒక మార్గం.
 
-## రియల్-టైమ్ డేటా స్ట్రీమింగ్ పరిచయం
+## అభ్యసన లక్ష్యాలు
 
-రియల్-టైమ్ డేటా స్ట్రీమింగ్ అనేది నిరंतर డేటా జెనరేషన్, ప్రాసెసింగ్, మరియు విశ్లేషణను సాధ్యమయ్యే సాంకేతిక పద్ధతి, ఇందులో సిస్టమ్‌లు కొత్త సమాచారం వస్తే వెంటనే స్పందిస్తాయి. సంప్రదాయ బ్యాచ్ ప్రాసెసింగ్‌తో భిన్నంగా, ఇది గమనంలో ఉన్న డేటాను ప్రాసెస్ చేసి, తరచూ చురుకైన జ్ఞానాన్ని మరియు చర్యలను సులభతరం చేస్తుంది.
+- బ్రోకర్ డేటా స్ట్రీమింగ్‌ను MCP ప్రతిస్పందన స్ట్రీమింగ్ నుండి వేరు చేయండి.
+- అభ్యర్థన పరిధిలోని పురోగతితో పరిమిత ఈవెంట్ బ్యాచ్‌ను ప్రాసెస్ చేయండి.
+- బ్యాక్‌ప్రెషర్, రద్దు, క్రమబద్ధీకరణ, రీప్లే విధానాలను వర్తింపజేయండి.
+- టాస్క్ హ్యాండిల్, సబ్‌స్క్రిప్షన్, అభ్యర్థన పురోగతి—వీటిలో దేనిని ఎంచుకోవాలో తెలుసుకుని,
+  ప్రతి దాని వైఫల్యం నుంచి తిరిగి కోలుకోండి.
+- Kafka/పరస్పర అనుకూల MCP ఎండ్‌పాయింట్ వెనుక Pulsar సమీకరణాన్ని రూపొందించండి.
 
-### రియల్-టైమ్ డేటా స్ట్రీమింగ్ యొక్క ప్రాథమిక భావాలు:
+## ఉదాహరణను అమలు చేయండి
 
-- **నిరంతర డేటా ప్రవాహం**: డేటా నిరంతరంగా, ఎప్పుడూ ముగియని సంఘటనలు లేదా రికార్డుల ప్రాసెసింగ్ ద్వారా నిర్వహించబడుతుంది.
-- **తక్కువ ఆలస్యం ప్రాసెసింగ్**: డేటా ఉత్పత్తి మరియు ప్రాసెసింగ్ మధ్య సమయాన్ని తక్కువగా ఉంచేందుకు సిస్టమ్‌లు రూపొదింపబడతాయి.
-- **స్కేలబిలిటీ**: స్ట్రీమింగ్ వాస్తవాలు మారవచ్చు - పెద్ద డేటా పరిమాణాలు మరియు వేగాలను నిర్వహించగలగాలి.
-- **ఫాల్ట్ టోలరెన్స్**: డేటా ప్రవాహం నిలిపివేయకుండా సిస్టమ్ లోపాలను అమర్చి నిర్వహించాలి.
-- **స్థితిస్థాపక ప్రాసెసింగ్**: సంఘటనల మధ్య స.context నిలుపుకోవడం అర్థవంతమైన విశ్లేషణకు అవసరం.
+దీనితో ప్రారంభించండి `stream_observations` లో
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py). ఇది 1-10
+సింథటిక్ పరిశీలనలను ప్రాసెస్ చేసి, ఒక్కొక్కటి తర్వాత పురోగతిని తెలియజేసి, తుది
+నిర్మిత ఫలితాన్ని అందిస్తుంది. సింథటిక్ విలువలు స్పష్టమైన పరీక్షా ఫిక్చర్‌లు; బ్రోకర్ విఫలమైనప్పుడు
+ఉత్పత్తి ప్రత్యామ్నాయంగా ఉపయోగించేవి కావు.
 
-### మోడల్ కాంటెక్స్ ప్రోటోకాల్ మరియు రియల్-టైమ్ స్ట్రీమింగ్
+దీనినుంచి `05-AdvancedTopics`:
 
-మోడల్ కాంటెక్స్ ప్రోటోకాల్ (MCP) రియల్-టైమ్ స్ట్రీమింగ్ పర్యావరణాల్లో క్రింది ముఖ్యమైన సవాళ్లను పరిష్కరిస్తుంది:
-
-1. **సందర్భ కొనసాగింపు**: MCP పంపిణీ చేసిన స్ట్రీమింగ్ భాగాల మధ్య సందర్భాన్ని సరిగ్గా నిర్వహించే విధానం అందిస్తుంది, దీంతో AI మోడల్స్ మరియు ప్రాసెసింగ్ నోడ్స్ సంబంధిత గత సమాచారం మరియు పరిసర సమాచారానికి యాక్సెస్ కలిగి ఉంటాయి.
-
-2. **ఫలవంతమైన స్థితి నిర్వహణ**: సందర్భ మార్పిడి కోసం ఆకృతీకరించిన పద్ధతులు ద్వారా MCP స్ట్రీమింగ్ పైప్‌లైన్లలో స్థితి నిర్వహణలో ఉన్న జరుగును తగ్గిస్తుంది.
-
-3. **అంతర్క్రియాత్మకత**: వివిధ స్ట్రీమింగ్ సాంకేతికతలు మరియు AI మోడల్స్ మధ్య సందర్భ భాగస్వామ్యం కోసం పాఠ్యాన్ని సృష్టించడం ద్వారా, మరింత లవచికమైన మరియు విస్తృతమైన వాస్తవ నిర్మాణాలు సాధ్యం అవుతాయి.
-
-4. **స్ట్రీమింగ్‌కు అనుకూలమైన సందర్భం**: MCP అమలు చేసే సందర్భాల్లో, రియల్-టైమ్ నిర్ణయాల కోసం అత్యంత సంబంధితమైన సందర్భ అంశాలు ప్రాధాన్యం పొందుతాయి, ఇది పనితీరును మరియు ఖచ్చితత్వాన్ని మెరుగుపరుస్తుంది.
-
-5. **అనుకూల ప్రాసెసింగ్**: MCP ద్వారా సరైన సందర్భ నిర్వహణతో, స్ట్రీమింగ్ సిస్టమ్స్ డేటాలో పరిణత పరిస్థితులు మరియు నమూనాల ఆధారంగా ప్రాసెసింగ్‌ను డైనమిక్‌గా సర్దుబాటు చేసుకోవచ్చు.
-
-ఇంటర్నెట్ ఆఫ్ థింగ్స్ (IoT) సెన్సార్ నెట్‌వర్క్స్ నుండి ఆర్థిక ట్రేడింగ్ ప్లాట్‌ఫారమ్‌ల వరకు ఆధునిక అనువర్తనాల్లో, MCP మరియు స్ట్రీమింగ్ సాంకేతికతల సమ్మిళితం మరింత బుద్ధివంతమైన, సందర్భం-అడుగడుగునూ తెలుసుకునే ప్రాసెసింగ్‌ను సాధ్యమవుతుంది, ఇది క్లిష్టమైన, పరిణామాత్మక పరిస్థితులకు తగిన విధంగా స్పందిస్తుంది.
-
-## నేర్చుకోవాల్సిన లక్ష్యాలు
-
-ఈ పాఠం ముగింపు నాటికి, మీరు చేయగలిగేది:
-
-- రియల్-టైమ్ డేటా స్ట్రీమింగ్ పాత భావనలను మరియు సవాళ్లను అవగాహన చేసుకోవడం
-- మోడల్ కాంటెక్స్ ప్రోటోకాల్ (MCP) రియల్-టైమ్ డేటా స్ట్రీమింగ్‌ను ఎలా మెరుగుపరిస్తుందో వివరించడం
-- Kafka మరియు Pulsar వంటి ప్రసిద్ధ ఫ్రేమ్‌వర్క్స్ ఉపయోగించి MCP ఆధారిత స్ట్రీమింగ్ పరిష్కారాలను అమలు చేయడం
-- MCP తో ఫాల్ట్-టోలరెంట్, అధిక-ప్రదర్శన స్ట్రీమింగ్ వాస్తవ నిర్మాణాలను రూపకల్పన చేయడం మరియు మోహరించడం
-- MCP సిద్ధాంతాలను IoT, ఆర్థిక ట్రేడింగ్, మరియు AI ఆధారిత విశ్లేషణ సందర్భాలలో వర్తింపజేయడం
-- MCP-ఆధారిత స్ట్రీమింగ్ సాంకేతికతలలో అభివృద్ధి చెందుతున్న ధోరణులు మరియు భవిష్యత్తు ఆవిష్కరణలను మూల్యాంకనం చేయడం
-
-### నిర్వచనం మరియు ప్రాముఖ్యత
-
-రియల్-టైమ్ డేటా స్ట్రీమింగ్ అంటే తక్కువ ఆలస్యంతో డేటా నిరంతరం సృష్టించబడటం, ప్రాసెస్ చేయబడటం, మరియు పంపిణీ చేయబడటాన్ని సూచిస్తుంది. బ్యాచ్ ప్రాసెసింగ్‌లో డేటా సమూహాలుగా సేకరించడం మరియు ప్రాసెస్ చేయడం జరిగితే, స్ట్రీమింగ్ డేటా ఆమోద సమయంలోలాంటి లోపలి మెరుగుదలలతో ప్రాసెస్ అవుతుంది, వెంటనే అర్థం చేసుకోవడం మరియు చర్యలు తీసుకోవడం చేయగలదు.
-
-రియల్-టైమ్ డేటా స్ట్రీమింగ్ యొక్క ముఖ్య లక్షణాలు:
-
-- **తక్కువ ఆలస్యం**: మిల్లీసెకన్ల నుండి సెకన్ల పాటు డేటాను ప్రాసెస్ చేసి విశ్లేషించడం
-- **నిరంతర ప్రవాహం**: వివిధ మూలాల నుండి నిరవధిక డేటా ప్రవాహం
-- **తక్షణ ప్రాసెసింగ్**: డేటా వచ్చిన వెంటనే విశ్లేషించడం, బ్యాచ్‌లకు కాకుండా
-- **సంఘటనల ఆధారిత వాస్తవ నిర్మాణం**: సంఘటనలు జరిగిన వెంటనే స్పందించడం
-
-### సంప్రదాయ డేటా స్ట్రీమింగ్‌లో సవాళ్లు
-
-సంప్రదాయ డేటా స్ట్రీమింగ్ విధానాలు కొన్ని పరిమితులను ఎదుర్కొంటున్నాయి:
-
-1. **సందర్భం కోల్పోటం**: పంపిణీబడిన సిస్టమ్‌లలో సందర్భాన్ని నిర్వహించడంలో కష్టతనాలు
-2. **స్కేలబిలిటీ సమస్యలు**: అధిక-పరిమాణం, అధిక-వేగం డేటాను నిర్వహించడంలో సవాళ్లు
-3. **సంయోజన సంక్లిష్టత**: వేర్వేరు సిస్టమ్‌ల మధ్య అంతర్క్రియ మార్చడంలో ఇబ్బందులు
-4. **ఆలస్యం నిర్వహణ**: ప్రసంగ సామర్థ్యం మరియు ప్రాసెసింగ్ సమయంలో సమతౌల్యం సాధించడం
-5. **డేటా ప్రతిరూపత**: స్ట్రీమ్ అంతటా డేటా ఖచ్చితత్వం మరియు సంపూర్ణతను నిర్ధారించడం
-
-## మోడల్ కాంటెక్స్ ప్రోటోకాల్ (MCP)ని అర్థం చేసుకోవడం
-
-### MCP అంటే ఏమిటి?
-
-మోడల్ కాంటెక్స్ ప్రోటోకాల్ (MCP) అనేది AI మోడల్స్ మరియు అనువర్తనాల మధ్య సమర్థవంతమైన పరస్పర చర్యను సులభతరం చేయడానికి రూపొందించిన ప్రమాణీకృత కమ్యూనికేషన్ ప్రోటోకాల్. రియల్-టైమ్ డేటా స్ట్రీమింగ్ సందర్భంలో, MCP ఇది కిందివాటికి ఫ్రేమ్‌వర్క్ అందిస్తుంది:
-
-- డేటా పైప్‌లైన్ అంతటా సందర్భాన్ని పరిరక్షించడం
-- డేటా మార్పిడి ఫార్మాట్లను ప్రమాణీకృతం చేయించడం
-- పెద్ద డేటాసెట్ల ప్రసారాన్ని ఆప్టిమైజ్ చేయడం
-- మోడల్-టు-మోడల్ మరియు మోడల్-టు-అప్లికేషన్ కమ్యూనికేషన్‌ను మెరుగుపరచడం
-
-### ప్రాథమిక భాగాలు మరియు వాస్తవ నిర్మాణం
-
-రియల్-టైమ్ స్ట్రీమింగ్ కోసం MCP వాస్తవ నిర్మాణంలో కొన్ని ప్రధాన భాగాలు ఉంటాయి:
-
-1. **కాంటెక్స్ హ్యాండ్లర్స్**: స్ట్రీమింగ్ పైప్‌లైన్ అంతటా సందర్భ సమాచారం నిర్వహించడం మరియు పరిరక్షించడం
-2. **స్ట్రీమ్ ప్రాసెసర్లు**: సందర్భ-జ్ఞానంతో కూడిన పరిణామ เทคนิคలతో డేటా స్ట్రీమ్స్‌ను ప్రాసెస్ చేయడం
-3. **ప్రోటోకాల్ అడాప్టర్స్**: వేర్వేరు స్ట్రీమింగ్ ప్రోటోకాల్స్ మధ్య కాంటెక్స్ నిలుపుకున్నప్పటికీ మార్పిడి చేయడం
-4. **కాంటెక్స్ స్టోర్**: సందర్భ సమాచారాన్ని సమర్థవంతంగా నిల్వచేసి తిరిగి పొందడం
-5. **స్ట్రీమింగ్ కనెక్టర్స్**: వివిధ స్ట్రీమింగ్ ప్లాట్‌ఫారమ్‌లకు (Kafka, Pulsar, Kinesis, మొదలైనవి) కనెక్ట్ చేయడం
-
-```mermaid
-graph TD
-    subgraph "డేటా మూలాలు"
-        IoT[IoT పరికరాలు]
-        APIs[APIలు]
-        DB[డేటాబేసులు]
-        Apps[అప్లికేషన్లు]
-    end
-
-    subgraph "MCP స్ట్రీమింగ్ లేయర్"
-        SC[స్ట్రీమింగ్ కనెక్టర్లు]
-        PA[ప్రోటోకాల్ అడాప్టర్లు]
-        CH[కంటెక్స్ట్ హాండ్లర్లు]
-        SP[స్ట్రీమ్ ప్రాసెసర్లు]
-        CS[కంటెక్స్ట్ స్టోర్]
-    end
-
-    subgraph "ప్రాసెసింగ్ & విశ్లేషణ"
-        RT[రియల్-టైమ్ విశ్లేషణ]
-        ML[ఎమ్.ఎల్. మోడల్స్]
-        CEP[జటిల ఈవెంట్ ప్రాసెసింగ్]
-        Viz[విజువలైజేషన్]
-    end
-
-    subgraph "అప్లికేషన్లు & సేవలు"
-        DA[నిర్ణయ ఆటోమేషన్]
-        Alerts[అలర్ట్ సిస్టమ్లు]
-        DL[డేటా లేక్/గ్యారహౌస్]
-        API[API సేవలు]
-    end
-
-    IoT -->|డాటా| SC
-    APIs -->|డాటా| SC
-    DB -->|మార్పులు| SC
-    Apps -->|ఈవెంట్లు| SC
-    
-    SC -->|కాంపి స్ట్రీమ్స్| PA
-    PA -->|సాధారణీకృత స్ట్రీమ్స్| CH
-    CH <-->|కంటెక్స్ట్ ఆపరేషన్లు| CS
-    CH -->|కంటెక్స్ట్-సంపన్మైన డేటా| SP
-    SP -->|ప్రాసెస్డ్ స్ట్రీమ్స్| RT
-    SP -->|ఫీచర్లు| ML
-    SP -->|ఈవెంట్లు| CEP
-    
-    RT -->|అనుభవాలు| Viz
-    ML -->|భవిష్యత్తు ఊహలు| DA
-    CEP -->|జటిల ఈవెంట్లు| Alerts
-    Viz -->|డాష్బోర్డ్లు| Users((వినియోగదారులు))
-    
-    RT -.->|చరిత్ర డేటా| DL
-    ML -.->|మోడల్ ఫలితాలు| DL
-    CEP -.->|ఈవెంట్ లాగ్లు| DL
-    
-    DA -->|చర్యలు| API
-    Alerts -->|సూచనలు| API
-    DL <-->|డేటా ప్రాప్తి| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
+పరీక్ష అధికారిక SDK ద్వారా కాల్ చేసి, పరిశీలనల క్రమం, మూడు పురోగతి నవీకరణలను ధృవీకరించి, తుది
+ఫలితాన్ని తనిఖీ చేస్తుంది `resultType: "complete"`.
+క్లయింట్ అవుట్‌పుట్‌లో,
+క్రమ సంఖ్య విలువలతో `0`, `1`, మరియు `2`. Python దిగుమతి విఫలమైతే,
+దీనిలోని వాతావరణాన్ని సక్రియం చేయండి [మాడ్యూల్ సెటప్](../README.md#run-and-validate).
+ఈ [క్యూ అడాప్టర్](../../../../05-AdvancedTopics/samples/queue_transport.py) పరిమిత
+ఒక-సందేశ క్యూ‌లు, నిర్ణీత ట్రాన్స్‌పోర్ట్ శుభ్రపరిచే విధానాన్ని చూపిస్తుంది.
 
-### MCP రియల్-టైమ్ డేటా హ్యాండ్లింగ్‌ను ఎలా మెరుగుపరుస్తుంది
+## మూడు వేర్వేరు స్ట్రీమ్‌లు
 
-MCP సంప్రదాయ స్ట్రీమింగ్ సవాళ్లను ఈ విధంగా పరిష్కరిస్తుంది:
+| స్ట్రీమ్ | ప్రయోజనం | జీవితకాలం |
+| --- | --- | --- |
+| బ్రోకర్ టాపిక్ | శాశ్వత ఈవెంట్‌లు, చెక్‌పాయింట్లు | MCPపై ఆధారపడదు |
+| టూల్ ప్రతిస్పందన/పురోగతి | ఒక ఆపరేషన్ కోసం పనిని నివేదించండి | ఆ అభ్యర్థన |
+| `subscriptions/listen` | ఎంచుకుని ప్రారంభించే మార్పు నోటిఫికేషన్‌లు | ఒక POST స్ట్రీమ్ |
 
-- **సందర్భ సమగ్రత**: డేటా బిందువుల మధ్య సంబంధాలను పైప్‌లైన్ అంతటా నిలుపుకొనడం
-- **ఆప్టిమైజ్డ్ ప్రసారం**: తెలివైన సందర్భ నిర్వహణ ద్వారా డేటా మార్పిడిలో మిగతావుతలను తగ్గించడం
-- **ప్రమాణీకృత ఇంటర్‌ఫేస్లు**: స్ట్రీమింగ్ భాగాల కోసం ఆసక్తికరమైన APIs అందించడం
-- **అల్ప ఆలస్యం**: సమర్థవంతమైన సందర్భ నిర్వహణ ద్వారా ప్రాసెసింగ్ తగినంత తక్కువగా చేయడం
-- **మెరుగైన స్కేలబిలిటీ**: సందర్భాన్ని నిలుపుకుని హారిజాంటల్ స్కేలింగ్‌కు మద్దతు ఇవ్వడం
+యాదృచ్ఛిక టెలిమెట్రీని MCP వనరు-మార్పు నోటిఫికేషన్‌లుగా పంపవద్దు; అలాగే
+సాధారణ బ్రోకర్ సబ్‌స్క్రిప్షన్‌లా టూల్ అభ్యర్థనను నిరవధికంగా తెరిచి ఉంచవద్దు. పరిమిత
+ప్రశ్నలు, స్నాప్‌షాట్‌లు లేదా అప్లికేషన్‌కు తగిన సర్వర్-సృష్టించిన కర్సర్ హ్యాండిల్‌లను అందించండి.
+హ్యాండిల్‌ల గడువు ముగియాలి, వాటిని రద్దు చేయగలగాలి, ప్రతి వినియోగంలో అనుమతి తనిఖీ జరగాలి.
 
-## ఏకీకరణ మరియు అమలు
+MCPలో అన్ని కనెక్షన్‌లకు ఉమ్మడైన ప్రారంభీకరణ లేదా ప్రోటోకాల్ సెషన్ ఉండదు. విరిగిన
+ప్రతిస్పందన స్ట్రీమ్‌లో ప్రస్తుత అభ్యర్థన పోతుంది; ప్రస్తుత Streamable HTTP, SSE ఈవెంట్ IDల ద్వారా తిరిగి ప్రారంభించదు లేదా
+ద్వారా కొనసాగించదు `Last-Event-ID`అప్లికేషన్ కర్సర్ ఉద్దేశపూర్వక రీప్లేకు
+మద్దతు ఇవ్వగలదు, కానీ అది ట్రాన్స్‌పోర్ట్ పునఃప్రారంభ సామర్థ్యం కాదు.
 
-రియల్-టైమ్ డేటా స్ట్రీమింగ్ సిస్టమ్స్ పనితీరు మరియు సందర్భ సమగ్రత రెండింటినీ సమర్ధవంతంగా నిర్వహించేందుకు జాగ్రత్తనైన వాస్తవ నిర్మాణ రూపకల్పన మరియు అమలు అవసరం. మోడల్ కాంటెక్స్ ప్రోటోకాల్ (MCP) AI మోడల్స్ మరియు స్ట్రీమింగ్ సాంకేతికతలను ఏకీకృతంగా కలపడానికి ప్రమాణీకృత దృష్టికోణం అందిస్తూ, మరింత అవగాహన గల సందర్భ-ఆధారిత ప్రాసెసింగ్ పైప్‌లైన్లను సృష్టించగలదు.
+## తర్వాత మళ్లీ అడగండి, మారినప్పుడు నాకు చెప్పండి లేదా దాని పురోగతి ఎలా ఉందో చెప్పండి
 
-### స్ట్రీమింగ్ వాస్తవ నిర్మాణాల్లో MCP ఏకీకరణ అవగాహన
+క్లయింట్ సమాధానం కోసం వేచి ఉండలేనప్పుడు, అది మూడు
+ప్రశ్నల్లో ఒకదాన్ని అడుగుతోంది. MCP 2026-07-28 ఒక్కో ప్రశ్నకు వేర్వేరు విధానాన్ని సమాధానంగా ఇస్తుంది; వాటిలో ప్రతి
+ఒక్కటి వేర్వేరు విధంగా విఫలమవుతుంది. “స్ట్రీమింగ్” అనే పదం ఆధారంగా కాకుండా, మీరు అడిగే ప్రశ్న ఆధారంగా ఎంచుకోండి:
+ఈ విధంగా:
 
-రియల్-టైమ్ స్ట్రీమింగ్ వాతావరణాల్లో MCP అమలు చెందడానికి కొన్ని ముఖ్య అంశాలు:
+| నమూనా | MCP విధానం | ఉపయోగించే స్ట్రీమ్ | ఎవరు ప్రారంభిస్తారు | వైఫల్యం జరిగినప్పుడు ఏమవుతుంది | క్లయింట్ తర్వాత ఏమి చేస్తుంది | ల్యాబ్ |
+| --- | --- | --- | --- | --- | --- | --- |
+| **తర్వాత మళ్లీ అడగండి** | Tasks ఎక్స్‌టెన్షన్, `io.modelcontextprotocol/tasks`. ఇది మీరు ఎంచుకుని ప్రారంభించే బీటా ఎక్స్‌టెన్షన్; కోర్ ప్రోటోకాల్‌లో భాగం కాదు. ఒక కాల్ టాస్క్ హ్యాండిల్‌ను ఇస్తుంది; ఆ తర్వాత మీరు ఉపయోగించేది `tasks/get`, `tasks/update`, మరియు `tasks/cancel`. | ఏదీ తెరిచి ఉంచబడదు. ప్రతి పోలింగ్ దాని స్వంత ప్రతిస్పందనతో కూడిన చిన్న అభ్యర్థన. | క్లయింట్ ఎక్స్‌టెన్షన్‌ను ప్రకటిస్తుంది. ఒక్కో అభ్యర్థనకు హ్యాండిల్ ఇవ్వాలా వద్దా అని సర్వర్ నిర్ణయిస్తుంది. | మరొక కాలర్‌ది `tasks/get` అవుతుంది `-32602`. ఒక `tasks/cancel` టాస్క్ ఇంకా కొనసాగుతుండగానే ధృవీకరించబడుతుంది `working`. | టాస్క్ IDని శాశ్వత నిల్వలో ఉంచి, టాస్క్ తుది స్థితికి చేరేవరకు `pollIntervalMs` వద్ద పోలింగ్ చేయండి. | [Tasks ల్యాబ్](../mcp-tasks/README.md#run-the-lab) |
+| **కేటలాగ్ మారినప్పుడు నాకు చెప్పండి** | కోర్ `subscriptions/listen`, వంటి ఫిల్టర్‌లతో `toolsListChanged` లేదా `resourceSubscriptions`, ధృవీకరణతో, సబ్‌స్క్రిప్షన్ IDతో గుర్తించిన నోటిఫికేషన్‌లతో. | వినడానికి చేసిన అభ్యర్థనకు చెందిన దీర్ఘకాలిక ప్రతిస్పందన స్ట్రీమ్. | క్లయింట్, తనకు కావాల్సిన నోటిఫికేషన్ రకాలను పేర్కొంటూ. | స్ట్రీమ్ ముగుస్తుంది; కానీ `subscriptions/listen` ఫలితం ఉండదు. అది ఆఫ్‌లైన్‌లో ఉన్నప్పుడు జరిగిన మార్పు మళ్లీ పంపబడదు. | కొత్త అభ్యర్థన IDతో మళ్లీ వినండి, కొత్త ధృవీకరణ కోసం వేచి ఉండండి, ఆపై మీకు అవసరమైన దాన్ని మళ్లీ చదవండి. | [సబ్‌స్క్రిప్షన్‌ల ల్యాబ్](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **ఈ అభ్యర్థన ఎలా సాగుతోందో నాకు చెప్పండి** | కోర్ `notifications/progress`, అభ్యర్థన పంపిన `progressToken` తో సరిపోల్చబడుతుంది `_meta`. | ఆ ఒక్క అభ్యర్థనకు చెందిన ప్రతిస్పందన స్ట్రీమ్. | క్లయింట్, `progressToken`ను పంపడం ద్వారా. నివేదించాలా వద్దా అని సర్వర్ నిర్ణయిస్తుంది. | 2లో 2 పురోగతి చేరిన తర్వాత ప్రతిస్పందన పోతుంది. స్ట్రీమ్‌ను కొనసాగించేదీ, ప్రతిస్పందనను మళ్లీ పంపేదీ ఏదీ ఉండదు. | ఫలితాన్ని తెలుసుకోవడానికి మళ్లీ చదవండి, లేదా కొత్త అభ్యర్థన IDతో కొత్త అభ్యర్థన పంపండి. రైట్ ఆపరేషన్‌తో పాటు ఆపరేషన్ కీని పంపండి. | [సబ్‌స్క్రిప్షన్‌ల ల్యాబ్, కాల్ స్ట్రీమ్](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-1. **కాంటెక్స్ సీరియలైజేషన్ మరియు ట్రాన్స్‌పోర్ట్**: MCP స్ట్రీమింగ్ డేటా ప్యాకెట్లలో సందర్భ సమాచారాన్ని ఎఫిషియెంట్‌గా ఎన్కోడ్ చేసేందుకు పద్ధతులు అందిస్తుంది. దీని వల్ల అవసరమైన సందర్భం డేటా ప్రాసెసింగ్ పైప్‌లైన్ అంతటా అనుసరిస్తుంది. ఇది స్ట్రీమింగ్ ట్రాన్స్‌పోర్ట్ కోసం ఆప్టిమైజ్ చేసిన ప్రమాణీకృత సీరియలైజేషన్ ఫార్మాట్లను కలిగి ఉంటుంది.
+వాటిని కలిపి ఉపయోగించవచ్చు. సబ్‌స్క్రిప్షన్‌ల ల్యాబ్ ఒక వినికిడి స్ట్రీమ్‌ను తెరిచి ఉంచుతుంది
+అదే సమయంలో పురోగతిని నివేదించే టూల్‌ను కాల్ చేస్తుంది; క్లయింట్ ఈ రెండింటిని
+వేరు చేయడానికి `subscriptionId` మరియు `progressToken`.
 
-2. **స్థితిస్థాపక స్ట్రీమ్ ప్రాసెసింగ్**: MCP సాంప్రదాయంగా కష్టమైన స్థితి నిర్వహణ సమస్యలను అధిగమించేలా ప్రాసెసింగ్ నోడ్లలో స.context ప్రాతినిధ్యాన్ని స్థిరంగా ఉంచుతూ, మరింత జ్ఞానపూర్వకమైన స్థితిస్థాపక ప్రాసెసింగ్‌కు అనుమతిస్తుంది. ఇది పంపిణీ చేసిన స్ట్రీమింగ్ వాస్తవ నిర్మాణాల్లో బాండ్ అవుతుంది.
+### ట్రేస్‌లను సంగ్రహించి తనిఖీ చేయండి
 
-3. **ఈవెంట్-టైమ్ మరియు ప్రాసెసింగ్-టైమ్**: MCP స్ట్రీమింగ్ సిస్టమ్స్‌లో ఈవెంట్లు ఎప్పుడైన జరిగాయి మరియు ఎప్పుడైన ప్రాసెస్ చేయబడ్డాయి అనే వ్యత్యాసాలను పరిష్కరించగలది. ప్రోటోకాల్ ఈవెంట్ టైమ్ సూత్రాలను నిలుపుకునే కాల ఆధారిత సందర్భాన్ని చేర్చవచ్చు.
+క్రింద ఉన్న ప్రతి వైఫల్య ట్రేస్ ల్యాబ్‌ల స్వంత సర్వర్ కోడ్‌ను నిజంగా అమలు చేయడం ద్వారా వచ్చింది;
+చేతితో రాసిన ఉదాహరణ కాదు. [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) అమలు చేస్తుంది
+ప్రతి సందర్భాన్ని ప్రత్యేక Python ప్రాసెస్‌లో, ప్రతి సందేశాన్ని రికార్డ్ చేస్తూ, ఒక వైఫల్యాన్ని ప్రవేశపెడుతూ
+నుంచి `05-AdvancedTopics/mcp-realtimestreaming/traces`, అమలు చేయండి:
 
-4. **బ్యాక్ ప్రెషర్ నిర్వహణ**: MCP సందర్భ నిర్వహణను ప్రమాణీకరించడం ద్వారా స్ట్రీమింగ్ సిస్టమ్స్‌లో బ్యాక్ ప్రెషర్ నిర్వహణ సులభమవుతుంది, ఇది భాగాలు తమ ప్రాసెసింగ్ సామర్థ్యాలను తెలియజేసి ఫ్లోను సర్దుబాటు చేసుకోవడానికి సహాయపడుతుంది.
-
-5. **కాంటెక్స్ విండోవింగ్ మరియు సమాహరణ**: MCP కాలంలో మరియు సంబంధిత సందర్భాల ఆకృతీకరణలను అందిస్తూ, ఇనుము, మరింతజ్ఞానపూర్వక సమాహరణలను సంఘటనల స్ట్రీమ్స్ అంతటా చేయగలుగుతుంది.
-
-6. **నిజమైన-ఒకసారి ప్రాసెసింగ్**: నిజమైన-ఒకసారి సూత్రాలు అవసరమైన స్ట్రీమింగ్ సిస్టమ్స్ లో MCP ప్రాసెసింగ్ మెటాడాటాను చేర్చగలిగితే పంపిణీ భాగాలలో ప్రాసెసింగ్ స్థితిని ట్రాక్ చేసి ధృవీకరించడానికి సహాయపడుతుంది.
-
-వివిధ స్ట్రీమింగ్ సాంకేతికతల్లో MCP అమలు సందర్భ నిర్వహణకు ఏకైక దృష్టికోణాన్ని సృష్టిస్తుంది, ఇది ప్రత్యేక ఏకీకరణ కోడ్ అవసరాన్ని తగ్గించి, డేటా పైప్‌లైన్ ద్వారా ప్రవహించే సందర్భాన్ని నిర్వహించే సామర్థ్యాన్ని పెంచుతుంది.
-
-### వివిధ డేటా స్ట్రీమింగ్ ఫ్రేమ్‌వర్క్లలో MCP
-
-ఈ ఉదాహరణలు ప్రస్తుత MCP స్పెసిఫికేషన్‌ను అనుసరించి JSON-RPC ఆధారిత ప్రోటోకాల్తో వేర్వేరు ట్రాన్స్‌పోర్ట్ యంత్రాంగాలను చూపిస్తాయి. కోడ్ తగినట్లుగా Kafka మరియు Pulsar వంటి స్ట్రీమింగ్ ప్లాట్‌ఫార్మ్‌లను ఇన్‌స్టాల్ చేసుకునే మెళకువను చేర్చే విధానాన్ని ప్రదర్శిస్తుంది, MCP ప్రోటోకాల్‌తో పూర్తి సాదృశ్యం ఉన్నట్లు నిర్ధారిస్తుంది.
-
-ఈ ఉదాహరణలు MCPకి కేంద్రమైన సందర్భ అవగాహనను నిలుపుకునేందుకు ఎలా స్ట్రీమింగ్ ప్లాట్‌ఫారమ్‌లను అనుసంధానించవచ్చో చూపించేందుకు రూపొందించబడ్డాయి. ఈ విధానం జూన్ 2025 నాటికి MCP స్పెసిఫికేషన్ ప్రస్తుత స్థితిని క్రమంగా ప్రతిబింబిస్తుంది.
-
-MCPని ప్రసిద్ధ స్ట్రీమింగ్ ఫ్రేమ్‌వర్క్స్‌తో అనుసంధానించవచ్చు, వాటిలో:
-
-#### అపచ్చే కాఫ్కా (Apache Kafka) ఏకీకరణ
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# MCP ని Kafkaతో జతచేసేందుకు అనుకూల రవాణా తరగతి
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # సందేశ విలువను JSON-RPCగా విశ్లేషించండి
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # కాల్‌బ్యాక్‌లను ప్రారంభించండి
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Kafka MCP రవాణా యొక్క ఉదాహరణ ఉపయోగం
-async def kafka_mcp_example():
-    # Kafka రవాణాతో MCP క్లయింట్‌ను సృష్టించండి
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # Kafka రవాణాను సృష్టించి కనెక్ట్ చేయండి
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # MCP సెషన్‌ను ప్రారంభించండి
-        await client.initialize()
-        
-        # MCP ద్వారా సాధనాన్ని అమలు చేయడం యొక్క ఉదాహరణ
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # శుభ్రంగా బంద్ చేయండి
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# ఉదాహరణను నడపండి
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
+`--check` రెండు ల్యాబ్‌లను మళ్లీ అమలు చేసి, కొత్త క్యాప్చర్‌ను సేవ్ చేసిన
+ఫిక్చర్‌లతో పోలుస్తుంది. ఇది ముద్రించేది `Checked 3 fixtures: a fresh capture of each lab matches.`
+స్క్రిప్ట్‌ను `--check` ఉపయోగించకుండా అమలు చేస్తే, ల్యాబ్ మారిన తర్వాత ఫిక్చర్‌లు తిరిగి వ్రాయబడతాయి.
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) సేవ్ చేసిన ఫిక్చర్‌లను మాత్రమే చదువుతుంది, కనుక దీనికి
+నెట్‌వర్క్ అవసరం లేదు. ఇది ముగింపులో `Ran 19 tests` మరియు `OK`ను చూపిస్తుంది; ప్రతి పరీక్షకు
+තనిఖీ చేసే అంశం ఆధారంగా పేరు ఉంటుంది, ఉదాహరణకు
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-#### అపచ్చే పుల్సర్ (Apache Pulsar) అమలు
+ప్రతి భాగాన్ని ఒక్కో సందేశానికి ఒక పంక్తిగా సంక్షిప్తం చేశారు:
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+- `->` క్లయింట్ నుంచి సర్వర్‌కు వెళ్లే సందేశం, `<-` సర్వర్ నుంచి క్లయింట్‌కు వెళ్లే సందేశం, `XX` సర్వర్
+  సందేశాన్ని టెస్ట్ రిలే వదిలివేసింది.
+- `#` పంక్తులు క్లయింట్ యాప్ చూసినదాన్ని లేదా ల్యాబ్ చేసిన చర్యను చూపిస్తాయి.
+- ఈ భాగాల్లో `jsonrpc`, ప్రతి అభ్యర్థనకు సంబంధించిన `_meta` (ప్రోటోకాల్ వెర్షన్,
+  క్లయింట్ సమాచారం, సామర్థ్యాలు), క్యాష్ సూచనలు, TTLలు, టాస్క్ టైమ్‌స్టాంప్‌లు,
+  `isError: false`, కంటెంట్ `type`, అలాగే వనరుకు చెందిన `uri` మరియు `mimeType` ను
+  రీడ్ ఫలితాల్లో వదిలేశారు. అలాగే `server/discover` మరియు `tools/list`
+  మార్పిడి వివరాలనూ వదిలేశారు. ఇందులో ఉంచింది `progressToken` మరియు సబ్‌స్క్రిప్షన్ ID. ఫిక్చర్‌లలో
+  ప్రతి సందేశం ఉంటుంది; అలాగే `test_readme_excerpts_come_from_the_fixtures`
+  ప్రతి భాగంలోని పంక్తిని వాటితో పోల్చి తనిఖీ చేస్తుంది.
 
-# పుల్సార్‌ను ఉపయోగించే ప్రత్యేక MCP రవాణాను సృష్టించండి
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # టైమ్ అవుట్‌తో బ్లాక్ కాకుండా అందుకోవడం
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # సందేశాన్ని ప్రాసెస్ చేయండి
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # సందేశాన్ని అంగీకరించండి
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # లోపం జరిగినట్లయితే నెగెటివ్ అంగీకారం ఇవ్వండి
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # టైమ్ అవుట్ లేదా ఇతర తప్పిదాలను నిర్వహించండి
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+### వైఫల్య ట్రేస్: తర్వాత మళ్లీ అడగండి
 
-# స్ట్రీమింగ్ డేటాను ప్రాసెస్ చేసే నమూనా MCP టూల్‌ను నిర్వచించండి
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # MCP సందర్భాన్ని ఉపయోగించే ఉదాహరణ ప్రక్రియ
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # MCP నుండి సంభాషణ సందర్భాన్ని యాక్సెస్ చేయండి
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # మెరుగుపరచబడిన సందర్భంతో ఫలితాలను తిరిగి ఇవ్వండి
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+మూలం: [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+ఇక్కడి నుంచి సంగ్రహించబడింది [Python Tasks ల్యాబ్](../mcp-tasks/solution/python/README.md)
+మెమరీలోని Streamable HTTP ద్వారా. ప్రతి `->` మరియు `<-` జత ఒక POST, దాని
+HTTP ప్రతిస్పందనను సూచిస్తుంది. Alice, Bob వేర్వేరు క్లయింట్లు; వారికి వారి స్వంత బేరర్
+టోకెన్‌లు ఉన్నాయి, అందువల్ల ప్రతి ఒక్కరూ అభ్యర్థన ID 1తో ప్రారంభిస్తారు; `server/discover`. `<taskId>`
+యాదృచ్ఛిక టాస్క్ IDని భర్తీ చేస్తుంది; ఫిక్చర్‌లో ఎప్పుడూ `Authorization`
+హెడర్ నమోదు కాదు.
 
-# పుల్సార్ రవాణాని ఉపయోగించే MCP సర్వర్ అమలు ఉదాహరణ
-async def run_mcp_server_with_pulsar():
-    # MCP సర్వర్‌ను సృష్టించండి
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # మా టూల్‌ను నమోదు చేయండి
-    server.register_tool(process_streaming_data)
-    
-    # పుల్సార్ రవాణాను సృష్టించి కనెక్ట్ చేయండి
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # పుల్సార్ రవాణాతో సర్వర్‌ను ప్రారంభించండి
-        await server.run(transport)
-    finally:
-        await transport.close()
-
-# సర్వర్‌ను నడపండి
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
+**ఇది చూపించేది:** టాస్క్ హ్యాండిల్ అనేది ఆధారపత్రం కాదు; రద్దు
+ధృవీకరణ అంటే పని ముగిసిందని కాదు. Bobకు నిరాకరణ వస్తుంది; Alice టాస్క్
+అలానే `working` ఉంటుంది; తర్వాతి పోలింగ్‌లో `cancelled`.
 
-### అమలుకు சிறந்த ప్రాక్టీసులు
+చూపబడే వరకు `tasks/get` ప్రతిస్పందనలో, `resultType: "complete"` ప్రతిస్పందనను వివరిస్తుంది;
+మరియు `status` టాస్క్‌ను వివరిస్తుంది. ఈ నియమాలు
+[Tasks స్పెసిఫికేషన్](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-రియల్-టైమ్ స్ట్రీమింగ్ కోసం MCP అమలు చేసే సమయాన్ని అనుసరించి:
+- [టాస్క్ రద్దు](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  "విజయవంతమైతే, సర్వర్ **తప్పనిసరిగా** ఖాళీ
+  ఫలితంతో అభ్యర్థనను ధృవీకరించాలి." టాస్క్ యొక్క గమనించగల స్థితి "**అవకాశం ఉంది** అలానే `working` (కొనసాగవచ్చు
+  లేదా మరేదైనా తుది కాని స్థితిలో) ధృవీకరణ తర్వాత కూడా ఉండవచ్చు." "రద్దు అనేది
+  **సహకారపూర్వకమైనది**: అభ్యర్థన ఉద్దేశాన్ని తెలియజేస్తుంది; దాన్ని గౌరవించాలా,
+  ఎప్పుడు గౌరవించాలా అన్నది సర్వర్ నిర్ణయిస్తుంది."
+- [భద్రతా అంశాలు](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  "సర్వర్‌లు **తప్పనిసరిగా** ప్రతి టాస్క్-సంబంధిత అభ్యర్థనపై ప్రామాణీకరణ, అనుమతి తనిఖీలు
+  చేసి, క్లయింట్‌కు టాస్క్‌ను యాక్సెస్ చేసే అనుమతి ఉందని నిర్ధారించాలి
+  ."
+- [టాస్క్ పోలింగ్](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  "క్లయింట్‌లు **చేయాలి** టాస్క్ IDలను శాశ్వత నిల్వలో భద్రపరచాలి, తద్వారా పోలింగ్
+  క్రాష్ లేదా పునఃప్రారంభం తర్వాత కొనసాగించవచ్చు."
 
-1. **ఫాల్ట్ టోలరెన్స్ కోసం రూపకల్పన చేయండి**:
-   - సరైన లోపాల నిర్వహణను అమలు చేయండి
-   - విఫలమైన సందేశాలకు డెడ్-లెటర్ క్యూలు ఉపయోగించండి
-   - ఐడంపోటెంట్ ప్రాసెసర్లను రూపకల్పన చేయండి
+"చెల్లని లేదా లేని `taskId`కోసం, స్పెసిఫికేషన్‌లోని
+[ప్రోటోకాల్ దోషాలు](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+ఇలా చెబుతున్నాయి: "సర్వర్‌లు **తప్పనిసరిగా** ఈ దోషాన్ని `tasks/get`కోసం తిరిగి ఇవ్వాలి" అంటే `-32602`.
+మరొక కాలర్‌కు చెందిన టాస్క్ కోసం ఏ దోషాన్ని ఇవ్వాలో స్పెసిఫికేషన్ నిర్వచించదు. అదే
+`-32602` తిరిగి ఇవ్వడం ఈ ల్యాబ్ యొక్క
+[విధానం](../mcp-tasks/README.md#practice-in-this-lab); దాంతో కాలర్‌కు మరొకరి టాస్క్ ఉందో లేదో
+తెలియదు. క్లయింట్
+ను పిలిచిన తర్వాత పోలింగ్ ఆపడానికి కూడా స్పెసిఫికేషన్ అనుమతిస్తుంది. ఫలితం మీకు ముఖ్యమైతే, `tasks/cancel`పోలింగ్ కొనసాగించండి: పని ఇంకా
+గా పూర్తవవచ్చు `completed`.
 
-2. **పనితీరు కోసం ఆప్టిమైజ్ చేయండి**:
-   - సంబంధిత బఫర్ పరిమాణాలను సెట్ చేయండి
-   - అవసరమైన చోట బ్యాచ్ ప్రాసెసింగ్ ఉపయోగించండి
-   - బ్యాక్ ప్రెషర్ యంత్రాంగాలు అమలు చేయండి
+### వైఫల్య ట్రేస్: కేటలాగ్ మారినప్పుడు నాకు చెప్పండి
 
-3. **మానిటర్ మరియు పరిశీలించండి**:
-   - స్ట్రీమ్ ప్రాసెసింగ్ మీట్రిక్స్‌ను ట్రాక్ చేయండి
-   - సందర్భ ప్రచారాన్ని మానిటర్ చేయండి
-   - అసామాన్యాలకు అలెర్టులను అమలు చేయండి
+మూలం:
+[subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+ఇక్కడి నుంచి సంగ్రహించబడింది [సబ్‌స్క్రిప్షన్‌ల ల్యాబ్](../../03-GettingStarted/19-subscriptions/README.md)
+అధికారిక SDK యొక్క మెమరీలోని స్ట్రీమ్‌ల ద్వారా; ఇవి
+stdio ద్వారా వెళ్లే సందేశాలనే మోస్తాయి. `A`, `writer`, మరియు `B` ఒకే సర్వర్‌కు చెందిన మూడు క్లయింట్ కనెక్షన్‌లు,
+ఒక బోర్డు. అభ్యర్థన IDలు SDKకి చెందినవే; ఏదీ దాచలేదు.
 
-4. **మీ స్ట్రీమ్స్‌ను సురక్షితం చేయండి**:
-   - సెన్సిటివ్ డేటా కోసం ఎన్‌క్రిప్షన్ అమలు చేయండి
-   - జాగ్రత గుర్తింపు మరియు అధికారాన్ని ఉపయోగించండి
-   - సరైన యాక్సెస్ కంట్రోల్స్‌ను వర్తింపజేయండి
-
-### MCP IoT మరియు ఎడ్జ్ కంప్యూటింగ్‌లో
-
-MCP IoT స్ట్రీమింగ్‌ను ఈ విధంగా మెరుగుపరుస్తుంది:
-
-- ప్రాసెసింగ్ పైప్‌లైన్ అంతటా డివైస్ సందర్భాన్ని పరిరక్షించడం
-- సమర్థవంతమైన ఎడ్జ్-టు-క్లౌడ్ డేటా స్ట్రీమింగ్‌ను సృష్టించడం
-- IoT డేటా స్ట్రీమ్స్ పై రియల్-టైమ్ విశ్లేషణలను మద్దతు ఇవ్వడం
-- సందర్భంతో డివైస్-టు-డివైస్ కమ్యూనికేషన్ సౌకర్యం
-
-ఉదాహరణ: స్మార్ట్ సిటీ సెన్సార్ నెట్‌వర్క్స్  
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**ఇది చూపించేది:** కొత్త వినికిడి స్ట్రీమ్‌కు కొత్త ID, కొత్త
+ధృవీకరణ వస్తాయి; కానీ అది కోల్పోయిన మార్పు రాదు. క్లయింట్‌కు
+`Missed during disconnect` బోర్డును మళ్లీ చదివినప్పుడే తెలుస్తుంది; దాని
+రివిజన్ 0 నుంచి రివిజన్ 1కి మారింది.
+
+ఈ నియమాలు
+[Subscriptions](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+పేజీ నుంచి వచ్చాయి:
+
+- [ధృవీకరణ](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  "సర్వర్ **తప్పనిసరిగా** పంపాలి `notifications/subscriptions/acknowledged` సబ్‌స్క్రిప్షన్ IDని కలిగి ఉన్న మొదటి సందేశంగా
+  ను `_meta` కింద
+  `io.modelcontextprotocol/subscriptionId`".
+- [సజావుగా మూసివేత](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  పూర్తి ఫలితం లేకుండానే ట్రాన్స్‌పోర్ట్ మూసుకుపోతే, అది "
+  అనూహ్యంగా డిస్‌కనెక్ట్ అయిందని సూచిస్తుంది; క్లయింట్ దాన్ని **గా** తిరిగి కనెక్ట్ కావడానికి ఒక సంకేతంగా
+  పరిగణించవచ్చు." stdioలో, "క్లయింట్ **తప్పనిసరిగా** మళ్లీ పంపాలి `subscriptions/listen` ద్వారా
+  సబ్‌స్క్రిప్షన్‌లను తిరిగి స్థాపించడానికి — కనెక్షన్‌లు మళ్లీ కలిసినప్పుడు సర్వర్ ఎలాంటి సబ్‌స్క్రిప్షన్ స్థితినీ నిల్వచేసి ఉంచదు."
+  "
+
+కొత్త స్ట్రీమ్‌లో కోల్పోయిన మార్పు మళ్లీ పంపబడదు; అందుకే కొత్త ధృవీకరణ తర్వాత మళ్లీ చదవడం ద్వారా క్లయింట్ తాజా స్థితిని పొందుతుంది. ల్యాబ్ ఒక
+వనరు యొక్క నవీకరణలకు సబ్‌స్క్రైబ్ అవుతుంది. ఇక్కడ సబ్‌స్క్రిప్షన్
+అప్‌డేట్‌లను `toolsListChanged`, `promptsListChanged`మరియు
+`resourcesListChanged` ఫిల్టర్‌లు అదే వినికిడి స్ట్రీమ్, ధృవీకరణ,
+పునరుద్ధరణను ఉపయోగిస్తాయి; అయితే ఈ ట్రేస్ వాటిని పరీక్షించదు.
+
+### వైఫల్య ట్రేస్: ఈ అభ్యర్థన ఎలా సాగుతోందో నాకు చెప్పండి
+
+మూలం: [progress-request-status.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+ఇక్కడి నుంచి సంగ్రహించబడింది; సబ్‌స్క్రిప్షన్‌ల ల్యాబ్‌లోని `import_tasks` మరియు `add_task` టూల్‌ల ద్వారా
+అదే మెమరీలోని స్ట్రీమ్‌లపై. కనెక్షన్ `C` కు వినికిడి స్ట్రీమ్ ఇప్పటికే
+`listen-1` తెరిచి ఉంది. రిలే రెండు ప్రతిస్పందనలను వదిలివేస్తుంది: `import_tasks` తర్వాతి ఫలితం,
+రెండు పురోగతి నోటిఫికేషన్‌ల తర్వాత, అలాగే కీతో చేసిన `add_task`కు వచ్చిన ప్రతిస్పందన. SDK యొక్క
+ఒక-సెకను గడువు ముగింపు అప్పుడు నివేదిస్తుంది `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
+**ఇది చూపించేది:** పురోగతి 2లో 2కి చేరింది; కానీ ప్రతిస్పందన ఎప్పుడూ రాలేదు, కాబట్టి
+ప్రగతి సమాచారం పని జరుగుతోందని క్లయింట్‌కు తెలిపింది, అది ఎలా ముగిసిందో కాదు. క్లయింట్
+చదివి దిగుమతి ఫలితాన్ని తెలుసుకుంటుంది, ఆపై అదే ఆపరేషన్ కీతో కొత్త అభ్యర్థనగా వ్రాతను మళ్లీ ప్రయత్నిస్తుంది
+(ID 4, 3 కాదు) అదే ఆపరేషన్ కీతో; సర్వర్ దాన్ని
+రెండుసార్లు వర్తింపజేయదు.
 
-### ఆర్థిక లావాదేవీల మరియు అధిక-ఫ్రీక్వెన్సీ ట్రేడింగ్‌లో పాత్ర
+ఈ నియమాలు స్పెసిఫికేషన్ నుంచి వచ్చాయి:
 
-MCP ఆర్థిక డేటా స్ట్రీమింగ్ కోసం ప్రముఖ ప్రయోజనాలను అందిస్తుంది:
+- [మార్పుల నమోదు, ప్రధాన మార్పు 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  "అభ్యర్థన పరిధికి చెందిన నోటిఫికేషన్‌లు, ఉదాహరణకు `notifications/progress` మరియు
+  `notifications/message` వంటివి, అవి సంబంధితమైన
+  అభ్యర్థనకు చెందిన ప్రతిస్పందన స్ట్రీమ్‌లోనే కొనసాగుతాయి; `subscriptions/listen` స్ట్రీమ్‌లో కాదు".
+- [మార్పుల నమోదు, ప్రధాన మార్పు 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  "ప్రతిస్పందన స్ట్రీమ్ తెగిపోతే, మధ్యలో ఉన్న అభ్యర్థన పోతుంది; క్లయింట్లు **MUST**
+  కొత్త అభ్యర్థన IDతో దాన్ని కొత్త అభ్యర్థనగా మళ్లీ పంపాలి".
+- [ప్రగతి](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  "ప్రగతి నోటిఫికేషన్‌లు **MUST** పూర్తయిన తర్వాత ఆగిపోవాలి".
+- [రద్దు](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  stdioలో, "క్లయింట్ **MUST** అభ్యర్థన IDని సూచించే ఒక `notifications/cancelled`
+  నోటిఫికేషన్ పంపాలి." Streamable HTTPలో, "
+  SSE ప్రతిస్పందన స్ట్రీమ్‌ను మూసివేయడమే రద్దు సంకేతం."
 
-- ట్రేడింగ్ నిర్ణయాలకు అతి తక్కువ ఆలస్య ప్రాసెసింగ్
-- ప్రాసెసింగ్ సమయంలో లావాదేవీ సందర్భాన్ని నిలుపుకోవడం
-- సందర్భ మూల్యాంకనంతో క్లిష్టమైన సంఘటన ప్రాసెసింగ్‌కు మద్దతు
-- పంపిణీ చేయబడిన ట్రేడింగ్ సిస్టమ్స్ అంతటా డేటా ఖచ్చితత్వం నిర్ధారణ
+ఈ మెమరీలోని స్ట్రీమ్‌లలో, stdioలో మాదిరిగానే, లిసన్ అప్‌డేట్ మరియు ప్రగతి
+ఒకే ఛానెల్‌ను పంచుకుంటాయి; `subscriptionId` మరియు `progressToken` వాటిని వేరుగా ఉంచండి.
+Streamable HTTPలో, ప్రగతి `tools/call` POST యొక్క స్వంత SSE
+ప్రతిస్పందన స్ట్రీమ్‌లో ప్రయాణించేది. `-32001` ఇది Python SDKలోని టైమ్‌ఔట్ కోడ్; స్పెసిఫికేషన్ లోపం కాదు:
+మార్పుల నమోదు `-32000` ను `-32019` అమలు నిర్ణయానికి వదిలేస్తుంది.
+`operation_key` ఆర్గ్యుమెంట్ ప్రోటోకాల్ లక్షణం కాదు; ఇది ల్యాబ్‌లోని ఇంజినీరింగ్ పద్ధతి. చూడండి
+; [విశ్వసనీయత సైడ్‌కార్లు](../../08-BestPractices/reliability-sidecars/README.md).
 
-### AI ఆధారిత డేటా విశ్లేషణను మెరుగుపరచడం
+## ఒక టూల్ వెనుక Kafka లేదా Pulsarను కనెక్ట్ చేయండి
 
-MCP స్ట్రీమింగ్ విశ్లేషణకు కొత్త అవకాశాలను సృష్టిస్తుంది:
+ప్రామాణిక MCP సర్వర్‌ను పబ్లిక్ ఇంటర్‌ఫేస్‌గా ఉంచి, అంతర్గతంగా బ్రోకర్
+కన్స్యూమర్‌ను ఉపయోగించండి. Kafka కోసం, టాపిక్/పార్టిషన్ ప్రామాణీకరణ, కన్స్యూమర్-గ్రూప్ యాజమాన్యం, ఆఫ్‌సెట్ కమిట్‌లు, డూప్లికేట్‌ల నిర్వహణను నిర్వచించండి. Pulsar కోసం,
+సబ్‌స్క్రిప్షన్ రకం, అక్‌నాలెడ్జ్‌మెంట్‌లు, నెగటివ్ అక్‌నాలెడ్జ్‌మెంట్‌లు,
+రీడెలివరీ విధానాన్ని నిర్వచించండి. అనుమతించిన జాబితా నుంచి తప్పించుకోవడానికి
+మోడల్ అందించిన టాపిక్ లేదా సబ్‌స్క్రిప్షన్‌ను ఉపయోగించవద్దు.
+అనుమతుల జాబితా.
 
-- రియల్-టైమ్ మోడల్ శిక్షణ మరియు నిర్ధారణ
-- స్ట్రీమింగ్ డేటా నుంచి నిరంతర అభ్యాసం
-- సందర్భ-జ్ఞానంతో కూడిన ఫీచర్ ఎక్స్‌ట్రాక్షన్
-- నిల్వ చేసిన సందర్భంతో బహుముఖ మోడల్ నిర్ధారణ పైప్‌లైన్లు
+అంతర్గత క్యూలకు పరిమితి విధించి, అపరిమిత మెమరీకి బదులుగా బ్యాక్‌ప్రెషర్‌ను ఉపయోగించండి.
+డెడ్‌లైన్‌లు, రద్దును ముందుకు పంపండి; లైఫ్‌సైకిల్
+క్లీనప్‌లో కన్స్యూమర్‌లను మూసివేయండి. సందేశం అందినట్లు చేసే అక్‌నాలెడ్జ్‌మెంట్‌ను విజయవంతమైన ప్రాసెసింగ్ నుంచి వేరు చేయండి.
+మీ అప్లికేషన్ ఇన్‌వేరియంట్ నెరవేరిన తర్వాత మాత్రమే సురక్షితమైన చెక్‌పాయింట్‌ను నమోదు చేయండి.
+MCPగానీ బ్రోకర్‌గానీ సైడ్ ఎఫెక్ట్‌ను స్వయంచాలకంగా ఒక్కసారే జరిగేలా చేయవు.
 
-## భవిష్యత్ ధోరణులు మరియు ఆవిష్కరణలు
+IoT కోసం, ఈవెంట్ సమయాన్ని ఉపయోగించి ఆలస్యంగా వచ్చే రీడింగ్‌లను అనుమతించండి. ఆర్థిక లేదా కార్యాచరణ
+నిర్ణయాల కోసం, తక్కువ లేటెన్సీని సరైనదనంతో సమానంగా పరిగణించవద్దు; పాత డేటా,
+క్రమం తప్పిన డేటా విధానాలను నిర్వచించండి. అనలిటిక్స్ కోసం, రీప్లే/బ్యాక్‌ఫిల్ పనిభారాల నుంచి వేరు చేసి,
+పంచుకున్న కోటాలకు రక్షణ కల్పించండి.
 
-### రియల్-టైమ్ వాతావరణాల్లో MCP వికాసం
+## పరిమితులను పరీక్షించి, ఆధారాలు సేకరించండి
 
-భవిష్యత్తులో MCP క్రిందివాటిపై దృష్టి సారిస్తుంది:
+పరిమితమైన టూల్ ఇంటర్‌ఫేస్‌ను అలాగే ఉంచుతూ, సింథటిక్ పరిశీలన ప్రొడ్యూసర్ స్థానంలో మీరు నియంత్రించే బ్రోకర్‌ను ఉపయోగించండి.
+డూప్లికేట్, క్రమం తప్పిన ఈవెంట్‌లు, కన్స్యూమర్
+వైఫల్యం, గడువు ముగిసిన కర్సర్, రద్దు, నిండిన అంతర్గత క్యూను పరీక్షించండి. అభ్యర్థన లేటెన్సీతో పాటు
+ఈవెంట్ మొదలైనప్పటి నుంచి గడిచిన సమయాన్ని కూడా కొలవండి.
 
-- **క్వాంటం కంప్యూటింగ్ సమ్మేళనం**: క్వాంటం ఆధారిత స్ట్రీమింగ్ సిస్టమ్స్‌కు సిద్ధంగా ఉండటం
-- **ఎడ్జ్-నేటివ్ ప్రాసెసింగ్**: మరింత సందర్భ-జ్ఞాన ప్రాసెసింగ్ ఎడ్జ్ పరికరాలకు మార్చడం
-- **స్వయం-ఆప్టిమైజింగ్ స్ట్రీమింగ్**: స్వీయ మెరుగుదల గల స్ట్రీమింగ్ పైప్‌లైన్లు
-- **ఫెడరేటెడ్ స్ట్రీమింగ్**: గోప్యతను పరిరక్షిస్తూ పంపిణీ ప్రాసెసింగ్
+స్థానిక ఉదాహరణ MCP సరిహద్దును పరీక్షిస్తుంది; ఇది ప్రత్యక్ష
+Kafka/లేదా Pulsar కనెక్టివిటీ, నిల్వచేసిన రీప్లే, క్లౌడ్ డిప్లాయ్‌మెంట్, త్రూపుట్ లేదా
+పూర్తి ఈవెంట్-ప్రాసెసింగ్ ప్లాట్‌ఫారమ్‌ను నిరూపించదు. కేటాయించిన బ్రోకర్‌లతో వాటిని పరీక్షించండి.
 
-### సాంకేతిక అభివృద్ధి కార్యక్రమాలు
+వైఫల్య ట్రేస్‌లు మెమరీలోని ట్రాన్స్‌పోర్ట్‌లు, నకిలీ గడియారాన్ని ఉపయోగిస్తాయి. అవి
+నిజమైన నెట్‌వర్క్ అంతరాయం, Streamable HTTP ప్రతిస్పందన స్ట్రీమ్ మధ్యలో
+ప్రగతి సమయంలో తెగిపోవడం లేదా C# Tasks ల్యాబ్‌ను చూపవు.
 
-MCP స్ట్రీమింగ్ భవిష్యత్తును రూపొదించే అత్యంత ప్రముఖ సాంకేతికతలు:
+## పరిశీలన, పునశ్చరణ
 
-1. **AI-ఆప్టిమైజ్ చేయబడిన స్ట్రీమింగ్ ప్రోటోకాల్స్**: AI వర్క్‌లోడ్స్ కోసం ప్రత్యేకంగా రూపొందించిన ప్రోటోకాల్స్
-2. **న్యూరోమార్ఫిక్ కంప్యూటింగ్ సమ్మిళనం**: బ్రెయిన్-ప్రేరిత కంప్యూటింగ్ స్ట్రీమ్ ప్రాసెసింగ్ కోసం
-3. **సర్వర్‌లెస్ స్ట్రీమింగ్**: నిర్మాణం నిర్వహణ లేకుండా సంఘటన ఆధారిత, స్కేలబుల్ స్ట్రీమింగ్
-4. **వెహళ్ళ పటిష్ట కాంటెక్స్ట్ స్టోర్లు**: ప్రపంచవ్యాప్తంగా పంపిణీ చేసిన, గాని అత్యంత ఖచ్చితమైన సందర్భ నిర్వహణ
+ఒక టూల్ కాల్ నుంచి వచ్చే ప్రగతి స్ట్రీమ్ శాశ్వత బ్రోకర్ సబ్‌స్క్రిప్షనా?
+కాదు. అది ఆ అభ్యర్థనకే చెందుతుంది; శాశ్వత రీప్లే, చెక్‌పాయింట్‌లు వేరే
+అప్లికేషన్, బ్రోకర్‌కు సంబంధించిన అంశాలు. స్థానిక ఉదాహరణ పరిమితమైన
+సింథటిక్ బ్యాచ్‌ను ప్రాసెస్ చేస్తుంది, ప్రత్యక్ష ఈవెంట్‌లను కాదు.
 
-## ప్రాయోగిక వ్యాయామాలు
+సర్వర్ మీ అభ్యర్థన `tasks/cancel`ను అంగీకరించింది. పని ఆగిపోయిందా? తప్పనిసరిగా కాదు. రద్దు సహకారపూర్వకంగా జరుగుతుంది కాబట్టి, ఫలితం
+ముఖ్యమైతే స్థితిని అడుగుతూనే ఉండండి. మీ లిసన్ స్ట్రీమ్ తెగిపోతే, మళ్లీ లిసన్ చేసి తిరిగి చదవండి: కొత్త
+స్ట్రీమ్‌లో మీరు కోల్పోయినవి మళ్లీ రావు.
+మీరు మిస్ అయినవి మళ్లీ అందులో ఉండవు.
 
-### వ్యాయామం 1: ఒక ప్రాథమిక MCP స్ట్రీమింగ్ పైప్‌లైన్ సెటప్ చేయడం
+## తర్వాత ఏమిటి
 
-ఈ వ్యాయామంలో మీరు నేర్చుకుంటారు:
-
-- ప్రాథమిక MCP స్ట్రీమింగ్ వాతావరణాన్ని కాన్ఫిగర్ చేయడం
-- స్ట్రీమ్ ప్రాసెసింగ్ కోసం సందర్భ హ్యాండ్లర్‌లను అమలు చేయడం
-- సందర్భ పరిరక్షణని పరీక్షించి ధృవీకరించడం
-
-### వ్యాయామం 2: రియల్-టైమ్ విశ్లేషణ డాష్బోర్డ్ నిర్మాణం
-
-కంప్లీట్ అప్లికేషన్ క్రియేట్ చేయండి:
-
-- MCP ఉపయోగించి స్ట్రీమింగ్ డేటాను ఇంగెస్ట్ చేయడం
-- సందర్భాన్ని నిలుపుకుని స్ట్రీమ్ను ప్రాసెస్ చేయడం
-- ఫలితాలను రియల్-టైమ్‌లో విజువలైజ్ చేయడం
-
-### వ్యాయామం 3: MCPతో క్లిష్ట సంఘటన ప్రాసెసింగ్ అమలు
-
-అdvాన్స్డ్ వ్యాయామం కవర్ చేస్తుంది:
-
-- స్ట్రీమ్స్‌లో నమూనా గుర్తింపు
-- బహుళ స్ట్రీమ్స్ అంతటా సందర్భక కరలేషన్
-- నిలుపుకున్న సందర్భంతో క్లిష్ట సంఘటనల తయారీ
-
-## అదనపు వనరులు
-
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) - అధికారిక MCP స్పెసిఫికేషన్ మరియు డాక్యుమెంటేషన్  
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - స్ట్రీమ్ ప్రాసెసింగ్ కోసం Kafka గురించి తెలుసుకోండి  
-- [Apache Pulsar](https://pulsar.apache.org/) - ఐకీకృత సందేశ మరియు స్ట్రీమింగ్ ప్లాట్‌ఫారమ్  
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - స్ట్రీమింగ్ వాస్తవ నిర్మాణాలపై సమగ్ర పుస్తకం  
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - నిర్వహిత సంఘటన స్ట్రీమింగ్ సేవ  
-- [MLflow Documentation](https://mlflow.org/docs/latest/index.html) - ML మోడల్ ట్రాకింగ్ మరియు మోహరణ కోసం  
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - రియల్-టైమ్ లెక్కల కోసం ప్రాసెసింగ్ ఫ్రేమ్‌వర్క్  
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - అపచ్చే ఫ్లింక్ కోసం మెషీన్ లెర్నింగ్ లైబ్రరీ  
-- [LangChain Documentation](https://python.langchain.com/docs/get_started/introduction) - LLMలతో అప్లికేషన్లు నిర్మించడం  
-
-## నేర్చుకున్న ఫలితాలు
-
-ఈ మాడ్యూల్ పూర్తిచేసిన తర్వాత మీరు చేయగలుగుతారు:
-
-- రియల్-టైమ్ డేటా స్ట్రీమింగ్ ప్రాథమికాలు మరియు సవాళ్లను అర్థం చేసుకోవడం
-- మోడల్ కాంటెక్స్ ప్రోటోకాల్ (MCP) రియల్-టైమ్ డేటా స్ట్రీమింగ్‌ను ఎలా మెరుగుపరిస్తుందో వివరణ ఇవ్వడం
-- Kafka మరియు Pulsar వంటి ప్రాచుర్యంలో ఉన్న ఫ్రేమ్‌వర్క్‌లను ఉపయోగించి MCP ఆధారిత స్ట్రీమింగ్ పరిష్కారాలను అమలు చేయడం
-- MCP తో ఫాల్ట్-టోలరెంట్, అధిక పనితీరు స్ట్రీమింగ్ వాస్తవ నిర్మాణాలను రూపకల్పన చేసి అమలు చేయడం
-- MCP సిద్ధాంతాలను IoT, ఆర్థిక ట్రేడింగ్ మరియు AI ఆధారిత విశ్లేషణ సందర్భాల్లో ఉపయోగించడం
-- MCP-ఆధారిత స్ట్రీమింగ్ సాంకేతికతలలో అభివృద్ధి చెందుతున్న ధోరణులు మరియు భవిష్యత్ ఆవిష్కరణలను మూల్యాంకనం చేయడం
-
-## తదుపరి ఏమిటి
-
-- [5.11 రియల్‌టైమ్ సెర్చ్](../mcp-realtimesearch/README.md)
+**మునుపటి:** [వెబ్ శోధన](../web-search-mcp/README.md) ·
+**తదుపరి:** [రియల్-టైమ్ వెబ్ శోధన](../mcp-realtimesearch/README.md).
 
 ---
 

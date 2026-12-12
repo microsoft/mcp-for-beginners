@@ -1,465 +1,234 @@
-# MCPలో పేజినేషన్ మరియు పెద్ద ఫలితం సెట్‌లు
+# పేజినేషన్ మరియు పెద్ద ఫలితాల సముదాయాలు
 
-మీ MCP సర్వర్ పెద్ద డేటాసెట్లను నిర్వహించినప్పుడు - వేలాది ఫైళ్ళు, డేటాబేస్ రికార్డులు లేదా శోధన ఫలితాలను జాబితా చేయాలనుకుంటే - మీరు మెమోరీని సమర్థవంతంగా నిర్వహించడానికి మరియు స్పందనాత్మక యూజర్ అనుభవాలను అందించడానికి పేజినేషన్ అవసరం. ఈ గైడ్ MCPలో పేజినేషన్‌ను ఎలా అమలు చేయాలని మరియు ఉపయోగించాలో వివరిస్తుంది.
+ఈ పాఠం లక్ష్యంగా పెట్టుకున్నది [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## పేజినేషన్ ఎందుకు ముఖ్యమైంది
+**స్థాయి:** మధ్యస్థం. **అంచనా సమయం:** సెటప్ మినహా 45–90 నిమిషాలు
+మరియు డౌన్‌లోడ్‌లు. CPython `3.13.17` మరియు అధికారిక `mcp` SDK `2.3.0`.
 
-పేజినేషన్ లేకపోతే, పెద్ద సమాధానాలు ఈ సమస్యలు కలగజేస్తాయి:
+ప్రారంభించే ముందు, పూర్తి చేయండి [ప్రయోగాత్మక అమలు](../README.md) లేదా
+ప్రామాణిక ఇన్‌పుట్ ద్వారా Python క్లయింట్ మరియు సర్వర్‌ను నడపడంలో/అవుట్‌పుట్
+(`stdio`). కర్సర్ అనేది తదుపరి పేజీకి సర్వర్ అందించే బుక్‌మార్క్;
+అపారదర్శక కర్సర్ అంటే క్లయింట్ అర్థం చేసుకోవడానికి ప్రయత్నించని విలువ.
 
-- **మెమొరీ కల్లోనం** - ఒకేసారి లక్షల సంఖ్యలో రికార్డులు లోడ్ చేస్తే
-- **స్పందన సమయాలు నెమ్మదవడం** - అన్ని డేటా లోడ్ అయ్యేవరకు యూజర్లు వేచి ఉండాలి
-- **టైమవుట్ లోపాలు** - అభ్యర్థనలు టైమవుట్ పరిమితులను మించి పోతాయి
-- **తప్పు AI పనితీరు** - పెద్ద పరిసరంతో LLMలు ఇబ్బంది పడతాయి
+పరిమిత పేజీలను అందించడం, అపారదర్శక కర్సర్‌ను కొనసాగించడం, స్థిరమైన క్రమాన్ని కాపాడడం,
+మరియు చెల్లని కర్సర్‌లను తిరస్కరించడం నేర్చుకోండి. అమలు చేయగల
+[సర్వర్](../../../../04-PracticalImplementation/pagination/server.py) మరియు [క్లయింట్](../../../../04-PracticalImplementation/pagination/client.py) అధికారిక SDKను ఉపయోగిస్తాయి.
 
-MCP ఫలితాల సెట్‌లను నమ్మకదాయకంగా, నిరంతరంగా పేజింగ్ చేయడానికి **కర్సర్ ఆధారిత పేజినేషన్** ఉపయోగిస్తుంది.
+## పేజినేషన్ ఎందుకు?
 
----
+మొత్తం డేటాబేస్ లేదా డైరెక్టరీని తిరిగి ఇవ్వడం వల్ల మెమరీ అయిపోవచ్చు, మొదటి
+ఉపయోగకరమైన స్పందన ఆలస్యం కావచ్చు, అలాగే క్లయింట్ సందర్భం లేదా అభ్యర్థన పరిమితి
+మించవచ్చు. పరిమిత పేజీ చొప్పున తెచ్చుకుని ప్రాసెస్ చేయండి.
 
-## MCPలో పేజినేషన్ ఎలా పనిచేస్తుంది
-
-### కర్సర్ కాన్సెప్ట్
-
-ఒక **కర్సర్** అనేది ఫలితాల సెట్‌లో మీ స్థానాన్ని గుర్తించే అన్య రహస్యమైన స్ట్రింగ్. దీన్ని పొడవైన పుస్తకం లో ఒక బుక్‌మార్క్ లాగా గమనించండి.
+MCP కర్సర్ పేజినేషన్‌కు మద్దతు ఇస్తుంది `tools/list`, `resources/list`,
+`prompts/list`లో, అలాగే `resources/templates/list`లో. ఒక పేజీలో ఎంట్రీలు ఉంటాయి;
+మరో పేజీ ఉన్నప్పుడు, `nextCursor`ఉంటుంది. క్లయింట్ అదే విలువను పంపుతుంది
+`cursor` తదుపరి అభ్యర్థనలో. లేకపోయిన లేదా null `nextCursor` పేజీ ప్రయాణాన్ని ముగిస్తుంది.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: tools/list (కర్సర్ లేదు)
-    Server-->>Client: tools [1-10], nextCursor: "abc123"
-    
-    Client->>Server: tools/list (కర్సర్: "abc123")
-    Server-->>Client: tools [11-20], nextCursor: "def456"
-    
-    Client->>Server: tools/list (కర్సర్: "def456")
-    Server-->>Client: tools [21-25], nextCursor: null (ముగింపు)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### MCP మెథడ్లలో పేజినేషన్
+## పూర్తి ఉదాహరణను అమలు చేయండి
 
-ఈ MCP మెథడ్లు పేజినేషన్‌కు మద్దతు ఇస్తాయి:
+ఈ డైరెక్టరీ నుంచి, Python ఉపయోగించండి `3.13.17`:
 
-| మెథడ్ | ఫలితాలు | కర్సర్ మద్దతు |
-|--------|---------|----------------|
-| `tools/list` | టూల్ నిర్వచనాలు | ✅ |
-| `resources/list` | వనరు నిర్వచనాలు | ✅ |
-| `prompts/list` | ప్రాంప్ట్ నిర్వచనాలు | ✅ |
-| `resources/templates/list` | వనరు టెంప్లేట్లు | ✅ |
-
----
-
-## సర్వర్ అమలు
-
-### పైథాన్ (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# అనుకరించిన భారీ డేటాసెట్
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # ప్రారంభ సూచిక పొందడానికి కర్సర్ డీకోడ్ చేయండి
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # ఫలితాల పేజీని పొందండి
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # తదుపరి కర్సర్ ను లెక్కించండి
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### టైప్‌స్క్రిప్ట్
+క్లయింట్ తన స్వంత subprocess‌ను ప్రారంభించి, మొత్తం పన్నెండు అంశాల పేర్లను JSONలో ముద్రిస్తుంది.
+పరీక్షా సమూహం ఈ కేటలాగ్‌ను, ఖాళీ-కర్సర్ ఫిక్చర్‌ను, క్యాషింగ్ ల్యాబ్‌ను
+మరియు ప్రాయోగిక Python నమూనాను పరీక్షిస్తుంది.
+వీటిని వెతకండి `"items": ["Item 001", ... "Item 012"]` మరియు
+`"supported_versions"` కలిగి ఉన్న `2026-07-28`. ఖచ్చితమైన JSON
+ఒకే వరుసలో ముద్రించబడుతుంది. ముందుగానే ఆపడానికి, Ctrl+C నొక్కండి.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+PowerShell యాక్టివేషన్‌ను అడ్డుకుంటే, బదులుగా నేరుగా ఇంటర్‌ప్రెటర్‌ను ఉపయోగించండి:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+ఆ తర్వాత `.\.venv\Scripts\python.exe client.py` మరియు
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` తర్వాత
+ఇన్‌స్టాలేషన్. దిగుమతి విఫలమైతే, క్రియాశీల వాతావరణంలో ఇన్‌స్టాల్ ఆదేశం విజయవంతమైందో
+లేదో తనిఖీ చేయండి.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Windows సమస్యల పరిష్కారం:** Discovery సమయం ముగిసిపోవచ్చు,
+`PYTHONUNBUFFERED=1`ఉన్నప్పటికీ. క్లయింట్ లేదా పరీక్షలు
+`server/discover`కోసం వేచి ఉండగా సమయం ముగిస్తే, మీ Python మరియు `mcp` వెర్షన్‌లను తనిఖీ చేసి, లోపాన్ని నమోదు చేయండి;
+కేటలాగ్ మొత్తం పరిశీలించబడిందని అనుకోకండి.
 
-// అనుకరణ పెద్ద డేటాసెట్
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+కేటలాగ్ బహిరంగమైనది, మార్పులేనిది, ఉద్దేశపూర్వకంగా చిన్నది: పన్నెండు వనరులు
+నాలుగు చొప్పున పేజీలలో అందించబడతాయి. ఇది డేటాబేస్ పనితీరును లేదా
+అధికారీకరణను ప్రదర్శించదు. రెండు ఎండ్‌పాయింట్‌లూ స్థానిక stdio ప్రాసెస్‌లు, రిమోట్ సేవలు కావు.
 
-const PAGE_SIZE = 10;
+## అమలును అర్థం చేసుకోండి
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // కర్సర్ డీకోడ్ చేయండి
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // ఫలితాల పేజీ పొందండి
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // తదుపరి కర్సర్ లెక్కించండి
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### సర్వర్ కాల్‌బ్యాక్‌లు
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) తక్కువ-స్థాయి SDKలోని `on_list_resources` కాల్‌బ్యాక్‌ను
+ఉపయోగిస్తుంది; ఎందుకంటే పేజినేషన్‌ను స్పష్టంగా నియంత్రించాలి. అభ్యర్థన వచ్చినప్పుడు SDK పిలిచే
+ఫంక్షన్‌నే కాల్‌బ్యాక్ అంటారు. ఈ కాల్‌బ్యాక్ పేజినేషన్
+పరామితులను స్వీకరించి, ఒక `ListResourcesResult`ను తిరిగి ఇస్తుంది. SDK సర్వర్‌కి సంబంధించిన
+వివరాలు, క్యాష్ సూచనలను జోడిస్తుంది: private అంటే ఫలితం భాగస్వామ్య క్యాష్ కోసం కాదని,
+సున్నా గడువు అంటే దాన్ని తాజా ఫలితంగా మళ్లీ ఉపయోగించకూడదని అర్థం.
+
+కేటలాగ్
+వెర్షన్ `v1`కోసం జారీ చేయగల ఖచ్చితమైన బుక్‌మార్క్‌లనే సర్వర్ గుర్తిస్తుంది. ఏకపక్ష ఇన్‌పుట్‌ను తనిఖీ చేయని జాబితా ఆఫ్‌సెట్‌గా మార్చదు.
+ఖాళీ, తప్పుగా రూపొందిన, పరిధికి వెలుపల ఉన్న లేదా పాత కర్సర్‌కు, `-32602`
+(`Invalid Params`)మొదటి పేజీని నిశ్శబ్దంగా మళ్లీ ప్రారంభించకుండా
+ఈ సర్వర్ `""`ను ఎప్పుడూ జారీ చేయదు;
+జారీ చేయని కర్సర్‌నే ఇక్కడ ఖాళీ కర్సర్ అంటారు. మరొక సర్వర్ `""` ను నిజమైన కర్సర్‌గా జారీ చేయవచ్చు; చూడండి
+[ఖాళీ కర్సర్‌ను, ఇవ్వని కర్సర్‌ నుంచి వేరు చేయండి](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` అదే కేటలాగ్‌లో ఉన్న URIలనే పరిష్కరిస్తుంది; తెలియని
+అంశానికీ `-32602`.
+
+ఈ బుక్‌మార్క్‌ల స్ట్రింగ్ రూపం క్లయింట్ API కాదు. క్లయింట్లు
+దాన్ని పార్స్ చేయకూడదు, పెంచకూడదు లేదా తమ బుక్‌మార్క్‌లను సృష్టించకూడదు.
+
+### క్లయింట్ ప్రయాణం
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) ప్రస్తుత ప్రోటోకాల్‌ను ఎంచుకుని పంపుతుంది
+`server/discover` సర్వర్ దేనికి మద్దతిస్తుందో తెలుసుకోవడానికి. వెర్షన్ ఎంచుకున్నప్పుడు SDK వద్ద ముందే నింపిన
+discovery ఫలితం కూడా ఉంటుంది. ఆ స్థానిక ఫలితం మాత్రమే
+சர்வర్‌కు అభ్యర్థన అందిందని నిరూపించదు; అందువల్ల క్లయింట్ తనిఖీ చేసి
+నిజమైన స్పందనను ఉపయోగిస్తుంది.
+
+ఆ తర్వాత ప్రయాణం ఇలా సాగుతుంది:
+
+1. కర్సర్ లేకుండా మొదటి పేజీని అభ్యర్థిస్తుంది.
+2. తిరిగి వచ్చిన ఎంట్రీలను ప్రాసెస్ చేసి, వాటి వనరులను చదువుతుంది.
+3. ను `next_cursor` మార్చకుండా అలాగే పంపుతుంది.
+4. తదుపరి కర్సర్ లేనప్పుడే ఆగుతుంది. తనిఖీ `cursor is None`అలా ఉంటుంది కాబట్టి,
+   ఖాళీ స్ట్రింగ్ కర్సర్ ప్రయాణాన్ని కొనసాగిస్తుంది.
+5. ఎప్పటికీ లూప్ కాకుండా, మళ్లీ వచ్చిన కర్సర్‌ను తిరస్కరిస్తుంది.
+
+లోని `iter_pages(client)` సహాయక ఫంక్షన్ [client.py](../../../../04-PracticalImplementation/pagination/client.py) 1,
+3, 4 మరియు 5 దశలను అమలు చేసి, ఒక్కోసారి ఒక పేజీని అందిస్తుంది.
+
+చదవడానికి సులభమైన అవుట్‌పుట్ కోసం ఈ చిన్న ఉదాహరణ పన్నెండు అంశాల పేర్లను కూడగడుతుంది.
+పెద్ద డేటాసెట్‌ల కోసం, అన్ని ఎంట్రీలను నిల్వ చేయడానికి బదులుగా
+లూప్‌లో ప్రతి పేజీని ప్రాసెస్ చేయండి లేదా అందించండి. అలాగే మీ అప్లికేషన్ బడ్జెట్‌కు అనుగుణంగా మొత్తం పేజీలు, గడిచిన సమయం, తదుపరి
+వనరుల రీడ్‌లకు పరిమితి విధించండి.
+
+## ఖాళీ కర్సర్‌ను, ఇవ్వని కర్సర్‌ నుంచి వేరు చేయండి
+
+లేని అభ్యర్థన `cursor` మొదటి పేజీని అడుగుతుంది. ఉన్న అభ్యర్థన
+`cursor: ""` ఖాళీ స్ట్రింగ్‌తో సర్వర్ సూచించిన పేజీని అడుగుతుంది.
+ఇవి వేర్వేరు అభ్యర్థనలు; కాబట్టి వీటిని వేర్వేరుగా పరిగణించండి.
+
+లోని [పేజినేషన్ స్పెసిఫికేషన్](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+ఇలా చెబుతుంది:
+
+- క్లయింట్లు **తప్పనిసరిగా** కర్సర్‌లను అపారదర్శక టోకెన్‌లుగా పరిగణించాలి.
+- ఖాళీ స్ట్రింగ్ చెల్లుబాటయ్యే కర్సర్; అందువల్ల దాన్ని **ఎట్టి పరిస్థితుల్లోనూ** ఫలితాలు ముగిశాయని
+  పరిగణించకూడదు.
+- క్లయింట్లు **చేయాలి** లేని `nextCursor` ను ఫలితాల ముగింపుగా పరిగణించాలి.
+- చెల్లని కర్సర్‌లు **చేయాలి** కోడ్‌తో కూడిన లోపాన్ని కలిగించాలి `-32602`.
+- క్లయింట్లు **ఎట్టి పరిస్థితుల్లోనూ** స్థిరమైన పేజీ పరిమాణం ఉందని అనుకోకూడదు.
+
+లోని [క్యాషింగ్ స్పెసిఫికేషన్](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+సర్వర్‌లు **తప్పనిసరిగా** అదే `cacheScope` ను, ఒకే జాబితా అభ్యర్థనలోని అన్ని స్పందన పేజీలకు వర్తింపజేయాలని
+జతచేస్తుంది.
+
+అభ్యాసం: Pythonలో, కర్సర్‌ను దీనితో పోల్చండి `None`. `if not cursor` మరియు
+`if cursor:` రెండూ `""` ను “ఇంకా పేజీలు లేవు”గా పరిగణిస్తాయి; అందువల్ల ప్రయాణం ముందే ఆగి
+జాబితాలో మిగిలిన భాగాన్ని నిశ్శబ్దంగా వదిలేస్తుంది. TypeScriptలో, truthiness‌ను పరీక్షించకుండా
+`undefined` తో పోల్చండి.
+
+లోని [పేజినేషన్ పరీక్షలు](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) చిన్న
+ఫిక్చర్ సర్వర్‌ను ఉపయోగిస్తాయి; దాని మొదటి `nextCursor` విలువ `""`గా ఉంటుంది. ప్రతి సందర్భాన్ని అవి
+వేరువేరుగా తనిఖీ చేస్తాయి:
+
+| పరీక్ష | అభ్యర్థన | అది నిరూపించేది |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | కర్సర్ లేదు | సర్వర్ మొదటి పేజీని తిరిగి ఇస్తుంది; దాని `nextCursor` విలువ `""`గా ఉంటుంది, అంటే మరిన్ని ఫలితాలు వస్తాయి. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | సర్వర్ మొదటి పేజీకి బదులుగా రెండో పేజీని తిరిగి ఇస్తుంది. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | ప్రయాణం కర్సర్ లేకుండా పంపి, ఆపై `""`ను పంపి, తర్వాత `page-3`ను పంపుతుంది; మొత్తం ఐదు అంశాలనూ తిరిగి ఇస్తుంది, ప్రతి పేజీలో ఒకే `ttlMs` మరియు `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | క్యాష్ చేసిన మొదటి పేజీ, ఆపై `cursor: ""` | SDK క్లయింట్ కర్సర్ లేని పేజీని మాత్రమే క్యాష్ చేసింది. ఆ `""` అభ్యర్థన మాత్రం సర్వర్‌కు చేరింది. |
+
+పరీక్షలను మీరే తనిఖీ చేయడానికి, ఇందులోని `if cursor is None` ను `iter_pages` లోకి మార్చి
+`if not cursor` వాటిని అమలు చేయండి. ప్రయాణ పరీక్ష విఫలమవుతుంది, ఎందుకంటే మొదటి
+పేజీ మాత్రమే తెచ్చుకుంటుంది. తర్వాత ఆ మార్పును వెనక్కి తీసుకోండి.
+
+## కర్సర్ వ్యూహాన్ని ఎంచుకోండి
+
+| డేటా | తగిన విధానం | ముఖ్యమైన పరిమితి |
+| --- | --- | --- |
+| మార్పులేని కేటలాగ్ | ఖచ్చితమైన వెర్షన్‌ కలిగిన బుక్‌మార్క్‌లు | పాత వెర్షన్‌లను తిరస్కరించండి |
+| మారుతున్న పట్టిక | స్థిరమైన కీతో పాటు టై-బ్రేకర్ | చొప్పింపులు మరియు/తొలగింపుల ప్రవర్తనను నిర్వచించండి |
+| ఒక నిర్దిష్ట సమయానికి స్థిరపరిచిన స్నాప్‌షాట్ నివేదిక | స్నాప్‌షాట్ ID మరియు చివరి కీ | నిల్వ చేసిన స్నాప్‌షాట్‌ల గడువు ముగించండి |
+| ప్రైవేట్ ప్రశ్న | రక్షిత స్థితి, అభ్యర్థితో ముడిపడి ఉండాలి | ప్రతి పేజీకి మళ్లీ అనుమతి తనిఖీ చేయండి |
+
+వరుసలకు ఒకే క్రమబద్ధీకరణ విలువ ఉన్నప్పుడు, టై-బ్రేకర్ అనేది అదనపు ప్రత్యేక విలువ;
+ఉదాహరణకు అంశ ID, వాటికి స్థిరమైన క్రమాన్ని ఇస్తుంది.
+
+అపారదర్శకమంటే గుప్తీకరించబడిందని లేదా ఊహించలేనిదని కాదు. కర్సర్ అనేది ప్రామాణీకరణ
+కాదు, అలాగే అంశాన్ని చదివే అనుమతీ కాదు. Base64 డేటాను వచనంగా చూపిస్తుంది, సులభంగా
+డీకోడ్ చేయవచ్చు; అది గుప్తీకరణ కాదు. Base64 ఒక్కటే సమగ్రతను లేదా
+గోప్యతను అందించదు. సున్నితమైన డేటా కోసం, కర్సర్ స్థితిని ధృవీకరించిన
+అభ్యర్థి, ప్రశ్న, క్రమబద్ధీకరణ క్రమం, డేటాసెట్ వెర్షన్, గడువు ముగింపు సమయంతో ముడిపెట్టండి. మార్పులు చేసిన లేదా
+గడువు ముగిసిన స్థితిని తిరస్కరించండి; రహస్యాలను కర్సర్‌లలో ఉంచకండి.
+
+డేటాబేస్‌ల కోసం, డేటా మూలం వద్దే క్రమబద్ధీకరణ, ఫిల్టరింగ్, పేజీ పరిమితులను వర్తింపజేయండి.
+అన్ని వరుసలను లోడ్ చేసి, ఆపై కొంత భాగాన్ని తీసుకోవడం వల్ల మెమరీ ఒత్తిడి తగ్గదు.
+పేజీ అభ్యర్థనల మధ్య డైరెక్టరీ పునరావృత క్రమం స్థిరంగా ఉంటుందని అనుకోకండి.
+
+## ప్రవర్తనను ధృవీకరించండి
+
+లోని [ప్రోటోకాల్ పరీక్షలు](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) నిజమైన SDK
+క్లయింట్లు, subprocess‌లను ఉపయోగిస్తాయి. అవి వీటిని ధృవీకరిస్తాయి:
+
+- మూడు పేజీలూ పరిమితిలో, క్రమబద్ధంగా, సంపూర్ణంగా ఉంటాయి; వాటిలో అంశాలు అతివ్యాప్తి చెందవు.
+- చివరి పేజీలో కొనసాగింపు కర్సర్ ఉండదు.
+- మొదటి పేజీకి మళ్లీ అభ్యర్థిస్తే అదే ఫలితం వస్తుంది.
+- చెల్లని, పాత కర్సర్‌లు విజయవంతమైన పేజీలా కనిపించే ఫలితాన్ని ఇవ్వకుండా విఫలమవుతాయి.
+- జాబితాలో ఉన్న వనరులను చదవవచ్చు; తెలియని వనరులను చదవలేరు.
+- ప్రస్తుత ఫలిత రకాలు, క్యాష్ ఫీల్డ్‌లు ఉంటాయి.
+
+లోని [పేజినేషన్ పరీక్షలు](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) తనిఖీ చేస్తాయి
+ఇవ్వని, ఖాళీ-స్ట్రింగ్ కర్సర్‌లను వేరువేరుగా; ఇది
+[ఖాళీ కర్సర్‌ను, ఇవ్వని కర్సర్‌ నుంచి వేరు చేయండి](#tell-an-empty-cursor-from-an-omitted-one).
+ఈ డైరెక్టరీ నుంచి, రెండు ఫైళ్లనూ అమలు చేయండి:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### జావా (Spring MCP)
+తో [Inspector CLI సెటప్](../README.md#inspector-cli-setup), ఈ ఆదేశాన్ని అమలు చేయండి:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // పెద్ద డేటాసెట్‌ను ప్రారంభించండి
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // కర్సర్‌ను డీకోడ్ చేయండి
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // ఫలితాల పేజీ పొందండి
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // తదుపరి కర్సర్‌ని లెక్కించండి
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Inspector జాబితా ఆదేశం కర్సర్‌లను స్వయంచాలకంగా అనుసరించి, మొత్తం
+పన్నెండు ఎంట్రీలను చూపగలదు. ఒక్కో నాలుగు-ఎంట్రీ పేజీని పరిశీలించడానికి SDK పరీక్షలను ఉపయోగించండి.
 
-## క్లయింట్ అమలు
+## నేర్చుకోవడం కొనసాగించండి
 
-### పైథాన్ క్లయింట్
+**ఆలోచించండి:** క్లయింట్ `nextCursor` ను మార్చకుండా అలాగే ఎందుకు పంపాలి? బుక్‌మార్క్ అర్థాన్ని సర్వర్
+నిర్ణయిస్తుంది; దాన్ని సృష్టించడం లేదా మార్చడం వల్ల
+తప్పు పేజీ ఎంచుకోవచ్చు లేదా చెల్లని-కర్సర్ లోపం రావచ్చు.
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# ఉపయోగం
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### టైప్‌స్క్రిప్ట్ క్లయింట్
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// ఉపయోగం
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### లేజీ లోడింగ్ నమూనా
-
-చాలా పెద్ద డేటాసెట్ల కోసం, అవసరం పడినప్పుడు పేజీలను లోడ్ చేయండి:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # బ్యుఫర్ అందుబాటులో ఉన్నట్లయితే తిరిగి పంపండి
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # మేము అన్ని పేజీలను పూర్తిగా ఉపయోగించామో లేదో తనిఖీ చేయండి
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # తదుపరి పేజీని తీసుకోండి
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# ఉపయోగం - పెద్ద డేటాసెట్‌ల కోసం మెమరీ ప్రయోజనకరమైనది
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## వనరులకు పేజినేషన్
-
-డైరెక్టరీలు లేదా పెద్ద డేటాసెట్లకు వనరులు సాధారణంగా పేజినేషన్ అవసరం:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # కర్సర్ డీకోడ్ చేయండి (ఫైల్ సూచిక)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # ఈ పేజీకి వనరు జాబితాను సృష్టించండి
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # తదుపరి కర్సర్ లెక్కించండి
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## కర్సర్ డిజైన్ వ్యూహాలు
-
-### వ్యూహం 1: సూచ్యకం ఆధారిత (సాధారణ)
-
-```python
-# కర్సర్ కేవలం సూచిక మాత్రమే
-cursor = "50"  # అంశం 50 నుండి ప్రారంభించండి
-```
-
-**ప్రోస్:** సింపుల్, స్టేట్‌లెస్
-**కౌన్స్:** ఐటెమ్స్ చేర్చడం/తీసివేత వల్ల ఫలితాలు మారుతాయి
-
-### వ్యూహం 2: ID ఆధారిత (స్థిరమైన)
-
-```python
-# కర్సర్ అనేది చివరిగా చూసిన ID
-cursor = "item_abc123"  # ఈ అంశం తరువాత ప్రారంభించండి
-```
-
-**ప్రోస్:** ఐటెమ్స్ మారినా స్థిరంగా ఉంటుంది
-**కౌన్స్:** ఆర్డర్ చేసిన IDs అవసరం
-
-### వ్యూహం 3: సంకేతీకృత పరిస్థితి (సంక్లిష్టమైన)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# కర్సర్‌లో అనేక స్థితి ఫీల్డులు ఉంటాయి
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**ప్రోస్:** సంక్లిష్ట పరిస్థితిని సంకేతీకరించవచ్చు
-**కౌన్స్:** ఎక్కువ సంక్లిష్టత, పెద్ద కర్సర్ స్ట్రింగులు
-
----
-
-## ఉత్తమ ఆచారాలు
-
-### 1. సరైన పేజీ పరిమాణాలు ఎంచుకోండి
-
-```python
-# డేటా పరిమాణాన్ని పరిగణించండి
-PAGE_SIZE_SMALL_ITEMS = 100   # సులభమైన మెటాడేటా
-PAGE_SIZE_MEDIUM_ITEMS = 20   # సమృద్ధి చెందిన వస్తువులు
-PAGE_SIZE_LARGE_ITEMS = 5     # సంక్లిష్ట కంటెంట్
-```
-
-### 2. చెల్లని కర్సర్లను శ్రద్ధగా నిర్వహించండి
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # ప్రారంభానికి రీసెట్ చేయండి
-    except (ValueError, TypeError):
-        start_index = 0  # చెల్లని కర్సర్, కొత్తగా మొదలు చేయండి
-    # ...
-```
-
-### 3. మొత్తం లెక్కను చేర్చండి (వైకల్పికం)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # కొంత అమలు UI పురోగతికి మొత్తం ను కలిగి ఉంటాయి
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. ఎడ్జ్ కేసులను పరీక్షించండి
-
-```python
-async def test_pagination():
-    # ఖాళీ ఫలితం సెట్
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # ఏకైక పేజీ
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # చెల్లని కర్సర్
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # మొదటి పేజీని తిరిగి ఇవ్వాలి
-```
-
----
-
-## సాధారణ తప్పిదాలు
-
-### ❌ అన్నీ ఫలితాలను తిరిగి ఇచ్చి తరువాత క్లయింట్-సైడ్‌లో పేజినేట్ చేయడం
-
-```python
-# చెడు: అన్ని 데이터를 జ్ఞాపకంలో లోడ్ చేస్తుంది
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 1 మిలియన్ పరికరాలు!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ డేటా మూలంలోనే పేజినేట్ చేయండి
-
-```python
-# మంచి: అవసరమైనది మాత్రమే లోడ్ అవుతుంది
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## తరువాత ఏమిటి
-
-- [Module 5.14 - Context Engineering](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Module 8 - Best Practices](../../08-BestPractices/README.md)
-- [3.8 - Testing Your MCP Server](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## అదనపు వనరులు
-
-- [MCP స్పెసిఫికేషన్ - పేజినేషన్](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [కర్సర్-ఆధారిత పేజినేషన్ వివరణ](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Python SDK పేజినేషన్ పరీక్షలు](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+మీరు పరిమితమైన మూడు పేజీలను అనుసరించి, కర్సర్ అనేది
+అనుమతి మంజూరు కాదని తెలుసుకున్నారు. తిరిగి వెళ్లండి [ప్రయోగాత్మక అమలుకు](../README.md), లేదా
+కొనసాగించండి [ఉత్తమ పద్ధతులకు](../../08-BestPractices/README.md) మరియు
+[కేస్ స్టడీలకు](../../09-CaseStudy/README.md). సందర్భ నిర్వహణపై మరింత లోతుగా తెలుసుకోవడానికి,
+ఐచ్ఛికమైన [సందర్భ ఇంజినీరింగ్](../../05-AdvancedTopics/mcp-contextengineering/README.md) పాఠాన్ని చూడండి.
 
 ---
 

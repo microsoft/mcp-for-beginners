@@ -1,867 +1,129 @@
-# MCP కస్టమ్ ట్రాన్స్‌పోర్ట్లు - ఆధునిక అమలు మార్గదర్శకం
+# రవాణాను మార్చకుండా MCPకు అనుగుణంగా మార్చండి
 
-మోడల్ కాంటెక్స్ట్ ప్రోటోకాల్ (MCP) ప్రత్యేక వాతావరణాల కోసం కస్టమ్ ట్రాన్స్‌పోర్ట్ అమలులను అనుమతిస్తుంది.
-ఈ అధికరిణ మార్గదర్శకం Azure ఈవెంట్ గ్రిడ్ మరియు
-Azure ఈవెంట్ హబ్స్‌ను ఆర్కిటెక్చర్ నమూనాలుగా పరిశీలిస్తుంది. ఇవి ప్రామాణిక MCP ట్రాన్స్‌పోర్ట్స్
-కాగా ఉండవు మరియు రెండు ఎండ్పాయింట్లు కస్టమ్ మ్యాపింగ్‌పై ఒప్పుకోవాలి.
+ఈ పాఠం లక్ష్యంగా పెట్టుకునేది [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Pythonను ఉపయోగించండి **3.13.17** మరియు అధికారిక `mcp` SDK **2.3.0**, లో స్థిరపరచబడిన
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-> **MCP `2026-07-28` పరిధి:** ప్రస్తుత ప్రోటోకాల్‌కు ప్రోటోకాల్ స్థాయి
-> సెషన్లు లేవు, కాబట్టి కస్టమ్ ట్రాన్స్‌పోర్ట్లు సెషన్ అలంకారం లేదా
-> ప్రతి సెషన్ క్రమాన్ని ఆధారపర్చకూడదు. `Mcp-Method` మరియు షరతు `Mcp-Name` హెడర్లు
-> ప్రామాణిక స్ట్రీమబుల్ HTTP ట్రాన్స్‌పోర్ట్ అవసరాలు; non-HTTP ట్రాన్స్‌పోర్ట్
-> కోసం సమానమైన, స్పష్టంగా ఒప్పుకున్న మ్యాపింగ్ అవసరం ఉంటే మధ్యవర్తులు JSON-RPC శరీరం డీకోడ్ చేయకుండా రూట్ చేయాలి.
-> చూడండి
-> [MCPలో ఏం మారింది: 2026-07-28 స్పెసిఫికేషన్](../../01-CoreConcepts/mcp-2026-07-28.md).
+**దశ 5 · అధునాతన స్థాయి · అంచనా సమయం 60–120 నిమిషాలు**, సెటప్, డౌన్‌లోడ్‌లు,
+మరియు క్లౌడ్ ప్రొవిజనింగ్ మినహా. పూర్తి చేయండి [Module 09](../../09-CaseStudy/README.md)
+మరియు సిద్ధం చేసుకోండి [స్థానిక పరీక్షా వాతావరణాన్ని](../README.md#run-and-validate).
+రవాణా క్లయింట్ మరియు సర్వర్ మధ్య MCP సందేశాలను మోసుకెళ్తుంది.
+విషపూరిత సందేశం ప్రాసెస్ చేయడంలో పదేపదే విఫలమవుతుంది; అంతులేని రీట్రై లూప్‌కు బదులుగా, దాన్ని ఎలా
+నిర్వహించాలనే ఉద్దేశపూర్వక విధానం అవసరం.
+ఐడెంపోటెంట్ ఆపరేషన్‌ను మళ్లీ చేసినా అదనపు ప్రభావం కలగదు.
+సర్వర్ పంపే ఈవెంట్‌లు (SSE) అనేవి HTTP ద్వారా సర్వర్ ఈవెంట్‌లను పంపే ఒక మార్గం.
+JSON-RPC అనేది అభ్యర్థనలు, ప్రతిస్పందనల కోసం ఉపయోగించే సందేశ ఫార్మాట్.
+బహుళ రౌండ్-ట్రిప్ అభ్యర్థన (MRTR) క్లయింట్‌కు ఇన్‌పుట్ ఇవ్వమని సర్వర్‌ను అడగడానికి వీలు కల్పిస్తుంది; ఆ తర్వాత క్లయింట్
+ప్రతిస్పందనతో ఆపరేషన్‌ను మళ్లీ ప్రయత్నిస్తుంది.
 
-## పరిచయం
+## అభ్యసన లక్ష్యాలు
 
-MCP యొక్క ప్రామాణిక ట్రాన్స్‌పోర్ట్లు stdio మరియు స్ట్రీమబుల్ HTTP. కొన్ని ఎంటర్ప్రైజ్
-వాతావరణాలు ఉన్న ఆధారిత సందేశ పంపిణీ
-మౌలిక సదుపాయాలతో అనుసంధానం కొరకు కస్టమ్ మ్యాపింగ్ ఉపయోగిస్తాయి, కానీ ఇది MCP హోస్ట్‌లు మరియు
-ప్రామాణిక ట్రాన్స్‌పోర్ట్లను మాత్రమే అమలు చేసే SDKలతో సమవాయ్యతను తగ్గించవచ్చు.
+- JSON-RPCను/రవాణా యొక్క డెలివరీ విధానం నుంచి MCP అర్థాన్ని వేరుచేయండి.
+- పరిమిత క్యూలు, ప్రతిస్పందనల అనుసంధానం, రద్దు శుభ్రపరిచే చర్యలను అమలు చేయండి.
+- ప్రతి అభ్యర్థనకు సంబంధించిన మెటాడేటాను, ప్రస్తుత డిస్కవరీ ప్రవర్తనను అలాగే ఉంచండి.
+- Event Grid/Event Hubs రూపకల్పనలను, SDK ఇంటర్‌ఫేస్‌లను కల్పించకుండా మూల్యాంకనం చేయండి.
+- అంతర్‌కార్యసాధ్య క్లయింట్‌కు కనెక్ట్ కావాల్సినప్పుడు ప్రామాణిక రవాణాలకు ప్రాధాన్యమివ్వండి.
 
-ఈ పాఠం MCP స్పెసిఫికేషన్
-`2026-07-28` యొక్క రహిత స్థితి డిమాండ్లను Azure సందేశ సేవలు మరియు ఏర్పడిన ఎంటర్ప్రైజ్ ఇంటిగ్రేషన్
-నమూనాలకు వర్తింప జేస్తుంది.
+## ఉదాహరణను అమలు చేయండి
 
-### **MCP ట్రాన్స్‌పోర్ట్ ఆర్కిటెక్చర్**
+ఈ [క్యూ రవాణా](../../../../05-AdvancedTopics/samples/queue_transport.py) అడాప్టర్ సరిహద్దును ప్రదర్శిస్తుంది
+దీనిలో పబ్లిక్ లో-లెవల్ `Server` కాల్‌బ్యాక్‌లు,
+అధికారిక SDK మెమరీ స్ట్రీమ్‌లు, మరియు `ClientSession`.
 
-**MCP స్పెసిఫికేషన్ `2026-07-28` నుండి:**
+దీని నుంచి `05-AdvancedTopics`:
 
-- **ప్రామాణిక ట్రాన్స్‌పోర్ట్లు**: stdio మరియు స్ట్రీమబుల్ HTTP
-- **కస్టమ్ ట్రాన్స్‌పోర్ట్లు**: ఐచ్ఛికం, అమలుపరమైన స్పెసిఫిక్ మ్యాపింగ్స్ రెండు ఎండ్పాయింట్లు ఒప్పుకున్నవి
-
-- **సందేశ ఫార్మాట్**: JSON-RPC 2.0 MCP-స్పెసిఫిక్ విస్తరణలతో
-- **స్వీయ-సంపూర్ణ అభ్యర్థనలు**: అభ్యర్థనల మధ్య స్థితిని తీసుకునే ప్రోటోకాల్ సెషన్ లేదా హ్యాండ్‌షేక్ లేదు
-
-
-## నేర్చుకునే లక్ష్యాలు
-
-ఈ అధునాతన పాఠం చివరికి, మీరు చేయగలుగుతారు:
-
-- **కస్టమ్ ట్రాన్స్‌పోర్ట్ డిమాండ్లను అర్థం చేసుకోండి**: ఏదైనా ట్రాన్స్‌పోర్ట్ లేయర్ మీద MCP ప్రోటోకాల్ అమలు చేయండి మరియు అనుగుణతను నిర్ధారించండి
-- **Azure ఈవెంట్ గ్రిడ్ ట్రాన్స్‌పోర్ట్ నిర్మించండి**: సర్వర్ లేని వ్యాప్తి కొరకు ఈవెంట్ ఆధారిత MCP సర్వర్లను Azure ఈవెంట్ గ్రిడ్ ఉపయోగించి సృష్టించండి
-- **Azure ఈవెంట్ హబ్స్ ట్రాన్స్‌పోర్ట్ అమలు చేయండి**: Azure ఈవెంట్ హబ్స్ ఉపయోగించి గరిష్ట నెలతీ, రియల్-టైం స్ట్రీమింగ్ కల MCP పరిష్కారాలు గడపండి
-- **ఎంటర్ప్రైజ్ నమూనాలు వర్తించండి**: ఉన్న Azure మౌలిక సదుపాయాలు మరియు భద్రతా మోడల్స్‌తో కస్టమ్ ట్రాన్స్‌పోర్ట్లను అనుసంధానించండి
-- **ట్రాన్స్‌పోర్ట్ విశ్వసనీయతను నిర్వహించండి**: సందేశ స్థిరత్వం, క్రమం మరియు లోప నిర్వహణను ఎంటర్ప్రైజ్ సందర్భాలకు అమలు చేయండి
-- **పనితీరు మెరుగుపర్చండి**: విస్తీర్ణం, ఆలస్యం, మరియు నెలతీ డిమాండులకు ట్రాన్స్‌పోర్ట్ పరిష్కారాలను రూపకల్పన చేయండి
-
-## **ట్రాన్స్‌పోర్ట్ డిమాండ్లు**
-
-### **MCP `2026-07-28` కొరకు ప్రధాన డిమాండ్లు**
-
-```yaml
-Message Protocol:
-  format: "JSON-RPC 2.0 with MCP extensions"
-    correlation: "Match responses to requests by JSON-RPC id"
-    state: "Each request must be self-contained"
-  
-Transport Layer:
-  reliability: "Transport MUST handle connection failures gracefully"
-  security: "Transport MUST support secure communication"
-    identification: "Carry protocol version, capabilities, and identity per request"
-  
-Custom Transport:
-    compliance: "Map the selected MCP revision without adding session assumptions"
-  extensibility: "MAY add transport-specific features"
-    interoperability: "Both endpoints MUST agree on the custom mapping"
+```powershell
+python samples\queue_transport.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-## **Azure ఈవెంట్ గ్రిడ్ ట్రాన్స్‌పోర్ట్ అమలు**
+క్యూ ఉదాహరణ ఒక `echo` టూల్‌ను జాబితా చేసి, ముద్రిస్తుంది `Bounded queue transport`.
+పరీక్షలు విజయవంతమైనవి,/విఫలమైనవి అనే సారాంశాన్ని చూపిస్తాయి. ఒకవేళ `mcp` దిగుమతి చేయలేకపోతే, యాక్టివేట్ చేయండి
+వాతావరణాన్ని [మాడ్యూల్ సెటప్ సూచనల నుంచి](../README.md#run-and-validate).
 
-Azure ఈవెంట్ గ్రిడ్ ఈవెంట్ ఆధారిత MCP ఆర్కిటెక్చర్లకు అనువైన సర్వర్ లేని ఈవెంట్ రూటింగ్ సేవను అందిస్తుంది. ఈ అమలు వ్యాప్తించగలిగిన, స్వల్ప బంధిత MCP వ్యవస్థలను నిర్మించడం ఎలా అనేది చూపిస్తుంది.
+పరిమితమైన ఒక్కో సందేశం గల రెండు క్యూలు `SessionMessage` క్లయింట్, సర్వర్ మధ్య ఆబ్జెక్ట్‌లను మోసుకెళ్తాయి. అభ్యర్థన IDలు, డిస్కవరీ, వెర్షన్ మెటాడేటా,
+స్కీమాలు, ప్రతిస్పందన ఎన్వలప్‌లను SDK నిర్వహిస్తుంది. అడాప్టర్ సర్వర్‌ను టాస్క్ గ్రూప్‌లో ప్రారంభించి,
+సర్వర్‌ను టాస్క్ గ్రూప్‌లో ప్రారంభిస్తుంది
+కనెక్షన్ మూసుకున్నప్పుడు దాన్ని రద్దు చేసి,/జాయిన్ చేస్తుంది. పేలోడ్ ధ్రువీకరణ
+ఎకో ఇన్‌పుట్‌ను 1,000 అక్షరాలకు పరిమితం చేస్తుంది.
 
-### **ఆర్కిటెక్చర్ అవలోకనం**
+ఇది **ప్రాసెస్‌లోనే పనిచేసే బోధనా రవాణా;**, బ్రోకర్ వైర్ ఫార్మాట్,
+మన్నికైన క్యూ లేదా పంపిణీ చేయబడిన ఆథరైజేషన్ వ్యవస్థ కాదు. ఇది
+Event Grid, Event Hubs, Kafka లేదా Pulsar కనెక్టివిటీని కలిగి ఉందని చెప్పదు. నిజమైన నెట్‌వర్క్ అడాప్టర్
+ఫ్రేమ్‌లను స్వతంత్రంగా సీరియలైజ్ చేసి ధ్రువీకరించాలి; దాని పీర్‌లను కూడా ప్రామాణీకరించాలి.
 
-```mermaid
-graph TB
-    Client[MCP క్లయింట్] --> EG[Azure ఈవెంట్ గ్రిడ్]
-    EG --> Server[MCP సర్వర్ ఫంక్షన్]
-    Server --> EG
-    EG --> Client
-    
-    subgraph "Azure సేవలు"
-        EG
-        Server
-        KV[కీ వాల్ట్]
-        Monitor[అప్లికేషన్ ఇన్‌సైట్స్]
-    end
+## ప్రస్తుత ఒప్పందాన్ని అలాగే ఉంచండి
+
+ప్రతి అభ్యర్థన స్వయం-సంపూర్ణం; డిస్కవరీ సెషన్‌ను సృష్టించదు.
+ఉపయోగించండి `server/discover`, ప్రతి అభ్యర్థనకు సంబంధించిన వెర్షన్, క్లయింట్ సామర్థ్యాలు, అలాగే
+`resultType` ఫలితాలపై. స్థిరమైన జాబితాల్లో ప్రస్తుత క్యాష్ సూచనలు ఉంటాయి. అలాగే ఉంచండి
+రవాణా సందేశ గుర్తింపును JSON-RPC అభ్యర్థన ID నుంచి వేరుగా.
+
+అభ్యర్థన పరిధిలోని ప్రోగ్రెస్, డయాగ్నస్టిక్ నోటిఫికేషన్‌లను వాటిని ప్రారంభించిన
+ఆపరేషన్‌తో పంపండి. MRTR `input_required` ఫలితాలను తిరిగి ఇచ్చి,
+క్లయింట్ రీట్రైను ప్రాసెస్ చేయండి; అభ్యర్థించని రివర్స్ RPCలను చేయవద్దు. ఏదైనా
+కొనసాగింపు స్థితిని ధ్రువీకరించండి; క్యూ విభజన ఆధారంగా ఆథరైజేషన్‌ను ఊహించవద్దు.
+
+మన్నికైన బ్రోకర్‌లో కనీసం ఒక్కసారైనా డెలివరీ అవుతుందనే హామీ, సైడ్-ఎఫెక్ట్ కలిగించే టూల్‌ను
+ఖచ్చితంగా ఒక్కసారే అమలు చేయదు. అప్లికేషన్ ఐడెంపోటెన్సీ, నకిలీల అణచివేత, పరిమిత
+నిల్వ వ్యవధి, గడువులు, రద్దు, విషపూరిత సందేశాల నిర్వహణను నిర్వచించండి. ఫలితం అనిశ్చితంగా ఉన్న తర్వాత
+మళ్లీ డెలివరీ అయినప్పుడు, చెల్లింపు ఆపరేషన్‌ను రెండుసార్లు అమలు చేయకూడదు.
+
+## ప్రామాణిక HTTP ప్రత్యామ్నాయం
+
+ఈ [HTTP నమూనా](../../../../05-AdvancedTopics/samples/http_server.py) అధికారిక Streamable HTTP
+రవాణా, లూప్‌బ్యాక్ Host/Origin తనిఖీలను ఉపయోగిస్తుంది. దీన్ని మాడ్యూల్ డైరెక్టరీ నుంచి అమలు చేయండి:
+
+```powershell
+python samples\http_server.py
 ```
 
-### **C# అమలు - ఈవెంట్ గ్రిడ్ ట్రాన్స్‌పోర్ట్**
-
-```csharp
-using Azure.Messaging.EventGrid;
-using Microsoft.Extensions.Azure;
-using System.Text.Json;
-
-public class EventGridMcpTransport : IMcpTransport
-{
-    private readonly EventGridPublisherClient _publisher;
-    private readonly string _topicEndpoint;
-    private readonly string _clientId;
-    
-    public EventGridMcpTransport(string topicEndpoint, string accessKey, string clientId)
-    {
-        _publisher = new EventGridPublisherClient(
-            new Uri(topicEndpoint), 
-            new AzureKeyCredential(accessKey));
-        _topicEndpoint = topicEndpoint;
-        _clientId = clientId;
-    }
-    
-    public async Task SendMessageAsync(McpMessage message)
-    {
-        var eventGridEvent = new EventGridEvent(
-            subject: $"mcp/{_clientId}",
-            eventType: "MCP.MessageReceived",
-            dataVersion: "1.0",
-            data: JsonSerializer.Serialize(message))
-        {
-            Id = Guid.NewGuid().ToString(),
-            EventTime = DateTimeOffset.UtcNow
-        };
-        
-        await _publisher.SendEventAsync(eventGridEvent);
-    }
-    
-    public async Task<McpMessage> ReceiveMessageAsync(CancellationToken cancellationToken)
-    {
-        // Event Grid is push-based, so implement webhook receiver
-        // This would typically be handled by Azure Functions trigger
-        throw new NotImplementedException("Use EventGridTrigger in Azure Functions");
-    }
-}
-
-// Azure Function for receiving Event Grid events
-[FunctionName("McpEventGridReceiver")]
-public async Task<IActionResult> HandleEventGridMessage(
-    [EventGridTrigger] EventGridEvent eventGridEvent,
-    ILogger log)
-{
-    try
-    {
-        var mcpMessage = JsonSerializer.Deserialize<McpMessage>(
-            eventGridEvent.Data.ToString());
-        
-        // Process MCP message
-        var response = await _mcpServer.ProcessMessageAsync(mcpMessage);
-        
-        // Send response back via Event Grid
-        await _transport.SendMessageAsync(response);
-        
-        return new OkResult();
-    }
-    catch (Exception ex)
-    {
-        log.LogError(ex, "Error processing Event Grid MCP message");
-        return new BadRequestResult();
-    }
-}
-```
-
-### **TypeScript అమలు - ఈవెంట్ గ్రిడ్ ట్రాన్స్‌పోర్ట్**
-
-```typescript
-import { EventGridPublisherClient, AzureKeyCredential } from "@azure/eventgrid";
-import { McpTransport, McpMessage } from "./mcp-types";
-
-export class EventGridMcpTransport implements McpTransport {
-    private publisher: EventGridPublisherClient;
-    private clientId: string;
-    
-    constructor(
-        private topicEndpoint: string,
-        private accessKey: string,
-        clientId: string
-    ) {
-        this.publisher = new EventGridPublisherClient(
-            topicEndpoint,
-            new AzureKeyCredential(accessKey)
-        );
-        this.clientId = clientId;
-    }
-    
-    async sendMessage(message: McpMessage): Promise<void> {
-        const event = {
-            id: crypto.randomUUID(),
-            source: `mcp-client-${this.clientId}`,
-            type: "MCP.MessageReceived",
-            time: new Date(),
-            data: message
-        };
-        
-        await this.publisher.sendEvents([event]);
-    }
-    
-    // ఈవెంట్-డ్రైవెన్ స్వీకరణ Azure Functions ద్వారా
-    onMessage(handler: (message: McpMessage) => Promise<void>): void {
-        // అమలుబద్ధత Azure Functions ఈవెంట్ గ్రిడ్ ట్రిగర్ ఉపయోగిస్తుంది
-        // ఇది వెబ్‌హుక్ రిసీవర్ కోసం ఒక భావనాత్మక ఇంటరఫేస్
-    }
-}
-
-// Azure Functions అమలుబద్ధత
-import { app, InvocationContext, EventGridEvent } from "@azure/functions";
-
-app.eventGrid("mcpEventGridHandler", {
-    handler: async (event: EventGridEvent, context: InvocationContext) => {
-        try {
-            const mcpMessage = event.data as McpMessage;
-            
-            // MCP సందేశాన్ని ప్రాసెస్ చేయండి
-            const response = await mcpServer.processMessage(mcpMessage);
-            
-            // ఈవెంట్ గ్రిడ్ ద్వారా ప్రతిస్పందన పంపండి
-            await transport.sendMessage(response);
-            
-        } catch (error) {
-            context.error("Error processing MCP message:", error);
-            throw error;
-        }
-    }
-});
-```
-
-### **Python అమలు - ఈవెంట్ గ్రిడ్ ట్రాన్స్‌పోర్ట్**
-
-```python
-from azure.eventgrid import EventGridPublisherClient, EventGridEvent
-from azure.core.credentials import AzureKeyCredential
-import asyncio
-import json
-from typing import Callable, Optional
-import uuid
-from datetime import datetime
-
-class EventGridMcpTransport:
-    def __init__(self, topic_endpoint: str, access_key: str, client_id: str):
-        self.client = EventGridPublisherClient(
-            topic_endpoint, 
-            AzureKeyCredential(access_key)
-        )
-        self.client_id = client_id
-        self.message_handler: Optional[Callable] = None
-    
-    async def send_message(self, message: dict) -> None:
-        """Send MCP message via Event Grid"""
-        event = EventGridEvent(
-            data=message,
-            subject=f"mcp/{self.client_id}",
-            event_type="MCP.MessageReceived",
-            data_version="1.0"
-        )
-        
-        await self.client.send(event)
-    
-    def on_message(self, handler: Callable[[dict], None]) -> None:
-        """Register message handler for incoming events"""
-        self.message_handler = handler
-
-# Azure ఫంక్షన్స్ అమలు
-import azure.functions as func
-import logging
-
-def main(event: func.EventGridEvent) -> None:
-    """Azure Functions Event Grid trigger for MCP messages"""
-    try:
-        # ఈవెంట్ గ్రిడ్ ఈవెంట్ నుండి MCP సందేశాన్ని పార్స్ చేయండి
-        mcp_message = json.loads(event.get_body().decode('utf-8'))
-        
-        # MCP సందేశాన్ని ప్రాసెస్ చేయండి
-        response = process_mcp_message(mcp_message)
-        
-        # ఈవెంట్ గ్రిడ్ ద్వారా ప్రతిస్పందన పంపండి
-        # (అమలు కొత్త ఈవెంట్ గ్రిడ్ క్లయింట్‌ను సృష్టిస్తుంది)
-        
-    except Exception as e:
-        logging.error(f"Error processing MCP Event Grid message: {e}")
-        raise
-```
-
-## **Azure ఈవెంట్ హబ్స్ ట్రాన్స్‌పోర్ట్ అమలు**
-
-Azure ఈవెంట్ హబ్స్ తక్కువ ఆలస్యం మరియు భారీ సందేశ పరిమాణం అవసరమైన MCP పరిసరాల కోసం గరిష్ట నెలతీ, రియల్-టైం స్ట్రీమింగ్ సామర్ధ్యాలను అందిస్తుంది.
-
-### **ఆర్కిటెక్చర్ అవలోకనం**
-
-```mermaid
-graph TB
-    Client[MCP క్లయింట్] --> EH[ఆజ్యూర్ ఈవెంట్ హబ్‌లు]
-    EH --> Server[MCP సర్వర్]
-    Server --> EH
-    EH --> Client
-    
-    subgraph "ఈవెంట్ హబ్‌ల విశేషాలు"
-        Partition[పార్టిషనింగ్]
-        Retention[సందేశ రీపరిణామం]
-        Scaling[ఆటో స్కేలింగ్]
-    end
-    
-    EH --> Partition
-    EH --> Retention
-    EH --> Scaling
-```
-
-
-### **C# అమలు - ఈవెంట్ హబ్ ట్రాన్స్‌పోర్ట్**
-
-```csharp
-using Azure.Messaging.EventHubs;
-using Azure.Messaging.EventHubs.Producer;
-using Azure.Messaging.EventHubs.Consumer;
-using System.Text;
-
-public class EventHubsMcpTransport : IMcpTransport, IDisposable
-{
-    private readonly EventHubProducerClient _producer;
-    private readonly EventHubConsumerClient _consumer;
-    private readonly string _consumerGroup;
-    private readonly CancellationTokenSource _cancellationTokenSource;
-    
-    public EventHubsMcpTransport(
-        string connectionString, 
-        string eventHubName,
-        string consumerGroup = "$Default")
-    {
-        _producer = new EventHubProducerClient(connectionString, eventHubName);
-        _consumer = new EventHubConsumerClient(
-            consumerGroup, 
-            connectionString, 
-            eventHubName);
-        _consumerGroup = consumerGroup;
-        _cancellationTokenSource = new CancellationTokenSource();
-    }
-    
-    public async Task SendMessageAsync(McpMessage message)
-    {
-        var messageBody = JsonSerializer.Serialize(message);
-        var eventData = new EventData(Encoding.UTF8.GetBytes(messageBody));
-        
-        // Add MCP-specific properties
-        eventData.Properties.Add("MessageType", message.Method ?? "response");
-        eventData.Properties.Add("MessageId", message.Id);
-        eventData.Properties.Add("Timestamp", DateTimeOffset.UtcNow);
-        
-        await _producer.SendAsync(new[] { eventData });
-    }
-    
-    public async Task StartReceivingAsync(
-        Func<McpMessage, Task> messageHandler)
-    {
-        await foreach (PartitionEvent partitionEvent in _consumer.ReadEventsAsync(
-            _cancellationTokenSource.Token))
-        {
-            try
-            {
-                var messageBody = Encoding.UTF8.GetString(
-                    partitionEvent.Data.EventBody.ToArray());
-                var mcpMessage = JsonSerializer.Deserialize<McpMessage>(messageBody);
-                
-                await messageHandler(mcpMessage);
-            }
-            catch (Exception ex)
-            {
-                // Handle deserialization or processing errors
-                Console.WriteLine($"Error processing message: {ex.Message}");
-            }
-        }
-    }
-    
-    public void Dispose()
-    {
-        _cancellationTokenSource?.Cancel();
-        _producer?.DisposeAsync().AsTask().Wait();
-        _consumer?.DisposeAsync().AsTask().Wait();
-        _cancellationTokenSource?.Dispose();
-    }
-}
-```
-
-### **TypeScript అమలు - ఈవెంట్ హబ్ ట్రాన్స్‌పోర్ట్**
-
-```typescript
-import { 
-    EventHubProducerClient, 
-    EventHubConsumerClient, 
-    EventData 
-} from "@azure/event-hubs";
-
-export class EventHubsMcpTransport implements McpTransport {
-    private producer: EventHubProducerClient;
-    private consumer: EventHubConsumerClient;
-    private isReceiving = false;
-    
-    constructor(
-        private connectionString: string,
-        private eventHubName: string,
-        private consumerGroup: string = "$Default"
-    ) {
-        this.producer = new EventHubProducerClient(
-            connectionString, 
-            eventHubName
-        );
-        this.consumer = new EventHubConsumerClient(
-            consumerGroup,
-            connectionString,
-            eventHubName
-        );
-    }
-    
-    async sendMessage(message: McpMessage): Promise<void> {
-        const eventData: EventData = {
-            body: JSON.stringify(message),
-            properties: {
-                messageType: message.method || "response",
-                messageId: message.id,
-                timestamp: new Date().toISOString()
-            }
-        };
-        
-        await this.producer.sendBatch([eventData]);
-    }
-    
-    async startReceiving(
-        messageHandler: (message: McpMessage) => Promise<void>
-    ): Promise<void> {
-        if (this.isReceiving) return;
-        
-        this.isReceiving = true;
-        
-        const subscription = this.consumer.subscribe({
-            processEvents: async (events, context) => {
-                for (const event of events) {
-                    try {
-                        const messageBody = event.body as string;
-                        const mcpMessage: McpMessage = JSON.parse(messageBody);
-                        
-                        await messageHandler(mcpMessage);
-                        
-                        // కనీసం ఒకసారి డెలివరీ కోసం చెక్పాయింట్‌ను నవీకరించండి
-                        await context.updateCheckpoint(event);
-                    } catch (error) {
-                        console.error("Error processing Event Hubs message:", error);
-                    }
-                }
-            },
-            processError: async (err, context) => {
-                console.error("Event Hubs error:", err);
-            }
-        });
-    }
-    
-    async close(): Promise<void> {
-        this.isReceiving = false;
-        await this.producer.close();
-        await this.consumer.close();
-    }
-}
-```
-
-### **Python అమలు - ఈవెంట్ హబ్ ట్రాన్స్‌పోర్ట్**
-
-```python
-from azure.eventhub import EventHubProducerClient, EventHubConsumerClient
-from azure.eventhub import EventData
-import json
-import asyncio
-from typing import Callable, Dict, Any
-import logging
-
-class EventHubsMcpTransport:
-    def __init__(
-        self, 
-        connection_string: str, 
-        eventhub_name: str,
-        consumer_group: str = "$Default"
-    ):
-        self.producer = EventHubProducerClient.from_connection_string(
-            connection_string, 
-            eventhub_name=eventhub_name
-        )
-        self.consumer = EventHubConsumerClient.from_connection_string(
-            connection_string,
-            consumer_group=consumer_group,
-            eventhub_name=eventhub_name
-        )
-        self.is_receiving = False
-    
-    async def send_message(self, message: Dict[str, Any]) -> None:
-        """Send MCP message via Event Hubs"""
-        event_data = EventData(json.dumps(message))
-        
-        # MCP-ప్రత్యేక లక్షణాలను జోడించండి
-        event_data.properties = {
-            "messageType": message.get("method", "response"),
-            "messageId": message.get("id"),
-            "timestamp": "2025-01-14T10:30:00Z"  # నిజమైన టైమ్‌స్టాంప్ ఉపయోగించండి
-        }
-        
-        async with self.producer:
-            event_data_batch = await self.producer.create_batch()
-            event_data_batch.add(event_data)
-            await self.producer.send_batch(event_data_batch)
-    
-    async def start_receiving(
-        self, 
-        message_handler: Callable[[Dict[str, Any]], None]
-    ) -> None:
-        """Start receiving MCP messages from Event Hubs"""
-        if self.is_receiving:
-            return
-        
-        self.is_receiving = True
-        
-        async with self.consumer:
-            await self.consumer.receive(
-                on_event=self._on_event_received(message_handler),
-                starting_position="-1"  # ప్రారంభం నుండి మొదలుపెట్టు
-            )
-    
-    def _on_event_received(self, handler: Callable):
-        """Internal event handler wrapper"""
-        async def handle_event(partition_context, event):
-            try:
-                # ఈవెంట్ హబ్ ఈవెంట్ నుండి MCP సందేశాన్ని పార్స్ చేయండి
-                message_body = event.body_as_str(encoding='UTF-8')
-                mcp_message = json.loads(message_body)
-                
-                # MCP సందేశాన్ని ప్రాసెస్ చేయండి
-                await handler(mcp_message)
-                
-                # కనీసం ఒకసారి డెలివరీ కోసం చెక్పాయింట్‌ను నవీకరించండి
-                await partition_context.update_checkpoint(event)
-                
-            except Exception as e:
-                logging.error(f"Error processing Event Hubs message: {e}")
-        
-        return handle_event
-    
-    async def close(self) -> None:
-        """Clean up transport resources"""
-        self.is_receiving = False
-        await self.producer.close()
-        await self.consumer.close()
-```
-
-## **అధునాతన ట్రాన్స్‌పోర్ట్ నమూనాలు**
-
-### **సందేశాలు నిలకడ మరియు నమ్మకత**
-
-```csharp
-// Implementing message durability with retry logic
-public class ReliableTransportWrapper : IMcpTransport
-{
-    private readonly IMcpTransport _innerTransport;
-    private readonly RetryPolicy _retryPolicy;
-    
-    public async Task SendMessageAsync(McpMessage message)
-    {
-        await _retryPolicy.ExecuteAsync(async () =>
-        {
-            try
-            {
-                await _innerTransport.SendMessageAsync(message);
-            }
-            catch (TransportException ex) when (ex.IsRetryable)
-            {
-                // Log and retry
-                throw;
-            }
-        });
-    }
-}
-```
-
-### **ట్రాన్స్‌పోర్ట్ భద్రత సమన్వయం**
-
-```csharp
-// Integrating Azure Key Vault for transport security
-public class SecureTransportFactory
-{
-    private readonly SecretClient _keyVaultClient;
-    
-    public async Task<IMcpTransport> CreateEventGridTransportAsync()
-    {
-        var accessKey = await _keyVaultClient.GetSecretAsync("EventGridAccessKey");
-        var topicEndpoint = await _keyVaultClient.GetSecretAsync("EventGridTopic");
-        
-        return new EventGridMcpTransport(
-            topicEndpoint.Value.Value,
-            accessKey.Value.Value,
-            Environment.MachineName
-        );
-    }
-}
-```
-
-### **ట్రాన్స్‌పోర్ట్ మానిటరింగ్ మరియు పరిశీలన**
-
-```csharp
-// Adding telemetry to custom transports
-public class ObservableTransport : IMcpTransport
-{
-    private readonly IMcpTransport _transport;
-    private readonly ILogger _logger;
-    private readonly TelemetryClient _telemetryClient;
-    
-    public async Task SendMessageAsync(McpMessage message)
-    {
-        using var activity = Activity.StartActivity("MCP.Transport.Send");
-        activity?.SetTag("transport.type", "EventGrid");
-        activity?.SetTag("message.method", message.Method);
-        
-        var stopwatch = Stopwatch.StartNew();
-        
-        try
-        {
-            await _transport.SendMessageAsync(message);
-            
-            _telemetryClient.TrackDependency(
-                "EventGrid",
-                "SendMessage",
-                DateTime.UtcNow.Subtract(stopwatch.Elapsed),
-                stopwatch.Elapsed,
-                true
-            );
-        }
-        catch (Exception ex)
-        {
-            _telemetryClient.TrackException(ex);
-            throw;
-        }
-    }
-}
-```
-
-## **ఎంటర్ప్రైజ్ సమన్వయ సన్నివేశాలు**
-
-### **సన్నివేశం 1: పంపిణీ చేసిన MCP ప్రాసెసింగ్**
-
-బహుళ ప్రాసెసింగ్ నోడ్లలో MCP అభ్యర్థనలను పంపిణీ చేయడానికి Azure ఈవెంట్ గ్రిడ్ ఉపయోగించడం:
-
-```yaml
-Architecture:
-  - MCP Client sends requests to Event Grid topic
-  - Multiple Azure Functions subscribe to process different tool types
-  - Results aggregated and returned via separate response topic
-  
-Benefits:
-  - Horizontal scaling based on message volume
-  - Fault tolerance through redundant processors
-  - Cost optimization with serverless compute
-```
-
-### **సన్నివేశం 2: రియల్‌టైమ్ MCP స్ట్రీమింగ్**
-
-అధిక స్కంద MCP పరస్పర చర్యలకు Azure ఈవెంట్ హబ్‌లు ఉపయోగించడం:
-
-```yaml
-Architecture:
-  - MCP Client streams continuous requests via Event Hubs
-  - Stream Analytics processes and routes messages
-  - Multiple consumers handle different aspect of processing
-  
-Benefits:
-  - Low latency for real-time scenarios
-  - High throughput for batch processing
-  - Built-in partitioning for parallel processing
-```
-
-### **సన్నివేశం 3: హైబ్రిడ్ ట్రాన్స్‌పోర్ట్ నిర్మాణం**
-
-వేర్వేరు వాడుకలకు బహుళ ట్రాన్స్‌పోర్ట్ల కలయిక:
-
-```csharp
-public class HybridMcpTransport : IMcpTransport
-{
-    private readonly IMcpTransport _realtimeTransport; // Event Hubs
-    private readonly IMcpTransport _batchTransport;    // Event Grid
-    private readonly IMcpTransport _fallbackTransport; // HTTP Streaming
-    
-    public async Task SendMessageAsync(McpMessage message)
-    {
-        // Route based on message characteristics
-        var transport = message.Method switch
-        {
-            "tools/call" when IsRealtime(message) => _realtimeTransport,
-            "resources/read" when IsBatch(message) => _batchTransport,
-            _ => _fallbackTransport
-        };
-        
-        await transport.SendMessageAsync(message);
-    }
-}
-```
-
-## **ప్రదర్శన ఆప్టిమైజేషన్**
-
-### **ఈవెంట్ గ్రిడ్‌కు సందేశ బ్యాచింగ్**
-
-```csharp
-public class BatchingEventGridTransport : IMcpTransport
-{
-    private readonly List<McpMessage> _messageBuffer = new();
-    private readonly Timer _flushTimer;
-    private const int MaxBatchSize = 100;
-    
-    public async Task SendMessageAsync(McpMessage message)
-    {
-        lock (_messageBuffer)
-        {
-            _messageBuffer.Add(message);
-            
-            if (_messageBuffer.Count >= MaxBatchSize)
-            {
-                _ = Task.Run(FlushMessages);
-            }
-        }
-    }
-    
-    private async Task FlushMessages()
-    {
-        List<McpMessage> toSend;
-        lock (_messageBuffer)
-        {
-            toSend = new List<McpMessage>(_messageBuffer);
-            _messageBuffer.Clear();
-        }
-        
-        if (toSend.Any())
-        {
-            var events = toSend.Select(CreateEventGridEvent);
-            await _publisher.SendEventsAsync(events);
-        }
-    }
-}
-```
-
-### **ఈవెంట్ హబ్‌ల కోసం పార్టిషనింగ్ వ్యూహం**
-
-```csharp
-public class PartitionedEventHubsTransport : IMcpTransport
-{
-    public async Task SendMessageAsync(McpMessage message)
-    {
-        // Partition by client ID for session affinity
-        var partitionKey = ExtractClientId(message);
-        
-        var eventData = new EventData(JsonSerializer.SerializeToUtf8Bytes(message))
-        {
-            PartitionKey = partitionKey
-        };
-        
-        await _producer.SendAsync(new[] { eventData });
-    }
-}
-```
-
-## **అనుకూల ట్రాన్స్‌పోర్ట్లను పరీక్షించడం**
-
-### **టెస్ట్ డబ్బులుతో యూనిట్ టెస్టింగ్**
-
-```csharp
-[Test]
-public async Task EventGridTransport_SendMessage_PublishesCorrectEvent()
-{
-    // Arrange
-    var mockPublisher = new Mock<EventGridPublisherClient>();
-    var transport = new EventGridMcpTransport(mockPublisher.Object);
-    var message = new McpMessage { Method = "tools/list", Id = "test-123" };
-    
-    // Act
-    await transport.SendMessageAsync(message);
-    
-    // Assert
-    mockPublisher.Verify(
-        x => x.SendEventAsync(
-            It.Is<EventGridEvent>(e => 
-                e.EventType == "MCP.MessageReceived" &&
-                e.Subject == "mcp/test-client"
-            )
-        ),
-        Times.Once
-    );
-}
-```
-
-### **Azure టెస్ట్ కంటైనర్లతో సమగ్ర పరీక్ష**
-
-```csharp
-[Test]
-public async Task EventHubsTransport_IntegrationTest()
-{
-    // Using Testcontainers for integration testing
-    var eventHubsContainer = new EventHubsContainer()
-        .WithEventHub("test-hub");
-    
-    await eventHubsContainer.StartAsync();
-    
-    var transport = new EventHubsMcpTransport(
-        eventHubsContainer.GetConnectionString(),
-        "test-hub"
-    );
-    
-    // Test message round-trip
-    var sentMessage = new McpMessage { Method = "test", Id = "123" };
-    McpMessage receivedMessage = null;
-    
-    await transport.StartReceivingAsync(msg => {
-        receivedMessage = msg;
-        return Task.CompletedTask;
-    });
-    
-    await transport.SendMessageAsync(sentMessage);
-    await Task.Delay(1000); // Allow for message processing
-    
-    Assert.That(receivedMessage?.Id, Is.EqualTo("123"));
-}
-```
-
-## **ఉత్తమ ఆచారాలు మరియు మార్గదర్శకాలు**
-
-### **ట్రాన్స్‌పోర్ట్ డిజైన్ సూత్రాలు**
-
-1. **సామ్యకర్యత**: ప్రతిని నిర్వహించడానికి సందేశ ప్రాసెసింగ్ సామ్యకార్యంగా ఉండాలని నిర్ధారించండి
-2. **లోప నిర్వహణ**: సంపూర్ణ లోప నిర్వహణ మరియు డెడ్ లెటర్ క్యూలు అమలు చేయండి
-3. **మానిటరింగ్**: విస్తృత టెలిమెట్రీ మరియు ఆరోగ్య తనిఖీలు జోడించండి
-4. **భద్రత**: నిర్వహించబడే గుర్తింపులు మరియు కనిష్ఠ ప్రివిలేజ్ యాక్సెస్ ఉపయోగించండి
-5. **ప్రదర్శన**: మీ నిర్దిష్ట ఆలస్యం మరియు స్‍త్రాహిత సంబంధిత అవసరాలకు అనుగుణంగా డిజైన్ చేయండి
-
-### **Azure-సందర్భ-specific సిఫారసులు**
-
-1. **నిర్వహించబడే గుర్తింపు ఉపయోగించండి**: ఉత్పత్తిలో కనక్షన్ స్ట్రింగ్‌లను అవసరం లేదు
-2. **సర్కిట్ బ్రేకర్లు అమలు చేయండి**: Azure సేవ అవుటేజుల నుండి కాపాడు
-3. **ఖర్చులను పరిశీలించండి**: సందేశ వాల్యూమ్ మరియు ప్రాసెసింగ్ ఖర్చులను ట్రాక్ చేయండి
-4. **స్కేలింగ్ కోసం ప్రణాళిక చేయండి**: ఇప్పటికే పార్టిషనింగ్ మరియు స్కేలింగ్ వ్యూహాలు రూపొందించండి
-5. **విస్తృతంగా పరీక్షించండి**: Azure DevTest Labs ఉపయోగించి సమగ్ర పరీక్ష చేయండి
-
-## **నिष్కర్ష**
-
-కస్టమ్ MCP ట్రాన్స్‌పోర్ట్లు Azure యొక్క సందేశ సేవలను ఉపయోగించి శక్తివంతమైన ఎంటర్ప్రైజ్ సన్నివేశాలను సుమారు చేస్తాయి. ఈవెంట్ గ్రిడ్ లేదా ఈవెంట్ హబ్స్ ట్రాన్స్‌పోర్ట్లను అమలు చేయడం ద్వారా, మీరు స్కేలబుల్, నమ్మకమైన MCP పరిష్కారాలను నిర్మించవచ్చు, అవి ప్రస్తుతం ఉన్న Azure మౌలిక సదుపాయాలతో సజావుగా సమన్వయించబడతాయి.
-
-ఇచ్చిన ఉదాహరణలు MCP ప్రోటోకాల్ అనుగుణ్యతను మరియు Azure ఉత్తమ ఆచారాలను కాపాడుతూ, కస్టమ్ ట్రాన్స్‌పోర్ట్ల అమలుకు ప్రొడక్షన్-సిద్ధమైన నమూనాలను ప్రదర్శిస్తాయి.
-
-## **అదనపు వనరులు**
-
-- [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Azure Event Grid Documentation](https://docs.microsoft.com/azure/event-grid/)
-- [Azure Event Hubs Documentation](https://docs.microsoft.com/azure/event-hubs/)
-- [Azure Functions Event Grid Trigger](https://docs.microsoft.com/azure/azure-functions/functions-bindings-event-grid)
-- [Azure SDK for .NET](https://github.com/Azure/azure-sdk-for-net)
-- [Azure SDK for TypeScript](https://github.com/Azure/azure-sdk-for-js)
-- [Azure SDK for Python](https://github.com/Azure/azure-sdk-for-python)
-
----
-
-> *ఈ మార్గదర్శకం కస్టమ్ నిర్మాణ నమూనాలపై దృష్టి సారిస్తుంది. ప్రోటోకాల్‌ను ధృవీకరించండి
-
-> [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) కంటే ప్రవర్తన,
-> మరియు మీ అవసరాలు మరియు సేవ పరిమితుల ఆధారంగా Azure ఉపయోగాన్ని ధృవీకరించండి.*
-
-
-## తదుపరి ఏమిటి
-- [6. కమ్యూనిటీ సహాయాలు](../../06-CommunityContributions/README.md)
+ప్రస్తుత POST అభ్యర్థనల్లో `Mcp-Method` మరియు `Mcp-Name` అవసరమైన చోట ఉంటాయి.
+`MCP-Protocol-Version` అలాగే బాడీ మెటాడేటా పరస్పరం సరిపోవాలి. GET స్ట్రీమ్‌లు, SSE ఈవెంట్
+IDలు, `Last-Event-ID` మళ్లీ డెలివరీ, ప్రోటోకాల్ సెషన్ హెడర్‌లు ప్రస్తుత
+రవాణాలో భాగం కావు. దీర్ఘకాలిక మార్పు నోటిఫికేషన్‌ల కోసం ముందుగా అనుమతించిన
+`subscriptions/listen` POST స్ట్రీమ్‌ను ఉపయోగిస్తారు.
+
+స్థానిక అంకగణిత సర్వర్‌లో ఉద్దేశపూర్వకంగా ఆథెంటికేషన్ లేదు; అందులో
+రక్షిత డేటా కూడా లేదు. రక్షిత రిమోట్ అమరికను [రూపొందించే ముందు](../mcp-oauth2-demo/README.md) ఉపయోగించండి
+OAuth ఉదాహరణను.
+
+## Event Grid, Event Hubs రూపకల్పన సాధన
+
+ఎడ్జ్‌లో ప్రామాణిక MCP ఎండ్‌పాయింట్‌ను ఉంచి, క్లయింట్ మరియు సర్వర్ రెండూ ఉద్దేశపూర్వకంగా ఒకే కస్టమ్
+రవాణాను అమలు చేస్తే తప్ప, బ్రోకర్‌ను టూల్ వెనుక ఉపయోగించండి.
+దీనివల్ల క్లయింట్‌ల మధ్య అనుకూలత నిలిచి, బ్రోకర్
+డెలివరీ అర్థాలు ప్రోటోకాల్ ప్రవర్తన నుంచి వేరుపడతాయి.
+
+Event Grid కోసం, వెబ్‌హుక్ స్వీకరణను అంగీకరించడం టూల్ పూర్తవడంతో ఎలా వేరుగా ఉంటుందో,
+నకిలీ ఈవెంట్‌లను ఎలా గుర్తించాలో, ప్రతిస్పందనను ఎక్కడ
+తిరిగి పొందవచ్చో నిర్ణయించండి. Event Hubs కోసం, విభజన కీలు, కన్స్యూమర్ చెక్‌పాయింట్‌లు,
+క్రమం, నిల్వ వ్యవధిని నిర్వచించండి. రెండు రూపకల్పనల్లోనూ నిర్వహిత ఆధారాలు, కనిష్ఠ
+ప్రత్యేకాధికారాలు, ఎన్‌క్రిప్షన్, సురక్షిత టెలిమెట్రీ, ప్రతి ఆపరేషన్‌కు ఆథరైజేషన్ ఉపయోగించండి.
+
+క్రమం తప్పిన డెలివరీ, నకిలీ డెలివరీ, పరిమాణం మించిన సందేశాలు,
+రద్దు, గడువు ముగిసిన అభ్యర్థనలు, కోల్పోయిన ప్రతిస్పందనలను పరీక్షించండి. పరిమిత పనిభారంలో జాప్యం, క్యూ
+లోతును కొలవండి. క్యూ నమూనా పరీక్షలు ప్రత్యక్ష
+Azure బ్రోకర్ డెలివరీ, అమరిక లేదా పనితీరును నిర్ధారించవు; వాటికి ప్రొవిజన్ చేసిన
+వనరులు, వేర్వేరు పరీక్షలు అవసరం.
+
+## తనిఖీ చేసి పునశ్చరణ చేయండి
+
+ప్రాసెస్‌లోని క్యూ ఉదాహరణ మన్నికైన డెలివరీని అందిస్తుందా? లేదు. దాని పరిమిత
+క్యూలు ఒకే ప్రాసెస్‌లో సందేశ మార్పిడి, శుభ్రపరిచే చర్యలను ప్రదర్శిస్తాయి. పంపిణీ చేయబడిన
+అడాప్టర్‌కు స్వతంత్రంగా ధ్రువీకరించిన ఆథెంటికేషన్, డెలివరీ, రీప్లే
+ప్రవర్తన అవసరం; అదే సమయంలో MCP అభ్యర్థన, ప్రతిస్పందన ఒప్పందాన్ని అలాగే ఉంచాలి.
+
+## సూచనలు
+
+- [రవాణా అవసరాలు](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)
+- [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## తర్వాత ఏమిటి
+
+**మునుపటి:** [కాంటెక్స్ట్ ఇంజినీరింగ్](../mcp-contextengineering/README.md) ·
+**తదుపరి:** [ప్రోటోకాల్ ఫీచర్లు](../mcp-protocol-features/README.md).
 
 ---
 

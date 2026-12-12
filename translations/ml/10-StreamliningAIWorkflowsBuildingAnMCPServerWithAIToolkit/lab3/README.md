@@ -1,398 +1,103 @@
-# 🔧 മോഡ്യൂൾ 3: Microsoft Foundry Toolkit ഉപയോഗിച്ച് ആഡ്വാൻസ്ഡ് MCP വികസനം
+# ലാബ് 3: കാലാവസ്ഥാ സെർവർ നിർമ്മിക്കുകയും ഡീബഗ് ചെയ്യുകയും ചെയ്യുക
 
-> [!NOTE]
-> ഈ ലാബിലെ ഇൻസ്പെക്ടർ URLകൾ പാരമ്പര്യമായ `/sse` എന്റ്പോയിന്റ് ഉപയോഗിക്കുന്നു, കൂടാതെ pinned MCP SDK `1.9.3` ഉം Inspector `0.14.0` ഉം ആശ്രയങ്ങളെയാണ് ലക്ഷ്യമിടുന്നത്. ഇവ പുതിയ `2026-07-28` Streamable HTTP ഉദാഹരണങ്ങൾ അല്ല.
+MCP SDK ഉപയോഗിച്ച് ടൈപ്പ് ചെയ്ത കാലാവസ്ഥാ ടൂൾ, റിസോഴ്‌സ്, പ്രോംപ്റ്റ് എന്നിവ പ്രസിദ്ധീകരിക്കുക **2.3.0**,
+തുടർന്ന് stdio, Streamable HTTP എന്നിവയിലൂടെ അവയുടെ പ്രവർത്തനം പരിശോധിക്കുക.
+ഈ പാഠം ലക്ഷ്യമിടുന്നത് [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**നില:** ഇടത്തരം. **സമയം:** സജ്ജീകരണവും ഡൗൺലോഡുകളും ഒഴികെ 45–90 മിനിറ്റ്,
+ക്ലൗഡ് പ്രൊവിഷനിംഗ് ഉൾപ്പെടെ.
 
+## പഠന ലക്ഷ്യങ്ങൾ
 
+- ഇൻപുട്ട് നിയന്ത്രണങ്ങളും ഘടനാപരമായ ടൂൾ ഔട്ട്പുട്ടുകളും നിർവചിക്കുക.
+- ടൂൾ നിർവഹണ പിശകുകളും JSON-RPC പ്രോട്ടോക്കോൾ പിശകുകളും തമ്മിൽ വേർതിരിച്ചറിയുക.
+- ഒരു ടൂളിനൊപ്പം റിസോഴ്‌സും പ്രോംപ്റ്റും ലഭ്യമാക്കുക.
+- പഴയ ഹാൻഡ്‌ഷേക്ക് ഇല്ലാതെ നിലവിലെ പ്രോട്ടോക്കോൾ സെർവർ ഡീബഗ് ചെയ്യുക.
+- സൃഷ്ടിച്ച Toolkit ഫയലുകൾ ഉണ്ടെന്ന് കരുതാതെ അനുയോജ്യമായ ഡെസ്‌ക്‌ടോപ്പ് ഹോസ്റ്റുമായി കണക്റ്റ് ചെയ്യുക.
 
-![ദൈർഘ്യം](https://img.shields.io/badge/Duration-20_minutes-blue?style=flat-square)
-![Microsoft Foundry Toolkit](https://img.shields.io/badge/Microsoft_Foundry_Toolkit-Required-orange?style=flat-square)
-![Python](https://img.shields.io/badge/Python-3.10+-green?style=flat-square)
-![MCP SDK](https://img.shields.io/badge/MCP_SDK-1.9.3-purple?style=flat-square)
-![Inspector](https://img.shields.io/badge/MCP_Inspector-0.14.0-blue?style=flat-square)
+## മുൻകൂർ ആവശ്യകതകൾ
 
-## 🎯 പഠന ലക്ഷ്യങ്ങൾ
+പൂർത്തിയാക്കുക [ലാബ് 2](../lab2/README.md). CPython ഉപയോഗിക്കുക **3.13.17**, ഐച്ഛികമായി
+debugpy **1.8.22**, ഐച്ഛികമായ Inspector-ഉം **2.18.0** Node.js-നൊപ്പം **26.14.0 LTS**.
+എല്ലാ ഇൻസ്റ്റാൾ/ചെയ്ത് പ്രവർത്തിപ്പിക്കാനുള്ള കമാൻഡുകളും ഇവിടെയുണ്ട്: [കാലാവസ്ഥാ സാമ്പിൾ README](code/weather_mcp/README.md).
 
-ഈ ലാബ് முடിക്കുന്നപ്പോൾ, നിങ്ങൾക്ക് കഴിയും:
+## സെർവർ പരിശോധിക്കുക
 
-- ✅ Microsoft Foundry Toolkit ഉപയോഗിച്ച് കസ്റ്റം MCP സെർവർ സൃഷ്ടിക്കുക
-- ✅ ഏറ്റവും പുതിയ MCP Python SDK (v1.9.3) കോൺഫിഗർ ചെയ്ത് ഉപയോഗിക്കുക
-- ✅ ഡീബഗ്ഗിംഗിനായി MCP Inspector സജ്ജമാക്കുകയും ഉപയോഗിക്കുകയും ചെയ്യുക
-- ✅ Agent Builder ഉം Inspector പരിസരങ്ങളിലും MCP സെർവറുകൾ ഡീബഗ് ചെയ്യുക
-- ✅ ആഡ്വാൻസ്ഡ് MCP സെർവർ വികസന വർക്ക്‌ഫ്ലോകൾ മനസ്സിലാക്കുക
+ഒരു MCP **ടൂൾ** ഒരു പ്രവർത്തനം നടത്തുന്നു; ഒരു **റിസോഴ്‌സ്** തിരിച്ചറിയുന്നത്
+ഒരു URI ഉപയോഗിച്ചാണ്; ഒരു **പ്രോംപ്റ്റ്** വീണ്ടും ഉപയോഗിക്കാവുന്ന സന്ദേശ മാതൃകയാണ്. ഒരു സ്കീമ വിവരിക്കുന്നത്
+ഒരു ടൂൾ വിളിക്കുന്നതിന് മുമ്പ് ക്ലയന്റിന് പരിശോധിക്കാവുന്ന ഫീൽഡുകളും നിയന്ത്രണങ്ങളുമാണ്.
 
-## 📋 മുൻകൂട്ടി വേണ്ട കഴിവുകൾ
+തുറക്കുക [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/server.py).
+`MCPServer` SDK 2.x-ലെ ഉയർന്ന തലത്തിലുള്ള സെർവർ ക്ലാസാണ്; ഇത് 1.x-ലെ
+`FastMCP` പേരിന് പകരമാണ്. ഈ `get_weather` ഫംഗ്ഷൻ ശൂന്യമല്ലാത്തതും നിശ്ചിത പരിധിക്കുള്ളിലുള്ളതുമായ ഒരു
+ലൊക്കേഷൻ സ്വീകരിച്ച് ഒരു Pydantic `Weather` മോഡൽ നൽകുന്നു. SDK ഇൻപുട്ട്, ഔട്ട്പുട്ട് സ്കീമകൾ സൃഷ്ടിക്കുകയും
+നൽകുകയും ചെയ്യുന്നു `structuredContent`.
 
-- ലാബ് 2 (MCP അടിസ്ഥാനങ്ങൾ) പൂർത്തിയാക്കിയிருக்கണം
-- Microsoft Foundry Toolkit എക്സ്റ്റൻഷൻ ഇൻസ്റ്റാൾ ചെയ്‌ത VS Code
-- Python 3.10+ പരിസ്ഥിതി
-- Inspector സജ്ജീകരണത്തിന് വേണ്ടി Node.jsയും npmഉം
+ക്രമരഹിതമായ കാലാവസ്ഥാ പ്രവചനത്തിനുപകരം, പഠനാവശ്യത്തിനുള്ള സ്ഥിരമായ ഡാറ്റയാണ് ടൂൾ നൽകുന്നത്.
+അതിലെ `source` ഫീൽഡ് പ്രകാരം, ഫലം തത്സമയ കാലാവസ്ഥയല്ല. ശൂന്യമോ സ്പെയ്‌സ് മാത്രമുള്ളതോ ആയ
+ലൊക്കേഷനുകൾ പിശകുകൾ സൃഷ്ടിക്കും; പിശക് വിജയകരമായ സ്ട്രിങ്ങായി നൽകില്ല.
 
-## 🏗️ നിങ്ങൾ നിർമ്മിക്കാനുള്ളത്
+ഈ `weather://guide` റിസോഴ്‌സ് ഈ പരിമിതി വ്യക്തമാക്കുന്നു. പ്രോംപ്റ്റ് അത് വെളിപ്പെടുത്താൻ മോഡലിനോട് ആവശ്യപ്പെടുന്നു. മൂന്ന് കഴിവുതരങ്ങളും ലിസ്റ്റ് ചെയ്ത് വിളിക്കുക `weather_report`
+Inspector ഉപയോഗിച്ച്; ഒരു പ്രോംപ്റ്റ് മാതൃകയെ ടൂൾ സ്വയമേവ പ്രവർത്തിപ്പിക്കാനുള്ള
+നിർദ്ദേശമായി തെറ്റിദ്ധരിക്കരുത്.
+ടൂൾ സ്വയമേവ പ്രവർത്തിപ്പിക്കാനുള്ള നിർദ്ദേശമായി തെറ്റിദ്ധരിക്കരുത്.
 
-ഈ ലാബിൽ, നിങ്ങൾ ഒരു **വേദർ MCP സെർവർ** സൃഷ്ടിക്കും, അത് കാണിക്കുന്നതാണ്:
-- കസ്റ്റം MCP സെർവർ നടപ്പാക്കൽ
-- Microsoft Foundry Toolkit Agent Builder-സഹിത സംയോജനം
-- പ്രൊഫഷണൽ ഡീബഗ്ഗിംഗ് വർക്ക്‌ഫ്ലോകൾ
-- ആധുനിക MCP SDK ഉപയോഗ 패ാറ്റേണുകൾ
+## പ്രവർത്തിപ്പിക്കുകയും കണക്റ്റ് ചെയ്യുകയും ചെയ്യുക
 
----
+പിന്തുടരുക [സാമ്പിൾ സജ്ജീകരണം](code/weather_mcp/README.md#install-and-run).
+എൻട്രി പോയിന്റ് പിന്തുണയ്ക്കുന്നത് `stdio`, `http`യും `streamable-http` അലിയാസുമാണ്.
+HTTP കേൾക്കുന്നത് `http://127.0.0.1:3001/mcp`ലാണ്; വ്യക്തമായ Host/Origin പരിശോധനകൾ,
+JSON പ്രതികരണങ്ങൾ, സ്റ്റേറ്റ്ലെസ് അഭ്യർത്ഥനകൾ എന്നിവയോടെ.
 
-## 🔧 പ്രധാന ഘടകങ്ങൾ അവലോകനം
+നിലവിലെ പ്രോട്ടോക്കോൾ ഉപയോഗിക്കുന്ന Toolkit Agent Builder-ൽ, ഈ എൻഡ്‌പോയിന്റ് ഒരു കസ്റ്റം
+Streamable HTTP MCP സെർവറായി ചേർത്ത് ലഭ്യമായ ഒരു മോഡൽ വിന്യാസം തിരഞ്ഞെടുക്കുക. ഇങ്ങനെ ചോദിക്കുക:
+`What does the Seattle weather fixture say, and is it a live forecast?`
+ഉത്തരം സിന്തറ്റിക് ഡാറ്റയാണെന്ന് വ്യക്തമാക്കുന്നുണ്ടെന്ന് ഉറപ്പാക്കുക.
 
-### 🐍 MCP Python SDK
-മോഡൽ കോൺടക്‌സ്‌റ്റ് പ്രോട്ടോക്കോൾ Python SDK കസ്റ്റം MCP സെർവറുകൾ നിർമ്മിക്കുന്നതിന് അടിസ്ഥാനമാകുന്നു. നിങ്ങൾ 1.9.3 പതിപ്പ് ഉപയോഗിക്കും കൂടാതെ വർദ്ധിച്ചു കഴിഞ്ഞ ഡീബഗ്ഗിംഗ് കഴിവുകൾ ഉണ്ട്.
+അംഗീകൃത വിന്യാസം ലഭ്യമല്ലെങ്കിൽ Agent Builder ഒഴിവാക്കി
+Inspector അല്ലെങ്കിൽ താഴെയുള്ള ഓട്ടോമേറ്റഡ് ടെസ്റ്റുകൾ ഉപയോഗിക്കുക. ഈ സാമ്പിളിൽ
+Agent Builder സ്വയമേവ ആരംഭിക്കുന്ന പ്രൊഫൈൽ ഇല്ല.
 
-### 🔍 MCP Inspector
-ശക്തമായ ഡീബഗ്ഗിംഗ് ഉപകരണം, ഇതിൽ ഉൾപ്പെടുന്നു:
-- റിയൽ-ടൈം സെർവർ നിരീക്ഷണം
-- ടൂൾ പ്രവർത്തനം ദൃശ്യീകരണം
-- നെറ്റ്‌വർക്കിൽ അഭ്യർത്ഥന/പ്രതികരണം പരിശോധിക്കൽ
-- ഇന്ററാക്ടീവ് ടെസ്റ്റിംഗ് പരിസരം
+## ഡീബഗ് ചെയ്യുകയും പരിശോധിക്കുകയും ചെയ്യുക
 
----
+ഉപയോഗിക്കുക [Inspector-ന്റെ ഉറവിട സജ്ജീകരണവും CLI കമാൻഡുകളും](../inspector/README.md).
+സെർവർ കണ്ടെത്തുക, ടൂളുകൾ ലിസ്റ്റ് ചെയ്യുക,/റിസോഴ്‌സുകൾ,/പ്രോംപ്റ്റുകൾ എന്നിവ കണ്ടെത്തുക; `get_weather`വിളിക്കുക,
+`weather://guide`വായിക്കുക, `weather_report` ലൊക്കേഷൻ ആർഗ്യുമെന്റ് നൽകി ലഭ്യമാക്കുക.
+ഘടനാപരമായ ടൂൾ ഉള്ളടക്കവും ലഭ്യമായ കാഷെ സൂചനകളും പരിശോധിക്കുക. Inspector-ന്റെ
+CLI വയർ എൻവലോപ്പിലെ `resultType: "complete"`.
+Seattle-നായി പ്രതീക്ഷിക്കുക: `temperature_c` 21, `condition` `Sunny`യും, `source`
+ഫലം പഠനാവശ്യത്തിനുള്ള മാതൃകയാണെന്ന് വ്യക്തമാക്കുന്നതും. അതേ മൂല്യങ്ങൾ ഒരു നഗരത്തിന്റെയും
+കാലാവസ്ഥാ പ്രവചനമല്ല.
 
-## 📖 ഘട്ടംനിരത്തി നടപ്പാക്കൽ
+ഈ [സാമ്പിളിലെ ഡീബഗ്ഗിംഗ് നിർദ്ദേശങ്ങൾ](code/weather_mcp/README.md#debug-and-test)
+debugpy-യെ ലൂപ്പ്ബാക്കിൽ മാത്രമേ ആരംഭിക്കൂ. ഇവിടെ ബ്രേക്ക്‌പോയിന്റ് സജ്ജമാക്കി `get_weather`VS Code അറ്റാച്ച് ചെയ്ത് ക്ലയന്റിൽ നിന്ന് അത് വിളിക്കുക. ഡീബഗർ പ്രോസസ് ആരംഭിക്കുന്നത്
+ഒരു ദൃശ്യ ഹോസ്റ്റ് കണക്റ്റ് ചെയ്തുവെന്നതിന് തെളിവല്ല.
+ഒരു ദൃശ്യ ഹോസ്റ്റ് കണക്റ്റ് ചെയ്തുവെന്നതിന് തെളിവല്ല.
 
-### ഘട്ടം 1: Agent Builder-ൽ ഒരു WeatherAgent സൃഷ്ടിക്കുക
+മൊഡ്യൂളിന്റെ റൂട്ട് വാലിഡേഷൻ എൻവയോൺമെന്റിൽ നിന്ന് പ്രവർത്തിപ്പിക്കുക:
 
-1. **VS Code-ൽ Microsoft Foundry Toolkit എക്സ്റ്റൻഷൻ വഴി Agent Builder ആരംഭിക്കുക**
-2. **പുതിയ ഏജന്റ് സൃഷ്ടിക്കുക, പാരാമീറ്ററുകൾ:**
-   - ഏജന്റ് നാമം: `WeatherAgent`
-
-![Agent സൃഷ്ടി](../../../../translated_images/ml/Agent.c9c33f6a412b4cde.webp)
-
-### ഘട്ടം 2: MCP സെർവർ പ്രോജക്ട് ആരംഭിക്കുക
-
-1. **Agent Builder-ൽ Tools → Add Tool-എ പോയി**
-2. **ലഭ്യമായ ഓപ്ഷനുകളിൽ നിന്ന് "MCP Server" തിരഞ്ഞെടുക്കുക**
-3. **"Create A new MCP Server" തിരഞ്ഞെടുക്കുക**
-4. **`python-weather` ടെംപ്ലേറ്റ് തിരഞ്ഞെടുക്കുക**
-5. **സെർവറിന് പേര് നൽകുക:** `weather_mcp`
-
-![Python ടിേംപ്ലേറ്റ് തിരഞ്ഞെടുപ്പ്](../../../../translated_images/ml/Pythontemplate.9d0a2913c6491500.webp)
-
-### ഘട്ടം 3: പ്രോജക്ട് തുറന്ന് വിലയിരുത്തുക
-
-1. **സൃഷ്ടിച്ച പ്രോജക്ട് VS Code-ൽ തുറക്കുക**
-2. **പ്രോജക്ട് ഘടന പരിശോധിക്കുക:**
-   ```
-   weather_mcp/
-   ├── src/
-   │   ├── __init__.py
-   │   └── server.py
-   ├── inspector/
-   │   ├── package.json
-   │   └── package-lock.json
-   ├── .vscode/
-   │   ├── launch.json
-   │   └── tasks.json
-   ├── pyproject.toml
-   └── README.md
-   ```
-
-### ഘട്ടം 4: MCP SDK-യുടെ ഏറ്റവും പുതിയ പതിപ്പിലേക്ക് അപ്‌ഗ്രേഡ് ചെയ്യുക
-
-> **🔍 എന്തുകൊണ്ട് അപ്‌ഗ്രേഡ് ചെയ്യണം?** വർദ്ധിച്ച ഫീച്ചറുകളും മികച്ച ഡീബഗ്ഗിംഗ് കഴിവുകളും ലഭിക്കുന്നതിനായി ഏറ്റവും പുതിയ MCP SDK (v1.9.3) ഉം Inspector സേവനം (0.14.0) ഉം ഉപയോഗിക്കണം.
-
-#### 4a. Python ആശ്രയങ്ങൾ അപ്‌ഡേറ്റ് ചെയ്യുക
-
-**`pyproject.toml` എഡിറ്റ് ചെയ്യുക:** [./code/weather_mcp/pyproject.toml](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/pyproject.toml) അപ്‌ഡേറ്റ് ചെയ്യുക
-
-
-#### 4b. Inspector കോൺഫിഗറേഷൻ അപ്‌ഡേറ്റ് ചെയ്യുക
-
-**`inspector/package.json` എഡിറ്റ് ചെയ്യുക:** [./code/weather_mcp/inspector/package.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package.json) അപ്‌ഡേറ്റ് ചെയ്യുക
-
-#### 4c. Inspector ആശ്രയങ്ങൾ അപ്‌ഡേറ്റ് ചെയ്യുക
-
-**`inspector/package-lock.json` എഡിറ്റ് ചെയ്യുക:** [./code/weather_mcp/inspector/package-lock.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package-lock.json) അപ്‌ഡേറ്റ് ചെയ്യുക
-
-> **📝 കുറിപ്പ്:** ഈ ഫയൽ വ്യാപകമായ ആശ്രയ നിർണ്ണയങ്ങൾ ഉൾക്കൊള്ളുന്നു. താഴെ പ്രധാന ഘടനയാണ് - മുഴുവൻ ഉള്ളടക്കം ആശ്രയം ശരിയായി പരിഹരിക്കുന്നതിന് അത്യാവശ്യമാണ്.
-
-
-> **⚡ പൂർണ്ണ പാക്കേജ് ലോക്ക്:** പൂർണ്ണ package-lock.json ~3000 ലൈനുകളുള്ള ആശ്രയ നിർവ്വചനം ഉൾക്കൊള്ളുന്നു. മുകളിൽ കാണിക്കുന്നത് പ്രധാന ഘടന മാത്രമാണ് - പൂർണ്ണ ആശ്രയം പരിഹരിക്കാൻ നൽകിയ ഫയൽ ഉപയോഗിക്കുക.
-
-### ഘട്ടം 5: VS Code ഡീബഗ്ഗിംഗ് കോൺഫിഗറേഷൻ
-
-*കുറിപ്പ്: നിർദ്ദിഷ്ട പാതയിലെ ഫയൽ കോപ്പി ചെയ്ത് സാമൂഹ്യ പ്രാദേശിക ഫയൽ മാറ്റിസ്ഥാപിക്കുക*
-
-#### 5a. ലോഞ്ച് കോൺഫിഗറേഷൻ അപ്‌ഡേറ്റ് ചെയ്യുക
-
-**`.vscode/launch.json` എഡിറ്റ് ചെയ്യുക:**
-
-```json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Attach to Local MCP",
-      "type": "debugpy",
-      "request": "attach",
-      "connect": {
-        "host": "localhost",
-        "port": 5678
-      },
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen",
-      "postDebugTask": "Terminate All Tasks"
-    },
-    {
-      "name": "Launch Inspector (Edge)",
-      "type": "msedge",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    },
-    {
-      "name": "Launch Inspector (Chrome)",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    }
-  ],
-  "compounds": [
-    {
-      "name": "Debug in Agent Builder",
-      "configurations": [
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Open Agent Builder",
-    },
-    {
-      "name": "Debug in Inspector (Edge)",
-      "configurations": [
-        "Launch Inspector (Edge)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    },
-    {
-      "name": "Debug in Inspector (Chrome)",
-      "configurations": [
-        "Launch Inspector (Chrome)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    }
-  ]
-}
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
 ```
 
-**`.vscode/tasks.json` എഡിറ്റ് ചെയ്യുക:**
+ഇവ യഥാർത്ഥ SDK റൂട്ടുകളാണ്; Python ഫംഗ്ഷനിലേക്കുള്ള നേരിട്ടുള്ള വിളികളല്ല. ടെസ്റ്റുകൾ പരിശോധിക്കുന്നത്
+നിലവിലെ മെറ്റാഡാറ്റയും റൂട്ടിംഗ് ഹെഡറുകളും, റിസോഴ്‌സുകളും,/പ്രോംപ്റ്റുകളും, അസാധുവായ ഇൻപുട്ടുകളും,
+കാണാതായ റിസോഴ്‌സിനുള്ള പിശകും `-32602`അതുപോലെ ഇൻഷ്യലൈസേഷനോ സെഷൻ ഐഡിയോ ഇല്ലാത്ത സ്വതന്ത്ര HTTP അഭ്യർത്ഥനകളും.
+അതുപോലെ ഇൻഷ്യലൈസേഷനോ സെഷൻ ഐഡിയോ ഇല്ലാത്ത സ്വതന്ത്ര HTTP അഭ്യർത്ഥനകളും.
 
-```
-{
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "Start MCP Server",
-      "type": "shell",
-      "command": "python -m debugpy --listen 127.0.0.1:5678 src/__init__.py sse",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "PORT": "3001"
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": ".*",
-          "endsPattern": "Application startup complete|running"
-        }
-      }
-    },
-    {
-      "label": "Start MCP Inspector",
-      "type": "shell",
-      "command": "npm run dev:inspector",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}/inspector",
-        "env": {
-          "CLIENT_PORT": "6274",
-          "SERVER_PORT": "6277",
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": "Starting MCP inspector",
-          "endsPattern": "Proxy server listening on port"
-        }
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ]
-    },
-    {
-      "label": "Open Agent Builder",
-      "type": "shell",
-      "command": "echo ${input:openAgentBuilder}",
-      "presentation": {
-        "reveal": "never"
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ],
-    },
-    {
-      "label": "Terminate All Tasks",
-      "command": "echo ${input:terminate}",
-      "type": "shell",
-      "problemMatcher": []
-    }
-  ],
-  "inputs": [
-    {
-      "id": "openAgentBuilder",
-      "type": "command",
-      "command": "ai-mlstudio.agentBuilder",
-      "args": {
-        "initialMCPs": [ "local-server-weather_mcp" ],
-        "triggeredFrom": "vsc-tasks"
-      }
-    },
-    {
-      "id": "terminate",
-      "type": "command",
-      "command": "workbench.action.tasks.terminate",
-      "args": "terminateAll"
-    }
-  ]
-}
-```
+## പരിശോധിക്കുകയും പ്രശ്നപരിഹാരം നടത്തുകയും ചെയ്യുക
 
+ടൂളും റിസോഴ്‌സും രണ്ടും ലഭ്യമാക്കുന്നത് എന്തിനാണ്? ടൂൾ ഘടനാപരമായ
+നിരീക്ഷണം നൽകുന്നത് ഒരു ലൊക്കേഷനുവേണ്ടിയാണ്; അതിനെ എങ്ങനെ വ്യാഖ്യാനിക്കാമെന്ന് റിസോഴ്‌സ് വിശദീകരിക്കുന്നു.
+പ്രോംപ്റ്റ് ഒരു മാതൃകയാണ്; അത് സ്വയം ടൂളിനെ വിളിക്കുന്നില്ല. ശൂന്യമായ ലൊക്കേഷൻ
+ഒരു പിശകാണ്, കാലാവസ്ഥാ പ്രവചനമല്ല.
 
----
+HTTP പോർട്ട് തിരക്കിലാണെങ്കിലോ Inspector-ന് കണക്റ്റ് ചെയ്യാൻ കഴിയുന്നില്ലെങ്കിലോ, മറ്റേ ലിസണർ നിർത്തുക
+URL-ഉം ട്രാൻസ്‌പോർട്ടും പരിശോധിക്കുക:
+[സാമ്പിളിലെ പ്രശ്നപരിഹാര നിർദ്ദേശങ്ങൾ](code/weather_mcp/README.md#troubleshooting).
 
-## 🚀 നിങ്ങളുടെ MCP സെർവർ പ്രവർത്തിപ്പിക്കുകയും പരിശോധനയും ചെയ്യുക
-
-### ഘട്ടം 6: ആശ്രയങ്ങൾ ഇൻസ്റ്റാൾ ചെയ്യുക
-
-കോൺഫിഗറേഷൻ മാറ്റങ്ങൾ ചെയ്തതിന് ശേഷം, താഴെയുള്ള കമാൻഡുകൾ işlzettiക്കൂ:
-
-**Python ആശ്രയങ്ങൾ ഇൻസ്റ്റാൾ ചെയ്യുക:**
-```bash
-uv sync
-```
-
-**Inspector ആശ്രയങ്ങൾ ഇൻസ്റ്റാൾ ചെയ്യുക:**
-```bash
-cd inspector
-npm install
-```
-
-### ഘട്ടം 7: Agent Builder-ൽ ഡീബഗ് ചെയ്യുക
-
-1. **F5 അമർത്തുക** അല്ലെങ്കിൽ **"Debug in Agent Builder"** കോൺഫിഗറേഷൻ ഉപയോഗിക്കുക
-2. ഡീബഗ് പാനലിൽ നിന്ന് സംയുക്ത കോൺഫിഗറേഷൻ തിരഞ്ഞെടുക്കുക
-3. സെർവർ തുടങ്ങാനായി കാത്തിരിക്കുക, പിന്നീടെ Agent Builder തുറക്കും
-4. നാചുറൽ ലാംഗ്വേജ് ക്വെറികളിൽ നിങ്ങളുടെ വേദർ MCP സെർവർ പരിശോധിക്കുക
-
-ഇങ്ങനെ പ്രോംപ്‌റ്റ് നൽകുക
-
-SYSTEM_PROMPT
-
-```
-You are my weather assistant
-```
-
-USER_PROMPT
-
-```
-How's the weather like in Seattle
-```
-
-![Agent Builder ഡീബഗ് ഫലം](../../../../translated_images/ml/Result.6ac570f7d2b1d538.webp)
-
-### ഘട്ടം 8: MCP Inspector ഉപയോഗിച്ച് ഡീബഗ് ചെയ്യുക
-
-1. **"Debug in Inspector"** കോൺഫിഗറേഷൻ (Edge അല്ലെങ്കിൽ Chrome) ഉപയോഗിക്കുക
-2. `http://localhost:6274`-ൽ ഇൻസ്പെക്ടർ ഇന്റർഫേസ് തുറക്കുക
-3. ഇന്ററാക്ടീവ് ടെസ്റ്റിംഗ് പരിസരം പരിശോധിക്കുക:
-   - ലഭ്യമായ ടൂളുകൾ കാണുക
-   - ടൂൾ പ്രവർത്തനം പരിശോധിക്കുക
-   - നെറ്റ്‌വർക്കിലെ അഭ്യർത്ഥനകൾ നിരീക്ഷിക്കുക
-   - സെർവർ പ്രതികരണങ്ങൾ ഡീബഗ് ചെയ്യുക
-
-![MCP Inspector ഇന്റർഫേസ്](../../../../translated_images/ml/Inspector.5672415cd02fe873.webp)
-
----
-
-## 🎯 പ്രധാന പഠനഫലം
-
-ഈ ലാബ് പൂർത്തിയാക്കിയതിലൂടെ, നിങ്ങൾ:
-
-- [x] **Microsoft Foundry Toolkit ടെംപ്ലേറ്റുകൾ ഉപയോഗിച്ച് കസ്റ്റം MCP സെർവർ സൃഷ്ടിച്ചു**
-- [x] **വർദ്ധിപ്പിച്ച ഫങ്ഷണാലിറ്റിക്കായി ഏറ്റവും പുതിയ MCP SDK (v1.9.3) നു അപ്‌ഗ്രേഡ് ചെയ്തു**
-- [x] **Agent Builder ഉം Inspector-ഉം ഉൾപ്പെടുന്ന പ്രൊഫഷണൽ ഡീബഗ്ഗിംഗ് വർക്ക്‌ഫ്ലോകൾ ക്രമീകരിച്ചു**
-- [x] **ഇന്ററാക്ടീവ് സെർവർ ടെസ്റ്റിങ്ങിനായി MCP Inspector സജ്ജം ചെയ്തു**
-- [x] **MCP വികസനത്തിനായി VS Code ഡീബഗ്ഗിംഗ് കോൺഫിഗറേഷനുകൾ നിഷ്ണാതനായി കൈകാര്യം ചെയ്തു**
-
-## 🔧 ആഡ്വാൻസ്ഡ് ഫീച്ചറുകൾ വിശദീകരണം
-
-| ഫീച്ചർ | വിവരണം | ഉപയോഗക്കേസ് |
-|---------|-------------|----------|
-| **MCP Python SDK v1.9.3** | ഏറ്റവും പുതിയ പ്രോട്ടോക്കോൾ നടപ്പാക്കൽ | ആധുനിക സെർവർ വികസനം |
-| **MCP Inspector 0.14.0** | ഇന്ററാക്ടീവ് ഡീബഗ്ഗിംഗ് ടൂൾ | റിയൽ-ടൈം സെർവർ ടെസ്റ്റിംഗ് |
-| **VS Code ഡീബഗ്ഗിംഗ്** | സംയുക്ത വികസന പരിസരം | പ്രൊഫഷണൽ ഡീബഗ്ഗിംഗ് വർക്ക്‌ഫ്ലോ |
-| **Agent Builder സംയോജനം** | Microsoft Foundry Toolkit-നോട് നേരിട്ടുള്ള ബന്ധം | End-to-end ഏജന്റ് ടെസ്റ്റിംഗ് |
-
-## 📚 അധിക വിഭവങ്ങൾ
-
-- [MCP Python SDK ഡോക്യുമെന്റേഷൻ](https://modelcontextprotocol.io/docs/sdk/python)
-- [Microsoft Foundry Toolkit എക്സ്റ്റൻഷൻ ഗൈഡ്](https://code.visualstudio.com/docs/ai/ai-toolkit)
-- [VS Code ഡീബഗ്ഗിംഗ് ഡോക്യുമെന്റേഷൻ](https://code.visualstudio.com/docs/editor/debugging)
-- [Model Context Protocol സ്പെസിഫിക്കേഷൻ](https://modelcontextprotocol.io/docs/concepts/architecture)
-
----
-
-**🎉 അഭിനന്ദനങ്ങൾ!** നിങ്ങൾ വിജയകരമായി ലാബ് 3 പൂർത്തിയാക്കി, പ്രൊഫഷണൽ ഡെവലപ്പ്മെന്റ് വർക്ക്‌ഫ്ലോകൾ ഉപയോഗിച്ചുള്ള കസ്റ്റം MCP സെർവറുകൾ സൃഷ്ടിക്കുകയും ഡീബഗ് ചെയ്യുകയും വിന്യസിക്കുകയും ചെയ്യാൻ തയ്യാറായി.
-
-### 🔜 അടുത്ത മോഡ്യൂളിലേക്ക് മുന്നോട്ട് പോവുക
-
-നിങ്ങളുടെ MCP കഴിവുകൾ യഥാർത്ഥ വികസനവർക്ക് ഉപയോഗിക്കാൻ തയ്യാറാണോ? **[മോഡ്യൂൾ 4: പ്രായോഗിക MCP വികസനം - കസ്റ്റം GitHub ക്ലോൺ സെർവർ](../lab4/README.md)** ൽ തുടരുക, ഇവിടെ നിങ്ങൾ:
-- GitHub റിപ്പോസിറ്ററി പ്രവർത്തനങ്ങൾ ഓട്ടോമേറ്റുചെയ്യുന്ന പ്രൊഡക്ഷൻ റെഡി MCP സെർവർ നിർമ്മിക്കും
-- MCP വഴി GitHub റിപ്പോസിറ്ററി ക്ലോണിംഗ് ഫംഗ്ഷണാലിറ്റി നടപ്പിലാക്കും
-- VS Code ഉം GitHub Copilot Agent Mode ഉം ഉൾപ്പെടുന്ന കസ്റ്റം MCP സെർവറുകൾ സംയോജിപ്പിക്കും
-- പ്രൊഡക്ഷൻ പരിസരങ്ങളിൽ കസ്റ്റം MCP സെർവറുകൾ പരീക്ഷിച്ച് വിന്യസിക്കും
-- ഡെവലപ്പർമാരെക്ക് പ്രായോഗിക വർക്ക്‌ഫ്ലോ ഓട്ടോമേഷൻ പഠിപ്പിക്കും
+മൂന്ന് കഴിവുതരങ്ങളും അവയുടെ പരിമിതികളും നിങ്ങൾ പരിശോധിച്ചു. മടങ്ങുക
+[മുൻ പാഠത്തിലേക്ക്: ലാബ് 2](../lab2/README.md), അല്ലെങ്കിൽ തുടരുക
+[ലാബ് 4: ഒരു വികസന പ്രവൃത്തി പ്രവാഹം ഓട്ടോമേറ്റ് ചെയ്യുക](../lab4/README.md).
 
 ---
 

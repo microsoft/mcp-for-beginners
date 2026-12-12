@@ -1,50 +1,78 @@
-# నమూనా
+# JavaScript కాలిక్యులేటర్ నమూనా
 
-ఇది MCP సర్వర్ కోసం ఒక జావాస్క్రిప్ట్ నమూనా
+ఈ పాఠం లక్ష్యంగా పెట్టుకున్నది [MCP స్పెసిఫికేషన్ 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-దాని క్యాల్క్యులేటర్ భాగం ఇలా ఉంటుంది:
+ఈ కాలిక్యులేటర్ మాడ్యులర్ SDK 2.4.0 మరియు ప్రతి అభ్యర్థనకు ఆధునిక stdioను ఉపయోగిస్తుంది. ప్రారంభ
+సందేశాలు stderrకు వెళ్తాయి; stdout MCP JSON-RPC సందేశాల కోసం కేటాయించబడింది. ఉపయోగించండి
+Node.js 26.14.0 LTS.
+
+ఈ ఐచ్ఛిక నమూనా దీనికి తోడుగా ఉంటుంది [మీ మొదటి సర్వర్ పాఠానికి](../../01-first-server/README.md).
+ఇది AI సేవ లేదా API కీ అవసరం లేకుండా స్థానిక MCP క్లయింట్‌కు అంకగణిత సాధనాలను అందిస్తుంది.
+
+## మీరు ఏమి నేర్చుకుంటారు
+
+stdio ద్వారా అంకగణిత సాధనాలను అందించే స్థానిక కాలిక్యులేటర్‌ను అమలు చేసి పరీక్షించండి.
+
+## ముందస్తు అవసరాలు
+
+పైన ఉన్న మొదటి-సర్వర్ పాఠాన్ని సమీక్షించి, Node.js 26.14.0 LTSను ఉపయోగించండి.
+Stdio అంటే ప్రామాణిక ఇన్‌పుట్ మరియు అవుట్‌పుట్; సర్వర్ అభ్యర్థనలను ఒక
+స్థానిక క్లయింట్ నుండి ఆ స్ట్రీమ్‌ల ద్వారా స్వీకరిస్తుంది.
+
+ఇక్కడ కాలిక్యులేటర్ అమలు విధానం ఉంది [`index.js`](../../../../../03-GettingStarted/samples/javascript/index.js):
 
 ```javascript
-// ప్రతి ఆపరేషన్ కోసం క్యాల్క్యులేటర్ టూల్స్ నిర్వచించండి
-server.tool(
+// index.js - Sample MCP Calculator Server implementation in JavaScript
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
+
+function createServer() {
+const server = new McpServer({
+  name: "Calculator MCP Server",
+  version: "1.0.0"
+});
+
+// Define calculator tools for each operation
+server.registerTool(
   "add",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.tool(
+server.registerTool(
   "subtract",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a - b) }]
   })
 );
 
-server.tool(
+server.registerTool(
   "multiply",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a * b) }]
   })
 );
 
-server.tool(
+server.registerTool(
   "divide",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => {
     if (b === 0) {
       return {
@@ -57,25 +85,60 @@ server.tool(
     };
   }
 );
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("Calculator MCP Server started");
 ```
 
 ## ఇన్‌స్టాల్ చేయండి
 
-క్రింది కమాండ్‌ను నడపండి:
+నుంచి `03-GettingStarted/samples/javascript`, అమలు చేయండి:
 
 ```bash
 npm install
 ```
 
-## నడపండి
+## అమలు చేయండి
 
 ```bash
 npm start
 ```
 
+సర్వర్ ప్రామాణిక ఇన్‌పుట్‌లో MCP సందేశాల కోసం వేచి ఉంటుంది; ఇది వెబ్ సర్వర్ కాదు.
+దాన్ని ఆపడానికి Ctrl+C నొక్కండి. అనుకూలమైన MCP హోస్ట్ దాన్ని సబ్‌ప్రాసెస్‌గా ప్రారంభించాలి.
+
+## పరీక్షించండి
+
+సర్వర్‌ను ప్రారంభించి, ప్రతి కాలిక్యులేటర్ సాధనాన్ని జాబితా చేసి పిలిచి, సున్నాతో భాగహారాన్ని తనిఖీ చేసే స్థానిక stdio స్మోక్ పరీక్షను
+అమలు చేయండి:
+
+```bash
+npm test
+```
+
+ఈ పరీక్ష సాధనాల గుర్తింపు, నాలుగు అంకగణిత చర్యలు, అలాగే సున్నాతో భాగహార
+లోపాన్ని తనిఖీ చేస్తుంది. డిపెండెన్సీలు లేకపోతే, ఈ డైరెక్టరీలో ఇన్‌స్టాల్ దశను అమలు చేయండి;
+సర్వర్ ప్రారంభం కాకపోతే, Node.js 26.14.0 ఎంచుకోబడిందో లేదో తనిఖీ చేయండి.
+
+## మీ అవగాహనను తనిఖీ చేసుకోండి
+
+ఎందుకు `npm start` వెబ్ పేజీని తెరవదు? ఈ సర్వర్ క్లయింట్ నుండి stdio ద్వారా వచ్చే MCP సందేశాల కోసం
+వేచి ఉంటుంది.
+
+## సారాంశం
+
+కాలిక్యులేటర్ స్థానిక stdio క్లయింట్‌కు అంకగణిత సాధనాలను అందిస్తుంది.
+
+## తర్వాత ఏమి చేయాలి
+
+దీనితో కొనసాగించండి [మీ మొదటి క్లయింట్](../../02-client/README.md).
+
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**అస్పష్టత**:  
-ఈ డాక్యుమెంట్‌ను AI అనువాద సేవ [Co-op Translator](https://github.com/Azure/co-op-translator) ఉపయోగించి అనువదించబడింది. మేము ఖచ్చితత్వానికి ప్రయత్నించినప్పటికీ, ఆటోమేటెడ్ అనువాదాల్లో పొరపాట్లు లేదా తప్పిదాలు ఉండవచ్చు. మూల డాక్యుమెంట్ దాని స్వదేశీ భాషలో అధికారిక మూలంగా పరిగణించాలి. ముఖ్యమైన సమాచారానికి, ప్రొఫెషనల్ మానవ అనువాదం సిఫార్సు చేయబడుతుంది. ఈ అనువాదం వలన కలిగే ఏవైనా అపార్థాలు లేదా తప్పుదారితీసే అర్థాలు కోసం మేము బాధ్యత వహించము.
+**అస్వీకరణ**:
+ఈ పత్రం AI అనువాద సేవ [Co-op Translator](https://github.com/Azure/co-op-translator) ఉపయోగించి అనువదించబడింది. మేము ఖచ్చితత్వానికి ప్రయత్నిస్తున్నప్పటికీ, ఆటోమేటెడ్ అనువాదాలు తప్పులు లేదా అసమగ్రతలను కలిగి ఉండవచ్చు. దాని స్వదేశ భాషలో ఉన్న అసలు పత్రాన్ని అధికారం కలిగిన మూలంగా పరిగణించాలి. కీలకమైన సమాచారం కోసం, ప్రొఫెషనల్ మానవ అనువాదాన్ని సిఫారసు చేస్తాము. ఈ అనువాదం ఉపయోగం వల్ల కలిగే ఏవైనా అపార్థాలు లేదా తప్పుదారులు కోసం మేము బాధ్యత వహించము.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

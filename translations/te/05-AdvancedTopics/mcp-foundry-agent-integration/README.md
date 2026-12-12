@@ -1,382 +1,147 @@
-# మోడల్ కాంటెక్ట్ ప్రోటోకాల్ (MCP) మైక్రోసాఫ్ట్ ఫౌండి తో సమాఖ్య
+# ప్రస్తుత MCP ఏజెంట్లకు Microsoft Foundry ఏజెంట్లను కనెక్ట్ చేయండి
 
-ఈ గైడ్ మోడల్ కాంటెక్ట్ ప్రోటోకాల్ (MCP) సర్వర్‌లను మైక్రోసాఫ్ట్ ఫౌండి ఏజెంట్లతో ఎలా సమన్వయించాలో చూపిస్తుంది, శక్తివంతమైన టూల్ ఆర్క్స్ట్రేషన్ మరియు ఎంటర్‌ప్రైజ్ AI సామర్థ్యాలను సాధించడానికి.
+ఈ పాఠం లక్ష్యంగా చేసుకునేది [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Python ఉపయోగించండి **3.13.17**, `mcp` **2.3.0**, `azure-ai-projects` **2.10.0**,
+`azure-identity` **1.27.0**, మరియు `openai` **3.44.0**, దీనిలో పిన్ చేయబడింది
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## పరిచయం
+**దశ 5 · అధునాతన · అంచనా సమయం 60–120 నిమిషాలు**, సెటప్, డౌన్‌లోడ్‌లు,
+మరియు క్లౌడ్ ప్రొవిజనింగ్ మినహా. పూర్తి చేయండి [మాడ్యూల్ 09](../../09-CaseStudy/README.md)
+మరియు [దశ 3 Entra పాఠం](../mcp-security-entra/README.md). ఆఫ్‌లైన్
+పరీక్షలకు Foundry ప్రాజెక్ట్ అవసరం లేదు; లైవ్ బ్రిడ్జ్‌కు అవసరం.
+పాత్ర-ఆధారిత యాక్సెస్ నియంత్రణ (RBAC) కేటాయించిన పాత్రల ద్వారా అనుమతులను అందిస్తుంది.
 
-మోడల్ కాంటెక్ట్ ప్రోటోకాల్ (MCP) అనేది AI అప్లికేషన్లు బహిర్గత డేటా సోర్సులు మరియు టూల్‌లతో భద్రంగా కనెక్ట్ కావడానికి ఓపెన్ స్టాండర్డ్. మైక్రోసాఫ్ట్ ఫౌండి తో సంయుక్తమైంద ద్వారా, MCP ఏజెంట్లు పలు బహిర్గత సేవలు, APIలు మరియు డేటా సోర్సులతో ప్రమాణీకృత పద్ధతిలో యాక్సెస్ చేసి పరస్పరం క్రియాశీలత కలిగి ఉండగలవు.
+## అభ్యాస లక్ష్యాలు
 
-ఈ సమగ్రత MCP యొక్క టూల్ ఇకోసిస్టమ్ యొక్క సరళత మరియు మైక్రోసాఫ్ట్ ఫౌండి యొక్క బలమైన ఏజెంట్ ఫ్రేమ్‌వర్క్‌ను కలిపి, విస్తృత కస్టమైజేషన్ తో ఎంటర్‌ప్రైజ్-గ్రేడ్ AI పరిష్కారాలను అందిస్తుంది.
+- నిజమైన MCP సర్వర్‌ను కనుగొని, దాని సాధనాలను Foundry ఏజెంట్‌కు అందుబాటులోకి తీసుకురావడం.
+- ప్రాజెక్ట్ ఎండ్‌పాయింట్‌ను, ఇప్పటికే ఉన్న మోడల్ డిప్లాయ్‌మెంట్‌ను కాన్ఫిగర్ చేయడం.
+- అధికారిక, వెర్షన్-పిన్ చేసిన MCP క్లయింట్ ద్వారా ఏజెంట్ ఫంక్షన్ కాల్‌లను రూట్ చేయడం.
+- ఆమోదం తప్పనిసరి చేయడం, మూల డేటాను కాపాడటం, సాధన వైఫల్యాలను తెలియజేయడం.
+- అప్లికేషన్ సృష్టించిన సంభాషణలు, ఏజెంట్ వెర్షన్‌లను శుభ్రం చేయడం.
 
-**గమనిక:** మీరు Microsoft Foundry Agent Serviceలో MCP ఉపయోగించడం కోరుకుంటే, తాజా కాలంలో కింది ప్రాంతాలు בלבד మద్దతు పొందుతాయి: westus, westus2, uaenorth, southindia మరియు switzerlandnorth
+## హోస్ట్-వైపు బ్రిడ్జ్‌ను ఎందుకు ఉపయోగించాలి
 
-## నేర్చుకునే లక్ష్యాలు
+ఈ ఉదాహరణ ఉపయోగించేది **Foundry ఫంక్షన్ సాధనాలతో పాటు అధికారిక MCP క్లయింట్‌ను**
+సాధనాలను అమర్చడానికి, ఆమోదం కోరడానికి, ప్రతిస్పందనలను నిర్వహించడానికి. ఇది
+లక్ష్య రివిజన్‌కు హోస్ట్ చేసిన నేటివ్-MCP కనెక్టర్ మద్దతు ఇస్తుందని ఊహించదు.
 
-ఈ గైడ్ చివరికి, మీరు చేయగలుగుతారు:
+ఈ [బ్రిడ్జ్](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) ఒక `PromptAgentDefinition` ను సృష్టిస్తుంది
+`FunctionTool` MCP సర్వర్ నుంచి కనుగొన్న స్కీమాలతో. స్థానిక హోస్ట్ అమలు చేస్తుంది
+ఆమోదించిన ఫంక్షన్ కాల్‌లను ఉపయోగించి `Client(..., mode="2026-07-28")`, ఆపై పంపుతుంది
+`function_call_output` అంశాలను Foundry Responses API ద్వారా తిరిగి. ఈ
+అనుమతి జాబితాలో కేవలం చదవడానికి మాత్రమే అనుమతించే `route_query` సాధనం ఉంటుంది.
 
-- మోడల్ కాంటెక్ట్ ప్రోటోకాల్ మరియు దాని లాభాలను అర్థం చేసుకోవడం
-- Microsoft Foundry ఏజెంట్ల కోసం MCP సర్వర్లు సెట్ చేయడం
-- MCP టూల్ సమగ్రతతో ఏజెంట్లను సృష్టించడం మరియు కాన్ఫిగర్ చేయడం
-- వాస్తవ MCP సర్వర్లను ఉపయోగించి ప్రాయోగిక ఉదాహరణలను అమలు చేయడం
-- ఏజెంట్ సంభాషణలలో టూల్ ప్రతిస్పందనలు మరియు సైటేషన్లను నిర్వహించడం
+Microsoft Foundry అనేది ఉత్పత్తి పేరు; Python ప్యాకేజీ పేరు మాత్రం
+`azure-ai-projects`గానే ఉంటుంది. ఇన్‌స్టాల్ చేసిన SDK ఉపయోగించేది `agents.create_version` మరియు
+`get_openai_client()`, పాత Persistent Agents APIలోని threads/మరియు runs కాదు.
+ప్రతి Responses అభ్యర్థనలో చేర్చేది `AgentReference` సృష్టించిన
+వెర్షన్‌కు పిన్ చేయబడినది. ఈ బ్రిడ్జ్ ప్రివ్యూ-మాత్రమే ఏజెంట్ ఎండ్‌పాయింట్‌ను ఉపయోగించదు, లేదా మరొక ప్రక్రియ సృష్టించిన కొత్త వెర్షన్‌కు నిశ్శబ్దంగా మారదు.
+మరొక ప్రక్రియ సృష్టించిన కొత్త వెర్షన్‌కు మారదు.
 
-## పూర్వాపరాలు
+## Bridge vs Toolkit vs Toolbox
 
-ప్రారంభించే ముందు, మీరు కలిగి ఉండాలి:
+ఈ పాఠంలోని బ్రిడ్జ్ ఒక కోర్సు నమూనా, Microsoft ఉత్పత్తి కాదు: మీ హోస్ట్
+కోడ్ MCP సాధనాలను Foundry ఏజెంట్‌కు ఫంక్షన్ సాధనాలుగా అందించి, ప్రతి
+కాల్‌నూ ఆమోదిస్తుంది. [Foundry Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+వేరు: ఇది Foundry ప్రాజెక్ట్‌లోని నిర్వహిత MCP ఎండ్‌పాయింట్. Toolbox సాధనం
+గా గుర్తించబడితే `require_approval=always` నిరోధించదు `tools/call`, కాబట్టి ఏజెంట్ కోడ్
+ఈ బ్రిడ్జ్ చేసినట్లే, ముందుగా వినియోగదారుని అడగాలి. Toolbox యొక్క
+MCP 2026-07-28తో **అనుకూలతను పరీక్షించలేదు**
+([#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334)).
+[Foundry Toolkit](../../00-Introduction/glossary.md#foundry-toolkit) అనేది
+VS Code ఎక్స్‌టెన్షన్. ఈ మూడింటినీ పోల్చండి:
+[Toolkit vs Toolbox vs bridge](../../03-GettingStarted/07-aitk/README.md#toolkit-vs-toolbox-vs-bridge).
 
-- Microsoft Foundry యాక్సెస్ తో Azure సబ్‌స్క్రిప్షన్
-- Python 3.10+ లేదా .NET 8.0+
-- Azure CLI ఇన్‌స్టాల్ చేసి కాన్ఫిగర్ చేసినది
-- AI వనరులు సృష్టించడానికి సరైన అనుమతులు
+## బ్రిడ్జ్‌ను అమలు చేయండి
 
-## మోడల్ కాంటెక్ట్ ప్రోటోకాల్ (MCP) ఏమిటి?
+ఏజెంట్‌ను సృష్టించడం, మోడల్‌ను పిలవడం వల్ల ఖర్చులు రావచ్చు; బడ్జెట్ ఉన్న
+అధీకృత ప్రాజెక్ట్‌ను ఉపయోగించండి.
 
-మోడల్ కాంటెక్ట్ ప్రోటోకాల్ అనేది AI అప్లికేషన్లు బహిర్గత డేటా సోర్సులు మరియు టూల్‌లకు కనెక్ట్ కావడానికి ప్రమాణీకృత మార్గం. ముఖ్య లాభాలు:
+దీనిలో నుంచి `05-AdvancedTopics`, పిన్ చేసిన అవసరాలను ఇన్‌స్టాల్ చేసి, దీనితో సైన్ ఇన్ చేయండి
+`az login`, అలాగే చూపిన ఎండ్‌పాయింట్‌ను ఉపయోగించండి **మీ** Foundry ప్రాజెక్ట్‌లో:
 
-- **ప్రమాణీకృత సమగ్రత**: వేర్వేరు టూల్‌లు మరియు సేవల మధ్య స్థిరమైన ఇంటర్‌ఫేస్
-- **భద్రత**: భద్రత కలిగిన ఆథెంటికేషన్ మరియు ప్రామాణికరణ యంత్రాంగాలు
-- **సరళత**: వివిధ డేటా సోర్సులు, APIలు మరియు కస్టమ్ టూల్‌లకు మద్దతు
-- **విస్తరణ సాధ్యత**: సులభంగా కొత్త సామర్థ్యాలు మరియు సమగ్రతలను చేరుస్తుంది
-
-## మైక్రోసాఫ్ట్ ఫౌండి తో MCP సెటప్ చేయడం
-
-### పర్యావరణ కాంఫిగరేషన్
-
-మీకు ఇష్టమైన అభివృద్ధి వాతావరణాన్ని ఎంచుకోండి:
-
-- [Python అమలు](#python-అమలు)
-- [.NET అమలు](#codeblock5)
-
----
-
-## Python అమలు
-
-***గమనిక*** మీరు ఈ [నోటుబుక్](./mcp_support_python.ipynb) నడుపుకోవచ్చు
-
-### 1. అవసరమైన ప్యాకేజీలు ఇన్‌స్టాల్ చేయండి
-
-```bash
-pip install azure-ai-projects -U
-pip install azure-ai-agents==1.1.0b4 -U
-pip install azure-identity -U
-pip install mcp==1.11.0 -U
+```powershell
+$env:FOUNDRY_PROJECT_ENDPOINT = "https://YOUR-RESOURCE.services.ai.azure.com/api/projects/YOUR-PROJECT"
+$env:FOUNDRY_MODEL_DEPLOYMENT = "YOUR-DEPLOYMENT-NAME"
+python mcp-foundry-agent-integration\foundry_bridge.py
 ```
 
-### 2. ఆధారాలను దిగుమతి చేసుకోండి
+మీ గుర్తింపుకు అవసరమైన ప్రాజెక్ట్, మోడల్ అనుమతులను మంజూరు చేయండి. మోడల్,
+సాధనం, ప్రాంతీయ లభ్యత మారుతూ ఉంటాయి; స్థిరమైన ప్రాంతాల జాబితా లేదా హార్డ్‌కోడ్ చేసిన మోడల్ పేరుపై ఆధారపడకుండా, వాటిని మీ ప్రాజెక్ట్‌లో ధృవీకరించండి.
+హార్డ్‌కోడ్ చేసిన మోడల్ పేరుపై ఆధారపడకుండా, మీ ప్రాజెక్ట్‌లో ధృవీకరించండి.
 
-```python
-import os, time
-from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.agents.models import McpTool, RequiredMcpToolCall, SubmitToolApprovalAction, ToolApproval
+బ్రిడ్జ్ ప్రారంభించేది [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py) ను
+స్థానిక stdio సబ్‌ప్రాసెస్‌గా. అభ్యర్థించిన ప్రతి సాధనం కోసం, దాని ఖచ్చితమైన ఆర్గ్యుమెంట్‌లను పరిశీలించి
+ఆమోదించడానికి టైప్ చేయండి `yes` . మరే ఇతర ఇన్‌పుట్ అయినా ఆ చర్యను తిరస్కరిస్తుంది. ఏజెంట్
+అనుమతి జాబితాను విస్తరించలేడు. లూప్ గరిష్ఠంగా ఆరు ప్రతిస్పందనల తర్వాత ఆగుతుంది.
+
+సాధన ఫలితాలు ఒక `source` ఫీల్డ్‌ను మూల సమాచారం కోసం అలాగే ఉంచుతాయి. మూలం లేబుల్
+బాహ్య ఉల్లేఖనం కాదు; బదులుగా వెబ్ శోధనను ఉపయోగించినప్పుడు, URLలు, తేదీలను అలాగే ఉంచి
+వాదనలను స్వతంత్రంగా ధృవీకరించండి. సాధనం నుంచి వచ్చిన అవుట్‌పుట్‌ను విశ్వసనీయ సూచనగా పరిగణించవద్దు.
+
+## నోట్‌బుక్‌లు
+
+ఉపయోగించండి [Python నోట్‌బుక్‌ను](./mcp_support_python.ipynb) అదే బ్రిడ్జ్‌ను అమలు చేయడానికి.
+ఈ [ఆఫ్‌లైన్ నోట్‌బుక్](./mcp_support_local.ipynb) Azure ఆధారాలు లేకుండానే డిస్కవరీ, సాధనాలు,
+వనరులు, ప్రాంప్ట్‌లు, MRTRలను అభ్యసిస్తుంది.
+
+Foundryని పిలవడానికి ముందు, స్థానిక నోట్‌బుక్ కనెక్షన్ మరియు సాధన-ఆర్కెస్ట్రేషన్ సరిహద్దును బోధిస్తుంది.
+Foundryని పిలవడానికి ముందు.
+
+## సరిహద్దులను పరీక్షించండి
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m pytest tests\test_providers.py -q
 ```
 
-### 3. MCP సెట్టింగులను కాన్ఫిగర్ చేయండి
-
-```python
-mcp_server_url = os.environ.get("MCP_SERVER_URL", "https://learn.microsoft.com/api/mcp")
-mcp_server_label = os.environ.get("MCP_SERVER_LABEL", "mslearn")
-```
-
-### 4. ప్రాజెక్ట్ క్లయింట్ ప్రారంభించండి
-
-```python
-project_client = AIProjectClient(
-    endpoint="https://your-project-endpoint.services.ai.azure.com/api/projects/your-project",
-    credential=DefaultAzureCredential(),
-)
-```
-
-### 5. MCP టూల్ సృష్టించండి
-
-```python
-mcp_tool = McpTool(
-    server_label=mcp_server_label,
-    server_url=mcp_server_url,
-    allowed_tools=[],  # ఐచ్ఛికం: అనుమతించబడిన పరికరాలను పేర్కొనండి
-)
-```
-
-### 6. పూర్తి Python ఉదాహరణ
-
-```python
-with project_client:
-    agents_client = project_client.agents
-
-    # MCP టూల్స్ తో కొత్త ఏజెంట్ సృష్టించండి
-    agent = agents_client.create_agent(
-        model="Your AOAI Model Deployment",
-        name="my-mcp-agent",
-        instructions="You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-        tools=mcp_tool.definitions,
-    )
-    print(f"Created agent, ID: {agent.id}")
-    print(f"MCP Server: {mcp_tool.server_label} at {mcp_tool.server_url}")
-
-    # కమ్యూనికేషన్ కోసం థ్రెడ్ సృష్టించండి
-    thread = agents_client.threads.create()
-    print(f"Created thread, ID: {thread.id}")
-
-    # థ్రెడ్కు సందేశం రూపొందించండి
-    message = agents_client.messages.create(
-        thread_id=thread.id,
-        role="user",
-        content="What's difference between Azure OpenAI and OpenAI?",
-    )
-    print(f"Created message, ID: {message.id}")
-
-    # టూల్ ఆమోదాలను నిర్వహించి ఏజెంట్‌ను నడపండి
-    mcp_tool.update_headers("SuperSecret", "123456")
-    run = agents_client.runs.create(thread_id=thread.id, agent_id=agent.id, tool_resources=mcp_tool.resources)
-    print(f"Created run, ID: {run.id}")
-
-    while run.status in ["queued", "in_progress", "requires_action"]:
-        time.sleep(1)
-        run = agents_client.runs.get(thread_id=thread.id, run_id=run.id)
-
-        if run.status == "requires_action" and isinstance(run.required_action, SubmitToolApprovalAction):
-            tool_calls = run.required_action.submit_tool_approval.tool_calls
-            if not tool_calls:
-                print("No tool calls provided - cancelling run")
-                agents_client.runs.cancel(thread_id=thread.id, run_id=run.id)
-                break
-
-            tool_approvals = []
-            for tool_call in tool_calls:
-                if isinstance(tool_call, RequiredMcpToolCall):
-                    try:
-                        print(f"Approving tool call: {tool_call}")
-                        tool_approvals.append(
-                            ToolApproval(
-                                tool_call_id=tool_call.id,
-                                approve=True,
-                                headers=mcp_tool.headers,
-                            )
-                        )
-                    except Exception as e:
-                        print(f"Error approving tool_call {tool_call.id}: {e}")
-
-            if tool_approvals:
-                agents_client.runs.submit_tool_outputs(
-                    thread_id=thread.id, run_id=run.id, tool_approvals=tool_approvals
-                )
-
-        print(f"Current run status: {run.status}")
-
-    print(f"Run completed with status: {run.status}")
-
-    # సంభాషణను ప్రదర్శించండి
-    messages = agents_client.messages.list(thread_id=thread.id)
-    print("\nConversation:")
-    print("-" * 50)
-    for msg in messages:
-        if msg.text_messages:
-            last_text = msg.text_messages[-1]
-            print(f"{msg.role.upper()}: {last_text.text.value}")
-            print("-" * 50)
-```
-
----
-
-## .NET అమలు
-
-***గమనిక*** మీరు ఈ [నోటుబుక్](./mcp_support_dotnet.ipynb) నడుపుకోవచ్చు
-
-### 1. అవసరమైన ప్యాకేజీలు ఇన్‌స్టాల్ చేయండి
-
-```csharp
-#r "nuget: Azure.AI.Agents.Persistent, 1.1.0-beta.4"
-#r "nuget: Azure.Identity, 1.14.2"
-```
-
-### 2. ఆధారాలను దిగుమతి చేసుకోండి
-
-```csharp
-using Azure.AI.Agents.Persistent;
-using Azure.Identity;
-```
-
-### 3. సెట్టింగులను కాన్ఫిగర్ చేయండి
-
-```csharp
-var projectEndpoint = "https://your-project-endpoint.services.ai.azure.com/api/projects/your-project";
-var modelDeploymentName = "Your AOAI Model Deployment";
-var mcpServerUrl = "https://learn.microsoft.com/api/mcp";
-var mcpServerLabel = "mslearn";
-PersistentAgentsClient agentClient = new(projectEndpoint, new DefaultAzureCredential());
-```
-
-### 4. MCP టూల్ నిర్వచనం సృష్టించండి
-
-```csharp
-MCPToolDefinition mcpTool = new(mcpServerLabel, mcpServerUrl);
-```
-
-### 5. MCP టూల్స్ తో ఏజెంట్ సృష్టించండి
-
-```csharp
-PersistentAgent agent = await agentClient.Administration.CreateAgentAsync(
-   model: modelDeploymentName,
-   name: "my-learn-agent",
-   instructions: "You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-   tools: [mcpTool]
-   );
-```
-
-### 6. పూర్తి .NET ఉదాహరణ
-
-```csharp
-// Create thread and message
-PersistentAgentThread thread = await agentClient.Threads.CreateThreadAsync();
-
-PersistentThreadMessage message = await agentClient.Messages.CreateMessageAsync(
-    thread.Id,
-    MessageRole.User,
-    "What's difference between Azure OpenAI and OpenAI?");
-
-// Configure tool resources with headers
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-ToolResources toolResources = mcpToolResource.ToToolResources();
-
-// Create and handle run
-ThreadRun run = await agentClient.Runs.CreateRunAsync(thread, agent, toolResources);
-
-while (run.Status == RunStatus.Queued || run.Status == RunStatus.InProgress || run.Status == RunStatus.RequiresAction)
-{
-    await Task.Delay(TimeSpan.FromMilliseconds(1000));
-    run = await agentClient.Runs.GetRunAsync(thread.Id, run.Id);
-
-    if (run.Status == RunStatus.RequiresAction && run.RequiredAction is SubmitToolApprovalAction toolApprovalAction)
-    {
-        var toolApprovals = new List<ToolApproval>();
-        foreach (var toolCall in toolApprovalAction.SubmitToolApproval.ToolCalls)
-        {
-            if (toolCall is RequiredMcpToolCall mcpToolCall)
-            {
-                Console.WriteLine($"Approving MCP tool call: {mcpToolCall.Name}");
-                toolApprovals.Add(new ToolApproval(mcpToolCall.Id, approve: true)
-                {
-                    Headers = { ["SuperSecret"] = "123456" }
-                });
-            }
-        }
-
-        if (toolApprovals.Count > 0)
-        {
-            run = await agentClient.Runs.SubmitToolOutputsToRunAsync(thread.Id, run.Id, toolApprovals: toolApprovals);
-        }
-    }
-}
-
-// Display messages
-using Azure;
-
-AsyncPageable<PersistentThreadMessage> messages = agentClient.Messages.GetMessagesAsync(
-    threadId: thread.Id,
-    order: ListSortOrder.Ascending
-);
-
-await foreach (PersistentThreadMessage threadMessage in messages)
-{
-    Console.Write($"{threadMessage.CreatedAt:yyyy-MM-dd HH:mm:ss} - {threadMessage.Role,10}: ");
-    foreach (MessageContent contentItem in threadMessage.ContentItems)
-    {
-        if (contentItem is MessageTextContent textItem)
-        {
-            Console.Write(textItem.Text);
-        }
-        else if (contentItem is MessageImageFileContent imageFileItem)
-        {
-            Console.Write($"<image from ID: {imageFileItem.FileId}>");
-        }
-        Console.WriteLine();
-    }
-}
-```
-
----
-
-## MCP టూల్ కాన్ఫిగరేషన్ ఎంపికలు
-
-మీ ఏజెంట్ కోసం MCP టూల్స్ కాన్ఫిగర్ చేస్తున్నప్పుడు, మీరు కొన్ని ముఖ్యమైన పరామితులను పేర్కొనవచ్చు:
-
-### Python కాన్ఫిగరేషన్
-
-```python
-mcp_tool = McpTool(
-    server_label="unique_server_name",      # MCP సర్వర్ కోసం గుర్తింపు
-    server_url="https://api.example.com/mcp", # MCP సర్వర్ ఎండ్‌పాయింట్
-    allowed_tools=[],                       # ఐచ్ఛికం: అనుమతి ఇవ్వబడిన పరికరాలను పేర్కొనండి
-)
-```
-
-### .NET కాన్ఫిగరేషన్
-
-```csharp
-MCPToolDefinition mcpTool = new(
-    "unique_server_name",                   // Server label
-    "https://api.example.com/mcp"          // MCP server URL
-);
-```
-
-## ఆథెంటికేషన్ మరియు హెడ్డర్లు
-
-ఇద్దరు అమలు పద్ధతులు కూడా ఆథెంటికేషన్ కోసం ప్రత్యేక హెడ్డర్లకు మద్దతు ఇస్తాయి:
-
-### Python
-```python
-mcp_tool.update_headers("SuperSecret", "123456")
-```
-
-### .NET
-```csharp
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-```
-
-## సాధారణ సమస్యల పరిష్కారం
-
-### 1. కనెక్షన్ సమస్యలు
-- MCP సర్వర్ URL అందుబాటులో ఉన్నదీ నిర్ధారించుకోండి
-- ఆథెంటికేషన్ ప్రామాణికతలను తనిఖీ చేయండి
-- నెట్‌వర్క్ కనెక్టివిటీ నిర్ధారించుకోండి
-
-### 2. టూల్ కాల్ వైఫల్యాలు
-- టూల్ ఆర్గుమెంట్లు మరియు ఫార్మాటింగ్ సమీక్షించండి
-- సర్వర్-స్పెసిఫిక్ అవసరాలను తనిఖీ చేయండి
-- సరైన ఎర్రర్ హ్యాండ్లింగ్ అమలు చేయండి
-
-### 3. పనితీరు సమస్యలు
-- టూల్ కాల్ ఫ్రీక్వెన్సీను ఆప్టిమైజ్ చేయండి
-- అవసరమైన చోట క్యాషింగ్ అమలు చేయండి
-- సర్వర్ స్పందన సమయాలను పర్యవేక్షించండి
-
-## తదుపరి చర్యలు
-
-మీ MCP సమగ్రత మరింత మేల్కొలపడానికి:
-
-1. **కస్టమ్ MCP సర్వర్‌లను అన్వేషించండి**: మీ స్వంత MCP సర్వర్‌లను ప్రొప్రైటరీ డేటా సోర్సుల కోసం నిర్మించండి
-2. **ప్రగతిశీల భద్రత అమలు చేయండి**: OAuth2 లేదా కస్టమ్ ఆథెంటికేషన్ యంత్రాంగాలను జోడించండి
-3. **మానిటరింగ్ మరియు విశ్లేషణలు**: టూల్ వాడకానికి లాగింగ్ మరియు మానిటరింగ్ అమలు చేయండి
-4. **మీ పరిష్కారాన్ని స్కేల్ చేయండి**: లోడ్ బాలాన్సింగ్ మరియు విస్తృత MCP సర్వర్ ఆర్కిటెక్చర్లను పరిగణనలోకి తీసుకోండి
-
-## అదనపు వనరులు
-
-- [Microsoft Foundry డాక్యుమెంటేషన్](https://learn.microsoft.com/azure/ai-foundry/)
-- [Model Context Protocol నమూనాలు](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/model-context-protocol-samples)
-- [Microsoft Foundry ఏజెంట్ల అవలోకనం](https://learn.microsoft.com/azure/ai-foundry/agents/)
-- [MCP స్పెసిఫికేషన్](https://modelcontextprotocol.io/specification/2026-07-28/)
-
-## మద్దతు
-
-అదనపు మద్దతు మరియు ప్రశ్నల కోసం:
-- [Microsoft Foundry డాక్యుమెంటేషన్](https://learn.microsoft.com/azure/ai-foundry/)ను సమీక్షించండి
-- [MCP కమ్యూనిటీ వనరులు](https://modelcontextprotocol.io/)ను తనిఖీ చేయండి
-
-## తదుపరి ఏమిటి
-
-- [5.14 MCP కాంటెక్ట్ ఇంజనీరింగ్](../mcp-contextengineering/README.md)
+పరీక్షలు ప్రస్తుత Foundry SDK మోడల్ రకాల కోసం ఇన్‌స్టాన్స్‌లను సృష్టించి, క్లౌడ్ క్లయింట్‌ను మాక్ చేసి,
+పాఠంలోని సర్వర్‌కు నిజమైన ఆధునిక MCP క్లయింట్‌ను కనెక్ట్ చేస్తాయి. అవి
+ఆమోదం, తిరస్కరణ, ఫలిత సమర్పణ, తెలియని సాధనాల తిరస్కరణ, శుభ్రపరచడం వంటి వాటిని పరీక్షిస్తాయి.
+ప్రోగ్రామ్ తాను సృష్టించిన సంభాషణను, ఏజెంట్ వెర్షన్‌ను మాత్రమే తొలగిస్తుంది.
+శుభ్రపరిచే సమయంలో వచ్చే వైఫల్యాలతో సహా, లోపాలు కనిపించేలా ఉంటాయి.
+
+ఆఫ్‌లైన్ పరీక్షలు లైవ్ Foundry ఏజెంట్ సృష్టి, మోడల్ పిలుపు,
+బిల్లింగ్ లేదా Entra ఆథరైజేషన్‌ను పరీక్షించవు; వాటికి కాన్ఫిగర్ చేసిన వనరులు,
+ఆధారాలు అవసరం. ఈ పరీక్షలు హోస్ట్ చేసిన నేటివ్ MCP అడాప్టర్
+అనుకూలతను కూడా నిర్ధారించవు. బ్రిడ్జ్‌ను
+హోస్ట్ చేసిన MCP సాధనంతో భర్తీ చేయవద్దు; దాని డిస్కవరీ, వెర్షన్ చర్చలు,
+HTTP రూటింగ్, [బహుళ రౌండ్-ట్రిప్ అభ్యర్థనలు](../mcp-protocol-features/README.md#mrtr)
+(MRTR), మరియు ఆథరైజేషన్ ప్రవర్తనను ధృవీకరించే వరకు. MRTRలో సర్వర్ ఇన్‌పుట్ అడగగలదు
+ఆపై ప్రతిస్పందనతో క్లయింట్ ఒక ఆపరేషన్‌ను మళ్లీ ప్రయత్నిస్తుంది.
+
+## డిప్లాయ్‌మెంట్ భద్రత
+
+stdio కోసం, ప్రొవైడర్ ఆధారాలను ఎన్విరాన్‌మెంట్ లేదా నిర్వహిత
+ఐడెంటిటీ నుంచి పొందండి. Foundry టోకెన్‌ను MCP టోకెన్‌గా ఎప్పుడూ పంపవద్దు. రిమోట్ MCP వనరుకు దాని స్వంత ఆడియన్స్-బౌండ్ ఆధారం, రక్షిత-వనరుల మెటాడేటా,
+మరియు
+ఆథరైజేషన్ తనిఖీలు అవసరం; చూడండి [Entra ID](../mcp-security-entra/README.md).
+పరిమితులు లేని అనుకూల Authorization హెడర్‌లను లేదా ఆటోమేటిక్ ఆమోదాలను
+సత్వర మార్గంగా ఉపయోగించవద్దు.
+
+## అభ్యాసం
+
+అనుమతి జాబితాలోని ఫిక్చర్ సాధనాన్ని పరీక్షించిన వాటిలో ఒకదానితో భర్తీ చేయండి
+[శోధన సాధనాలు](../web-search-mcp/README.md)దాని స్కీమా, మూల
+URLలను అలాగే ఉంచి, ఆమోదం తప్పనిసరి చేయండి; తిరస్కరించిన కాల్‌లు, రేట్-లిమిట్
+వైఫల్యాల కోసం పరీక్షలను జోడించండి. అధీకృత ప్రాజెక్ట్, బడ్జెట్‌తో మాత్రమే క్లౌడ్ అభ్యాసాన్ని అమలు చేయండి.
+
+## తనిఖీ చేసి పునశ్చరణ చేయండి
+
+మోడల్ పంపిన సాధన అభ్యర్థన స్వయంచాలకంగా సాధనాన్ని అమలు చేస్తుందా? లేదు. బ్రిడ్జ్ దాని అనుమతి జాబితాను తనిఖీ చేసి
+ఖచ్చితమైన ఆర్గ్యுமెంట్‌లను ఆమోదించమని వినియోగదారుని అడుగుతుంది. అది Foundryకి
+వేరే ප්‍රతిఫలాన్ని పంపి, తాను సృష్టించిన వనరులను శుభ్రం చేస్తుంది.
+
+## సూచనలు
+
+- [Foundry ఫంక్షన్ కాలింగ్](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Foundry prompt agents](https://learn.microsoft.com/azure/foundry/agents/concepts/prompt-agents)
+- [Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## తర్వాత ఏమిటి
+
+**మునుపటి:** [నిజ-సమయ వెబ్ శోధన](../mcp-realtimesearch/README.md) ·
+**తదుపరి:** [కాంటెక్స్ట్ ఇంజినీరింగ్](../mcp-contextengineering/README.md).
 
 ---
 

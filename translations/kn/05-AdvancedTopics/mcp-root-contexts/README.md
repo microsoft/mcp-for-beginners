@@ -1,660 +1,127 @@
-> [ಹಳವಡಿಕೆ: 2026-07-28 ಬಿಡುಗಡೆ ಅಭ್ಯರ್ಥಿ](https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/#roots-sampling-and-logging-are-deprecated)
+# ಸ್ಪಷ್ಟ ಸಂದರ್ಭ ಮತ್ತು ಸರ್ವರ್ ರಚಿಸಿದ ಹ್ಯಾಂಡಲ್‌ಗಳು
 
-# MCP ಮೂಲ ಸಂದರ್ಭಗಳು
+ಈ ಪಾಠದ ಗುರಿ [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+ಉದಾಹರಣೆಯಲ್ಲಿ Python **3.13.17** ಮತ್ತು ಅಧಿಕೃತ `mcp` SDK **2.3.0**.
 
-> **ಹಳವಡಿಕೆ ಸೂಚನೆ:** `2026-07-28` MCP ನಿರ್ದಿಷ್ಟತೆ ಬಿಡುಗಡೆ ಅಭ್ಯರ್ಥಿ ಮೂಲಗಳನ್ನು ಉಪಕರಣದ ಪರಿಮಾಣಗಳು, ಸಂಪನ್ಮೂಲ URIಗಳು ಅಥವಾ ಸರ್ವರ್ ಸಂರಚನೆಯ ಬದಿಗೆ ಹಳವಡಿಸಿದ್ದಾರೆ ಎಂದು ಗುರುತಿಸುತ್ತದೆ. ಮೂಲಗಳು `2025-11-25` ಮತ್ತು ಯಾವುದೇ ಅಧಿಕೃತ ಹಳವಡಿಕೆಯಿಂದ ಕನಿಷ್ಠ ಒಂದು ವರ್ಷ ಸಕ್ರಿಯವಾಗಿರುತ್ತವೆ, ಆದ್ದರಿಂದ ಈ ಪಾಠದಲ್ಲಿ ಎಲ್ಲವೂ ಮಾನ್ಯವಾಗಿರುವುದು - ಆದರೆ ಹೊಸ ಸರ್ವರ್ ವಿನ್ಯಾಸಗಳು ಬದಲಾವಣೆಯ ಮಾದರಿಯನ್ನು ಪರಿಶೀಲಿಸಬೇಕು. [MCPದಲ್ಲಿ ಏನೆಲ್ಲಾ ಬದಲಾಗುತ್ತಿದೆ: 2026-07-28 ಬಿಡುಗಡೆ ಅಭ್ಯರ್ಥಿ](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md) ಅನ್ನು ನೋಡಿ.
+**ಹಂತ 5 · ಮುಂದುವರಿದ · ಅಂದಾಜು 60–120 ನಿಮಿಷಗಳು**, ಸೆಟಪ್, ಡೌನ್‌ಲೋಡ್‌ಗಳು,
+ಮತ್ತು ಕ್ಲೌಡ್ ಸಿದ್ಧಪಡಿಸುವ ಸಮಯವನ್ನು ಹೊರತುಪಡಿಸಿ. ಪೂರ್ಣಗೊಳಿಸಿ [Module 09](../../09-CaseStudy/README.md)
+ಮತ್ತು ಸಿದ್ಧಪಡಿಸಿ [ಸ್ಥಳೀಯ ಪರೀಕ್ಷಾ ಪರಿಸರವನ್ನು](../README.md#run-and-validate).
+ಹ್ಯಾಂಡಲ್ ಎಂದರೆ ಸರ್ವರ್‌ನಲ್ಲಿ ಇರಿಸಲಾದ ಸ್ಥಿತಿಯನ್ನು ಉಲ್ಲೇಖಿಸಲು ಬಳಸುವ ಅಪಾರದರ್ಶಕ ಗುರುತಿಸುವಿಕೆ. OS ಎಂದರೆ
+ಆಪರೇಟಿಂಗ್ ಸಿಸ್ಟಮ್.
 
-ಮೂಲ ಸಂದರ್ಭಗಳು Model Context Protocol ನ ಮೂಲಭೂತ ಸಂಧ್ಯೆ, ಮತ್ತು ಅವು ಹಲವಾರು ವಿನಂತಿಗಳು ಮತ್ತು ಅಧಿವೇಶನಗಳ ಮೂಲಕ ಸಂವಾದ ಇತಿಹಾಸ ಮತ್ತು ಹಂಚಿದ ಸ್ಥಿತಿಯನ್ನು ಸ್ಥಿರ ಸ್ಥಿತಿಯಲ್ಲಿ ಕಾಪಾಡಿಕೊಳ್ಳಲು ಒದಗಿಸುತ್ತವೆ.
+## ಕಲಿಕೆಯ ಉದ್ದೇಶಗಳು
 
-## ಪರಿಚಯ
+- ಟೂಲ್ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳು ಮತ್ತು ರಿಸೋರ್ಸ್ URIಗಳ ಮೂಲಕ ಸಂದರ್ಭವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ರವಾನಿಸಿ.
+- ಸಂದರ್ಭ ಆಯ್ಕೆ ಮತ್ತು ಡೇಟಾವನ್ನು ಪ್ರವೇಶಿಸುವ ಅನುಮತಿಯನ್ನು ಬೇರ್ಪಡಿಸಿ.
+- ಅಪಾರದರ್ಶಕ ಸಂದರ್ಭ ಹ್ಯಾಂಡಲ್ ಅನ್ನು ರಚಿಸಿ, ಬಳಸಿ, ಅವಧಿ ಮುಗಿಸಿ ಮತ್ತು ಹಿಂಪಡೆಯಿರಿ.
+- ಪ್ರೋಟೋಕಾಲ್ ಸೆಷನ್‌ಗಳಿಲ್ಲದೆ, ಹಲವು ಕರೆಗಳಾದ್ಯಂತ ಸ್ಥಿತಿಯನ್ನು ವಿನ್ಯಾಸಗೊಳಿಸಿ.
 
-ಈ ಪಾಠದಲ್ಲಿ, ನಾವು MCPಯಲ್ಲಿ ಮೂಲ ಸಂದರ್ಭಗಳನ್ನು ರಚಿಸುವುದು, ನಿರ್ವಹಿಸುವುದು ಮತ್ತು ಉಪಯೋಗಿಸುವುದನ್ನು ಅನ್ವೇಷಿಸೋಣ.
+## ಇದು Roots ಅನ್ನು ಏಕೆ ಬದಲಾಯಿಸುತ್ತದೆ
 
-## ಕಲಿಕೆ ಉದ್ದೇಶಗಳು
+ಒಂದೇ ಡಾಕ್ಯುಮೆಂಟ್ ಅನ್ನು ಉಲ್ಲೇಖಿಸಲು ಅಪ್ಲಿಕೇಶನ್‌ಗೆ ಹಲವು ಕರೆಗಳ ಅಗತ್ಯವಿರಬಹುದು. ಅದಕ್ಕಾಗಿ
+ಕ್ಲೈಂಟ್ ಫೈಲ್‌ಸಿಸ್ಟಮ್ ರೂಟ್‌ಗಳನ್ನು ಪ್ರಕಟಿಸುವುದಾಗಲಿ, ಸರ್ವರ್ ಪ್ರಾರಂಭಿತ ಸಂಪರ್ಕವನ್ನು
+ನೆನಪಿಟ್ಟುಕೊಳ್ಳುವುದಾಗಲಿ ಅಗತ್ಯವಿಲ್ಲ. ಈಗಿನ ಮೂರು ಮಾದರಿಗಳಲ್ಲಿ ಒಂದನ್ನು ಆಯ್ಕೆಮಾಡಿ:
 
-ಈ ಪಾಠದ ಅಂತ್ಯಕ್ಕೆ, ನೀವು ಕೆಳಕಂಡವುಗಳಿಗೆ ಸಾಮರ್ಥ್ಯ ಹೊಂದಿರುತ್ತೀರಿ:
+| ಅವಶ್ಯಕತೆ | ಮಾದರಿ |
+| --- | --- |
+| ಚಿಕ್ಕ ಸಂದರ್ಭ | ಅನುಮತಿಪಟ್ಟ ಡಾಕ್ಯುಮೆಂಟ್ ಹೆಸರನ್ನು ಆರ್ಗ್ಯುಮೆಂಟ್ ಆಗಿ ರವಾನಿಸಿ |
+| ವಿಳಾಸಿಸಬಹುದಾದ ವಿಷಯ | ಓದಿ `lesson://documents/weather` |
+| ಹಲವು ಕರೆಗಳಾದ್ಯಂತ ಇರುವ ಸ್ಥಿತಿ | ಸರ್ವರ್ ರಚಿಸಿದ ಅಪಾರದರ್ಶಕ ಹ್ಯಾಂಡಲ್ ಅನ್ನು ಆರ್ಗ್ಯುಮೆಂಟ್ ಆಗಿ ರವಾನಿಸಿ |
 
-- ಮೂಲ ಸಂದರ್ಭಗಳ ಉದ್ದೇಶ ಮತ್ತು ರಚನೆಯನ್ನು ಅರ್ಥ ಮಾಡಿಕೊಳ್ಳುವುದು
-- MCP ಕ್ಲೈಂಟ್ ಗ್ರಂಥಾಲಯಗಳನ್ನು ಬಳಸಿ ಮೂಲ ಸಂದರ್ಭಗಳನ್ನು ರಚಿಸಿ ಮತ್ತು ನಿರ್ವಹಿಸಿ
-- .NET, Java, JavaScript, ಮತ್ತು Python ಅಪ್ಲಿಕೇಶನ್‌ಗಳಲ್ಲಿ ಮೂಲ ಸಂದರ್ಭಗಳನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸಿ
-- ಬಹು-ತಿರುಗುವ ಸಂವಾದಗಳು ಮತ್ತು ಸ್ಥಿತಿ ನಿರ್ವಹಣೆಗೆ ಮೂಲ ಸಂದರ್ಭಗಳನ್ನು ಉಪಯೋಗಿಸಿ
-- ಮೂಲ ಸಂದರ್ಭ ನಿರ್ವಹಣೆಗೆ ಉತ್ತಮ ಅಭ್ಯಾಸಗಳನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸಿ
+URI ಆಗಲಿ ಹ್ಯಾಂಡಲ್ ಆಗಲಿ ಅನುಮತಿ ನೀಡುವ ನಿರ್ಧಾರವಲ್ಲ. ನೀಡಲಾದ ಫೈಲ್‌ಸಿಸ್ಟಮ್
+ಪಾತ್, ಆ ಪಾತ್ ಅನ್ನು ಓದಲು ಅನುಮತಿ ನೀಡುವುದಿಲ್ಲ.
 
-## ಮೂಲ ಸಂದರ್ಭಗಳನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳುವುದು
+## ಉದಾಹರಣೆಯನ್ನು ಚಲಾಯಿಸಿ
 
-ಮೂಲ ಸಂದರ್ಭಗಳು ಸಂವಾದಗಳ ಸರಣಿಗೆ ಇತಿಹಾಸ ಮತ್ತು ಸ್ಥಿತಿಯನ್ನು ಕಾಯುವೆಟ್ ಆಗಿದ್ದು, ಈ ಕೆಳಕಂಡವುಗಳನ್ನು ನೀಡುತ್ತವೆ:
+ಇಂದ `05-AdvancedTopics`, ಸ್ಥಾಪಿಸಿ [ನಿರ್ದಿಷ್ಟ ಆವೃತ್ತಿಯ ಅವಲಂಬನೆಗಳನ್ನು](../../../../05-AdvancedTopics/requirements.txt)
+ವರ್ಚುವಲ್ ಪರಿಸರದಲ್ಲಿ, ನಂತರ ಚಲಾಯಿಸಿ:
 
-- **ಸಂವಾದ ಸ್ಥಿರತೆ**: ಸಕಲತೆಯುಳ್ಳ ಬಹು-ತಿರುಗುವ ಸಂವಾದಗಳನ್ನು ಕಾಪಾಡುವುದು
-- **ಸ್ಮೃತಿ ನಿರ್ವಹಣೆ**: ಸಂವಾದಗಳಲ್ಲಿನ ಮಾಹಿತಿಯನ್ನು ಸಂಗ್ರಹಿಸುವುದು ಮತ್ತು ಪುನಃ ಪ್ರಾಪ್ತಿಗೊಳಿಸುವುದು
-- **ಸ್ಥಿತಿ ನಿರ್ವಹಣೆ**: ಸಂಕೀರ್ಣ ಕಾರ್ಯಪ್ರವಾಹಗಳಲ್ಲಿ ಪ್ರಗತಿಯನ್ನು ಗಮನಿಸುವುದು
-- **ಸಂದರ್ಭ ಹಂಚಿಕೆ**: ಹಲವಾರು ಕ್ಲೈಂಟ್‌ಗಳು ಒಂದೇ ಸಂವಾದ ಸ್ಥಿತಿಯನ್ನು ಪ್ರವೇಶಿಸಲು ಅನುಮತಿಸುವುದು
-
-MCPಯಲ್ಲಿ ಮೂಲ ಸಂದರ್ಭಗಳು ಇವುಳ್ಳ ಪ್ರಮುಖ ಲಕ್ಷಣಗಳನ್ನು ಹೊಂದಿರುತ್ತವೆ:
-
-- ಪ್ರತಿ ಮೂಲ ಸಂದರ್ಭಕ್ಕೆ ವಿಶಿಷ್ಟ ಗುರುತು ಇರುತ್ತದೆ.
-- ಅವು ಸಂವಾದ ಇತಿಹಾಸ, ಬಳಕೆದಾರ ಇಚ್ಛೆಗಳು ಮತ್ತು ಇತರ ಮೆಟಾಡೇಟಾಗಳನ್ನು ಹೊಂದುತ್ತವೆ.
-- ಅವು ಎಗೆಯಬಹುದು, ಪ್ರವೇಶಿಸಬಹುದು ಮತ್ತು ಅಗತ್ಯವಿದ್ದಾಗಾ ಅರ್ಚಿವ್ ಮಾಡಬಹುದು.
-- ಅವು ಸೂಕ್ಷ್ಮ ಪ್ರವೇಶ ನಿಯಂತ್ರಣ ಮತ್ತು ಅನುಮತಿಗಳನ್ನು ಬೆಂಬಲಿಸುತ್ತವೆ.
-
-## ಮೂಲ ಸಂದರ್ಭ ಜೀವಚಕ್ರ
-
-```mermaid
-flowchart TD
-    A[ರೂಟ್ ಕೋನ್ತекстನ್ನು ಸೃಷ್ಟಿಸಿ] --> B[ಮೆಟಾಡೇಟಾ ಸಹಿತ ಪ್ರಾರಂಭಿಸಿ]
-    B --> C[ಕೋನ್ತекст್ ID ಜೊತೆಗೆ ವಿನಂತಿಗಳನ್ನು ಕಳುಹಿಸಿ]
-    C --> D[ಫಲಿತಾಂಶಗಳೊಂದಿಗೆ ಕೋನ್ತекстನ್ನು ನವೀಕರಿಸಿ]
-    D --> C
-    D --> E[ಪೂರ್ಣಗೊಂಡಾಗ ಕೋನ್ತекст್ನು ಆರ್ಕೈವ್ ಮಾಡಿ]
+```powershell
+python samples\advanced_client.py
 ```
 
-## ಮೂಲ ಸಂದರ್ಬಗಳೊಂದಿಗೆ ಕೆಲಸ ಮಾಡುವುದು
+ಈ [ಸರ್ವರ್](../../../../05-AdvancedTopics/samples/advanced_server.py) ಅನಿಯಂತ್ರಿತ ಫೈಲ್‌ಸಿಸ್ಟಮ್ ಪಾತ್‌ಗಳನ್ನು ಸ್ವೀಕರಿಸುವ ಬದಲು, ಸಣ್ಣ ಸಾರ್ವಜನಿಕ ಡಾಕ್ಯುಮೆಂಟ್
+ಅನುಮತಿಪಟ್ಟಿಯನ್ನು ಬಳಸುತ್ತದೆ. ಈ
+[ಕ್ಲೈಂಟ್](../../../../05-AdvancedTopics/samples/advanced_client.py) ತೆರೆಯುತ್ತದೆ `weather`, ಹಿಂತಿರುಗಿಸಿದ
+ಹ್ಯಾಂಡಲ್ ಅನ್ನು ಇದಕ್ಕೆ ರವಾನಿಸುತ್ತದೆ `read_context`, ಮತ್ತು ಇದನ್ನು ಒಂದು `finally` ಬ್ಲಾಕ್‌ನಲ್ಲಿ ಮುಚ್ಚುತ್ತದೆ. ಇದು ಬಳಸುತ್ತದೆ
+`Client(..., mode="2026-07-28")`; ಪ್ರಾರಂಭಿಕ ಹ್ಯಾಂಡ್‌ಶೇಕ್ ಇಲ್ಲ.
 
-ಇಲ್ಲಿ ಮೂಲ ಸಂದರ್ಭಗಳನ್ನು ರಚಿಸುವುದು ಮತ್ತು ನಿರ್ವಹಿಸುವುದರ ಉದಾಹರಣೆ ಇದೆ.
+ಈ `ContextStore` ಪ್ರತಿ ಹ್ಯಾಂಡಲ್ ಅನ್ನು ಸ್ಥಳೀಯ OS ಪ್ರಿನ್ಸಿಪಲ್‌ಗೆ ಜೋಡಿಸುತ್ತದೆ, ಅದರ ಅವಧಿಯನ್ನು
+60 ಸೆಕೆಂಡುಗಳ ನಂತರ ಮುಗಿಸುತ್ತದೆ ಮತ್ತು ಪ್ರತಿ ಓದಿನಲ್ಲೂ ಡಾಕ್ಯುಮೆಂಟ್ ಅನುಮತಿಪಟ್ಟಿಯನ್ನು ಮರುಪರಿಶೀಲಿಸುತ್ತದೆ. ಹಿಂಪಡೆಯುವಿಕೆ
+ಹ್ಯಾಂಡಲ್ ಅನ್ನು ತೆಗೆದುಹಾಕುತ್ತದೆ. ತಿಳಿಯದ, ಅವಧಿ ಮುಗಿದ, ತಪ್ಪು ಮಾಲೀಕತ್ವದ ಮತ್ತು ಹಿಂಪಡೆದ ಹ್ಯಾಂಡಲ್‌ಗಳು
+ಒಂದೇ ದೋಷವನ್ನು ಉಂಟುಮಾಡುತ್ತವೆ; ಇದರಿಂದ ಕರೆಮಾಡುವವರು ಮತ್ತೊಬ್ಬ ಬಳಕೆದಾರರ ಹ್ಯಾಂಡಲ್ ಅನ್ನು ಗುರುತಿಸಲಾಗುವುದಿಲ್ಲ.
 
-### C# ಅನುಷ್ಠಾನ
+ಇದು **stdio-ಮಾತ್ರದ ಸಂದರ್ಭ ಉದಾಹರಣೆ**. ಇದರ OS-ಬಳಕೆದಾರ ಜೋಡಣೆ ಸೂಕ್ತವಾಗಿರುವುದು
+ಸ್ಥಳೀಯವಾಗಿ ಪ್ರಾರಂಭಿಸಿದ ಸಬ್‌ಪ್ರೊಸೆಸ್‌ಗೆ; ಹಂಚಿಕೆಯ ರಿಮೋಟ್ HTTP ಸರ್ವರ್‌ಗೆ ಅಲ್ಲ. ನಿಯೋಜಿತ
+ಆವೃತ್ತಿಯು ಪ್ರಿನ್ಸಿಪಲ್ ಅನ್ನು ಮಾನ್ಯಗೊಳಿಸಿದ ದೃಢೀಕರಣ ಮಿಡಲ್‌ವೇರ್‌ನಿಂದ ಪಡೆಯಬೇಕು,
+ಟೂಲ್ ಆರ್ಗ್ಯುಮೆಂಟ್, ಕ್ಲೈಂಟ್ ಮೆಟಾಡೇಟಾ ಅಥವಾ ಯಾದೃಚ್ಛಿಕ ವಿನಂತಿ ಹೆಡರ್‌ನಿಂದಲ್ಲ.
+ಹಲವು ರೆಪ್ಲಿಕಾಗಳಿಗೆ ಹ್ಯಾಂಡಲ್‌ಗಳ ಅಗತ್ಯವಿದ್ದರೆ, ಅವುಗಳನ್ನು ಅನುಮೋದಿತ ಹಂಚಿಕೆಯ ಬ್ಯಾಕೆಂಡ್‌ನಲ್ಲಿ ಸಂಗ್ರಹಿಸಿ.
+ಹ್ಯಾಂಡಲ್ ಅನ್ನು ಕ್ರಿಪ್ಟೊಗ್ರಾಫಿಕ್ ರೀತಿಯಲ್ಲಿ ಊಹಿಸಲಾಗದಂತೆ ಮಾಡಿದರೂ, ಅವಧಿ ಮುಗಿಯುವಿಕೆ ಮತ್ತು ಪ್ರತಿ ಕಾರ್ಯಾಚರಣೆಯ
+ಅನುಮತಿ ಪರಿಶೀಲನೆಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳಿ.
 
-```csharp
-// .NET Example: Root Context Management
-using Microsoft.Mcp.Client;
-using System;
-using System.Threading.Tasks;
-using System.Collections.Generic;
+## ಕರೆದಾರ Aಯ ಹ್ಯಾಂಡಲ್ ಕರೆದಾರ Bಗೆ ನಿರಾಕರಿಸಲ್ಪಡುವುದನ್ನು ಸಾಬೀತುಪಡಿಸಿ
 
-public class RootContextExample
-{
-    private readonly IMcpClient _client;
-    private readonly IRootContextManager _contextManager;
-    
-    public RootContextExample(IMcpClient client, IRootContextManager contextManager)
-    {
-        _client = client;
-        _contextManager = contextManager;
-    }
-    
-    public async Task DemonstrateRootContextAsync()
-    {
-        // 1. Create a new root context
-        var contextResult = await _contextManager.CreateRootContextAsync(new RootContextCreateOptions
-        {
-            Name = "Customer Support Session",
-            Metadata = new Dictionary<string, string>
-            {
-                ["CustomerName"] = "Acme Corporation",
-                ["PriorityLevel"] = "High",
-                ["Domain"] = "Cloud Services"
-            }
-        });
-        
-        string contextId = contextResult.ContextId;
-        Console.WriteLine($"Created root context with ID: {contextId}");
-        
-        // 2. First interaction using the context
-        var response1 = await _client.SendPromptAsync(
-            "I'm having issues scaling my web service deployment in the cloud.", 
-            new SendPromptOptions { RootContextId = contextId }
-        );
-        
-        Console.WriteLine($"First response: {response1.GeneratedText}");
-        
-        // Second interaction - the model will have access to the previous conversation
-        var response2 = await _client.SendPromptAsync(
-            "Yes, we're using containerized deployments with Kubernetes.", 
-            new SendPromptOptions { RootContextId = contextId }
-        );
-        
-        Console.WriteLine($"Second response: {response2.GeneratedText}");
-        
-        // 3. Add metadata to the context based on conversation
-        await _contextManager.UpdateContextMetadataAsync(contextId, new Dictionary<string, string>
-        {
-            ["TechnicalEnvironment"] = "Kubernetes",
-            ["IssueType"] = "Scaling"
-        });
-        
-        // 4. Get context information
-        var contextInfo = await _contextManager.GetRootContextInfoAsync(contextId);
-        
-        Console.WriteLine("Context Information:");
-        Console.WriteLine($"- Name: {contextInfo.Name}");
-        Console.WriteLine($"- Created: {contextInfo.CreatedAt}");
-        Console.WriteLine($"- Messages: {contextInfo.MessageCount}");
-        
-        // 5. When the conversation is complete, archive the context
-        await _contextManager.ArchiveRootContextAsync(contextId);
-        Console.WriteLine($"Archived context {contextId}");
-    }
-}
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` ಇದರಲ್ಲಿ
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) ಒಂದೇ ಹಂಚಿಕೆಯ
+ವಿರುದ್ಧ ಎರಡು ಇನ್-ಪ್ರೊಸೆಸ್ ಕ್ಲೈಂಟ್‌ಗಳನ್ನು ಚಲಾಯಿಸುತ್ತದೆ `ContextStore`, ಪ್ರಿನ್ಸಿಪಲ್‌ಗಳು `alice` ಮತ್ತು `bob`,
+ಮತ್ತು ಮಾತುಕತೆ ನಡೆಸುತ್ತದೆ `2026-07-28`. ಆಲಿಸ್ ಸಂದರ್ಭವನ್ನು ತೆರೆಯುತ್ತಾಳೆ ಮತ್ತು ಹ್ಯಾಂಡಲ್ ಪಡೆಯುತ್ತಾಳೆ. ಬಾಬ್
+ಅದೇ ಹ್ಯಾಂಡಲ್ ಅನ್ನು ಮರುಬಳಸಿ, ಅದೇ `Context unavailable` ದೋಷವನ್ನು ಪಡೆಯುತ್ತಾನೆ
+ಕಾಲ್ಪನಿಕ ಹ್ಯಾಂಡಲ್‌ನಂತೆ; ಹೀಗಾಗಿ ಹ್ಯಾಂಡಲ್ ಅಸ್ತಿತ್ವದಲ್ಲಿದೆ ಎಂಬುದನ್ನು ದೋಷವು ಬಹಿರಂಗಪಡಿಸುವುದಿಲ್ಲ. ಬಾಬ್‌ನ
+`close_context` ಕೂಡ ವಿಫಲವಾಗುತ್ತದೆ, ಮತ್ತು ನಂತರವೂ ಆಲಿಸ್ ಓದಬಹುದು. ಇದರಲ್ಲಿರುವ
+`entry.principal != principal` ಪರಿಶೀಲನೆಯನ್ನು ತೆಗೆದುಹಾಕಿ `ContextStore.read` ಹಾಗೆ ಮಾಡಿದರೆ ಈ ಪರೀಕ್ಷೆ
+ವಿಫಲವಾಗುತ್ತದೆ. ಹ್ಯಾಂಡಲ್ ಸ್ಥಿತಿಯನ್ನು ಗುರುತಿಸುತ್ತದೆ; ಅದು ಎಂದಿಗೂ ಕರೆದಾರನಿಗೆ ಅನುಮತಿ ನೀಡುವುದಿಲ್ಲ.
+
+## MRTR ಒಂದು ಸೆಷನ್ ಅಲ್ಲ
+
+ಟೂಲ್‌ಗೆ ಇನ್ನಷ್ಟು ಸಂವೇದನಾಶೀಲವಲ್ಲದ ಇನ್‌ಪುಟ್ ಬೇಕಾದರೆ, ಒಂದು `InputRequiredResult`
+ಹಿಂತಿರುಗಿಸಿ; ನಂತರ ಕ್ಲೈಂಟ್ ಮೂಲ ಕಾರ್ಯಾಚರಣೆಯನ್ನು ಇದರೊಂದಿಗೆ ಮರುಪ್ರಯತ್ನಿಸಲಿ `inputResponses`.
+ಈ [ಪ್ರೋಟೋಕಾಲ್ ಪಾಠವು](../mcp-protocol-features/README.md) ಆ ಹರಿವನ್ನು ಅಭ್ಯಾಸ ಮಾಡಿಸುತ್ತದೆ.
+ನೀವು `requestState`ಬಳಸಿದರೆ, ಸಮಗ್ರತೆ-ರಕ್ಷಿತ ಸ್ಥಿತಿಯನ್ನು ಪ್ರಿನ್ಸಿಪಲ್‌ಗೆ ಜೋಡಿಸಿ,
+ಕಾರ್ಯಾಚರಣೆ ಮತ್ತು ಪ್ಯಾರಾಮೀಟರ್‌ಗಳಿಗೂ ಜೋಡಿಸಿ, ಕಡಿಮೆ ಅವಧಿ ನಿಗದಿಪಡಿಸಿ; ಕಾರ್ಯಾಚರಣೆಗೆ ಅಗತ್ಯವಿದ್ದಾಗ
+ಸರ್ವರ್‌ನಲ್ಲಿ ಒಂದೇ ಬಾರಿ ಬಳಕೆಯಾಗುವಂತೆ ಜಾರಿಗೊಳಿಸಿ. ಈ ಉದಾಹರಣೆಗೆ `requestState` ಅಗತ್ಯವಿಲ್ಲ, ಏಕೆಂದರೆ ಅದರ
+ಪ್ರೇಕ್ಷಕರ ಆಯ್ಕೆಯು ಓದಲು-ಮಾತ್ರದ ಸಂಕ್ಷಿಪ್ತ ವಿಷಯದ ಮೇಲೆ ಮಾತ್ರ ಪರಿಣಾಮ ಬೀರುತ್ತದೆ.
+
+## ಅಭ್ಯಾಸ
+
+ಸಂದರ್ಭ ಪರೀಕ್ಷೆಗಳನ್ನು ಚಲಾಯಿಸಿ, ನಂತರ ಸರ್ವರ್‌ನ ಅನುಮತಿಪಟ್ಟಿಗೆ ಮೂರನೇ ಡಾಕ್ಯುಮೆಂಟ್ ಸೇರಿಸಿ.
+ತಿಳಿಯದ ಹೆಸರು, ಪಾತ್ ಟ್ರಾವರ್ಸಲ್ ಸ್ಟ್ರಿಂಗ್, ತಪ್ಪು ಮಾಲೀಕತ್ವ, ಅವಧಿ ಮುಗಿದ ಹ್ಯಾಂಡಲ್,
+ಮತ್ತು ಮುಚ್ಚಿದ ಹ್ಯಾಂಡಲ್ ವಿಫಲವಾಗುವುದನ್ನು ಪರಿಶೀಲಿಸಿ. ರಿಮೋಟ್ ನಿಯೋಜನೆಯಲ್ಲಿ ದೃಢೀಕರಣವು ಗುರುತನ್ನು ಎಲ್ಲಿ ಒದಗಿಸುತ್ತದೆ ಎಂದು ವಿವರಿಸಿ.
+ಒಂದು ರಿಮೋಟ್ ನಿಯೋಜನೆಯಲ್ಲಿ.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-ಮೆಚ್ಚಿನ ಕೋಡ್‌ನಲ್ಲಿ ನಾವು:
+## ಇತಿಹಾಸ: Roots ಹಿಂದೆ ಹೇಗೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತಿತ್ತು
 
-1. ಗ್ರಾಹಕ ಬೆಂಬಲ ಅಧಿವೇಶನಕ್ಕೆ ಮೂಲ ಸಂದರ್ಭವನ್ನು ರಚಿಸಿದ್ದೇವೆ.
-1. ಆ ಸಂದರ್ಭದೊಳಗೆ ಬಹು ಸಂದೇಶಗಳನ್ನು ಕಳುಹಿಸಿದ್ದು, ಮಾದರಿಯನ್ನು ಸ್ಥಿತಿಯನ್ನು ಕಾಯ್ದುಕೊಳ್ಳಲು ಅನುಮತಿಸಿದೆ.
-1. ಸಂವಾದದ ಆಧಾರದ ಮೇಲೆ ಸಂಬಂಧಿತ ಮೆಟಾಡೇಟಾ ಸಹಿತ ಸಂದರ್ಭವನ್ನು ನವೀಕರಿಸಿದೆ.
-1. ಸಂವಾದ ಇತಿಹಾಸ್ ತಿಳಿದುಕೊಳ್ಳಲು ಸಂದರ್ಭ ಮಾಹಿತಿ ಪಡೆದುಕೊಂಡು ಬಂದಿದೆ.
-1. ಸಂವಾದ ಮುಗಿದಾಗ ಸಂದರ್ಭವನ್ನು ಅರ್ಚಿವ್ ಮಾಡಲಾಗಿದೆ.
+> [!NOTE]
+> ಇದಕ್ಕೂ ಮೊದಲು `2026-07-28`, ಸರ್ವರ್ ಯಾವುದೇ ಮುನ್ಸೂಚನೆಯಿಲ್ಲದೆ `roots/list` ವಿನಂತಿಯನ್ನು
+> ಕಳುಹಿಸಿ, ಕ್ಲೈಂಟ್ ಯಾವ ಡೈರೆಕ್ಟರಿಗಳನ್ನು ಬಹಿರಂಗಪಡಿಸಿದೆ ಎಂದು ತಿಳಿದುಕೊಳ್ಳಬಹುದಿತ್ತು. Roots ಅನ್ನು ಹಿಂಪಡೆಯಲಾಗಿದೆ;
+> `2026-07-28` 2027-07-28ರಂದು ಅಥವಾ ಅದರ ನಂತರ ತೆಗೆದುಹಾಕಲು ಅರ್ಹವಾಗುತ್ತದೆ; ಆ
+> ದಿನಾಂಕವು ತೆಗೆದುಹಾಕುವ ಭರವಸೆಯಲ್ಲ. ಹೊಂದಾಣಿಕೆಗಾಗಿ ಇನ್ನೂ roots ಅಗತ್ಯವಿರುವ ಸರ್ವರ್
+> ಅವುಗಳನ್ನು MRTR `input_required` ಫಲಿತಾಂಶದೊಳಗೆ ಕೇಳುತ್ತದೆ; ಸರ್ವರ್ ಆರಂಭಿಸುವ ವಿನಂತಿಯಾಗಿ ಅಲ್ಲ. Roots ಎಂದಿಗೂ ಪ್ರವೇಶ-ನಿಯಂತ್ರಣದ ಗಡಿಯಾಗಿರಲಿಲ್ಲ:
+> ಕ್ಲೈಂಟ್ ಅವುಗಳನ್ನು ಜಾರಿಗೊಳಿಸುವುದಿಲ್ಲ; ಆದ್ದರಿಂದ ಸರ್ವರ್ ಪ್ರತಿ ಪಾತ್‌ಗೂ ಇನ್ನೂ ಅನುಮತಿ ನೀಡಬೇಕು.
+> ಸರ್ವರ್ ಪ್ರತಿ ಪಾತ್‌ಗೂ ಇನ್ನೂ ಅನುಮತಿ ನೀಡಬೇಕು.
+> ಬದಲಾಗಿ ಸ್ಪಷ್ಟ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳು, ರಿಸೋರ್ಸ್ URIಗಳು ಮತ್ತು ಸರ್ವರ್ ರಚಿಸಿದ ಹ್ಯಾಂಡಲ್‌ಗಳನ್ನು ಕಲಿಸಿ,
+> ಈ ಪಾಠದಲ್ಲಿ ಮಾಡಿದಂತೆ.
 
-## ಉದಾಹರಣೆ: ಹಣಕಾಸು ವಿಶ್ಲೇಷಣೆಗೆ ಮೂಲ ಸಂದರ್ಭ ಅನುಷ್ಠಾನ
+## ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಪುನರವಲೋಕಿಸಿ
 
-ಈ ಉದಾಹರಣೆಯಲ್ಲಿ, ನಾವು ಬಹು ಸಂವಾದಗಳ ಮೂಲಕ ಸ್ಥಿತಿಯನ್ನು ಕಾಯ್ದುಕೊಳ್ಳುವ ಮೂಲಕ ಹಣಕಾಸು ವಿಶ್ಲೇಷಣಾ ಅಧಿವೇಶನಕ್ಕೆ ಮೂಲ ಸಂದರ್ಭವನ್ನು ರಚಿಸುವುದನ್ನು ತೋರಿಸುತ್ತೇವೆ.
+ಹ್ಯಾಂಡಲ್ ಹೊಂದಿರುವುದರಿಂದ ಕರೆದಾರನಿಗೆ ಡಾಕ್ಯುಮೆಂಟ್ ಓದಲು ಅನುಮತಿ ಇದೆ ಎಂದು ಸಾಬೀತಾಗುತ್ತದೆಯೇ? ಇಲ್ಲ. ಸರ್ವರ್
+ಪ್ರತಿ ಓದಿನಲ್ಲೂ ಕರೆದಾರ ಮತ್ತು ಅವಧಿ ಮುಗಿಯುವಿಕೆಯನ್ನು ಪರಿಶೀಲಿಸಬೇಕು. ಈ ಸ್ಥಳೀಯ ಉದಾಹರಣೆಯಲ್ಲಿ
+ಹ್ಯಾಂಡಲ್‌ಗಳನ್ನು ಆಪರೇಟಿಂಗ್ ಸಿಸ್ಟಮ್ ಬಳಕೆದಾರರಿಗೆ ಜೋಡಿಸಲಾಗಿದೆ; ಹಂಚಿಕೆಯ ಸೇವೆಗೆ ದೃಢೀಕರಿಸಿದ
+ಪ್ರಿನ್ಸಿಪಲ್ ಮತ್ತು ಸೂಕ್ತ ಹಂಚಿಕೆಯ ಸಂಗ್ರಹಣೆಯ ಅಗತ್ಯವಿದೆ.
 
-### ಜಾವಾ ಅನುಷ್ಠಾನ
+## ಉಲ್ಲೇಖಗಳು
 
-```java
-// ಜಾವಾ ಉದಾಹರಣೆ: ರೂಟ್ ಕಾನ್ಟೆಕ್ಸ್ಟ್ ಅನುಷ್ಠಾನ
-package com.example.mcp.contexts;
+- [ತೆಗೆದುಹಾಕಲಾದ ವೈಶಿಷ್ಟ್ಯಗಳು ಮತ್ತು ಬದಲಿಗಳು](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [ಸ್ಥಿತಿರಹಿತ ಜೀವನಚಕ್ರ](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [ಬಹು ಸುತ್ತಿನ ವಿನಂತಿಗಳು](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-import com.mcp.client.McpClient;
-import com.mcp.client.ContextManager;
-import com.mcp.models.RootContext;
-import com.mcp.models.McpResponse;
+## ಮುಂದೇನು
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
-public class RootContextsDemo {
-    private final McpClient client;
-    private final ContextManager contextManager;
-    
-    public RootContextsDemo(String serverUrl) {
-        this.client = new McpClient.Builder()
-            .setServerUrl(serverUrl)
-            .build();
-            
-        this.contextManager = new ContextManager(client);
-    }
-    
-    public void demonstrateRootContext() throws Exception {
-        // ಕಾನ್ಟೆಕ್ಸ್ಟ್ ಮೆಟಾಡೇಟಾ ರಚಿಸಿ
-        Map<String, String> metadata = new HashMap<>();
-        metadata.put("projectName", "Financial Analysis");
-        metadata.put("userRole", "Financial Analyst");
-        metadata.put("dataSource", "Q1 2025 Financial Reports");
-        
-        // 1. ಹೊಸ ರೂಟ್ ಕಾನ್ಟೆಕ್ಸ್ಟ್ ರಚಿಸಿ
-        RootContext context = contextManager.createRootContext("Financial Analysis Session", metadata);
-        String contextId = context.getId();
-        
-        System.out.println("Created context: " + contextId);
-        
-        // 2. ಮೊದಲ ಸಂವಹನ
-        McpResponse response1 = client.sendPrompt(
-            "Analyze the trends in Q1 financial data for our technology division",
-            contextId
-        );
-        
-        System.out.println("First response: " + response1.getGeneratedText());
-        
-        // 3. ಪ್ರತಿಕ್ರಿಯೆಯಿಂದ ದೊರಕುವ ಪ್ರಮುಖ ಮಾಹಿತಿಯಿಂದ ಕಾನ್ಟೆಕ್ಸ್ಟ್ ನವೀಕರಿಸಿ
-        contextManager.addContextMetadata(contextId, 
-            Map.of("identifiedTrend", "Increasing cloud infrastructure costs"));
-        
-        // ಎರಡನೆ ಸಂವಹನ - ಅದೇ ಕಾನ್ಟೆಕ್ಸ್ಟ್ ಬಳಸಿ
-        McpResponse response2 = client.sendPrompt(
-            "What's driving the increase in cloud infrastructure costs?",
-            contextId
-        );
-        
-        System.out.println("Second response: " + response2.getGeneratedText());
-        
-        // 4. ವಿಶ್ಲೇಷಣಾ ಅಧಿವೇಶನದ ಸಾರಾಂಶ ರಚಿಸಿ
-        McpResponse summaryResponse = client.sendPrompt(
-            "Summarize our analysis of the technology division financials in 3-5 key points",
-            contextId
-        );
-        
-        // ಸಾರಾಂಶವನ್ನು ಕಾನ್ಟೆಕ್ಸ್ಟ್ ಮೆಟಾಡೇಟಾದಲ್ಲಿ ಸಂಗ್ರಹಿಸಿ
-        contextManager.addContextMetadata(contextId, 
-            Map.of("analysisSummary", summaryResponse.getGeneratedText()));
-            
-        // ನವೀಕೃತ ಕಾನ್ಟೆಕ್ಸ್ಟ್ ಮಾಹಿತಿಯನ್ನು ಪಡೆಯಿರಿ
-        RootContext updatedContext = contextManager.getRootContext(contextId);
-        
-        System.out.println("Context Information:");
-        System.out.println("- Created: " + updatedContext.getCreatedAt());
-        System.out.println("- Last Updated: " + updatedContext.getLastUpdatedAt());
-        System.out.println("- Analysis Summary: " + 
-            updatedContext.getMetadata().get("analysisSummary"));
-            
-        // 5. ಕಾರ್ಯ ಮುಗಿದಾಗ ಕಾನ್ಟೆಕ್ಸ್ಟ್ ಅನ್ನು ಸಂಗ್ರಹಿಸಿ
-        contextManager.archiveContext(contextId);
-        System.out.println("Context archived");
-    }
-}
-```
-
-ಮೆಚ್ಚಿನ ಕೋಡ್‌ನಲ್ಲಿ ನಾವು:
-
-1. ಹಣಕಾಸು ವಿಶ್ಲೇಷಣಾ ಅಧಿವೇಶನಕ್ಕೆ ಮೂಲ ಸಂದರ್ಭವನ್ನು ರಚಿಸಿದ್ದೇವೆ.
-2. ಆ ಸಂದರ್ಭದಲ್ಲಿ ಬಹು ಸಂದೇಶಗಳನ್ನು ಕಳುಹಿಸಿದ್ದು, ಮಾದರಿಯನ್ನು ಸ್ಥಿತಿಯನ್ನು ಕಾಯ್ದುಕೊಳ್ಳಲು ಅನುಮತಿಸಿದೆ.
-3. ಸಂವಾದದ ಆಧಾರದ ಮೆಟಾಡೇಟಾ ಸಹಿತ ಸಂದರ್ಭವನ್ನು ನವೀಕರಿಸಿದೆ.
-4. ವಿಶ್ಲೇಷಣಾ ಅಧಿವೇಶನದ ಸಾರಾಂಶವನ್ನು ಸೃಷ್ಟಿಸಿ, ಅದನ್ನು ಸಂದರ್ಭದ ಮೆಟಾಡೇಟಾದಲ್ಲಿ ಸಂಗ್ರಹಿಸಿದೆ.
-5. ಸಂವಾದ ಮುಗಿದಾಗ ಸಂದರ್ಭವನ್ನು ಅರ್ಚಿವ್ ಮಾಡಲಾಗಿದೆ.
-
-## ಉದಾಹರಣೆ: ಮೂಲ ಸಂದರ್ಭ ನಿರ್ವಹಣೆ
-
-ಸಂವಾದ ಇತಿಹಾಸ ಮತ್ತು ಸ್ಥಿತಿಯನ್ನು ಕಾಯ್ದುಕೊಳ್ಳುವಲ್ಲಿ ಮೂಲ ಸಂದರ್ಭಗಳನ್ನು ಪರಿಣಾಮಕಾರಿಯಾಗಿ ನಿರ್ವಹಿಸುವುದು ಅತ್ಯಂತ ಮುಖ್ಯ. ಕೆಳಗಿನವು ಮೂಲ ಸಂದರ್ಭ ನಿರ್ವಹಿಸಲು ಉದಾಹರಣೆ.
-
-### ಜಾವಾಸ್ಕ್ರಿಪ್ಟ್ ಅನುಷ್ಠಾನ
-
-```javascript
-// ಜಾವಾಸ್ಕ್ರಿಪ್ಟ್ ಉದಾಹರಣೆಯು: MCP ರೂಟ್ ಕಂಟೆಕ್ಸ್‌ಗಳನ್ನು ನಿರ್ವಹಿಸುವುದು
-const { McpClient, RootContextManager } = require('@mcp/client');
-
-class ContextSession {
-  constructor(serverUrl, apiKey = null) {
-    // MCP ಕ್ಲೈಂಟ್ ಅನ್ನು ಪ್ರಾರಂಭಿಸಿ
-    this.client = new McpClient({
-      serverUrl,
-      apiKey
-    });
-    
-    // ಕಂಟೆಕ್ಸ್ ಮ್ಯಾನೇಜರ್ ಅನ್ನು ಪ್ರಾರಂಭಿಸಿ
-    this.contextManager = new RootContextManager(this.client);
-  }
-  
-  /**
-   * Create a new conversation context
-   * @param {string} sessionName - Name of the conversation session
-   * @param {Object} metadata - Additional metadata for the context
-   * @returns {Promise<string>} - Context ID
-   */
-  async createConversationContext(sessionName, metadata = {}) {
-    try {
-      const contextResult = await this.contextManager.createRootContext({
-        name: sessionName,
-        metadata: {
-          ...metadata,
-          createdAt: new Date().toISOString(),
-          status: 'active'
-        }
-      });
-      
-      console.log(`Created root context '${sessionName}' with ID: ${contextResult.id}`);
-      return contextResult.id;
-    } catch (error) {
-      console.error('Error creating root context:', error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Send a message in an existing context
-   * @param {string} contextId - The root context ID
-   * @param {string} message - The user's message
-   * @param {Object} options - Additional options
-   * @returns {Promise<Object>} - Response data
-   */
-  async sendMessage(contextId, message, options = {}) {
-    try {
-      // ನಿರ್ದಿಷ್ಟ ಕಂಟೆಕ್ಸ್ ಬಳಸಿ ಸಂದೇಶವನ್ನು ಕಳುಹಿಸಿ
-      const response = await this.client.sendPrompt(message, {
-        rootContextId: contextId,
-        temperature: options.temperature || 0.7,
-        allowedTools: options.allowedTools || []
-      });
-      
-      // ಸಂಭಾಷಣೆಯಿಂದ ಪ್ರಮುಖ ಮಾಹಿತಿಗಳನ್ನು ಐಚ್ಛಿಕವಾಗಿ ಸಂಗ್ರಹಿಸಬಹುದು
-      if (options.storeInsights) {
-        await this.storeConversationInsights(contextId, message, response.generatedText);
-      }
-      
-      return {
-        message: response.generatedText,
-        toolCalls: response.toolCalls || [],
-        contextId
-      };
-    } catch (error) {
-      console.error(`Error sending message in context ${contextId}:`, error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Store important insights from a conversation
-   * @param {string} contextId - The root context ID
-   * @param {string} userMessage - User's message
-   * @param {string} aiResponse - AI's response
-   */
-  async storeConversationInsights(contextId, userMessage, aiResponse) {
-    try {
-      // ಸಾಧ್ಯವಿರುವ ಮಾಹಿತಿಗಳನ್ನು ಹಿಂಪಡೆಯಿರಿ (ನಿಜವಾದ ಅಪ್ಲಿಕೇಶನ್‌ನಲ್ಲಿ ಇದು ಹೆಚ್ಚು ಸುಧಾರಿತವಾಗಿರುತ್ತದೆ)
-      const combinedText = userMessage + "\n" + aiResponse;
-      
-      // ಸಾಧ್ಯವಿರುವ ಮಾಹಿತಿಗಳನ್ನು ಗುರುತಿಸಲು ಸರಳ ನಿಯಮ
-      const insightWords = ["important", "key point", "remember", "significant", "crucial"];
-      
-      const potentialInsights = combinedText
-        .split(".")
-        .filter(sentence => 
-          insightWords.some(word => sentence.toLowerCase().includes(word))
-        )
-        .map(sentence => sentence.trim())
-        .filter(sentence => sentence.length > 10);
-      
-      // ಕಂಟೆಕ್ಸ್ ಮೆಟಾಡೇಟಾದಲ್ಲಿ ಮಾಹಿತಿಗಳನ್ನು ಸಂಗ್ರಹಿಸಿ
-      if (potentialInsights.length > 0) {
-        const insights = {};
-        potentialInsights.forEach((insight, index) => {
-          insights[`insight_${Date.now()}_${index}`] = insight;
-        });
-        
-        await this.contextManager.updateContextMetadata(contextId, insights);
-        console.log(`Stored ${potentialInsights.length} insights in context ${contextId}`);
-      }
-    } catch (error) {
-      console.warn('Error storing conversation insights:', error);
-      // ಗಂಭೀರವಲ್ಲದ ದೋಷ, ಆದ್ದರಿಂದ ಕೇವಲ ಎಚ್ಚರಿಕೆ ಲಾಗ್ ಮಾಡಿ
-    }
-  }
-  
-  /**
-   * Get summary information about a context
-   * @param {string} contextId - The root context ID
-   * @returns {Promise<Object>} - Context information
-   */
-  async getContextInfo(contextId) {
-    try {
-      const contextInfo = await this.contextManager.getContextInfo(contextId);
-      
-      return {
-        id: contextInfo.id,
-        name: contextInfo.name,
-        created: new Date(contextInfo.createdAt).toLocaleString(),
-        lastUpdated: new Date(contextInfo.lastUpdatedAt).toLocaleString(),
-        messageCount: contextInfo.messageCount,
-        metadata: contextInfo.metadata,
-        status: contextInfo.status
-      };
-    } catch (error) {
-      console.error(`Error getting context info for ${contextId}:`, error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Generate a summary of the conversation in a context
-   * @param {string} contextId - The root context ID
-   * @returns {Promise<string>} - Generated summary
-   */
-  async generateContextSummary(contextId) {
-    try {
-      // ಈಗಿನವರೆಗೆ ಇದ್ದ ಸಂಭಾಷಣೆಯ ಸಾರಾಂಶವನ್ನು ಉತ್ಪಾದಿಸಲು ಮಾದರಿಯನ್ನು ಕೇಳಿ
-      const response = await this.client.sendPrompt(
-        "Please summarize our conversation so far in 3-4 sentences, highlighting the main points discussed.",
-        { rootContextId: contextId, temperature: 0.3 }
-      );
-      
-      // ಸಾರಾಂಶವನ್ನು ಕಂಟೆಕ್ಸ್ ಮೆಟಾಡೇಟಾದಲ್ಲಿ ಸಂಗ್ರಹಿಸಿ
-      await this.contextManager.updateContextMetadata(contextId, {
-        conversationSummary: response.generatedText,
-        summarizedAt: new Date().toISOString()
-      });
-      
-      return response.generatedText;
-    } catch (error) {
-      console.error(`Error generating context summary for ${contextId}:`, error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Archive a context when it's no longer needed
-   * @param {string} contextId - The root context ID
-   * @returns {Promise<Object>} - Result of the archive operation
-   */
-  async archiveContext(contextId) {
-    try {
-      // ಸಂಗ್ರಹಿಸುವ ಮುಂಚೆ ಅಂತಿಮ ಸಾರಾಂಶವನ್ನು ಉತ್ಪಾದಿಸಿ
-      const summary = await this.generateContextSummary(contextId);
-      
-      // ಕಂಟೆಕ್ಸ್ ಅನ್ನು ಸಂಗ್ರಹಿಸಿ
-      await this.contextManager.archiveContext(contextId);
-      
-      return {
-        status: "archived",
-        contextId,
-        summary
-      };
-    } catch (error) {
-      console.error(`Error archiving context ${contextId}:`, error);
-      throw error;
-    }
-  }
-}
-
-// ಉದಾಹರಣೆಯ ಬಳಕೆ
-async function demonstrateContextSession() {
-  const session = new ContextSession('https://mcp-server-example.com');
-  
-  try {
-    // 1. ಉತ್ಪನ್ನ ಬೆಂಬಲ ಸಂಭಾಷಣೆಗೆ ಹೊಸ ಕಂಟೆಕ್ಸ್ ರಚಿಸಿ
-    const contextId = await session.createConversationContext(
-      'Product Support - Database Performance',
-      {
-        customer: 'Globex Corporation',
-        product: 'Enterprise Database',
-        severity: 'Medium',
-        supportAgent: 'AI Assistant'
-      }
-    );
-    
-    // 2. ಸಂಭಾಷಣೆಯ ಮೊದಲ ಸಂದೇಶ
-    const response1 = await session.sendMessage(
-      contextId,
-      "I'm experiencing slow query performance on our database cluster after the latest update.",
-      { storeInsights: true }
-    );
-    console.log('Response 1:', response1.message);
-    
-    // ಅದೇ ಕಂಟೆಕ್ಸ್‌ನಲ್ಲಿನ ಅನುಸರಣಾ ಸಂದೇಶ
-    const response2 = await session.sendMessage(
-      contextId,
-      "Yes, we've already checked the indexes and they seem to be properly configured.",
-      { storeInsights: true }
-    );
-    console.log('Response 2:', response2.message);
-    
-    // 3. ಕಂಟೆಕ್ಸ್ ಬಗ್ಗೆ ಮಾಹಿತಿ ಪಡೆಯಿರಿ
-    const contextInfo = await session.getContextInfo(contextId);
-    console.log('Context Information:', contextInfo);
-    
-    // 4. ಸಂಭಾಷಣೆಯ ಸಾರಾಂಶವನ್ನು ಉತ್ಪಾದಿಸಿ ಮತ್ತು ಪ್ರದರ್ಶಿಸಿ
-    const summary = await session.generateContextSummary(contextId);
-    console.log('Conversation Summary:', summary);
-    
-    // 5. ಕೆಲಸ ಮುಗಿದಾಗ ಕಂಟೆಕ್ಸ್ ಅನ್ನು ಸಂಗ್ರಹಿಸಿ
-    const archiveResult = await session.archiveContext(contextId);
-    console.log('Archive Result:', archiveResult);
-    
-    // 6. ಯಾವುದೇ ದೋಷಗಳನ್ನು ಸೌಕರ್ಯವಾಗಿ ನಿರ್ವಹಿಸಿ
-  } catch (error) {
-    console.error('Error in context session demonstration:', error);
-  }
-}
-
-demonstrateContextSession();
-```
-
-ಮೆಚ್ಚಿನ ಕೋಡ್‌ನಲ್ಲಿ ನಾವು:
-
-1. ”createConversationContext” ಫಂಕ್ಷನ್ ಬಳಸಿ ಉತ್ಪನ್ನ ಬೆಂಬಲ ಸಂವಾದಕ್ಕೆ ಮೂಲ ಸಂದರ್ಭವನ್ನು ರಚಿಸಿದ್ದೇವೆ. ಈ ಸಂದರ್ಭದಲ್ಲಿ, ತೆರತಳ ಸಾಮರ್ಥ್ಯದ ಸಮಸ್ಯೆಗಳ ಸಂಬಂಧಿತ.
-
-1. ”sendMessage” ಫಂಕ್ಷನ್ ಬಳಸಿ ಆ ಸಂದರ್ಭದಲ್ಲಿ ಬಹು ಸಂದೇಶಗಳನ್ನು ಕಳುಹಿಸಿ, ಮಾದರಿಯನ್ನು ಸ್ಥಿತಿಯನ್ನು ಕಾಯ್ದುಕೊಳ್ಳಲು ಅನುಮತಿಸಿದೆ. ಕಳುಹಿಸಲಾದ ಸಂದೇಶಗಳು ನಿಧಾನವಾದ ತಲವಾಟ ಮತ್ತು ಸೂಚ್ಯಂಕ ಸಂರಚನೆಯ ಕುರಿತು.
-
-1. ಸಂವಾದದ ಆಧಾರದ ಮೆಟಾಡೇಟಾ ಸಹಿತ ಸಂದರ್ಭವನ್ನು ನವೀಕರಿಸಿದೆ.
-
-1. ”generateContextSummary” ಫಂಕ್ಷನ್ ಬಳಸಿ ಸಂವಾದದ ಸಾರಾಂಶವನ್ನು ರಚಿಸಿ, ಸಂದರ್ಭದ ಮೆಟಾಡೇಟಾದಲ್ಲಿ ಸಂಗ್ರಹಿಸಿದೆ.
-
-1. ”archiveContext” ಫಂಕ್ಷನ್ ಬಳಸಿ ಸಂವಾದ ಮುಗಿದಾಗ ಸಂದರ್ಭವನ್ನು ಅರ್ಚಿವ್ ಮಾಡಲಾಗಿದೆ.
-
-1. ದೋಷಗಳನ್ನು ಸುಲಭವಾಗಿ ನಿಭಾಯಿಸಿ ದ್ರಢತೆ ಖಚಿತಪಡಿಸಿದೆ.
-
-## ಬಹು-ತಿರುಗುವ ನೆರವಿಗಾಗಿ ಮೂಲ ಸಂದರ್ಭ
-
-ಈ ಉದಾಹರಣೆಯಲ್ಲಿ, ನಾವು ಬಹು ಸಂವಾದಗಳ ಮೂಲಕ ಸ್ಥಿತಿಯನ್ನು ಕಾಯ್ದುಕೊಳ್ಳುವ ಬಹು-ತಿರುಗುವ ನೆರವೇಂದಿರಿಗಾಗಿ ಮೂಲ ಸಂದರ್ಭವನ್ನು ರಚಿಸುವುದನ್ನು ತೋರಿಸುತ್ತೇವೆ.
-
-### ಪೈಥಾನ್ ಅನುಷ್ಠಾನ
-
-```python
-# Python ಉದಾಹರಣೆ: ಬಹು-ತಿರುಗು ಸಹಾಯಕ್ಕೆ ರೂಟ್ ಸੰਦਰಭ
-import asyncio
-from datetime import datetime
-from mcp_client import McpClient, RootContextManager
-
-class AssistantSession:
-    def __init__(self, server_url, api_key=None):
-        self.client = McpClient(server_url=server_url, api_key=api_key)
-        self.context_manager = RootContextManager(self.client)
-    
-    async def create_session(self, name, user_info=None):
-        """Create a new root context for an assistant session"""
-        metadata = {
-            "session_type": "assistant",
-            "created_at": datetime.now().isoformat(),
-        }
-        
-        # ನೀಡಿದ್ದಲ್ಲಿ ಬಳಕೆದಾರ ಮಾಹಿತಿಯನ್ನು ಸೇರಿಸಿ
-        if user_info:
-            metadata.update({f"user_{k}": v for k, v in user_info.items()})
-            
-        # ರೂಟ್ ಸੰਦਰಭವನ್ನು ಸೃಷ್ಟಿಸಿ
-        context = await self.context_manager.create_root_context(name, metadata)
-        return context.id
-    
-    async def send_message(self, context_id, message, tools=None):
-        """Send a message within a root context"""
-        # ಸಂದ್ರಭ ID ಯೊಂದಿಗೆ ಆಯ್ಕೆಗಳನ್ನು ಸೃಷ್ಟಿಸಿ
-        options = {
-            "root_context_id": context_id
-        }
-        
-        # ಸೂಚಿಸಲಿದ್ದರೆ ಸಾಧನಗಳನ್ನು ಸೇರಿಸಿ
-        if tools:
-            options["allowed_tools"] = tools
-        
-        # ಸಂದ್ರಭದೊಳಗೆ ಪ್ರಾಂಪ್ಟ್ ಕಳುಹಿಸಿ
-        response = await self.client.send_prompt(message, options)
-        
-        # ಸಂಭಾಷಣಾ ಪ್ರಗತಿಯೊಂದಿಗೆ ಸನ್‌ದರಭ ಮೆಟಾಡೇಟಾವನ್ನು ನವೀಕರಿಸಿ
-        await self.context_manager.update_context_metadata(
-            context_id,
-            {
-                f"message_{datetime.now().timestamp()}": message[:50] + "...",
-                "last_interaction": datetime.now().isoformat()
-            }
-        )
-        
-        return response
-    
-    async def get_conversation_history(self, context_id):
-        """Retrieve conversation history from a context"""
-        context_info = await self.context_manager.get_context_info(context_id)
-        messages = await self.client.get_context_messages(context_id)
-        
-        return {
-            "context_info": context_info,
-            "messages": messages
-        }
-    
-    async def end_session(self, context_id):
-        """End an assistant session by archiving the context"""
-        # ಮೊದಲಿಗೆ ಸಾರಾಂಶ ಪ್ರಾಂಪ್ಟ್ ಅನ್ನು ರಚಿಸಿ
-        summary_response = await self.client.send_prompt(
-            "Please summarize our conversation and any key points or decisions made.",
-            {"root_context_id": context_id}
-        )
-        
-        # ಮೆಟಾಡೇಟಾದಲ್ಲಿ ಸಾರಾಂಶವನ್ನು ಸಂಗ್ರಹಿಸಿ
-        await self.context_manager.update_context_metadata(
-            context_id,
-            {
-                "summary": summary_response.generated_text,
-                "ended_at": datetime.now().isoformat(),
-                "status": "completed"
-            }
-        )
-        
-        # ಸನ್‌ದರಭವನ್ನು ಸಂಗ್ರಹಿಸಿ
-        await self.context_manager.archive_context(context_id)
-        
-        return {
-            "status": "completed",
-            "summary": summary_response.generated_text
-        }
-
-# ಉದಾಹರಣೆಯ ಬಳಕೆ
-async def demo_assistant_session():
-    assistant = AssistantSession("https://mcp-server-example.com")
-    
-    # 1. ಸೆಷನ್ ಅನ್ನು ರಚಿಸಿ
-    context_id = await assistant.create_session(
-        "Technical Support Session",
-        {"name": "Alex", "technical_level": "advanced", "product": "Cloud Services"}
-    )
-    print(f"Created session with context ID: {context_id}")
-    
-    # 2. ಮೊದಲ ಸಂವಹನ
-    response1 = await assistant.send_message(
-        context_id, 
-        "I'm having trouble with the auto-scaling feature in your cloud platform.",
-        ["documentation_search", "diagnostic_tool"]
-    )
-    print(f"Response 1: {response1.generated_text}")
-    
-    # ಅದೇ ಸಂದ್ರಭದಲ್ಲಿ ಎರಡನೇ ಸಂವಹನ
-    response2 = await assistant.send_message(
-        context_id,
-        "Yes, I've already checked the configuration settings you mentioned, but it's still not working."
-    )
-    print(f"Response 2: {response2.generated_text}")
-    
-    # 3. ಇತಿಹಾಸವನ್ನು ಪಡೆಯಿರಿ
-    history = await assistant.get_conversation_history(context_id)
-    print(f"Session has {len(history['messages'])} messages")
-    
-    # 4. ಸೆಷನ್ അവസാനಿಸಿ
-    end_result = await assistant.end_session(context_id)
-    print(f"Session ended with summary: {end_result['summary']}")
-
-if __name__ == "__main__":
-    asyncio.run(demo_assistant_session())
-```
-
-ಮೆಚ್ಚಿನ ಕೋಡ್‌ನಲ್ಲಿ ನಾವು:
-
-1. ”create_session” ಫಂಕ್ಷನ್ ಬಳಸಿ ತಾಂತ್ರಿಕ ಬೆಂಬಲ ಅಧಿವೇಶನಕ್ಕೆ ಮೂಲ ಸಂದರ್ಭವನ್ನು ರಚಿಸಿದ್ದು, ಸಂದರ್ಭದಲ್ಲಿ ಬಳಕೆದಾರರ ವಿವರಗಳು ಇದ್ದವು - ಹೆಸರು ಮತ್ತು ತಾಂತ್ರಿಕ ಮಟ್ಟ.
-
-1. ”send_message” ಫಂಕ್ಷನ್ ಬಳಸಿ ಆ ಸಂಬರ್ಭದಲ್ಲಿ ಬಹು ಸಂದೇಶಗಳನ್ನು ಕಳುಹಿಸಿ, ಮಾದರಿಯನ್ನು ಸ್ಥಿತಿಯನ್ನು ಕಾಯ್ದುಕೊಳ್ಳಲು ಅನುಮತಿಸಿದೆ. ಕಳುಹಿಸಲಾದ ಸಂದೇಶಗಳು ಸ್ವಯಂ-ಸ್ಕೇಲಿಂಗ್ ವೈಶಿಷ್ಟ್ಯದ ಸಮಸ್ಯೆಗಳ ಕುರಿತಾಗಿವೆ.
-
-1. ”get_conversation_history” ಫಂಕ್ಷನ್ ಬಳಸಿ ಸಂವಾದ ಇತಿಹಾಸವನ್ನು ಪಡೆದುಕೊಂಡು ಬಂದಿದೆ, ಇದು ಸಂದರ್ಭ ಮಾಹಿತಿ ಮತ್ತು ಸಂದೇಶಗಳನ್ನು ಒದಗಿಸುತ್ತದೆ.
-
-1. ”end_session” ಫಂಕ್ಷನ್ ಬಳಸಿ ಸಂದರ್ಭವನ್ನು ಅರ್ಚಿವ್ ಮಾಡಿ, ಸಂವಾದದ ಮುಖ್ಯ ಅಂಶಗಳನ್ನು ಹಿಡಿದಿಟ್ಟುಕೊಳ್ಳುವ ಸಾರಾಂಶವನ್ನು ರಚಿಸಿ ಅಧಿವೇಶನವನ್ನು ಮುಗಿಸಿದೆ.
-
-## ಮೂಲ ಸಂದರ್ಭ ಉತ್ತಮ ಅಭ್ಯಾಸಗಳು
-
-ಮೂಲ ಸಂದರ್ಭಗಳನ್ನು ಪರಿಣಾಮಕಾರಿಯಾಗಿ ನಿರ್ವಹಿಸಲು ಕೆಲವು ಉತ್ತಮ ಅಭ್ಯಾಸಗಳು ಇವೆ:
-
-- **ಕೇಂದ್ರೀಕೃತ ಸಂದರ್ಭ ರಚನೆ**: ವಿಭಿನ್ನ ಸಂವಾದ ಉದ್ದೇಶಗಳು ಅಥವಾ ಕ್ಷೇತ್ರಗಳಿಗೆ ಪ್ರತ್ಯೇಕ ಮೂಲ ಸಂದರ್ಭಗಳನ್ನು ನಿರ್ಮಿಸಿ ಸ್ಪಷ್ಟತೆ ಕಾಯ್ದುಕೊಳ್ಳಿ.
-
-- **ಅವಧಿ ನೀತಿಗಳನ್ನು 설정 ಮಾಡು**: ಹಳೇ ಸಂದರ್ಭಗಳನ್ನು ಅರ್ಚಿವ್ ಮಾಡುವುದು ಅಥವಾ ಅಳಿಸುವ ಮೂಲಕ ಸಂಗ್ರಹಣೆ ನಿರ್ವಹಿಸಿ ಹಾಗೂ ಡೇಟಾ ಉಳಿಸುವ ನೀತಿಗಳ ಅನುಕೂಲತೆ ಪಡೆಯಿರಿ.
-
-- **ಸಂದರ್ಭ ಮೆಟಾಡೇಟಾ ಸಂಗ್ರಹಿಕೆ**: ಭವಿಷ್ಯದಲ್ಲಿ ಉಪಯೋಗಿಸಲು ಸಾಧ್ಯವಾದ ಮಹತ್ವದ ಮಾಹಿತಿಯನ್ನೇ ಸಂದರ್ಭ ಮೆಟಾಡೇಟಾದಲ್ಲಿ ಸಂಗ್ರಹಿಸಿ.
-
-- **ಸಂದರ್ಭ IDಗಳನ್ನು ಸತತವಾಗಿ ಬಳಸಿ**: ಸಂದರ್ಭ ರಚನೆಯ ನಂತರ ಅದರ ID ಯನ್ನು ಸಂಬಂಧಿತ ಎಲ್ಲಾ ವಿನಂತಿಗಳಲ್ಲಿ ಸ್ಥಿರವಾಗಿ ಬಳಸಿ.
-
-- **ಸಾರಾಂಶ ರಚನೆಯನ್ನು ಅನುಷ್ಠಾನ ಮಾಡಿ**: ಸಂದರ್ಭದ ಗಾತ್ರ ಹೆಚ್ಚಾದಾಗ ಅಗತ್ಯಮೂಲಕ ಪ್ರಮುಖ ಮಾಹಿತಿಯನ್ನು ಹಿಡಿದುಕೊಳ್ಳಲು ಸಾರಾಂಶಗಳನ್ನು ಸೃಷ್ಟಿ ಮಾಡಿರಿ.
-
-- **ಪ್ರವೇಶ ನಿಯಂತ್ರಣ ಅನುಷ್ಠಾನ ಮಾಡಿ**: ಬಹು-ಬಳಕೆದಾರ ವ್ಯವಸ್ಥೆಗಳಲ್ಲಿ, ಸಂವಾದ ಸಂದರ್ಭಗಳ ಗೌಪ್ಯತೆ ಮತ್ತು ಭದ್ರತೆ ಖಚಿತಪಡಿಸಲು ಸರಿಯಾದ ಪ್ರವೇಶ ನಿಯಂತ್ರಣಗಳನ್ನು ಅನುಷ್ಠಾನ ಮಾಡಿ.
-
-- **ಸಂದರ್ಭದ ಮಿತಿಗಳನ್ನು ನಿರ್ವಹಿಸಿ**: ಸಂದರ್ಭದ ಗಾತ್ರ ಮಿತಿ ಬಗ್ಗೆ ತಿಳಿಯಿರಿ ಮತ್ತು ಬಹು ದಿನಗಳ ಸಂವಾದಗಳನ್ನು ನಿರ್ವಹಿಸಲು ತಂತ್ರಗಳನ್ನು ಅನುಷ್ಠಾನ ಮಾಡಿ.
-
-- **ಮುಗಿದಾಗ архив ಮಾಡಿ**: ಸಂವಾದ ಮುಗಿದಾಗ ಮೂಲ ಸಂದರ್ಭಗಳನ್ನು ಅರ್ಚಿವ್ ಮಾಡಿ ಸಂಪನ್ಮೂಲಗಳನ್ನು ಬಿಡುಗಡೆ ಮಾಡುತ್ತಾ ಸಂವಾದ ಇತಿಹಾಸವನ್ನು ಉಳಿಸಿ.
-
-## ಮುಂದಿನವು ಏನು
-
-- [5.5 ಮಾರ್ಗದರ್ಶನ](../mcp-routing/README.md)
+**ಹಿಂದಿನದು:** [ಬಹುಮಾಧ್ಯಮ ವಿಷಯ](../mcp-multi-modality/README.md) ·
+**ಮುಂದಿನದು:** [ರೌಟಿಂಗ್](../mcp-routing/README.md).
 
 ---
 

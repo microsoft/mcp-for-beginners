@@ -1,398 +1,103 @@
-# 🔧 ಮಾಡ್ಯೂಲ್ 3: ಮೈಕ್ರೋಸಾಫ್ಟ್ ಫೌಂಡ್ರೀ ಟೂಲ್ಕಿಟ್‌ನೊಂದಿಗೆ ಪ್ರಗತಿಶೀಲ MCP ಅಭಿವೃದ್ಧಿ
+# ಲ್ಯಾಬ್ 3: ಹವಾಮಾನ ಸರ್ವರ್ ನಿರ್ಮಿಸಿ ಡೀಬಗ್ ಮಾಡಿ
 
-> [!NOTE]
-> ಈ ಲ್ಯಾಬ್‌ನಲ್ಲಿ ಇನ್ಸ್‌ಪೆಕ್ಟರ್ URL ಗಳು ಪುರಾತನ `/sse` ಎಂಡ್‌ಪಾಯಿಂಟ್ ಅನ್ನು ಬಳಸುತ್ತವೆ ಮತ್ತು ಲକ್ತ MCP SDK `1.9.3` ಮತ್ತು ಇನ್ಸ್‌ಪೆಕ್ಟರ್ `0.14.0` ಅವಶ್ಯಕತೆಗಳನ್ನು ಗುರಿಯಾಗಿರುತ್ತವೆ. ಇವು ಪ್ರಸ್ತುತ `2026-07-28` ಸ್ಟ್ರೀಮೇಬಲ್ HTTP ಉದಾಹರಣೆಗಳು ಅಲ್ಲ.
-> 
-> 
+MCP SDK ಬಳಸಿ ಟೈಪ್ ಮಾಡಲಾದ ಹವಾಮಾನ ಟೂಲ್, ಸಂಪನ್ಮೂಲ ಮತ್ತು ಪ್ರಾಂಪ್ಟ್ ಪ್ರಕಟಿಸಿ **2.3.0**,
+ನಂತರ stdio ಮತ್ತು Streamable HTTP ಮೂಲಕ ಅವುಗಳ ವರ್ತನೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.
+ಈ ಪಾಠವು ಗುರಿಯಾಗಿಸಿಕೊಂಡಿರುವುದು [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**ಮಟ್ಟ:** ಮಧ್ಯಮ. **ಸಮಯ:** 45–90 ನಿಮಿಷಗಳು; ಇದರಲ್ಲಿ ಸೆಟಪ್, ಡೌನ್‌ಲೋಡ್‌ಗಳು,
+ಮತ್ತು ಕ್ಲೌಡ್ ಒದಗಿಸುವಿಕೆ ಸೇರಿಲ್ಲ.
 
-![Duration](https://img.shields.io/badge/Duration-20_minutes-blue?style=flat-square)
-![Microsoft Foundry Toolkit](https://img.shields.io/badge/Microsoft_Foundry_Toolkit-Required-orange?style=flat-square)
-![Python](https://img.shields.io/badge/Python-3.10+-green?style=flat-square)
-![MCP SDK](https://img.shields.io/badge/MCP_SDK-1.9.3-purple?style=flat-square)
-![Inspector](https://img.shields.io/badge/MCP_Inspector-0.14.0-blue?style=flat-square)
+## ಕಲಿಕೆಯ ಉದ್ದೇಶಗಳು
 
-## 🎯 ಅಧ್ಯಯನ ಗುರಿಗಳು
+- ಇನ್‌ಪುಟ್ ನಿರ್ಬಂಧಗಳು ಮತ್ತು ರಚನಾತ್ಮಕ ಟೂಲ್ ಔಟ್‌ಪುಟ್‌ಗಳನ್ನು ಘೋಷಿಸಿ.
+- ಟೂಲ್ ಕಾರ್ಯಗತಗೊಳಿಸುವ ದೋಷಗಳು ಮತ್ತು JSON-RPC ಪ್ರೋಟೋಕಾಲ್ ದೋಷಗಳ ನಡುವಿನ ವ್ಯತ್ಯಾಸ ಗುರುತಿಸಿ.
+- ಟೂಲ್ ಜೊತೆಗೆ ಸಂಪನ್ಮೂಲ ಮತ್ತು ಪ್ರಾಂಪ್ಟ್‌ನ್ನೂ ಬಹಿರಂಗಪಡಿಸಿ.
+- ಪಾರಂಪರಿಕ ಹ್ಯಾಂಡ್‌ಶೇಕ್ ಇಲ್ಲದೆ ಪ್ರಸ್ತುತ ಪ್ರೋಟೋಕಾಲ್ ಸರ್ವರ್ ಅನ್ನು ಡೀಬಗ್ ಮಾಡಿ.
+- ರಚಿಸಲಾದ Toolkit ಫೈಲ್‌ಗಳಿವೆ ಎಂದು ಊಹಿಸದೆ, ಹೊಂದಾಣಿಕೆಯ ಡೆಸ್ಕ್‌ಟಾಪ್ ಹೋಸ್ಟ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ.
 
-ಈ ಲ್ಯಾಬ್‌ನ ಅಂತ್ಯಕ್ಕೆ ನೀವು ಈ ಕೆಳಗಿನವುಗಳನ್ನು ಮಾಡಲು সক্ষমರಾಗುತ್ತೀರಿ:
+## ಪೂರ್ವಾಪೇಕ್ಷಿತಗಳು
 
-- ✅ ಮೈಕ್ರೋಸಾಫ್ಟ್ ಫೌಂಡ್ರೀ ಟೂಲ್ಕಿಟ್ ಬಳಸಿ ಕಸ್ಟಮ್ MCP ಸರ್ವರ್‌ಗಳನ್ನು ರಚಿಸುವುದು
-- ✅ უலக MCP Python SDK (v1.9.3) ಅನ್ನು ಸಂರಚಿಸಿ ಮತ್ತು ಬಳಸುವುದು
-- ✅ ಡಿಬಗಿಂಗ್‌ಗೆ MCP ಇನ್ಸ್‌ಪೆಕ್ಟರ್ ಅನ್ನು ಸ್ಥಾಪಿಸಿ ಮತ್ತು ಉಪಯೋಗಿಸು
-- ✅ ಏಜೆಂಟ್ ಬಿಲ್ಡರ್ ಮತ್ತು ಇನ್ಸ್‌ಪೆಕ್ಟರ್ ಪರಿಸರದಲ್ಲಿ MCP ಸರ್ವರ್‌ಗಳನ್ನು ಡಿಬಗ್ ಮಾಡುವುದು
-- ✅ ಪ್ರಗತಿಶೀಲ MCP ಸರ್ವರ್ ಅಭಿವೃದ್ಧಿ ಕಾರ್ಯಪ್ರವಾಹಗಳನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳುವುದು
+ಪೂರ್ಣಗೊಳಿಸಿ [ಲ್ಯಾಬ್ 2](../lab2/README.md). CPython ಬಳಸಿ **3.13.17**, ಐಚ್ಛಿಕವಾಗಿ
+debugpy **1.8.22**, ಮತ್ತು ಐಚ್ಛಿಕ Inspector **2.18.0** Node.js ಜೊತೆಗೆ **26.14.0 LTS**.
+ಎಲ್ಲಾ ಇನ್‌ಸ್ಟಾಲ್/ಮತ್ತು ರನ್ ಆಜ್ಞೆಗಳು ಇಲ್ಲಿವೆ [weather sample README](code/weather_mcp/README.md).
 
-## 📋 ಪೂರ್ವಾಪೇಕ್ಷಿತಿಗಳು
+## ಸರ್ವರ್ ಅನ್ನು ಪರಿಶೀಲಿಸಿ
 
-- ಲ್ಯಾಬ್ 2 (MCP അടിസ്ഥാനಗಳು) ಪೂರ್ಣಗೊಳಿಸಲಾಗಿದೆ
-- ಮೈಕ್ರೋಸಾಫ್ಟ್ ಫೌಂಡ್ರೀ ಟೂಲ್ಕಿಟ್ ವಿಸ್ತರಣೆ ಹೊಂದಿರುವ VS ಕೋಡ್
-- Python 3.10+ ಪರಿಸರ
-- ಇನ್ಸ್‌ಪೆಕ್ಟರ್ ಸ್ಥಾಪನೆಗೆ Node.js ಮತ್ತು npm
+ಒಂದು MCP **ಟೂಲ್** ಕಾರ್ಯಾಚರಣೆಯನ್ನು ನಡೆಸುತ್ತದೆ, ಒಂದು **ಸಂಪನ್ಮೂಲ** ಗುರುತಿಸಲಾದ ಡೇಟಾವನ್ನು ಒದಗಿಸುತ್ತದೆ
+URI ಮೂಲಕ, ಮತ್ತು ಒಂದು **ಪ್ರಾಂಪ್ಟ್** ಮರುಬಳಕೆ ಮಾಡಬಹುದಾದ ಸಂದೇಶ ಟೆಂಪ್ಲೇಟ್ ಆಗಿದೆ. ಒಂದು ಸ್ಕೀಮಾ ವಿವರಿಸುತ್ತದೆ
+ಟೂಲ್ ಕರೆಯುವ ಮೊದಲು ಕ್ಲೈಂಟ್ ಪರಿಶೀಲಿಸಬಹುದಾದ ಕ್ಷೇತ್ರಗಳು ಮತ್ತು ನಿರ್ಬಂಧಗಳನ್ನು.
 
-## 🏗️ ನೀವು ನಿರ್ಮಿಸುವುದು
+ತೆರೆಯಿರಿ [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/server.py).
+`MCPServer` SDK 2.x‌ನ ಉನ್ನತ-ಮಟ್ಟದ ಸರ್ವರ್ ವರ್ಗವಾಗಿದೆ; ಇದು 1.x‌ನ
+`FastMCP` ಹೆಸರನ್ನು ಬದಲಿಸುತ್ತದೆ. ಈ `get_weather` ಫಂಕ್ಷನ್ ಮಿತಿಗೊಳಿಸಲಾದ, ಖಾಲಿಯಲ್ಲದ ಸ್ಥಳವನ್ನು ಸ್ವೀಕರಿಸಿ Pydantic
+ಮಾದರಿಯನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. SDK ಇನ್‌ಪುಟ್ `Weather` ಮತ್ತು ಔಟ್‌ಪುಟ್ ಸ್ಕೀಮಾಗಳೆರಡನ್ನೂ ರಚಿಸಿ, ಉತ್ಪಾದಿಸುತ್ತದೆ
+ಮತ್ತು `structuredContent`.
 
-ಈ ಲ್ಯಾಬ್‌ನಲ್ಲಿ ನೀವು **ವಾತಾವರಣ MCP ಸರ್ವರ್** ಅನ್ನು ನಿರ್ಮಿಸುತ್ತೀರಿ, ಇದು ಈ ಕೆಳಗಿನವುಗಳನ್ನು ಪ್ರದರ್ಶಿಸುತ್ತದೆ:
-- ಕಸ್ಟಮ್ MCP ಸರ್ವರ್ ಜಾರಿಗೊಳಿಸುವಿಕೆ
-- ಮೈಕ್ರೋಸಾಫ್ಟ್ ಫೌಂಡ್ರೀ ಟೂಲ್ಕಿಟ್ ಏಜೆಂಟ್ ಬಿಲ್ಡರ್ ಜೊತೆಗೆ ಸಮ್ಮಿಲನ
-- ವೃತ್ತಿಪರ ಡಿಬಗಿಂಗ್ ಕಾರ್ಯಪ್ರವಾಹಗಳು
-- ಆಧುನಿಕ MCP SDK ಬಳಕೆಯ ಮಾದರಿಗಳು
+ಟೂಲ್ ಯಾದೃಚ್ಛಿಕ ಮುನ್ಸೂಚನೆಯ ಬದಲು ನಿರ್ಧಿಷ್ಟ ಬೋಧನಾ ಡೇಟಾವನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ.
+ಅದರ `source` ಕ್ಷೇತ್ರವು ಫಲಿತಾಂಶವು ನೈಜ ಸಮಯದ ಹವಾಮಾನವಲ್ಲ ಎಂದು ಸೂಚಿಸುತ್ತದೆ. ಖಾಲಿ ಅಥವಾ ಖಾಲಿ ಜಾಗಗಳಷ್ಟೇ ಇರುವ
+ಸ್ಥಳಗಳು ದೋಷವನ್ನು ಉಂಟುಮಾಡುತ್ತವೆ; ದೋಷವನ್ನು ಯಶಸ್ವಿ ಸ್ಟ್ರಿಂಗ್ ಆಗಿ ಹಿಂತಿರುಗಿಸುವುದಿಲ್ಲ.
 
----
+ಈ `weather://guide` ಸಂಪನ್ಮೂಲವು ಈ ಮಿತಿಯನ್ನು ವಿವರಿಸುತ್ತದೆ. ಈ `weather_report`
+ಪ್ರಾಂಪ್ಟ್ ಮಾದರಿಯು ಇದನ್ನು ಬಹಿರಂಗಪಡಿಸುವಂತೆ ಕೇಳುತ್ತದೆ. Inspector ಬಳಸಿ ಎಲ್ಲಾ ಮೂರು ಸಾಮರ್ಥ್ಯ ಪ್ರಕಾರಗಳನ್ನೂ ಪಟ್ಟಿ ಮಾಡಿ ಕರೆ ಮಾಡಿ; ಪ್ರಾಂಪ್ಟ್ ಟೆಂಪ್ಲೇಟ್ ಅನ್ನು
+ಟೂಲ್ ಅನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಚಲಾಯಿಸುವ ಸೂಚನೆ ಎಂದು ತಪ್ಪಾಗಿ ಭಾವಿಸಬೇಡಿ.
+ಸ್ವಯಂಚಾಲಿತವಾಗಿ.
 
-## 🔧 ಮೂಲ ಘಟಕಗಳ ಪರಿಶೀಲನೆ
+## ಚಲಾಯಿಸಿ ಮತ್ತು ಸಂಪರ್ಕಿಸಿ
 
-### 🐍 MCP Python SDK
-ಮಾದರಿ ಸಂದರ್ಭ ಪ್ರೋಟೋಕಾಲ್ Python SDK ಕಸ್ಟಮ್ MCP ಸರ್ವರ್‌ಗಳನ್ನು ನಿರ್ಮಿಸಲು ಮೂಲಾಧಾರವನ್ನು ಒದಗಿಸುತ್ತದೆ. ನೀವು ಆದರ್ಶ ಡಿಬಗಿಂಗ್ ಸಾಮರ್ಥ್ಯಗಳೊಂದಿಗೆ 1.9.3 ಆವೃತ್ತಿಯನ್ನು ಬಳಸಲಿದ್ದೀರಿ.
+ಅನುಸರಿಸಿ [ಮಾದರಿ ಸೆಟಪ್](code/weather_mcp/README.md#install-and-run).
+ಪ್ರವೇಶ ಬಿಂದುವು ಬೆಂಬಲಿಸುವುದು `stdio`, `http`, ಮತ್ತು `streamable-http` ಅಲಿಯಸ್.
+HTTP ಈ ವಿಳಾಸದಲ್ಲಿ ಆಲಿಸುತ್ತದೆ `http://127.0.0.1:3001/mcp`, ಸ್ಪಷ್ಟ Host/ಮತ್ತು Origin ಪರಿಶೀಲನೆಗಳೊಂದಿಗೆ,
+JSON ಪ್ರತಿಕ್ರಿಯೆಗಳು ಮತ್ತು ಸ್ಥಿತಿರಹಿತ ವಿನಂತಿಗಳೊಂದಿಗೆ.
 
-### 🔍 MCP ಇನ್ಸ್‌ಪೆಕ್ಟರ್
-ಶಕ್ತಿಶಾಲಿ ಡಿಬಗಿಂಗ್ ಸಾಧನ, ಇದು ಒದಗಿಸುತ್ತದೆ:
-- ನೈಜ ಸಮಯದ ಸರ್ವರ್ ನಿಗಾವಣೆ
-- ಟೂಲ್ ನಿರ್ವಹಣೆಯ ದೃಶ್ಯೀಕರಣ
-- ನೆಟ್‌ವರ್ಕ್ ವಿನಂತಿಗಳು/ಪ್ರತಿಕ್ರಿಯಾ ಪರಿಶೀಲನೆ
-- ಪರಸ್ಪರ ಕ್ರಿಯಾಶೀಲ ಪರೀಕ್ಷಾ ವಾತಾವರಣ
+ಪ್ರಸ್ತುತ-ಪ್ರೋಟೋಕಾಲ್ Toolkit Agent Builder‌ನಲ್ಲಿ, ಈ ಎಂಡ್‌ಪಾಯಿಂಟ್ ಅನ್ನು ಕಸ್ಟಮ್ Streamable HTTP MCP ಸರ್ವರ್ ಆಗಿ ಸೇರಿಸಿ
+ಮತ್ತು ಲಭ್ಯವಿರುವ ಮಾದರಿ ನಿಯೋಜನೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ. ಕೇಳಿ:
+`What does the Seattle weather fixture say, and is it a live forecast?`
+ಉತ್ತರವು ಸಂಶ್ಲೇಷಿತ ಡೇಟಾ ಎಂದು ಬಹಿರಂಗಪಡಿಸುತ್ತದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ.
 
----
+ನಿಮ್ಮಲ್ಲಿ ಅನುಮೋದಿತ ನಿಯೋಜನೆ ಇಲ್ಲದಿದ್ದರೆ, Agent Builder ಅನ್ನು ಬಿಟ್ಟು
+Inspector ಅಥವಾ ಕೆಳಗಿನ ಸ್ವಯಂಚಾಲಿತ ಪರೀಕ್ಷೆಗಳನ್ನು ಬಳಸಿ. ಈ ಮಾದರಿಯು
+ಸ್ವಯಂಚಾಲಿತ Agent Builder ಪ್ರಾರಂಭ ಪ್ರೊಫೈಲ್ ಅನ್ನು ಒದಗಿಸುವುದಿಲ್ಲ.
 
-## 📖 ಹಂತ ಹಂತವಾಗಿ ಜಾರಿ ಮಾಡಲು
+## ಡೀಬಗ್ ಮಾಡಿ ಮತ್ತು ಪರಿಶೀಲಿಸಿ
 
-### ಹಂತ 1: ಏಜೆಂಟ್ ಬಿಲ್ಡರ್‌ನಲ್ಲಿ WeatherAgent ರಚಿಸಿ
+ಬಳಸಿ [Inspector ಮೂಲ ಸೆಟಪ್ ಮತ್ತು CLI ಆಜ್ಞೆಗಳು](../inspector/README.md).
+ಸರ್ವರ್ ಪತ್ತೆಹಚ್ಚಿ, ಟೂಲ್‌ಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡಿ/ಸಂಪನ್ಮೂಲಗಳು/ಪ್ರಾಂಪ್ಟ್‌ಗಳು, ಕರೆ ಮಾಡಿ `get_weather`, ಓದಿ
+`weather://guide`, ಮತ್ತು ಹಿಂಪಡೆಯಿರಿ `weather_report` ಸ್ಥಳದ ಆರ್ಗ್ಯುಮೆಂಟ್‌ನೊಂದಿಗೆ.
+ರಚನಾತ್ಮಕ ಟೂಲ್ ವಿಷಯ ಮತ್ತು ಲಭ್ಯವಿರುವ ಕ್ಯಾಶ್ ಸೂಚನೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ. Inspector‌ನ
+CLI, ವೈರ್ ಎನ್‌ವೆಲಪ್‌ನಲ್ಲಿರುವ `resultType: "complete"`.
+ಸಿಯಾಟಲ್‌ಗಾಗಿ, ನಿರೀಕ್ಷಿಸಿ `temperature_c` 21, `condition` `Sunny`, ಮತ್ತು ಒಂದು `source`
+ಫಲಿತಾಂಶವು ಬೋಧನಾ ಮಾದರಿ ಡೇಟಾ ಎಂದು ಗುರುತಿಸುವುದು. ಇದೇ ಮೌಲ್ಯಗಳು ಯಾವುದೇ ನಗರದ
+ಹವಾಮಾನ ಮುನ್ಸೂಚನೆಯಲ್ಲ.
 
-1. **VS ಕೋಡ್‌ನಲ್ಲಿ ಮೈಕ್ರೋಸಾಫ್ಟ್ ಫೌಂಡ್ರೀ ಟೂಲ್ಕಿಟ್ ವಿಸ್ತರಣೆಯ ಮೂಲಕ ಏಜೆಂಟ್ ಬಿಲ್ಡರ್ಅನ್ನು ಪ್ರಾರಂಭಿಸು**
-2. **ಹೀಗೆ ಸಂರಚನೆಯೊಂದಿಗೆ ಹೊಸ ಏಜೆಂಟ್ ರಚಿಸಿ:**
-   - ಏಜೆಂಟ್ ಹೆಸರು: `WeatherAgent`
+ಈ [ಮಾದರಿ ಡೀಬಗಿಂಗ್ ಸೂಚನೆಗಳು](code/weather_mcp/README.md#debug-and-test)
+debugpy ಅನ್ನು ಲೂಪ್‌ಬ್ಯಾಕ್‌ನಲ್ಲಷ್ಟೇ ಪ್ರಾರಂಭಿಸುತ್ತವೆ. ಇದರಲ್ಲಿ ಬ್ರೇಕ್‌ಪಾಯಿಂಟ್ ಹೊಂದಿಸಿ `get_weather`, VS Code ಅನ್ನು
+ಲಗತ್ತಿಸಿ ಮತ್ತು ನಿಮ್ಮ ಕ್ಲೈಂಟ್‌ನಿಂದ ಅದನ್ನು ಕರೆ ಮಾಡಿ. ಡೀಬಗ್ಗರ್ ಪ್ರಕ್ರಿಯೆ ಪ್ರಾರಂಭವಾಗುವುದು, ದೃಶ್ಯ ಹೋಸ್ಟ್ ಸಂಪರ್ಕಗೊಂಡಿದೆ ಎಂಬುದಕ್ಕೆ
+ಪುರಾವೆಯಲ್ಲ.
 
-![Agent Creation](../../../../translated_images/kn/Agent.c9c33f6a412b4cde.webp)
+ಮಾಡ್ಯೂಲ್-ರೂಟ್ ಪರಿಶೀಲನಾ ಪರಿಸರದಿಂದ, ಚಲಾಯಿಸಿ:
 
-### ಹಂತ 2: MCP ಸರ್ವರ್ ಯೋಜನೆಯನ್ನು ಆರಂಭಿಸು
-
-1. **ಏಜೆಂಟ್ ಬಿಲ್ಡರ್‌ನಲ್ಲಿ Tools → Add Tool ಗೆ ನವಿಗೇಟ್ ಮಾಡಿ**
-2. **ಲಭ್ಯವಿರುವ ಆಯ್ಕೆಗಳಿಂದ "MCP Server" ಆಯ್ಕೆಮಾಡಿ**
-3. **"Create A new MCP Server" ಆಯ್ಕೆಮಾಡಿ**
-4. **`python-weather` ಟೆಂಪ್ಲೇಟನ್ನು ಆಯ್ಕೆಮಾಡಿ**
-5. **ನಿಮ್ಮ ಸರ್ವರ್‌ಗೆ ಹೆಸರಿಡಿ:** `weather_mcp`
-
-![Python Template Selection](../../../../translated_images/kn/Pythontemplate.9d0a2913c6491500.webp)
-
-### ಹಂತ 3: ಯೋಜನೆಯನ್ನು ತೆರೆಯಿರಿ ಮತ್ತು ಪರಿಶೀಲಿಸಿ
-
-1. **ತಯಾರಾದ ಯೋಜನೆಯನ್ನು VS ಕೋಡ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ**
-2. **ಯೋಜನಾ ಸಂರಚನೆಯನ್ನು ಪರಿಶೀಲಿಸಿ:**
-   ```
-   weather_mcp/
-   ├── src/
-   │   ├── __init__.py
-   │   └── server.py
-   ├── inspector/
-   │   ├── package.json
-   │   └── package-lock.json
-   ├── .vscode/
-   │   ├── launch.json
-   │   └── tasks.json
-   ├── pyproject.toml
-   └── README.md
-   ```
-
-### ಹಂತ 4: ಇತ್ತೀಚಿನ MCP SDK ಗೆ ಅಪ್ಗ್ರೆಡ್ ಮಾಡಿ
-
-> **🔍 ಏಕೆ ಅಪ್ಗ್ರೆಡ್ ಮಾಡಬೇಕು?** ನಾವು ಇತ್ತೀಚಿನ MCP SDK (v1.9.3) ಮತ್ತು ಇನ್ಸ್‌ಪೆಕ್ಟರ್ ಸೇವೆ (0.14.0)ಯನ್ನು ಹೆಚ್ಚಿನ ವೈಶಿಷ್ಟ್ಯಗಳು ಮತ್ತು ಉತ್ತಮ ಡಿಬಗಿಂಗ್ ಸಾಮರ್ಥ್ಯಗಳಿಗಾಗಿ ಬಳಸಬೇಕು.
-
-#### 4a. Python ಅವಲಂಬನೆಗಳನ್ನು ನವೀಕರಿಸಿ
-
-**`pyproject.toml` ಸಂಪಾದಿಸಿ:** [./code/weather_mcp/pyproject.toml](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/pyproject.toml) ನವೀಕರಿಸಿ
-
-
-#### 4b. ಇನ್ಸ್‌ಪೆಕ್ಟರ್ ಕಾಂಫಿಗರೇಶನ್ ನವೀಕರಿಸಿ
-
-**`inspector/package.json` ಸಂಪಾದಿಸಿ:** [./code/weather_mcp/inspector/package.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package.json) ನವೀಕರಿಸಿ
-
-#### 4c. ಇನ್ಸ್‌ಪೆಕ್ಟರ್ ಅವಲಂಬನೆಗಳನ್ನು ನವೀಕರಿಸಿ
-
-**`inspector/package-lock.json` ಸಂಪಾದಿಸಿ:** [./code/weather_mcp/inspector/package-lock.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package-lock.json) ನವೀಕರಿಸಿ
-
-> **📝 ಟಿಪ್ಪಣಿ:** ಈ ಫೈಲ್‌ ನಲ್ಲಿ ವ್ಯಾಪಕವಾದ ಅವಲಂಬನೆ ವಿವರಗಳಿವೆ. ಕೆಳಗಿನವು ಅತ್ಯಾವಶ್ಯಕ ರಚನೆ - ಪೂರ್ಣ ವಿಷಯವು ಸಮರ್ಪಕ ಅವಲಂಬನೆ ಪರಿಹಾರವನ್ನು ಖಾತ್ರಿಪಡಿಸುತ್ತದೆ.
-
-
-> **⚡ ಸಂಪೂರ್ಣ ಪ್ಯಾಕೇಜ್ ಲಾಕ್:** ಪೂರ್ಣ package-lock.json ನಲ್ಲಿ ~3000 ಸಾಲುಗಳ ಅವಲಂಬನೆ ವಿವರಗಳಿವೆ. ಮೇಲಿನವು ಪ್ರಮುಖ ರಚನೆಯನ್ನು ತೋರಿಸುತ್ತದೆ - ಸಂಪೂರ್ಣ ಅವಲಂಬನೆ ಪರಿಹಾರದಿಗಾಗಿ ನೀಡಲಾದ ಫೈಲ್ ಬಳಸಿರಿ.
-
-### ಹಂತ 5: VS ಕೋಡ್ ಡಿಬಗ್ಗಿಂಗ್ ಸಂರಚನೆ
-
-*ಟಿಪ್ಪಣಿ: ದಯವಿಟ್ಟು ಸೂಚಿಸಲಾದ ಮಾರ್ಗದಲ್ಲಿರುವ ಫೈಲ್ ಅನ್ನು ನಕಲಿಸಿ ಸಂಬಂಧಿತ ಸ್ಥಳೀಯ ಫೈಲ್ ಅನ್ನು ಬದಲಾಯಿಸಿ*
-
-#### 5a. ಲಾಂಚ್ ಸಂರಚನೆಯನ್ನು ನವೀಕರಿಸಿ
-
-**`.vscode/launch.json` ಸಂಪಾದಿಸಿ:**
-
-```json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Attach to Local MCP",
-      "type": "debugpy",
-      "request": "attach",
-      "connect": {
-        "host": "localhost",
-        "port": 5678
-      },
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen",
-      "postDebugTask": "Terminate All Tasks"
-    },
-    {
-      "name": "Launch Inspector (Edge)",
-      "type": "msedge",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    },
-    {
-      "name": "Launch Inspector (Chrome)",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    }
-  ],
-  "compounds": [
-    {
-      "name": "Debug in Agent Builder",
-      "configurations": [
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Open Agent Builder",
-    },
-    {
-      "name": "Debug in Inspector (Edge)",
-      "configurations": [
-        "Launch Inspector (Edge)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    },
-    {
-      "name": "Debug in Inspector (Chrome)",
-      "configurations": [
-        "Launch Inspector (Chrome)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    }
-  ]
-}
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
 ```
 
-**`.vscode/tasks.json` ಸಂಪಾದಿಸಿ:**
+ಇವು ನಿಜವಾದ SDK ಮಾರ್ಗಗಳು; ಕೇವಲ Python ಫಂಕ್ಷನ್‌ಗೆ ಮಾಡುವ ಕರೆಗಳಲ್ಲ. ಪರೀಕ್ಷೆಗಳು
+ಪ್ರಸ್ತುತ ಮೆಟಾಡೇಟಾ ಮತ್ತು ರೂಟಿಂಗ್ ಹೆಡರ್‌ಗಳು, ಸಂಪನ್ಮೂಲಗಳು/ಪ್ರಾಂಪ್ಟ್‌ಗಳು, ಅಮಾನ್ಯ ಇನ್‌ಪುಟ್‌ಗಳು,
+ಕಾಣೆಯಾದ ಸಂಪನ್ಮೂಲದ ದೋಷ `-32602`, ಮತ್ತು
+ಇನಿಷಿಯಲೈಸೇಶನ್ ಅಥವಾ ಸೆಷನ್ ID ಇಲ್ಲದ ಸ್ವತಂತ್ರ HTTP ವಿನಂತಿಗಳನ್ನು ಪರೀಕ್ಷಿಸುತ್ತವೆ.
 
-```
-{
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "Start MCP Server",
-      "type": "shell",
-      "command": "python -m debugpy --listen 127.0.0.1:5678 src/__init__.py sse",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "PORT": "3001"
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": ".*",
-          "endsPattern": "Application startup complete|running"
-        }
-      }
-    },
-    {
-      "label": "Start MCP Inspector",
-      "type": "shell",
-      "command": "npm run dev:inspector",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}/inspector",
-        "env": {
-          "CLIENT_PORT": "6274",
-          "SERVER_PORT": "6277",
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": "Starting MCP inspector",
-          "endsPattern": "Proxy server listening on port"
-        }
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ]
-    },
-    {
-      "label": "Open Agent Builder",
-      "type": "shell",
-      "command": "echo ${input:openAgentBuilder}",
-      "presentation": {
-        "reveal": "never"
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ],
-    },
-    {
-      "label": "Terminate All Tasks",
-      "command": "echo ${input:terminate}",
-      "type": "shell",
-      "problemMatcher": []
-    }
-  ],
-  "inputs": [
-    {
-      "id": "openAgentBuilder",
-      "type": "command",
-      "command": "ai-mlstudio.agentBuilder",
-      "args": {
-        "initialMCPs": [ "local-server-weather_mcp" ],
-        "triggeredFrom": "vsc-tasks"
-      }
-    },
-    {
-      "id": "terminate",
-      "type": "command",
-      "command": "workbench.action.tasks.terminate",
-      "args": "terminateAll"
-    }
-  ]
-}
-```
+## ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಸಮಸ್ಯೆ ಪರಿಹರಿಸಿ
 
+ಟೂಲ್ ಮತ್ತು ಸಂಪನ್ಮೂಲ ಎರಡನ್ನೂ ಏಕೆ ಬಹಿರಂಗಪಡಿಸಬೇಕು? ಟೂಲ್ ಒಂದು ಸ್ಥಳಕ್ಕೆ ಸಂಬಂಧಿಸಿದ ರಚನಾತ್ಮಕ
+ವೀಕ್ಷಣೆಯನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ; ಅದನ್ನು ಹೇಗೆ ಅರ್ಥೈಸಬೇಕು ಎಂಬುದನ್ನು ಸಂಪನ್ಮೂಲ ವಿವರಿಸುತ್ತದೆ. ಈ
+ಪ್ರಾಂಪ್ಟ್ ಒಂದು ಟೆಂಪ್ಲೇಟ್ ಆಗಿದ್ದು, ಅದು ಸ್ವತಃ ಟೂಲ್ ಅನ್ನು ಕರೆಯುವುದಿಲ್ಲ. ಖಾಲಿ ಸ್ಥಳವು
+ದೋಷವೇ ಹೊರತು, ಹವಾಮಾನ ಮುನ್ಸೂಚನೆಯಲ್ಲ.
 
----
+HTTP ಪೋರ್ಟ್ ಬಳಕೆಯಲ್ಲಿದ್ದರೆ ಅಥವಾ Inspector ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗದಿದ್ದರೆ, ಇತರ ಲಿಸನರ್ ಅನ್ನು ನಿಲ್ಲಿಸಿ
+ಮತ್ತು URL ಹಾಗೂ ಸಾರಿಗೆಯನ್ನು ಪರಿಶೀಲಿಸಿ
+[ಮಾದರಿ ಸಮಸ್ಯೆ ಪರಿಹಾರ ಮಾರ್ಗದರ್ಶಿ](code/weather_mcp/README.md#troubleshooting).
 
-## 🚀 ನಿಮ್ಮ MCP ಸರ್ವರ್ ಅನ್ನು ಚಾಲನೆ ಮತ್ತು ಪರೀಕ್ಷೆ ಮಾಡುವುದು
-
-### ಹಂತ 6: ಅವಲಂಬನೆಗಳು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ
-
-ಸಂರಚನಾ ಬದಲಾವಣೆಗಳನ್ನು ಮಾಡಿದ ನಂತರ, ಈ ಕೆಳಗಿನ ಆಜ್ಞೆಗಳು ನಡೆಸಿ:
-
-**Python ಅವಲಂಬನೆಗಳನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ:**
-```bash
-uv sync
-```
-
-**ಇನ್ಸ್‌ಪೆಕ್ಟರ್ ಅವಲಂಬನೆಗಳನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ:**
-```bash
-cd inspector
-npm install
-```
-
-### ಹಂತ 7: ಏಜೆಂಟ್ ಬಿಲ್ಡರ್‌ನೊಂದಿಗೆ ಡಿಬಗ್ ಮಾಡಿ
-
-1. **F5 ಒತ್ತಿ** ಅಥವಾ **"Debug in Agent Builder"** ಸಂರಚನೆಯನ್ನು ಬಳಸಿ
-2. **ಡಿಬಗ್ ಪ್ಯಾನೆಲ್‌ನಿಂದ ಸಂಯುಕ್ತ ಸಂರಚನೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ**
-3. **ಸರ್ವರ್ ಪ್ರಾರಂಭವಾಗಲು ಮತ್ತು ಏಜೆಂಟ್ ಬಿಲ್ಡರ್ ತೆರೆಯಲು ಕಾಯಿರಿ**
-4. **ಸುಸ್ವಭಾವ ಭಾಷಾ ಪ್ರಶ್ನೆಗಳೊಂದಿಗೆ ನಿಮ್ಮ ವಾತಾವರಣ MCP ಸರ್ವರ್ ಅನ್ನು ಪರೀಕ್ಷಿಸಿ**
-
-ಇನ್‌ಪುಟ್ ಪ್ರಾಂಪ್ಟ್ ಹೀಗೆ
-
-SYSTEM_PROMPT
-
-```
-You are my weather assistant
-```
-
-USER_PROMPT
-
-```
-How's the weather like in Seattle
-```
-
-![Agent Builder Debug Result](../../../../translated_images/kn/Result.6ac570f7d2b1d538.webp)
-
-### ಹಂತ 8: MCP ಇನ್ಸ್‌ಪೆಕ್ಟರ್‌ನೊಂದಿಗೆ ಡಿಬಗ್ ಮಾಡಿ
-
-1. **"Debug in Inspector"** ಸಂರಚನೆಯನ್ನು ಬಳಸಿ (ಎಡ್ಜ್ ಅಥವಾ ಕ್ರೋಮ್)
-2. **`http://localhost:6274` ನಲ್ಲಿ ಇನ್ಸ್‌ಪೆಕ್ಟರ್ ಇಂಟರ್ಫೇಸ್ ತೆರೆಯಿರಿ**
-3. **ಪರಸ್ಪರ ಕ್ರಿಯಾಶೀಲ ಪರೀಕ್ಷಾ ವಾತಾವರಣವನ್ನು ಅನ್ವೇಷಿಸಿ:**
-   - ಲಭ್ಯವಿರುವ ಟೂಲ್‌ಗಳನ್ನು ವೀಕ್ಷಿಸಿ
-   - ಟೂಲ್ ಕಾರ್ಯಾಚರಣೆಯನ್ನು ಪರೀಕ್ಷಿಸಿ
-   - ನೆಟ್‌ವರ್ಕ್ ವಿನಂತಿಗಳನ್ನು ನಿಗದಿಪಡಿಸಿ
-   - ಸರ್ವರ್ ಪ್ರತಿಕ್ರಿಯೆಗಳನ್ನು ಡಿಬಗ್ ಮಾಡಿ
-
-![MCP Inspector Interface](../../../../translated_images/kn/Inspector.5672415cd02fe873.webp)
-
----
-
-## 🎯 ಮುಖ್ಯ ಅಧ್ಯಯನ ಫಲಿತಾಂಶಗಳು
-
-ಈ ಲ್ಯಾಬ್ ಪೂರ್ಣಗೊಳಿಸುವ ಮೂಲಕ, ನೀವು:
-
-- [x] **ಮೈಕ್ರೋಸಾಫ್ಟ್ ಫೌಂಡ್ರೀ ಟೂಲ್ಕಿಟ್ ಟೆಂಪ್ಲೇಟ್ಗಳನ್ನು ಬಳಸಿ ಕಸ್ಟಮ್ MCP ಸರ್ವರ್ ರಚಿಸಲಾಗಿದೆ**
-- [x] **ಹೆಚ್ಚಿನ ಕಾರ್ಯಕ್ಷಮತೆಗಾಗಿ ಇತ್ತೀಚಿನ MCP SDK (v1.9.3) ಗೆ ಅಪ್ಗ್ರೆಡ್ ಮಾಡಲಾಗಿದೆ**
-- [x] **ಏಜೆಂಟ್ ಬಿಲ್ಡರ್ ಮತ್ತು ಇನ್ಸ್‌ಪೆಕ್ಟರ್ ಎರಡೂಗೆ ವೃತ್ತಿಪರ ಡಿಬಗಿಂಗ್ ಕಾರ್ಯಪ್ರವಾಹಗಳನ್ನು ಸಂರಚಿಸಲಾಗಿದೆ**
-- [x] **ಪರಸ್ಪರ ಕ್ರಿಯಾಶೀಲ ಸರ್ವರ್ ಪರೀಕ್ಷೆಗೆ MCP ಇನ್ಸ್‌ಪೆಕ್ಟರ್ ಅನ್ನು ಸ್ಥಾಪಿಸಲಾಗಿದೆ**
-- [x] **MCP ಅಭಿವೃದ್ಧಿಗಾಗಿ VS ಕೋಡ್ ಡಿಬಗ್ಗಿಂಗ್ ಸಂರಚನೆಗಳನ್ನು ನಿಪುಣತೆಯಿಂದ ನಿರ್ವಹಿಸಲಾಗಿದೆ**
-
-## 🔧 ಅವಲೋಕಿತ ಪ್ರಗತಿಶೀಲ ವೈಶಿಷ್ಟ್ಯಗಳು
-
-| ವೈಶಿಷ್ಟ್ಯ | ವಿವರಣೆ | ಬಳಕೆ ಪ್ರಕರಣ |
-|---------|-------------|----------|
-| **MCP Python SDK v1.9.3** | ಇತ್ತೀಚಿನ ಪ್ರೋಟೋಕಾಲ್ ಜಾರಿಗೊಳಿಸುವಿಕೆ | ಆಧುನಿಕ ಸರ್ವರ್ ಅಭಿವೃದ್ಧಿ |
-| **MCP ಇನ್ಸ್‌ಪೆಕ್ಟರ್ 0.14.0** | ಪರಸ್ಪರ ಡಿಬಗಿಂಗ್ ಸಾಧನ | ನೈಜ ಸಮಯದ ಸರ್ವರ್ ಪರೀಕ್ಷೆ |
-| **VS ಕೋಡ್ ಡಿಬಗ್ಗಿಂಗ್** | ಇಡೀ ಅಭಿವೃದ್ಧಿ ಪರಿಸರ | ವೃತ್ತಿಪರ ಡಿಬಗ್ ಕಾರ್ಯಪ್ರವಾಹ |
-| **ಏಜೆಂಟ್ ಬಿಲ್ಡರ್ ಸಮ್ಮಿಲನ** | ಮೈಕ್ರೋಸಾಫ್ಟ್ ಫೌಂಡ್ರೀ ಟೂಲ್ಕಿಟ್ ನೇರ ಸಂಪರ್ಕ | ಸಂಪೂರ್ಣ ಏಜೆಂಟ್ ಪರೀಕ್ಷೆ |
-
-## 📚 ಹೆಚ್ಚುವರಿ ಸಂಪನ್ಮೂಲಗಳು
-
-- [MCP Python SDK ಡಾಕ್ಯುಮೆಂಟೇಶನ್](https://modelcontextprotocol.io/docs/sdk/python)
-- [ಮೈಕ್ರೋಸಾಫ್ಟ್ ಫೌಂಡ್ರೀ ಟೂಲ್ಕಿಟ್ ವಿಸ್ತರಣೆ ಮಾರ್ಗದರ್ಶಿ](https://code.visualstudio.com/docs/ai/ai-toolkit)
-- [VS ಕೋಡ್ ಡಿಬಗ್ಗಿಂಗ್ ಡಾಕ್ಯುಮೆಂಟೇಶನ್](https://code.visualstudio.com/docs/editor/debugging)
-- [ಮಾದರಿ ಸಂದರ್ಭ ಪ್ರೋಟೋಕಾಲ್ ನಿರ್ದಿಷ್ಟತೆ](https://modelcontextprotocol.io/docs/concepts/architecture)
-
----
-
-**🎉 ಅಭಿನಂದನೆಗಳು!** ನೀವು ಯಶಸ್ವಿಯಾಗಿ ಲ್ಯಾಬ್ 3 ಪೂರ್ಣಗೊಳಿಸಿದ್ದೀರಿ ಮತ್ತು ಈಗ ವೃತ್ತಿಪರ ಅಭಿವೃದ್ಧಿ ಕಾರ್ಯಪ್ರವಾಹಗಳನ್ನು ಬಳಸಿ ಕಸ್ಟಮ್ MCP ಸರ್ವರ್‌ಗಳನ್ನು ರಚಿಸಬಹುದು, ಡಿಬಗ್ ಮಾಡಬಹುದು ಮತ್ತು ನಿಯೋಜಿಸಬಹುದು.
-
-### 🔜 ಮುಂದಿನ ಮಾಡ್ಯೂಲ್‌ಗೆ ಮುಂದುವರಿಯಿರಿ
-
-ನಿಮ್ಮ MCP ಕೌಶಲ್ಯಗಳನ್ನು ನೈಜ-ಲೋಕಾರ ಸಮರ್ಥನೆಯ ಕಾರ್ಯಪ್ರವಾಹಕ್ಕೆ ಅನ್ವಯಿಸಲು ಸಿದ್ಧರಾಯಿದ್ದೀರಾ? ಮುಂದುವರಿಯಿರಿ **[ಮಾಡ್ಯೂಲ್ 4: ಪ್ರಾಯೋಗಿಕ MCP ಅಭಿವೃದ್ಧಿ - ಕಸ್ಟಮ್ GitHub ಕ್ಲೋನ್ ಸರ್ವರ್](../lab4/README.md)** ಇಲ್ಲಿ ನೀವು:
-- ಉತ್ಪಾದನಾ ಸಮರ್ಥ MCP ಸರ್ವರ್ ರಚಿಸುವಿರಿ, ಇದು GitHub ರಿಪೊಸಿಟರಿ ಕಾರ್ಯಾಚರಣೆಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತಗೊಳಿಸುತ್ತದೆ
-- MCP ಮೂಲಕ GitHub ರಿಪೊಸಿಟರಿ ಕ್ಲೋನಿಂಗ್ ಕಾರ್ಯಕ್ಷಮತೆಯನ್ನು ಜಾರಿಗೊಳಿಸು
-- ಕಸ್ಟಮ್ MCP ಸರ್ವರ್ ಗಳನ್ನು VS ಕೋಡ್ ಮತ್ತು GitHub Copilot ಏಜೆಂಟ್ ಮೋಡ್‌ೊಂದಿಗೆ ಸಮ್ಮಿಳನಗೊಳಿಸು
-- ಉತ್ಪಾದನಾ ಪರಿಸರಗಳಲ್ಲಿ ಕಸ್ಟಮ್ MCP ಸರ್ವರ್‌ಗಳನ್ನು ಪರೀಕ್ಷಿಸಿ ಮತ್ತು ನಿಯೋಜಿಸು
-- ಡೆವಲಪರ್‌ಗಳಿಗೆ ಪ್ರಾಯೋಗಿಕ ಕಾರ್ಯಪ್ರವಾಹ ಸ್ವಯಂಚಾಲನೆ ಶીખಿ
+ನೀವು ಎಲ್ಲಾ ಮೂರು ಸಾಮರ್ಥ್ಯ ಪ್ರಕಾರಗಳು ಮತ್ತು ಅವುಗಳ ಮಿತಿಗಳನ್ನು ಅನ್ವೇಷಿಸಿದ್ದೀರಿ. ಹಿಂತಿರುಗಿ
+[ಹಿಂದಿನ ಪಾಠಕ್ಕೆ: ಲ್ಯಾಬ್ 2](../lab2/README.md), ಅಥವಾ ಮುಂದುವರಿಯಿರಿ
+[ಲ್ಯಾಬ್ 4: ಅಭಿವೃದ್ಧಿ ವರ್ಕ್‌ಫ್ಲೋ ಸ್ವಯಂಚಾಲಿತಗೊಳಿಸಿ](../lab4/README.md).
 
 ---
 

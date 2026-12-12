@@ -1,193 +1,88 @@
-# ಮಾದರಿ ಚಾಲನೆ
+# ಕಡಿಮೆ-ಮಟ್ಟದ ಉಪಕರಣ ಹ್ಯಾಂಡ್ಲರ್‌ಗಳು
 
-## ಅವಲಂಬನೆಗಳನ್ನು ಸ್ಥಾಪಿಸಿ
+ಈ ಪಾಠವು [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+ಟೈಪ್ ಮಾಡಲಾದ ಉಪಕರಣ ನೋಂದಣಿ ಮತ್ತು ಕಡಿಮೆ-ಮಟ್ಟದ ವಿನಂತಿ ಹ್ಯಾಂಡ್ಲರ್‌ಗಳನ್ನು ಬಳಸಿ ಸ್ಥಳೀಯ ಸರ್ವರ್ ಅನ್ನು ಚಲಾಯಿಸಿ.
+
+## ನೀವು ಕಲಿಯುವ ವಿಷಯಗಳು
+
+ಹ್ಯಾಂಡ್ಲರ್ ಅನ್ನು ಕರೆಯುವ ಮೊದಲು ಉಪಕರಣಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡಿ ಮತ್ತು ಅವುಗಳ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಮೌಲ್ಯೀಕರಿಸಿ.
+
+## ಪೂರ್ವಾಪೇಕ್ಷಿತಗಳು
+
+Node.js 26.14.0 LTS ಮತ್ತು ಮಾಡ್ಯುಲರ್ SDK 2.4.0 ಬಳಸಿ. ಈ ಉದಾಹರಣೆಯಲ್ಲಿ ಟೈಪ್ ಮಾಡಲಾದ
+ಉಪಕರಣ ನೋಂದಣಿಯನ್ನು ಇರಿಸಿ, ಮತ್ತು ಇದಕ್ಕಾಗಿ ಕಡಿಮೆ-ಮಟ್ಟದ ಸ್ಟ್ರಿಂಗ್-ಮೆಥಡ್ ಹ್ಯಾಂಡ್ಲರ್‌ಗಳನ್ನು ಸ್ಥಾಪಿಸಿ `tools/list`
+ಮತ್ತು `tools/call` ಇವರಿಂದ `McpServer.server`. ಇದಕ್ಕೂ ಮೊದಲು Zod ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಮೌಲ್ಯೀಕರಿಸುತ್ತದೆ
+ಕಾಲ್‌ಬ್ಯಾಕ್‌ಗಳು ನಡೆಯುತ್ತವೆ; SDK ಆಧುನಿಕ ವಿನಂತಿ ಮತ್ತು ಪ್ರತಿಕ್ರಿಯೆಯ ಎನ್ವಲಪ್ ಅನ್ನು ಸೇರಿಸುತ್ತದೆ.
+ಮೊದಲು [ಸುಧಾರಿತ ಸರ್ವರ್ ಪಾಠವನ್ನು](../../README.md) ಪರಿಶೀಲಿಸಿ.
+
+## ಸ್ಥಾಪಿಸಿ, ಬಿಲ್ಡ್ ಮಾಡಿ ಮತ್ತು ಚಲಾಯಿಸಿ
+
+ಈ ಡೈರೆಕ್ಟರಿಯಿಂದ:
 
 ```sh
-npm install
-```
-
-## ಅದನ್ನು ನಿರ್ಮಿಸಿ
-
-```sh
+npm ci
 npm run build
-```
-
-## ಅದನ್ನು ಚಾಲನೆ ಮಾಡಿ
-
-```sh
 npm start
 ```
 
-ನೀವು ಈ ಪಠ್ಯವನ್ನು ನೋಡಬೇಕು:
+ಸರ್ವರ್ ಆರಂಭಿಕ ಡಯಾಗ್ನೋಸ್ಟಿಕ್‌ಗಳನ್ನು stderr ಗೆ ಬರೆಯುತ್ತದೆ ಮತ್ತು JSON-RPC ಗಾಗಿ
+stdin ನಲ್ಲಿ ಕಾಯುತ್ತದೆ. stdout ನಲ್ಲಿ ಏನೂ ಕಾಣಿಸದಿರುವುದು ವೈಫಲ್ಯವಲ್ಲ. ಇದನ್ನು ನಿಲ್ಲಿಸಲು **Ctrl+C ಒತ್ತಿ**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-ಉತ್ತಮ, ಅಂದರೆ ಅದು ಸರಿಯಾಗಿ ಪ್ರಾರಂಭವಾಗುತ್ತಿದೆ.
-
-## ಸರ್ವರ್ ಅನ್ನು ಪರೀಕ್ಷಿಸಿ
-
-ಕೆಳಗಿನ ಆಜ್ಞೆಯೊಂದಿಗೆ ಸಾಮರ್ಥ್ಯಗಳನ್ನು ಪರೀಕ್ಷಿಸಿ:
+## ಪರೀಕ್ಷಿಸಿ
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-ಇದು ಇನ್ಸ್ಪೆಕ್ಟರ್ ಟೂಲ್‌ನ ವೆಬ್ ಇಂಟರ್ಫೇಸ್ ಅನ್ನು ಪ್ರಾರಂಭಿಸಬೇಕು.
+ಪರೀಕ್ಷೆಯು ಮಾದರಿಯನ್ನು ಬಿಲ್ಡ್ ಮಾಡುತ್ತದೆ, ಅಂಕಗಣಿತದ ಕಾಲ್‌ಬ್ಯಾಕ್‌ಗಳು ಮತ್ತು JSON ಸ್ಕೀಮಾಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ,
+ಮತ್ತು ಎರಡೂ ಉಪಕರಣಗಳನ್ನು ಅಧಿಕೃತ SDK ಕ್ಲೈಂಟ್ ಮೂಲಕ ಕರೆಯುತ್ತದೆ; ಅದನ್ನು ಪಿನ್ ಮಾಡಿರುವುದು `2026-07-28`.
 
-### CLI ಮೋಡ್‌ನಲ್ಲಿ ಪರೀಕ್ಷಿಸಿ
+Inspector 2.18.0 ಬಳಸಿ:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-ನೀವು ಕೆಳಗಿನ ಔಟ್‌ಪುಟ್ ಅನ್ನು ನೋಡಬೇಕು:
+ಪಟ್ಟಿಯಲ್ಲಿ `add` ಮತ್ತು `subtract`ಇವೆ; ಪ್ರತಿಯೊಂದಕ್ಕೂ ಸಂಖ್ಯಾತ್ಮಕ `a` ಮತ್ತು `b`.
+ಕಾಲ್‌ಬ್ಯಾಕ್‌ನ ಉತ್ತರವನ್ನು ಹೊಂದಿರುವ ಪಠ್ಯ ಫಲಿತಾಂಶವನ್ನು ಕರೆ ಹಿಂತಿರುಗಿಸುತ್ತದೆ `3`.
+ಉಪಕರಣದ ಫಲಿತಾಂಶದಲ್ಲಿ ಒದಗಿಸಿದ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳೂ ಇರುತ್ತವೆ; ಉದಾಹರಣೆಯನ್ನು ಪ್ರಯತ್ನಿಸುವಾಗ
+ಸೂಕ್ಷ್ಮವಲ್ಲದ ಮೌಲ್ಯಗಳನ್ನು ಬಳಸಿ.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+ಬಳಸಿ `--tool-name add2` ಅಪರಿಚಿತ ಉಪಕರಣವನ್ನು ಪ್ರಯತ್ನಿಸಲು, ಅಥವಾ `--tool-arg a=1 c=2`
+ಅಗತ್ಯವಿರುವ `b`ಅನ್ನು ಒದಗಿಸದೆ ಬಿಡಿ. ವಿತರಣೆಗೂ ಮೊದಲು Inspector ಅಪರಿಚಿತ ಹೆಸರುಗಳನ್ನು ತಿರಸ್ಕರಿಸಬಹುದು;
+ನೇರ ಕರೆ ಸರ್ವರ್‌ನ `isError: true` ಫಲಿತಾಂಶವನ್ನು ತಲುಪುತ್ತದೆ. ಅಮಾನ್ಯ
+ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳಿಗೆ Zod ಡಯಾಗ್ನೋಸ್ಟಿಕ್ ಜೊತೆಗೆ ಉಪಕರಣದ ದೋಷ ಹಿಂತಿರುಗುತ್ತದೆ; ಯಶಸ್ವಿ
+ಅಂಕಗಣಿತದ ಫಲಿತಾಂಶವಲ್ಲ.
 
-ಒಂದು ಟೂಲ್ ಅನ್ನು ಚಾಲನೆ ಮಾಡಿ:
+ಇದಕ್ಕಾಗಿ [ಹಂಚಿಕೆಯ ಪ್ರೋಟೋಕಾಲ್ ಸೂಟ್ ಅನ್ನು](../../../tests/javascript/README.md) ನೋಡಿ
+ಕಚ್ಚಾ ವೈರ್ ಪರಿಶೀಲನೆಗಳು ಮತ್ತು ಪಿನ್ ಮಾಡಲಾದ ಆವೃತ್ತಿ ನೋಂದಣಿಯಲ್ಲಿ
+ಇಲ್ಲದಿದ್ದಾಗ ಅಧಿಕೃತ ಮೂಲದ Inspector ಪರ್ಯಾಯವನ್ನು.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## ದೋಷನಿವಾರಣೆ
 
-ನೀವು ಹೀಗೊಂದು ಪ್ರತಿಕ್ರಿಯೆಯನ್ನು ನೋಡಬೇಕು:
+ಯಾವುದೇ ಕಮಾಂಡ್‌ಗೆ ಬಿಲ್ಡ್ ಮಾಡಿದ ಫೈಲ್ ಅಥವಾ ಪ್ಯಾಕೇಜ್ ಕಂಡುಬರದಿದ್ದರೆ, ಮರುಪ್ರಯತ್ನಿಸುವ ಮೊದಲು `npm ci` ಮತ್ತು
+`npm run build` ಈ ಡೈರೆಕ್ಟರಿಯಲ್ಲಿ ಚಲಾಯಿಸಿ.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## ನಿಮ್ಮ ತಿಳುವಳಿಕೆಯನ್ನು ಪರಿಶೀಲಿಸಿ
 
-"add2" ಎಂಬ ಅಸ್ತಿತ್ವದಲ್ಲಿಲ್ಲದ ಟೂಲ್ ಅನ್ನು ಈ ಆಜ್ಞೆಯೊಂದಿಗೆ ಪರೀಕ್ಷಿಸಿ:
+ಕರೆ ಮಾಡುವವರು ಅಗತ್ಯವಿರುವ ಆರ್ಗ್ಯುಮೆಂಟ್ ಅನ್ನು ಒದಗಿಸದಿದ್ದರೆ ಏನಾಗುತ್ತದೆ? ಮೌಲ್ಯಮಾಪಕವು
+ಅಂಕಗಣಿತದ ಫಲಿತಾಂಶವನ್ನು ಹಿಂತಿರುಗಿಸುವ ಬದಲು ಉಪಕರಣದ ದೋಷವನ್ನು ವರದಿ ಮಾಡುತ್ತದೆ.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## ಸಾರಾಂಶ
 
-ನೀವು ಈಗ ನಿಮ್ಮ ಮಾನ್ಯತೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತಿದೆ ಎಂದು ತೋರಿಸುವ ಈ ಸಂದೇಶವನ್ನು ನೋಡಬೇಕು:
+ನೋಂದಣಿಯು ಉಪಕರಣಗಳನ್ನು ವಿವರಿಸುತ್ತದೆ ಮತ್ತು ವಿತರಣೆಯ ಮೊದಲು ಅವುಗಳ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಮೌಲ್ಯೀಕರಿಸುತ್ತದೆ.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## ಮುಂದೇನು
 
-ಹಾಗೂ `c` ಎಂಬ ಪರಿಮಾಣವನ್ನು schema ಮೂಲಕ ನಿರಾಕರಿಸಬೇಕಾದಂತೆ ಕಳುಹಿಸುವುದನ್ನು ಪ್ರಯತ್ನಿಸಿ:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-ನೀವು ಈಗ "ಅಮಾನ್ಯವಾದ ವಾದಗಳು" ದೋಷವನ್ನು ನೋಡಬೇಕು:
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+ಮರಳಿ [ಸುಧಾರಿತ ಸರ್ವರ್ ಪಾಠಕ್ಕೆ](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**ಅಸ್ವೀಕರಣ**:  
-ಈ ದಸ್ತಾವೇಜು AI ಅನುವಾದ ಸೇವೆ [Co-op Translator](https://github.com/Azure/co-op-translator) ಬಳಸಿ ಅನುವಾದಿಸಲಾಗಿದೆ. ನಾವು ನಿಖರತೆಯಿಗಾಗಿ ಪ್ರಯತ್ನಿಸುತ್ತಿದ್ದರೂ, ಸ್ವಯಂಚಾಲಿತ ಅನುವಾದಗಳಲ್ಲಿ ತಪ್ಪುಗಳು ಅಥವಾ ಅಸತ್ಯತೆಗಳು ಇರಬಹುದು ಎಂದು ದಯವಿಟ್ಟು ಗಮನಿಸಿ. ಮೂಲ ಭಾಷೆಯಲ್ಲಿರುವ ಮೂಲ ದಸ್ತಾವೇಜನ್ನು ಅಧಿಕೃತ ಮೂಲವೆಂದು ಪರಿಗಣಿಸಬೇಕು. ಪ್ರಮುಖ ಮಾಹಿತಿಗಾಗಿ, ವೃತ್ತಿಪರ ಮಾನವ ಅನುವಾದವನ್ನು ಶಿಫಾರಸು ಮಾಡಲಾಗುತ್ತದೆ. ಈ ಅನುವಾದ ಬಳಕೆಯಿಂದ ಉಂಟಾಗುವ ಯಾವುದೇ ತಪ್ಪು ಅರ್ಥಮಾಡಿಕೊಳ್ಳುವಿಕೆ ಅಥವಾ ತಪ್ಪು ವಿವರಣೆಗಳಿಗೆ ನಾವು ಹೊಣೆಗಾರರಾಗುವುದಿಲ್ಲ.
+**ಅಸ್ವೀಕಾರ**:
+ಈ ದಸ್ತಾವೇಜು AI ಅನುವಾದ ಸೇವೆ [Co-op Translator](https://github.com/Azure/co-op-translator) ಬಳಸಿ ಅನುವಾದಿಸಲಾಗಿದೆ. ನಾವು ನಿಖರತೆಯನ್ನು ಸಾಧಿಸಲು ಪ್ರಯತ್ನಿಸುತ್ತಿದ್ದರೂ, ದಯವಿಟ್ಟು ಗಮನಿಸಿ, ಸ್ವಯಂಚಾಲಿತ ಅನುವಾದಗಳಲ್ಲಿ ದೋಷಗಳು ಅಥವಾ ಅಸಡ್ಡೆಗಳು ಇರಬಹುದು. ಮೂಲ ಭಾಷೆಯಲ್ಲಿರುವ ಮೂಲ ದಸ್ತಾವೇಜು ಪ್ರಾಮಾಣಿಕ ಮೂಲವೆಂದು ಪರಿಗಣಿಸಬೇಕು. ಪ್ರಮುಖ ಮಾಹಿತಿಗಾಗಿ, ವೃತ್ತಿಪರ ಮಾನವ ಅನುವಾದವನ್ನು ಶಿಫಾರಸು ಮಾಡಲಾಗುತ್ತದೆ. ಈ ಅನುವಾದವನ್ನು ಬಳಸುವ ಮೂಲಕ ಉಂಟಾಗುವ ಯಾವುದೇ ತಪ್ಪು ಅರ್ಥಗಳ ಅಥವಾ ತಪ್ಪು ವ್ಯಾಖ್ಯಾನಗಳ ಬಗ್ಗೆ ನಾವು ಹೊಣೆಗಾರರಲ್ಲ.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

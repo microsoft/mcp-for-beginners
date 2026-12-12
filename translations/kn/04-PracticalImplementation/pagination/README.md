@@ -1,465 +1,234 @@
-# MCPನಲ್ಲಿ ಪುಟವಿಡಿಸುವಿಕೆ ಮತ್ತು ದೊಡ್ಡ ಫಲಿತಾಂಶ ಸೆಟ್‌ಗಳು
+# ಪುಟವಿಭಜನೆ ಮತ್ತು ದೊಡ್ಡ ಫಲಿತಾಂಶ ಸಮೂಹಗಳು
 
-ನಿಮ್ಮ MCP ಸರ್ವರ್ ದೊಡ್ಡ ಡೇಟಾಸೆಟ್‌ಗಳನ್ನು ನಿರ್ವಹಿಸುವಾಗ — ಸಾವಿರಾರು ಕಡತಗಳು, ಡೇಟಾಬೇಸ್ ದಾಖಲೆಗಳು ಅಥವಾ ಹುಡುಕಾಟ ಫಲಿತಾಂಶಗಳನ್ನು ಸೂಚಿಸುವಾಗ — ಸ್ಮರಣಾಶಕ್ತಿಯನ್ನು ಪರಿಣಾಮಕಾರಿಯಾಗಿ ನಿರ್ವಹಿಸಲು ಮತ್ತು ಪ್ರತಿಕ್ರಿಯಾಶೀಲ ಬಳಕೆದಾರ ಅನುಭವಗಳನ್ನು ಒದಗಿಸಲು ಪುಟವಿಡಿಸುವಿಕೆ ಅಗತ್ಯ. ಈ ಮಾರ್ಗದರ್ಶಿಯಲ್ಲಿ MCPನಲ್ಲಿ ಪುಟವಿಡಿಸುವಿಕೆಯನ್ನು ಹೇಗೆ ಅನುಷ್ಠಾನಗೊಳಿಸಬೇಕು ಮತ್ತು ಬಳಸಬೇಕು ಎಂದು ಕುರಿತು ವಿವರಿಸಲಾಗಿದೆ.
+ಈ ಪಾಠವು ಗುರಿಯಾಗಿರಿಸುವುದು [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## ಪುಟವಿಡಿಸುವಿಕೆ ಮುಖ್ಯವೇನೊ
+**ಮಟ್ಟ:** ಮಧ್ಯಂತರ. **ಅಂದಾಜು ಸಮಯ:** 45–90 ನಿಮಿಷಗಳು, ಸೆಟಪ್ ಹೊರತುಪಡಿಸಿ
+ಮತ್ತು ಡೌನ್‌ಲೋಡ್‌ಗಳು. CPython ಬಳಸಿ `3.13.17` ಮತ್ತು ಅಧಿಕೃತ `mcp` SDK `2.3.0`.
 
-ಪುಟವಿಡಿಸುವಿಕೆಯಾಗದಿದ್ದರೆ, ದೊಡ್ಡ ಪ್ರತಿಕ್ರಿಯೆಗಳು ಪರಿಣಾಮಕಾರಿಯಾಗಿ:
+ಪ್ರಾರಂಭಿಸುವ ಮೊದಲು, ಪೂರ್ಣಗೊಳಿಸಿ [ಪ್ರಾಯೋಗಿಕ ಅನುಷ್ಠಾನ](../README.md) ಅಥವಾ
+ಪ್ರಮಾಣಿತ ಇನ್‌ಪುಟ್ ಮೂಲಕ Python ಕ್ಲೈಂಟ್ ಮತ್ತು ಸರ್ವರ್ ಅನ್ನು ಚಲಾಯಿಸಲು/ಔಟ್‌ಪುಟ್
+(`stdio`). ಕರ್ಸರ್ ಎಂದರೆ ಮುಂದಿನ ಪುಟಕ್ಕಾಗಿ ಸರ್ವರ್ ಒದಗಿಸುವ ಬುಕ್‌ಮಾರ್ಕ್;
+ಅಪಾರದರ್ಶಕ ಕರ್ಸರ್ ಎಂದರೆ ಕ್ಲೈಂಟ್ ವ್ಯಾಖ್ಯಾನಿಸದ ಮೌಲ್ಯವಾಗಿ ಪರಿಗಣಿಸುವ ಕರ್ಸರ್.
 
-- **ಸ್ಮರಣೆ ಕೊರತೆ** - ಒಂದುಲ್ಲಾ ಸಾವಿರಾರು ದಾಖಲೆಗಳನ್ನು ಲೋಡ್ ಮಾಡುವುದು
-- **ಮಂದಗತಿ ಪ್ರತಿಕ್ರಿಯೆಗಳು** - ಎಲ್ಲಾ ಡೇಟಾ ಲೋಡ್ ಆಗುವವರೆಗೆ ಬಳಕೆದಾರರು ಕಾಯುತ್ತಾರೆ
-- **ಟೈಮೌಟ್ ದೋಷಗಳು** - ವಿನಂತಿಗಳು ಕಡ್ಡಾಯವಾದ ಸಮಯ ಮಿತಿ ಮೀರುವಿಕೆ
-- **ನಿಷ್ಪ್ರಭೆಎಐ ಕಾರ್ಯಕ್ಷಮತೆ** - LLMಗಳು ಭಾರೀ ಕಾನ್ಟೆಕ್ಸ್ಟ್‌ಗಳನ್ನು ಸಾಗಿಸಲು ತೊಂದರೆಗೊಳಗಾಗುತ್ತವೆ
+ಮಿತಿಗೊಳಿಸಿದ ಪುಟಗಳನ್ನು ಹಿಂತಿರುಗಿಸುವುದು, ಅಪಾರದರ್ಶಕ ಕರ್ಸರ್ ಅನ್ನು ಮುಂದಕ್ಕೆ ಸಾಗಿಸುವುದು, ಸ್ಥಿರ ಕ್ರಮವನ್ನು ಉಳಿಸುವುದು,
+ಮತ್ತು ಅಮಾನ್ಯ ಕರ್ಸರ್‌ಗಳನ್ನು ತಿರಸ್ಕರಿಸುವುದನ್ನು ಕಲಿಯಿರಿ. ಚಲಾಯಿಸಬಹುದಾದ
+[ಸರ್ವರ್](../../../../04-PracticalImplementation/pagination/server.py) ಮತ್ತು [ಕ್ಲೈಂಟ್](../../../../04-PracticalImplementation/pagination/client.py) ಅಧಿಕೃತ SDK ಅನ್ನು ಬಳಸುತ್ತವೆ.
 
-MCP ನವು ಫಲಿತಾಂಶ ಸೆಟ್‌ಗಳನ್ನು ನಂಬಿಕೆಯಿಡುವ, ಸ್ಥಿರ ಪುಟವಿಡಿಸುವಿಕೆಗಾಗಿ **ಕರ್ಸರ್ ಆಧಾರಿತ ಪುಟವಿಡಿಸುವಿಕೆ**ಗಳನ್ನು ಬಳಸುತ್ತದೆ.
+## ಪುಟವಿಭಜನೆ ಏಕೆ?
 
----
+ಸಂಪೂರ್ಣ ಡೇಟಾಬೇಸ್ ಅಥವಾ ಡೈರೆಕ್ಟರಿಯನ್ನು ಹಿಂತಿರುಗಿಸುವುದರಿಂದ ಮೆಮೊರಿ ತುಂಬಿಹೋಗಬಹುದು, ಮೊದಲ
+ಉಪಯುಕ್ತ ಪ್ರತಿಕ್ರಿಯೆ ತಡವಾಗಬಹುದು ಮತ್ತು ಕ್ಲೈಂಟ್‌ನ ಸಂದರ್ಭ ಅಥವಾ ವಿನಂತಿ ಮಿತಿಯನ್ನು ಮೀರಬಹುದು. ಒಂದೇ ಸಲಕ್ಕೆ ಒಂದು ಮಿತಿಗೊಳಿಸಿದ ಪುಟವನ್ನು ಪಡೆದು
+ಸಂಸ್ಕರಿಸಿ.
 
-## MCP ಪುಟವಿಡಿಸುವಿಕೆ ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ
-
-### ಕರ್ಸರ್ ತತ್ವ
-
-**ಕರ್ಸರ್** ಎನ್ನುವುದು ಫಲಿತಾಂಶದ ಸೆಟ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಸ್ಥಾನವನ್ನು ಗುರುತಿಸುವ ಅನಾಮಿಕ ಸ್ಟ್ರಿಂಗ್. ಇದನ್ನು ದೀರ್ಘ ಪುಸ್ತಕದ ಬುಕ್‌ಮಾರ್ಕ್ ಎಂದು ತಿಳಿಯಿರಿ.
+MCP ಕರ್ಸರ್ ಪುಟವಿಭಜನೆಯನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ `tools/list`, `resources/list`,
+`prompts/list`, ಮತ್ತು `resources/templates/list`. ಒಂದು ಪುಟದಲ್ಲಿ ನಮೂದುಗಳಿರುತ್ತವೆ ಮತ್ತು,
+ಇನ್ನೊಂದು ಪುಟವಿದ್ದರೆ, `nextCursor`. ಕ್ಲೈಂಟ್ ಮುಂದಿನ ವಿನಂತಿಯಲ್ಲಿ ಅದೇ ಮೌಲ್ಯವನ್ನು
+`cursor` ಎಂದು ಕಳುಹಿಸುತ್ತದೆ. ಇಲ್ಲದ ಅಥವಾ null `nextCursor` ಪರಿಕ್ರಮಣವನ್ನು ಕೊನೆಗೊಳಿಸುತ್ತದೆ.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: tools/list (ಕರ್ಸರ್ ಇಲ್ಲ)
-    Server-->>Client: tools [1-10], nextCursor: "abc123"
-    
-    Client->>Server: tools/list (ಕರ್ಸರ್: "abc123")
-    Server-->>Client: tools [11-20], nextCursor: "def456"
-    
-    Client->>Server: tools/list (ಕರ್ಸರ್: "def456")
-    Server-->>Client: tools [21-25], nextCursor: null (ಅಂತ್ಯ)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### MCP ವಿಧಾನಗಳಲ್ಲಿ ಪುಟವಿಡಿಸುವಿಕೆ
+## ಸಂಪೂರ್ಣ ಉದಾಹರಣೆಯನ್ನು ಚಲಾಯಿಸಿ
 
-ಈ MCP ವಿಧಾನಗಳು ಪುಟವಿಡಿಸುವಿಕೆಯನ್ನು ಬೆಂಬಲಿಸುತ್ತವೆ:
+ಈ ಡೈರೆಕ್ಟರಿಯಿಂದ, Python ಬಳಸಿ `3.13.17`:
 
-| ವಿಧಾನ | ಹಿಂತಿರುಗಿಸುವುದು | ಕರ್ಸರ್ ಬೆಂಬಲ |
-|--------|---------|----------------|
-| `tools/list` | ಟೂಲಿನ ವ್ಯಾಖ್ಯಾನಗಳು | ✅ |
-| `resources/list` | ಸಂಪನ್ಮೂಲ ವ್ಯಾಖ್ಯಾನಗಳು | ✅ |
-| `prompts/list` | ಪ್ರಾಂಪ್ಟ್ ವ್ಯಾಖ್ಯಾನಗಳು | ✅ |
-| `resources/templates/list` | ಸಂಪನ್ಮೂಲ ಟೆಂಪ್ಲೇಟುಗಳು | ✅ |
-
----
-
-## ಸರ್ವರ್ ಅನುಷ್ಠಾನ
-
-### ಪೈಥಾನ್ (ಫಾಸ್ಟ್ MCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# ಅನುಕರಿಸಿದ ದೊಡ್ಡ ಡೇಟಾಸೆಟ್
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # ಪ್ರಾರಂಭಿಕ ಅನುಕ್ರಮಣಿಕೆಯನ್ನು ಪಡೆಯಲು ಕರ್ಸರ್ ಡಿಕೋಡ್ ಮಾಡಿ
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # ಫಲಿತಾಂಶಗಳ ಪುಟವನ್ನು ಪಡೆಯಿರಿ
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # ಮುಂದಿನ ಕರ್ಸರ್ ಅನ್ನು ಲೆಕ್ಕಿಸು
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### ಟೈಪ್ ಸ್ರಿಪ್ಟ್
+ಕ್ಲೈಂಟ್ ತನ್ನದೇ subprocess ಅನ್ನು ಪ್ರಾರಂಭಿಸಿ, ಎಲ್ಲಾ ಹನ್ನೆರಡು ಐಟಂ ಹೆಸರುಗಳನ್ನು JSON ರೂಪದಲ್ಲಿ ಮುದ್ರಿಸುತ್ತದೆ.
+ಪರೀಕ್ಷಾ ಸೂಟ್ ಈ ಕ್ಯಾಟಲಾಗ್, ಖಾಲಿ-ಕರ್ಸರ್ ಫಿಕ್ಸ್ಚರ್, ಕ್ಯಾಶಿಂಗ್ ಲ್ಯಾಬ್
+ಮತ್ತು ಪ್ರಾಯೋಗಿಕ Python ಮಾದರಿಯನ್ನು ಒಳಗೊಂಡಿದೆ.
+ಹುಡುಕಿ `"items": ["Item 001", ... "Item 012"]` ಮತ್ತು
+`"supported_versions"` ಇವುಗಳನ್ನು ಒಳಗೊಂಡಿರುವ `2026-07-28`. ನಿಖರವಾದ JSON ಅನ್ನು
+ಒಂದೇ ಸಾಲಿನಲ್ಲಿ ಮುದ್ರಿಸಲಾಗುತ್ತದೆ. ಮೊದಲೇ ನಿಲ್ಲಿಸಲು, Ctrl+C ಒತ್ತಿರಿ.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+PowerShell ಸಕ್ರಿಯಗೊಳಿಸುವಿಕೆಯನ್ನು ನಿರ್ಬಂಧಿಸಿದರೆ, ಅದರ ಬದಲಿಗೆ ಇಂಟರ್‌ಪ್ರಿಟರ್ ಅನ್ನು ನೇರವಾಗಿ ಬಳಸಿ:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+ನಂತರ `.\.venv\Scripts\python.exe client.py` ಮತ್ತು
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` ನಂತರ
+ಸ್ಥಾಪನೆ. ಆಮದು ವಿಫಲವಾದರೆ, ಸಕ್ರಿಯ ಪರಿಸರದಲ್ಲಿ ಸ್ಥಾಪನಾ ಆಜ್ಞೆ ಯಶಸ್ವಿಯಾಗಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ.
+ಸಕ್ರಿಯ ಪರಿಸರದಲ್ಲಿ.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Windows ದೋಷನಿವಾರಣೆ:** ಇದರಿದ್ದರೂ ಅನ್ವೇಷಣೆ ಸಮಯ ಮೀರಬಹುದು
+`PYTHONUNBUFFERED=1`. ಕ್ಲೈಂಟ್ ಅಥವಾ ಪರೀಕ್ಷೆಗಳು ಕಾಯುತ್ತಾ ಸಮಯ ಮೀರಿದರೆ
+`server/discover`, ನಿಮ್ಮ Python ಮತ್ತು `mcp` ಆವೃತ್ತಿಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ದೋಷವನ್ನು ದಾಖಲಿಸಿ,
+ಮತ್ತು ಕ್ಯಾಟಲಾಗ್‌ನ ಸಂಪೂರ್ಣ ಪರಿಕ್ರಮಣ ನಡೆದಿದೆ ಎಂದು ಊಹಿಸಬೇಡಿ.
 
-// ಅನুকರಣೆಯ ದೊಡ್ಡ ಡೇಟಾಸೆಟ್
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+ಕ್ಯಾಟಲಾಗ್ ಸಾರ್ವಜನಿಕ, ಬದಲಿಸಲಾಗದ ಮತ್ತು ಉದ್ದೇಶಪೂರ್ವಕವಾಗಿ ಚಿಕ್ಕದಾಗಿದೆ: ಹನ್ನೆರಡು ಸಂಪನ್ಮೂಲಗಳನ್ನು
+ನಾಲ್ಕರ ಪುಟಗಳಾಗಿ ಒದಗಿಸಲಾಗುತ್ತದೆ. ಇದು ಡೇಟಾಬೇಸ್ ಕಾರ್ಯಕ್ಷಮತೆ ಅಥವಾ
+ಅಧಿಕಾರೀಕರಣವನ್ನು ಪ್ರದರ್ಶಿಸುವುದಿಲ್ಲ. ಎರಡೂ ಎಂಡ್‌ಪಾಯಿಂಟ್‌ಗಳು ಸ್ಥಳೀಯ stdio ಪ್ರಕ್ರಿಯೆಗಳು, ದೂರಸ್ಥ ಸೇವೆಗಳಲ್ಲ.
 
-const PAGE_SIZE = 10;
+## ಅನುಷ್ಠಾನವನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಿ
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // ಕರ್ಸರ್ ಅನ್ನು ಡಿಕೋಡ್ ಮಾಡಿ
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // ಫಲಿತಾಂಶಗಳ ಪುಟವನ್ನು ಪಡೆದುಕೊಳ್ಳಿ
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // ಮುಂದಿನ ಕರ್ಸರ್ ಅನ್ನು ಲೆಕ್ಕಿಸಿ
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### ಸರ್ವರ್ callback‌ಗಳು
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) ಕೆಳಮಟ್ಟದ SDK ಯ `on_list_resources` callback ಅನ್ನು
+ಬಳಸುತ್ತದೆ, ಏಕೆಂದರೆ ಪುಟವಿಭಜನೆಯನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ನಿಯಂತ್ರಿಸಬೇಕಿದೆ. callback ಎಂದರೆ ವಿನಂತಿ ಬಂದಾಗ SDK ಕರೆಯುವ ಫಂಕ್ಷನ್.
+ಈ callback ಪುಟವಿಭಜನೆ
+ಪ್ಯಾರಾಮೀಟರ್‌ಗಳನ್ನು ಸ್ವೀಕರಿಸಿ, ಒಂದು `ListResourcesResult`ಹಿಂತಿರುಗಿಸುತ್ತದೆ. SDK ಸರ್ವರ್‌ನ
+ವಿವರಗಳು ಮತ್ತು ಕ್ಯಾಶ್ ಸುಳಿವುಗಳನ್ನು ಸೇರಿಸುತ್ತದೆ: private ಎಂದರೆ ಫಲಿತಾಂಶವು ಹಂಚಿಕೆಯ ಕ್ಯಾಶ್‌ಗಾಗಿ ಅಲ್ಲ,
+ಮತ್ತು ಶೂನ್ಯ ಅವಧಿ ಎಂದರೆ ಅದನ್ನು ಹೊಸ ಫಲಿತಾಂಶದಂತೆ ಮರುಬಳಕೆ ಮಾಡಬಾರದು.
+
+ಕ್ಯಾಟಲಾಗ್‌ನ
+ಆವೃತ್ತಿಗೆ `v1`ತಾನು ನೀಡಬಹುದಾದ ನಿಖರ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಮಾತ್ರ ಸರ್ವರ್ ಗುರುತಿಸುತ್ತದೆ. ಪರಿಶೀಲಿಸದ ಪಟ್ಟಿ ಆಫ್‌ಸೆಟ್ ಆಗಿ ಅನಿಯಂತ್ರಿತ ಇನ್‌ಪುಟ್ ಅನ್ನು ಅದು ಎಂದಿಗೂ ಪರಿವರ್ತಿಸುವುದಿಲ್ಲ.
+ಖಾಲಿ, ತಪ್ಪಾದ, ವ್ಯಾಪ್ತಿಯ ಹೊರಗಿನ ಅಥವಾ ಹಳತಾದ ಕರ್ಸರ್‌ಗಳಿಗೆ, ಮೊದಲ ಪುಟದಿಂದ ಮೌನವಾಗಿ ಮರುಪ್ರಾರಂಭಿಸುವ ಬದಲು `-32602`
+(`Invalid Params`)ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ. ಈ
+ಸರ್ವರ್ ಎಂದಿಗೂ ನೀಡುವುದಿಲ್ಲ `""`, ಆದ್ದರಿಂದ ಇಲ್ಲಿ ಖಾಲಿ ಕರ್ಸರ್ ಎಂದರೆ ಅದು ನೀಡದ ಕರ್ಸರ್ ಮಾತ್ರ.
+ಮತ್ತೊಂದು ಸರ್ವರ್ `""` ಅನ್ನು ನಿಜವಾದ ಕರ್ಸರ್ ಆಗಿ ನೀಡಬಹುದು; ನೋಡಿ
+[ಖಾಲಿ ಕರ್ಸರ್ ಅನ್ನು ಬಿಡಲ್ಪಟ್ಟ ಕರ್ಸರ್‌ನಿಂದ ಬೇರ್ಪಡಿಸಿ](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` ಅದೇ ಕ್ಯಾಟಲಾಗ್‌ನಲ್ಲಿರುವ URI ಗಳನ್ನು ಮಾತ್ರ ಪರಿಹರಿಸುತ್ತದೆ; ತಿಳಿಯದ
+ಐಟಂ ಕೂಡ `-32602`.
+
+ಎಂದು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. ಈ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳ ಪಠ್ಯ ರೂಪವು ಕ್ಲೈಂಟ್ API ಅಲ್ಲ. ಕ್ಲೈಂಟ್‌ಗಳು
+ಅದನ್ನು ವಿಶ್ಲೇಷಿಸಬಾರದು, ಹೆಚ್ಚಿಸಬಾರದು ಅಥವಾ ತಮ್ಮದೇ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಸೃಷ್ಟಿಸಬಾರದು.
+
+### ಕ್ಲೈಂಟ್ ಪರಿಕ್ರಮಣ
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) ಪ್ರಸ್ತುತ ಪ್ರೋಟೋಕಾಲ್ ಅನ್ನು ಆಯ್ಕೆಮಾಡಿ,
+`server/discover` ಸರ್ವರ್ ಏನನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ ಎಂದು ಕೇಳಲು ಕಳುಹಿಸುತ್ತದೆ. ಆವೃತ್ತಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿದಾಗ SDK ಪೂರ್ವಭರ್ತಿ ಮಾಡಿದ ಅನ್ವೇಷಣಾ ಫಲಿತಾಂಶವನ್ನೂ ಹೊಂದಿರುತ್ತದೆ.
+ಆ ಸ್ಥಳೀಯ ಫಲಿತಾಂಶ ಮಾತ್ರ ಸರ್ವರ್‌ಗೆ ವಿನಂತಿ ತಲುಪಿದೆ ಎಂಬುದನ್ನು ಸಾಬೀತುಪಡಿಸುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ಕ್ಲೈಂಟ್ ನಿಜವಾದ ಪ್ರತಿಕ್ರಿಯೆಯನ್ನು ಪರಿಶೀಲಿಸಿ
+ಬಳಸುತ್ತದೆ.
+ನಂತರ ಪರಿಕ್ರಮಣವು:
+
+ಹೀಗೆ ಮುಂದುವರಿಯುತ್ತದೆ:
+
+1. ಕರ್ಸರ್ ಇಲ್ಲದೆ ಮೊದಲ ಪುಟಕ್ಕೆ ವಿನಂತಿ ಮಾಡುತ್ತದೆ.
+2. ಹಿಂತಿರುಗಿಸಿದ ನಮೂದುಗಳನ್ನು ಸಂಸ್ಕರಿಸಿ, ಅವುಗಳ ಸಂಪನ್ಮೂಲಗಳನ್ನು ಓದುತ್ತದೆ.
+3. ಅದನ್ನು `next_cursor` ಬದಲಾಗದೆಯೇ ಹಿಂದಕ್ಕೆ ಕಳುಹಿಸುತ್ತದೆ.
+4. ಮುಂದಿನ ಕರ್ಸರ್ ಇಲ್ಲದಿದ್ದಾಗ ಮಾತ್ರ ನಿಲ್ಲುತ್ತದೆ. ಪರಿಶೀಲನೆಯು `cursor is None`ಆದ್ದರಿಂದ
+   ಖಾಲಿ-ಸ್ಟ್ರಿಂಗ್ ಕರ್ಸರ್ ಇದ್ದರೂ ಪರಿಕ್ರಮಣ ಮುಂದುವರಿಯುತ್ತದೆ.
+5. ಅನಂತವಾಗಿ ಸುತ್ತುವುದಕ್ಕಿಂತ ಪುನರಾವರ್ತಿತ ಕರ್ಸರ್ ಅನ್ನು ತಿರಸ್ಕರಿಸುತ್ತದೆ.
+
+ಈ `iter_pages(client)` ಸಹಾಯಕವು [client.py](../../../../04-PracticalImplementation/pagination/client.py) ಹಂತಗಳು 1,
+3, 4 ಮತ್ತು 5 ಅನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸಿ, ಒಂದೊಂದೇ ಪುಟವನ್ನು ಒದಗಿಸುತ್ತದೆ.
+
+ಓದಲು ಸುಲಭವಾದ ಔಟ್‌ಪುಟ್‌ಗಾಗಿ ಈ ಚಿಕ್ಕ ಪ್ರದರ್ಶನವು ಹನ್ನೆರಡು ಐಟಂ ಹೆಸರುಗಳನ್ನು ಸಂಗ್ರಹಿಸುತ್ತದೆ.
+ದೊಡ್ಡ ಡೇಟಾಸೆಟ್‌ಗಳಿಗಾಗಿ, ಎಲ್ಲಾ ನಮೂದುಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳುವ ಬದಲು ಲೂಪ್‌ನೊಳಗೆ ಪ್ರತಿ ಪುಟವನ್ನು ಸಂಸ್ಕರಿಸಿ ಅಥವಾ ಒದಗಿಸಿ.
+ನಿಮ್ಮ ಅಪ್ಲಿಕೇಶನ್‌ನ ಬಜೆಟ್‌ಗೆ ಅನುಗುಣವಾಗಿ ಒಟ್ಟು ಪುಟಗಳು, ಕಳೆದ ಸಮಯ ಮತ್ತು ನಂತರದ
+ಸಂಪನ್ಮೂಲ ಓದುಗಳನ್ನು ಮಿತಿಗೊಳಿಸಿ.
+
+## ಖಾಲಿ ಕರ್ಸರ್ ಅನ್ನು ಬಿಡಲ್ಪಟ್ಟ ಕರ್ಸರ್‌ನಿಂದ ಬೇರ್ಪಡಿಸಿ
+
+ಇಲ್ಲದ ವಿನಂತಿಯು `cursor` ಮೊದಲ ಪುಟವನ್ನು ಕೇಳುತ್ತದೆ. ಇರುವ ವಿನಂತಿಯು
+`cursor: ""` ಖಾಲಿ ಸ್ಟ್ರಿಂಗ್‌ನೊಂದಿಗೆ ಸರ್ವರ್ ಸೂಚಿಸಿದ ಪುಟವನ್ನು ಕೇಳುತ್ತದೆ.
+ಇವು ಬೇರೆ ಬೇರೆ ವಿನಂತಿಗಳು, ಆದ್ದರಿಂದ ಅವುಗಳನ್ನು ವಿಭಿನ್ನವಾಗಿ ಪರಿಗಣಿಸಿ.
+
+ಈ [ಪುಟವಿಭಜನೆ ನಿರ್ದಿಷ್ಟೀಕರಣವು](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+ಹೀಗೆ ಹೇಳುತ್ತದೆ:
+
+- ಕ್ಲೈಂಟ್‌ಗಳು **ಕಡ್ಡಾಯವಾಗಿ** ಕರ್ಸರ್‌ಗಳನ್ನು ಅಪಾರದರ್ಶಕ ಟೋಕನ್‌ಗಳಾಗಿ ಪರಿಗಣಿಸಬೇಕು.
+- ಖಾಲಿ ಸ್ಟ್ರಿಂಗ್ ಮಾನ್ಯವಾದ ಕರ್ಸರ್ ಆಗಿರುವುದರಿಂದ, ಅದನ್ನು **ಕಡ್ಡಾಯವಾಗಿ ಮಾಡಬಾರದು** ಫಲಿತಾಂಶಗಳ
+  ಅಂತ್ಯವೆಂದು ಪರಿಗಣಿಸುವುದನ್ನು.
+- ಕ್ಲೈಂಟ್‌ಗಳು **ಸಾಧ್ಯವಾದರೆ** ಇಲ್ಲದ `nextCursor` ಅನ್ನು ಫಲಿತಾಂಶಗಳ ಅಂತ್ಯವೆಂದು ಪರಿಗಣಿಸಬೇಕು.
+- ಅಮಾನ್ಯ ಕರ್ಸರ್‌ಗಳು **ಸಾಧ್ಯವಾದರೆ** ಕೋಡ್ ಇರುವ ದೋಷವನ್ನು ಉಂಟುಮಾಡಬೇಕು `-32602`.
+- ಕ್ಲೈಂಟ್‌ಗಳು **ಕಡ್ಡಾಯವಾಗಿ ಮಾಡಬಾರದು** ನಿಗದಿತ ಪುಟ ಗಾತ್ರವಿದೆ ಎಂದು ಊಹಿಸುವುದನ್ನು.
+
+ಈ [ಕ್ಯಾಶಿಂಗ್ ನಿರ್ದಿಷ್ಟೀಕರಣವು](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+ಇದನ್ನೂ ಸೇರಿಸುತ್ತದೆ: ಸರ್ವರ್‌ಗಳು **ಕಡ್ಡಾಯವಾಗಿ** ಅದೇ ನಿಯಮವನ್ನು `cacheScope` ನಿರ್ದಿಷ್ಟ ಪಟ್ಟಿಯ ವಿನಂತಿಯ ಎಲ್ಲಾ ಪ್ರತಿಕ್ರಿಯಾ ಪುಟಗಳಿಗೆ
+ಅನ್ವಯಿಸಬೇಕು.
+
+ಅಭ್ಯಾಸ: Python ನಲ್ಲಿ, ಕರ್ಸರ್ ಅನ್ನು ಇದಕ್ಕೆ ಹೋಲಿಸಿ `None`. `if not cursor` ಮತ್ತು
+`if cursor:` ಎರಡನ್ನೂ `""` “ಇನ್ನಷ್ಟು ಪುಟಗಳಿಲ್ಲ” ಎಂದು ಪರಿಗಣಿಸುತ್ತವೆ, ಆದ್ದರಿಂದ ಪರಿಕ್ರಮಣ ಬೇಗ ನಿಲ್ಲುತ್ತದೆ
+ಮತ್ತು ಪಟ್ಟಿಯ ಉಳಿದ ಭಾಗವನ್ನು ಮೌನವಾಗಿ ಕೈಬಿಡುತ್ತದೆ. TypeScript ನಲ್ಲಿ, ಸತ್ಯಾಸತ್ಯತೆ ಪರೀಕ್ಷಿಸುವ ಬದಲು
+`undefined` ಇದರೊಂದಿಗೆ ಹೋಲಿಸಿ.
+
+ಈ [ಪುಟವಿಭಜನೆ ಪರೀಕ್ಷೆಗಳು](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) ಚಿಕ್ಕ
+ಫಿಕ್ಸ್ಚರ್ ಸರ್ವರ್ ಅನ್ನು ಬಳಸುತ್ತವೆ; ಅದರ ಮೊದಲ `nextCursor` ಕರ್ಸರ್ `""`ಆಗಿರುತ್ತದೆ. ಪ್ರತಿ ಪ್ರಕರಣವನ್ನು
+ಪ್ರತ್ಯೇಕವಾಗಿ ಪರಿಶೀಲಿಸುತ್ತವೆ:
+
+| ಪರೀಕ್ಷೆ | ವಿನಂತಿ | ಇದು ಸಾಬೀತುಪಡಿಸುವುದು |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | ಕರ್ಸರ್ ಇಲ್ಲ | ಸರ್ವರ್ ಮೊದಲ ಪುಟವನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ ಮತ್ತು ಅದರ `nextCursor` ಇದೆ `""`, ಅಂದರೆ ಇನ್ನಷ್ಟು ಫಲಿತಾಂಶಗಳು ಇವೆ. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | ಸರ್ವರ್ ಮೊದಲನೆಯದಕ್ಕಲ್ಲ, ಎರಡನೆಯ ಪುಟವನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | ಪರಿಕ್ರಮಣವು ಕರ್ಸರ್ ಇಲ್ಲದೆ ಪ್ರಾರಂಭಿಸಿ, ನಂತರ `""`, ನಂತರ `page-3`ಕಳುಹಿಸುತ್ತದೆ, ಎಲ್ಲಾ ಐದು ಐಟಂಗಳನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ ಮತ್ತು ಪ್ರತಿಯೊಂದು ಪುಟದಲ್ಲೂ ಒಂದೇ `ttlMs` ಮತ್ತು `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | ಮೊದಲ ಪುಟ ಕ್ಯಾಶ್ ಆಗಿದೆ, ನಂತರ `cursor: ""` | SDK ಕ್ಲೈಂಟ್ ಕರ್ಸರ್ ಇಲ್ಲದ ಪುಟವನ್ನು ಮಾತ್ರ ಕ್ಯಾಶ್ ಮಾಡಿತು. ಆ `""` ವಿನಂತಿ ಇನ್ನೂ ಸರ್ವರ್‌ಗೆ ತಲುಪಿತು. |
+
+ಪರೀಕ್ಷೆಗಳನ್ನು ನೀವೇ ಪರಿಶೀಲಿಸಲು, `if cursor is None` ಇದನ್ನು `iter_pages` ರಲ್ಲಿ
+`if not cursor` ಗೆ ಬದಲಾಯಿಸಿ, ನಂತರ ಅವುಗಳನ್ನು ಚಲಾಯಿಸಿ. ಪರಿಕ್ರಮಣ ಪರೀಕ್ಷೆ ವಿಫಲವಾಗುತ್ತದೆ, ಏಕೆಂದರೆ ಮೊದಲ
+ಪುಟ ಮಾತ್ರ ಪಡೆಯಲಾಗುತ್ತದೆ. ನಂತರ ಬದಲಾವಣೆಯನ್ನು ಹಿಂದಕ್ಕೆ ಸರಿಸಿ.
+
+## ಕರ್ಸರ್ ತಂತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ
+
+| ಡೇಟಾ | ಸೂಕ್ತ ವಿಧಾನ | ಪ್ರಮುಖ ಮಿತಿ |
+| --- | --- | --- |
+| ಬದಲಿಸಲಾಗದ ಕ್ಯಾಟಲಾಗ್ | ನಿಖರ ಆವೃತ್ತಿಯ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳು | ಹಳತಾದ ಆವೃತ್ತಿಗಳನ್ನು ತಿರಸ್ಕರಿಸಿ |
+| ಬದಲಾಗುವ ಟೇಬಲ್ | ಸ್ಥಿರ ಕೀ ಜೊತೆಗೆ ಟೈ-ಬ್ರೇಕರ್ | ಸೇರಿಸುವಿಕೆ ಮತ್ತು/ಅಳಿಸುವಿಕೆಯ ವರ್ತನೆಯನ್ನು ನಿರ್ಧರಿಸಿ |
+| ಒಂದು ನಿರ್ದಿಷ್ಟ ಸಮಯದ ಸ್ನ್ಯಾಪ್‌ಶಾಟ್ ವರದಿ | ಸ್ನ್ಯಾಪ್‌ಶಾಟ್ ID ಮತ್ತು ಕೊನೆಯ ಕೀ | ಉಳಿಸಿಕೊಂಡ ಸ್ನ್ಯಾಪ್‌ಶಾಟ್‌ಗಳ ಅವಧಿ ಮುಗಿಸಿ |
+| ಖಾಸಗಿ ಕ್ವೇರಿ | ಸ್ಥಿತಿಯನ್ನು ರಕ್ಷಿಸಿ, ಕರೆ ಮಾಡಿದವರೊಂದಿಗೆ ಜೋಡಿಸಿ | ಪ್ರತಿ ಪುಟದಲ್ಲೂ ಮತ್ತೆ ಅಧಿಕಾರ ಪರಿಶೀಲಿಸಿ |
+
+ಸಾಲುಗಳಲ್ಲಿ ವಿಂಗಡಣೆ ಮೌಲ್ಯ ಒಂದೇ ಆಗಿದ್ದರೆ, ಟೈ-ಬ್ರೇಕರ್ ಎಂದರೆ ಅವುಗಳಿಗೆ ಸ್ಥಿರ ಕ್ರಮ ನೀಡುವ ಹೆಚ್ಚುವರಿ ವಿಶಿಷ್ಟ ಮೌಲ್ಯ,
+ಉದಾಹರಣೆಗೆ ಐಟಂ ID.
+
+ಅಪಾರದರ್ಶಕ ಎಂದರೆ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಲಾಗಿದೆ ಅಥವಾ ಊಹಿಸಲಾಗದು ಎಂದಲ್ಲ. ಕರ್ಸರ್ ಎನ್ನುವುದು ದೃಢೀಕರಣವೂ ಅಲ್ಲ,
+ಐಟಂ ಓದುವ ಅನುಮತಿಯೂ ಅಲ್ಲ. Base64 ಡೇಟಾವನ್ನು ಪಠ್ಯವಾಗಿ ಪ್ರತಿನಿಧಿಸುತ್ತದೆ ಮತ್ತು ಸುಲಭವಾಗಿ ಡಿಕೋಡ್ ಮಾಡಬಹುದು; ಅದು ಎನ್‌ಕ್ರಿಪ್ಷನ್ ಅಲ್ಲ.
+Base64 ಮಾತ್ರದಿಂದ ಸಮಗ್ರತೆ ಅಥವಾ ಗೌಪ್ಯತೆ ಯಾವುದೂ ದೊರೆಯುವುದಿಲ್ಲ. ಸೂಕ್ಷ್ಮ ಡೇಟಾಗಾಗಿ, ಯಾವುದೇ ಕರ್ಸರ್ ಸ್ಥಿತಿಯನ್ನು ಪರಿಶೀಲಿತ
+ಕರೆದವರು, ಕ್ವೇರಿ, ವಿಂಗಡಣೆ ಕ್ರಮ, ಡೇಟಾಸೆಟ್ ಆವೃತ್ತಿ ಮತ್ತು ಅವಧಿ ಮುಕ್ತಾಯಕ್ಕೆ ಜೋಡಿಸಿ. ತಿದ್ದಿದ ಅಥವಾ
+ಅವಧಿ ಮೀರಿದ ಸ್ಥಿತಿಯನ್ನು ತಿರಸ್ಕರಿಸಿ ಮತ್ತು ರಹಸ್ಯಗಳನ್ನು ಕರ್ಸರ್‌ಗಳಲ್ಲಿ ಇಡುವುದನ್ನು ತಪ್ಪಿಸಿ.
+ರಹಸ್ಯಗಳನ್ನು ಕರ್ಸರ್‌ಗಳಲ್ಲಿ ಇಡುವುದನ್ನು ತಪ್ಪಿಸಿ.
+
+ಡೇಟಾಬೇಸ್‌ಗಳಿಗಾಗಿ, ಡೇಟಾ ಮೂಲದಲ್ಲೇ ವಿಂಗಡಣೆ, ಫಿಲ್ಟರಿಂಗ್ ಮತ್ತು ಪುಟ ಮಿತಿಗಳನ್ನು ಅನ್ವಯಿಸಿ.
+ಎಲ್ಲಾ ಸಾಲುಗಳನ್ನು ಲೋಡ್ ಮಾಡಿ ನಂತರ ತುಂಡುಮಾಡುವುದರಿಂದ ಮೆಮೊರಿ ಒತ್ತಡ ಪರಿಹಾರವಾಗುವುದಿಲ್ಲ.
+ಪುಟ ವಿನಂತಿಗಳ ನಡುವೆ ಡೈರೆಕ್ಟರಿಯ ಪುನರಾವರ್ತನಾ ಕ್ರಮ ಸ್ಥಿರವಾಗಿರುತ್ತದೆ ಎಂದು ಊಹಿಸಬೇಡಿ.
+
+## ವರ್ತನೆಯನ್ನು ಪರಿಶೀಲಿಸಿ
+
+ಈ [ಪ್ರೋಟೋಕಾಲ್ ಪರೀಕ್ಷೆಗಳು](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) ನೈಜ SDK
+ಕ್ಲೈಂಟ್‌ಗಳು ಮತ್ತು subprocess‌ಗಳನ್ನು ಬಳಸುತ್ತವೆ. ಅವು ಪರಿಶೀಲಿಸುವುದು:
+
+- ಮೂರು ಪುಟಗಳೂ ಮಿತಿಗೊಳಿಸಿದ, ಕ್ರಮಬದ್ಧ, ಸಂಪೂರ್ಣ ಮತ್ತು ಒಂದಕ್ಕೊಂದು ಅತಿಕ್ರಮಿಸದಂತಿವೆ.
+- ಕೊನೆಯ ಪುಟದಲ್ಲಿ ಮುಂದುವರಿಕೆ ಕರ್ಸರ್ ಇರುವುದಿಲ್ಲ.
+- ಮೊದಲ ಪುಟಕ್ಕೆ ಪುನರಾವರ್ತಿತ ವಿನಂತಿ ನಿರ್ಣಾಯಕ ಫಲಿತಾಂಶ ನೀಡುತ್ತದೆ.
+- ಅಮಾನ್ಯ ಮತ್ತು ಹಳತಾದ ಕರ್ಸರ್‌ಗಳು ಯಶಸ್ವಿ ಫಲಿತಾಂಶದಂತಿರುವ ಪುಟವನ್ನು ಹಿಂತಿರುಗಿಸುವ ಬದಲು ವಿಫಲವಾಗುತ್ತವೆ.
+- ಪಟ್ಟಿಯಲ್ಲಿರುವ ಸಂಪನ್ಮೂಲಗಳನ್ನು ಓದಬಹುದು; ತಿಳಿಯದ ಸಂಪನ್ಮೂಲಗಳು ವಿಫಲವಾಗುತ್ತವೆ.
+- ಪ್ರಸ್ತುತ ಫಲಿತಾಂಶ ಪ್ರಕಾರಗಳು ಮತ್ತು ಕ್ಯಾಶ್ ಕ್ಷೇತ್ರಗಳು ಇರುತ್ತವೆ.
+
+ಈ [ಪುಟವಿಭಜನೆ ಪರೀಕ್ಷೆಗಳು](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) ಪರಿಶೀಲಿಸುವುದು
+ಬಿಡಲ್ಪಟ್ಟ ಮತ್ತು ಖಾಲಿ-ಸ್ಟ್ರಿಂಗ್ ಕರ್ಸರ್‌ಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ; ಇದನ್ನು
+[ಖಾಲಿ ಕರ್ಸರ್ ಅನ್ನು ಬಿಡಲ್ಪಟ್ಟ ಕರ್ಸರ್‌ನಿಂದ ಬೇರ್ಪಡಿಸಿ](#tell-an-empty-cursor-from-an-omitted-one).
+ಈ ಡೈರೆಕ್ಟರಿಯಿಂದ, ಎರಡೂ ಫೈಲ್‌ಗಳನ್ನು ಚಲಾಯಿಸಿ:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### ಜಾವಾ (ಸ್ಪ್ರಿಂಗ್ MCP)
+ಇದರೊಂದಿಗೆ [Inspector CLI ಸೆಟಪ್](../README.md#inspector-cli-setup), ಚಲಾಯಿಸಿ:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // ದೊಡ್ಡ ಡೇಟಾಸೆಟ್ ಪ್ರಾರಂಭಿಸಿ
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // ಕರ್ಸರ್ ಡಿಕೋಡ್ ಮಾಡಿ
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // ಫಲಿತಾಂಶಗಳ ಪುಟ ಪಡೆಯಿರಿ
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // ಮುಂದಿನ ಕರ್ಸರ್ ಲೆಕ್ಕಹಾಕಿ
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Inspector‌ನ list ಆಜ್ಞೆಯು ಕರ್ಸರ್‌ಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಅನುಸರಿಸಿ, ಎಲ್ಲಾ
+ಹನ್ನೆರಡು ನಮೂದುಗಳನ್ನು ತೋರಿಸಬಹುದು. ಪ್ರತ್ಯೇಕ ನಾಲ್ಕು-ನಮೂದುಗಳ ಪುಟಗಳನ್ನು ಪರಿಶೀಲಿಸಲು SDK ಪರೀಕ್ಷೆಗಳನ್ನು ಬಳಸಿ.
 
-## ಕ್ಲೈಂಟ್ ಅನುಷ್ಠಾನ
+## ಕಲಿಕೆಯನ್ನು ಮುಂದುವರಿಸಿ
 
-### ಪೈಥಾನ್ ಕ್ಲೈಂಟ್
+**ಪರಿಶೀಲಿಸಿ:** ಕ್ಲೈಂಟ್ ಏಕೆ `nextCursor` ಅನ್ನು ಬದಲಾಗದೆಯೇ ಹಿಂದಕ್ಕೆ ಕಳುಹಿಸಬೇಕು? ಬುಕ್‌ಮಾರ್ಕ್‌ನ ಅರ್ಥ ಸರ್ವರ್‌ಗೆ ಸೇರಿದ್ದು; ಅದನ್ನು ರಚಿಸುವುದು ಅಥವಾ ಬದಲಾಯಿಸುವುದು
+ತಪ್ಪು ಪುಟವನ್ನು ಆಯ್ಕೆചെയ்யಬಹುದು ಅಥವಾ ಅಮಾನ್ಯ-ಕರ್ಸರ್ ದೋಷವನ್ನು ಉಂಟುಮಾಡಬಹುದು.
+ತಪ್ಪು ಪುಟವನ್ನು ಆಯ್ಕೆಮಾಡಬಹುದು ಅಥವಾ ಅಮಾನ್ಯ-ಕರ್ಸರ್ ದೋಷವನ್ನು ಉಂಟುಮಾಡಬಹುದು.
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# ಬಳಕೆಯು
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### ಟೈಪ್ ಸ्रಿಪ್ಟ್ ಕ್ಲೈಂಟ್
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// ಬಳಕೆ
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### ಆಲಸ್ಯವಾಗಿ ಲೋಡ್ ಮಾಡುವ ಮಾದರಿ
-
-ತುಂಬಾ ದೊಡ್ಡ ಡೇಟಾಸೆಟ್‌ಗಳಿಗೆ, ಬೇಕಾದ ವೇಳೆ ಪುಟಗಳನ್ನು ಲೋಡ್ ಮಾಡಿ:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # ಲಭ್ಯವಿದ್ದರೆ ಬಫರ್‌ನಿಂದ ಹಿಂದಿರುಗಿ
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # ನಾವು ಎಲ್ಲಾ ಪುಟಗಳನ್ನು ಮುಗಿಸಿದ್ದೇವೆ ಎಂಬುದನ್ನು ಪರಿಶೀಲಿಸಿ
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # siguiente ಪುಟವನ್ನು ಪಡೆದುಕೊಳ್ಳಿ
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# ಬಳಕೆ - ದೊಡ್ಡ ಡೇಟಾಸೆಟ್‌ಗಳಿಗೆ ಸ್ಮೃತಿ ಪರಿಣಾಮಕಾರಿಯಾಗುತ್ತದೆ
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## ಸಂಪನ್ಮೂಲಗಳ ಪುಟವಿಡಿಸುವಿಕೆ
-
-ಡೈರೆಕ್ಟರಿಗಳು ಅಥವಾ ದೊಡ್ಡ ಡೇಟಾಸೆಟ್‌ಗಳಿಗಾಗಿ ಸಂಪನ್ಮೂಲಗಳಿಗೆ ಪುಟವಿಡಿಸುವಿಕೆ ಅಗತ್ಯವಿರುತ್ತದೆ:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # ಕರ್ಸರ್ ಡಿಕೋಡ್ ಮಾಡಿ (ಫೈಲ್ ಇಂಡೆಕ್ಸ್)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # ಈ ಪುಟಕ್ಕೆ ಸಂಪನ್ಮೂಲ ಪಟ್ಟಿ ರಚಿಸಿ
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # ಮುಂದಿನ ಕರ್ಸರ್ ಗಣನೆ ಮಾಡು
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## ಕರ್ಸರ್ ವಿನ್ಯಾಸ ತಂತ್ರಗಳು
-
-### ತಂತ್ರ 1: ಸೂಚ್ಯಂಕ ಆಧಾರಿತ (ಸರಳ)
-
-```python
-# ಕರ್ಸರ್ ಕೇವಲ ಸೂಚ್ಯಂಕವಾಗಿದೆ
-cursor = "50"  # ಐಟಂ 50ರಿಂದ ಪ್ರಾರಂಭಿಸಿ
-```
-
-**ಗുണಗಳು:** ಸರಳ, ಸ್ಥಿತರಹಿತ
-**ಅಣಕುಗಳು:** ಐಟಮ್‌ಗಳನ್ನು ಸೇರಿಸುವಾಗ/ತೆಗೆಯುವಾಗ ಫಲಿತಾಂಶಗಳು ಸರಿಯಬಹುದು
-
-### ತಂತ್ರ 2: ಐಡಿ ಆಧಾರಿತ (ಸ್ಥಿರ)
-
-```python
-# ಕರ್ಸರ್ ಕೊನೆಗೆ ಕಂಡ ID ಆಗಿದೆ
-cursor = "item_abc123"  # ಈ ವಸ್ತುವಿನ ನಂತರ ಪ್ರಾರಂಭಿಸಿ
-```
-
-**ಗুণಗಳು:** ಐಟಮ್‌ಗಳು ಬದಲಾಗಿದರೂ ಸ್ಥಿರ
-**ಅಣಕುಗಳು:** ಆರ್ಡರ್ ಮಾಡಿದ ಐಡಿಗಳು ಅಗತ್ಯವಿದೆ
-
-### ತಂತ್ರ 3: ಎಂಕ್ರಿಪ್ಟೆಡ್ ಸ್ಥಿತಿ (ಕಾಲುಪಾಡು)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# ಕರ್ಸರ್ ನಲ್ಲಿ ಹಲವು ಸ್ಥಿತಿ ಕ್ಷೇತ್ರಗಳು ಇದ್ದವೆ
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**ಗुणಗಳು:** ಸಂಕೀರ್ಣ ಸ್ಥಿತಿಗಳನ್ನು ಎನ್‌ಕೊಡ್ ಮಾಡಬಹುದು
-**ಅಣಕುಗಳು:** ಹೆಚ್ಚು ಸಂಕೀರ್ಣ, ದೊಡ್ಡ ಕರ್ಸರ್ ಸ್ಟ್ರಿಂಗ್‌ಗಳು
-
----
-
-## ಉತ್ತಮ ಅಭ್ಯಾಸಗಳು
-
-### 1. ಸೂಕ್ತ ಪುಟ ಗಾತ್ರಗಳನ್ನು ಆರಿಸಿಕೊಳ್ಳಿ
-
-```python
-# ಡೇಟಾ ಗಾತ್ರವನ್ನು ಪರಿಗಣಿಸಿ
-PAGE_SIZE_SMALL_ITEMS = 100   # ಸರಳ ಮೆಟಾಡೇಟಾ
-PAGE_SIZE_MEDIUM_ITEMS = 20   # ಶ್ರೀಮಂತ ಅಂಶಗಳು
-PAGE_SIZE_LARGE_ITEMS = 5     # ಜಟಿಲ ವಿಷಯ
-```
-
-### 2. ಅಮಾನ್ಯ ಕರ್ಸರ್‌ಗಳನ್ನು ಸೌಮ್ಯವಾಗಿ ನಿರ್ವಹಿಸಿ
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # ಆರಂಭಕ್ಕೆ ಮರುಹೊಂದಿಸಿ
-    except (ValueError, TypeError):
-        start_index = 0  # ಅಮಾನ್ಯ ಕರ್ಸರ್, ಹೊಸದಾಗಿ ಪ್ರಾರಂಭಿಸಿ
-    # ...
-```
-
-### 3. ಒಟ್ಟಾರೆ ಎಣಿಕೆಯನ್ನು ಸೇರಿಸಿ (ಐಚ್ಛಿಕ)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # ಕೆಲವು ಅನುಷ್ಠಾನಗಳಲ್ಲಿ UI ಪ್ರಗತಿಗಾಗಿ ಒಟ್ಟು ಸೇರಿಸಲಾಗಿದೆ
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. ಅತಿ ಅಂಚು ಪ್ರಕರಣಗಳನ್ನು ಪರೀಕ್ಷಿಸಿ
-
-```python
-async def test_pagination():
-    # ಖಾಲಿ ಫಲಿತಾಂಶ ಸೆಟ್
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # ಒಬ್ಬ ಪುಟ
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # ಅಮಾನ್ಯ ಕರ್ಸರ್
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # ಮೊದಲ ಪುಟವನ್ನು ನೀಡಬೇಕು
-```
-
----
-
-## ಸಾಮಾನ್ಯ ತಪ್ಪುಗಳು
-
-### ❌ ಎಲ್ಲ ಫಲಿತಾಂಶಗಳನ್ನು ಹಿಂದಿರುಗಿಸಿ ನಂತರ ಕ್ಲೈಂಟ್‌ ಸೈಡ್‌ನಲ್ಲಿ ಪುಟವಿಡಿಸುವಿಕೆ
-
-```python
-# ಕೆಟ್ಟದು: ಎಲ್ಲವನ್ನೂ ಮೆಮೊರಿಯಲ್ಲಿ ಲೋಡ್ ಮಾಡುತ್ತದೆ
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 1 ಮಿಲಿಯನ್ ಉಪಕರಣಗಳು!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ ಡೇಟಾ ಮೂಲದ ಹಂತದಲ್ಲಿ ಪುಟವಿಡಿಸುವಿಕೆ ಮಾಡಿ
-
-```python
-# ಉತ್ತಮ: ಬೇಕಾಗಿರುವದನ್ನು ಮಾತ್ರ ಲೋಡ್ ಮಾಡುತ್ತದೆ
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## ಮುಂದೇನು
-
-- [ಮಾಡ್ಯೂಲ್ 5.14 - ಕಾನ್ಟೆಕ್ಸ್ಟ್ ಎಂಜಿನಿಯರಿಂಗ್](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [ಮಾಡ್ಯೂಲ್ 8 - ಉತ್ತಮ ಅಭ್ಯಾಸಗಳು](../../08-BestPractices/README.md)
-- [3.8 - ನಿಮ್ಮ MCP ಸರ್ವರ್‌ ಅನ್ನು ಪರಿಶೀಲಿಸಿ](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## ಹೆಚ್ಚುವರಿ ಸಂಪನ್ಮೂಲಗಳು
-
-- [MCP ಸ್ಪೆಸಿಫಿಕೇಶನ್ - ಪುಟವಿಡಿಸುವಿಕೆ](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [ಕರ್ಸರ್ ಆಧಾರಿತ ಪುಟವಿಡಿಸುವಿಕೆ ವಿವರಿಸಲಾಗಿದೆ](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Python SDK ಪುಟವಿಡಿಸುವಿಕೆ ಪರೀಕ್ಷೆಗಳು](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+ನೀವು ಮಿತಿಗೊಳಿಸಿದ ಮೂರು ಪುಟಗಳನ್ನು ಅನುಸರಿಸಿದ್ದೀರಿ ಮತ್ತು ಕರ್ಸರ್ ಅಧಿಕಾರೀಕರಣದ ಅನುಮತಿ ಅಲ್ಲ ಎಂಬುದನ್ನು ಕಲಿತಿದ್ದೀರಿ. ಹಿಂತಿರುಗಿ
+ಗೆ [ಪ್ರಾಯೋಗಿಕ ಅನುಷ್ಠಾನ](../README.md), ಅಥವಾ
+ಮುಂದುವರಿದು [ಉತ್ತಮ ಅಭ್ಯಾಸಗಳು](../../08-BestPractices/README.md) ಮತ್ತು
+[ಪ್ರಕರಣ ಅಧ್ಯಯನಗಳು](../../09-CaseStudy/README.md). ಸಂದರ್ಭ ನಿರ್ವಹಣೆಯ ಕುರಿತು ಇನ್ನಷ್ಟು ತಿಳಿಯಲು,
+ಐಚ್ಛಿಕವಾದ [ಸಂದರ್ಭ ಎಂಜಿನಿಯರಿಂಗ್](../../05-AdvancedTopics/mcp-contextengineering/README.md) ಪಾಠವನ್ನು ನೋಡಿ.
 
 ---
 

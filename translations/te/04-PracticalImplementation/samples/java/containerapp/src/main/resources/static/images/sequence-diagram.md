@@ -1,39 +1,46 @@
 ```mermaid
 sequenceDiagram
     actor User
-    participant WebApp as వెబ్ యాప్<br/>(కంటెంట్ సేఫ్టీ కంట్రోలర్)
-    participant SafetyService as కంటెంట్ సేఫ్టీ సర్వీస్
-    participant AzureAPI as ఆజ్యూర్ కంటెంట్ సేఫ్టీ API
-    participant LangChain as లాంగ్‌చైన్4జెయ్
-    participant McpClient as MCP క్లయింట్
-    participant McpServer as MCP కాల్కులేటర్ సర్వర్<br/>(పోర్ట్ 8080)
-    participant CalcService as కాల్కులేటర్ సర్వీస్
+    participant WebApp as Web App<br/>(ContentSafetyController)
+    participant SafetyService as Content Safety Service
+    participant AzureAPI as Azure Content Safety API
+    participant LangChain as LangChain4j
+    participant McpClient as MCP Client
+    participant McpServer as MCP Calculator Server<br/>(Port 8080)
+    participant CalcService as Calculator Service
 
-    %% వినియోగదారు పరస్పర చర్య
-    User->>WebApp: గణన ప్రాంప్ట్ నమోదు చేయండి
-    WebApp->>WebApp: ప్రాంప్ట్ రిక్వెస్ట్ సృష్టించండి
+    %% User Interaction
+    User->>WebApp: Enter calculation prompt
+    WebApp->>WebApp: Create PromptRequest
 
-    %% కంటెంట్ సేఫ్టీ తనిఖీ
+    %% Content Safety Check
     WebApp->>SafetyService: processPrompt(prompt)
     SafetyService->>AzureAPI: analyzeText(prompt)
     AzureAPI-->>SafetyService: AnalyzeTextResult
-    SafetyService->>SafetyService: కంటెంట్ సురక్షితం కాదా అని తనిఖీ చెయ్యండి<br/>(అన్ని వర్గాల సీరియాస్నెస్ < 2)
+    SafetyService->>SafetyService: Check if content is safe<br/>(severity < 2 for all categories)
 
-    %% ప్రాసెసింగ్ ఫ్లో - సురక్షిత కంటెంట్
-    alt కంటెంట్ సురక్షితం
-        SafetyService->>LangChain: ప్రాంప్ట్ ను Bot.chat() కి పంపండి
-        LangChain->>McpClient: ప్రాంప్ట్ ప్రాసెస్ చేయండి
-        McpClient->>McpServer: సరైన కాల్కులేటర్ టూల్ ని SSE ద్వారా కాల్ చేయండి
-        McpServer->>CalcService: గణనను అమలు చేయండి<br/>(చేర్చడం, తీసివేయడం, గుణించడం, మొదలైనవి)
-        CalcService-->>McpServer: గణన ఫలితం
-        McpServer-->>McpClient: టూల్ అమలింత ఫలితం
-        McpClient-->>LangChain: టూల్ ఫలితం
-        LangChain-->>SafetyService: బాట్ స్పందన
-        SafetyService-->>WebApp: ఫలితపు మ్యాప్ ని తిరిగి పంపండి<br/>{isSafe: "true", botResponse: result, safetyResult: details}
-        WebApp-->>User: గణన ఫలితం మరియు సేఫ్టీ సమాచారం ప్రదర్శించండి
-    else కంటెంట్ సురక్షితం కాదు
-        SafetyService-->>WebApp: ఫలితపు మ్యాప్ ని తిరిగి పంపండి<br/>{isSafe: "false", safetyResult: details}
-        WebApp-->>User: సేఫ్టీ హెచ్చరికని ప్రదర్శించండి<br/>(గణన లేకుండా)
+    %% Processing Flow - Safe Content
+    alt Content is safe
+        SafetyService->>LangChain: Pass prompt to Bot.chat()
+        LangChain->>McpClient: Process prompt
+        McpClient->>McpServer: Call calculator tool via Streamable HTTP
+        McpServer->>CalcService: Execute calculation<br/>(add, subtract, multiply, etc.)
+        CalcService-->>McpServer: Calculation result
+        McpServer-->>McpClient: Tool execution result
+        McpClient-->>LangChain: Tool result
+        LangChain-->>SafetyService: Bot response
+        SafetyService->>AzureAPI: Analyze bot response
+        AzureAPI-->>SafetyService: Output safety analysis
+        alt Response is safe
+            SafetyService-->>WebApp: Return response and both analyses
+            WebApp-->>User: Display calculation result and safety info
+        else Response is unsafe
+            SafetyService-->>WebApp: Return warning and analyses
+            WebApp-->>User: Display warning and safety analyses<br/>(analysis includes the flagged response)
+        end
+    else Content is unsafe
+        SafetyService-->>WebApp: Return result map<br/>{isSafe: "false", safetyResult: details}
+        WebApp-->>User: Display safety warning<br/>(without calculation)
     end
 ```
 

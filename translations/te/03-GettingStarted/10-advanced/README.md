@@ -1,107 +1,89 @@
-# అధునాతన సర్వర్ వాడకం
+# అధునాతన సర్వర్ వినియోగం
 
-MCP SDKలో రెండు రకాల సర్వర్లు ఉన్నాయి, మీ సాధారణ సర్వర్ మరియు తక్కువ స్థాయి సర్వర్. సాధారణంగా, మీరు సాధారణ సర్వర్‌ను ఉపయోగించి ఫీచర్లను జోడిస్తారు. కానీ కొన్ని సందర్భాల్లో, తక్కువ స్థాయి సర్వర్‌పై ఆధారపడాలనుకుంటారు:
+ఈ పాఠం లక్ష్యంగా చేసుకునేది [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- మెరుగైన సాంకేతిక నిర్మాణం. సాధారణ సర్వర్ మరియు తక్కువ స్థాయి సర్వర్ రెండింటితో కూడిన స్వచ్ఛమైన నిర్మాణాన్ని సృష్టించడం సాధ్యం కానీ, తక్కువ స్థాయి సర్వర్‌తో కొంచెం సులభంగా ఉండొచ్చు.
-- ఫీచర్ అందుబాటు. కొన్ని అధునాతన ఫీచర్లు కేవలం
-    తక్కువ స్థాయి సర్వర్‌తో మాత్రమే ఉపయోగించవచ్చు. తర్వాత అధ్యायాలు Elicitation మరియు legacy Sampling ఫీచర్‌ను వివరించాయి,
-    ఇది MCP `2026-07-28` లో డిప్రికేటెడ్ అయింది.
+**స్థాయి:** అధునాతనం; ఐచ్ఛికం. **ప్రణాళికాబద్ధ సమయం:** 60–120 నిమిషాలు, మినహాయించి
+సెటప్ సమయం. **ముందస్తు అవసరం:** లో సర్వర్‌ను రూపొందించి పరీక్షించండి
+[ప్రధాన అభ్యాస మార్గం](../README.md#your-learning-path).
 
-## సాధారణ సర్వర్ మరియు తక్కువ స్థాయి సర్వర్ మధ్య తేడా
+**ఐచ్ఛిక మార్గం:** నుంచి [అభ్యాస మార్గం](../README.md#your-learning-path);
+ఆపై దానికి తిరిగి వెళ్లండి లేదా అన్వేషించండి
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-సాధారణ సర్వర్‌తో MCP సర్వర్ ఎలా సృష్టిస్తారో చూడండి:
+## మీరు ఏమి నేర్చుకుంటారు
+
+ఉన్నత-స్థాయి నమోదు విధానాన్ని తక్కువ-స్థాయి హ్యాండ్లర్‌లతో పోల్చండి; టూల్
+ఆర్గ్యుమెంట్‌లను Pydantic లేదా Zod ఉపయోగించి ధృవీకరించండి.
+
+క్రింద ఉన్న కోడ్ భాగాలు అమలులోని ఒక్కో భాగాన్ని వివరిస్తాయి.
+పూర్తి సెటప్ మరియు అమలు చేయగల ఉదాహరణల కోసం, ఎంచుకోండి
+[Python లేదా TypeScript గైడ్](./code/README.md).
+
+MCP SDKలో రెండు వేర్వేరు రకాల సర్వర్‌లు అందుబాటులో ఉన్నాయి: సాధారణ సర్వర్, తక్కువ-స్థాయి సర్వర్. సాధారణంగా, ఫీచర్‌లను జోడించడానికి మీరు సాధారణ సర్వర్‌ను ఉపయోగిస్తారు. అయితే, కొన్ని సందర్భాల్లో తక్కువ-స్థాయి సర్వర్‌పై ఆధారపడాలనుకోవచ్చు. ఉదాహరణకు:
+
+- మెరుగైన నిర్మాణం. సాధారణ సర్వర్‌తోనూ, తక్కువ-స్థాయి సర్వర్‌తోనూ శుభ్రమైన నిర్మాణాన్ని సృష్టించడం సాధ్యమే; అయితే తక్కువ-స్థాయి సర్వర్‌తో ఇది కొంచెం సులభమని వాదించవచ్చు.
+- ప్రోటోకాల్ నియంత్రణ. తక్కువ-స్థాయి సర్వర్ టైప్ చేసిన అభ్యర్థన హ్యాండ్లర్‌లను
+  నేరుగా అందిస్తుంది. క్లయింట్ యాజమాన్యంలోని మోడల్ కాల్‌ల కోసం, నిలిపివేసిన
+  [నేరుగా ప్రొవైడర్‌కు అనుసంధానించే LLM క్లయింట్‌లను](../03-llm-client/README.md)కాకుండా ఉపయోగించండి
+  సాంప్లింగ్. సున్నితమైనవి కాని వినియోగదారు ఇన్‌పుట్ కోసం, ఉపయోగించండి
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## సాధారణ సర్వర్ వర్సెస్ తక్కువ-స్థాయి సర్వర్
+
+సాధారణ సర్వర్‌తో MCP సర్వర్‌ను సృష్టించడం ఇలా ఉంటుంది
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# ఒక జోడింపు పరికరాన్ని జోడించండి
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// ఒక అదనపు సాధనాన్ని జోడించండి
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-ముఖ్య విషయం ఏమిటంటే, మీరు సర్వரில் అవసరమైన ప్రతీ టూల్, వనరు లేదా ప్రాంప్ట్‌ను స్పష్టంగా జోడించాలి. దీన్లో తప్పేమీ లేదు.  
+ఇక్కడ ఉద్దేశం ఏమిటంటే, సర్వర్‌లో ఉండాలని మీరు కోరుకునే ప్రతి టూల్, రిసోర్స్ లేదా ప్రాంప్ట్‌ను స్పష్టంగా జోడిస్తారు. అలా చేయడంలో తప్పేమీ లేదు.  
 
-### తక్కువ స్థాయి సర్వర్ పద్ధతి
+### తక్కువ-స్థాయి సర్వర్ విధానం
 
-అయితే, తక్కువ స్థాయి సర్వర్ పద్ధతిని ఉపయోగించినప్పుడు మీరు వేరు ఆలోచించాల్సి ఉంటుంది. ప్రతి ఫీచర్ రకానికి (టూల్స్, వనరులు లేదా ప్రాంప్ట్‌లు) రెండు హాండ్లర్లను సృష్టించాలి. ఉదాహరణకి టూల్స్‌కు రెండు ఫంక్షన్లు మాదిరిగా ఉంటాయి:
+తక్కువ-స్థాయి విధానంలో, ప్రోటోకాల్ పద్ధతులను నేరుగా మీరు నిర్వహిస్తారు. ఈ ఉదాహరణలోని
+టూల్స్ కోసం, రెండు హ్యాండ్లర్‌లను నిర్వచించండి:
 
-- అన్ని టూల్స్‌ని జాబితా చేయడం. ఒక ఫంక్షన్ అన్ని టూల్స్ జాబితా చేయడానికి బాధ్యత వహిస్తుంది.
-- టూల్ కాల్ నిర్వహణ. ఇక్కడ కూడా, ఒక్క ఫంక్షన్ టూల్ కాల్‌లను నిర్వహిస్తుంది.
+- అన్ని టూల్స్‌ను జాబితా చేయడం. టూల్స్‌ను జాబితా చేయడానికి చేసే అన్ని ప్రయత్నాలకూ ఒక ఫంక్షన్ బాధ్యత వహిస్తుంది.
+- అన్ని టూల్స్‌ను పిలవడం. ఇక్కడ కూడా, టూల్‌కు చేసే కాల్‌లను ఒకే ఫంక్షన్ నిర్వహిస్తుంది
 
-ఇది కొంత పని తగ్గిందా అనిపిస్తోందా? కాబట్టి టూల్ രജిస్ట్రేషన్ చేయకుండానే, నా జాబితాలో టూల్ ఉన్నదని నిర్ధారించడం మరియు కాలింగ్ అభ్యర్థన వచ్చినప్పుడు టూల్‌ను పిలవడం సరిపోతుంది.
+ఇది బహుశా తక్కువ పనిలా అనిపిస్తుంది, కదా? అంటే, టూల్‌ను నమోదు చేయడానికి బదులుగా, అన్ని టూల్స్‌ను జాబితా చేసినప్పుడు అది జాబితాలో ఉండేలా, టూల్‌ను పిలవమని అభ్యర్థన వచ్చినప్పుడు అది పిలవబడేలా చూసుకుంటే చాలు. 
 
-ఇప్పుడు కింది కోడ్ ఎలా ఉంటుందో చూద్దాం:
+కోడ్ ఇప్పుడు ఎలా ఉందో చూద్దాం:
 
-**Python**
+**Python:** SDK 2.xలో (`mcp>=2.3.0,<3`), అసింక్ హ్యాండ్లర్‌లను
+`Server` కన్‌స్ట్రక్టర్‌కు పంపండి. ప్రతి హ్యాండ్లర్‌కు అభ్యర్థన సందర్భం, టైప్ చేసిన పరామితులు అందుతాయి
+మరియు పూర్తి ఫలిత ఆబ్జెక్ట్‌ను తిరిగి ఇస్తుంది. ఈ అభ్యాసంలో చూపించేది
+[జాబితా హ్యాండ్లర్](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+ది [TypeScript జాబితా హ్యాండ్లర్](#-3--handle-tool-listing) అదే
+అభ్యాసంలో కనిపిస్తుంది.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // నమోదు చేసిన పరికరాల జాబితాను తిరిగి ఇవ్వండి
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-ఇప్పుడు మాకు ఒక ఫంక్షన్ ఉంది, ఇది ఫీచర్ల జాబితాను ఇస్తుంది. టూల్స్ జాబితాలో ప్రతి ఎంట్రీ కి `name`, `description` మరియు `inputSchema` వంటి ఫీల్డ్స్ ఉన్నాయి, ఇది రిటర్న్ రకం కొరకు అవసరం. ఇది మా టూల్స్ మరియు ఫీచర్ నిర్వచనాన్ని వేరే చోట ఉంచగలిగేలా చేస్తుంది. ఇప్పుడు అన్ని టూల్స్‌ను tools ఫోల్డర్‌లో సృష్టించవచ్చు, అలాగే మీ అన్ని ఫీచర్‌లను కూడా ఇలా పెట్టవచ్చు, అందువల్ల మీ ప్రాజెక్ట్ ఈ విధంగా సులభంగా క్రమబద్ధీకరించబడుతుంది:
+ఈ హ్యాండ్లర్‌లు టూల్ నిర్వచనాలను తిరిగి ఇస్తాయి. ప్రతి టూల్‌కు పేరు, ఇన్‌పుట్
+స్కీమా ఉంటాయి; Python అభ్యాసంలో వివరణ కూడా ఉంటుంది. నిర్వచనాలను
+ఉదాహరణకు, వేరే ఫోల్డర్‌లో ఉంచవచ్చు:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-ఇది గొప్పది, మా సాంకేతిక నిర్మాణం చాలా శుభ్రంగా కనిపించేది.
+చాలా బాగుంది, మన నిర్మాణాన్ని చాలా శుభ్రంగా కనిపించేలా రూపొందించవచ్చు.
 
-టూల్స్ కాల్ చేయడం ఎలా ఉంటుంది, అదే ఆలోచన కాకపోతే, ప్రతి టూల్‌ను పిలవడానికి ఒక్క హాండ్లర్ ఉంటాడా? అవును, అర్ధం చేసుకున్నట్లే, ఇక్కడ దానికి సంబంధించిన కోడ్:
+టూల్స్‌ను పిలవడం ఎలా? అదే ఆలోచనా—ఏ టూల్‌నైనా పిలవడానికి ఒకే హ్యాండ్లరా? అవును, సరిగ్గా. దానికి సంబంధించిన కోడ్ ఇదిగో:
 
-**Python**
+**Python:** చూడండి [కాల్ హ్యాండ్లర్‌ను](#-4--handle-calling-a-tool) అభ్యాసంలో.
+ఇది పేరుతో పేర్కొన్న టూల్‌ను ఎంచుకుని, దాని ఆర్గ్యుమెంట్‌లను ధృవీకరించి, టూల్ ఫలితాన్ని తిరిగి ఇస్తుంది.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools అనేది టూల్ పేర్లను కీలు తో కలిగిన ఒక నిఘంటువు.
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+ది [TypeScript ఉదాహరణ](#-3--handle-tool-listing) రెండు హ్యాండ్లర్‌లను కలిగి ఉంటుంది: ఇది
+పేరుతో పేర్కొన్న టూల్‌ను కనుగొని, ఆర్గ్యుమెంట్‌లను ధృవీకరించి, దాని కాల్‌బ్యాక్‌ను పిలుస్తుంది.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## ధృవీకరణతో విధానాన్ని మెరుగుపరచడం
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+టూల్ హ్యాండ్లర్‌లు తాము స్వీకరించే ఆర్గ్యుమెంట్‌లను కూడా ధృవీకరించాలి. ఈ ఉదాహరణలో Python
+Pydanticను, TypeScript Zodను ఉపయోగిస్తాయి. దీని ఉద్దేశం:
+
+- ఫీచర్‌ను సృష్టించే లాజిక్‌ను (టూల్, రిసోర్స్ లేదా ప్రాంప్ట్) దాని ప్రత్యేక ఫోల్డర్‌కు తరలించండి.
+- ఉదాహరణకు, టూల్‌ను పిలవమని కోరే ఇన్‌కమింగ్ అభ్యర్థనను ధృవీకరించే మార్గాన్ని జోడించండి.
+
+### ఫీచర్‌ను సృష్టించండి
+
+ఫీచర్‌లకు వేర్వేరు తప్పనిసరి ఫీల్డ్‌లు ఉంటాయి. ఈ [టూల్ అభ్యాసం](#-2--creating-a-tool)
+ఒక `add` టూల్‌ను, దాని ఇన్‌పుట్ స్కీమాను నిర్వచిస్తుంది. Python హ్యాండ్లర్ దాని
+ఆర్గ్యుమెంట్‌లను Pydanticతో ధృవీకరిస్తుంది; ధృవీకరణ లోపాన్ని
+కాల్ హ్యాండ్లర్ క్లయింట్‌కు తెలియజేస్తుంది.
 
 **TypeScript**
 
 ```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // ఆర్గ్స్: request.params.arguments
-    // TODO టూల్‌ను పిలవండి,
+// tools/tool.ts
+import { z } from 'zod';
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { MathInputSchema } from "./schema.js";
 
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-పై కోడ్ ను చూడండి, మేము పిలిచే టూల్ మరియు దానికి ఇచ్చే ఆర్గ్యుమెంట్లను పార్స్ చేయాలి, ఆపై టూల్‌ను పిలవాలి.
-
-## ధ్రువపరిచే విధానంతో పద్ధతి మెరుగుపరచడం
-
-ఇప్పటివరకు, మీరు టూల్స్, వనరులు మరియు ప్రాంప్ట్‌లను జోడించడానికి అన్ని రిజిస్ట్రేషన్‌లను ప్రతి ఫీచర్ రకానికి రెండు హాండ్లర్లతో భర్తీ చేయగలిగినట్లు చూశారు. మాకు ఇంకేమి చేయాలి? బాగుంది, టూల్ సరైన దారితీస్తున్నో లేదో నిర్ధారించడానికి ధ్రువపరిచే రూపాన్ని జోడించాలి. ప్రతి రన్‌టైమ్ కి సాధనాలు ఉంటాయి, ఉదాహరణకి Python ప్యాడాంటిక్ (Pydantic) ఉపయోగిస్తుంది, TypeScript జాడ్ (Zod) ఉపయోగిస్తుంది. భావన ఏమిటంటే మేము ఇలా చేస్తాము:
-
-- ఫీచర్ సృష్టించే లాజిక్‌ను (టూల్, వనరు లేదా ప్రాంప్ట్) దాని ప్రత్యేక ఫోల్డర్‌కు కదిలించడం.
-- ఉదాహరణకు టూల్ పిలవమని వచ్చిన అభ్యర్థనను ధ్రువీకరించే మార్గాన్ని జోడించడం.
-
-### ఫీచర్ సృష్టించండి
-
-ఫీచర్ సృష్టించడానికి, ఆ ఫీచర్ కోసం ఒక ఫైల్ సృష్టించి, ఆ ఫీచర్ కోసం తప్పనిసరి ఫీల్డ్‌లు ఉన్నాయని నిర్ధారించాలి. ఆ ఫీల్డ్‌లు టూల్స్, వనరులు మరియు ప్రాంప్ట్‌లలో కొంత భిన్నంగా ఉంటాయి.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Pydantic మోడల్ ఉపయోగించి ఇన్‌పుట్‌ను సరి చూసుకోండి
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: Pydanticను జోడించండి, దీని ద్వారా మనం AddInputModel సృష్టించి ఆర్గ్యుమెంట్లను సరి చూసుకోగలము
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
 ```
 
-ఇక్కడ మేము ఇలా చేస్తాము:
+ది [TypeScript కాల్ హ్యాండ్లర్](#-3--handle-tool-listing) ఇన్‌కమింగ్ ఆర్గ్యుమెంట్‌లను టూల్‌కి చెందిన Zod స్కీమాతో పార్స్ చేసి, ఆపై
+దాని కాల్‌బ్యాక్‌ను అమలు చేస్తుంది. దీనివల్ల ధృవీకరణ, టూల్ లాజిక్‌లు సర్వర్ అభ్యర్థన హ్యాండ్లర్‌ల నుంచి
+వేరుపడతాయి.
 
-- ప్యాడాంటిక్ `AddInputModel` ఉపయోగించి *schema.py* ఫైల్లో `a` మరియు `b` అనే ఫీల్డ్‌లతో స్కీమాను సృష్టించడం.
-- వచ్చే అభ్యర్థనను `AddInputModel` టైప్‌గా పார் చేసి చూడటం, ప్యారామీటర్లు సరిపోలనప్పుడు క్రాష్ అవుతుంది:
+## అభ్యాసం: తక్కువ-స్థాయి సర్వర్‌ను సృష్టించడం
 
-   ```python
-   # add.py
-    try:
-        # Pydantic మోడల్ ఉపయోగించి ఇన్‌పుట్‌ను ధృవీకరించండి
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
+ఈ అభ్యాసంలో, మనం చేయబోయేవి:
 
-ఈ పాస్ లాజిక్‌ను మీరు టూల్ కాల్ లో పెట్టవచ్చు లేదా హాండ్లర్ ఫంక్షన్‌లో పెట్టవచ్చు.
+1. టూల్‌లను జాబితా చేయడం, పిలవడం నిర్వహించే తక్కువ-స్థాయి సర్వర్‌ను సృష్టించడం.
+1. మీరు విస్తరించగల నిర్మాణాన్ని అమలు చేయడం.
+1. మీ టూల్ కాల్‌లు సరిగ్గా ధృవీకరించబడేలా ధృవీకరణను జోడించడం.
 
-**TypeScript**
+### -1- ఒక నిర్మాణాన్ని రూపొందించండి
 
-```typescript
-// సర్వర్.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// స్కీమా.ts
-import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// జత చేయండి.ts
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
-```
-
-- అన్ని టూల్ కాల్‌లను నిర్వహించే హాండ్లర్‌లో, వచ్చే అభ్యర్థనను టూల్ నిర్వచించిన స్కీమాకు అనుగుణంగా పార్ చేయడానికి ప్రయత్నిస్తాము:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    అది సరి అయితే అసలు టూల్‌ను పిలవడానికి కొనసాగుతాము:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-మీరు చూస్తున్నట్లయితే, ఈ పద్ధతి ఒక అద్భుతమైన నిర్మాణం సృష్టిస్తుంది, ఎందుకంటే *server.ts* అనేది చాలా చిన్న ఫైల్ మాత్రమే, ఇది అభ్యర్థన హాండ్లర్లను కలపటం మాత్రమే చేస్తుంది, మరియు ప్రతి ఫీచర్ తన ప్రత్యేక ఫోల్డర్‌లో ఉంటుంది అంటే tools/, resources/ లేదా prompts/.
-
-బాగుంది, ఇప్పుడు దీన్ని నిర్మించడానికి ప్రయత్నిద్దాం.
-
-## వ్యాయామం: తక్కువ స్థాయి సర్వర్ సృష్టించడం
-
-ఈ వ్యాయామంలో, మేము కింది పనులు చేయబోతున్నాం:
-
-1. టూల్స్ జాబితా చేయడం మరియు టూల్స్ పిలవడం నిర్వహించే ఒక తక్కువ స్థాయి సర్వర్ సృష్టించడం.
-1. మీరు నిర్మించగలిగే ఒక నిర్మాణాన్ని అమలు చేయడం.
-1. మీ టూల్ పిలింపులు సరిగ్గా ధృవీకరించబడినట్లు నిర్ధారించడానికి ధ్రువీకరణ జోడించడం.
-
-### -1- నిర్మాణం సృష్టించండి
-
-మేము మొదట పరిష్కరించుకునేది, కొత్త ఫీచర్‌లను జోడించినప్పుడు మనకు సహాయపడే ఒక నిర్మాణం. ఇది ఈ విధంగా ఉంటుంది:
+మనం పరిష్కరించాల్సిన మొదటి విషయం, మరిన్ని ఫీచర్‌లు జోడించినప్పుడు విస్తరించేందుకు సహాయపడే నిర్మాణం. అది ఇలా ఉంటుంది:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-ఇప్పుడు మేము ఒక నిర్మాణాన్ని సెట్ చేసుకున్నాం, ఇది tools ఫోల్డర్‌లో కొత్త టూల్స్‌ను సులభంగా జోడించేందుకు సహాయపడుతుంది. మీరు ఇచ్ఛించినట్లుగా resources మరియు prompts కోసం సబ్డైరెక్టరీలు కూడా జోడించవచ్చు.
+ఇప్పుడు, tools ఫోల్డర్‌లో కొత్త టూల్‌లను సులభంగా జోడించగల నిర్మాణాన్ని ఏర్పాటు చేశాం. resources, prompts కోసం ఉపడైరెక్టరీలను జోడించడానికి కూడా ఇదే విధానాన్ని అనుసరించండి.
 
-### -2- ఒక టూల్ సృష్టించడం
+### -2- టూల్‌ను సృష్టించడం
 
-తర్వాత, టూల్ సృష్టించడం ఎలా ఉంటుందో చూద్దాం. ముందుగా, అది *tool* అనే ఉప డైరెక్టరీలో సృష్టించాలి:
+తర్వాత టూల్‌ను ఎలా సృష్టించాలో చూద్దాం. ముందుగా, దాన్ని దాని *టూల్* ఉపడైరెక్టరీలో ఇలా సృష్టించాలి:
 
 **Python**
 
@@ -354,60 +187,55 @@ client.ts
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Pydantic మోడల్ ఉపయోగించి ఇన్‌పుట్‌ను ధృవీకరించండి
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: Pydanticని చేర్చండి, కాబట్టి మేము AddInputModelను క్రియేట్ చేసి argsని ధృవీకరించగలము
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-ఇక్కడ మనం పేరు, వివరణ మరియు ఇన్‌పుట్ స్కీమాను ప్యాడాంటిక్ ఉపయోగించి నిర్వచిస్తున్నాము మరియు టూల్ పిలవబడినప్పుడు కాల్ అయ్యే హాండ్లర్ ఉంది. చివరకు, `tool_add` అనే డిక్షనరీ ద్వారా ఈ అన్ని లక్షణాలు ఎక్స్‌పోజ్ చేస్తున్నాము.
+ది `add` డిక్షనరీలో పేరు, వివరణ, ఇన్‌పుట్ స్కీమా, హ్యాండ్లర్ ఉంటాయి.
 
-అలాగే *schema.py* ఉంటుంది, ఇది మా టూల్ ఉపయోగించే ఇన్‌పుట్ స్కీమాను నిర్వచించే ఫైలు:
+అలాగే *schema.py* ఉంది; ఇది మా టూల్ ఉపయోగించే ఇన్‌పుట్ స్కీమాను నిర్వచిస్తుంది:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-మేము *__init__.py* ఫైల్‌ను కూడా పూర్వగతం చేయాలి, tools డైరెక్టరీని మాడ్యూల్‌గా గుర్తించేలా. అదనంగా, అందులోని మాడ్యూల్‌లను ఇలా ఎక్స్‌పోజ్ చేయాలి:
+మనం *__init__.py* ని కూడా నింపాలి, తద్వారా tools డైరెక్టరీని మాడ్యూల్‌గా పరిగణిస్తారు. అదనంగా, అందులోని మాడ్యూల్‌లను ఇలా అందుబాటులోకి తేవాలి:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-మరిన్ని టూల్స్ జోడించినప్పుడు ఈ ఫైల్‌కు జోడించడాన్ని కొనసాగించవచ్చు.
+మరిన్ని టూల్‌లు జోడిస్తున్నప్పుడు ఈ ఫైల్‌కు మరిన్ని అంశాలను జోడించవచ్చు.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-ఇక్కడ, లక్షణాల డిక్షనరీ సృష్టిస్తున్నారు:
+ఇక్కడ మేము ఈ ప్రాపర్టీలతో కూడిన డిక్షనరీని సృష్టిస్తాము:
 
-- name: టూల్ పేరు.
-- rawSchema: జాడ్ స్కీమా, ఈ స్కీమా టూల్ పిలుపు కోసం వచ్చే అభ్యర్థనలను ధృవీకరిస్తుంది.
-- inputSchema: హాండ్లర్ ఉపయోగించే స్కీమా.
-- callback: టూల్‌ను పిలవడానికి ఉపయోగించబడుతుంది.
+- name, ఇది టూల్ పేరు.
+- rawSchema, ఇది Zod స్కీమా; ఈ టూల్‌ను పిలవడానికి వచ్చే ఇన్‌కమింగ్ అభ్యర్థనలను ధృవీకరించడానికి దీన్ని ఉపయోగిస్తారు.
+- inputSchema, క్లయింట్లు టూల్‌లను జాబితా చేసినప్పుడు వారికి ప్రకటించే JSON స్కీమా.
+- callback, టూల్‌ను అమలు చేయడానికి దీన్ని ఉపయోగిస్తారు.
 
-`Tool` ని ఉపయోగించి ఈ డిక్షనరీని mcp సర్వర్ హాండ్లర్ అంగీకరించే టైప్‌గా మార్చటం జరుగుతోంది, ఇది ఇలా ఉంటది:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-ఇంకా *schema.ts* ఉంటుంది, ఇందులో ప్రతి టూల్ కొరకు ఇన్‌పుట్ స్కీమాలు నిల్వ చేస్తారు, ప్రస్తుతానికి ఒక్కటే ఇందులో ఉన్నా, కొత్త టూల్స్ జోడించినప్పుడు మరిన్ని ఎంట్రీలు జోడిస్తారు:
+ది `schema.ts` ఫైల్ ఇన్‌పుట్ స్కీమాను నిర్వచిస్తుంది:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-బాగుంది, ఇప్పుడు టూల్స్ జాబితాను నిర్వహించే దిశగా కొనసాగుదాం.
+ది `index.ts` ఫైల్ సర్వర్ కోసం టూల్‌లను సమీకరిస్తుంది:
 
-### -3- టూల్స్ జాబితా నిర్వహణ
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-తరువాత, టూల్స్ జాబితాను నిర్వహించేందుకు అభ్యర్థన హాండ్లర్ సెట్ చేయాలి. సర్వర్ ఫైల్‌లో ఈ కింద ఇచ్చిన విధంగా జోడించండి:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+బాగుంది, ఇప్పుడు మన టూల్‌ల జాబితాను నిర్వహించడం చూద్దాం.
+
+### -3- టూల్‌ల జాబితాను నిర్వహించండి
+
+తర్వాత, టూల్‌ల జాబితాను నిర్వహించడానికి అభ్యర్థన హ్యాండ్లర్‌ను సెటప్ చేయాలి. మన సర్వర్ ఫైల్‌కు జోడించాల్సింది ఇదిగో:
 
 **Python**
 
 ```python
-# సంక్షిప్తంగా కోడ్ తడవబడింది
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-ఇక్కడ, `@server.list_tools` డెకొరేటర్ జోడించి, `handle_list_tools` అనే అమలు ఫంక్షన్ ఉంది. దీని ద్వారా టూల్స్ జాబితా ఉత్పత్తి చేయాలి. ప్రతి టూల్ కు పేరు, వివరణ మరియు inputSchema ఉండాలని గమనించండి.   
+ఇక్కడ, మేము ఈ ఫంక్షన్‌ను అమలు చేస్తాము `handle_list_tools` ఆపై దాన్ని సర్వర్‌కు ఇలా పంపుతాము `on_list_tools=handle_list_tools`. ఈ ఫంక్షన్‌లో, టూల్‌ల జాబితాను రూపొందించాలి. ప్రతి టూల్‌కు పేరు, వివరణ, ఇన్‌పుట్ స్కీమా ఉండాలని గమనించండి (`input_schema` Pythonలో, `inputSchema` వైర్‌పైకి పంపేటప్పుడు). `convert_to_json` Pydantic మోడల్‌ను JSON స్కీమాగా మారుస్తుంది; దాని అమలుకు [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) చూడండి.   
 
 **TypeScript**
 
-టూల్స్ జాబితా కోసం అభ్యర్థన హాండ్లర్‌ని సెట్ చేయడానికి, సర్వర్‌పై `setRequestHandler` పిలువాలి, అందులో స్కీం `ListToolsRequestSchema`కి సరిపోలేలా ఇవ్వాలి.
+ఉపయోగించండి `setRequestHandler` పద్ధతితో పాటు ఈ స్ట్రింగ్‌ను `"tools/list"` జాబితా హ్యాండ్లర్‌ను ఇన్‌స్టాల్ చేయడానికి:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// సంక్షిప్తంగా కోడ్ తొలగించబడింది
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // నమోదు చేసిన పరికరాల జాబితాను తిరిగి ఇవ్వండి
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-బాగుంది, ఇప్పుడు టూల్స్ జాబితా చేయడం పరిష్కరించాం, ఇప్పుడు టూల్స్ పిలవడం ఎలా ఉంటుందో చూద్దాం.
+బాగుంది, ఇప్పుడు టూల్‌లను జాబితా చేసే భాగాన్ని పరిష్కరించాం. తర్వాత టూల్‌లను ఎలా పిలవవచ్చో చూద్దాం.
 
-### -4- టూల్ పిలవడం నిర్వహణ
+### -4- టూల్ కాల్‌ను నిర్వహించండి
 
-టూల్ పిలవడానికి, మరో అభ్యర్థన హాండ్లర్ సెట్ చేయాలి, ఇది పిలవవలసిన ఫీచర్ మరియు దానికి ఇచ్చే ఆర్గ్యుమెంట్లను గుర్తిస్తుంది.
+టూల్‌ను పిలవడానికి, మరో అభ్యర్థన హ్యాండ్లర్‌ను సెటప్ చేయాలి. ఈసారి ఏ ఫీచర్‌ను, ఏ ఆర్గ్యుమెంట్‌లతో పిలవాలో తెలిపే అభ్యర్థనను నిర్వహించడంపై దృష్టి పెడతాం.
 
 **Python**
 
-`@server.call_tool` డెకొరేటర్ ఉపయోగించి `handle_call_tool` వంటి ఫంక్షన్‌ను అమలు చేయండి. ఆ ఫంక్షన్‌లో టూల్ పేరు మరియు దానికి వచ్చే ఆర్గ్యుమెంట్లను పార్ చేసి, అవి టూల్‌కు సరిపెడుతున్నాయా లేదా అని ధ్రువీకరించాలి. ఇది ఆర్గ్యుమెంట్లను ఈ ఫంక్షన్‌లోనో లేదా అసలు టూల్‌లోనో చెయ్యవచ్చు.
+ఇలాంటి ఫంక్షన్‌ను అమలు చేసి `handle_call_tool` సర్వర్‌కు ఇలా పంపుదాం `on_call_tool=handle_call_tool`. ఆ ఫంక్షన్‌లో, టూల్ పేరు, దాని ఆర్గ్యుమెంట్‌ను పార్స్ చేసి, ఆ టూల్‌కు ఆ ఆర్గ్యుమెంట్‌లు చెల్లుబాటు అవుతాయో లేదో నిర్ధారించాలి. ఆర్గ్యుమెంట్‌లను ఈ ఫంక్షన్‌లో లేదా తర్వాత అసలు టూల్‌లో ధృవీకరించవచ్చు.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools అనేది సాధన పేర్లను కీలు గా ఉన్న ఒక డిక్షనరీ
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # సాధనాన్ని ఆహ్వానించండి
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-జరుగుతున్నది ఇది:
+ఇక్కడ జరిగేది ఇలా:
 
-- టూల్ పేరు `name` అనే ఇన్‌పుట్ ప్యారామీటర్‌గా ముందే ఉంది, అలాగే `arguments` డిక్షనరీ రూపంలో మా ఆర్గ్యుమెంట్లు కూడా.
+- టూల్ పేరు, దాని ఆర్గ్యుమెంట్‌లు అభ్యర్థన పరామితుల నుంచి వస్తాయి, `params.name` మరియు `params.arguments`.
 
-- టూల్ `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)` తో పిలవబడుతుంది. ఆర్గ్యుమెంట్ల ధృవీకరణ `handler` ప్రాపర్టీ కనెక్టైన ఫంక్షన్‌లో జరుగుతుంది, ఇది విఫలం అయితే ఎక్సెప్షన్ ఇస్తుంది.
+- టూల్‌ను దీనితో పిలుస్తారు `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. ఆర్గ్యుమెంట్‌ల ధృవీకరణ `handler` ప్రాపర్టీలోని ఫంక్షన్ ద్వారా జరుగుతుంది; అది విఫలమైతే మినహాయింపు వస్తుంది. 
 
-ఇప్పుడు తక్కువ స్థాయి సర్వర్ ఉపయోగించి టూల్స్ జాబితా చేయడం మరియు పిలవడంపై పూర్తి అవగాహన కలిగి ఉన్నాం.
+అంతే, తక్కువ-స్థాయి సర్వర్‌తో టూల్‌లను జాబితా చేయడం, పిలవడం గురించి ఇప్పుడు మనకు పూర్తి అవగాహన వచ్చింది.
 
-పూర్తి ఉదాహరణకు [ఇక్కడ](./code/README.md) చూడండి
+చూడండి [పూర్తి ఉదాహరణను](./code/README.md) ఇక్కడ
 
-## అసైన్మెంట్
+## అసైన్‌మెంట్
 
-ఇచ్చిన కోడ్‌ను అనేక టూల్స్, వనరులు మరియు ప్రాంప్ట్‌లతో విస్తరించి, మీరు గమనించే విధంగా tools డైరెక్టరీలోనే ఫైల్‌లు జోడించాల్సి ఉండటం మాత్రమే ఉందని పరిగణించండి.
+tools డైరెక్టరీకి, దాని indexకు ఒక టూల్‌ను జోడించండి. resources లేదా prompts కోసం,
+సంబంధిత హ్యాండ్లర్‌లు, నమోదులను కూడా జోడించండి.
 
-*ఏదైనా పరిష్కారం ఇవ్వలేదు*
+ఉపయోగించండి [పూర్తి ఉదాహరణలను](./code/README.md) ప్రారంభ బిందువుగా.
 
 ## సారాంశం
 
-ఈ అధ్యాయంలో, తక్కువ స్థాయి సర్వర్ పద్ధతి ఎలా పని చేస్తుందో, దీని ద్వారా అందమైన నిర్మాణం ఎలా ఏర్పడుతుందో చూశాము, దీన్ని ఆధారంగా మరింత అభివృద్ధి చేయవచ్చో కూడా తెలుసుకున్నాము. అలాగే ధృవీకరణ గురించి చర్చించాము మరియు ఇన్‌పుట్ ధృవీకరణ కోసం స్కీమాలు సృష్టించడానికి ధృవీకరణ లైబ్రరీలను ఉపయోగించడం ఎలా అనేది చూశాము.
+ఈ అధ్యాయంలో, తక్కువ-స్థాయి సర్వర్ విధానం ఎలా పనిచేస్తుందో, దాని సాయంతో విస్తరించుకుంటూ వెళ్లగల మంచి నిర్మాణాన్ని ఎలా సృష్టించవచ్చో చూశాం. ధృవీకరణ గురించి కూడా చర్చించాం; ఇన్‌పుట్ ధృవీకరణ కోసం స్కీమాలను రూపొందించడానికి ధృవీకరణ లైబ్రరీలను ఎలా ఉపయోగించాలో చూపించాం.
 
-## తదుపరి
+## మీ అవగాహనను పరీక్షించుకోండి
 
-- తదుపరి: [సాధారణ ధృవీకరణ](../11-simple-auth/README.md)
+తక్కువ-స్థాయి హ్యాండ్లర్‌లో ఆర్గ్యుమెంట్‌లను ఎందుకు ధృవీకరించాలి? కాలర్ చెల్లని ఇన్‌పుట్‌ను పంపవచ్చు;
+అది ప్రకటించిన స్కీమాకు సరిపోతుందని ఊహించకుండా, హ్యాండ్లర్ దాన్ని తిరస్కరించాలి.
+
+## తర్వాత ఏమిటి
+
+తిరిగి వెళ్లండి [అభ్యాస మార్గానికి](../README.md#your-learning-path) లేదా అన్వేషించండి
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

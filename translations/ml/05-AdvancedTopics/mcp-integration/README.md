@@ -1,307 +1,120 @@
-# ഇന്റർപ്രൈസ് ഇന്റഗ്രേഷൻ
+# എന്റർപ്രൈസ് AI സേവനങ്ങളുമായി MCP സംയോജിപ്പിക്കുക
 
-എന്റർപ്രൈസ് പരിസരത്തിൽ MCP സർവറുകൾ നിർമ്മിക്കുമ്പോൾ, നിലവിലുള്ള AI പ്ലാറ്റ്‌ഫോമുകളുമായും സേവനങ്ങളുമായും സംയോജിപ്പിക്കേണ്ടതുണ്ടാകും. ഈ ഭാഗം Azure OpenAI, Microsoft AI Foundry തുടങ്ങിയ എന്റർപ്രൈസ് സിസ്റ്റങ്ങളുമായി MCP സംയോജിപ്പിക്കുന്നതിനെക്കുറിച്ച് ഉൾക്കൊള്ളിച്ചിരിക്കുന്നു, അവയിലൂടെ ഉയർന്ന നിലവാരമുള്ള AI കഴിവുകളും ടൂൾ ഓർക്കസ്ട്രേഷനും സാധ്യമാക്കുന്നു.
+ഈ പാഠം ലക്ഷ്യമിടുന്നത് [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Python ഉപയോഗിക്കുക **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**,
+`azure-identity` **1.27.0**, `azure-ai-projects` **2.10.0**, കൂടാതെ
+`azure-ai-ml` **1.35.2**, പിൻ ചെയ്തിരിക്കുന്നത് [requirements.txt-ൽ](../../../../05-AdvancedTopics/requirements.txt).
 
-## പരിചയം
-
-ഈ പാഠത്തിൽ, നിങ്ങൾ Model Context Protocol (MCP) എന്റർപ്രൈസ് AI സിസ്റ്റങ്ങളുമായും പ്രത്യേകിച്ച് Azure OpenAI, Microsoft AI Foundry എന്നിവയുമായും എങ്ങനെ സംയോജിപ്പിക്കാമെന്ന് പഠിക്കും. ഈ സംയോജിപ്പുകൾ ശക്തമായ AI മോഡലുകളും ടൂളുകളും ഉപയോഗപ്പെടുത്താൻ അനുവദിക്കുന്നതും MCPയുടെ വലുപ്പതും വിപുലീകരണതയും നിലനിർത്തുന്നതുമായിരിക്കും.
+**ഘട്ടം 5 · ഉന്നതം · കണക്കാക്കിയ സമയം 60–120 മിനിറ്റ്**, സജ്ജീകരണം, ഡൗൺലോഡുകൾ,
+ക്ലൗഡ് പ്രൊവിഷനിംഗ് എന്നിവ ഒഴികെ. ഈ പാഠത്തിലേക്ക് മടങ്ങുന്നതിന് മുമ്പ് [Module 09](../../09-CaseStudy/README.md)
+പൂർത്തിയാക്കുക. പ്രാദേശിക പരിശോധനാ പരിസരത്തിനായി,
+[മൊഡ്യൂൾ സജ്ജീകരണം](../README.md#run-and-validate).
+റോൾ-അധിഷ്ഠിത ആക്സസ് നിയന്ത്രണം (RBAC) നിയോഗിച്ച റോളുകൾ വഴി അനുമതികൾ നൽകുന്നു.
+AI ആപ്ലിക്കേഷനുകൾ നിർമ്മിക്കുന്നതിനുള്ള സേവനങ്ങൾ Microsoft Foundry നൽകുന്നു. Azure
+Machine Learning (Azure ML) ML ജോലികളും മോഡലുകളും കൈകാര്യം ചെയ്യുന്നതിനുള്ള സേവനങ്ങൾ നൽകുന്നു.
 
 ## പഠന ലക്ഷ്യങ്ങൾ
 
-ഈ പാഠം കഴിഞ്ഞപ്പോൾ, നിങ്ങൾക്ക് സാധിക്കും:
+- ക്രമീകരിച്ച Azure OpenAI/Foundry മോഡൽ ഒരു MCP ടൂളിൽ നിന്ന് വിളിക്കുക.
+- ഔദ്യോഗിക MCP ക്ലയന്റ് വഴി Microsoft Foundry ഏജന്റിനെ ടൂളുകളുമായി ബന്ധിപ്പിക്കുക.
+- ഓപ്പറേറ്റർ ക്രമീകരിച്ച Azure ML പൈപ്പ്‌ലൈൻ സമർപ്പിക്കുകയും മോഡൽ മെറ്റാഡാറ്റ ലഭ്യമാക്കുകയും ചെയ്യുക.
+- ക്ലൗഡ് ക്രെഡൻഷ്യലുകളും റിസോഴ്‌സ് തിരഞ്ഞെടുപ്പും മോഡൽ നിയന്ത്രിക്കുന്ന ഇൻപുട്ടിന് പുറത്തായി നിലനിർത്തുക.
 
-- MCP-നെ Azure OpenAI-യുമായി സംയോജിപ്പിച്ച് അതിന്റെ AI കഴിവുകൾ ഉപയോഗപ്പെടുത്തുക.
-- Azure OpenAI ഉപയോഗിച്ച് MCP ടൂൾ ഓർക്കസ്ട്രേഷൻ നടപ്പാക്കുക.
-- ഉയർന്ന നിലവാരമുള്ള AI ഏജൻറ് കഴിവുകൾക്കായി MCP-നെ Microsoft AI Foundry-യുമായി സംയോജിപ്പിക്കുക.
-- Azure Machine Learning (ML) ഉപയോഗിച്ച് ML പൈപ്പ്ലൈനുകൾ നടത്താനും മോഡലുകൾ MCP ടൂളുകളായി രജിസ്റ്റർ ചെയ്യാനും.
+## ഒരു ഉദാഹരണം തിരഞ്ഞെടുക്കുക
 
-## Azure OpenAI സംയോജനം
+ഈ സോഴ്‌സ് ഫയലുകൾ നിലവിലെ SDK-കൾ ഉപയോഗിക്കുന്നു. അവയുടെ ടെസ്റ്റുകൾ മോക് ചെയ്ത പ്രൊവൈഡറുകളും
+ഔദ്യോഗിക MCP ക്ലയന്റുകളും ഉപയോഗിക്കുന്നു:
 
-Azure OpenAI GPT-4 പോലുള്ള ശക്തമായ AI മോഡലുകളിൽ ആക്‌സസ് നൽകുന്നു. MCP-നെ Azure OpenAI-യുമായി സംയോജിപ്പിക്കുന്നതിലൂടെ ഈ മോഡലുകൾ ഉപയോഗപ്പെടുത്തുന്നതിനൊപ്പം MCPയുടെ ടൂൾ ഓർക്കസ്ട്രേഷന്റെ ലचीലതയും നിലനിർത്താൻ സാധിക്കും.
+| സംയോജനം | സോഴ്‌സ് | പരിധി |
+| --- | --- | --- |
+| നേരിട്ടുള്ള മോഡൽ ജനറേഷൻ | [generation_server.py](../../../../05-AdvancedTopics/samples/generation_server.py) | MCP ടൂൾ ക്രമീകരിച്ച Responses API ഡിപ്ലോയ്മെന്റ് വിളിക്കുന്നു |
+| Foundry ഏജന്റ് ഓർക്കസ്ട്രേഷൻ | [foundry_bridge.py](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) | ഹോസ്റ്റ് അംഗീകരിച്ച ഫംഗ്ഷൻ കോളുകളെ ആധുനിക MCP-യിലേക്ക് മാപ്പ് ചെയ്യുന്നു |
+| Azure Machine Learning | [ml_server.py](../../../../05-AdvancedTopics/samples/ml_server.py) | പ്രാദേശിക സെർവർ പരിശോധിച്ച ജോലിയും കൃത്യമായ രജിസ്റ്റർ ചെയ്ത മോഡൽ പതിപ്പും ലഭ്യമാക്കുന്നു |
 
-### C# നടപ്പാക്കൽ
+MCP അഭ്യർത്ഥനകളും സ്കീമകളും ഫലങ്ങളും കൈമാറുന്നു. മോഡൽ ഇൻഫറൻസ്, ഏജന്റിന്റെ
+സംഭാഷണാവസ്ഥ, ML കംപ്യൂട്ട് എന്നിവ പ്രോട്ടോക്കോളിന് പുറത്തുള്ള സേവനങ്ങളായി തുടരുന്നു.
+അവ കണ്ടെത്തുന്നതോ ടൂൾ അനോട്ടേഷൻ നൽകുന്നതോ അവ ഉപയോഗിക്കാനുള്ള അനുമതി നൽകുന്നില്ല.
 
-ഈ കോഡ് സ്നിപ്പറ്റിൽ, Azure OpenAI SDK ഉപയോഗിച്ച് MCP എങ്ങനെ സംയോജിപ്പിക്കാമെന്ന് കാണിക്കുന്നു.
+## നേരിട്ടുള്ള മോഡലും ഏജന്റും സജ്ജീകരിക്കൽ
 
-```csharp
-// .NET Azure OpenAI Integration
-using Microsoft.Mcp.Client;
-using Azure.AI.OpenAI;
-using Microsoft.Extensions.Configuration;
-using System.Threading.Tasks;
+ഇതിനുള്ള നിർദ്ദേശങ്ങൾ പാലിക്കുക: [നേരിട്ടുള്ള പ്രൊവൈഡർ ജനറേഷൻ](../mcp-sampling/README.md) എന്നതിനും
+OpenAI-യുമായി പൊരുത്തപ്പെടുന്ന എൻഡ്‌പോയിന്റിനും [Foundry സംയോജനത്തിനും](../mcp-foundry-agent-integration/README.md)
+പ്രോജക്റ്റ് എൻഡ്‌പോയിന്റ് ഉപയോഗിക്കുക. ട്യൂട്ടോറിയലിൽ നിന്ന് പകർത്തിയ മോഡൽ പേരല്ല, നിങ്ങളുടെ റിസോഴ്‌സിലെ യഥാർത്ഥ ഡിപ്ലോയ്മെന്റ് പേര് ഉപയോഗിക്കുക.
+എൻഡ്‌പോയിന്റ് തരങ്ങൾ പരസ്പരം മാറ്റി ഉപയോഗിക്കാനാവില്ല.
 
-namespace EnterpriseIntegration
-{
-    public class AzureOpenAiMcpClient
-    {
-        private readonly string _endpoint;
-        private readonly string _apiKey;
-        private readonly string _deploymentName;
-        
-        public AzureOpenAiMcpClient(IConfiguration config)
-        {
-            _endpoint = config["AzureOpenAI:Endpoint"];
-            _apiKey = config["AzureOpenAI:ApiKey"];
-            _deploymentName = config["AzureOpenAI:DeploymentName"];
-        }
-        
-        public async Task<string> GetCompletionWithToolsAsync(string prompt, params string[] allowedTools)
-        {
-            // Create OpenAI client
-            var client = new OpenAIClient(new Uri(_endpoint), new AzureKeyCredential(_apiKey));
-            
-            // Create completion options with tools
-            var completionOptions = new ChatCompletionsOptions
-            {
-                DeploymentName = _deploymentName,
-                Messages = { new ChatMessage(ChatRole.User, prompt) },
-                Temperature = 0.7f,
-                MaxTokens = 800
-            };
-            
-            // Add tool definitions
-            foreach (var tool in allowedTools)
-            {
-                completionOptions.Tools.Add(new ChatCompletionsFunctionToolDefinition
-                {
-                    Name = tool,
-                    // In a real implementation, you'd add the tool schema here
-                });
-            }
-            
-            // Get completion response
-            var response = await client.GetChatCompletionsAsync(completionOptions);
-            
-            // Handle tool calls in the response
-            foreach (var toolCall in response.Value.Choices[0].Message.ToolCalls)
-            {
-                // Implementation to handle Azure OpenAI tool calls with MCP
-                // ...
-            }
-            
-            return response.Value.Choices[0].Message.Content;
-        }
-    }
-}
+`DefaultAzureCredential` നിങ്ങളുടെ അംഗീകൃത ഡെവലപ്‌മെന്റ് ഐഡന്റിറ്റിയോ ഒരു
+ഡിപ്ലോയ്മെന്റിന്റെ മാനേജുചെയ്ത ഐഡന്റിറ്റിയോ ഉപയോഗിക്കുന്നു. ഓരോ സേവനത്തിനും ആവശ്യമായ റോളുകൾ മാത്രം നൽകുക.
+മോഡൽ സേവനത്തിന്റെ ബെയറർ ടോക്കൺ ഒരു MCP ആക്സസ് ടോക്കണല്ല; അത്
+മറ്റൊരു റിസോഴ്‌സിലേക്ക് കൈമാറരുത്.
+
+## Azure ML ക്രമീകരണം
+
+ML ഉദാഹരണം ടൂൾ ആർഗ്യുമെന്റുകളിൽ അനിയന്ത്രിതമായ സബ്സ്ക്രിപ്ഷനോ മോഡലോ ഫയൽസിസ്റ്റം പാതയോ
+എക്സിക്യൂട്ടബിൾ ജോലിയോ സ്വീകരിക്കുന്നില്ല. ഓപ്പറേറ്റർ ഇവ സജ്ജീകരിക്കുന്നു:
+
+| വേരിയബിൾ | മൂല്യം |
+| --- | --- |
+| `AZURE_SUBSCRIPTION_ID` | വർക്ക്‌സ്‌പേസ് ഉൾപ്പെട്ടിരിക്കുന്ന സബ്സ്ക്രിപ്ഷൻ |
+| `AZURE_RESOURCE_GROUP` | വർക്ക്‌സ്‌പേസിന്റെ റിസോഴ്‌സ് ഗ്രൂപ്പ് |
+| `AZURE_ML_WORKSPACE` | നിലവിലുള്ള വർക്ക്‌സ്‌പേസ് |
+| `AZURE_ML_JOB_FILE` | പരിശോധിച്ച ജോലിയിലേക്കുള്ള സമ്പൂർണ പാത/പൈപ്പ്‌ലൈൻ YAML |
+| `AZURE_ML_MODEL_NAME` | നിലവിലുള്ള രജിസ്റ്റർ ചെയ്ത മോഡലിന്റെ പേര് |
+| `AZURE_ML_MODEL_VERSION` | കൃത്യമായ രജിസ്റ്റർ ചെയ്ത മോഡൽ പതിപ്പ് |
+
+ഇതിൽ നിന്ന് `05-AdvancedTopics`പിൻ ചെയ്ത ഡിപെൻഡൻസികൾ ഇൻസ്റ്റാൾ ചെയ്തതും ഒരു
+അംഗീകൃത ഐഡന്റിറ്റിയും ഉള്ളപ്പോൾ:
+
+```powershell
+python samples\ml_server.py
 ```
 
-മുൻകോഡിൽ, ഞങ്ങൾ:
+ആ stdio കമാൻഡ് പ്രവർത്തിപ്പിക്കുന്നവിധം നിങ്ങളുടെ MCP ഹോസ്റ്റ് ക്രമീകരിക്കുക. `model_metadata` ക്രമീകരിച്ച മോഡലിന്റെ ഐഡന്റിറ്റിയും പതിപ്പും വായിക്കുന്നു.
+ക്രമീകരിച്ച മോഡലിന്റെ ഐഡന്റിറ്റിയും പതിപ്പും `submit_pipeline` വിളിക്കുന്നു
+`MLClient.jobs.create_or_update` ലോഡ് ചെയ്ത ജോലിയുമായി `load_job`; ടൂൾ
+സമർപ്പണത്തിന്റെ പേര്, ID, നില എന്നിവ നൽകുന്നു; പൂർത്തിയായെന്ന് അവകാശപ്പെടുന്നില്ല.
+പരിശോധിച്ച YAML അംഗീകൃത കംപ്യൂട്ട്, എൻവയൺമെന്റുകൾ, ഇൻപുട്ടുകൾ എന്നിവ പരാമർശിക്കണം.
 
-- Azure OpenAI ക്ലയന്റിന് എൻഡ്‌പോയിന്റ്, ഡിപ്പ്ലോയ്മെന്റ് പേര്, API കീ എന്നിവ കോൺഫിഗർ ചെയ്‌തു.
-- ടൂൾ പിന്തുണയുള്ള പൂർത്തീകരണങ്ങൾ നേടുന്നതിനുള്ള `GetCompletionWithToolsAsync` എന്ന മെത്തഡ് സൃഷ്ടിച്ചു.
-- പസ്‌സിൽ ടൂൾ കോളുകൾ കൈകാര്യം ചെയ്‌തു.
+**പൈപ്പ്‌ലൈൻ സമർപ്പിക്കൽ ഒരു പാർശ്വഫലമാണ്, ചെലവുകൾ ഉണ്ടാക്കാം.** നടപ്പാക്കുന്നതിന് മുമ്പ് ഹോസ്റ്റ്
+അംഗീകാരവും Azure RBAC-ഉം നിർബന്ധമാക്കുക. നാശകാരിയായ/ഐഡംപൊട്ടന്റല്ലാത്ത
+അനോട്ടേഷനുകൾ സൂചനകൾ മാത്രമാണ്; അവ നടപ്പാക്കൽ ഉറപ്പാക്കുന്നില്ല. ഈ പ്രാദേശിക
+പ്രക്രിയയെ പ്രാമാണീകരണമില്ലാത്ത റിമോട്ട് സേവനമായി ലഭ്യമാക്കുകയോ
+ഫലം അനിശ്ചിതമായ സമർപ്പണം സ്വയമേവ വീണ്ടും ശ്രമിക്കുകയോ ചെയ്യരുത്. പുതിയ ഓൺലൈൻ മോഡൽ എൻഡ്‌പോയിന്റ് ഡിപ്ലോയ് ചെയ്യുന്നത്
+ഓപ്പറേറ്ററുടെ ചുമതലയാണ്; മോഡൽ കണ്ടെത്തലിനുള്ളിൽ മറച്ചുവെച്ച പാർശ്വഫലമല്ല.
 
-നിങ്ങളുടെ MCP സർവർ ക്രമീകരണത്തിനു അനുസരിച്ച് യഥാർത്ഥ ടൂൾ കൈകാര്യം ചെയ്യൽ ലాజിക് നടപ്പാക്കാൻ ഞങ്ങൾ പ്രോത്സാഹിപ്പിക്കുന്നു.
+## സാധൂകരണവും പരിശീലനവും
 
-## Microsoft Foundry സംയോജനം
-
-Microsoft Foundry AI ഏജൻറുകൾ നിർമ്മിച്ച് ഡിപ്പ്ലോയ് ചെയ്യാനുള്ള ഒരു പ്ലാറ്റ്‌ഫോം ആണ്. MCP-നെ Microsoft Foundry-യുമായി സംയോജിപ്പിച്ച് അതിന്റെ കഴിവുകൾ ഉപയോഗപ്പെടുത്താനും MCPയുടെ ലചിലത നിലനിർത്താനും സാധിക്കും.
-
-താഴെയുള്ള കോഡിൽ, MCP ഉപയോഗിച്ച് ആവശ്യങ്ങൾ പ്രോസസ്സ് ചെയ്ത് ടൂൾ കോളുകൾ കൈകാര്യം ചെയ്യുന്ന ഒരു ഏജന്റ് സംയോജനം വികസിപ്പിക്കുന്നു.
-
-### ജാവ നടപ്പാക്കൽ
-
-```java
-// ജാവ എഐ ഫൗണ്ടറി ഏജന്റ് ഇന്റഗ്രേഷൻ
-package com.example.mcp.enterprise;
-
-import com.microsoft.aifoundry.AgentClient;
-import com.microsoft.aifoundry.AgentToolResponse;
-import com.microsoft.aifoundry.models.AgentRequest;
-import com.microsoft.aifoundry.models.AgentResponse;
-import com.mcp.client.McpClient;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-
-public class AIFoundryMcpBridge {
-    private final AgentClient agentClient;
-    private final McpClient mcpClient;
-    
-    public AIFoundryMcpBridge(String aiFoundryEndpoint, String mcpServerUrl) {
-        this.agentClient = new AgentClient(aiFoundryEndpoint);
-        this.mcpClient = new McpClient.Builder()
-            .setServerUrl(mcpServerUrl)
-            .build();
-    }
-    
-    public AgentResponse processAgentRequest(AgentRequest request) {
-        // എഐ ഫൗണ്ടറി ഏജന്റ് അഭ്യർത്ഥന പ്രോസസ്സ് ചെയ്യുക
-        AgentResponse initialResponse = agentClient.processRequest(request);
-        
-        // ഏജന്റ് ടൂളുകൾ ഉപയോഗിക്കാൻ അപേക്ഷിച്ചോയെന്ന് പരിശോധിക്കുക
-        if (initialResponse.getToolCalls() != null && !initialResponse.getToolCalls().isEmpty()) {
-            // ഓരോ ടൂൾ കോൾക്കും അനുയോജ്യമായ MCP ടൂളിലേക്ക് റൂട്ടുചെയ്യുക
-            for (AgentToolCall toolCall : initialResponse.getToolCalls()) {
-                String toolName = toolCall.getName();
-                Map<String, Object> parameters = toolCall.getArguments();
-                
-                // MCP ഉപയോഗിച്ച് ടൂൾ പ്രവർത്തിപ്പിക്കുക
-                ToolResponse mcpResponse = mcpClient.executeTool(toolName, parameters);
-                
-                // എഐ ഫൗണ്ടറിയ്ക്ക് ടൂൾ പ്രതികരണം സൃഷ്ടിക്കുക
-                AgentToolResponse toolResponse = new AgentToolResponse(
-                    toolCall.getId(),
-                    mcpResponse.getResult()
-                );
-                
-                // ടൂൾ പ്രതികരണം തിരികെ ഏജന്റിന് സമർപ്പിക്കുക
-                initialResponse = agentClient.submitToolResponse(
-                    request.getConversationId(), 
-                    toolResponse
-                );
-            }
-        }
-        
-        return initialResponse;
-    }
-}
+```powershell
+python -m pytest tests\test_providers.py -q
 ```
 
-മുൻകോഡിൽ, ഞങ്ങൾ:
+ടെസ്റ്റുകൾ നിലവിലെ SDK മോഡൽ തരങ്ങളും പണമടച്ചുള്ള/ക്ലൗഡ് പ്രവർത്തനങ്ങൾക്കുള്ള മോകുകളും ഉപയോഗിക്കുന്നു.
+അവ തത്സമയ Foundry ജനറേഷൻ, ഏജന്റ് സൃഷ്ടിക്കൽ, Azure ML
+സമർപ്പിക്കൽ, മോഡൽ ആക്സസ്, ഡിപ്ലോയ്മെന്റ് എന്നിവ പരിശോധിക്കുന്നില്ല. ക്രെഡൻഷ്യലുകളും
+പ്രൊവിഷൻ ചെയ്ത റിസോഴ്‌സുകളും ഉപയോഗിച്ച് ഇവ പരിശോധിക്കുക; മോക് പെരുമാറ്റം തത്സമയ അനുമതികളുടെയോ മോഡൽ
+ലഭ്യതയുടെയോ തെളിവല്ല.
 
-- AI Foundry-യുമായും MCP-യുമായും സംയോജിപ്പിക്കുന്ന `AIFoundryMcpBridge` ക്ലാസ് സൃഷ്ടിച്ചു.
-- AI Foundry ഏജന്റ് അഭ്യർത്ഥന പ്രോസസ്സ് ചെയ്യുന്ന `processAgentRequest` മെത്തഡ് നടപ്പാക്കി.
-- MCP ക്ലയന്റ് വഴിയുള്ള ടൂൾ കോളുകൾ നടപ്പാക്കിയെന്നും ഫലം AI Foundry ഏജентിലേക്ക് തിരികെ സമർപ്പിച്ചതായി കൈകാര്യം ചെയ്തു.
+ഒരു സംയോജനം തിരഞ്ഞെടുത്ത് അതിന്റെ ഐഡന്റിറ്റി, സമ്മതം, ഡാറ്റാ നിലനിർത്തൽ, ചെലവ് എന്നിവയുടെ
+പരിധികൾ രേഖപ്പെടുത്തുക. തത്സമയ പരിശീലനം നടത്തുന്നതിന് മുമ്പ് പ്രൊവൈഡർ പരാജയവും നിരസിക്കപ്പെട്ട പ്രവർത്തനവും പരിശോധിക്കുക.
+ജോലികൾ വീണ്ടും സമർപ്പിക്കാതെ അവ പരിശോധിക്കാനോ
+റദ്ദാക്കാനോ ഓപ്പറേറ്റർക്ക് കഴിയുന്ന വിധം തിരികെ ലഭിച്ച ജോലി ID-കൾ സൂക്ഷിക്കുക.
 
-## MCP-നെ Azure ML-യുമായി സംയോജിപ്പിക്കൽ
+## പരിശോധനയും പുനരവലോകനവും
 
-MCP-നെ Azure Machine Learning (ML) വഴി സംയോജിപ്പിച്ച് Azureയുടെ ശക്തമായ ML കഴിവുകൾ ഉപയോഗപ്പെടുത്താനും MCPയുടെ ലചിലതയും നിലനിർത്താനും കഴിയും. ML പൈപ്പ്ലൈനുകൾ പ്രവർത്തിപ്പിക്കാനും മോഡലുകൾ ടൂൾസായി രജിസ്റ്റർ ചെയ്യാനും കമ്പ്യൂട്ട് റിസോഴ്സുകൾ മാനേജു ചെയ്യാനും ഈ സംയോജനം ഉപയോഗിക്കാം.
+എങ്കിൽ `submit_pipeline` ഒരു ജോലി ID നൽകുന്നു; പരിശീലനം പൂർത്തിയായോ? ഇല്ല. ആ ID
+സമർപ്പണം സ്ഥിരീകരിക്കുന്നു, പൂർത്തീകരണമല്ല; ജോലിയുടെ നില പ്രത്യേകം പരിശോധിക്കുക. പാർശ്വഫലത്തിന്
+ഹോസ്റ്റ് അംഗീകാരം നൽകണം; ക്ലൗഡ് ക്രെഡൻഷ്യലുകൾ
+MCP അംഗീകാരത്തിൽ നിന്ന് വേറിട്ടുനിൽക്കണം.
 
-### പൈതൺ നടപ്പാക്കൽ
+## അവലംബങ്ങൾ
 
-```python
-# പൈതൺ ആസ്യൂർ എഐ ഇന്റഗ്രേഷൻ
-from mcp_client import McpClient
-from azure.ai.ml import MLClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.ml.entities import Environment, AmlCompute
-import os
-import asyncio
-
-class EnterpriseAiIntegration:
-    def __init__(self, mcp_server_url, subscription_id, resource_group, workspace_name):
-        # MCP ക്ലയന്റ് സെറ്റ് അപ്പ് ചെയ്യുക
-        self.mcp_client = McpClient(server_url=mcp_server_url)
-        
-        # ആസ്യൂർ ML ക്ലയന്റ് സജ്ജീകരിക്കുക
-        self.credential = DefaultAzureCredential()
-        self.ml_client = MLClient(
-            self.credential,
-            subscription_id,
-            resource_group,
-            workspace_name
-        )
-    
-    async def execute_ml_pipeline(self, pipeline_name, input_data):
-        """Executes an ML pipeline in Azure ML"""
-        # ആദ്യമായി ഇൻപുട്ട് ഡാറ്റ MCP ഉപകരണങ്ങൾ ഉപയോഗിച്ച് പ്രോസസ്സ് ചെയ്യുക
-        processed_data = await self.mcp_client.execute_tool(
-            "dataPreprocessor",
-            {
-                "data": input_data,
-                "operations": ["normalize", "clean", "transform"]
-            }
-        )
-        
-        # പൈപ്പ്‌ലൈൻ ആസ്യൂർ ML-ലേക്ക് സമർപ്പിക്കുക
-        pipeline_job = self.ml_client.jobs.create_or_update(
-            entity={
-                "name": pipeline_name,
-                "display_name": f"MCP-triggered {pipeline_name}",
-                "experiment_name": "mcp-integration",
-                "inputs": {
-                    "processed_data": processed_data.result
-                }
-            }
-        )
-        
-        # ജോബ് വിവരങ്ങൾ മടക്കിക്കുക
-        return {
-            "job_id": pipeline_job.id,
-            "status": pipeline_job.status,
-            "creation_time": pipeline_job.creation_context.created_at
-        }
-    
-    async def register_ml_model_as_tool(self, model_name, model_version="latest"):
-        """Registers an Azure ML model as an MCP tool"""
-        # മോഡൽ വിശദാംശങ്ങൾ നേടുക
-        if model_version == "latest":
-            model = self.ml_client.models.get(name=model_name, label="latest")
-        else:
-            model = self.ml_client.models.get(name=model_name, version=model_version)
-        
-        # ഡിപ്പ്ലോയ്മെന്റ് പരിസ്ഥിതി സൃഷ്ടിക്കുക
-        env = Environment(
-            name="mcp-model-env",
-            conda_file="./environments/inference-env.yml"
-        )
-        
-        # കംപ്യൂട്ട് സജ്ജീകരിക്കുക
-        compute = self.ml_client.compute.get("mcp-inference")
-        
-        # മodel് ഓൺലൈൻ എണ്ഡ്പോയിന്റായി ഡിപ്ലോയ് ചെയ്യുക
-        deployment = self.ml_client.online_deployments.create_or_update(
-            endpoint_name=f"mcp-{model_name}",
-            deployment={
-                "name": f"mcp-{model_name}-deployment",
-                "model": model.id,
-                "environment": env,
-                "compute": compute,
-                "scale_settings": {
-                    "scale_type": "auto",
-                    "min_instances": 1,
-                    "max_instances": 3
-                }
-            }
-        )
-        
-        # മോഡൽ സ്‌കീമയുടെ അടിസ്ഥാനത്തിൽ MCP ടൂൾ സ്‌കീമ സൃഷ്ടിക്കുക
-        tool_schema = {
-            "type": "object",
-            "properties": {},
-            "required": []
-        }
-        
-        # മോഡൽ സ്‌കീമയുടെ അടിസ്ഥാനത്തിൽ ഇൻപുട്ട് സ്വഭാവങ്ങൾ ചേർക്കുക
-        for input_name, input_spec in model.signature.inputs.items():
-            tool_schema["properties"][input_name] = {
-                "type": self._map_ml_type_to_json_type(input_spec.type)
-            }
-            tool_schema["required"].append(input_name)
-        
-        # MCP ടൂളായി രജിസ്റ്റർ ചെയ്യുക
-        # യഥാർത്ഥ നടപടി നടപ്പിലാക്കലിൽ, എണ്ഡ്പോയിന്റ് വിളിക്കുന്ന ടൂൾ നിങ്ങൾ സൃഷ്ടിക്കും
-        return {
-            "model_name": model_name,
-            "model_version": model.version,
-            "endpoint": deployment.endpoint_uri,
-            "tool_schema": tool_schema
-        }
-    
-    def _map_ml_type_to_json_type(self, ml_type):
-        """Maps ML data types to JSON schema types"""
-        mapping = {
-            "float": "number",
-            "int": "integer",
-            "bool": "boolean",
-            "str": "string",
-            "object": "object",
-            "array": "array"
-        }
-        return mapping.get(ml_type, "string")
-```
-
-മുൻകോഡിൽ, ഞങ്ങൾ:
-
-- MCP-നുമായി Azure ML സംയോജിപ്പിക്കുന്ന `EnterpriseAiIntegration` ക്ലാസ് സൃഷ്ടിച്ചു.
-- MCP ടൂളുകൾ ഉപയോഗിച്ച് ഇൻപുട്ട് ഡാറ്റ പ്രോസസ്സ് ചെയ്ത് Azure ML-യിലേക്ക് ML പൈപ്പ്‌ലൈൻ സമർപ്പിക്കുന്ന `execute_ml_pipeline` മെത്തഡ് നടപ്പാക്കി.
-- Azure ML മോഡൽ MCP ടൂളായിരിക്കാൻ ആവശ്യമായ ഡിപ്പ്ലോയ്മെന്റ് പരിസരം, കമ്പ്യൂട്ട് റിസോഴ്സ് എന്നിവ സൃഷ്ടിച്ച് മോഡൽ രജിസ്റ്റർ ചെയ്യുന്ന `register_ml_model_as_tool` മെത്തഡ് നടപ്പാക്കി.
-- ടൂൾ രജിസ്‌ട്രേഷനായി Azure ML ഡാറ്റാ ടൈപ്പുകൾ JSON സ്‌കീമ ടൈപ്പുകളിലേക്ക് മാപ്പ് ചെയ്‌തു.
-- ML പൈപ്പ്ലൈൻ പ്രവർത്തനവും മോഡൽ രജിസ്ട്രേഷനും പോലുള്ള ദൈർഘ്യമുള്ള പ്രവർത്തനങ്ങൾ అసിങ്ക്രണസായി കൈകാര്യം ചെയ്യാൻ പ്രോഗ്രാമിങ് പ്രയോഗിച്ചു.
+- [Azure ML SDK 1.35.2](https://learn.microsoft.com/python/api/overview/azure/ai-ml-readme)
+- [Foundry ഫംഗ്ഷൻ കോളിംഗ്](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Azure OpenAI SDK പിന്തുണ](https://learn.microsoft.com/azure/foundry/openai/supported-languages)
 
 ## അടുത്തത്
 
-- [5.2 മൾട്ടി മോഡാലിറ്റി](../mcp-multi-modality/README.md)
+**മുമ്പത്തേത്:** [Module 09 കേസ് പഠനം](../../09-CaseStudy/README.md) ·
+**അടുത്തത്:** [മൾട്ടിമോഡൽ ഉള്ളടക്കം](../mcp-multi-modality/README.md).
 
 ---
 
