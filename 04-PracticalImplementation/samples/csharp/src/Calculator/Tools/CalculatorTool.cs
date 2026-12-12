@@ -43,22 +43,33 @@ public class CalculatorTool
         return numberA / numberB;
     }
 
-    [McpServerTool, Description("Finds the next 5 prime numbers after the given number")]
-    public List<long> NextFivePrimeNumbers(long startNumber)
+    [McpServerTool, Description("Finds the next 5 prime numbers after the given number (at most 1,000,000)")]
+    public List<long> NextFivePrimeNumbers(long startNumber, CancellationToken cancellationToken = default)
     {
-        var result = new List<long>(5);
-        long number = startNumber;
-        
-        while (result.Count < 5)
+        cancellationToken.ThrowIfCancellationRequested();
+        if (startNumber > 1_000_000)
         {
+            throw new McpException("Starting number must be at most 1,000,000");
+        }
+
+        var result = new List<long>(5);
+        long number = Math.Max(startNumber, 1);
+        
+        for (var candidates = 0; candidates < 1_000; candidates++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
             number++;
             if (IsPrime(number))
             {
                 result.Add(number);
+                if (result.Count == 5)
+                {
+                    return result;
+                }
             }
         }
         
-        return result;
+        throw new McpException("Could not find five primes within the search limit");
     }
     
     // Helper method to efficiently check if a number is prime
@@ -69,7 +80,7 @@ public class CalculatorTool
         if (number % 2 == 0 || number % 3 == 0) return false;
         
         // Check divisibility using the 6k±1 optimization
-        for (long i = 5; i * i <= number; i += 6)
+        for (long i = 5; i <= number / i; i += 6)
         {
             if (number % i == 0 || number % (i + 2) == 0)
             {
