@@ -337,9 +337,9 @@ mcp-types==2.3.0 \
     --hash=sha256:968efdbdaedfab06adae40d378a34395f1090c5921d4be3c9cde283aaf76d91d \
     --hash=sha256:d1e46549edb35ee19a94940fcee6d1addd7e589ab7ea92dda83f5d84781fc362
     # via mcp
-openai==3.68.0 \
-    --hash=sha256:02f47b83d2cb76bc9b6717a41910d142ab5e99c5e1eeed66b1577bcb09f400aa \
-    --hash=sha256:a04a68c6806814da43fef48d889533437f7407b0ac676444447604b6032e006a
+openai==3.69.1 \
+    --hash=sha256:9ce03e0e959ea49749fc39a83320a37d1aac6ea944bdce38f09390eaa4355c2d \
+    --hash=sha256:ce440cf60d8b0725c9cfa0ca086c65eb76faeb98844a6d7a230bf22dfafb728f
     # via mcp-toolkit-workshop
 opentelemetry-api==1.45.2 \
     --hash=sha256:2cbd737377e710ee740d261c94e93fa0f08e6d037c18f17513cc0a2d94479a34 \
