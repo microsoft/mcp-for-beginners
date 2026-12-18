@@ -1,49 +1,93 @@
-# このサンプルの実行
+# モデルをMCPツールに接続する
 
-`uv` のインストールを推奨しますが、必須ではありません。詳しくは [instructions](https://docs.astral.sh/uv/#highlights) をご覧ください。
+このレッスンの対象は [MCP仕様2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- 仮想環境の作成
+Pythonクライアントを使って、モデルをローカルのMCP計算機に接続します。
 
-```bash
-python -m venv venv
+## 学習内容
+
+モデルにツールを選択させ、その結果を最終回答に反映させます。
+
+## 前提条件
+
+CPython **3.13.17**, **mcp==2.3.0**, および **openai==3.44.0**.
+OpenAI互換のプロバイダーと、設定済みのモデルが必要です。
+以下を確認してください： [Pythonクライアントの例](../../../02-client/solution/python/README.md)
+ツールの検出とstdio (標準入力と標準出力).
+
+## セットアップと実行
+
+このディレクトリで次の操作を行います：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## -1- 仮想環境の有効化
+macOSまたはLinuxでは、次を使用します： `source .venv/bin/activate` および
+`[ -e .env ] || cp .env.example .env`。コピー手順では既存の
+`.env` ファイルを保持します。
+値を設定します： `OPENAI_BASE_URL`, `OPENAI_API_KEY`、および `OPENAI_MODEL` に `.env`.
+OpenAI互換のエンドポイントを使用します。たとえば、Azure OpenAIリソースの
+`https://<resource>.openai.azure.com/openai/v1/`や、デプロイ済みのモデル名を指定します。
+次のファイルをコミットしないでください： `.env` また、プロバイダーの認証情報をMCPサーバーに送信しないでください。
+ファイルは非公開にしてください。プロバイダーへのリクエストには料金が発生する場合があります。
+プロバイダーには、プロンプト、ツールの説明、ツールの実行結果が送信されます。次を使用してください：
+機密情報を含まない例を使用し、プロバイダーのデータ取り扱いポリシーを確認してください。
 
-```bash
-venv\Scrips\activate
-```
-
-## -2- 依存関係のインストール
-
-```bash
-pip install "mcp[cli]"
-pip install openai
-pip install azure-ai-inference
-```
-
-## -3- サンプルの実行
-
-```bash
+```powershell
 python client.py
 ```
 
-以下のような出力が表示されるはずです:
+提案されたツール名と引数を確認してから、次を入力します： `y` を入力すると、次の
+呼び出しが承認されます。拒否した場合や、対話形式での入力ができない場合は、安全のためツールを呼び出さずに処理を終了します。
+。クライアントはモデルの最終回答を次に出力します： `Add 2 to 20`正しい
+算術結果は `22`ですが、モデルの表現や動作は異なる場合があります。
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-                    INFO     Processing request of type ListToolsRequest                                                                               server.py:534
-LISTING TOOLS
-Tool:  add
-Tool {'a': {'title': 'A', 'type': 'integer'}, 'b': {'title': 'B', 'type': 'integer'}}
-CALLING LLM
-TOOL:  {'function': {'arguments': '{"a":2,"b":20}', 'name': 'add'}, 'id': 'call_BCbyoCcMgq0jDwR8AuAF9QY3', 'type': 'function'}
-[05/08/25 21:04:55] INFO     Processing request of type CallToolRequest                                                                                server.py:534
-TOOLS result:  [TextContent(type='text', text='22', annotations=None)]
-```
+クライアントはstdio経由で次を起動し： `server.py` 、最新の
+サーバーを検出し、そのツールスキーマをモデルに提示します。選択されたMCPツールを実行する前に確認を求め、ツールの実行結果をプロバイダーに返して最終回答を生成します。
+不明なツール名や不正なJSON引数が指定された場合は、明示的にエラーになります。
+不明なツール名や不正なJSON引数が指定された場合は、明示的にエラーになります。
 
-**免責事項**：  
-本書類はAI翻訳サービス「[Co-op Translator](https://github.com/Azure/co-op-translator)」を使用して翻訳されました。正確性の向上に努めておりますが、自動翻訳には誤りや不正確な部分が含まれる可能性があります。原文の言語による文書が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や誤訳についても、当方は責任を負いかねます。
+## トラブルシューティング
+
+必須の `OPENAI_` 変数が設定されていない場合は、次を確認してください： `.env` がこのディレクトリにあり、エンドポイント、APIキー、デプロイ済みのモデル名が含まれていること。
+プロバイダーがリクエストを拒否した場合は、次を確認してください：
+キーを共有せずに、これらの値とデプロイの利用可能状況を確認してください。
+キーを共有せずに、これらの値とデプロイの利用可能状況を確認してください。
+
+## 学んだことと確認したこと
+
+ツールを選択するのはモデルで、実行するのはMCPクライアントです。ツールスキーマには、
+入力パラメーターが記述されています。元のアシスタントのツール呼び出しと、その
+`tool_call_id` (呼び出しと結果を関連付ける識別子) プロバイダーとの
+会話内に保持することで、モデルは推測ではなく、実行結果を使って回答できます。
+
+次を実行してください： [共通のPythonテスト](../../../tests/python/README.md) をリポジトリのルートから実行します。オフラインのプロバイダーモックは、次を要求します：
+を `add(2, 20)` 実際のSDKクライアント経由で実行し、次のことを検証します：
+がプロバイダーに返されること。 `22` がプロバイダーに返されること。
+クラウド上で実際に実行するには、プロバイダーの認証情報とデプロイ済みのモデルが必要です。
+
+実装パターン： [公式SDKクライアント](https://py.sdk.modelcontextprotocol.io/client/).
+
+## 理解度を確認する
+
+モデルが選択したツールを実行するのは誰ですか？MCPクライアントがMCPサーバーを呼び出し、
+その後、結果をモデルに返します。
+
+## まとめ
+
+クライアントがモデルの選択したツールを実行し、その結果をモデルに返します。
+
+## 次のステップ
+
+次に進みます： [VS Codeでサーバーを使う](../../../04-vscode/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責事項**：
+本書類は AI 翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を期していますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知おきください。原文の原語版が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や解釈違いについても、当方は責任を負いかねます。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

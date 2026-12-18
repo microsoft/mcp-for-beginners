@@ -1,191 +1,88 @@
-# サンプルを実行する
+# 低レベルのツールハンドラー
 
-## 依存関係をインストールする
+このレッスンの対象は [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+型付きツールレジストリと低レベルのリクエストハンドラーを使って、ローカルサーバーを実行します。
+
+## 学べること
+
+ハンドラーを呼び出す前にツールを一覧表示し、引数を検証します。
+
+## 前提条件
+
+Node.js 26.14.0 LTSとモジュラーSDK 2.4.0を使用します。この例では、型付きの
+ツールレジストリを維持し、次の文字列メソッド用の低レベルハンドラーをインストールします： `tools/list`
+と `tools/call` を通じて `McpServer.server`。
+コールバックが実行される前にZodが引数を検証し、SDKが最新のリクエスト／レスポンスエンベロープを追加します。
+先に [高度なサーバーレッスン](../../README.md) を確認してください。
+
+## インストール、ビルド、実行
+
+このディレクトリから実行します：
 
 ```sh
-npm install
-```
-
-## ビルドする
-
-```sh
+npm ci
 npm run build
-```
-
-## 実行する
-
-```sh
 npm start
 ```
 
-以下のテキストが表示されるはずです:
+サーバーは起動時の診断情報を標準エラーに書き込み、標準入力でJSON-RPCを待機します。
+標準出力に何も表示されなくても失敗ではありません。停止するには **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-素晴らしい、正しく起動していることを意味します。
-
-## サーバーをテストする
-
-以下のコマンドで機能を試してください:
+## テスト
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-これにより、インスペクターツールのウェブインターフェイスが起動するはずです。
+テストではサンプルをビルドし、算術コールバックとJSONスキーマを確認して、
+公式SDKクライアントを使って両方のツールを呼び出します。バージョンは `2026-07-28`.
 
-### CLIモードでテストする
+Inspector 2.18.0を使う場合：
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-以下の出力が表示されるはずです:
+一覧には `add` と `subtract`が含まれ、それぞれ数値の `a` と `b`.
+呼び出しは、コールバックの答えを含むテキスト結果を返します。 `3`.
+ツールの結果には渡した引数も含まれます。例を試す際は、機密性のない
+値を使用してください。
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+次の方法を使います： `--tool-name add2` を使って未知のツールを試すか、 `--tool-arg a=1 c=2`
+を使って必須の `b`を省略します。Inspectorはディスパッチ前に未知の名前を拒否することがあります。
+直接呼び出すと、サーバーの `isError: true` 引数は、Zodの診断情報を含むツールエラーを返し、成功した
+算術結果は返しません。
+。
 
-ツールを実行する:
+次を参照してください： [共通プロトコルテストスイート](../../../tests/javascript/README.md) では、
+生のワイヤーチェックと、レジストリに固定リリースが
+含まれていない場合の公式ソースによるInspectorへのフォールバックを確認できます。
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## トラブルシューティング
 
-以下のようなレスポンスが表示されるはずです:
+コマンドでビルド済みファイルやパッケージが見つからない場合は、 `npm ci` を実行し、
+`npm run build` 再試行する前にこのディレクトリで実行してください。
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## 理解度チェック
 
-存在しないツール「add2」をテストするには、以下のコマンドを試してください:
+呼び出し元が必須引数を省略するとどうなりますか？バリデーターは
+算術結果を返す代わりにツールエラーを返します。
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## まとめ
 
-これで、バリデーションが機能していることを示すメッセージが表示されるはずです:
+レジストリはツールを記述し、ディスパッチ前に引数を検証します。
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## 次のステップ
 
-また、スキーマによって拒否されるべきパラメーター `c` を送信してみてください。以下のように:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-これで「無効な引数」エラーが表示されるはずです:
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+戻る： [高度なサーバーレッスン](../../README.md).
 
 ---
 
-**免責事項**:  
-この文書は、AI翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を追求しておりますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知ください。元の言語で記載された文書が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。この翻訳の使用に起因する誤解や誤解釈について、当方は責任を負いません。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責事項**：
+本書類は AI 翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を期していますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知おきください。原文の原語版が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や解釈違いについても、当方は責任を負いかねます。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,113 +1,120 @@
 # MCPサーバーのデプロイ
 
-> [!NOTE]
-> `/sse` エンドポイントを使用する設定例はレガシーなHTTP+SSEトランスポートを対象としています。MCP `2026-07-28` リモートサーバーは通常 `/mcp` のようなサーバー定義のエンドポイントでStreamable HTTPを使用します。
-> 
-> 
+このレッスンの対象は [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-MCPサーバーをデプロイすることで、ローカル環境を超えて他のユーザーがそのツールとリソースへアクセスできるようになります。スケーラビリティ、信頼性、管理の容易さなどの要件に応じて検討すべき複数のデプロイ戦略があります。以下に、ローカル、コンテナ、およびクラウドへのMCPサーバーのデプロイガイダンスを示します。
+**難易度:** 中級。 **所要時間の目安:** セットアップを除き60～120分
+およびプロビジョニング。 **前提条件:** [テスト](../08-testing/README.md) および
+学習パスで説明されているセキュリティ段階 [学習パス](../README.md#your-learning-path).
 
-## 概要
+**学習の流れ:** [前へ: テスト](../08-testing/README.md) |
+[次へ: 実践的な実装](../../04-PracticalImplementation/README.md).
 
-このレッスンでは、MCPサーバーアプリのデプロイ方法を説明します。
+現在のMCPサーバーをパッケージ化してから、ホスティングプラットフォームを選択します。パッケージの
+アップグレードだけでは不十分です。デプロイ済みクライアントは最新のディスカバリーを使用し、
+すべての呼び出しでリクエストメタデータとHTTPルーティングヘッダーを送信する必要があります。
 
 ## 学習目標
 
-このレッスンの終了時には、以下ができるようになります。
+- ローカルサブプロセスとネットワークサービスのどちらを選ぶか判断する。
+- チェックイン済みの現行サーバーをコンテナにパッケージ化する。
+- クラウドへのデプロイ前に必要な認可およびネットワーク制御を特定する。
 
-- さまざまなデプロイ方法の評価。
-- アプリをデプロイする。
+## ローカルサブプロセス
 
-## ローカル開発とデプロイ
+stdioホストはサーバー自体を起動します。まず
+[TypeScriptの最初のサーバー](../01-first-server/solution/typescript/README.md)
+Node.js 26.14.0 LTSを使用して
+以下のコマンドを実行します `03-GettingStarted/01-first-server/solution/typescript`:
 
-サーバーがユーザーのマシン上で動作することを想定している場合、以下のステップを実行してください。
+```sh
+npm ci
+npm run build
+```
 
-1. <strong>サーバーをダウンロードする</strong>。サーバーを自身で作成していない場合、まずマシンにダウンロードします。
-1. <strong>サーバープロセスを開始する</strong>：MCPサーバーアプリケーションを実行します。
+ホストが起動するように設定します `node` の絶対パスを指定して `build/index.js`.
+に対応するホストを使用してください `2026-07-28`。カスタムクライアントではこのリビジョンを固定する必要があります。
+起動時の診断情報をstdoutに出力しないでください。
 
-SSEの場合（stdioタイプサーバーには不要）
+## ローカルHTTPコンテナ
 
-1. <strong>ネットワークを設定する</strong>：サーバーが期待されるポートでアクセス可能であることを確認します。
-1. <strong>クライアントを接続する</strong>：`http://localhost:3000` のようなローカル接続URLを使用します。
+チェックイン済みの [Java計算機](../samples/java/calculator/README.md),
+を使用します。これは無関係な旧式の天気サーバーではなく、最新のMCPを実装しています。
+DockerfileはMaven 3.9.16を使用してJava 25上でビルドします。
 
-## クラウドデプロイ
+から `03-GettingStarted/samples/java/calculator`、次を実行します:
 
-MCPサーバーはさまざまなクラウドプラットフォームにデプロイ可能です：
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
 
-- <strong>サーバーレス関数</strong>：軽量なMCPサーバーをサーバーレス関数としてデプロイ
-- <strong>コンテナサービス</strong>：Azure Container Apps、AWS ECS、Google Cloud Runなどのサービスを利用
-- **Kubernetes**：高可用性のためにKubernetesクラスターでMCPサーバーをデプロイおよび管理
+アドレスの上書きにより、サービスはコンテナ内で <strong>トラフィックを受信できます</strong>.
+ホストポートは引き続きループバック限定です。ホストポートのバインドを
+`0.0.0.0` に変更したり、インターネットに公開したりしないでください。このローカル計算機は
+認証済みのリモートサービスではありません。
 
-### 例：Azure Container Apps
+Inspector 2.18.0に接続します:
 
-Azure Container AppsはMCPサーバーのデプロイをサポートしています。まだ開発途上であり、現在はSSEサーバーに対応しています。
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
 
-方法は以下の通りです：
+最新のStreamable HTTPでは、自己完結型のPOSTリクエストを使用し、 `/sse`,
+`initialize`、セッションID、または独立したGET通知ストリームは使用しません。SDKは
+を設定し、 `MCP-Protocol-Version`, `Mcp-Method`名前付き操作では
+`Mcp-Name`をJSON-RPC本文と一貫性のある形で設定します。
 
-1. リポジトリをクローンします：
+## クラウドへのデプロイ
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+コンテナサービス、Kubernetes、および適切なサーバーレスプラットフォームで
+同じプロトコルをホストできます。このローカル例を外部に公開する前に、次を実装して検証してください:
 
-1. ローカルで実行してテストします：
+1. HTTPSと認可。認可は
+   [現行の認可要件に従ってください](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. デプロイ済みエンドポイントに対する、信頼するHostおよびOriginの厳密なポリシー。
+1. シークレットの保存、トークンのaudience検証、およびすべての操作での認可。
+1. リクエスト制限、キャンセル、タイムアウト、ヘルスプローブ、stderrまたはテレメトリのログ記録。
+1. 必要に応じて、明示的なアプリケーションハンドル用の共有永続ストレージと、
+   呼び出し元とのバインド、有効期限、および操作ごとの認可。
 
-  ```sh
-  uv venv
-  uv sync
+プロトコルセッションをIDや認可に使用しないでください。クライアントを
+デプロイ済みの `/mcp` エンドポイント向けに設定し、ディスカバリーと公開されるすべての
+ツール、ルーティングヘッダーの拒否、未対応バージョンエラーを検証してください `-32022`.
 
-  # Linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # Windows
-  set API_KEYS=<AN_API_KEY>
+**検証範囲:** ローカルのJavaプロトコルテストはクラウドリソースなしで実行できます。
+Dockerイメージのビルド、プラットフォームのプロビジョニング、パブリックなイングレス、クラウドでの
+認可の実動確認は、引き続きお使いの環境で行う必要があります。
+この演習にはクラウドへのデプロイも、課金対象リソースの作成も含まれません。
 
-  uv run fastapi dev main.py
-  ```
+## トラブルシューティング
 
-1. ローカルで試すには、<em>.vscode</em>ディレクトリに<em>mcp.json</em>ファイルを作成し、以下の内容を追加します：
+ローカルコンテナが起動しない場合は、Dockerの出力とポート
+8080がすでに使用中でないかを確認してください。Inspectorが接続できない場合は、コンテナが
+実行中であり、ホストポートがループバックにバインドされていることを確認してください。
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
+## 理解度チェック
 
-  SSEサーバーが起動したら、JSONファイルの再生アイコンをクリックできます。GitHub Copilotがサーバー上のツールを認識し、ツールアイコンが表示されるはずです。
+1. なぜコンテナの例ではホストポートを `127.0.0.1`?
+2. MCPプロトコルのセッションは認証メカニズムですか？
 
-1. デプロイするには、以下のコマンドを実行します：
+ループバックへのバインドにより、他のホストからのアクセスが制限されます。プロトコルセッションは
+認証メカニズムではありません。代わりに各操作に認可を適用してください。
 
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
+## まとめ
 
-これで、ローカルおよびAzureへのデプロイ方法がわかりました。
+ローカルサーバーは公開範囲を限定して実行し、リモートアクセス用にサーバーをデプロイする前にトランスポートと認可の
+制御を検証してください。
 
-## 追加リソース
+## 参考資料
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Azure Container Apps 記事](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Azure Container Apps MCP リポジトリ](https://github.com/anthonychu/azure-container-apps-mcp-sample)
-
+- [Azure Container Appsの概要](https://learn.microsoft.com/azure/container-apps/overview)
+- [MCPトランスポート要件](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCPセキュリティのベストプラクティス](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
 ## 次のステップ
 
-- 次へ: [高度なサーバートピック](../10-advanced/README.md)
+続けて [実践的な実装](../../04-PracticalImplementation/README.md).
+さらに詳しく知りたい場合は、 [高度なサーバートピックを確認してください](../10-advanced/README.md).
 
 ---
 
