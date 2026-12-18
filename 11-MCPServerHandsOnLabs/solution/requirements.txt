@@ -3,5 +3,5 @@ asyncpg==0.32.0
 azure-identity==1.27.1
 azure-core==1.41.0
 aiohttp==3.14.5
-httpx2==2.17.1
+httpx2==2.18.1
 pydantic==2.14.4
