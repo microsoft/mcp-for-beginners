@@ -1,22 +1,29 @@
-# Penyelesaian Pelayan MCP stdio
+# Penyelesaian pelayan stdio MCP
 
-> **⚠️ Penting**: Penyelesaian ini telah dikemas kini untuk menggunakan **pengangkutan stdio** seperti yang disyorkan oleh Spesifikasi MCP 2025-06-18. Pengangkutan SSE (Server-Sent Events) asal telah dihentikan.
+Pelajaran ini menyasarkan [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Berikut adalah penyelesaian lengkap untuk membina pelayan MCP menggunakan pengangkutan stdio dalam setiap runtime:
+Selepas [pelajaran stdio](../README.md), pilih satu penyelesaian. Setiap panduan menerangkan
+prasyarat masa jalannya dan cara menjalankannya. Stdio (input dan output standard)
+menghubungkan klien kepada proses setempat. Gunakan Streamable HTTP untuk pelayan yang dihoskan secara berasingan;
+HTTP+SSE legasi tidak lagi disokong.
 
-- [TypeScript](../../../../../03-GettingStarted/05-stdio-server/solution/typescript) - Pelaksanaan pelayan stdio lengkap
-- [Python](../../../../../03-GettingStarted/05-stdio-server/solution/python) - Pelayan stdio Python dengan asyncio
-- [.NET](../../../../../03-GettingStarted/05-stdio-server/solution/dotnet) - Pelayan stdio .NET dengan suntikan kebergantungan
+Pilih persekitaran masa jalan:
 
-Setiap penyelesaian menunjukkan:
-- Menyediakan pengangkutan stdio
-- Mendefinisikan alat pelayan
-- Pengendalian mesej JSON-RPC yang betul
-- Integrasi dengan klien MCP seperti Claude
+- [TypeScript](./typescript/README.md)
+- [Python](./python/README.md)
+- [.NET](./dotnet/README.md)
 
-Semua penyelesaian mematuhi spesifikasi MCP semasa dan menggunakan pengangkutan stdio yang disyorkan untuk prestasi dan keselamatan yang optimum.
+Penyelesaian ini menunjukkan penggunaan alat melalui stdio. Stdio mengelakkan pendengar HTTP setempat
+tetapi tidak menggantikan pelaksanaan alat yang selamat atau pemberian kebenaran. Ikuti setiap
+arahan panduan untuk klien yang menyokong protokol sasaran.
+
+## Langkah seterusnya
+
+Teruskan dengan [Streamable HTTP](../../06-http-streaming/README.md).
 
 ---
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk memastikan ketepatan, sila ambil perhatian bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang berwibawa. Untuk maklumat yang kritikal, terjemahan manusia profesional adalah disyorkan. Kami tidak bertanggungjawab atas sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

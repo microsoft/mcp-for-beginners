@@ -1,26 +1,47 @@
-# Basic Calculator MCP Service
+# Pangunahing Serbisyo ng Calculator MCP
 
-Ang serbisyong ito ay nagbibigay ng mga pangunahing operasyon ng calculator gamit ang Model Context Protocol (MCP). Dinisenyo ito bilang isang simpleng halimbawa para sa mga nagsisimula na gustong matutunan ang tungkol sa mga implementasyon ng MCP.
+Tinutukan ng araling ito ang [espesipikasyon ng MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) kasama ang opisyal na C# SDK 2.4.1.
 
-Para sa karagdagang impormasyon, tingnan ang [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
+Nagbibigay ang serbisyong ito ng mga pangunahing operasyon ng calculator sa pamamagitan ng Model Context Protocol (MCP). Dinisenyo ito bilang isang simpleng halimbawa para sa mga baguhan na nag-aaral tungkol sa mga implementasyon ng MCP.
 
-## Mga Tampok
+Para sa higit pang impormasyon, tingnan ang [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 
-Ang serbisyong calculator na ito ay may mga sumusunod na kakayahan:
+## Mga matututunan mo
 
-1. **Pangunahing Operasyon sa Aritmetika**:
+Ikonekta ang isang host sa lokal na calculator at suriin ang resulta ng isang tool.
+
+## Mga kinakailangan at awtomatikong pagsubok
+
+Gamitin ang [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). Mula sa buong clone ng repository, sundin ang [mga tagubilin sa pagsubok ng .NET](../../tests/dotnet/README.md) upang buuin ang halimbawa at patakbuhin ang mga unit test ng aritmetika at isang mahigpit na `2026-07-28` smoke test sa stdio.
+Suriin ang [aralin tungkol sa unang server](../../01-first-server/README.md).
+
+Pinangangasiwaan ng SDK ang pagtuklas, metadata para sa bawat kahilingan, at mga result envelope. Tinatawag ng smoke test ang bawat tool at tinitiyak na nagbabalik ng error ng tool ang paghahati sa zero.
+
+## Mga Feature
+
+Nag-aalok ang serbisyo ng calculator na ito ng mga sumusunod na kakayahan:
+
+1. **Mga Pangunahing Operasyong Aritmetika**:
    - Pagdaragdag ng dalawang numero
    - Pagbabawas ng isang numero mula sa isa pa
-   - Pagmumultiply ng dalawang numero
-   - Pagdidibisyon ng isang numero sa isa pa (na may tseke sa zero division)
+   - Pagpaparami ng dalawang numero
+   - Paghahati ng isang numero sa isa pa (na may pagsusuri kung zero ang panghati)
 
-## Paggamit ng `stdio` Type
+## Configuration
 
-## Konfigurasyon
+Para sa bagong session ng Copilot, sundin ang [aralin sa VS Code](../../04-vscode/README.md)
+para magdagdag ng **Command (stdio)** server. Gamitin ang `dotnet run --project` na sinusundan ng
+ganap na path papunta sa `03-GettingStarted/samples/csharp/src/calculator.csproj`
+sa iyong checkout. Lagyan ng panipi ang path kung may mga espasyo ito.
 
-1. **I-configure ang MCP Servers**:
+Ang sumusunod na configuration na pinamamahalaan ng editor ay para sa hindi na ginagamit na Local
+harness. Hindi maipapasa sa Copilot ang prompt nito para sa input. Tingnan ang
+[sanggunian sa configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+bago ito gamitin muli.
+
+1. **Mag-configure ng legacy na MCP server**:
    - Buksan ang iyong workspace sa VS Code.
-   - Gumawa ng `.vscode/mcp.json` na file sa iyong workspace folder para i-configure ang MCP servers. Halimbawa ng konfigurasyon:
+   - Gumawa ng `.vscode/mcp.json` file sa folder ng iyong workspace para mag-configure ng mga MCP server. Halimbawa ng configuration:
 
      ```jsonc
      {
@@ -45,67 +66,99 @@ Ang serbisyong calculator na ito ay may mga sumusunod na kakayahan:
      }
      ```
 
-   - Hihingin sa iyo na ilagay ang root ng GitHub repository, na makukuha gamit ang utos na `git rev-parse --show-toplevel`.
+   - Hihilingin sa iyo na ilagay ang root ng GitHub repository, na makukuha mula sa command, `git rev-parse --show-toplevel`.
 
-## Paggamit ng Serbisyo
+## Paggamit sa Serbisyo
 
-Ipinapakita ng serbisyo ang mga sumusunod na API endpoints sa pamamagitan ng MCP protocol:
+Inilalantad ng serbisyo ang mga sumusunod na API endpoint sa pamamagitan ng MCP protocol:
 
-- `add(a, b)`: Idagdag ang dalawang numero
-- `subtract(a, b)`: Ibawas ang pangalawang numero mula sa una
-- `multiply(a, b)`: Imultiply ang dalawang numero
-- `divide(a, b)`: Hatiin ang unang numero sa pangalawa (na may tseke sa zero)
-- isPrime(n): Suriin kung ang isang numero ay prime
+- `add(numberA, numberB)`: Magdagdag ng dalawang numero
+- `subtract(numberA, numberB)`: Ibawas ang pangalawang numero mula sa una
+- `multiply(numberA, numberB)`: Magparami ng dalawang numero
+- `divide(numberA, numberB)`: Hatiin ang unang numero sa pangalawa (na may pagsusuri kung zero)
+- `is_prime(number)`: Suriin kung prime ang isang numero
 
-## Pagsubok gamit ang Github Copilot Chat sa VS Code
+## Subukan gamit ang Github Copilot Chat sa VS Code
 
-1. Subukang gumawa ng request sa serbisyo gamit ang MCP protocol. Halimbawa, maaari mong itanong:
-   - "Add 5 and 3"
-   - "Subtract 10 from 4"
-   - "Multiply 6 and 7"
-   - "Divide 8 by 2"
-   - "Does 37854 prime?"
-   - "What are the 3 prime numbers before after 4242?"
-2. Para matiyak na ginagamit nito ang mga tools, idagdag ang #MyCalculator sa prompt. Halimbawa:
-   - "Add 5 and 3 #MyCalculator"
-   - "Subtract 10 from 4 #MyCalculator"
+1. Subukang magpadala ng kahilingan sa serbisyo gamit ang MCP protocol. Halimbawa, maaari mong hilingin ang:
+   - "Idagdag ang 5 at 3"
+   - "Ibawas ang 10 mula sa 4"
+   - "I-multiply ang 6 at 7"
+   - "Hatiin ang 8 sa 2"
+   - "Prime ba ang 37854?"
+2. Piliin sa Copilot ang mga tool ng naka-configure na calculator server. Suriin ang
+   mga detalye ng pagtawag sa tool at ang resulta para matiyak na tumakbo ang tool.
 
-## Containerized Version
 
-Maganda ang naunang solusyon kapag naka-install ang .NET SDK at kumpleto ang mga dependencies. Ngunit kung nais mong ibahagi ang solusyon o patakbuhin ito sa ibang environment, maaari mong gamitin ang containerized na bersyon.
+## Bersyong Nasa Container
 
-1. Simulan ang Docker at siguraduhing ito ay tumatakbo.
-1. Mula sa terminal, pumunta sa folder na `03-GettingStarted\samples\csharp\src`
-1. Para i-build ang Docker image para sa calculator service, patakbuhin ang sumusunod na utos (palitan ang `<YOUR-DOCKER-USERNAME>` ng iyong Docker Hub username):
+Mahusay ang naunang solusyon kapag naka-install ang .NET SDK at handa na ang lahat ng dependency. Gayunman, kung gusto mong ibahagi ang solusyon o patakbuhin ito sa ibang environment, maaari mong gamitin ang bersyong nasa container.
+
+1. Simulan ang Docker at tiyaking tumatakbo ito.
+1. Mula sa terminal, pumunta sa folder `03-GettingStarted\samples\csharp\src` 
+1. Para bumuo ng lokal na Docker image para sa serbisyo ng calculator, patakbuhin ang:
    ```bash
-   docker build -t <YOUR-DOCKER-USERNAME>/mcp-calculator .
-   ```
-1. Pagkatapos mabuo ang image, i-upload ito sa Docker Hub gamit ang sumusunod na utos:
-   ```bash
-    docker push <YOUR-DOCKER-USERNAME>/mcp-calculator
-  ```
+   docker build -t mcp-calculator .
+   ``` 
 
-## Paggamit ng Dockerized Version
+Opsyonal ang pag-publish ng image at nangangailangan ito ng registry at naaangkop na access.
+Hindi nangangailangan ng pag-upload ang lokal na halimbawa.
 
-1. Sa `.vscode/mcp.json` na file, palitan ang server configuration ng sumusunod:
+## Gamitin ang Bersyong Dockerized kasama ang legacy na configuration
+
+Ang sumusunod na `servers` at `envFile` halimbawa ay pinamamahalaan ng editor at hindi isang
+native na configuration ng Copilot. Para sa bagong session ng Copilot, idagdag ang command
+`docker run --rm -i mcp-calculator` gamit ang **MCP: Add Server** sa halip.
+
+1. Sa `.vscode/mcp.json` file, palitan ang configuration ng server ng sumusunod:
    ```json
-    "mcp-calc": {
-      "command": "docker",
-      "args": [
-        "run",
-        "--rm",
-        "-i",
-        "<YOUR-DOCKER-USERNAME>/mcp-calc"
-      ],
-      "envFile": "",
-      "env": {}
+    {
+      "servers": {
+        "mcp-calculator": {
+          "command": "docker",
+          "args": [
+            "run",
+            "--rm",
+            "-i",
+            "mcp-calculator"
+          ],
+          "envFile": "",
+          "env": {}
+        }
+      }
     }
    ```
-   Sa konfigurasyon, makikita mo na ang command ay `docker` at ang args ay `run --rm -i <YOUR-DOCKER-USERNAME>/mcp-calc`. Ang `--rm` flag ay nagsisiguro na matatanggal ang container pagkatapos itong huminto, at ang `-i` flag ay nagbibigay-daan para makipag-ugnayan sa standard input ng container. Ang huling argumento ay ang pangalan ng image na kakabuo lang natin at na-upload sa Docker Hub.
+   Inaalis ng flag na `--rm` ang container pagkatapos nitong huminto, at `-i` pinananatiling
+   bukas ang standard input para sa mga MCP message. Ang huling argumento ay ang lokal na image.
 
-## Pagsubok sa Dockerized Version
+## Subukan ang Bersyong Dockerized
 
-Simulan ang MCP Server sa pamamagitan ng pag-click sa maliit na Start button sa itaas ng `"mcp-calc": {`, at tulad ng dati, maaari mong hilingin sa calculator service na gumawa ng mga kalkulasyon para sa iyo.
+Sa legacy na configuration na pinamamahalaan ng editor, simulan ang server gamit ang
+**Start** na aksyon nito. Sa isang session ng Copilot, gamitin sa halip ang naka-configure na command.
+Pagkatapos, hilingin sa calculator na magsagawa ng operasyon at suriin ang resulta ng tool.
 
-**Paalala**:  
-Ang dokumentong ito ay isinalin gamit ang AI translation service na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagamat nagsusumikap kami para sa katumpakan, pakatandaan na ang mga awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o di-tumpak na impormasyon. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang hindi pagkakaunawaan o maling interpretasyon na maaaring magmula sa paggamit ng pagsasaling ito.
+## Pag-troubleshoot
+
+Kung hindi magsisimula ang server, tingnan ang path ng proyekto at ang napiling .NET SDK.
+Para sa opsyong container, tiyaking tumatakbo ang Docker at matagumpay na
+nabuo ang lokal na image.
+
+## Suriin ang iyong pagkaunawa
+
+Bakit ginagamit ng Docker command ang `-i`? Pinananatili nitong bukas ang standard input para sa mga MCP
+message.
+
+## Buod
+
+Inilalantad ng lokal na calculator sa pamamagitan ng stdio ang mga tool para sa aritmetika at pagsusuri kung prime ang numero.
+
+## Ano ang susunod
+
+Magpatuloy sa [iyong unang client](../../02-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Pagtatanggi**:
+Ang dokumentong ito ay isinalin gamit ang serbisyo ng AI translation na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't nagsusumikap kami para sa katumpakan, pakatandaan na ang awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang maling pagkakaintindi o maling interpretasyon na nagmula sa paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

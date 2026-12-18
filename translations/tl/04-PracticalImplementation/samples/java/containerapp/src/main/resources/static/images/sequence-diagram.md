@@ -2,38 +2,45 @@
 sequenceDiagram
     actor User
     participant WebApp as Web App<br/>(ContentSafetyController)
-    participant SafetyService as Serbisyo ng Kaligtasan ng Nilalaman
+    participant SafetyService as Content Safety Service
     participant AzureAPI as Azure Content Safety API
     participant LangChain as LangChain4j
     participant McpClient as MCP Client
     participant McpServer as MCP Calculator Server<br/>(Port 8080)
-    participant CalcService as Serbisyo ng Calculator
+    participant CalcService as Calculator Service
 
-    %% Interaksyon ng Gumagamit
-    User->>WebApp: Maglagay ng prompt para sa kalkulasyon
-    WebApp->>WebApp: Gumawa ng PromptRequest
+    %% User Interaction
+    User->>WebApp: Enter calculation prompt
+    WebApp->>WebApp: Create PromptRequest
 
-    %% Pagsusuri ng Kaligtasan ng Nilalaman
+    %% Content Safety Check
     WebApp->>SafetyService: processPrompt(prompt)
     SafetyService->>AzureAPI: analyzeText(prompt)
     AzureAPI-->>SafetyService: AnalyzeTextResult
-    SafetyService->>SafetyService: Suriin kung ligtas ang nilalaman<br/>(severity < 2 para sa lahat ng kategorya)
+    SafetyService->>SafetyService: Check if content is safe<br/>(severity < 2 for all categories)
 
-    %% Daloy ng Proseso - Ligtas na Nilalaman
-    alt Ligtas ang nilalaman
-        SafetyService->>LangChain: Ipasa ang prompt sa Bot.chat()
-        LangChain->>McpClient: Proseso ang prompt
-        McpClient->>McpServer: Tawagan ang angkop na calculator tool sa pamamagitan ng SSE
-        McpServer->>CalcService: Isagawa ang kalkulasyon<br/>(dagdag, bawas, multiply, atbp.)
-        CalcService-->>McpServer: Resulta ng kalkulasyon
-        McpServer-->>McpClient: Resulta ng tool execution
-        McpClient-->>LangChain: Resulta ng tool
-        LangChain-->>SafetyService: Tugon ng Bot
-        SafetyService-->>WebApp: Ibalik ang result map<br/>{isSafe: "true", botResponse: resulta, safetyResult: detalye}
-        WebApp-->>User: Ipakita ang resulta ng kalkulasyon at impormasyon sa kaligtasan
-    else Hindi ligtas ang nilalaman
-        SafetyService-->>WebApp: Ibalik ang result map<br/>{isSafe: "false", safetyResult: detalye}
-        WebApp-->>User: Ipakita ang babala sa kaligtasan<br/>(nang walang kalkulasyon)
+    %% Processing Flow - Safe Content
+    alt Content is safe
+        SafetyService->>LangChain: Pass prompt to Bot.chat()
+        LangChain->>McpClient: Process prompt
+        McpClient->>McpServer: Call calculator tool via Streamable HTTP
+        McpServer->>CalcService: Execute calculation<br/>(add, subtract, multiply, etc.)
+        CalcService-->>McpServer: Calculation result
+        McpServer-->>McpClient: Tool execution result
+        McpClient-->>LangChain: Tool result
+        LangChain-->>SafetyService: Bot response
+        SafetyService->>AzureAPI: Analyze bot response
+        AzureAPI-->>SafetyService: Output safety analysis
+        alt Response is safe
+            SafetyService-->>WebApp: Return response and both analyses
+            WebApp-->>User: Display calculation result and safety info
+        else Response is unsafe
+            SafetyService-->>WebApp: Return warning and analyses
+            WebApp-->>User: Display warning and safety analyses<br/>(analysis includes the flagged response)
+        end
+    else Content is unsafe
+        SafetyService-->>WebApp: Return result map<br/>{isSafe: "false", safetyResult: details}
+        WebApp-->>User: Display safety warning<br/>(without calculation)
     end
 ```
 

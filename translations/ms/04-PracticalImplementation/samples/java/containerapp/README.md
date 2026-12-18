@@ -1,114 +1,212 @@
-## Seni Bina Sistem
+# Kalkulator keselamatan kandungan
 
-Projek ini menunjukkan aplikasi web yang menggunakan pemeriksaan keselamatan kandungan sebelum menghantar arahan pengguna ke perkhidmatan kalkulator melalui Model Context Protocol (MCP).
+Pelajaran ini menyasarkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Gunakan Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2 dan
+LangChain4j 1.24.1. Klien MCP memilih secara jelas `2026-07-28`, tanpa
+sandaran legasi.
 
-![Rajah Seni Bina Sistem](../../../../../../translated_images/ms/plant.b079fed84e945b7c.webp)
+Ini ialah cabang pilihan lanjutan bagi
+[pelajaran pelaksanaan praktikal](../../../README.md), dianggarkan mengambil masa 60–120
+minit, tidak termasuk persediaan, muat turun dan penyediaan awan. Anda sepatutnya
+selesa menggunakan Java, menjalankan pelayan MCP HTTP dan menggunakan pemboleh ubah persekitaran.
+Ujian luar talian tidak memerlukan sumber Azure; latihan web memerlukan penggunaan model Microsoft
+Foundry, sumber Azure Content Safety dan pelayan kalkulator yang sedang
+berjalan. Perkhidmatan awan mungkin dikenakan caj.
 
-### Cara Ia Berfungsi
+Anda akan menjejaki gesaan melalui penyaringan, model dan alat kalkulator, serta
+mengenal pasti semakan yang tidak menggantikan pengesahan atau kebenaran.
+LangChain4j ialah pustaka Java yang menghubungkan model dengan klien MCP. Titik
+akhir ialah alamat yang digunakan aplikasi untuk mencapai perkhidmatan. Penggunaan model
+ialah model yang disediakan pada titik akhir perkhidmatan.
 
-1. **Input Pengguna**: Pengguna memasukkan arahan pengiraan dalam antara muka web  
-2. **Saringan Keselamatan Kandungan (Input)**: Arahan dianalisis oleh Azure Content Safety API  
-3. **Keputusan Keselamatan (Input)**:  
-   - Jika kandungan selamat (keparahan < 2 dalam semua kategori), ia diteruskan ke kalkulator  
-   - Jika kandungan ditandakan sebagai berpotensi berbahaya, proses dihentikan dan amaran dipaparkan  
-4. **Integrasi Kalkulator**: Kandungan selamat diproses oleh LangChain4j, yang berkomunikasi dengan pelayan kalkulator MCP  
-5. **Saringan Keselamatan Kandungan (Output)**: Respons bot dianalisis oleh Azure Content Safety API  
-6. **Keputusan Keselamatan (Output)**:  
-   - Jika respons bot selamat, ia dipaparkan kepada pengguna  
-   - Jika respons bot ditandakan sebagai berpotensi berbahaya, ia digantikan dengan amaran  
+## Seni bina sistem
+
+Projek ini menunjukkan aplikasi web yang menggunakan semakan keselamatan kandungan sebelum menghantar gesaan pengguna kepada perkhidmatan kalkulator melalui Model Context Protocol (MCP).
+
+![Gambar rajah jujukan yang menunjukkan penyaringan gesaan, panggilan kalkulator dan penyaringan respons.](../../../../../../translated_images/ms/plant.b079fed84e945b7c.webp)
+
+Langkah "Paparkan amaran" dalam gambar rajah tidak lengkap untuk respons yang tidak selamat:
+analisis keselamatan yang dipaparkan turut merangkumi teks respons yang ditandai.
+
+### Cara ia berfungsi
+
+1. **Input Pengguna**: Pengguna memasukkan gesaan pengiraan dalam antara muka web
+2. **Penyaringan Keselamatan Kandungan (Input)**: Gesaan dianalisis oleh API Azure Content Safety
+3. **Keputusan Keselamatan (Input)**:
+   - Jika kandungan selamat (tahap keterukan < 2 dalam semua kategori), kandungan diteruskan ke kalkulator
+   - Jika kandungan ditandai sebagai berpotensi berbahaya, proses dihentikan dan amaran dipaparkan
+4. **Penyepaduan Kalkulator**: Kandungan yang selamat diproses oleh LangChain4j, yang berkomunikasi dengan pelayan kalkulator MCP
+5. **Penyaringan Keselamatan Kandungan (Output)**: Respons bot dianalisis oleh API Azure Content Safety
+6. **Keputusan Keselamatan (Output)**:
+   - Jika respons bot selamat, respons itu dipaparkan kepada pengguna
+   - Jika respons bot ditandai sebagai berpotensi berbahaya, medan respons
+     memaparkan amaran, tetapi analisis keselamatan yang dipaparkan masih merangkumi
+     teks respons yang ditandai
 7. **Respons**: Keputusan (jika selamat) dipaparkan kepada pengguna bersama kedua-dua analisis keselamatan
 
-## Menggunakan Model Context Protocol (MCP) dengan Perkhidmatan Kalkulator
+## Gunakan Model Context Protocol dengan perkhidmatan kalkulator
 
-Projek ini menunjukkan cara menggunakan Model Context Protocol (MCP) untuk memanggil perkhidmatan kalkulator MCP dari LangChain4j. Pelaksanaan menggunakan pelayan MCP tempatan yang berjalan pada port 8080 untuk menyediakan operasi kalkulator.
+Projek ini menunjukkan cara menggunakan Model Context Protocol (MCP) untuk memanggil perkhidmatan kalkulator MCP daripada LangChain4j. Pelaksanaan ini menggunakan pelayan MCP setempat yang berjalan pada port 8080 untuk menyediakan operasi kalkulator.
 
-### Menyediakan Perkhidmatan Azure Content Safety
+### Sediakan Azure Content Safety
 
 Sebelum menggunakan ciri keselamatan kandungan, anda perlu mencipta sumber perkhidmatan Azure Content Safety:
 
-1. Log masuk ke [Azure Portal](https://portal.azure.com)  
-2. Klik "Create a resource" dan cari "Content Safety"  
-3. Pilih "Content Safety" dan klik "Create"  
-4. Masukkan nama unik untuk sumber anda  
-5. Pilih langganan dan kumpulan sumber anda (atau cipta yang baru)  
-6. Pilih rantau yang disokong (semak [Ketersediaan Rantau](https://azure.microsoft.com/en-us/global-infrastructure/services/?products=cognitive-services) untuk maklumat lanjut)  
-7. Pilih pelan harga yang sesuai  
-8. Klik "Create" untuk melancarkan sumber  
-9. Setelah pelancaran selesai, klik "Go to resource"  
-10. Di panel kiri, di bawah "Resource Management", pilih "Keys and Endpoint"  
-11. Salin salah satu kunci dan URL endpoint untuk digunakan dalam langkah seterusnya
+1. Log masuk ke [Portal Azure](https://portal.azure.com)
+2. Klik "Create a resource" dan cari "Content Safety"
+3. Pilih "Content Safety" dan klik "Create"
+4. Masukkan nama unik untuk sumber anda
+5. Pilih langganan dan kumpulan sumber anda (atau cipta yang baharu)
+6. Pilih rantau yang disokong (semak [Ketersediaan rantau](https://azure.microsoft.com/en-us/global-infrastructure/services/?products=cognitive-services) untuk butiran)
+7. Pilih peringkat harga yang sesuai
+8. Klik "Create" untuk menggunakan sumber
+9. Apabila penggunaan selesai, klik "Go to resource"
+10. Dalam anak tetingkap kiri, di bawah "Resource Management", pilih "Keys and Endpoint"
+11. Salin salah satu kunci dan URL titik akhir untuk digunakan dalam langkah seterusnya
 
-### Mengkonfigurasi Pembolehubah Persekitaran
+### Konfigurasikan pemboleh ubah persekitaran
 
-Tetapkan pembolehubah persekitaran `GITHUB_TOKEN` untuk pengesahan model GitHub:  
-```sh
-export GITHUB_TOKEN=<your_github_token>
+Tetapkan titik akhir model Microsoft Foundry, kunci API dan nama penggunaan sedia ada anda
+dalam terminal yang akan memulakan aplikasi. Contoh berikut adalah untuk PowerShell;
+gantikan ruang letak secara setempat dan jangan sekali-kali komit kunci:
+
+```powershell
+$env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+$env:AZURE_OPENAI_API_KEY = "<api-key>"
+$env:AZURE_OPENAI_DEPLOYMENT = "<deployment-name>"
+$env:CONTENT_SAFETY_ENDPOINT = "<content-safety-endpoint>"
+$env:CONTENT_SAFETY_KEY = "<content-safety-key>"
 ```
 
-Untuk ciri keselamatan kandungan, tetapkan:  
+Dalam shell POSIX, gunakan `export` sebagai ganti:
+
 ```sh
-export CONTENT_SAFETY_ENDPOINT=<your_content_safety_endpoint>
-export CONTENT_SAFETY_KEY=<your_content_safety_key>
+export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+export AZURE_OPENAI_API_KEY="<api-key>"
+export AZURE_OPENAI_DEPLOYMENT="<deployment-name>"
 ```
 
-Pembolehubah persekitaran ini digunakan oleh aplikasi untuk mengesahkan dengan perkhidmatan Azure Content Safety. Jika pembolehubah ini tidak ditetapkan, aplikasi akan menggunakan nilai tempat untuk tujuan demonstrasi, tetapi ciri keselamatan kandungan tidak akan berfungsi dengan betul.
+Untuk ciri keselamatan kandungan, tetapkan:
+```sh
+export CONTENT_SAFETY_ENDPOINT="<your_content_safety_endpoint>"
+export CONTENT_SAFETY_KEY="<your_content_safety_key>"
+```
 
-### Memulakan Pelayan MCP Kalkulator
+Aplikasi memerlukan bukti kelayakan yang sah. Tetapan Content Safety yang tiada
+menyebabkan nilai ruang letak digunakan, yang tidak boleh digunakan untuk pengesahan; titik akhir
+model yang tiada juga menghalang permulaan. Jangan tampal rahsia ke dalam gesaan atau
+kongsi output terminal yang mengandungi rahsia tersebut.
 
-Sebelum menjalankan klien, anda perlu memulakan pelayan MCP kalkulator dalam mod SSE pada localhost:8080.
+### Mulakan pelayan MCP kalkulator
 
-## Penerangan Projek
+Dalam terminal berasingan, ikut arahan
+[pelayan kalkulator Java](../../../../03-GettingStarted/01-first-server/solution/java/README.md)
+untuk membina dan menjalankan pelayan pada localhost:8080. Pastikan pelayan terus berjalan semasa menggunakan
+aplikasi. Klien bersambung ke `http://127.0.0.1:8080/mcp` melalui Streamable
+HTTP.
 
-Projek ini menunjukkan integrasi Model Context Protocol (MCP) dengan LangChain4j untuk memanggil perkhidmatan kalkulator. Ciri utama termasuk:
+## Perihalan projek
 
-- Menggunakan MCP untuk menyambung ke perkhidmatan kalkulator bagi operasi matematik asas  
-- Pemeriksaan keselamatan kandungan dua lapisan pada arahan pengguna dan respons bot  
-- Integrasi dengan model gpt-4.1-nano GitHub melalui LangChain4j  
-- Menggunakan Server-Sent Events (SSE) untuk pengangkutan MCP
+Projek ini menunjukkan penyepaduan Model Context Protocol (MCP) dengan LangChain4j untuk memanggil perkhidmatan kalkulator. Ciri utama termasuk:
 
-## Integrasi Keselamatan Kandungan
+- Menggunakan MCP untuk menyambung kepada perkhidmatan kalkulator bagi operasi matematik asas
+- Semakan keselamatan kandungan dua lapisan pada gesaan pengguna dan respons bot
+- Penyepaduan dengan model Microsoft Foundry yang telah digunakan melalui LangChain4j
+- Menggunakan pengangkutan Streamable HTTP untuk MCP (LangChain4j `StreamableHttpMcpTransport`)
+- Dibina dengan Java 25 LTS, Spring Boot 4.1.2 dan LangChain4j 1.24.1
 
-Projek ini merangkumi ciri keselamatan kandungan yang menyeluruh untuk memastikan input pengguna dan respons sistem bebas daripada kandungan berbahaya:
+## Bina dan uji
 
-1. **Saringan Input**: Semua arahan pengguna dianalisis untuk kategori kandungan berbahaya seperti ucapan kebencian, keganasan, mencederakan diri sendiri, dan kandungan seksual sebelum diproses.
+```powershell
+mvn clean verify
+```
 
-2. **Saringan Output**: Walaupun menggunakan model yang mungkin tidak disensor, sistem memeriksa semua respons yang dijana melalui penapis keselamatan kandungan yang sama sebelum memaparkannya kepada pengguna.
+Jalankan ini daripada `04-PracticalImplementation/samples/java/containerapp` dan
+jangkakan Maven memaparkan `BUILD SUCCESS`. Jika Maven atau Java tidak ditemui, semak
+versi yang dipasang dan terminal `PATH`; jika muat turun kebergantungan gagal, semak
+sambungan kepada repositori dan cuba semula selepas mendiagnosis ralat.
 
-Pendekatan dua lapisan ini memastikan sistem kekal selamat tanpa mengira model AI yang digunakan, melindungi pengguna daripada input berbahaya dan output AI yang berpotensi bermasalah.
+Ujian luar talian memulakan pelayan ujian setempat dan menyemak bahawa klien MCP boleh
+menemui, menyenaraikan dan memanggil alat menggunakan versi serta pengepala HTTP yang diperlukan.
+Ujian lain menggantikan perkhidmatan model dan Content Safety dengan pengganti ujian,
+supaya ujian dapat menyemak penyaringan input dan output tanpa Azure. Senarai alat
+kalkulator ditetapkan; klien tidak melanggan perubahan senarai alat.
 
-## Klien Web
+Microsoft Entra ID ialah perkhidmatan pengurusan identiti dan akses Microsoft.
+Panggilan langsung kepada Content Safety dan model Microsoft Foundry, Entra ID serta
+penggunaan Azure memerlukan bukti kelayakan berasingan dan mesti disemak secara berasingan.
+Aplikasi web mengikat kepada `127.0.0.1` secara lalai; semak pengesahan dan perlindungan
+HTTP sebelum mendedahkannya di luar mesin anda.
 
-Aplikasi ini termasuk antara muka web mesra pengguna yang membolehkan pengguna berinteraksi dengan sistem Content Safety Calculator:
+## Penyepaduan Content Safety
 
-### Ciri Antara Muka Web
+Projek ini menyaring input pengguna dan respons sistem:
 
-- Borang mudah dan intuitif untuk memasukkan arahan pengiraan  
-- Pengesahan keselamatan kandungan dua lapisan (input dan output)  
-- Maklum balas masa nyata mengenai keselamatan arahan dan respons  
-- Penunjuk keselamatan berwarna untuk memudahkan tafsiran  
-- Reka bentuk bersih dan responsif yang berfungsi pada pelbagai peranti  
-- Contoh arahan selamat untuk membimbing pengguna
+1. **Penyaringan Input**: Semua gesaan pengguna dianalisis untuk mengesan kategori kandungan berbahaya seperti ucapan kebencian, keganasan, mencederakan diri dan kandungan seksual sebelum diproses.
 
-### Menggunakan Klien Web
+2. **Penyaringan Output**: Sistem menyemak respons yang dijana melalui
+   penapis keselamatan kandungan yang sama. Analisis memaparkan teks yang disemak,
+   termasuk respons yang ditandai.
 
-1. Mulakan aplikasi:  
+Penyaringan mengurangkan risiko tetapi tidak menjamin bahawa semua kandungan berbahaya
+akan dikesan. Semak kategori dan ambang perkhidmatan mengikut kes penggunaan anda.
+
+## Klien web
+
+Aplikasi ini merangkumi antara muka web mesra pengguna yang membolehkan pengguna berinteraksi dengan sistem Kalkulator Keselamatan Kandungan:
+
+### Ciri antara muka web
+
+- Borang yang ringkas dan intuitif untuk memasukkan gesaan pengiraan
+- Pengesahan keselamatan kandungan dua lapisan (input dan output)
+- Maklum balas masa nyata tentang keselamatan gesaan dan respons
+- Penunjuk keselamatan berkod warna untuk memudahkan tafsiran
+- Reka bentuk kemas dan responsif yang berfungsi pada pelbagai peranti
+- Contoh gesaan selamat untuk membimbing pengguna
+
+### Gunakan klien web
+
+1. Mulakan aplikasi:
    ```sh
    mvn spring-boot:run
    ```
 
 2. Buka pelayar anda dan pergi ke `http://localhost:8087`
 
-3. Masukkan arahan pengiraan dalam ruang teks yang disediakan (contoh: "Calculate the sum of 24.5 and 17.3")
+3. Masukkan gesaan pengiraan dalam kawasan teks yang disediakan (cth., "Kira jumlah 24.5 dan 17.3")
 
 4. Klik "Submit" untuk memproses permintaan anda
 
-5. Lihat keputusan, yang akan merangkumi:  
-   - Analisis keselamatan kandungan arahan anda  
-   - Keputusan pengiraan (jika arahan selamat)  
-   - Analisis keselamatan kandungan respons bot  
-   - Sebarang amaran keselamatan jika input atau output ditandakan
+5. Lihat hasilnya, yang akan merangkumi:
+   - Analisis keselamatan kandungan bagi gesaan anda
+   - Hasil pengiraan (jika gesaan selamat)
+   - Analisis keselamatan kandungan bagi respons bot
+   - Sebarang amaran keselamatan jika input atau output ditandai
 
-Klien web secara automatik mengendalikan kedua-dua proses pengesahan keselamatan kandungan, memastikan semua interaksi selamat dan sesuai tanpa mengira model AI yang digunakan.
+Untuk contoh di atas, respons yang berjaya sepatutnya memaparkan hasil sebanyak `41.8`
+serta kedua-dua analisis keselamatan. Kata-kata model mungkin berbeza. Jika permulaan gagal,
+semak pemboleh ubah persekitaran dan pastikan kalkulator sedang mendengar pada
+port 8080. Jika penyaringan atau panggilan model gagal, semak titik akhir,
+penggunaan, bukti kelayakan dan akses perkhidmatan yang berkaitan; jangan terbitkan bukti kelayakan semasa
+berkongsi ralat. Tekan Ctrl+C dalam setiap terminal untuk menghentikan kedua-dua proses setempat.
+Padam sebarang sumber awan yang dicipta khusus untuk latihan ini setelah selesai.
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan profesional oleh manusia adalah disyorkan. Kami tidak bertanggungjawab atas sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+## Semak dan teruskan
+
+**Semak:** Adakah lulus penyaringan input bermakna respons yang dijana selamat
+atau pengguna diberi kebenaran untuk memanggil alat? Tidak. Aplikasi menyaring
+respons secara berasingan, dan penyaringan tidak memberikan kebenaran atau menjamin
+keselamatan.
+
+Aplikasi menyaring gesaan, memanggil model dan kalkulator untuk input yang diterima,
+kemudian menyaring respons. Contoh ini ialah demonstrasi setempat, bukan
+sempadan keselamatan untuk pengeluaran.
+Kembali ke [latihan pelajaran](../../../README.md#exercise) atau teruskan ke
+[amalan terbaik](../../../../08-BestPractices/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,209 +1,112 @@
-# 🐙 Modul 4: Pembangunan MCP Praktikal - Pelayan Klon GitHub Custom
+# Makmal 4&#58; Automatikkan aliran kerja GitHub dan VS Code
 
-![Duration](https://img.shields.io/badge/Duration-30_minutes-blue?style=flat-square)
-![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-orange?style=flat-square)
-![MCP](https://img.shields.io/badge/MCP-Custom%20Server-purple?style=flat-square&logo=github)
-![VS Code](https://img.shields.io/badge/VS%20Code-Integration-blue?style=flat-square&logo=visualstudiocode)
-![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-Agent%20Mode-green?style=flat-square&logo=github)
+Bina alat MCP yang mengklon repositori GitHub yang kebenarannya diberikan secara jelas dan membuka
+folder yang terhasil dalam VS Code dengan MCP SDK **2.3.0**.
+Pelajaran ini menyasarkan [spesifikasi MCP 2026&#45;07&#45;28](https://modelcontextprotocol.io/specification/2026-07-28).
+**&#42;&#42;Tahap&#42;&#42;:** Pertengahan&#46; **&#42;&#42;Tempoh&#42;&#42;:** 45–90 minit, tidak termasuk persediaan, muat turun,
+dan penyediaan awan&#46;
 
-> **⚡ Mula Cepat:** Bina pelayan MCP yang sedia produksi yang mengautomasikan pengklonan repositori GitHub dan integrasi VS Code dalam hanya 30 minit!
+## Objektif pembelajaran
 
-## 🎯 Objektif Pembelajaran
+- Asingkan niat model daripada kebenaran operator&#46;
+- Hadkan akses sistem fail dan proses sebelum menambahkan alat kepada ejen&#46;
+- Pulangkan hasil bertip dan ralat pelaksanaan yang jelas&#46;
+- Uji alat yang mempunyai kesan sampingan melalui laluan MCP sebenar dengan lekapan yang diasingkan&#46;
+- Bezakan kod pengajaran setempat daripada perkhidmatan pengeluaran yang disahkan&#46;
 
-Menjelang akhir makmal ini, anda akan dapat:
+## Prasyarat
 
-- ✅ Membuat pelayan MCP custom untuk aliran kerja pembangunan sebenar
-- ✅ Melaksanakan fungsi pengklonan repositori GitHub melalui MCP
-- ✅ Mengintegrasikan pelayan MCP custom dengan VS Code dan Pembina Agen
-- ✅ Menggunakan Mod Agen GitHub Copilot dengan alat MCP custom
-- ✅ Menguji dan menerapkan pelayan MCP custom di persekitaran produksi
+Selesaikan [Makmal 1–3](../README.md#learning-path)&#46; Pasang CPython **3.13.17**
+dan Git&#46; Pelancaran editor sebenar juga memerlukan VS Code atau VS Code
+Insiders serta kelulusan operator yang jelas&#46; Penyahpepijatan menggunakan debugpy pilihan
+**1.8.22** dan [Inspector **2.18.0**](../inspector/README.md).
+Langganan model tidak diperlukan untuk ujian&#46;
 
-## 📋 Prasyarat
+## Reka bentuk alat
 
-- Menyelesaikan Makmal 1-3 (asas MCP dan pembangunan lanjutan)
-- Langganan GitHub Copilot ([pendaftaran percuma tersedia](https://github.com/github-copilot/signup))
-- VS Code dengan peluasan Microsoft Foundry Toolkit dan GitHub Copilot
-- CLI Git dipasang dan dikonfigurasi
+Baca [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/server.py)&#46; Fail ini menyediakan
+`git_clone_repo` dan `open_in_vscode`; alat cuaca yang disalin telah dialih keluar&#46;
+Alat ini memulangkan model Pydantic supaya klien menerima output yang boleh dibaca mesin&#46;
 
-## 🏗️ Gambaran Projek
+Operator (orang yang menjalankan pelayan) mengkonfigurasi
+`MCP_WORKSPACE`&#46; Senarai benarkan ialah set nilai yang dibenarkan secara jelas&#46;
+Setiap folder yang diminta mesti diselesaikan sepenuhnya di dalamnya&#46; Pengklonan juga
+memerlukan URL GitHub HTTPS yang tepat dalam `MCP_ALLOWED_REPOSITORIES`.
+Sasaran sedia ada ditolak&#46; Proses Git tidak mengklon submodul secara rekursif
+dan mempunyai had masa&#46; Tiada shell digunakan&#46;
 
-### **Cabaran Pembangunan Dunia Sebenar**
-Sebagai pembangun, kami sering menggunakan GitHub untuk mengklon repositori dan membukanya di VS Code atau VS Code Insiders. Proses manual ini melibatkan:
-1. Membuka terminal/command prompt
-2. Navigasi ke direktori yang diinginkan
-3. Menjalankan arahan `git clone`
-4. Membuka VS Code di direktori yang diklon
+Membuka projek ialah kesan sampingan yang berasingan&#46; Wajibkan `MCP_ALLOW_EDITOR=1`
+dan boleh laku natif yang dipercayai dalam `MCP_VSCODE_EXE` atau
+`MCP_VSCODE_INSIDERS_EXE`&#46; Alat ini tidak menukar laluan yang dibekalkan model menjadi
+arahan shell atau bergantung pada perkaitan fail Windows&#46;
 
-**Penyelesaian MCP kami memudahkan ini menjadi satu arahan pintar!**
+Anotasi seperti `destructiveHint: false` ialah metadata deskriptif, bukannya
+pemberian kebenaran&#46; Penggunaan yang disahkan masih memerlukan kebenaran
+setiap pengguna dan aliran pengesahan sebelum mengklon atau melancarkan editor&#46;
 
-### **Apa Yang Anda Akan Bina**
-Sebuah **Pelayan MCP Klon GitHub** (`git_mcp_server`) yang menyediakan:
+## Jalankan contoh
 
-| Ciri | Penerangan | Manfaat |
-|---------|-------------|---------|
-| 🔄 **Pengklonan Repositori Pintar** | Klon repo GitHub dengan pengesahan | Pemeriksaan ralat automatik |
-| 📁 **Pengurusan Direktori Pintar** | Semak dan cipta direktori dengan selamat | Mengelakkan penindihan |
-| 🚀 **Integrasi VS Code Merentas Platform** | Buka projek dalam VS Code/Insiders | Peralihan aliran kerja lancar |
-| 🛡️ **Pengendalian Ralat Tahan Lasak** | Tangani isu rangkaian, kebenaran dan laluan | Kebolehpercayaan sedia produksi |
+Ikuti [persediaan dan arahan tepat bagi contoh](code/github_mcp_server/README.md).
+Secara lalai, penemuan berfungsi tetapi kedua&#45;dua alat menolak kesan sampingan&#46; Kekalkan
+tetapan lalai itu semasa meneroka skema dan hasil ralat dalam Inspector&#46;
+Cuba `git_clone_repo` dengan URL GitHub HTTPS dan folder relatif baharu
+tanpa mengkonfigurasi senarai benarkan&#46; Anda sepatutnya mendapat ralat yang menyatakan repositori tiada
+dalam `MCP_ALLOWED_REPOSITORIES`; pengklonan tidak sepatutnya bermula&#46;
 
----
+Untuk Agent Builder desktop atau mod ejen Copilot, tambahkan titik akhir HTTP Streamable setempat
+secara manual atau konfigurasikan proses stdio&#46; Gunakan versi hos
+sahaja yang menyokong protokol sasaran dan luluskan hanya alat yang dimaksudkan&#46;
+Pilih model yang tersedia dalam akaun anda; jangan bergantung pada nama model daripada
+bengkel lama&#46;
 
-## 📖 Pelaksanaan Langkah Demi Langkah
+Selepas operator mengkonfigurasi ruang kerja, senarai benarkan repositori dan editor,
+contoh gesaan ialah&#58;
 
-### Langkah 1: Cipta Agen GitHub dalam Pembina Agen
-
-1. **Lancarkan Pembina Agen** melalui peluasan Microsoft Foundry Toolkit
-2. **Cipta agen baru** dengan konfigurasi berikut:
-   ```
-   Agent Name: GitHubAgent
-   ```
-
-3. **Mulakan pelayan MCP custom:**
-   - Navigasi ke **Alat** → **Tambah Alat** → **Pelayan MCP**
-   - Pilih **"Cipta Pelayan MCP baru"**
-   - Pilih **templat Python** untuk fleksibiliti maksimum
-   - **Nama Pelayan:** `git_mcp_server`
-
-### Langkah 2: Konfigurasi Mod Agen GitHub Copilot
-
-1. **Buka GitHub Copilot** dalam VS Code (Ctrl/Cmd + Shift + P → "GitHub Copilot: Open")
-2. **Pilih Model Agen** dalam antaramuka Copilot
-3. **Pilih model Claude 3.7** untuk kemampuan penaakulan dipertingkat
-4. **Aktifkan integrasi MCP** untuk akses alat
-
-> **💡 Petua Pro:** Claude 3.7 memberikan pemahaman unggul tentang aliran kerja pembangunan dan corak pengendalian ralat.
-
-### Langkah 3: Laksanakan Fungsi Teras Pelayan MCP
-
-**Gunakan arahan terperinci berikut dengan Mod Agen GitHub Copilot:**
-
-```
-Create two MCP tools with the following comprehensive requirements:
-
-🔧 TOOL A: clone_repository
-Requirements:
-- Clone any GitHub repository to a specified local folder
-- Return the absolute path of the successfully cloned project
-- Implement comprehensive validation:
-  ✓ Check if target directory already exists (return error if exists)
-  ✓ Validate GitHub URL format (https://github.com/user/repo)
-  ✓ Verify git command availability (prompt installation if missing)
-  ✓ Handle network connectivity issues
-  ✓ Provide clear error messages for all failure scenarios
-
-🚀 TOOL B: open_in_vscode
-Requirements:
-- Open specified folder in VS Code or VS Code Insiders
-- Cross-platform compatibility (Windows/Linux/macOS)
-- Use direct application launch (not terminal commands)
-- Auto-detect available VS Code installations
-- Handle cases where VS Code is not installed
-- Provide user-friendly error messages
-
-Additional Requirements:
-- Follow MCP 1.9.3 best practices
-- Include proper type hints and documentation
-- Implement logging for debugging purposes
-- Add input validation for all parameters
-- Include comprehensive error handling
+```text
+Clone the approved repository into a new lesson-project folder.
+Show the result and ask before opening that folder in the editor.
+Don't change, commit, push, or deploy anything in the cloned repository.
 ```
 
-### Langkah 4: Uji Pelayan MCP Anda
+Gesaan alat tidak menggantikan pengesahan yang dikuatkuasakan oleh hos&#46; Jangan berikan
+kelayakan atau jalankan gesaan ini terhadap repositori sebenar semasa pengesahan
+automatik&#46;
 
-#### 4a. Ujian dalam Pembina Agen
+## Uji tanpa perubahan luaran
 
-1. **Lancarkan konfigurasi debug** untuk Pembina Agen
-2. **Konfigurasikan agen anda dengan arahan sistem ini:**
+Daripada [persekitaran pengesahan akar modul](../README.md#install-and-test-the-complete-module):
 
-```
-SYSTEM_PROMPT:
-You are my intelligent coding repository assistant. You help developers efficiently clone GitHub repositories and set up their development environment. Always provide clear feedback about operations and handle errors gracefully.
-```
-
-3. **Uji dengan senario pengguna realistik:**
-
-```
-USER_PROMPT EXAMPLES:
-
-Scenario : Basic Clone and Open
-"Clone {Your GitHub Repo link such as https://github.com/kinfey/GHCAgentWorkshop
- } and save to {The global path you specify}, then open it with VS Code Insiders"
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
 ```
 
-![Agent Builder Testing](../../../../translated_images/ms/DebugAgent.81d152370c503241.webp)
+Ujian Git mencipta dan mengklon repositori setempat sementara&#46; Ia hanya menggantikan
+sumber GitHub jauh, jadi tingkah laku Git dan sistem fail sebenar dijalankan dalam
+lekapan&#46; Ujian editor menangkap pemanggilan proses natif yang tepat
+tanpa membuka aplikasi&#46; Kes sasaran berulang, URL tidak sah, laluan keluar daripada direktori,
+kebenaran dan tamat masa memulangkan ralat yang jelas melalui MCP&#46;
 
-**Hasil Dijangka:**
-- ✅ Pengklonan berjaya dengan pengesahan laluan
-- ✅ Pelancaran VS Code automatik
-- ✅ Mesej ralat jelas untuk senario tidak sah
-- ✅ Pengendalian kes tepi dengan betul
+Ujian ini bukan bukti pengklonan GitHub sebenar atau GUI desktop&#46; Jalankan pemeriksaan sebegitu
+hanya dengan kebenaran berasingan dalam direktori khusus&#46; Lihat
+[sempadan pengeluaran](../README.md#connect-and-deploy-safely) sebelum menggunakan
+sebarang perkhidmatan yang melancarkan proses&#46;
 
-#### 4b. Ujian dalam Pemeriksa MCP
+## Semak dan selesaikan masalah
 
+Mengapakah gesaan contoh tidak mencukupi sebagai kebenaran? Model boleh meminta
+alat, tetapi pelayan menguatkuasakan ruang kerja, senarai benarkan URL dan suis
+editor; hos pengeluaran juga memerlukan pengesahan khusus pengguna&#46; Jika panggilan
+ditolak selepas kelulusan, semak URL tepat, ruang kerja sedia ada dan
+folder relatif menggunakan [arahan contoh](code/github_mcp_server/README.md#troubleshooting).
 
-![MCP Inspector Testing](../../../../translated_images/ms/DebugInspector.eb5c95f94c69a8ba.webp)
+## Hasil bengkel
 
----
-
-
-
-**🎉 Tahniah!** Anda telah berjaya mencipta pelayan MCP praktikal, sedia produksi yang menyelesaikan cabaran aliran kerja pembangunan sebenar. Pelayan klon GitHub custom anda membuktikan kuasa MCP untuk mengautomasikan dan meningkatkan produktiviti pembangun.
-
-### 🏆 Pencapaian Dibuka:
-- ✅ **Pembangun MCP** - Mencipta pelayan MCP custom
-- ✅ **Pengautomasian Aliran Kerja** - Memperkemas proses pembangunan  
-- ✅ **Pakar Integrasi** - Menghubungkan pelbagai alat pembangunan
-- ✅ **Sedia Produksi** - Membina penyelesaian boleh dikerahkan
-
----
-
-## 🎓 Penyempurnaan Bengkel: Perjalanan Anda dengan Protokol Konteks Model
-
-**Peserta Bengkel yang dihormati,**
-
-Tahniah kerana telah menyelesaikan semua empat modul bengkel Protokol Konteks Model! Anda telah melangkah jauh dari memahami konsep asas Microsoft Foundry Toolkit kepada membina pelayan MCP sedia produksi yang menyelesaikan cabaran pembangunan dunia sebenar.
-
-### 🚀 Rumusan Laluan Pembelajaran Anda:
-
-**[Modul 1](../lab1/README.md)**: Anda bermula dengan meneroka asas Microsoft Foundry Toolkit, ujian model, dan mencipta agen AI pertama anda.
-
-**[Modul 2](../lab2/README.md)**: Anda mempelajari seni bina MCP, mengintegrasikan Playwright MCP, dan membina agen automasi pelayar pertama anda.
-
-**[Modul 3](../lab3/README.md)**: Anda maju ke pembangunan pelayan MCP custom dengan pelayan Weather MCP dan menguasai alat debugging.
-
-**[Modul 4](../lab4/README.md)**: Kini anda telah menggunakan semua untuk mencipta alat automasi aliran kerja repositori GitHub praktikal.
-
-### 🌟 Apa Yang Anda Kuasai:
-
-- ✅ **Ekosistem Microsoft Foundry Toolkit**: Model, agen, dan corak integrasi
-- ✅ **Seni Bina MCP**: Reka bentuk klien-pelayan, protokol pengangkutan, dan keselamatan
-- ✅ **Alat Pembangun**: Dari Playground ke Pemeriksa ke penerapan produksi
-- ✅ **Pembangunan Custom**: Membina, menguji, dan menerapkan pelayan MCP anda sendiri
-- ✅ **Aplikasi Praktikal**: Menyelesaikan cabaran aliran kerja dunia sebenar dengan AI
-
-### 🔮 Langkah Seterusnya Anda:
-
-1. **Bina Pelayan MCP Anda Sendiri**: Gunakan kemahiran ini untuk mengautomasikan aliran kerja unik anda
-2. **Sertai Komuniti MCP**: Kongsi ciptaan anda dan belajar daripada yang lain
-3. **Terokai Integrasi Lanjutan**: Sambungkan pelayan MCP ke sistem perusahaan
-4. **Sumbang kepada Sumber Terbuka**: Bantu meningkatkan alat dan dokumentasi MCP
-
-Ingat, bengkel ini hanyalah permulaan. Ekosistem Protokol Konteks Model berkembang pesat, dan anda kini bersedia berada di barisan hadapan alat pembangunan berkuasa AI.
-
-**Terima kasih atas penyertaan dan dedikasi anda untuk belajar!**
-
-Kami berharap bengkel ini telah mencetuskan idea yang akan mengubah cara anda membina dan berinteraksi dengan alat AI dalam perjalanan pembangunan anda.
-
-**Selamat mengekod!**
-
----
-
-## Apa Seterusnya
-
-Tahniah kerana telah menyelesaikan semua makmal dalam Modul 10!
-
-- Kembali ke: [Gambaran Modul 10](../README.md)
-- Teruskan ke: [Modul 11: Makmal Praktikal Pelayan MCP](../../11-MCPServerHandsOnLabs/README.md)
+Anda telah berlatih memilih model, penemuan alat moden, automasi pelayar,
+keupayaan cuaca bertip dan alat aliran kerja yang mengambil kira kebenaran&#46;
+Sebelumnya&#58; [Makmal 3&#58; Bina dan nyahpepijat pelayan cuaca](../lab3/README.md).
+Teruskan ke
+[Modul 11](../../11-MCPServerHandsOnLabs/README.md), atau lihat semula
+[gambaran keseluruhan Modul 10](../README.md).
 
 ---
 

@@ -1,47 +1,75 @@
-# Menjalankan contoh ini
+# Klien MCP Python
 
-Anda disarankan untuk menginstal `uv` tetapi itu tidak wajib, lihat [petunjuk](https://docs.astral.sh/uv/#highlights)
+Pelajaran ini menargetkan [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Buat lingkungan virtual
+Jalankan klien yang memulai dan berkomunikasi dengan server MCP lokal.
 
-```bash
-python -m venv venv
-```
+## Yang Akan Anda Pelajari
 
-## -1- Aktifkan lingkungan virtual
+Temukan kemampuan server, baca sumber daya, dan panggil alat.
 
-```bash
-venv\Scripts\activate
-```
+## Prasyarat
 
-## -2- Instal dependensi
+Gunakan CPython **3.13.17** dan **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## Siapkan dan jalankan
 
-## -3- Jalankan contoh
+Dari direktori ini:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-Anda harus melihat keluaran yang mirip dengan:
+Di macOS atau Linux, aktifkan dengan `source .venv/bin/activate`.
+Klien diluncurkan `server.py` melalui stdio dengan `sys.executable`, menemukan
+server, mencantumkan alat dan sumber daya, membaca `greeting://World`, dan memanggil
+`add(1, 7)`. Hasil alat adalah `{"result": 8}`.
+Stdio berarti proses bertukar pesan melalui input dan output standar;
+`sys.executable` mengidentifikasi interpreter Python yang menjalankan klien.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## Apa yang Anda pelajari
+
+`Client(..., mode="2026-07-28")` mencegah fallback otomatis ke versi lawas dari
+handshake (pertukaran negosiasi protokol awal). Mode yang dipatok menyimpan sebuah
+hasil penemuan sintetis: nilai yang dihasilkan
+secara lokal, bukan diterima dari server. Akibatnya,
+`session.discover()` dapat memberikan hasil tanpa menghubungi server. Klien
+secara eksplisit menggunakan `send_discover("2026-07-28")`, memvalidasi `DiscoverResult`, dan
+menggunakan hasil yang dikembalikan untuk permintaan berikutnya.
+Objek hasil bertipe menyediakan `.tools`, `.resources`, dan `.resource_templates`;
+objek tersebut bukan daftar biasa.
+
+Dari root repositori, jalankan
+[pengujian Python bersama](../../../tests/python/README.md).
+Pengujian tersebut juga menjalankan klien dari direktori kerja yang berbeda.
+
+Untuk latihan pencarian kode lokal opsional, lihat
+[pencarian kode melalui stdio](./code-lookup/README.md). Ini mengeksplorasi perbedaan
+antara memilih folder, izin proses, dan paparan data model.
+
+Pola sumber: [transport klien SDK resmi](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Pemecahan Masalah
+
+Jika klien tidak dapat mengimpor `mcp`, aktifkan lingkungan tempat Anda memasang
+persyaratan. Jika penemuan gagal, periksa keluaran kesalahan dan pastikan
+file klien dan server ada di direktori solusi ini.
+
+## Periksa pemahaman Anda
+
+Mengapa klien ini mengirim permintaan discovery secara eksplisit? Mode pinned saja dapat
+mengembalikan hasil sintetis yang di-cache alih-alih menghubungi server.
+
+## Ringkasan
+
+Klien memulai server, menemukan kapabilitasnya, dan memanggil sebuah alat.
+
+## Apa selanjutnya
+
+Lanjutkan dengan [pelajaran klien LLM](../../../03-llm-client/README.md).
 
 ---
 

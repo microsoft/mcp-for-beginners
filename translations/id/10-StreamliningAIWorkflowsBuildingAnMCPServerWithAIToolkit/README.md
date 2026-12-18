@@ -1,229 +1,167 @@
-# Menyederhanakan Alur Kerja AI: Membangun Server MCP dengan Microsoft Foundry Toolkit
-
-[![MCP Spec](https://img.shields.io/badge/MCP%20Spec-2025--11--25-blue.svg)](https://modelcontextprotocol.io/specification/2025-11-25/)
-[![Python](https://img.shields.io/badge/Python-3.10+-green.svg)](https://python.org)
-[![VS Code](https://img.shields.io/badge/VS%20Code-Latest-orange.svg)](https://code.visualstudio.com/)
-
-![logo](../../../translated_images/id/logo.ec93918ec338dadd.webp)
-
-## 🎯 Ikhtisar
-
-[![Build AI Agents in VS Code: 4 Hands-On Labs with MCP and Microsoft Foundry Toolkit](../../../translated_images/id/11.0f6db6a0fb606885.webp)](https://youtu.be/r34Csn3rkeQ)
-
-_(Klik gambar di atas untuk menonton video pelajaran ini)_
-
-Selamat datang di **Model Context Protocol (MCP) Workshop**! Workshop praktis komprehensif ini menggabungkan dua teknologi mutakhir untuk merevolusi pengembangan aplikasi AI:
-
-> **Catatan kompatibilitas:** kode workshop dibangun dan diuji dengan MCP
-> `2025-11-25`, seperti yang ditunjukkan oleh lencana di atas. Gunakan
-> [spesifikasi `2026-07-28` saat ini](https://modelcontextprotocol.io/specification/2026-07-28/)
-> untuk implementasi protokol baru dan tinjau catatan rilis SDK sebelum
-> memigrasi laboratorium.
-
-- **🔗 Model Context Protocol (MCP)**: Standar terbuka untuk integrasi alat AI tanpa hambatan
-- **🛠️ Microsoft Foundry Toolkit Extension untuk VS Code**: Ekstensi pengembangan AI canggih dari Microsoft
-
-### 🎓 Apa yang Akan Anda Pelajari
-
-Pada akhir workshop ini, Anda akan menguasai seni membangun aplikasi cerdas yang menghubungkan model AI dengan alat dan layanan dunia nyata. Dari pengujian otomatis hingga integrasi API khusus, Anda akan memperoleh keterampilan praktis untuk memecahkan tantangan bisnis yang kompleks.
-
-## 🏗️ Tumpukan Teknologi
-
-### 🔌 Model Context Protocol (MCP)
-
-MCP adalah **"USB-C untuk AI"** - standar universal yang menghubungkan model AI ke alat eksternal dan sumber data.
-
-**✨ Fitur Utama:**
-
-- 🔄 **Integrasi Standar**: Antarmuka universal untuk koneksi alat AI
-- 🏛️ **Arsitektur Fleksibel**: Server lokal & jarak jauh melalui transport stdio/SSE
-- 🧰 **Ekosistem Kaya**: Alat, prompt, dan sumber daya dalam satu protokol
-- 🔒 **Siap Enterprise**: Keamanan dan keandalan bawaan
-
-**🎯 Mengapa MCP Penting:**
-Sama seperti USB-C menghilangkan kekacauan kabel, MCP menghilangkan kompleksitas integrasi AI. Satu protokol, kemungkinan tak terbatas.
-
-### 🤖 Microsoft Foundry Toolkit Extension untuk VS Code
-
-Ekstensi pengembangan AI unggulan Microsoft yang mengubah VS Code menjadi pusat kekuatan AI.
-
-**🚀 Kemampuan Inti:**
-
-- 📦 **Katalog Model**: Akses model dari Azure AI, GitHub, Hugging Face, Ollama
-- ⚡ **Inferensi Lokal**: Eksekusi CPU/GPU/NPU yang dioptimalkan ONNX
-- 🏗️ **Agent Builder**: Pengembangan agen AI visual dengan integrasi MCP
-- 🎭 **Multimodal**: Dukungan teks, visual, dan output terstruktur
-
-**💡 Manfaat Pengembangan:**
-
-- Deploy model tanpa konfigurasi
-- Rekayasa prompt visual
-- Playground pengujian waktu nyata
-- Integrasi server MCP mulus
-
-## 📚 Perjalanan Pembelajaran
-
-### [🚀 Modul 1: Dasar-Dasar Microsoft Foundry Toolkit](./lab1/README.md)
-
-**Durasi**: 15 menit
-
-- 🛠️ Pasang dan konfigurasikan Microsoft Foundry Toolkit untuk VS Code
-- 🗂️ Jelajahi Katalog Model (100+ model dari GitHub, ONNX, OpenAI, Anthropic, Google)
-- 🎮 Kuasai Interactive Playground untuk pengujian model waktu nyata
-- 🤖 Bangun agen AI pertama Anda dengan Agent Builder
-- 📊 Evaluasi performa model dengan metrik bawaan (F1, relevansi, kemiripan, koherensi)
-- ⚡ Pelajari pemrosesan batch dan kemampuan multimodal
-
-**🎯 Hasil Pembelajaran**: Membuat agen AI fungsional dengan pemahaman menyeluruh atas kemampuan Microsoft Foundry Toolkit
-
-### [🌐 Modul 2: MCP dengan Dasar-Dasar Microsoft Foundry Toolkit](./lab2/README.md)
-
-**Durasi**: 20 menit
-
-- 🧠 Kuasai arsitektur dan konsep Model Context Protocol (MCP)
-- 🌐 Jelajahi ekosistem server MCP Microsoft
-- 🤖 Bangun agen otomatisasi browser menggunakan Playwright MCP server
-- 🔧 Integrasikan server MCP dengan Agent Builder Microsoft Foundry Toolkit
-- 📊 Konfigurasikan dan uji alat MCP dalam agen Anda
-- 🚀 Ekspor dan deploy agen bertenaga MCP untuk penggunaan produksi
-
-**🎯 Hasil Pembelajaran**: Mendeploy agen AI yang dipercepat dengan alat eksternal melalui MCP
-
-### [🔧 Modul 3: Pengembangan MCP Lanjutan dengan Microsoft Foundry Toolkit](./lab3/README.md)
-
-**Durasi**: 20 menit
-
-- 💻 Buat server MCP khusus menggunakan Microsoft Foundry Toolkit
-- 🐍 Konfigurasikan dan gunakan SDK MCP Python terbaru (v1.9.3)
-- 🔍 Atur dan gunakan MCP Inspector untuk debugging
-- 🛠️ Bangun Server MCP Cuaca dengan alur kerja debugging profesional
-- 🧪 Debug server MCP di lingkungan Agent Builder dan Inspector
-
-**🎯 Hasil Pembelajaran**: Kembangkan dan debug server MCP khusus dengan alat modern
-
-### [🐙 Modul 4: Pengembangan MCP Praktis - Server Klon GitHub Kustom](./lab4/README.md)
-
-**Durasi**: 30 menit
-
-- 🏗️ Bangun Server MCP Klon GitHub nyata untuk alur kerja pengembangan
-- 🔄 Terapkan kloning repositori cerdas dengan validasi dan penanganan kesalahan
-- 📁 Buat manajemen direktori cerdas dan integrasi VS Code
-- 🤖 Gunakan Mode Agen GitHub Copilot dengan alat MCP kustom
-- 🛡️ Terapkan keandalan siap produksi dan kompatibilitas lintas platform
-
-**🎯 Hasil Pembelajaran**: Deploy server MCP siap produksi yang menyederhanakan alur kerja pengembangan nyata
-
-## 💡 Aplikasi Dunia Nyata & Dampak
-
-### 🏢 Kasus Penggunaan Enterprise
-
-#### 🔄 Otomasi DevOps
-
-Ubah alur kerja pengembangan Anda dengan otomasi cerdas:
-
-- **Manajemen Repositori Cerdas**: Tinjauan kode dan keputusan merge berbasis AI
-- **CI/CD Cerdas**: Optimasi pipeline otomatis berdasarkan perubahan kode
-- **Triage Masalah**: Klasifikasi dan penugasan bug otomatis
-
-#### 🧪 Revolusi Jaminan Kualitas
-
-Tingkatkan pengujian dengan otomasi bertenaga AI:
-
-- **Generasi Tes Cerdas**: Membuat suite tes komprehensif secara otomatis
-- **Pengujian Regresi Visual**: Deteksi perubahan UI dengan AI
-- **Pemantauan Performa**: Identifikasi dan resolusi masalah secara proaktif
-
-#### 📊 Kecerdasan Pipeline Data
-
-Bangun alur kerja pengolahan data yang lebih cerdas:
-
-- **Proses ETL Adaptif**: Transformasi data yang mengoptimalkan diri sendiri
-- **Deteksi Anomali**: Pemantauan kualitas data secara waktu nyata
-- **Routing Cerdas**: Manajemen alur data pintar
-
-#### 🎧 Peningkatan Pengalaman Pelanggan
-
-Ciptakan interaksi pelanggan yang luar biasa:
-
-- **Dukungan Kontekstual**: Agen AI dengan akses riwayat pelanggan
-- **Resolusi Masalah Proaktif**: Layanan pelanggan prediktif
-- **Integrasi Multi-Channel**: Pengalaman AI terpadu di berbagai platform
-
-## 🛠️ Prasyarat & Pengaturan
-
-### 💻 Persyaratan Sistem
-
-| Komponen | Persyaratan | Catatan |
-|-----------|-------------|-------|
-| **Sistem Operasi** | Windows 10+, macOS 10.15+, Linux | OS modern apa saja |
-| **Visual Studio Code** | Versi stabil terbaru | Diperlukan untuk Microsoft Foundry Toolkit |
-| **Node.js** | v18.0+ dan npm | Untuk pengembangan server MCP |
-| **Python** | 3.10+ | Opsional untuk server MCP Python |
-| **Memori** | Minimum 8GB RAM | 16GB disarankan untuk model lokal |
-
-### 🔧 Lingkungan Pengembangan
-
-#### Ekstensi VS Code yang Direkomendasikan
-
-- **Microsoft Foundry Toolkit** (ms-windows-ai-studio.windows-ai-studio)
-- **Python** (ms-python.python)
-- **Python Debugger** (ms-python.debugpy)
-- **GitHub Copilot** (GitHub.copilot) - Opsional tetapi berguna
-
-#### Alat Opsional
-
-- **uv**: Pengelola paket Python modern
-- **MCP Inspector**: Alat debugging visual untuk server MCP
-- **Playwright**: Untuk contoh otomasi web
-
-## 🎖️ Hasil Pembelajaran & Jalur Sertifikasi
-
-### 🏆 Checklist Penguasaan Keterampilan
-
-Dengan menyelesaikan workshop ini, Anda akan mencapai penguasaan dalam:
-
-#### 🎯 Kompetensi Inti
-
-- [ ] **Penguasaan Protokol MCP**: Pemahaman mendalam tentang arsitektur dan pola implementasi
-- [ ] **Kemahiran Microsoft Foundry Toolkit**: Penggunaan tingkat ahli dari Microsoft Foundry Toolkit untuk pengembangan cepat
-- [ ] **Pengembangan Server Kustom**: Membangun, mendeploy, dan memelihara server MCP produksi
-- [ ] **Keunggulan Integrasi Alat**: Menghubungkan AI dengan alur kerja pengembangan yang sudah ada secara mulus
-- [ ] **Penerapan Pemecahan Masalah**: Menerapkan keterampilan yang dipelajari untuk tantangan bisnis nyata
-
-#### 🔧 Keterampilan Teknis
-
-- [ ] Menyiapkan dan mengkonfigurasi Microsoft Foundry Toolkit di VS Code
-- [ ] Merancang dan mengimplementasikan server MCP kustom
-- [ ] Mengintegrasikan Model GitHub dengan arsitektur MCP
-- [ ] Membangun alur kerja pengujian otomatis dengan Playwright
-- [ ] Mendeploy agen AI untuk penggunaan produksi
-- [ ] Debug dan optimalkan performa server MCP
-
-#### 🚀 Kapabilitas Lanjutan
-
-- [ ] Merancang integrasi AI skala enterprise
-- [ ] Menerapkan praktik keamanan terbaik untuk aplikasi AI
-- [ ] Merancang arsitektur server MCP yang dapat diskalakan
-- [ ] Membuat rantai alat kustom untuk domain tertentu
-- [ ] Membimbing orang lain dalam pengembangan AI-native
-
-## 📖 Sumber Daya Tambahan
-
-- [Spesifikasi MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Repositori GitHub Microsoft Foundry Toolkit](https://github.com/microsoft/vscode-ai-toolkit)
-- [Koleksi Server MCP Contoh](https://github.com/modelcontextprotocol/servers)
-- [Panduan Praktik Terbaik](https://modelcontextprotocol.io/docs/best-practices)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Praktik terbaik keamanan
-
----
-
-**🚀 Siap merevolusi alur kerja pengembangan AI Anda?**
-
-Mari bangun masa depan aplikasi cerdas bersama MCP dan Microsoft Foundry Toolkit!
-
-## Apa Selanjutnya
-
-Lanjutkan ke: [Modul 11: Laboratorium Praktis Server MCP](../11-MCPServerHandsOnLabs/README.md)
+# Membangun alur kerja MCP dengan Microsoft Foundry Toolkit
+
+Pelajaran sebelumnya: [Modul 07: Pelajaran dari penerapan awal](../07-LessonsfromEarlyAdoption/README.md).
+Terapkan konsep MCP-nya pada agen browser, server cuaca, dan alur kerja
+Git yang diotorisasi/editor.
+Pelajaran ini ditujukan untuk [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Ini adalah ekstensi **tingkat menengah** dari jalur pemula. Selesaikan
+pelajaran sebelumnya tentang klien, server, dan alat MCP terlebih dahulu. Setiap lab memerlukan
+**45–90 menit**, di luar penyiapan perangkat lunak, unduhan, dan penyediaan sumber daya
+cloud. Lab-lab ini saling berkaitan; halaman Inspector merupakan
+referensi opsional yang digunakan di Lab 2–4.
+
+Sebuah **agen** adalah aplikasi yang menggunakan model dan alat untuk menjalankan suatu
+tugas. **host** menjalankan agen, klien MCP **klien** menghubungkannya ke sebuah
+**server**, dan server menyediakan kapabilitas seperti alat. Alat menjalankan
+operasi; sumber daya menyediakan data; prompt menyediakan templat pesan yang dapat digunakan kembali.
+Sebuah **deployment** adalah instans model bernama yang disediakan oleh penyedia Anda.
+Misalnya, agen Python di lab browser berperan sebagai host, `mcp.Client` berperan sebagai
+klien, dan adaptor browser berperan sebagai server.
+**stdio** menghubungkan klien dan server lokal melalui input dan output standar.
+Streamable HTTP menggunakan permintaan HTTP; `127.0.0.1` adalah alamat loopback
+komputer saat ini, bukan alamat jaringan publik.
+
+## Jalur pembelajaran
+
+| Lab | Yang akan dipelajari | Contoh yang dapat dijalankan |
+| --- | --- | --- |
+| [1: Menjelajahi model dan agen](lab1/README.md) | Membandingkan deployment, merancang prompt, dan mengenali batas/klien/server dan host | Tidak ada server MCP dalam latihan yang hanya menggunakan UI ini |
+| [2: Menghubungkan agen browser](lab2/README.md) | Menemukan alat, mengotomatiskan Chromium, dan menerjemahkan panggilan alat ke penyedia model | [Adaptor browser dan agen](lab2/code/README.md) |
+| [3: Membangun server cuaca](lab3/README.md) | Menerbitkan alat, sumber daya, dan prompt bertipe; men-debug stdio dan HTTP | [Contoh cuaca](lab3/code/weather_mcp/README.md) |
+| [4: Mengotomatiskan alur kerja pengembangan](lab4/README.md) | Mengotorisasi kloning GitHub dan peluncuran editor; menguji tanpa penulisan eksternal | [Contoh/editor Git](lab4/code/github_mcp_server/README.md) |
+
+Video [lokakarya](https://youtu.be/r34Csn3rkeQ) asli dan tangkapan layarnya
+dibuat sebelum migrasi ini. Gunakan kode dan perintah yang sudah disertakan, bukan
+merekonstruksi berkas templat Toolkit lama.
+
+## Versi dan prasyarat
+
+Dasar yang dapat direproduksi menggunakan CPython **3.13.17**, MCP Python SDK **2.3.0**,
+OpenAI Python SDK **3.65.0**, Playwright **1.65.2**, debugpy **1.8.22**,
+pytest **9.2.0**, serta Inspector opsional **2.18.0** dengan Node.js **26.14.0 LTS**.
+Versi yang dipatok untuk penyedia model dan pustaka browser adalah versi yang
+telah diuji ketersediaannya, bukan klaim bahwa itulah paket terbaru yang diterbitkan.
+
+Pasang Python dan Git terlebih dahulu. Untuk latihan visual, pasang VS Code,
+ekstensi Python dan Python Debugger, serta
+[Microsoft Foundry Toolkit](https://github.com/microsoft/foundry-dev-tools).
+GitHub Copilot bersifat opsional. Sumber daya atau kredensial Azure tidak diperlukan untuk alur
+browser/dan cuaca default maupun pengujian otomatis.
+
+**Microsoft Foundry** adalah nama produk saat ini. Label UI Toolkit dan
+ketersediaan penyedia bergantung pada versi ekstensi dan akun. Nama deployment
+model terkait dengan sumber daya Anda; jangan menggantinya dengan nama model dari
+tangkapan layar lama. Agen opsional menggunakan
+[Azure OpenAI di Microsoft Foundry Models melalui API v1](https://learn.microsoft.com/azure/foundry/openai/api-version-lifecycle)
+di `/openai/v1/`, bukan endpoint GitHub Models yang sudah dihentikan atau API pratinjau lama.
+
+## Memasang dan menguji seluruh modul
+
+Jalankan perintah PowerShell ini dari direktori ini. Jalur lingkungan virtual yang singkat
+menghindari batas maksimum panjang jalur lama Windows pada `pywin32` dependensi.
+Gunakan lingkungan baru, bukan interpreter milik proyek lain.
+
+```powershell
+python --version
+python -m venv "$env:TEMP\mcp10-env"
+$python = "$env:TEMP\mcp10-env\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python -m playwright install chromium
+& $python -m pytest -q tests
+& $python .\lab2\code\agent.py
+```
+
+Hasil pengujian seharusnya menunjukkan jumlah pengujian bukan nol dan tanpa kegagalan. Eksekusi default agen akan meluncurkan
+Chromium, membuka halaman yang disertakan, dan mencetak `resultType: "complete"` dengan
+`structuredContent.title` yang sama dengan `MCP browser lesson`. Agen tidak memanggil model.
+Di macOS/dan Linux, gunakan `python3`jalur singkat seperti `/tmp/mcp10-env`dan
+lingkungan `bin/python`; prasyarat sistem Linux untuk Playwright mungkin memerlukan
+`python -m playwright install --with-deps chromium`.
+
+Berkas lock yang disertakan mencatat versi dependensi dan hash yang tepat. Sebagai
+alternatif untuk pip, pasang uv **0.13.10** lalu jalankan:
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-uv"
+uv sync --frozen --extra dev --python 3.13.17
+uv run --frozen python -m playwright install chromium
+uv run --frozen python -m pytest -q tests
+```
+
+Ini adalah pelajaran yang dijalankan langsung dari kode sumber, bukan distribusi Python yang terpasang. Jika suatu
+host paket tidak tersedia, gunakan mirror yang disetujui atau atasi
+masalah TLS; jangan nonaktifkan verifikasi sertifikat. Lihat
+[Penyiapan Inspector](inspector/README.md) untuk cara opsional membangun dari sumber.
+
+### Mengubah dependensi
+
+Pastikan `pyproject.toml`, `uv.lock`, dan `requirements.lock` selaras. Setelah melakukan perubahan dependensi
+yang disengaja, gunakan versi uv yang didokumentasikan untuk membuat ulang
+kedua berkas lock dari direktori ini:
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+Perbarui dasar versi di atas bila perlu. Alur kerja validasi Sample
+memeriksa kesesuaian manifes dengan `uv.lock` serta memastikan persyaratan yang diverifikasi dengan hash cocok dengan ekspor yang dibekukan. Selanjutnya, alur ini menguji kedua jalur instalasi yang didokumentasikan
+dalam lingkungan bersih yang terpisah, termasuk pengujian klien HTTP lokal
+dan pengujian/server
+serta alur halaman lokal default agen browser. Pemeriksaan ini tidak
+memverifikasi akses model langsung opsional, login Azure, atau penulisan eksternal ke GitHub.
+
+## Memahami koneksi
+
+Dalam contoh-contoh ini, penemuan memungkinkan klien mempelajari identitas server,
+versi yang didukung, dan kapabilitas. Klien menggunakan
+`Client(..., mode="2026-07-28")` diikuti oleh
+`client.session.send_discover("2026-07-28")`, memvalidasi respons bertipe,
+dan menggunakannya. Ini melewati tembolok penemuan sintetis yang diisi dalam
+mode versi eksplisit. Langkah ini memeriksa versi yang diiklankan dan tidak pernah
+menggunakan `initialize`sebagai fallback. SDK 2.3.0 menangani versi per permintaan, kapabilitas klien,
+dan metadata identitas, header HTTP `Mcp-Method`/`Mcp-Name` header, identitas server,
+petunjuk tembolok, dan `resultType`. Setiap permintaan HTTP berdiri sendiri;
+contoh-contoh ini tidak menggunakan `Mcp-Session-Id`, SSE yang dapat dilanjutkan, atau status koneksi implisit.
+
+Pengujian mencakup rute SDK untuk alat, sumber daya, dan prompt. Pengujian menggunakan
+cuaca sintetis, repositori Git lokal sementara, pemanggilan editor yang ditangkap,
+serta respons penyedia yang disimulasikan. Pengujian tidak membuat repositori GitHub,
+membuka editor, melakukan deployment ke Azure, atau menimbulkan biaya model.
+
+## Menghubungkan dan melakukan deployment dengan aman
+
+Utamakan stdio untuk alat desktop. HTTP hanya terikat ke `127.0.0.1`; daftar izin Host/Origin
+diaktifkan. Agen yang di-host di cloud tidak dapat menjangkau alamat loopback
+lokal Anda. Server HTTP di lab ini tidak memiliki autentikasi dan bukan
+layanan produksi. Jangan mengeksposnya melalui tunnel publik atau mengubah alamat bind
+menjadi `0.0.0.0` sebagai jalan pintas.
+
+Untuk penggunaan produksi, terapkan TLS, otorisasi MCP dengan token yang terikat pada audiens,
+izin alat per pengguna, daftar izin origin yang eksplisit, kuota, batas waktu,
+dan worker yang terisolasi. Jangan teruskan kredensial penyedia ke server MCP atau
+menganggap teks halaman/server sebagai otoritas untuk melakukan perubahan. Tinjau
+[praktik terbaik keamanan MCP](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+sebelum deployment.
+
+## Pemecahan masalah
+
+- Jika `python --version` bukan 3.13.17, pasang versi tersebut dan buat ulang lingkungan
+  sebelum memasang berkas lock.
+- Jika Chromium belum terpasang, jalankan kembali perintah `playwright install chromium` tersebut
+  dengan `$python` interpreter yang sama dengan yang digunakan untuk menjalankan agen.
+- Jika port 3001 sudah digunakan, hentikan server lain sebelum menjalankan
+  server berikutnya, atau tetapkan `PORT` dan perbarui URL klien.
+- Jika `server/discover` kehabisan waktu, periksa versi Python, lingkungan, dan
+  kesalahan server. Eksekusi belum berhasil sampai penemuan selesai.
+- Pengujian yang menggunakan fixture tidak membuktikan bahwa penyedia langsung, kloning GitHub,
+  atau host desktop berfungsi. Ikuti langkah opsional langsung pada setiap lab secara terpisah.
+
+## Langkah selanjutnya
+
+Mulai dengan [Lab 1](lab1/README.md). Setelah Lab 4, lanjutkan ke
+[Modul 11: Praktik langsung lab server MCP](../11-MCPServerHandsOnLabs/README.md).
 
 ---
 

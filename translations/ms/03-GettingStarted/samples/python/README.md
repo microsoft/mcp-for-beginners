@@ -1,57 +1,77 @@
-# MCP Calculator Server (Python)
+# Contoh MCP kalkulator Python
 
+Pelajaran ini menyasarkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Gunakan CPython **3.13.17** dan **mcp==2.3.0**.
 
+Contoh pilihan ini mengiringi [pelajaran pelayan pertama anda](../../01-first-server/README.md).
+Contoh ini menyediakan empat alat aritmetik melalui sambungan stdio setempat; ia tidak
+memerlukan perkhidmatan AI atau kunci API.
 
-Pelaksanaan pelayan Model Context Protocol (MCP) mudah dalam Python yang menyediakan fungsi kalkulator asas.
+## Perkara yang akan anda pelajari
 
+Jalankan kalkulator setempat dan kenal pasti cara ia melaporkan pembahagian yang tidak sah.
 
-## Pemasangan
+## Prasyarat
 
-Pasang kebergantungan yang diperlukan:
+Semak pelajaran pelayan pertama di atas dan gunakan CPython 3.13.17 dengan MCP
+Python SDK.
 
-```bash
-pip install -r requirements.txt
-```
+## Persediaan dan pelaksanaan
 
-Atau pasang SDK Python MCP secara langsung:
+Dari direktori ini:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
-
-## Penggunaan
-
-### Menjalankan Pelayan
-
-Pelayan direka untuk digunakan oleh klien MCP (seperti Claude Desktop). Untuk memulakan pelayan:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-**Nota**: Apabila dijalankan secara langsung di terminal, anda akan melihat ralat pengesahan JSON-RPC. Ini adalah tingkah laku normal - pelayan menunggu mesej klien MCP yang diformatkan dengan betul.
+Pada macOS atau Linux, aktifkan dengan `source .venv/bin/activate`.
+Pelayan menunggu JSON-RPC pada stdin. Konfigurasikan hos MCP moden dengan
+boleh laku Python persekitaran ini dan laluan skrip mutlak.
+Proses yang menunggu klien dan bukannya memaparkan halaman web adalah perkara biasa.
+Tekan Ctrl+C untuk menghentikannya.
 
-### Menguji Fungsi
+## Perkara yang anda pelajari dan sahkan
 
-Untuk menguji bahawa fungsi kalkulator berfungsi dengan betul:
+SDK menjana skema untuk `add`, `subtract`, `multiply`, dan `divide`.
+Setiap skema menerangkan input yang dijangka oleh alat tersebut. Stdio bermaksud klien dan
+pelayan berkomunikasi melalui input dan output standard.
+Pembahagian dengan sifar menghasilkan `isError: true`; ia bukan rentetan yang kelihatan seperti kejayaan.
+Contoh ini menggunakan penemuan dan metadata natif SDK, bukannya pembalut strim
+tersuai yang menyuntik versi atau menulis semula respons ralat.
 
-```bash
-python test_calculator.py
+Dari akar repositori:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
 
-## Menyelesaikan Masalah
+Lihat [matriks ujian bersama](../../tests/python/README.md) untuk liputan protokol
+dan batasan. `test_calculator.py` juga boleh dijalankan secara berasingan dengan pytest.
 
-### Ralat Import
+## Penyelesaian masalah
 
-Jika anda melihat `ModuleNotFoundError: Tiada modul bernama 'mcp'`, pasang SDK Python MCP:
+Jika Python tidak dapat mengimport `mcp`, aktifkan persekitaran maya dan pasang
+`requirements.txt` daripada direktori contoh ini. Jika `pytest` tiada, pasang
+keperluan ujian yang ditunjukkan di atas. Hos sepatutnya memulakan pelayan sebagai
+subproses stdio dan bukannya menyambung ke port HTTP.
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
+Corak sumber: [alat SDK rasmi](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
-### Ralat JSON-RPC Apabila Menjalankan Secara Langsung
+## Semak pemahaman anda
 
-Ralat seperti "JSON Tidak Sah: EOF semasa mengurai nilai" apabila menjalankan pelayan secara langsung adalah dijangka. Pelayan memerlukan mesej klien MCP, bukan input terminal langsung.
+Apakah yang berlaku apabila pembahagi ialah sifar? Alat ini memulangkan hasil ralat.
+
+## Ringkasan
+
+Pelayan setempat menyediakan empat alat aritmetik dan menolak pembahagian dengan sifar.
+
+## Langkah seterusnya
+
+Teruskan dengan [klien pertama anda](../../02-client/README.md).
 
 ---
 

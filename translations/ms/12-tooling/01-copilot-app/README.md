@@ -1,127 +1,267 @@
-# Menggunakan Pelayan MCP dalam Aplikasi GitHub Copilot
+# Menggunakan pelayan MCP dalam aplikasi GitHub Copilot
 
-Kini anda sudah tahu cara MCP berfungsi. Anda telah membina pelayan, mentakrifkan alat dan sumber, dan menyambungkan klien. Apa yang belum kita lakukan adalah menukar perspektif: bukannya anda menjadi yang membina pelayan, bagaimana ia kelihatan untuk menjadi pihak *pengguna*—sebagai pengguna aplikasi berkuasa AI yang menyokong MCP?
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[Aplikasi GitHub Copilot](https://github.com/github/app) adalah aplikasi desktop yang boleh menggunakan Pelayan MCP. Dengan menyambungkan pelayan MCP kepadanya, anda membuka tahap baru: Copilot kini boleh mencapai dokumentasi anda, memanggil API dalaman anda, membuat pertanyaan ke pangkalan data anda, atau berbual dengan mana-mana perkhidmatan yang anda bungkus dalam pelayan. Aplikasi itu menjadi hos; pelayan MCP anda menjadi alatnya.
+**Sebelumnya:** [Gambaran keseluruhan Modul 12](../README.md)
 
-Pelajaran ini membimbing anda melalui pengalaman itu dari awal hingga akhir—dari mencari panel tetapan MCP hingga menyambungkan pelayan dokumentasi sebenar dan kemudian menyambungkan pelayan tersuai anda sendiri.
+**Tahap:** Pertengahan. **Masa:** 45–90 minit, tidak termasuk pemasangan,
+muat turun kebergantungan dan penyediaan awan.
 
-## Objektif Pembelajaran
+Sambungkan pelayan dokumentasi dan kalkulator tempatan kepada
+[aplikasi GitHub Copilot](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+Aplikasi ini ialah **hos**: klien MCP-nya bersambung kepada setiap pelayan dan menjadikan alat yang dipilih
+tersedia kepada ejen. Satu **alat** ialah operasi yang ditawarkan oleh pelayan, seperti
+menambah dua nombor. Gesaan sahaja tidak membuktikan alat telah dijalankan; periksa
+panggilan alat dan hasilnya.
 
-Menjelang akhir pelajaran ini, anda akan dapat:
+Latihan ini menggunakan dua cara komunikasi, yang dipanggil **pengangkutan**. HTTP bersambung
+ke titik akhir rangkaian, atau URL. Dengan **stdio**, aplikasi memulakan proses pelayan setempat
+dan bertukar-tukar mesej melalui input dan output piawainya.
 
-- Mengenal pasti dan menavigasi panel Pelayan MCP dalam tetapan Aplikasi Copilot.
-- Menyambungkan pelayan dokumentasi yang dihoskan dan menggunakannya dalam sesi.
-- Mendaftar pelayan tersuai dan mengesahkan Copilot boleh memanggil alatnya.
-- Mengkonfigurasi cara pelayan dipanggil dengan menyediakan sama ada pembolehubah persekitaran atau pengepala tersuai (jika HTTP)
+## Objektif pembelajaran
 
-## Aplikasi Copilot sebagai Hos MCP
+- Cari dan urus pelayan MCP dalam aplikasi.
+- Sambungkan pelayan dokumentasi yang dihoskan dan semak hasil alatnya.
+- Daftarkan pelayan stdio setempat dengan fail boleh laksana dan argumen.
+- Bezakan tetapan pengangkutan, pengesahan dan keserasian protokol.
 
-Ini adalah idea asas: **Ejen Copilot adalah pintar, tetapi mereka hanya tahu apa yang anda beritahu mereka.** Secara lalai, ejen boleh membaca fail dalam ruang kerja anda dan menjalankan arahan terminal, tetapi ia tidak boleh membuat pertanyaan ke pangkalan data anda, melihat kalendar anda, atau memanggil API tersuai tanpa bantuan. Di sinilah pelayan MCP berperanan. Mereka bertindak sebagai jambatan antara Copilot dan sistem anda—pangkalan data, kawalan versi, API, alat reka bentuk—memberi ejen akses kepada maklumat dan tindakan yang mereka perlukan untuk menyelesaikan kerja.
+## Sebelum anda bermula
 
-Mari mulakan dengan mencari tetapan untuk mengurus Pelayan MCP aplikasi anda.
+Anda memerlukan [aplikasi GitHub Copilot](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app),
+akaun yang telah log masuk dan dibenarkan menggunakannya, serta kebenaran untuk menambah pelayan MCP.
+Latihan Microsoft Learn memerlukan akses internet. Latihan kalkulator
+memerlukan sesi setempat, klon repositori ini dan CPython 3.13.17.
+Sumber awan dan kunci API tidak diperlukan.
 
-## Langkah 1: Mencari Panel Tetapan MCP
+Untuk latihan setempat, cipta persekitaran maya dan pasang
+[kebergantungan sampel kalkulator](../../03-GettingStarted/samples/python/README.md).
+Aplikasi mungkin tidak mewarisi persekitaran terminal anda yang telah diaktifkan atau
+direktori kerja, jadi catat laluan mutlak kepada boleh laksana Python dan kepada
+`mcp_calculator_server.py`.
 
-Buka Aplikasi Copilot dan cari ikon roda gigi di bawah kiri dan klik padanya.
+Langkah-langkah ini mengikuti [arahan penyesuaian aplikasi](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+Tangkapan skrin menunjukkan susun atur yang lebih lama. Antara muka aplikasi semasa dan sambungannya
+ke pelayan ini belum diuji di sini, jadi label dan gesaan mungkin berbeza.
+Jika anda dihalang oleh dasar organisasi, minta bantuan pentadbir anda.
 
-![Buka Tetapan MCP](../../../../translated_images/ms/cog.a524c8846b1eaf3a.webp)
+## Langkah 1: Cari kawalan MCP
 
-Pastikan anda memilih "Pelayan MCP" dan anda sepatutnya kini melihat pelayan yang sudah dikonfigurasikan di atas, sebuah pasaran pelayan popular di bawah, dan butang "Tambah Pelayan" di atas seperti berikut:
+1. Dalam bar sisi aplikasi, pilih **Sesuaikan**, kemudian **MCP**.
+2. Semak imbas pelayan yang tersedia atau pilih pilihan untuk menambah pelayan tersuai.
+3. Untuk mengurus pelayan yang telah dipasang, buka **Dipasang**.
 
-![Tetingkap seterusnya](../../../../translated_images/ms/install.51b2d7538537a5d2.webp)
+Pelayan MCP yang dikonfigurasikan melalui repositori dan CLI juga tersedia untuk aplikasi,
+menurut arahan rasmi. Semak skop konfigurasi sebelum
+mengubahnya: pemasangan peribadi dan pelayan yang ditakrifkan dalam repositori bukan
+tetapan yang sama. Jangan salin tetapan VS Code ke dalam aplikasi atau anggap setiap klien
+menggunakan skema konfigurasi yang sama.
 
-Ini adalah pusat kawalan anda. Anda boleh menambah, membuang, mengaktifkan, dan mematikan pelayan di sini. Perubahan akan berkuat kuasa untuk sesi baru; jika anda mempunyai sesi terbuka, anda perlu memulakan sesi baru selepas menukar senarai ini.
+Semak penerbit, sumber, akses yang diminta dan arahan pelancaran pelayan
+sebelum pemasangan. Pelayan tempatan menjalankan kod pada mesin yang melancarkannya.
+Hanya dayakan alat yang diperlukan untuk latihan dan semak kebenaran alat sebelum
+membenarkan pelaksanaan. Jangan anggap bahawa menambah pelayan memberikan akses tanpa sekatan
+atau bahawa setiap versi aplikasi memerlukan dimulakan semula; semak statusnya dan sebarang arahan untuk memuat
+semula.
 
-## Langkah 2: Menyambungkan Pelayan Dokumentasi
+## Langkah 2: Sambungkan Microsoft Learn
 
-Mari lakukan sesuatu yang segera berguna. Pelayan MCP Microsoft Docs memberi Copilot akses kepada dokumentasi rasmi Microsoft. Ini termasuk Azure, .NET, TypeScript, dan banyak lagi. Daripada ejen bergantung pada data latihannya (yang mempunyai tarikh tamat), ia boleh menarik dokumen terkini semasa masa pertanyaan.
+Pelayan [Microsoft Learn MCP Server](https://learn.microsoft.com/en-us/training/support/mcp)
+mencari dokumentasi rasmi dan mendapatkan artikel serta sampel kod. Titik akhir terbitannya
+menggunakan HTTP Boleh Strim dan tidak memerlukan pengesahan.
+HTTP Boleh Strim boleh memulangkan respons sebagai strim peristiwa. Peristiwa dihantar pelayan
+(SSE) ialah format yang digunakan untuk strim sedemikian; pengangkutan SSE yang lebih lama ialah satu
+pilihan yang berasingan.
 
-Begini cara menambahnya:
+1. Dalam **Sesuaikan** > **MCP**, cari Microsoft Learn. Jika ia disenaraikan, pilih
+   dan semak gesaan pemasangan. Jika ia tidak disenaraikan, tambah
+   pelayan tersuai menggunakan nilai ini:
 
-1. Dalam grid pelayan popular, taip **learn** dan pilih pelayan yang dinamakan "Microsoft Learn".
+   | Tetapan | Nilai |
+   | --- | --- |
+   | Nama | `Microsoft Learn` |
+   | Pengangkutan | HTTP (Streamable HTTP), bukan pengangkutan SSE lama |
+   | URL | `https://learn.microsoft.com/api/mcp` |
+   | Pengesahan | Tiada; jangan tambah kelayakan |
 
-   ![Pasang pelayan docs](../../../../translated_images/ms/install-docs-server.03af2d457c3b8bf4.webp)
-
-   Setelah diklik, ia mempersembahkan anda dengan borang di mana nama, jenis pengangkutan dan URL sudah diisi, anda hanya perlu klik "Tambah Pelayan".
-
-2. Klik "Tambah Pelayan", ia akan mengambil masa beberapa saat untuk menyambung ke pelayan.
-
-   ![Tambah pelayan](../../../../translated_images/ms/edit-docs-server.dc8cf9efa2685331.webp)
-
-   Setelah ditambah, ia akan muncul di bahagian atas sebagai pelayan yang dikonfigurasikan. Mari cuba seterusnya.
-
-3. Tutup dialog dan pilih Sembang Pantas. 
-
-4. Taip arahan di bawah untuk mencetuskan alat pada pelayan Microsoft Learn.
+2. Sahkan titik akhir dan lengkapkan pemasangan. Dalam **Dipasang**, periksa
+   status sambungan dan sebarang ralat yang dilaporkan.
+3. Dalam sembang yang menyediakan pelayan itu, hantar:
 
    ```text
-   What's the current recommended approach for handling Azure Blob Storage 
-   retries using the .NET SDK?
+   Use Microsoft Learn's microsoft_docs_search tool to find the current
+   guidance for Azure Blob Storage retries with the .NET SDK.
+   Include the documentation links returned by the tool.
    ```
 
-   ![Demo menggunakan arahan](../../../../translated_images/ms/demo.7924f7f30109eab9.webp)
+4. Periksa seruan alat, argumennya dan pautan dokumentasi yang dipulangkan
+   Jawapan daripada model tanpa hasil alat bukan bukti bahawa
+   sambungan ini berfungsi. Jika alat itu tidak tersedia, periksa status pelayan,
+   sekatan dasar dan ralat, bukannya menganggap jawapan itu sebagai kejayaan.
 
-Anda akan lihat bagaimana ia merujuk kepada Pelayan MCP yang baru sahaja anda tambah.
+Titik akhir telah memulangkan hasil menggunakan semakan legasi `2025-03-26` revisi.
+Sokongannya terhadap `2026-07-28` belum dipastikan; carian yang berjaya
+tidak membuktikan revisi yang digunakan oleh apl anda.
 
-## Langkah 3: Menyambungkan Pelayan stdio Tersuai
+Membuka titik akhir dalam pelayar bukanlah ujian MCP. Dokumentasi Learn
+menyatakan bahawa akses melalui pelayar mungkin memulangkan HTTP 405. Sambungan yang gagal juga bukan
+alasan untuk melumpuhkan pengesahan TLS atau menambahkan kelayakan pada titik akhir awam ini.
 
-Preset adalah mudah, tetapi kuasa sebenar adalah dengan menyambungkan pelayan anda sendiri. Katakan anda telah membina pelayan (atau diberikan satu) yang mendedahkan API dalaman anda atau pangkalan pengetahuan syarikat. Dalam kes ini, kita akan menggunakan Pelayan MCP yang kami bina yang mengendalikan pengurusan inventori syarikat kami.
+## Langkah 3: Sambungkan pelayan stdio anda sendiri
 
-1. Klik roda gigi dan pilih "Pelayan MCP" sekali lagi.
+Gunakan [kalkulator Python](../../03-GettingStarted/samples/python/README.md).
+Ia menyediakan `add`, `subtract`, `multiply`, dan `divide`, dan tidak memerlukan kunci API
+atau pangkalan data.
 
-2. Pilih butang "Tambah Pelayan" dan "+ Tambah pelayan Tersuai", dan berikan nilai berikut:
+1. Dalam terminal, tukar ke `03-GettingStarted/samples/python` dalam klon anda,
+   aktifkan persekitaran maya yang diterangkan dalam README contoh, kemudian jalankan:
 
-   - Nama: `Pelayan Inventori`
-   - Pilih pengangkutan (di sebelah kanan), **http**
+   ```powershell
+   python -m pip install pytest==9.2.0
+   python -m pytest -q test_calculator.py
+   ```
 
-   Pilih "Tambah Pelayan" dan ia akan muncul dalam senarai pelayan yang dikonfigurasikan.
+   Arahan yang sama berfungsi pada macOS dan Linux selepas persekitaran diaktifkan.
+   Jangkakan `1 passed`. Ujian ini memulakan kalkulator dengan pilihan Python `-u` untuk output tanpa penimbal
+   Ia menguji kalkulator melalui stdio, bukan sambungannya
+   ke aplikasi. Selesaikan sebarang kegagalan kebergantungan atau ujian sebelum meneruskan.
+2. Dalam **Customize** > **MCP**, tambahkan pelayan tersuai dengan tetapan berikut.
+   Nama medan yang tepat bergantung pada versi aplikasi; tangkapan skrin lama di bawah
+   menamakan pengangkutan stdio **Setempat**.
 
-   ![Nilai pemasangan tersuai](../../../../translated_images/ms/custom-install-values.f39398b2de8b981e.webp)
+   | Tetapan | Nilai |
+   | --- | --- |
+   | Nama | `Calculator` |
+   | Pengangkutan | stdio (Setempat), bukan HTTP atau SSE legasi |
+   | Perintah | Laluan mutlak ke boleh laku Python dalam persekitaran maya anda |
+   | Argumen | `-u`, kemudian laluan mutlak ke `mcp_calculator_server.py`, sebagai dua argumen |
+   | Pemboleh ubah persekitaran | Tiada yang diperlukan oleh contoh ini |
 
-4. Untuk mengujinya, jalankan arahan seperti berikut:
+   Contohnya, pada Windows perintahnya mungkin
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\.venv\Scripts\python.exe`
+   dan argumen skripnya mungkin
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\mcp_calculator_server.py`.
+   Gantikan kedua-duanya dengan laluan sebenar anda. Jika laluan mengandungi ruang, pastikan
+   boleh laku diasingkan daripada argumennya. Masukkan `-u` sebelum laluan skrip,
+   dan kekalkan laluan skrip sebagai satu argumen dengan menggunakan peraturan kemasukan argumen borang itu.
+   Ini mengkonfigurasikan proses pelayan aplikasi secara berasingan daripada ujian.
 
-    ```
-    list inventory
-    ```
+   ![Tangkapan skrin borang pelayan tersuai lama yang menunjukkan pengangkutan Setempat, perintah, argumen dan pemboleh ubah persekitaran.](../../../../translated_images/ms/config-stdio.7f605ca4d41a23a1.webp)
 
-   ![Arahan senarai inventori](../../../../translated_images/ms/demo-custom-server.01e9c145372df687.webp)
+   Pemegang tempat pelayan sistem fail dalam tangkapan skrin bukan nilai untuk latihan kalkulator ini.
+   Hos memulakan proses stdio; jangan mulakan pendengar HTTP yang berasingan atau masukkan URL.
+   Di luar Windows, pilih boleh laku Python persekitaran maya anda
+   untuk sistem pengendalian tersebut.
 
-   Anda kini sepatutnya melihat senarai item inventori yang dikembalikan dari pelayan tersuai yang anda bina.
+3. Simpan konfigurasi dan periksa status pelayan serta alat yang didedahkan.
+4. Dalam sembang yang menyediakan pelayan itu, hantar:
 
-Hebat, kini anda harus mempunyai pemahaman yang baik tentang menambah pelayan MCP luaran serta pelayan MCP anda sendiri kepada Aplikasi Copilot. Seterusnya, mari kita bincangkan tentang mengendalikan rahsia dan pembolehubah persekitaran.
+   ```text
+   Use the Calculator server's add tool with a=5 and b=3.
+   Show the tool result, not a mental calculation.
+   ```
 
-## Langkah 4: Tetapan Lanjutan
+5. Sahkan bahawa `add` panggilan benar-benar dijalankan dengan argumen tersebut dan
+   mengembalikan `8`Jika mahu, ulangi dengan `divide`, menggunakan `a=10` dan `b=0`, untuk
+   memeriksa ralat alat dan bukannya mentafsirkannya sebagai hasil yang sah.
 
-Setakat ini, anda telah melihat bagaimana menambah Pelayan MCP di mana anda hanya menyediakan nama dan URL. Tetapi bagaimana jika pelayan anda memerlukan kunci API atau nilai lain? Bergantung pada jenis pengangkutan, kita boleh memberikannya apa yang diperlukan.
+Untuk stdio, stdout membawa mesej MCP. Diagnostik pelayan sepatutnya dihantar ke stderr
+sebaliknya. Proses yang menunggu input MCP dalam terminal tidak membuktikan kegagalan atau
+kejayaan; gunakan klien MCP untuk menyemak penemuan, penyenaraian dan pemanggilan.
 
-- **Pengangkutan http atau SSE**: Di sini kita boleh menetapkan pengepala mengikut keperluan.
+Sambungan apl-ke-kalkulator dan paparan ralatnya belum
+diuji di sini. Ujian kendiri itu tidak membuktikan versi yang akan digunakan oleh apl yang
+dipasang pada peranti anda.
 
-   Untuk pengesahan, anda boleh menentukan pengepala Authorization, sebagai contoh. Nilainya boleh menjadi rentetan statik. Jika anda menggunakan OAuth, anda boleh memberikan ID klien OAuth sebagai gantinya.
+## Langkah 4: Konfigurasikan pengesahan dan pemboleh ubah persekitaran
 
-   ![Konfigurasi http](../../../../translated_images/ms/config-http.b30537274d2c549a.webp)
+Bagi pelayan HTTP yang memerlukan pengesahan, ikuti panduan daripada penyedia
+perkhidmatannya. Utamakan aliran log masuk OAuth yang disokong oleh hos apabila penyedia
+memerlukan OAuth, protokol untuk memberikan akses terhad kepada perkhidmatan. ID klien OAuth
+mengenal pasti klien; ia bukan token akses
+dan memasukkannya sahaja tidak melengkapkan pemberian kuasa.
 
-- **Pengangkutan stdio**: Pembolehubah persekitaran boleh ditetapkan.
+Jika penyedia secara jelas memerlukan pengepala kunci API, masukkannya hanya dalam
+konfigurasi pelayan yang dimaksudkan dan pastikan cara hos menyimpannya. Jangan tampal
+token ke dalam gesaan, tangkapan skrin, kod sumber atau konfigurasi yang dikongsi. Gunakan
+HTTPS untuk titik akhir jauh; pastikan sebarang pendengar HTTP pembangunan terikat pada
+loopback pada mesin yang menjalankan klien.
 
-   Di sini anda boleh menentukan sebarang bilangan pembolehubah persekitaran yang diperlukan untuk diserahkan ke pelayan apabila ia dimulakan.
+![Tangkapan skrin borang pelayan HTTP lama yang memaparkan URL, pengepala dan medan ID klien OAuth pilihan.](../../../../translated_images/ms/config-http.b30537274d2c549a.webp)
 
-   ![Konfigurasi stdio](../../../../translated_images/ms/config-stdio.7f605ca4d41a23a1.webp)
+Borang lama ini menggambarkan medan khusus pengangkutan, bukan sokongan yang disahkan
+untuk aliran OAuth setiap penyedia. Penyimpanan kelayakan, pendaftaran OAuth,
+penyegaran token dan sambungan yang diautentikasi belum diuji di sini.
+
+Untuk stdio, berikan pemboleh ubah persekitaran yang diperlukan kepada proses anak dan bukannya meletakkan rahsia dalam argumen perintahnya.
+Jangan anggap pemboleh ubah sewenang-wenangnya daripada shell interaktif akan diwarisi.
+Kalkulator tidak memerlukan rahsia.
+Semak kebenaran pelayan walaupun tiada kelayakan diperlukan.
+
+## Semak keserasian protokol secara berasingan
+
+Ini [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
+ialah garis dasar, bukan dakwaan menyeluruh tentang setiap hos dan perkhidmatan luaran.
+
+- [Penerapan Versi](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning):
+  setiap permintaan moden membawa metadata protokol; tiada `initialize`
+  proses jabat tangan. Pelayan melaksanakan `server/discover`, yang boleh digunakan oleh klien untuk
+  mengetahui versi dan keupayaan yang disokong.
+- [HTTP Boleh Strim](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http):
+  permintaan menggunakan POST, pengepala versi dan kaedah, serta metadata permintaan yang sepadan.
+  `tools/call` juga memerlukan `Mcp-Name`. Sesi protokol dan strim GET SSE lama
+  telah dialih keluar. Respons permintaan masih boleh berupa strim SSE.
+- [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio):
+  proses anak setempat berkomunikasi melalui stdin dan stdout. Memilih stdio
+  tidak dengan sendirinya memilih protokol moden.
+
+Pilihan legasi **SSE** bukanlah pilihan pengangkutan yang sama dengan respons SSE terhadap permintaan
+HTTP boleh distrim. Gunakannya hanya apabila sengaja menyambungkan perkhidmatan legasi
+dengan klien yang serasi. Catat sebarang sambungan legasi sebagai legasi,
+bukan sebagai bukti keserasian moden.
+
+Ujian kendiri kalkulator menyemak penemuan dan panggilan moden; ia tidak
+membuktikan revisi yang dipilih oleh aplikasi. Untuk sambungan anda sendiri, catat host
+build, versi pelayan, pengangkutan, revisi protokol yang diperhatikan, argumen alat,
+serta hasil atau ralat. Versi SDK dan penunjuk sambungan hijau bukan bukti melalui wayar
+sebenar.
+
+## Penyelesaian masalah
+
+| Gejala | Perkara yang perlu diperiksa |
+| --- | --- |
+| Microsoft Learn tidak disenaraikan | Tambahkannya sebagai pelayan HTTP tersuai menggunakan URL di atas; semak dasar organisasi dan akses rangkaian anda. |
+| Kalkulator tidak dapat dimulakan | Semak laluan mutlak Python dan skrip, pengangkutan stdio yang dipilih, serta sama ada kebergantungan dipasang dalam persekitaran Python tersebut. Jalankan arahan pytest sekali lagi. |
+| Ujian kalkulator tamat masa pada `server/discover` | Semak versi Python dan SDK anda, kemudian ulangi ujian. Ujian itu memulakan pelayan dengan `-u`; jika masih gagal, catat ralat tersebut dan jangan menganggap sambungan berfungsi. |
+| Sambungan kalkulator apl tamat masa | Semak bahawa `-u` mendahului laluan skrip dalam argumen pelayan apl. Jika sambungan masih gagal, periksa status dan ralat pelayan. |
+| Alat itu tidak tersedia dalam sembang | Semak status pelayan dan alat yang didayakan dalam **Dipasang**, kemudian semak sebarang gesaan kebenaran atau ralat. Pastikan sembang menggunakan persekitaran tempat pelayan tersedia. |
+| Respons tidak mengandungi panggilan alat | Minta secara jelas alat yang dinamakan dan periksa panggilannya. Jangan anggap jawapan tanpa bantuan alat sebagai sambungan yang berjaya. |
+| Pembahagian dengan sifar mengembalikan ralat | Ini memang dijangka: sampel ini menolak pembahagi sifar. Cuba pembahagi bukan sifar untuk mendapatkan hasil yang berjaya. |
+
+Jangan nyahdayakan pengesahan TLS atau berkongsi kelayakan untuk mengatasi ralat.
 
 ## Ringkasan
 
-Aplikasi Copilot menganggap pelayan MCP sebagai sambungan kelas pertama bagi keupayaan ejen. Anda telah melihat perjalanan penuh dalam pelajaran ini dari menambah pelayan MCP hingga menggunakannya dalam sesi. Anda kini boleh menyambung ke pelayan awam, API dalaman, dan alat tersuai, membolehkan ejen anda mengakses maklumat dan tindakan yang mereka perlukan untuk menyelesaikan tugas secara autonomi.
+Anda telah mempelajari cara mengkonfigurasi pelayan HTTP yang dihoskan dan pelayan stdio setempat,
+kemudian membezakan pemanggilan alat sebenar daripada jawapan yang belum disahkan. Pastikan
+pengesahan, kebenaran alat dan keserasian protokol disemak secara berasingan
+apabila menyambungkan perkhidmatan anda sendiri.
 
-## 📚 Sumber Tambahan
+Sebagai semakan terakhir, jelaskan sebab `add` keputusan yang berjaya tidak membuktikan bahawa aplikasi
+menggunakan `2026-07-28`: sambungan lama yang serasi boleh menghasilkan keputusan yang sama.
+Apabila selesai, nyahdayakan atau alih keluar pelayan kalkulator dalam **Sesuaikan** >
+**Dipasang** jika anda tidak lagi memerlukannya.
 
-### Dokumen rasmi
+Kembali ke [gambaran keseluruhan modul](../README.md#finish-the-journey) untuk memilih
+projek seterusnya atau berkongsi perkara yang telah anda pelajari.
 
-- [Aplikasi GitHub Copilot](https://github.com/github/app)
-- [Spesifikasi MCP](https://modelcontextprotocol.io/specification/2025-03-26) - Spesifikasi Model Context Protocol
+## Sumber tambahan
 
-### Komuniti
-- [Komuniti MCP Discord](https://discord.com/invite/ByRwuEEgH4) - Perbincangan secara langsung
-- [Perbincangan GitHub](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/discussions) - Soal jawab dan perkongsian
-- [Stack Overflow](https://stackoverflow.com/questions/tagged/model-context-protocol) - Soalan teknikal
+- [Sesuaikan aplikasi GitHub Copilot](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app)
+- [Rujukan konfigurasi repositori aplikasi](https://docs.github.com/en/copilot/reference/github-copilot-app-reference/repository-configuration)
+  Menggunakan `.github/github-app.yml` untuk tetapan repositori aplikasi; jangan anggap ia ialah
+  skema konfigurasi pelayan MCP.
+- [Pelayan MCP Microsoft Learn](https://learn.microsoft.com/en-us/training/support/mcp)
+- [Saluran komunikasi komuniti MCP](https://modelcontextprotocol.io/community/communication)
 
 ---
 

@@ -1,356 +1,342 @@
-# Model Context Protocol (MCP) para sa mga Baguhan - Gabay sa Pag-aaral
+# Gabay sa pag-aaral ng MCP para sa mga nagsisimula
 
-Ang gabay sa pag-aaral na ito ay nagbibigay ng pangkalahatang-ideya ng istraktura at nilalaman ng repository para sa kurikulum na "Model Context Protocol (MCP) para sa mga Baguhan". Gamitin ang gabay na ito upang epektibong mag-navigate sa repository at sulitin ang mga magagamit na mapagkukunan.
+Sundin ang limang yugto mula sa pag-unawa sa MCP hanggang sa pagbuo, pag-secure, at paggamit ng
+sarili mong integrasyon. Magsimula sa [pangunahing README](./README.md), gamitin ang
+mapa ng mga aralin sa ibaba para planuhin ang pag-aaral mo, at panatilihing
+[glosaryo](./00-Introduction/glossary.md) malapit para sa mga terminong hindi pamilyar.
 
-## Pangkalahatang-ideya ng Repository
+Para sa araling ito ang target na [espesipikasyon ng MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Sinuri ang espesipikasyon at mga panimulang link sa kurikulum noong
+Disyembre 3, 2026. Hindi garantiya ang target na rebisyon ng isang aralin na sinusuportahan ito ng bawat
+panlabas na host o serbisyo; sundin ang mga tala ng araling iyon tungkol sa compatibility.
 
-Ang Model Context Protocol (MCP) ay isang standardisadong balangkas para sa mga interaksiyon sa pagitan ng mga AI na modelo at mga client na aplikasyon. Orihinal na nilikha ng Anthropic, ang MCP ay ngayo'y pinamamahalaan ng mas malawak na komunidad ng MCP sa pamamagitan ng opisyal na GitHub na organisasyon. Ang repository na ito ay nagbibigay ng komprehensibong kurikulum na may mga praktikal na halimbawa ng code sa C#, Java, JavaScript, Python, at TypeScript, na dinisenyo para sa mga AI developer, arkitekto ng sistema, at mga software engineer.
+## Piliin ang landas mo
 
-## Visual Curriculum Map
+- **Bago ka sa MCP:** Magsimula sa [Pag-unawa](#stage-1-understand), pagkatapos ay tapusin ang
+  [Pagbuo](#stage-2-build), [Pag-secure](#stage-3-secure), at
+  [Paglalapat](#stage-4-apply) bago pumili ng paksang [Palalimin pa](#stage-5-go-further) .
+- **Opsyonal na mabilisang landas:** [00](./00-Introduction/README.md) ->
+  [01](./01-CoreConcepts/README.md) ->
+  [03.01](./03-GettingStarted/01-first-server/README.md) ->
+  [03.02](./03-GettingStarted/02-client/README.md) ->
+  [03.13](./03-GettingStarted/13-mcp-inspector/README.md) ->
+  [02](./02-Security/README.md).
+  **Tinatayang 180–345 minuto (humigit-kumulang 3–6 na oras), hindi kasama ang pag-setup.** Nilalaktawan ng landas na ito ang mga aralin sa Pagbuo; balikan ang mga ito mula sa
+  Yugto 2 [bago](#stage-2-build) umasa sa mga LLM client, integrasyon ng host, o remote transport.
+  Nakapagbuo na ng lokal na server
+- **Suriin ang mga milestone sa Pag-unawa at Pagbuo,:** pagkatapos ay magsimula sa Pag-secure. Pumili ng isang wika, hindi lahat ng implementasyon.
+  Nag-aaral nang walang access sa cloud
+- **Sundin ang Pag-unawa at ang mga pagsasanay sa lokal na:** server
+  at client sa Pagbuo. May magkakahiwalay na prerequisite ang mga pagsasanay sa model provider, identity provider, at/deployment; huwag maglaan ng mga serbisyo
+  para lang mabasa ang kurikulum.
+  Bago ka magsimula
 
-```mermaid
-mindmap
-  root((MCP for Beginners))
-    00. Introduction
-      ::icon(fa fa-book)
-      (Protocol Overview)
-      (Standardization Benefits)
-      (Real-world Use Cases)
-      (AI Integration Fundamentals)
-    01. Core Concepts
-      ::icon(fa fa-puzzle-piece)
-      (Client-Server Architecture)
-      (Protocol Components)
-      (Messaging Patterns)
-      (Transport Mechanisms)
-      (Tasks - Experimental)
-      (Tool Annotations)
-    02. Security
-      ::icon(fa fa-shield)
-      (AI-Specific Threats)
-      (Best Practices 2025)
-      (Azure Content Safety)
-      (Auth & Authorization)
-      (Microsoft Prompt Shields)
-      (OWASP MCP Top 10)
-      (Sherpa Security Workshop)
-    03. Getting Started
-      ::icon(fa fa-rocket)
-      (First Server Implementation)
-      (Client Development)
-      (LLM Client Integration)
-      (VS Code Extensions)
-      (SSE Server Setup)
-      (HTTP Streaming)
-      (AI Toolkit Integration)
-      (Testing Frameworks)
-      (Advanced Server Usage)
-      (Simple Auth)
-      (Deployment Strategies)
-      (MCP Hosts Setup)
-      (MCP Inspector)
-    04. Practical Implementation
-      ::icon(fa fa-code)
-      (Multi-Language SDKs)
-      (Testing & Debugging)
-      (Prompt Templates)
-      (Sample Projects)
-      (Production Patterns)
-      (Pagination Strategies)
-    05. Advanced Topics
-      ::icon(fa fa-graduation-cap)
-      (Context Engineering)
-      (Foundry Agent Integration)
-      (Multi-modal AI Workflows)
-      (OAuth2 Authentication)
-      (Real-time Search)
-      (Streaming Protocols)
-      (Root Contexts)
-      (Routing Strategies)
-      (Sampling Techniques)
-      (Scaling Solutions)
-      (Security Hardening)
-      (Entra ID Integration)
-      (Web Search MCP)
-      (Protocol Features Deep Dive)
-      (Adversarial Multi-Agent Reasoning)
-      
-    06. Community
-      ::icon(fa fa-users)
-      (Code Contributions)
-      (Documentation)
-      (MCP Client Ecosystem)
-      (MCP Server Registry)
-      (Image Generation Tools)
-      (GitHub Collaboration)
-    07. Early Adoption
-      ::icon(fa fa-lightbulb)
-      (Production Deployments)
-      (Microsoft MCP Servers)
-      (Azure MCP Service)
-      (Enterprise Case Studies)
-      (Future Roadmap)
-    08. Best Practices
-      ::icon(fa fa-check)
-      (Performance Optimization)
-      (Fault Tolerance)
-      (System Resilience)
-      (Monitoring & Observability)
-    09. Case Studies
-      ::icon(fa fa-file-text)
-      (Azure API Management)
-      (AI Travel Agent)
-      (Azure DevOps Integration)
-      (Documentation MCP)
-      (GitHub MCP Registry)
-      (VS Code Integration)
-      (Real-world Implementations)
-    10. Hands-on Workshop
-      ::icon(fa fa-laptop)
-      (MCP Server Fundamentals)
-      (Advanced Development)
-      (AI Toolkit Integration)
-      (Production Deployment)
-      (4-Lab Structure)
-    11. Database Integration Labs
-      ::icon(fa fa-database)
-      (PostgreSQL Integration)
-      (Retail Analytics Use Case)
-      (Row Level Security)
-      (Semantic Search)
-      (Production Deployment)
-      (13-Lab Structure)
-      (Hands-on Learning)
-    12. Tooling
-      ::icon(fa fa-wrench)
-      (MCP in Copilot app)
-```
+## Hindi kailangan ng karanasan sa MCP o account sa cloud para sa Pag-unawa. Para sa Pagbuo, dapat ay komportable kang
 
-## Istraktura ng Repository
+mag-edit ng file at magpatakbo ng command sa terminal gamit ang isang sinusuportahang wika.
+Gamitin ang
+Pagsisimula [para ihanda ang](./03-GettingStarted/README.md) runtime, package manager, at editor ng wikang iyon. May sariling
+mga dependency at command ang README ng bawat halimbawa.
+Ang
 
-Ang repository ay inayos sa labindalawang pangunahing seksyon, bawat isa ay nakatuon sa iba't ibang aspeto ng MCP:
+host [ang namamahala sa access at mga pahintulot sa modelo;](./00-Introduction/glossary.md#host) nakikipag-ugnayan dito ang mga
+client [. Nakikipag-ugnayan ang mga ito sa](./00-Introduction/glossary.md#client) server
+[. Maaaring magmungkahi ang modelo ng isang](./00-Introduction/glossary.md#server)tool
+[na tawag, pero hindi ito ang MCP client.](./00-Introduction/glossary.md#tool) Magsimula sa lokal na calculator bago ikonekta ang totoong data o mga tool na may kakayahang magsulat.
+Inilalarawan ng mga antas ang mga kasanayang kailangan sa pagsisimula
 
-1. **Panimula (00-Introduction/)**
-   - Pangkalahatang-ideya ng Model Context Protocol
-   - Bakit mahalaga ang standardisasyon sa mga AI pipeline
-   - Praktikal na mga kaso ng paggamit at benepisyo
+**Ang ibig sabihin ng nagsisimula ay wala pang dating gawain sa MCP;:** ang katamtaman ay kaya mong bumuo at magsuri ng lokal na tool; ang advanced ay nangangahulugang kaya mo rin itong
+subukan at ipaliwanag ang mga hangganan ng awtorisasyon nito.
+Mga pagtatantya lamang sa pagpaplano ang lahat ng oras, hindi aktuwal na oras ng pagkumpleto
 
-2. **Pangunahing Konsepto (01-CoreConcepts/)**
-   - Arkitektura ng client-server
-   - Pangunahing mga sangkap ng protocol
-   - Mga pattern ng mensaheng ginagamit sa MCP
-   - Kasalukuyang espesipikasyon: [Ano ang Nagbago sa MCP: Ang 2026-07-28 na Espesipikasyon](./01-CoreConcepts/mcp-2026-07-28.md) — ang stateless na core ng protocol, Extensions framework, at pagpapaubaya sa Roots/Sampling/Logging
+**Maglaan ng.** 20–40 minuto para sa pagbasa ng konsepto o case study, 45–90 minuto para sa karaniwang
+hands-on na aralin, at 60–120 minuto para sa advanced na integrasyon. Nakasaad sa ibaba ang
+mga eksepsiyon. Hindi kasama sa oras ang pag-install ng runtime, mga download, paglalaan ng cloud,
+at pag-troubleshoot. Hindi itinuturing na dagdag na mga araling may takdang oras ang mga indeks ng nabigasyon at
+mga solusyon sa alternatibong wika.
+Landas ng pagkatuto sa limang yugto
 
-3. **Seguridad (02-Security/)**
-   - Mga banta sa seguridad sa mga sistemang MCP-based
-   - Mga pinakamahusay na kasanayan para sa pag-secure ng mga implementasyon
-   - Mga estratehiya sa pagpapatunay at awtorisasyon
-   - Hands-on na [CIMD at DCR na sample ng awtorisasyon](./02-Security/samples/cimd-dcr-auth/README.md)
-   - **Komprehensibong Dokumentasyon ng Seguridad**:
-     - MCP Security Best Practices
-     - Gabay sa Implementasyon ng Azure Content Safety
-     - MCP Security Controls and Techniques
-     - MCP Best Practices Quick Reference
-   - **Mga Pangunahing Paksa sa Seguridad**:
-     - Prompt injection at tool poisoning attacks
-     - Session hijacking at confused deputy problems
-     - Mga kahinaan sa token passthrough
-     - Labis na mga permiso at kontrol sa pag-access
-     - Seguridad ng supply chain para sa mga AI na sangkap
-     - Integrasyon ng Microsoft Prompt Shields
+## Yugto
 
-4. **Pagsisimula (03-GettingStarted/)**
-   - Pagsasaayos ng kapaligiran at configuration
-   - Paggawa ng mga pangunahing MCP server at client
-   - Integrasyon sa mga umiiral na aplikasyon
-   - Kabilang ang mga seksyon para sa:
-     - Unang implementasyon ng server
-     - Pagbuo ng client
-     - Integrasyon ng LLM client
-     - Integrasyon ng VS Code
-     - Server-Sent Events (SSE) server
-     - Advanced na paggamit ng server
-     - HTTP streaming
-     - Integrasyon ng AI Toolkit
-     - Mga estratehiya sa testing
-     - Mga gabay sa deployment
+| Layunin | Handa ka nang magpatuloy kapag kaya mong... | 1. Pag-unawa |
+| --- | --- | --- |
+| [Ipaliwanag ang protocol at mga hangganan nito](#stage-1-understand) | Ihiwalay ang host, client, server, tool, resource, at prompt. | 2. Pagbuo |
+| [Magpatakbo at magsuri ng lokal na server at client](#stage-2-build) | Tumawag ng tool, suriin ang mga argumento at resulta nito, at ipaliwanag ang transport. | 3. Pag-secure |
+| [Protektahan ang access bago magbahagi ng integrasyon](#stage-3-secure) | Ihiwalay ang authentication sa authorization at tanggihan ang hindi awtorisadong operasyon. | 4. Paglalapat |
+| [Subukan at gamitin ang integrasyon sa totoong sitwasyon](#stage-4-apply) | Magpakita ng pumasa na pagsubok, magpaliwanag ng pagkabigo, at mangatwiran sa mga kontrol sa deployment. | 5. Palalimin pa |
+| [Pumili ng espesyalisasyon o mag-ambag](#stage-5-go-further) | Tapusin ang piniling sangay at idokumento ang mga palagay at limitasyon nito. | May iisang |
 
-5. **Praktikal na Implementasyon (04-PracticalImplementation/)**
-   - Paggamit ng SDK sa iba't ibang programming language
-   - Mga teknik sa debugging, testing, at pagpapatotoo
-   - Pagbuo ng mga reusable na prompt template at workflow
-   - Mga halimbawa ng proyekto na may mga example ng implementasyon
+pangunahing yugto **ang bawat aralin sa ibaba. Nananatiling pareho ang mga numero ng folder:** hindi basta tumutugma sa pagkakasunod-sunod ng direktoryo ang pagkakasunod-sunod ng pag-aaral. Kabilang sa yugto ng kaukulang aralin ang mga README ng mga sumusuportang halimbawa at solusyon. Maaaring balikan ang mga sanggunian at
+glosaryo
+sa anumang yugto.
+Yugto 1: Pag-unawa
 
-6. **Mga Advanced na Paksa (05-AdvancedTopics/)**
-   - Mga teknik sa context engineering
-   - Integrasyon ng Foundry agent
-   - Multi-modal na AI workflows
-   - Mga demo ng OAuth2 authentication
-   - Mga kakayahan sa real-time na paghahanap
-   - Real-time streaming
-   - Implementasyon ng root contexts
-   - Mga estratehiya sa routing
-   - Mga teknik sa sampling
-   - Mga pamamaraan sa scaling
-   - Mga pagsasaalang-alang sa seguridad
-   - Integrasyon ng Entra ID security
-   - Integrasyon ng web search
-   - Adversarial multi-agent reasoning (mga pattern ng debate)
+## Panimulang antas
 
-7. **Kontribusyon ng Komunidad (06-CommunityContributions/)**
-   - Paano mag-ambag ng code at dokumentasyon
-   - Pakikipagtulungan sa pamamagitan ng GitHub
-   - Mga pagpapahusay at feedback mula sa komunidad
-   - Paggamit ng iba't ibang MCP client (Claude Desktop, Cline, VSCode)
-   - Paggamit ng mga popular na MCP server kabilang ang pagbuo ng mga imahe
+**Walang karanasan sa MCP.:** Antas **Nagsisimula.:** Basahin ayon sa pagkakasunod-sunod na ito; gamitin ang glosaryo bilang sanggunian, hindi bilang kailangang isaulo.
+Pagkakasunod-sunod
 
-8. **Mga Aral mula sa Maagang Paggamit (07-LessonsfromEarlyAdoption/)**
-   - Mga totoong implementasyon at kwento ng tagumpay
-   - Pagbuo at pag-deploy ng mga solusyong MCP-based
-   - Mga uso at roadmap sa hinaharap
-   - **Microsoft MCP Servers Guide**: Komprehensibong gabay sa 10 production-ready na Microsoft MCP servers kabilang ang:
-     - Microsoft Learn Docs MCP Server
-     - Azure MCP Server (15+ na espesyalisadong connector)
-     - GitHub MCP Server
-     - Azure DevOps MCP Server
-     - MarkItDown MCP Server
-     - SQL Server MCP Server
-     - Playwright MCP Server
-     - Dev Box MCP Server
-     - Microsoft Foundry MCP Server
-     - Microsoft 365 Agents Toolkit MCP Server
+| Aralin | Tinatayang oras | 00 Panimula |
+| --- | --- | --- |
+| 1 | [20–40 min](./00-Introduction/README.md) | 01 Mga pangunahing konsepto |
+| 2 | [20–40 min](./01-CoreConcepts/README.md) | Ang espesipikasyon ng 2026-07-28 |
+| 3 | [20–40 min](./01-CoreConcepts/mcp-2026-07-28.md) | Pagsusuri sa natutuhan |
 
-9. **Pinakamahusay na Kasanayan (08-BestPractices/)**
-   - Pag-tune ng performance at optimisasyon
-   - Pagdidisenyo ng fault-tolerant na mga sistema ng MCP
-   - Mga estratehiya sa testing at resilience
+**Ilarawan kung paano gumagamit ang host ng client para tumawag sa server, at magbigay ng tig-isang:** halimbawa ng
+resource [prompt](./00-Introduction/glossary.md#resource),
+[, at tool. Ipaliwanag kung bakit hindi nagbibigay ng pahintulot para isagawa ang tool ang](./00-Introduction/glossary.md#prompt)paglalarawan dito. Magpatuloy sa Pagbuo.
+Yugto 2: Pagbuo
 
-10. **Mga Case Study (09-CaseStudy/)**
-    - **Pito na komprehensibong case study** na nagpapakita ng versatility ng MCP sa iba't ibang sitwasyon:
-    - **Azure AI Travel Agents**: Multi-agent na orchestration gamit ang Azure OpenAI at AI Search
-    - **Azure DevOps Integration**: Pag-automate ng mga workflow gamit ang mga update mula sa YouTube data
-    - **Real-Time Documentation Retrieval**: Python console client na may streaming HTTP
-    - **Interactive Study Plan Generator**: Chainlit web app na may conversational AI
-    - **In-Editor Documentation**: Integrasyon sa VS Code gamit ang GitHub Copilot workflows
-    - **Azure API Management**: Integrasyon ng enterprise API sa paglikha ng MCP server
-    - **GitHub MCP Registry**: Ecosystem development at plataporma ng agentic integration
-    - Mga example ng implementasyon na sumasaklaw sa enterprise integration, produktibidad ng developer, at pagbuo ng ekosistema
+## Panimulang antas
 
-11. **Hands-on Workshop (10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/)**
-    - Komprehensibong hands-on workshop na pinagsasama ang MCP sa AI Toolkit
-    - Pagbuo ng mga matatalinong aplikasyon na nag-uugnay sa AI models at mga totoong gamit
-    - Mga praktikal na module na sumasaklaw sa mga pundasyon, pagbuo ng custom server, at mga estratehiya sa production deployment
-    - **Istraktura ng Lab**:
-      - Lab 1: Mga Pundasyon ng MCP Server
-      - Lab 2: Advanced na Pagbuo ng MCP Server
-      - Lab 3: Integrasyon ng AI Toolkit
-      - Lab 4: Production Deployment at Scaling
-    - Paraan ng pagkatuto na nakabase sa lab na may step-by-step na mga tagubilin
+**Pagsusuri sa natutuhan sa Pag-unawa at isang naka-configure na kapaligiran sa programming.:** Antas
+**Nagsisimula. Magsimula sa:** pag-setup ng kapaligiran
+[, pagkatapos ay sundin ang pangunahing pagkakasunod-sunod.](./03-GettingStarted/README.md)Nangangailangan ang LLM client ng configuration ng provider na inilalarawan sa araling iyon;
+huwag maglagay ng mga kredensyal sa mga source file.
+Pagkakasunod-sunod
 
-12. **MCP Server Database Integration Labs (11-MCPServerHandsOnLabs/)**
-    - **Komprehensibong 13-lab na learning path** para sa pagbuo ng production-ready na MCP servers na may PostgreSQL integration
-    - **Totoong implementasyon ng retail analytics** gamit ang Zava Retail use case
-    - **Pattern na pang-enterprise grade** kabilang ang Row Level Security (RLS), semantic search, at multi-tenant data access
-    - **Kumpletong Istraktura ng Lab**:
-      - **Mga Lab 00-03: Mga Pundasyon** - Panimula, Arkitektura, Seguridad, Setup ng Kapaligiran
-      - **Mga Lab 04-06: Pagbuo ng MCP Server** - Disenyo ng Database, Implementasyon ng MCP Server, Pagbuo ng mga Tool
-      - **Mga Lab 07-09: Mga Advanced na Katangian** - Semantic Search, Testing & Debugging, Integrasyon ng VS Code
-      - **Mga Lab 10-12: Produksyon at Pinakamahusay na Kasayahan** - Deployment, Monitoring, Optimisasyon
-    - **Mga Teknolohiyang Saklaw**: FastMCP framework, PostgreSQL, Azure OpenAI, Azure Container Apps, Application Insights
-    - **Mga Kinalabasan sa Pagkatuto**: Production-ready MCP servers, mga pattern ng database integration, AI-powered analytics, seguridad pang-enterprise
+| Aralin | Tinatayang oras | 03.01 Ang una mong server |
+| --- | --- | --- |
+| 1 | [45–90 min](./03-GettingStarted/01-first-server/README.md) | 03.02 Client |
+| 2 | [45–90 min](./03-GettingStarted/02-client/README.md) | 03.03 Client na may LLM |
+| 3 | [45–90 min](./03-GettingStarted/03-llm-client/README.md) | 03.04 Integrasyon sa VS Code |
+| 4 | [45–90 min](./03-GettingStarted/04-vscode/README.md) | 03.05 stdio transport |
+| 5 | [45–90 min](./03-GettingStarted/05-stdio-server/README.md) | 03.06 Streamable HTTP |
+| 6 | [45–90 min](./03-GettingStarted/06-http-streaming/README.md) | 03.13 MCP Inspector |
+| 7 | [30–45 min](./03-GettingStarted/13-mcp-inspector/README.md) | Opsyonal |
+| 03.07 Microsoft Foundry Toolkit | [45–90 min](./03-GettingStarted/07-aitk/README.md) | Opsyonal |
+| 03.12 I-configure ang mga MCP host | [45–90 min](./03-GettingStarted/12-mcp-hosts/README.md) | Opsyonal – kailangan ng cloud |
+| 03.16 Ano ang Foundry Toolbox? | [Azure, may bayad na mga resource](./03-GettingStarted/16-foundry-toolbox/README.md) (30–45 min) | Para sa 03.02, opsyonal na sumusuportang materyal ang |
 
-13. **Tooling (12-tooling/)**
-    - Alamin kung paano gamitin ang MCP sa Copilot app at iba pang mga tools
+kumpletong mga halimbawa ng client [, hindi isa pang pangunahing hakbang na may takdang oras.](./03-GettingStarted/02-client/complete_examples.md)
+Mga alternatibong pagsasanay sa tooling ng host ang mga opsyonal na aralin, hindi mga prerequisite
 
-## Karagdagang Mga Mapagkukunan
+para sa bawat susunod na aralin. Gamitin ang mga nakalistang kinakailangan sa editor at account./Kung wala kang account sa model provider, tapusin muna ang gawain sa lokal na server
+at client
+at transport, at balikan na lang ang pagsasanay sa LLM sa ibang pagkakataon./Para sa Inspector, gamitin ang na-patch na 2.18.0 release at piliin ang modernong protocol.
+Kung wala ang bersiyong iyon sa registry mo, may link ang
 
-Ang repository ay may kasama ring mga sumusuportang mapagkukunan:
+gabay ng Inspector
+sa alternatibong CLI na binuo mula sa
+[source code. Huwag ipalit ang apektadong 2.17.0 release.](./03-GettingStarted/13-mcp-inspector/README.md) Pagsusuri sa natutuhan
+Tumawag ng calculator sa pamamagitan ng client mo, suriin ang resulta,
 
-- **Folder ng mga Imahe**: Nagtataglay ng mga diagram at ilustrasyon na ginamit sa buong kurikulum
-- **Mga Pagsasalin**: Multi-language na suporta gamit ang automated na pagsasalin ng dokumentasyon
-- **Opisyal na Mga Mapagkukunan ng MCP**:
-  - [MCP Documentation](https://modelcontextprotocol.io/)
-  - [MCP Specification](https://modelcontextprotocol.io/specification/2026-07-28/)
-  - [MCP GitHub Repository](https://github.com/modelcontextprotocol)
+**at ipaliwanag ang pagkakaiba ng:** stdio
+at [Streamable HTTP](./00-Introduction/glossary.md#stdio) Kung makatutulong, gawin na ngayon ang mga lokal na pagsusuri sa
+[03.08 Pagsubok](./00-Introduction/glossary.md#streamable-http).
+; nasa yugto ng Paglalapat ang pangunahing yugto nito. Panatilihing lokal ang mga halimbawang walang authentication, [pagkatapos ay magpatuloy sa Pag-secure bago gumamit ng sensitibong data o magbahagi ng server.](./03-GettingStarted/08-testing/README.md)
+Yugto 3: Pag-secure
+Panimulang antas
 
-## Paano Gamitin ang Repository na Ito
+## Pagsusuri sa natutuhan sa Pagbuo.
 
-1. **Sunod-sunod na Pag-aaral**: Sundin ang mga kabanata nang sunud-sunod (00 hanggang 11) para sa isang estrukturadong karanasan ng pagkatuto.
-2. **Nakatuon sa Tiyak na Wika**: Kung interesado ka sa isang partikular na programming language, tuklasin ang mga sample na direktoryo para sa mga implementasyon sa iyong nais na wika.
-3. **Praktikal na Implementasyon**: Magsimula sa seksyong "Pagsisimula" para i-setup ang iyong kapaligiran at gumawa ng iyong unang MCP server at client.
-4. **Advanced na Paggalugad**: Kapag komportable ka na sa mga pangunahing kaalaman, sumisid sa mga advanced na paksa upang palawakin ang iyong kaalaman.
-5. **Pakikipag-ugnayan sa Komunidad**: Sumali sa MCP community sa pamamagitan ng mga diskusyon sa GitHub at Discord channels upang kumonekta sa mga eksperto at kapwa developer.
+**Antas:** Katamtaman para sa hands-on na gawain; **maaabot ng mga nagsisimula ang pangkalahatang-ideya sa seguridad. Nakasaad sa ibaba ang:** sariling mga antas ng mga sumusuportang babasahin.
+Basahin ang pangkalahatang-ideya bago magdagdag ng mga kredensyal sa application mo.
+Pagkakasunod-sunod
+Aralin
 
-## MCP Clients at Mga Tools
+| Tinatayang oras | 02 Pangkalahatang-ideya sa seguridad | 20–40 min |
+| --- | --- | --- |
+| 1 | [03.11 Simpleng authentication](./02-Security/README.md) | 60–120 min |
+| 2 | [05 OAuth authorization](./03-GettingStarted/11-simple-auth/README.md) | 60–120 min |
+| 3 | [05 Microsoft Entra ID](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | 60–120 min |
+| 4 | [Kailangan ng pagsasanay sa Entra ang configuration ng application ng tenant na inilalarawan sa](./05-AdvancedTopics/mcp-security-entra/README.md) | README nito. Basahin ang disenyo nang hindi naglalaan ng mga resource kung wala kang access. |
 
-Sakop ng kurikulum ang iba't ibang MCP clients at tools:
+Hindi kapalit ng daloy ng HTTP authorization ng MCP ang basic authentication o isang nakahiwalay na/JWT
+na demonstrasyon.
+Gamitin kung kinakailangan ang mga sumusuportang babasahing ito; kabilang lahat ang mga ito sa Pag-secure. Opsyonal na sanggunian ang mga checklist para sa enterprise, hindi mga prerequisite para sa unang lokal na server.
+[Babasaing materyal o pagsasanay](./00-Introduction/glossary.md#json-web-token-jwt) Antas
+Tinatayang oras
 
-1. **Opisyal na mga Client**:
-   - Visual Studio Code 
-   - MCP sa Visual Studio Code
-   - Claude Desktop
-   - Claude sa VSCode 
-   - Claude API
+Pinakamahuhusay na kasanayan sa seguridad
+Katamtaman hanggang advanced
 
-2. **Mga Client ng Komunidad**:
-   - Cline (terminal-based)
-   - Cursor (code editor)
-   - ChatMCP
-   - Windsurf
+| 30 min | Mga kontrol sa seguridad | Advanced |
+| --- | --- | --- |
+| [40 min](./02-Security/mcp-security-best-practices.md) | Mabilisang sanggunian sa pinakamahuhusay na kasanayan | Katamtaman |
+| [Mga konsepto ng Azure Content Safety](./02-Security/mcp-security-controls.md) | Nagsisimula hanggang katamtaman | 20 min |
+| [Implementasyon ng Azure Content Safety](./02-Security/mcp-best-practices.md) | sanggunian sa disenyo | Katamtaman |
+| [20 min](./02-Security/azure-content-safety.md) | Paghahambing ng CIMD at legacy DCR | Advanced |
+| [60–120 min](./02-Security/azure-content-safety-implementation.md) (Inilalarawan ng CIMD ang) | metadata ng client; | ang DCR |
+| [ang hindi na ginagamit na alternatibo sa pagpaparehistro.](./02-Security/samples/cimd-dcr-auth/README.md) | Pagsusuri sa natutuhan | Ipaliwanag ang pagkakaiba ng |
 
-3. **Mga Tool sa Pamamahala ng MCP**:
-   - MCP CLI
-   - MCP Manager
-   - MCP Linker
-   - MCP Router
+[authentication](./00-Introduction/glossary.md#client-id-metadata-document-cimd) at
+authorization [, tukuyin](./00-Introduction/glossary.md#dynamic-client-registration-dcr)
+kung para sa aling serbisyo ang isang access token, at ipakita ang pagtanggi sa isang
 
-## Mga Popular na MCP Server
+**hindi awtorisadong kahilingan sa lokal mong pagsasanay. Nasa yugtong ito ang mga aralin sa OAuth at Entra:** kahit nakaimbak ang mga ito sa module 05. Balikan ang mga ito bago ang [aralin sa deployment at anumang integrasyon sa Palalimin pa na umaasa sa identity.](./00-Introduction/glossary.md#authentication)
+Yugto 4: Paglalapat [Panimulang antas](./00-Introduction/glossary.md#authorization)Pagsusuri sa natutuhan sa Pag-secure.
+Antas
+Katamtaman.
+Bumalik sa module 03 para sa pagsubok at deployment, pagkatapos ay gamitin ang mga kasanayang iyon sa
+module 04, suriin ang pagiging maaasahan sa 08, at pumili ng case study mula sa 09.
 
-Ipinapakilala ng repository ang iba't ibang MCP servers, kabilang ang:
+## Nangangailangan ang deployment ng mga prerequisite na partikular sa platform na nakasaad sa aralin nito at maaaring
 
-1. **Opisyal na Microsoft MCP Servers**:
-   - Microsoft Learn Docs MCP Server
-   - Azure MCP Server (15+ na espesyal na connector)
-   - GitHub MCP Server
-   - Azure DevOps MCP Server
-   - MarkItDown MCP Server
-   - SQL Server MCP Server
-   - Playwright MCP Server
-   - Dev Box MCP Server
-   - Microsoft Foundry MCP Server
-   - Microsoft 365 Agents Toolkit MCP Server
+**magkaroon ng bayad; hindi patunay na handa na ang kapaligiran ang isang disenyo ng deployment.:** Pagkakasunod-sunod **Aralin:** Tinatayang oras
+03.08 Pagsubok
+45–90 min
+03.09 Deployment
+60–120 min
 
-2. **Opisyal na Reference Servers**:
-   - Filesystem
-   - Fetch
-   - Memory
-   - Sequential Thinking
+| 04 Praktikal na implementasyon | 60–120 min | 04 Pagination |
+| --- | --- | --- |
+| 1 | [45–90 min](./03-GettingStarted/08-testing/README.md) | Opsyonal na pagsasanay |
+| 2 | [04 Caching](./03-GettingStarted/09-deployment/README.md) | 30–45 min |
+| 3 | [08 Pinakamahuhusay na kasanayan](./04-PracticalImplementation/README.md) | 20–40 min |
+| 4 | [Opsyonal na pagsasanay](./04-PracticalImplementation/pagination/README.md) | 08 Reliability sidecar |
+| 60–120 min | [Opsyonal na pagsasanay](./04-PracticalImplementation/caching/README.md) | 08 Disenyo ng tool |
+| 5 | [60–90 min](./08-BestPractices/README.md) | 09 Pangkalahatang-ideya ng case study |
+| 20–40 min | [Pumili ng case study matapos ang pangunahing pagsasanay. Mga alternatibo ang mga ito, hindi](./08-BestPractices/reliability-sidecars/README.md) | kinakailangang i-deploy ang bawat tinutukoy na serbisyo: |
+| Case study | [Tinatayang oras](./08-BestPractices/tool-design/README.md) | Mga travel agent |
+| 6 | [20–40 min](./09-CaseStudy/README.md) | Azure DevOps at YouTube |
 
-3. **Pagbuo ng Imahe**:
-   - Azure OpenAI DALL-E 3
-   - Stable Diffusion WebUI
-   - Replicate
+20–40 min
+Pagkuha ng dokumentasyon, mga plano sa pag-aaral, at integrasyon sa editor
 
-4. **Mga Tool sa Pag-develop**:
-   - Git MCP
-   - Terminal Control
-   - Code Assistant
+| 45–90 min | Case study |
+| --- | --- |
+| [Tinatayang oras](./09-CaseStudy/travelagentsample.md) | Mga ahente sa paglalakbay |
+| [20–40 min](./09-CaseStudy/UpdateADOItemsFromYT.md) | Azure DevOps at YouTube |
+| [20–40 min](./09-CaseStudy/docs-mcp/README.md) | Pagkuha ng dokumentasyon, mga plano sa pag-aaral, at integrasyon sa editor |
+| [Azure API Management](./09-CaseStudy/apimsample.md) | 20–40 min |
+| [GitHub MCP Registry](./09-CaseStudy/README.md#7-github-mcp-registry--accelerating-agentic-integration) | 20–40 min |
+| [Paglalathalang panlipunan](./09-CaseStudy/publora-social-publishing.md) | 20–40 min |
 
-5. **Mga Espesyal na Server**:
-   - Salesforce
-   - Microsoft Teams
-   - Jira & Confluence
+**Checkpoint:** Patakbuhin ang mga pagsusuri para sa napili mong halimbawa, ipaliwanag ang isang inaasahang
+pagpalya, at tukuyin ang mga kinakailangan nito sa panlabas na serbisyo at pahintulot.
+Bago ito ibahagi, bumalik sa Secure at ulitin ang Testing pagkatapos ng mga pagbabago
+sa configuration. Magpatuloy sa isang sangay na Go further; hindi mo kailangang tapusin ang lahat ng sangay.
 
-## Pagbibigay Kontribusyon
+## Yugto 5: Magpatuloy pa
 
-Tinatanggap ng repository na ito ang mga kontribusyon mula sa komunidad. Tingnan ang seksyong Community Contributions para sa gabay kung paano epektibong makapag-ambag sa MCP ecosystem.
+**Panimula:** Ilapat ang checkpoint at ang mga paunang kinakailangan sa ibaba para sa sangay.
+Pumili ng mga paksang sumusuporta sa iyong layunin sa halip na basahin ang lahat ng advanced na aralin
+ayon sa pagkakasunod-sunod sa direktoryo. Iniuugnay ng [indise ng mga advanced na paksa](./05-AdvancedTopics/README.md)
+at ng [indise ng mga halimbawa](./05-AdvancedTopics/samples/README.md) ang mga babasahin sa
+mga implementasyon ng mga ito. Nananatiling nakatalaga sa Secure ang OAuth at Entra.
 
-----
+### Palawakin ang iyong implementasyon
 
-*Ang gabay sa pag-aaral na ito ay huling na-update noong Setyembre 9, 2026. Ipinapakita nito ang MCP
-Espesipikasyon `2026-07-28`, ang kasalukuyang rebisyon ng protocol. Ang ilang hands-on
-na mga halimbawa ay nananatiling may espesipikong bersyon sa `2025-11-25` habang ang kanilang mga SDK at mga tool
-ay gumagamit ng stateless protocol APIs.*
+**Antas:** Advanced. Gamitin bilang panimulang punto ang lokal na server na nasubukan mo.
+Nangangailangan ang mga paksang gumagamit ng provider ng mga kredensyal at resource na tinukoy sa bawat
+aralin; hindi ang direktang pagbuo ng provider ang hindi na ginagamit na tampok na MCP Sampling.
+Para sa pagsasanay sa direktang pagbuo, pumili ng suportadong deployment na tugma
+sa Responses API at mga setting ng reasoning-effort. Suriin ang mga paunang kinakailangan at gastos ng aralin;
+hindi kailangan ng cloud account para sa mga lokal na pagsusuri.
+
+| Aralin | Karagdagang paunang kinakailangan o pokus | Tinatayang oras |
+| --- | --- | --- |
+| [03.10 Advanced na paggamit ng server](./03-GettingStarted/10-advanced/README.md) | Mga tool, resource, at prompt | 60–120 min |
+| [03.14 Magtanong sa isang user o modelo (inilipat)](./03-GettingStarted/14-sampling/README.md) | Iniwan para sa mga lumang bookmark; tumuturo sa 3.18 (magtanong sa user) at 5.6 o 3.3 (magtanong sa modelo) | 5 min |
+| [03.15 MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | Host na tugma at sumusuporta sa Apps | 60–120 min |
+| [03.16 Ano ang Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (opsyonal – kailangan ng cloud) | Azure subscription at Foundry project na may toolbox (mga bayad na resource) | 30–45 min |
+| [03.17 Mga stateless na kahilingan at tahasang handle](./03-GettingStarted/17-stateless-core/README.md) | Mga unang aralin sa server/at client; Python, TypeScript, o C# (Mga port para sa Java at Rust ay sumasaklaw lamang sa pangunahing palitan); walang dependency sa cloud | 45–60 min |
+| [03.18 Input ng user sa maraming round-trip](./03-GettingStarted/18-multi-round-trip/README.md) | Mga stateless na kahilingan; Python, TypeScript, o C#; lokal na input na hindi sensitibo; URL mode sa Python, na may Java client na kapantay ng URL mode | 45–60 min |
+| [03.19 Mga subscription at event ng pagbabago](./03-GettingStarted/19-subscriptions/README.md) | Mga stateless na kahilingan at caching lab; Python lamang; walang dependency sa cloud | 30–45 min |
+| [03.20 I-migrate ang peer noong Nobyembre at patunayan kung aling protocol ang tumakbo](./03-GettingStarted/20-migrate-legacy-peer/README.md) | Mga stateless na kahilingan; Python lab, na may mga migration card para sa Python, TypeScript, C#, Java, at Rust; walang dependency sa cloud | 60–75 min |
+| [05 Integrasyon sa Azure](./05-AdvancedTopics/mcp-integration/README.md) | Configuration ng Azure para sa aktuwal na paggamit | 60–120 min |
+| [05 Multimodality](./05-AdvancedTopics/mcp-multi-modality/README.md) | Suporta ng/model provider para sa napiling media | 60–120 min |
+| [05 Apendiks sa disenyo ng OAuth deployment](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (opsyonal) | [Lokal na aralin sa OAuth](./05-AdvancedTopics/mcp-oauth2-demo/README.md) at [mga case study](./09-CaseStudy/README.md) | 60–120 min |
+| [05 Tahasang konteksto](./05-AdvancedTopics/mcp-root-contexts/README.md) | Mga URI ng resource at awtorisasyon | 60–120 min |
+| [05 Pagruruta](./05-AdvancedTopics/mcp-routing/README.md) | Pangangasiwa sa kahilingan at mga schema ng tool | 60–120 min |
+| [05 Direktang tumawag sa modelo](./05-AdvancedTopics/mcp-sampling/README.md) | Tahasang configuration ng model provider, mga limitasyon sa gastos, at pahintulot | 60–120 min |
+| [05 Pag-scale](./05-AdvancedTopics/mcp-scaling/README.md) | Ilapat ang mga aralin sa reliability at deployment | 60–120 min |
+| [05 Pagpapatibay ng seguridad](./05-AdvancedTopics/mcp-security/README.md) | Balikan muna ang Secure | 60–120 min |
+| [05 Halimbawa ng tool sa paghahanap sa web](./05-AdvancedTopics/web-search-mcp/README.md) | Mga kredensyal ng SerpAPI para sa aktuwal na paghahanap | 60–120 min |
+| [05 Real-time na streaming](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | Streamable HTTP at pagkansela | 60–120 min |
+| [05 Real-time na paghahanap](./05-AdvancedTopics/mcp-realtimesearch/README.md) | Workflow ng paghahanap at pangangasiwa sa mga resulta | 60–120 min |
+| [05 Integrasyon ng Foundry agent](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | Configuration ng Foundry para sa aktuwal na integrasyon | 60–120 min |
+| [05 Pag-engineer ng konteksto](./05-AdvancedTopics/mcp-contextengineering/README.md) | Tahasang konteksto at mga resulta ng tool | 60–120 min |
+| [05 Mga custom na transport](./05-AdvancedTopics/mcp-transport/README.md) | Mga karaniwang transport at JSON-RPC | 60–120 min |
+| [05 Mga tampok ng protocol](./05-AdvancedTopics/mcp-protocol-features/README.md) | Pagtuklas, metadata, at mga error | 60–120 min |
+| [05 Adbersaryal na pangangatwiran ng maraming agent](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Orkestrasyon ng agent at limitadong access sa tool | 60–120 min |
+| [05.18 Naka-host na agent gamit ang Foundry Toolbox](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (opsyonal – kailangan ng cloud) | Aralin 03.16; Azure subscription, Foundry project na may toolbox, at naka-deploy na modelo (mga bayad na resource); Python o .NET lamang | 60–90 min |
+| [05.19 Mga beta extension: Skills, Server Cards, at Events](./05-AdvancedTopics/mcp-beta-extensions/README.md) (elektibo) | Mga tampok ng protocol; Python lamang; lokal na fixture ng Events na poll mode | 45–60 min |
+| [05.20 Tasks extension: magbalik ng task, hindi pangako](./05-AdvancedTopics/mcp-tasks/README.md) | Mga tampok ng protocol; Python o C#; lokal na task store | 60–75 min |
+| [05.21 Patakaran ng gateway: pahintulutan ang kahilingang aktuwal na ipinapasa ng gateway](./05-AdvancedTopics/mcp-gateway-policy/README.md) | Mga stateless na kahilingan at mga pangunahing kaalaman sa OAuth; Python o TypeScript; lokal na issuer; hindi inilalapat ang opsyonal na patakaran ng APIM | 75–90 min |
+| [05.22 Enterprise auth: sino ang nag-isyu ng token na ito, at para kanino?](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | Mga pangunahing kaalaman sa OAuth at ang [aralin sa seguridad](./02-Security/README.md); Python o TypeScript; mga lokal na issuer lamang, walang Entra o Okta tenant | 60–90 min |
+
+### Matuto mula sa komunidad
+
+**Antas:** Katamtaman. Magdala ng kongkretong tanong o maliit na pagbabagong mapag-uusapan.
+Basahin ang 06, pagkatapos ay ang 07; gamitin ang gabay sa server bilang sanggunian, hindi bilang pag-endorso
+sa bawat integrasyong nakalista.
+
+| Aralin | Tinatayang oras |
+| --- | --- |
+| [06 Mga ambag sa komunidad](./06-CommunityContributions/README.md) | 20–40 min |
+| [06 Hindi katumbas ng tiwala ang pagtuklas](./06-CommunityContributions/discover-vs-trust/README.md) | 45–60 min |
+| [07 Mga aral mula sa maagang paggamit](./07-LessonsfromEarlyAdoption/README.md) | 20–40 min |
+| [07 Gabay ng Microsoft sa MCP server](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | 20–40 min |
+
+### Bumuo ng kumpletong workflow
+
+**Antas:** Katamtaman. Sundin ang
+[mga paunang kinakailangan ng module 10](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+para sa Python, Git, editor, at mga napiling pagsasanay sa browser/at modelo.
+Kumpletuhin ang mga lab na ito ayon sa pagkakasunod-sunod:
+
+| Lab | Tinatayang oras |
+| --- | --- |
+| [10.1 Siyasatin ang mga modelo at agent](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | 45–90 min |
+| [10.2 Ikonekta ang browser agent](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | 45–90 min |
+| [10.3 Bumuo ng weather server](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | 45–90 min |
+| [10.4 I-automate ang workflow sa development](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | 45–90 min |
+
+### Magdagdag ng pagkuha mula sa database
+
+**Antas:** Advanced. Gamitin ang
+[pangkalahatang-ideya ng database at RAG lab](./11-MCPServerHandsOnLabs/README.md)
+upang pumili ng mga offline na pagsasanay o naka-configure na PostgreSQL/na gawain sa Azure.
+Alamin ang [RAG](./00-Introduction/glossary.md#retrieval-augmented-generation-rag)
+at [mga embedding](./00-Introduction/glossary.md#embedding) bilang mga konsepto ng application,
+hindi bilang mga karagdagang primitive ng MCP. Sundin ang mga lab ayon sa pagkakasunod-sunod; iisang application ang binubuo ng mga ito.
+
+| Lab | Tinatayang oras |
+| --- | --- |
+| [11.00 Panimula](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | 45–90 min |
+| [11.01 Arkitektura](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | 45–90 min |
+| [11.02 Seguridad](./11-MCPServerHandsOnLabs/02-Security/README.md) | 45–90 min |
+| [11.03 Setup](./11-MCPServerHandsOnLabs/03-Setup/README.md) | 45–90 min |
+| [11.04 Database](./11-MCPServerHandsOnLabs/04-Database/README.md) | 45–90 min |
+| [11.05 MCP server](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | 45–90 min |
+| [11.06 Mga tool](./11-MCPServerHandsOnLabs/06-Tools/README.md) | 45–90 min |
+| [11.07 Semantikong paghahanap](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | 45–90 min |
+| [11.08 Pagsusuri](./11-MCPServerHandsOnLabs/08-Testing/README.md) | 45–90 min |
+| [11.09 VS Code](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | 45–90 min |
+| [11.10 Deployment](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | 45–90 min |
+| [11.10 Elektibo: dalawang aktuwal na replica](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | 45–60 min |
+| [11.11 Pagsubaybay](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | 45–90 min |
+| [11.12 Mga pinakamahuhusay na kasanayan](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | 45–90 min |
+
+### Sumubok ng ibang host
+
+**Antas:** Katamtaman. Gamitin ang
+[pangkalahatang-ideya ng tooling](./12-tooling/README.md) at tingnan ang suportadong
+rebisyon ng protocol at modelo ng pahintulot ng host bago kumonekta ng server.
+
+| Aralin | Tinatayang oras |
+| --- | --- |
+| [12.01 MCP sa GitHub Copilot app](./12-tooling/01-copilot-app/README.md) | 45–90 min |
+
+**Checkpoint:** Ipaliwanag kung ano ang idinaragdag ng napili mong sangay, ulitin ang lokal na
+pagsasanay nito kung mayroon, at ibukod ang mga lokal na fixture sa asal ng
+aktuwal na provider. Bumalik sa Testing at Secure tuwing babaguhin mo ang mga transport,
+kredensyal, access sa data, o mga side effect.
+
+## Patuloy na matuto
+
+Gamitin ang [glosaryo](./00-Introduction/glossary.md) para sa mga kahulugan, ang
+[opisyal na dokumentasyon ng MCP](https://modelcontextprotocol.io/) para sa gabay sa protocol,
+at ang [organisasyon ng MCP sa GitHub](https://github.com/modelcontextprotocol)
+para sa pagbuo ng SDK at espesipikasyon.
+
+Para mag-ambag ng maliit na pagpapahusay, sundin ang
+[Mga ambag sa komunidad](./06-CommunityContributions/README.md).
+May mga halimbawang partikular sa wika, mga ilustrasyon ng source, at
+mga awtomatikong nabuong salin ang kurikulum; gamitin ang araling Ingles at ang sample
+README nito bilang panimulang punto para sa pagbabago sa source.
 
 ---
 

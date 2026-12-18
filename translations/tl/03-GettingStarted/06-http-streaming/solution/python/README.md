@@ -1,142 +1,81 @@
-# Pagsasagawa ng Halimbawang Ito
+# I-stream ang progreso ng MCP sa HTTP
 
-Narito kung paano patakbuhin ang classic HTTP streaming server at client, pati na rin ang MCP streaming server at client gamit ang Python.
+Nakatuon ang araling ito sa [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### Pangkalahatang-ideya
+Magpatakbo ng lokal na HTTP server at client na nag-uulat ng progreso habang isinasagawa ang isang tool call.
 
-- Magse-set up ka ng isang MCP server na magpapadala ng mga progress notification sa client habang pinoproseso nito ang mga item.
-- Ipapakita ng client ang bawat notification nang real-time.
-- Saklaw ng gabay na ito ang mga kinakailangan, setup, pagpapatakbo, at pag-aayos ng mga problema.
+## Mga matututuhan mo
 
-### Mga Kinakailangan
+Tumanggap ng mga abiso ng progreso na saklaw ng kahilingan sa pamamagitan ng Streamable HTTP.
+Nauugnay ang mga abisong ito sa kahilingan sa tool na nagpasimula sa mga ito.
 
-- Python 3.9 o mas bago
-- Ang `mcp` na Python package (i-install gamit ang `pip install mcp`)
+## Mga kailangan
 
-### Pag-install at Setup
+Gamitin ang CPython **3.13.17** at **mcp==2.3.0**.
 
-1. I-clone ang repository o i-download ang mga solution file.
+## Mag-set up at magpatakbo
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+Mula sa direktoryong ito:
 
-1. **Gumawa at i-activate ang isang virtual environment (inirerekomenda):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+Sa macOS o Linux, i-activate gamit ang `source .venv/bin/activate`.
+Sa pangalawang terminal na gumagamit ng parehong environment, patakbuhin ang `python client.py`.
+Ang endpoint ay `http://127.0.0.1:8000/mcp`.
+Asahan ang mga ulat ng progreso na patuloy na tumataas `1.0/3.0`, `2.0/3.0`, `3.0/3.0`, na susundan
+ng mga pangalan ng naprosesong file at ng mensahe `hello`.
 
-1. **I-install ang mga kinakailangang dependency:**
+## Ang matututuhan mo
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` gumagaya ng trabaho; hindi ito nagbabasa ng mga file mula sa disk.
+`ctx.report_progress` nagpapadala ng mga abiso bilang Server-Sent Events (SSE) sa
+tugon sa HTTP POST. Ang karaniwang FastAPI `/stream` route ay hindi isang MCP
+implementasyon at hindi ito ginagamit dito. Hindi inihahain ang lumang `welcome.html` ng
+sample na ito.
 
-### Mga File
+Stateless ang server: dala ng bawat kahilingan ang sarili nitong konteksto ng protocol. Ito
+ay nagbibigkis lamang sa loopback (ang lokal na makina) at nagbe-validate ng mga header na Host at Origin
+upang limitahan kung aling mga address at origin ng browser ang tinatanggap nito.
+Gumagamit ang client ng makabagong discovery at metadata para sa bawat kahilingan. Hindi ito nagpapadala ng
+`initialize`, gumagamit ng session header, o nagbubukas ng hiwalay na GET stream.
+Huwag paganahin ang `json_response=True` kapag kailangan mo ng naka-stream na progreso.
+Hindi para sa deployment sa internet ang araling ito na walang authentication at tumatakbo nang lokal; magpatuloy sa
+aralin tungkol sa authorization bago maglantad ng endpoint sa ibang user.
 
-- **Server:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **Client:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+Patakbuhin ang [mga pinagsasaluhang Python test](../../../tests/python/README.md) mula sa
+ugat ng repository. Bineberipika ng mga ito ang totoong progreso sa HTTP, mga routing header, mga error sa bersyon
+at mga tinanggihang Host/at Origin value.
 
-### Pagpapatakbo ng Classic HTTP Streaming Server
+Mga pattern sa source: [progreso ng SDK](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+at [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. Pumunta sa solution directory:
+## Pag-troubleshoot
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+Kung hindi makakonekta ang client, tiyaking tumatakbo pa rin ang server sa
+unang terminal at hindi ginagamit na ng ibang proseso ang port 8000. Kung pumalya ang mga import,
+i-activate ang environment kung saan mo inilagay ang mga requirement.
 
-2. Simulan ang classic HTTP streaming server:
+## Suriin ang iyong pagkaunawa
 
-   ```pwsh
-   python server.py
-   ```
+Nagbabasa ba ang `process_files` ng mga file mula sa disk? Hindi. Gumagaya ito ng trabaho at nag-uulat ng
+progreso para sa mga ibinigay na pangalan.
 
-3. Magsisimula ang server at magpapakita ng:
+## Buod
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+Tumatanggap ang client ng progreso na saklaw ng kahilingan habang tumatakbo ang lokal na HTTP server.
 
-### Pagpapatakbo ng Classic HTTP Streaming Client
+## Ano ang susunod
 
-1. Magbukas ng bagong terminal (i-activate ang parehong virtual environment at direktoryo):
+Magpatuloy sa [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. Makikita mo ang mga streamed na mensahe na ipinapakita nang sunud-sunod:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### Pagpapatakbo ng MCP Streaming Server
-
-1. Pumunta sa solution directory:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. Simulan ang MCP server gamit ang streamable-http transport:
-   ```pwsh
-   python server.py mcp
-   ```
-3. Magsisimula ang server at magpapakita ng:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### Pagpapatakbo ng MCP Streaming Client
-
-1. Magbukas ng bagong terminal (i-activate ang parehong virtual environment at direktoryo):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. Makikita mo ang mga notification na ipinapakita nang real-time habang pinoproseso ng server ang bawat item:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### Mga Pangunahing Hakbang sa Implementasyon
-
-1. **Gumawa ng MCP server gamit ang FastMCP.**
-2. **Mag-define ng tool na nagpoproseso ng listahan at nagpapadala ng mga notification gamit ang `ctx.info()` o `ctx.log()`.**
-3. **Patakbuhin ang server gamit ang `transport="streamable-http"`.**
-4. **Mag-implement ng client na may message handler para ipakita ang mga notification habang dumarating ang mga ito.**
-
-### Paglalahad ng Code
-- Gumagamit ang server ng async functions at MCP context para magpadala ng mga progress update.
-- Ang client ay nag-iimplement ng async message handler para mag-print ng mga notification at ang panghuling resulta.
-
-### Mga Tip at Pag-aayos ng Problema
-
-- Gumamit ng `async/await` para sa mga non-blocking na operasyon.
-- Laging mag-handle ng exceptions sa parehong server at client para sa mas matibay na sistema.
-- Subukan gamit ang maraming client upang makita ang real-time na mga update.
-- Kung makakaranas ng mga error, suriin ang iyong Python version at tiyaking naka-install ang lahat ng dependency.
-
-**Paunawa**:  
-Ang dokumentong ito ay isinalin gamit ang AI translation service na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't sinisikap naming maging tumpak, pakitandaan na ang mga awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa kanyang orihinal na wika ang dapat ituring na opisyal na sanggunian. Para sa mahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang hindi pagkakaunawaan o maling interpretasyon na maaaring magmula sa paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Pagtatanggi**:
+Ang dokumentong ito ay isinalin gamit ang serbisyo ng AI translation na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't nagsusumikap kami para sa katumpakan, pakatandaan na ang awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang maling pagkakaintindi o maling interpretasyon na nagmula sa paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

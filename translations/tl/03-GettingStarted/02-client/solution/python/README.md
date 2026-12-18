@@ -1,47 +1,75 @@
-# Pagpapatakbo ng sample na ito
+# Kliyente ng Python MCP
 
-Inirerekomenda kang mag-install ng `uv` ngunit hindi ito kailangang-kailangan, tingnan ang [instructions](https://docs.astral.sh/uv/#highlights)
+Tinututukan ng araling ito ang [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Gumawa ng virtual environment
+Magpatakbo ng client na naglulunsad at nakikipag-ugnayan sa isang lokal na MCP server.
 
-```bash
-python -m venv venv
-```
+## Ang Matututuhan Mo
 
-## -1- I-activate ang virtual environment
+Tuklasin ang mga kakayahan ng server, magbasa ng resource, at tumawag ng tool.
 
-```bash
-venv\Scripts\activate
-```
+## Mga Kinakailangan
 
-## -2- I-install ang mga dependencies
+Gamitin ang CPython **3.13.17** at **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## I-set up at patakbuhin
 
-## -3- Patakbuhin ang sample
+Mula sa direktoryong ito:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-Makikita mo ang output na katulad ng:
+Sa macOS o Linux, i-activate gamit ang `source .venv/bin/activate`.
+Sinisimulan ng client ang `server.py` sa pamamagitan ng stdio gamit ang `sys.executable`, at nadidiskubre ang
+ang server, inililista ang mga tool at resource, binabasa ang `greeting://World`, at tinatawag ang
+`add(1, 7)`. Ang resulta ng tool ay `{"result": 8}`.
+Ang ibig sabihin ng Stdio ay nagpapalitan ng mga mensahe ang mga proseso sa pamamagitan ng standard input at output;
+`sys.executable` tumutukoy sa Python interpreter na nagpapatakbo sa client.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## Ang Matututuhan Mo
+
+`Client(..., mode="2026-07-28")` pinipigilan ang awtomatikong pagbalik sa isang legacy na
+handshake (isang paunang pagpapalitan para sa negosasyon ng protocol). Nag-iimbak ang Pinned mode ng isang
+sintetikong resulta ng pagtuklas: isang halagang binuo
+nang lokal sa halip na natanggap mula sa server. Bilang resulta,
+`session.discover()` ay maaaring magbalik nang hindi kumokontak sa server. Ang client
+hayagang gumagamit ng `send_discover("2026-07-28")`, nagpapatunay sa `DiscoverResult`, at
+ginagamit ang ibinalik na resulta para sa mga susunod na request.
+Ipinapakita ng mga naka-type na object ng resulta ang `.tools`, `.resources`, at `.resource_templates`;
+hindi mga payak na listahan ang mga ito.
+
+Mula sa root directory ng repository, patakbuhin ang
+[mga pinagsasaluhang Python test](../../../tests/python/README.md).
+Pinapatakbo rin nila ang client mula sa ibang working directory.
+
+Para sa opsyonal na lokal na pagsasanay sa paghahanap ng code, tingnan ang
+[paghahanap ng code sa pamamagitan ng stdio](./code-lookup/README.md). Sinusuri nito ang pagkakaiba
+sa pagitan ng pagpili ng folder, mga pahintulot ng proseso, at pagkakalantad ng data ng modelo.
+
+Pattern ng pinagmulan: [mga transport ng opisyal na SDK client](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Pag-troubleshoot
+
+Kung hindi ma-import ng client `mcp`, i-activate ang environment kung saan mo na-install
+ang mga requirement. Kung mabigo ang discovery, tingnan ang output ng error at tiyaking naroroon ang
+mga file ng client at server sa direktoryo ng solusyong ito.
+
+## Suriin ang iyong pag-unawa
+
+Bakit nagpapadala ang client na ito ng tahasang kahilingan sa pagtuklas? Ang pinned mode lamang ay maaaring
+magbalik ng naka-cache na synthetic result sa halip na makipag-ugnayan sa server.
+
+## Buod
+
+Nagsisimula ng server ang kliyente, tinutuklas ang mga kakayahan nito, at tumatawag ng tool.
+
+## Ano ang susunod?
+
+Magpatuloy sa [aralin tungkol sa LLM client](../../../03-llm-client/README.md).
 
 ---
 

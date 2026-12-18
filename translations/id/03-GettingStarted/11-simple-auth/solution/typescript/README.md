@@ -1,85 +1,94 @@
-# Jalankan Contoh
+# Otorisasi JWT lokal
 
-## Instalasi Dependensi
+Pelajaran ini menargetkan [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Jalankan server lokal yang memeriksa token pengajaran bertanda tangan dan cakupannya.
+
+## Yang akan dipelajari
+
+Buat token, panggil alat yang dilindungi, dan pelajari cakupan yang ditolak.
+
+## Prasyarat
+
+Gunakan Node.js 26.14.0 LTS. Latihan HS256 lokal ini mengajarkan validasi token dan
+pemeriksaan cakupan, bukan OAuth untuk produksi. Jangan mengeksposnya ke publik atau menggunakan kembali
+token pengajarannya.
+Tinjau [pelajaran autentikasi](../../README.md) terlebih dahulu.
+
+## Penyiapan dan menjalankan
+
+Dari direktori ini, instal dependensi dan lakukan build:
 
 ```sh
-npm install
-```
-
-## Build
-
-```sh
+npm ci
 npm run build
 ```
 
-## Buat Token
+Buat rahasia penandatanganan di PowerShell, lalu buat token berumur pendek:
 
-```sh
+```powershell
+$env:JWT_SECRET = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 npm run generate
-```
-
-Ini akan membuat token dalam file *.env*. Klien akan membaca dari file ini.
-
-## Jalankan Kode
-
-Mulai server dengan:
-
-```sh
 npm start
 ```
 
-Jalankan klien di terminal terpisah dengan:
+Generator menyimpan token di `.env.token` berkas
+tanpa mencetaknya atau mengubah `.env`. Membuat token lain akan menggantikan `.env.token`.
+Jangan bagikan token atau commit berkas tersebut. Batasi akses ke berkas menggunakan
+izin sistem operasi Anda. Token kedaluwarsa setelah satu jam.
+Pada sistem POSIX, generator menetapkan izin hanya untuk pemilik sebelum menulis,
+termasuk saat mengganti berkas yang sudah ada. Di Windows, atur ACL berkas
+sendiri; bit mode POSIX tidak memberikan perlindungan ACL Windows.
+Di terminal kedua pada direktori ini, jalankan `npm run client`. Klien membaca
+token ini dan mengunci `2026-07-28`;
+server memverifikasi HS256, masa berlaku, penerbit, audiens, pengguna, dan `User.Read` cakupan
+pada setiap permintaan. Tetapkan `JWT_SECRET` yang sama saat memulai ulang server.
 
-```sh
-npm run client
-```
+Server terikat ke `127.0.0.1:8000/mcp`, menolak Host yang tidak tepercaya/dan nilai Origin,
+serta tidak mempertahankan transport sesi. `process-files` menerima daftar berkasnya
+secara eksplisit, bukan dengan menyimpan status tersembunyi per sesi. Klien
+melaporkan `Files processed: 3`: contoh ini menghitung nama yang diberikan; contoh ini tidak
+membaca berkas tersebut. Di `src/server.ts`ubah cakupan yang diwajibkan dari `User.Read`
+menjadi `User.Write`, lakukan build, lalu mulai ulang untuk melihat `403`. Pulihkan
+cakupan semula dan lakukan build setelah selesai.
 
-Di terminal server, Anda seharusnya melihat output yang mirip dengan:
+## Konsep
 
-```text
-User exists
-User has required scopes
-Middleware executed
-```
+JSON Web Token (JWT) berisi klaim seperti penerbit dan audiensnya.
+HS256 menandatangani token menggunakan rahasia bersama; cakupan mengidentifikasi izin.
+Latihan lokal ini bukan server otorisasi OAuth.
 
-dan di terminal klien, Anda seharusnya melihat output yang mirip dengan:
+## Pemecahan masalah
 
-```text
-Connected to MCP server with session ID: c1e50d7b-acff-4f11-8f96-5ae490ca1eaa
-Available tools: { tools: [ { name: 'process-files', inputSchema: [Object] } ] }
-Client disconnected.
-Exiting...
-```
+Jika klien atau skrip pemeriksaan token melaporkan `Run npm run generate first`,
+jalankan `npm run generate` dari direktori ini untuk membuat `.env.token`, lalu coba lagi.
 
-### Mengubah Hal-Hal
+Jika klien menerima `401`, buat token baru dengan `JWT_SECRET`
+yang sama seperti yang digunakan server yang sedang berjalan. Periksa apakah server sedang berjalan jika koneksi
+ditolak.
 
-Mari kita pastikan kita memahami cakupan (scopes). Temukan file *server.ts* dan kode berikut:
+## Jalankan tes regresi
 
-```typescript
- if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-```
+Jalankan `npm test` dari direktori ini untuk tes regresi pembuatan token dan berkas token
+. Rangkaian validasi JavaScript bersama juga menjalankan tes ini.
+Tes izin POSIX dilewati di Windows dan tidak memvalidasi ACL Windows.
 
-Kode ini menunjukkan bahwa token yang diberikan harus memiliki "User.Read". Mari kita ubah menjadi "User.Write". Sekarang jalankan `npm run build` dan mulai ulang server dengan `npm start`. Anda sekarang seharusnya melihat otentikasi gagal karena kita tidak memiliki cakupan ini (kita hanya memiliki User.Read dan Admin.Write):
+## Uji pemahaman Anda
 
-Klien sekarang mengatakan
+Apakah tanda tangan yang valid saja memberikan akses? Tidak. Server ini juga memeriksa
+klaim token dan cakupan yang diwajibkan.
 
-```text
-Error initializing client: Error: Error POSTing to endpoint (HTTP 403): Forbidden - insufficient scopes
-```
+## Ringkasan
 
-dan Anda dapat melihat di terminal server bahwa ia mengatakan:
+Server memeriksa tanda tangan token, klaim, dan cakupan yang diwajibkan.
 
-```text
-User exists
-```
+## Selanjutnya
 
-dan tidak melanjutkan lebih jauh dari titik ini.
-
-Anda bisa menambahkan cakupan "User.Write" dan menjalankan `npm run generate` lalu menjalankan ulang klien ATAU mengubah kode server kembali seperti semula.
+Lanjutkan ke [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan layanan penerjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berusaha untuk memberikan hasil yang akurat, harap diketahui bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang otoritatif. Untuk informasi yang bersifat kritis, disarankan menggunakan jasa penerjemahan manusia profesional. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan layanan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berupaya untuk mencapai akurasi, harap diketahui bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang sah. Untuk informasi penting, disarankan menggunakan terjemahan profesional oleh manusia. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

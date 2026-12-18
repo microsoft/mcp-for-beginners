@@ -1,83 +1,93 @@
-# Contoh
+# Pelayan praktikal TypeScript
 
-Ini adalah contoh Typescript untuk MCP Server
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Berikut adalah contoh penciptaan alat:
+Gunakan Node.js `26.14.0`, `@modelcontextprotocol/server` `2.4.0`, dan Zod
+`4.6.7`. Ini ialah satu pilihan dalam
+[pelajaran pelaksanaan praktikal](../../README.md), dianggarkan mengambil masa 60–120
+minit, tidak termasuk persediaan dan muat turun. Ketahui asas TypeScript dan alat MCP.
+Anda akan membina dan menjalankan pelayan, menguji alat dan sumber bertipnya, serta
+mengenal pasti respons yang disimulasikan.
+SDK ialah pustaka yang digunakan untuk membina pelayan. Templat sumber mentakrifkan
+alamat dengan bahagian berubah-ubah, dan pengesahan menyemak jenis argumen alat.
+Peristiwa pemantauan ialah mesej yang dikeluarkan oleh program untuk merekodkan perkara yang berlaku.
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) menunjukkan pendaftaran alat bertip, pengesahan,
+peristiwa pemantauan dan `test://{query}` templat sumber. Hasil `demo-model`
+pelengkapan dan carian disimulasikan; tiada kelayakan penyedia
+diperlukan. Pilihan pelengkapan bukan pelaksanaan penstriman atau penjanaan
+model yang sebenar.
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## Pasang, bina dan jalankan
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+Dari direktori ini:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## Pasang
-
-Jalankan arahan berikut:
-
-```bash
-npm install
-```
-
-## Jalankan
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan profesional oleh manusia adalah disyorkan. Kami tidak bertanggungjawab atas sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+Pelayan menunggu klien melalui input/output standard (stdio). Ia menggunakan
+`serveStdio` untuk memulakan protokol semasa dan menolak sambungan yang dimulakan menggunakan protokol lebih lama
+Permulaan sambungan. Log dihantar ke aliran ralat standard (stderr), bukan aliran output standard (stdout),
+yang membawa mesej protokol.
+Tekan Ctrl+C untuk menghentikannya. Untuk mengujinya tanpa Inspector, hentikannya dan jalankan
+ujian kongsi di bawah; ujian tersebut memulakan pelayannya sendiri.
+
+## Uji kedua-dua pelaksanaan Node
+
+Suite kongsi terletak dalam
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+Pasang juga kebergantungan kliennya:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+Penemuan membolehkan klien mengetahui perkara yang disokong oleh pelayan. Empat semakan itu memulakan
+kedua-dua pelayan dan merangkumi penemuan, operasi alat dan sumber, model yang tidak sah,
+serta versi yang tidak disokong. Semakan itu turut memeriksa
+metadata hasil dan cache: metadata cache menerangkan sama ada hasil boleh
+disimpan dan digunakan semula.
+Jangkakan empat ujian lulus dan tiada kegagalan. Jika kebergantungan tiada, semak
+bahawa `npm ci` berjaya dalam kedua-dua direktori. Jika binaan tiada, jalankan semula
+`npm run build` dalam direktori ini.
+
+## Periksa pelayan yang dikompil
+
+Ikuti [persediaan CLI Inspector](../../README.md#inspector-cli-setup) dahulu:
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+Sampel ini tidak mempunyai pendengar HTTP atau pelaksanaan OAuth. OAuth ialah
+rangka kerja untuk memberikan akses kepada perkhidmatan. Jangan dedahkan pengangkutan
+subproses ini sebagai perkhidmatan jauh tanpa pengesahan.
+
+## Semak dan teruskan
+
+Cari pendaftaran `completion` bertip dalam [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+Apakah yang dipulangkannya tanpa menghubungi model?
+
+Pelayan menggunakan pendaftaran alat bertip dan mengesahkan input. Hasil pelengkapan
+dan sumbernya disimulasikan; tiada penyedia dihubungi. Kembali ke
+[latihan pelajaran](../../README.md#exercise) atau cuba
+[pempaginan](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

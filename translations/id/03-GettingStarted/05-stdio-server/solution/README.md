@@ -1,22 +1,29 @@
-# Solusi Server MCP stdio
+# Solusi server stdio MCP
 
-> **⚠️ Penting**: Solusi ini telah diperbarui untuk menggunakan **transport stdio** sesuai rekomendasi Spesifikasi MCP 2025-06-18. Transport SSE (Server-Sent Events) yang lama telah dihentikan penggunaannya.
+Pelajaran ini ditujukan untuk [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Berikut adalah solusi lengkap untuk membangun server MCP menggunakan transport stdio di setiap runtime:
+Setelah [pelajaran stdio](../README.md), pilih solusi. Setiap panduan menjelaskan
+prasyarat runtime-nya dan cara menjalankannya. Stdio (input dan output standar)
+menghubungkan klien ke proses lokal. Gunakan Streamable HTTP untuk server yang di-host secara terpisah;
+HTTP+SSE lama sudah tidak digunakan lagi.
 
-- [TypeScript](../../../../../03-GettingStarted/05-stdio-server/solution/typescript) - Implementasi server stdio lengkap
-- [Python](../../../../../03-GettingStarted/05-stdio-server/solution/python) - Server stdio Python dengan asyncio
-- [.NET](../../../../../03-GettingStarted/05-stdio-server/solution/dotnet) - Server stdio .NET dengan dependency injection
+Pilih runtime:
 
-Setiap solusi mencakup:
-- Pengaturan transport stdio
-- Mendefinisikan alat server
-- Penanganan pesan JSON-RPC yang benar
-- Integrasi dengan klien MCP seperti Claude
+- [TypeScript](./typescript/README.md)
+- [Python](./python/README.md)
+- [.NET](./dotnet/README.md)
 
-Semua solusi mengikuti spesifikasi MCP terkini dan menggunakan transport stdio yang direkomendasikan untuk kinerja dan keamanan yang optimal.
+Solusi ini menunjukkan penggunaan tools melalui stdio. Stdio menghindari listener HTTP lokal
+tetapi tidak menggantikan penerapan tool yang aman atau otorisasi. Ikuti petunjuk
+dalam panduan masing-masing untuk klien yang mendukung protokol terkait.
+
+## Apa selanjutnya
+
+Lanjutkan dengan [Streamable HTTP](../../06-http-streaming/README.md).
 
 ---
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan layanan penerjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berusaha untuk memberikan hasil yang akurat, harap diketahui bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang otoritatif. Untuk informasi yang bersifat kritis, disarankan menggunakan jasa penerjemahan profesional oleh manusia. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan layanan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berupaya untuk mencapai akurasi, harap diketahui bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang sah. Untuk informasi penting, disarankan menggunakan terjemahan profesional oleh manusia. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

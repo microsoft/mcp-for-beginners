@@ -1,31 +1,73 @@
-# Menjalankan contoh
+# Contoh konfigurasi VS Code
 
-Di sini kami anggap anda sudah mempunyai kod pelayan yang berfungsi. Sila cari pelayan dari salah satu bab terdahulu.
+Pelajaran ini merujuk kepada [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Sediakan mcp.json
+Konfigurasikan pelayan setempat untuk Copilot dalam VS Code, kemudian bandingkan format konfigurasi lama yang diurus editor
+.
 
-Berikut adalah fail yang anda gunakan sebagai rujukan, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json).
+## Perkara yang akan dipelajari
 
-Tukar entri pelayan mengikut keperluan untuk menunjuk jalan mutlak ke pelayan anda termasuk arahan penuh yang diperlukan untuk menjalankan.
+Tambah pelayan stdio dan semak hasil panggilan alat.
 
-Dalam contoh fail yang dirujuk di atas, entri pelayan kelihatan seperti ini:
+## Prasyarat
+
+Gunakan VS Code dengan Copilot dan [Pelayan pertama TypeScript](../../01-first-server/solution/typescript/README.md)
+yang dibina dalam klon repositori penuh.
+
+## Persediaan Copilot semasa
+
+Bina [Pelayan pertama TypeScript](../../01-first-server/solution/typescript/README.md).
+Dalam sesi Copilot, jalankan **MCP: Add Server**, pilih **Command (stdio)**,
+dan masukkan `node` diikuti laluan mutlak ke `build/index.js`.
+Namakan pelayan `hello-mcp` dan pilih **Global** > **Copilot Global**. Minta Copilot
+menggunakan `add` alatnya dan semak hasil alat tersebut. Lihat [pelajaran](../README.md)
+untuk langkah-langkah lengkap.
+
+## Contoh konfigurasi lama
+
+Konfigurasi di bawah ialah contoh lama yang diurus editor untuk yang telah ditamatkan penggunaannya
+Local harness. Entri yang layak boleh dikemukakan kepada Copilot, tetapi
+gesaan input khusus Local dalam contoh .NET tidak boleh dikemukakan. Lihat
+[rujukan konfigurasi](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+sebelum menggunakannya semula.
+
+### mcp.json lama yang diurus editor
+
+Berikut ialah fail untuk rujukan anda, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json). Salinkannya ke dalam `.vscode` folder dalam ruang kerja yang anda buka dalam VS Code.
+
+Ubah entri pelayan mengikut keperluan supaya menunjuk kepada pelayan anda, termasuk arahan penuh untuk menjalankannya. Gunakan laluan mutlak atau `${workspaceFolder}`: laluan relatif seperti `build/index.js` hanya berfungsi apabila ruang kerja yang anda buka ialah folder pelayan itu sendiri.
+
+Dalam fail contoh yang dirujuk di atas, entri pelayan kelihatan seperti berikut. Contoh ini mengandaikan anda membuka repositori ini sebagai ruang kerja dan memulakan pelayan TypeScript dari [01-first-server](../../../../../03-GettingStarted/01-first-server/solution/typescript), jadi bina pelayan itu dahulu:
+
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
+```
 
 <details>
 <summary>node.js</summary>
+
 ```json
-"hello-mcp": {
-    "command": "node",
-    "args": [
-        "build/index.js"
-    ]
+{
+    "servers": {
+        "hello-mcp": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
+            ]
+        }
+    }
 }
 ```
+
 </details>
 
 <details>
 <summary>.NET</summary>
 
-Anda mungkin perlu memasukkan akar repositori GitHub, yang boleh diperoleh dari arahan, `git rev-parse --show-toplevel`.
+Anda mungkin perlu memasukkan akar repositori GitHub, yang boleh diperoleh daripada arahan `git rev-parse --show-toplevel`.
 
 ```jsonc
 {
@@ -52,25 +94,45 @@ Anda mungkin perlu memasukkan akar repositori GitHub, yang boleh diperoleh dari 
 
 </details>
 
-Ini sepadan dengan menjalankan arahan seperti ini: `node build/index.js`.
+Entri node.js sepadan dengan menjalankan `node <repository-root>/03-GettingStarted/01-first-server/solution/typescript/build/index.js`. Entri .NET juga berfungsi dengan `${workspaceFolder}` sebagai ganti `${input:repository-root}` apabila anda membuka repositori itu sebagai ruang kerja.
 
-- Tukar entri pelayan ini agar sesuai dengan lokasi fail pelayan anda atau apa yang diperlukan untuk memulakan pelayan bergantung pada runtime dan lokasi pelayan yang dipilih.
+- Ubah entri pelayan ini mengikut lokasi fail pelayan anda atau mengikut perkara yang diperlukan untuk memulakan pelayan, bergantung pada masa jalan yang dipilih dan lokasi pelayan.
 
-## Gunakan ciri dalam pelayan
+## Gunakan ciri dalam pelayan lama
 
-- Klik ikon `play`, setelah anda menambah *mcp.json* ke folder *./vscode*,
+- Klik ikon `play` setelah anda menambah *mcp.json* ke dalam folder *.vscode* ,
 
-    Perhatikan ikon peralatan berubah untuk meningkatkan bilangan alat yang tersedia. Ikon peralatan terletak tepat di atas medan chat di GitHub Copilot.
+    Perhatikan perubahan ikon alat yang menunjukkan pertambahan bilangan alat yang tersedia. Ikon alat terletak betul-betul di atas medan sembang dalam GitHub Copilot.
 
-## Jalankan alat
+## Jalankan alat dalam antara muka lama
 
-- Taip arahan dalam tetingkap chat anda yang sepadan dengan deskripsi alat anda. Contohnya untuk mengaktifkan alat `add` taip sesuatu seperti "add 3 to 20".
+- Taip gesaan dalam tetingkap sembang anda yang sepadan dengan perihalan alat tersebut. Contohnya, untuk mencetuskan alat `add` taip sesuatu seperti "tambah 3 kepada 20".
 
-    Anda harus melihat alat dipersembahkan di atas kotak teks chat menunjukkan supaya anda memilih untuk menjalankan alat seperti dalam visual ini:
+    Anda sepatutnya melihat alat dipaparkan di atas kotak teks sembang, yang menunjukkan bahawa anda boleh memilihnya untuk dijalankan seperti dalam paparan ini:
 
-    ![VS Code indicating it wanting to run a tool](../../../../../translated_images/ms/vscode-agent.d5a0e0b897331060.webp)
+    ![Antara muka sembang terdahulu yang meminta kelulusan untuk menjalankan alat tambah.](../../../../../translated_images/ms/vscode-agent.d5a0e0b897331060.webp)
 
-    Memilih alat itu seharusnya menghasilkan keputusan angka mengatakan "23" jika arahan anda seperti yang kami nyatakan sebelum ini.
+    Memilih alat itu sepatutnya menghasilkan jawapan berangka "23" jika gesaan anda seperti yang dinyatakan sebelum ini.
+
+## Penyelesaian masalah
+
+Jika Copilot tidak dapat memulakan pelayan, pastikan pelayan telah dibina dan bahawa
+laluan mutlak yang dikonfigurasikan menunjuk ke `build/index.js`.
+
+## Semak pemahaman anda
+
+Apakah yang dimaksudkan dengan `${workspaceFolder}` dalam contoh yang diurus editor? Ia ialah
+folder yang anda buka dalam VS Code, jadi laluan pelayan mestilah relatif kepada folder itu. Konfigurasi asli Copilot menggunakan format yang berbeza.
+folder. Konfigurasi asli Copilot menggunakan format yang berbeza.
+
+## Ringkasan
+
+Persediaan Copilot semasa dan konfigurasi lama yang diurus editor menggunakan format yang berbeza untuk mendaftarkan
+pelayan.
+
+## Seterusnya
+
+Teruskan dengan pengangkutan [stdio](../../05-stdio-server/README.md).
 
 ---
 

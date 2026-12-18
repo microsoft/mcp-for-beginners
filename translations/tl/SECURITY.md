@@ -1,40 +1,46 @@
+<!-- BEGIN MICROSOFT SECURITY.MD V0.0.9 BLOCK -->
+
 ## Seguridad
 
-Seryoso ang Microsoft sa seguridad ng aming mga software na produkto at serbisyo, kabilang na ang lahat ng source code repositories na pinamamahalaan sa pamamagitan ng aming mga GitHub organizations, tulad ng [Microsoft](https://github.com/Microsoft), [Azure](https://github.com/Azure), [DotNet](https://github.com/dotnet), [AspNet](https://github.com/aspnet) at [Xamarin](https://github.com/xamarin).
+Sineseryoso ng Microsoft ang seguridad ng aming mga produkto at serbisyo ng software, kabilang ang lahat ng repository ng source code na pinamamahalaan sa pamamagitan ng aming mga organisasyon sa GitHub.
 
-Kung naniniwala kang nakakita ka ng security vulnerability sa anumang repository na pag-aari ng Microsoft na tumutugon sa [depinisyon ng Microsoft tungkol sa security vulnerability](https://aka.ms/security.md/definition), mangyaring i-report ito sa amin ayon sa mga tagubiling nakasaad sa ibaba.
+Kung naniniwala kang nakakita ka ng kahinaan sa seguridad sa anumang repository na pag-aari ng Microsoft na tumutugon sa [kahulugan ng Microsoft sa kahinaan sa seguridad](https://aka.ms/security.md/definition), mangyaring iulat ito sa amin gaya ng inilalarawan sa ibaba.
 
-## Pag-uulat ng Mga Isyu sa Seguridad
+## Pag-uulat ng mga Isyu sa Seguridad
 
-**Huwag mag-ulat ng security vulnerabilities sa pamamagitan ng pampublikong GitHub issues.**
+**Huwag mag-ulat ng mga kahinaan sa seguridad sa pamamagitan ng mga pampublikong isyu sa GitHub.**
 
-Sa halip, i-report ito sa Microsoft Security Response Center (MSRC) sa [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
+Sa halip, iulat ang mga ito sa Microsoft Security Response Center (MSRC) sa [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
 
-Kung mas gusto mong mag-submit nang hindi nagla-login, magpadala ng email sa [secure@microsoft.com](mailto:secure@microsoft.com). Kung maaari, i-encrypt ang iyong mensahe gamit ang aming PGP key; maaari mo itong i-download mula sa [Microsoft Security Response Center PGP Key page](https://aka.ms/security.md/msrc/pgp).
+Dapat kang makatanggap ng tugon sa loob ng 24 na oras. Kung sa anumang kadahilanan ay hindi ka makatanggap, mangyaring mag-follow up gamit ang functionality sa pagmemensahe sa ibaba ng tab na Activity sa iyong ulat ng kahinaan sa [https://msrc.microsoft.com/report/vulnerability](https://msrc.microsoft.com/report/vulnerability/) o sa pamamagitan ng email gaya ng inilalarawan sa mga tagubilin sa ibaba ng [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report). Makakahanap ng karagdagang impormasyon sa [microsoft.com/msrc](https://www.microsoft.com/msrc) o sa [FAQ page ng MSRC para sa pag-uulat ng isyu](https://www.microsoft.com/en-us/msrc/faqs-report-an-issue).
 
-Dapat kang makatanggap ng tugon sa loob ng 24 na oras. Kung sa anumang dahilan ay hindi mo ito natanggap, mangyaring mag-follow up sa pamamagitan ng email upang matiyak na natanggap namin ang iyong orihinal na mensahe. Karagdagang impormasyon ay makikita sa [microsoft.com/msrc](https://www.microsoft.com/msrc).
+Pakisama ang hinihinging impormasyong nakalista sa ibaba (hangga't kaya mong ibigay) upang matulungan kaming mas maunawaan ang katangian at saklaw ng posibleng isyu:
 
-Mangyaring isama ang mga hinihiling na impormasyon sa ibaba (hangga't maaari) upang matulungan kaming mas maintindihan ang kalikasan at lawak ng posibleng isyu:
-
-  * Uri ng isyu (hal. buffer overflow, SQL injection, cross-site scripting, atbp.)
-  * Buong path ng source file(s) na may kaugnayan sa paglitaw ng isyu
+  * Uri ng isyu (hal., buffer overflow, SQL injection, cross-site scripting, atbp.)
+  * Mga buong path ng source file(s) na may kaugnayan sa pagpapakita ng isyu
   * Lokasyon ng apektadong source code (tag/branch/commit o direktang URL)
-  * Anumang espesyal na configuration na kinakailangan upang maulit ang isyu
-  * Hakbang-hakbang na mga tagubilin upang maulit ang isyu
+  * Anumang espesyal na configuration na kailangan para maulit ang isyu
+  * Mga sunod-sunod na tagubilin para maulit ang isyu
   * Proof-of-concept o exploit code (kung maaari)
-  * Epekto ng isyu, kabilang kung paano maaaring samantalahin ng isang attacker ang isyu
+  * Epekto ng isyu, kabilang ang kung paano maaaring pagsamantalahan ng isang attacker ang isyu
 
-Makakatulong ang impormasyong ito upang mas mabilis naming ma-triage ang iyong ulat.
+Makakatulong ang impormasyong ito para mas mabilis naming masuri ang iyong ulat.
 
-Kung nag-uulat ka para sa bug bounty, mas kumpletong mga ulat ay maaaring magdulot ng mas mataas na gantimpala. Mangyaring bisitahin ang aming [Microsoft Bug Bounty Program](https://aka.ms/security.md/msrc/bounty) na pahina para sa karagdagang detalye tungkol sa aming mga aktibong programa.
+Kung nag-uulat ka para sa bug bounty, maaaring magresulta sa mas mataas na gantimpala ang mas kumpletong mga ulat. Bisitahin ang aming [Microsoft Bug Bounty Program](https://aka.ms/security.md/msrc/bounty) page para sa higit pang detalye tungkol sa aming mga aktibong programa.
 
-## Mga Preferred na Wika
+## Mga Pinipiling Wika
 
-Mas gusto namin na lahat ng komunikasyon ay nasa Ingles.
+Mas gusto naming isagawa sa English ang lahat ng komunikasyon.
 
 ## Patakaran
 
 Sinusunod ng Microsoft ang prinsipyo ng [Coordinated Vulnerability Disclosure](https://aka.ms/security.md/cvd).
 
-**Paalala**:  
-Ang dokumentong ito ay isinalin gamit ang AI translation service na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagamat nagsusumikap kami para sa katumpakan, pakatandaan na ang mga awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o di-tumpak na impormasyon. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang hindi pagkakaunawaan o maling interpretasyon na maaaring magmula sa paggamit ng pagsasaling ito.
+<!-- END MICROSOFT SECURITY.MD BLOCK -->
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Pagtatanggi**:
+Ang dokumentong ito ay isinalin gamit ang serbisyo ng AI translation na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't nagsusumikap kami para sa katumpakan, pakatandaan na ang awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang maling pagkakaintindi o maling interpretasyon na nagmula sa paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

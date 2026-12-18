@@ -1,224 +1,119 @@
-# Kebolehsuaian dan MCP Berprestasi Tinggi
+# Skalakan aplikasi MCP tanpa keadaan
 
-Untuk pengedaran perusahaan, pelaksanaan MCP sering kali perlu mengendalikan jumlah permintaan yang tinggi dengan kelewatan yang minimum.
+Pelajaran ini menyasarkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Contoh yang boleh dijalankan menggunakan Python **3.13.17**, `mcp` **2.3.0**, serta
+[kebergantungan modul yang dipinkan](../../../../05-AdvancedTopics/requirements.txt).
 
-## Pengenalan
+**Peringkat 5 · Lanjutan · Anggaran 60–120 minit**, tidak termasuk persediaan, muat turun,
+dan peruntukan awan. Lengkapkan [Modul 09](../../09-CaseStudy/README.md)
+dan sediakan [persekitaran ujian setempat](../README.md#run-and-validate).
+Penskalaan meningkatkan kapasiti dengan menambah sumber atau salinan perkhidmatan (replika).
+Sebagai contoh, kependaman p95 ialah masa respons yang tidak melebihi nilai tersebut bagi 95% daripada
+permintaan yang diukur selesai.
+Masa untuk hidup (TTL) ialah tempoh sesuatu hasil cache boleh digunakan semula.
+Operasi idempoten boleh diulang tanpa menyebabkan kesan tambahan.
+Peristiwa dihantar pelayan (SSE) membawa peristiwa pelayan melalui HTTP. JSON-RPC ialah
+format mesej yang digunakan untuk permintaan dan respons.
 
-Dalam pelajaran ini, kita akan meneroka strategi untuk mengembangkan pelayan MCP agar dapat mengendalikan beban kerja yang besar dengan cekap. Kita akan membincangkan penskalaan mendatar dan menegak, pengoptimuman sumber, dan seni bina teragih.
+## Objektif pembelajaran
 
-## Objektif Pembelajaran
+- Skalakan replika tanpa bergantung pada keadaan sambungan MCP.
+- Hadkan CPU, I/O, konkurensi dan kos penyedia.
+- Gunakan petunjuk cache tanpa melangkaui sempadan kebenaran.
+- Reka bentuk pengendalian kegagalan dan ukur daya pemprosesan serta kependaman ekor.
 
-Menjelang akhir pelajaran ini, anda akan dapat:
+## Mulakan dengan protokol sebenar
 
-- Melaksanakan penskalaan mendatar menggunakan pengimbangan beban dan caching teragih.
-- Mengoptimumkan pelayan MCP untuk penskalaan menegak dan pengurusan sumber.
-- Mereka bentuk seni bina MCP teragih untuk ketersediaan tinggi dan ketahanan terhadap kegagalan.
-- Menggunakan alat dan teknik lanjutan untuk pemantauan prestasi dan pengoptimuman.
-- Mengaplikasikan amalan terbaik untuk penskalaan pelayan MCP dalam persekitaran pengeluaran.
+Gunakan [http_server.py](../../../../05-AdvancedTopics/samples/http_server.py). Ia menyediakan alat aritmetik
+menggunakan Streamable HTTP, dan
+hanya terikat pada gelung balik dengan semakan Host dan Origin.
 
-## Strategi Kebolehsuaian
+Daripada `05-AdvancedTopics`:
 
-Terdapat beberapa strategi untuk mengembangkan pelayan MCP dengan berkesan:
-
-- **Penskalaan Mendatar**: Mengedarkan beberapa instans pelayan MCP di belakang pengimbang beban untuk mengagihkan permintaan masuk secara seimbang.
-- **Penskalaan Menegak**: Mengoptimumkan satu instans pelayan MCP untuk mengendalikan lebih banyak permintaan dengan meningkatkan sumber (CPU, memori) dan melaraskan konfigurasi.
-- **Pengoptimuman Sumber**: Menggunakan algoritma yang cekap, caching, dan pemprosesan tak segerak untuk mengurangkan penggunaan sumber dan memperbaiki masa tindak balas.
-- **Seni Bina Teragih**: Melaksanakan sistem teragih di mana beberapa nod MCP bekerjasama, berkongsi beban dan menyediakan redundansi.
-
-## Penskalaan Mendatar
-
-Penskalaan mendatar melibatkan pengedaran beberapa instans pelayan MCP dan menggunakan pengimbang beban untuk mengagihkan permintaan masuk. Pendekatan ini membolehkan anda mengendalikan lebih banyak permintaan serentak dan menyediakan ketahanan terhadap kegagalan.
-
-Mari kita lihat contoh cara mengkonfigurasi penskalaan mendatar dan MCP.
-
-### [.NET](../../../../05-AdvancedTopics/mcp-scaling)
-
-```csharp
-// ASP.NET Core MCP load balancing configuration
-public class McpLoadBalancedStartup
-{
-    public void ConfigureServices(IServiceCollection services)
-    {
-        // Configure distributed cache for session state
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = Configuration.GetConnectionString("RedisConnection");
-            options.InstanceName = "MCP_";
-        });
-        
-        // Configure MCP with distributed caching
-        services.AddMcpServer(options =>
-        {
-            options.ServerName = "Scalable MCP Server";
-            options.ServerVersion = "1.0.0";
-            options.EnableDistributedCaching = true;
-            options.CacheExpirationMinutes = 60;
-        });
-        
-        // Register tools
-        services.AddMcpTool<HighPerformanceTool>();
-    }
-}
+```powershell
+python samples\http_server.py
 ```
 
-Dalam kod sebelum ini kami telah:
+Pelayan mendengar pada `http://127.0.0.1:8000` dan terus berjalan sehingga anda
+menekan Ctrl+C. Proses yang sedang berjalan sahaja tidak membuktikan penskalaan. Jika
+port sudah digunakan, hentikan perkhidmatan setempat yang lain atau pilih port kosong dalam
+salinan contoh sebelum mencuba semula.
 
-- Mengkonfigurasi cache teragih menggunakan Redis untuk menyimpan keadaan sesi dan data alat.
-- Mengaktifkan caching teragih dalam konfigurasi pelayan MCP.
-- Mendaftar alat berprestasi tinggi yang boleh digunakan merentasi beberapa instans MCP.
+Ini ialah data awam **untuk ujian setempat**, bukan penggunaan yang telah diautentikasi.
+Untuk beban kerja yang dilindungi, mulakan dengan
+[contoh OAuth](../mcp-oauth2-demo/README.md) dan
+[keperluan keselamatan](../mcp-security/README.md) sebelum mendedahkan perkhidmatan.
+
+## Penskalaan mendatar dan menegak
+
+Setiap permintaan semasa membawa versi protokol dan keupayaan klien;
+tiada jabat tangan pemulaan atau `Mcp-Session-Id`. Replika tanpa keadaan
+boleh melayan permintaan secara berasingan. Penemuan bukan penciptaan sesi lekat,
+dan senarai katalog tidak berubah mengikut sambungan.
+
+Simpan keadaan aplikasi dalam perkhidmatan kongsi yang dibenarkan, yang dirujuk melalui
+pemegang eksplisit yang dikeluarkan oleh pelayan. Data ujian
+[konteks](../../../../05-AdvancedTopics/samples/advanced_server.py) sengaja menyimpan pemegangnya yang
+berjangka hayat pendek dalam satu proses: ia menunjukkan pemilikan dan tempoh luput,
+**bukannya** storan teragih. Memindahkannya ke belakang pengimbang beban tanpa
+menggantikan storan itu akan menyebabkan pemegang tidak tersedia pada replika lain.
+
+Untuk penskalaan menegak, gunakan semula sambungan penyedia, jadikan I/O peka terhadap pembatalan,
+elakkan penyekatan gelung peristiwa, dan hadkan kerja bagi setiap panggilan. Pelayan carian
+menggunakan semula satu klien HTTP; `stream_observations` menerima hanya 1-10 rekod.
+Gunakan kumpulan pekerja terhad untuk kerja berat CPU dan bukannya mencipta
+tugas tanpa had.
+
+## Penyimpanan cache
+
+Penemuan, senarai dan bacaan sumber merangkumi `ttlMs` serta `cacheScope`.
+Patuhi TTL sifar dan perbezaan antara data cache awam dengan data cache peribadi.
+Kunci cache bagi kandungan yang dilindungi mesti merangkumi konteks kebenaran dan
+parameter yang berkaitan; URI kongsi sahaja tidak mencukupi.
+
+Kembalikan alat dalam susunan yang stabil dan batalkan data cache dengan sengaja.
+Jangan sekali-kali cache tamat masa huluan atau kegagalan kebenaran sebagai hasil kosong yang
+berjaya. Patuhi kesegaran penyedia dan kekangan pelesenan.
+
+## Kebolehpercayaan dan kebolehcerapan
+
+Tetapkan had masa hujung ke hujung dan had masa setiap penyedia. Hadkan percubaan semula, tambahkan jitter
+jika sesuai, dan wajibkan idempoten aplikasi untuk kesan sampingan yang dicuba semula. Respons yang terputus bukan bukti bahawa sesuatu operasi tidak dijalankan.
+SSE
+ID peristiwa dan `Last-Event-ID` penghantaran semula bukan sebahagian daripada
+pengangkutan semasa; keluarkan semula permintaan yang sesuai dengan ID JSON-RPC baharu.
+
+Ukur kadar permintaan, kadar ralat, kedalaman baris gilir, penggunaan sumber dan p50/p95/p99
+kependaman. Jangan masukkan token dan data alat peribadi dalam telemetri. Asingkan
+kegagalan kemasukan, kegagalan penyedia dan ralat protokol.
+
+## Uji dan kumpulkan bukti
+
+```powershell
+python -m pytest tests\test_advanced.py tests\test_search.py -q
+```
+
+Ini ialah pemeriksaan fungsi, bukan penanda aras kapasiti. Reka bentuk ujian beban
+dengan beban kerja tetap, had konkurensi, kependaman sasaran dan belanjawan kegagalan.
+Jalankannya terhadap dua replika yang dilindungi dan storan konteks kongsi. Pemeriksaan
+setempat tidak membuktikan beban teragih, penskalaan automatik atau pemulihan kegagalan awan; semua itu
+memerlukan penggunaan yang diperuntukkan dan pengukuran.
+
+## Semak dan rumuskan
+
+Bolehkah dua replika berkongsi pemegang konteks data ujian ini dengan selamat seperti sedia ada? Tidak.
+Pemegang tersebut disimpan dalam satu proses. Penggunaan berbilang replika memerlukan
+storan kongsi yang dibenarkan, semakan bagi setiap penggunaan dan kapasiti yang diukur, bukannya
+andaian bahawa ujian fungsi membuktikan sasaran daya pemprosesan.
+
+## Langkah seterusnya
+
+**Sebelumnya:** [panggil model secara langsung](../mcp-sampling/README.md) ·
+**Seterusnya:** [keselamatan](../mcp-security/README.md).
 
 ---
 
-## Penskalaan Menegak dan Pengoptimuman Sumber
-
-Penskalaan menegak memberi tumpuan kepada mengoptimumkan satu instans pelayan MCP untuk mengendalikan lebih banyak permintaan dengan cekap. Ini boleh dicapai dengan melaraskan konfigurasi, menggunakan algoritma yang cekap, dan mengurus sumber dengan berkesan. Contohnya, anda boleh melaraskan kolam benang, had masa permintaan, dan had memori untuk meningkatkan prestasi.
-
-Mari kita lihat contoh cara mengoptimumkan pelayan MCP untuk penskalaan menegak dan pengurusan sumber.
-
-# [Java](../../../../05-AdvancedTopics/mcp-scaling)
-
-```java
-// Java MCP server with resource optimization
-public class OptimizedMcpServer {
-    public static McpServer createOptimizedServer() {
-        // Configure thread pool for optimal performance
-        int processors = Runtime.getRuntime().availableProcessors();
-        int optimalThreads = processors * 2; // Common heuristic for I/O-bound tasks
-        
-        ExecutorService executorService = new ThreadPoolExecutor(
-            processors,       // Core pool size
-            optimalThreads,   // Maximum pool size 
-            60L,              // Keep-alive time
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1000), // Request queue size
-            new ThreadPoolExecutor.CallerRunsPolicy() // Backpressure strategy
-        );
-        
-        // Configure and build MCP server with resource constraints
-        return new McpServer.Builder()
-            .setName("High-Performance MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setExecutor(executorService)
-            .setMaxRequestSize(1024 * 1024) // 1MB
-            .setMaxConcurrentRequests(100)
-            .setRequestTimeoutMs(5000) // 5 seconds
-            .build();
-    }
-}
-```
-
-Dalam kod sebelum ini, kami telah:
-
-- Mengkonfigurasi kolam benang dengan bilangan benang yang optimum berdasarkan bilangan pemproses yang tersedia.
-- Menetapkan had sumber seperti saiz maksimum permintaan, bilangan permintaan serentak maksimum, dan had masa permintaan.
-- Menggunakan strategi tekanan balik untuk mengendalikan situasi beban berlebihan dengan lancar.
-
----
-
-## Seni Bina Teragih
-
-Seni bina teragih melibatkan beberapa nod MCP yang bekerjasama untuk mengendalikan permintaan, berkongsi sumber, dan menyediakan redundansi. Pendekatan ini meningkatkan kebolehsuaian dan ketahanan terhadap kegagalan dengan membenarkan nod berkomunikasi dan berkoordinasi melalui sistem teragih.
-
-Mari kita lihat contoh cara melaksanakan seni bina pelayan MCP teragih menggunakan Redis untuk koordinasi.
-
-# [Python](../../../../05-AdvancedTopics/mcp-scaling)
-
-```python
-# Python MCP server in distributed architecture
-from mcp_server import AsyncMcpServer
-import asyncio
-import aioredis
-import uuid
-
-class DistributedMcpServer:
-    def __init__(self, node_id=None):
-        self.node_id = node_id or str(uuid.uuid4())
-        self.redis = None
-        self.server = None
-    
-    async def initialize(self):
-        # Connect to Redis for coordination
-        self.redis = await aioredis.create_redis_pool("redis://redis-master:6379")
-        
-        # Register this node with the cluster
-        await self.redis.sadd("mcp:nodes", self.node_id)
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "starting")
-        
-        # Create the MCP server
-        self.server = AsyncMcpServer(
-            name=f"MCP Node {self.node_id[:8]}",
-            version="1.0.0",
-            port=5000,
-            max_concurrent_requests=50
-        )
-        
-        # Register tools - each node might specialize in certain tools
-        self.register_tools()
-        
-        # Start heartbeat mechanism
-        asyncio.create_task(self._heartbeat())
-        
-        # Start server
-        await self.server.start()
-        
-        # Update node status
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "running")
-        print(f"MCP Node {self.node_id[:8]} running on port 5000")
-    
-    def register_tools(self):
-        # Register common tools across all nodes
-        self.server.register_tool(CommonTool1())
-        self.server.register_tool(CommonTool2())
-        
-        # Register specialized tools for this node (could be based on node_id or config)
-        if int(self.node_id[-1], 16) % 3 == 0:  # Simple way to distribute specialized tools
-            self.server.register_tool(SpecializedTool1())
-        elif int(self.node_id[-1], 16) % 3 == 1:
-            self.server.register_tool(SpecializedTool2())
-        else:
-            self.server.register_tool(SpecializedTool3())
-    
-    async def _heartbeat(self):
-        """Periodic heartbeat to indicate node health"""
-        while True:
-            try:
-                await self.redis.hset(
-                    f"mcp:node:{self.node_id}", 
-                    mapping={
-                        "lastHeartbeat": int(time.time()),
-                        "load": len(self.server.active_requests),
-                        "maxLoad": self.server.max_concurrent_requests
-                    }
-                )
-                await asyncio.sleep(5)  # Heartbeat every 5 seconds
-            except Exception as e:
-                print(f"Heartbeat error: {e}")
-                await asyncio.sleep(1)
-    
-    async def shutdown(self):
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "stopping")
-        await self.server.stop()
-        await self.redis.srem("mcp:nodes", self.node_id)
-        await self.redis.delete(f"mcp:node:{self.node_id}")
-        self.redis.close()
-        await self.redis.wait_closed()
-```
-
-Dalam kod sebelum ini, kami telah:
-
-- Mewujudkan pelayan MCP teragih yang mendaftar dirinya dengan instans Redis untuk koordinasi.
-- Melaksanakan mekanisme denyutan jantung untuk mengemas kini status dan beban nod dalam Redis.
-- Mendaftar alat yang boleh disesuaikan berdasarkan ID nod, membolehkan pengagihan beban merentasi nod.
-- Menyediakan kaedah penutupan untuk membersihkan sumber dan membatalkan pendaftaran nod dari kluster.
-- Menggunakan pengaturcaraan tak segerak untuk mengendalikan permintaan dengan cekap dan mengekalkan responsif.
-- Memanfaatkan Redis untuk koordinasi dan pengurusan keadaan merentasi nod teragih.
-
----
-
-## Apa seterusnya
-
-- [5.8 Keselamatan](../mcp-security/README.md)
-
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan profesional oleh manusia adalah disyorkan. Kami tidak bertanggungjawab atas sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

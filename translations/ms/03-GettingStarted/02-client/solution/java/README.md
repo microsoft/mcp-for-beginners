@@ -1,168 +1,94 @@
-# MCP Java Client - Demo Kalkulator
+# Klien kalkulator Java MCP
 
-Projek ini menunjukkan cara untuk mencipta klien Java yang berhubung dan berinteraksi dengan pelayan MCP (Model Context Protocol). Dalam contoh ini, kita akan berhubung dengan pelayan kalkulator dari Bab 01 dan melakukan pelbagai operasi matematik.
+Pelajaran ini menyasarkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Ia menggunakan SDK Java rasmi MCP 2.2.0, yang diurus melalui Spring AI 2.1.0,
+pada Spring Boot 4.1.2.
+
+## Perkara yang akan dipelajari
+
+- Temui pelayan dan senaraikan alatnya.
+- Panggil setiap alat kalkulator menggunakan pembina permintaan SDK bertip.
+- Hantar permintaan HTTP bebas tanpa sesi atau jabat tangan permulaan.
 
 ## Prasyarat
 
-Sebelum menjalankan klien ini, anda perlu:
+- Java 25 LTS, seperti Temurin 25.0.5.1+2.
+- Maven 3.9.16, atau pembalut Maven yang disertakan.
+- Pelayan [kalkulator bab 1](../../../01-first-server/solution/java/README.md)
+  yang berjalan di `http://127.0.0.1:8080/mcp` dengan `spring.ai.mcp.server.protocol=MODERN`.
+- Semak [pelajaran klien pertama](../../README.md).
 
-1. **Mulakan Pelayan Kalkulator** dari Bab 01:
-   - Pergi ke direktori pelayan kalkulator: `03-GettingStarted/01-first-server/solution/java/`
-   - Bina dan jalankan pelayan kalkulator:
-     ```cmd
-     cd ..\01-first-server\solution\java
-     .\mvnw clean install -DskipTests
-     java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
-     ```
-   - Pelayan sepatutnya berjalan di `http://localhost:8080`
+## Bina dan uji
 
-2. **Java 21 atau lebih tinggi** dipasang pada sistem anda  
-3. **Maven** (termasuk melalui Maven Wrapper)
+Dari direktori ini:
 
-## Apakah SDKClient?
-
-`SDKClient` adalah aplikasi Java yang menunjukkan cara untuk:
-- Berhubung dengan pelayan MCP menggunakan pengangkutan Server-Sent Events (SSE)
-- Senaraikan alat yang tersedia dari pelayan
-- Panggil pelbagai fungsi kalkulator secara jauh
-- Mengendalikan respons dan memaparkan keputusan
-
-## Cara Ia Berfungsi
-
-Klien menggunakan rangka kerja Spring AI MCP untuk:
-
-1. **Mewujudkan Sambungan**: Mencipta pengangkutan WebFlux SSE untuk berhubung dengan pelayan kalkulator  
-2. **Inisialisasi Klien**: Menyediakan klien MCP dan mewujudkan sambungan  
-3. **Mengesan Alat**: Menyenaraikan semua operasi kalkulator yang tersedia  
-4. **Melaksanakan Operasi**: Memanggil pelbagai fungsi matematik dengan data contoh  
-5. **Memaparkan Keputusan**: Menunjukkan hasil setiap pengiraan
-
-## Struktur Projek
-
-```
-src/
-└── main/
-    └── java/
-        └── com/
-            └── microsoft/
-                └── mcp/
-                    └── sample/
-                        └── client/
-                            └── SDKClient.java    # Main client implementation
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-## Kebergantungan Utama
+Pada macOS atau Linux, gunakan `./mvnw clean verify`.
 
-Projek ini menggunakan kebergantungan utama berikut:
+## Jalankan
 
-```xml
-<dependency>
-    <groupId>org.springframework.ai</groupId>
-    <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
-</dependency>
+Pastikan pelayan kalkulator terus berjalan di terminal lain:
+
+```powershell
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Kebergantungan ini menyediakan:  
-- `McpClient` - Antara muka klien utama  
-- `WebFluxSseClientTransport` - Pengangkutan SSE untuk komunikasi berasaskan web  
-- Skema protokol MCP dan jenis permintaan/respons
+Klien memaparkan penemuan, senarai alat dan hasil untuk penambahan,
+penolakan, pendaraban, pembahagian, kuasa, punca kuasa dua, modulo,
+nilai mutlak dan bantuan. Contohnya, penambahan menghasilkan `5.00 + 3.00 = 8.00`.
+Pemisah perpuluhan mengikut tetapan setempat anda.
 
-## Membina Projek
+## Cara permintaan berfungsi
 
-Bina projek menggunakan Maven wrapper:
+`SDKClient.java` menggunakan pakej moden SDK rasmi:
 
-```cmd
-.\mvnw clean install
-```
-
-## Menjalankan Klien
-
-```cmd
-java -jar .\target\calculator-client-0.0.1-SNAPSHOT.jar
-```
-
-**Nota**: Pastikan pelayan kalkulator berjalan di `http://localhost:8080` sebelum menjalankan mana-mana arahan ini.
-
-## Apa Yang Klien Lakukan
-
-Apabila anda menjalankan klien, ia akan:
-
-1. **Berhubung** dengan pelayan kalkulator di `http://localhost:8080`  
-2. **Senaraikan Alat** - Memaparkan semua operasi kalkulator yang tersedia  
-3. **Lakukan Pengiraan**:  
-   - Penambahan: 5 + 3 = 8  
-   - Penolakan: 10 - 4 = 6  
-   - Pendaraban: 6 × 7 = 42  
-   - Pembahagian: 20 ÷ 4 = 5  
-   - Kuasa: 2^8 = 256  
-   - Punca Kuasa Dua: √16 = 4  
-   - Nilai Mutlak: |-5.5| = 5.5  
-   - Bantuan: Memaparkan operasi yang tersedia
-
-## Output Dijangka
-
-```
-Available Tools = ListToolsResult[tools=[Tool[name=add, description=Add two numbers together, ...], ...]]
-Add Result = CallToolResult[content=[TextContent[text="5,00 + 3,00 = 8,00"]], isError=false]
-Subtract Result = CallToolResult[content=[TextContent[text="10,00 - 4,00 = 6,00"]], isError=false]
-Multiply Result = CallToolResult[content=[TextContent[text="6,00 * 7,00 = 42,00"]], isError=false]
-Divide Result = CallToolResult[content=[TextContent[text="20,00 / 4,00 = 5,00"]], isError=false]
-Power Result = CallToolResult[content=[TextContent[text="2,00 ^ 8,00 = 256,00"]], isError=false]
-Square Root Result = CallToolResult[content=[TextContent[text="√16,00 = 4,00"]], isError=false]
-Absolute Result = CallToolResult[content=[TextContent[text="|-5,50| = 5,50"]], isError=false]
-Help = CallToolResult[content=[TextContent[text="Basic Calculator MCP Service\n\nAvailable operations:\n1. add(a, b) - Adds two numbers\n2. subtract(a, b) - Subtracts the second number from the first\n..."]], isError=false]
-```
-
-**Nota**: Anda mungkin melihat amaran Maven tentang thread yang masih berjalan pada akhir - ini adalah normal untuk aplikasi reaktif dan tidak menunjukkan ralat.
-
-## Memahami Kod
-
-### 1. Persediaan Pengangkutan  
 ```java
-var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
-```  
-Ini mencipta pengangkutan SSE (Server-Sent Events) yang berhubung dengan pelayan kalkulator.
+var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
+```
 
-### 2. Penciptaan Klien  
+Cipta klien segerak dan temui pelayan:
+
 ```java
 var client = McpClient.sync(this.transport).build();
-client.initialize();
-```  
-Mencipta klien MCP secara segerak dan memulakan sambungan.
+System.out.println("Server = " + client.discover());
+```
 
-### 3. Memanggil Alat  
+Panggil alat:
+
 ```java
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
-```  
-Memanggil alat "add" dengan parameter a=5.0 dan b=3.0.
-
-## Penyelesaian Masalah
-
-### Pelayan Tidak Berjalan  
-Jika anda mendapat ralat sambungan, pastikan pelayan kalkulator dari Bab 01 sedang berjalan:  
-```
-Error: Connection refused
-```  
-**Penyelesaian**: Mulakan pelayan kalkulator terlebih dahulu.
-
-### Port Sudah Digunakan  
-Jika port 8080 sedang digunakan:  
-```
-Error: Address already in use
-```  
-**Penyelesaian**: Hentikan aplikasi lain yang menggunakan port 8080 atau ubah pelayan untuk menggunakan port lain.
-
-### Ralat Semasa Membina  
-Jika anda menghadapi ralat semasa membina:  
-```cmd
-.\mvnw clean install -DskipTests
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 ```
 
-## Ketahui Lebih Lanjut
+SDK menyediakan metadata versi dan keupayaan bagi setiap permintaan, serta pengepala HTTP
+`MCP-Protocol-Version`, `Mcp-Method` dan `Mcp-Name` HTTP.
+Pelayan memulangkan hasil bersama `resultType: "complete"` dan metadata cache
+untuk penemuan dan senarai.
 
-- [Dokumentasi Spring AI MCP](https://docs.spring.io/spring-ai/reference/api/mcp/)  
-- [Spesifikasi Model Context Protocol](https://modelcontextprotocol.io/)  
-- [Dokumentasi Spring WebFlux](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html)
+## Penyelesaian masalah
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil perhatian bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan profesional oleh manusia adalah disyorkan. Kami tidak bertanggungjawab atas sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+Jika sambungan ditolak, mulakan pelayan bab 1 terlebih dahulu. Jika penemuan
+gagal, pastikan ia menggunakan Spring AI 2.1.0 dan `MODERN`, bukannya pengangkutan berasaskan sesi lama
+Pengangkutan ini. Klien ini tidak memulakan pelayan terbenam.
+
+## Uji pemahaman anda
+
+Mengapakah pelayan kalkulator perlu dimulakan secara berasingan? Klien ini bersambung ke
+titik akhir Streamable HTTP dan bukannya melancarkan proses pelayan.
+
+## Ringkasan
+
+Klien menemui pelayan HTTP yang sedang berjalan dan memanggil alat kalkulatornya.
+
+## Seterusnya
+
+Teruskan dengan [pelajaran klien LLM](../../../03-llm-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

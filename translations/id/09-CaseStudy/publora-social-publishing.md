@@ -4,9 +4,34 @@
 
 ## Ikhtisar
 
-Agen baik dalam membuat draf konten namun kurang mahir dalam mengirimkannya. Model dapat menulis pengumuman rilis dalam hitungan detik, dan kemudian pekerjaan berhenti: mempublikasikannya berarti sebuah API per jejaring, aplikasi OAuth per jejaring, dan aturan media yang berbeda-beda untuk masing-masing. Sebagian besar tim menyelesaikan ini dengan menyalin teks ke browser secara manual.
+Pelajaran ini ditujukan pada [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Studi kasus ini melihat bagaimana langkah terakhir ini ditutup dengan satu server MCP jarak jauh, dan — lebih berguna bagi siapa saja yang membangunnya — keputusan desain yang harus tepat dari server **yang bisa menulis**. Membaca data lebih memaafkan. Memublikasikan tidak: panggilan alat yang salah terlihat oleh audiens dan tidak dapat dibatalkan.
+**Tingkat:** Menengah. **Waktu:** 20–40 menit, tidak termasuk penyiapan akun.
+Selesaikan [studi kasus dokumentasi](./docs-mcp/README.md) dan tinjau
+[keamanan](../02-Security/README.md). Ini adalah latihan berbasis kertas; latihan ini
+tidak memerlukan akun Publora atau akses ke jejaring sosial.
+
+Sebuah *alat yang dapat menulis* mengubah data atau melakukan tindakan eksternal. Draf adalah
+tidak sama dengan gerbang persetujuan yang diberlakukan. *Idempotensi* berarti bahwa mengulangi
+permintaan yang sama menghasilkan efek yang dimaksud hanya sekali berdasarkan kontrak yang terdokumentasikan.
+OAuth adalah cara bagi pengguna untuk memberikan akses terbatas kepada aplikasi tanpa
+membagikan kata sandi. PKCE (Proof Key for Code Exchange) membantu melindungi kode
+otorisasi OAuth dari penyadapan.
+
+## Tujuan pembelajaran
+
+- Bedakan draf dari batas persetujuan yang diberlakukan server.
+- Kenali tindakan yang aman ketika hasil permintaan publikasi tidak pasti.
+
+Kapabilitas produk di bawah ini dikaitkan dengan
+[README vendor pada revisi baa17aa7](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
+Snapshot sumber dan layanan yang di-host berbeda. Protokol, publikasi,
+percobaan ulang, dan perilaku pengujian belum diverifikasi di sini; tidak satu pun dari kedua versi
+dipastikan di sini sebagai implementasi MCP 2026-07-28.
+
+Agen mungkin menyusun draf postingan untuk beberapa jaringan, masing-masing dengan API dan
+aturan media sendiri. Alat penerbitan dapat melakukan langkah berikutnya, tetapi panggilan yang keliru
+dapat membuat konten menjadi publik. Kasus ini berfokus pada pengamanan untuk operasi tulis tersebut.
 
 ## Skenario
 
@@ -22,16 +47,30 @@ Yang penting, mereka ingin agen *tidak bisa* mempublikasikan secara tidak sengaj
 
 ## Alat yang Digunakan
 
-- [Publora MCP Server](https://github.com/publora/mcp-server) — server MCP jarak jauh (`streamable-http`) yang mengekspos alat penerbitan, penjadwalan, media, dan analitik LinkedIn. Terdaftar di registri MCP resmi sebagai `com.publora/mcp-server`.
+- [Publora MCP Server](https://github.com/publora/mcp-server) — vendor tersebut
+  mendokumentasikan layanan Streamable HTTP yang di-host dengan alat untuk penerbitan, penjadwalan,
+  media, dan akun. README terkininya menyatakan bahwa analitik LinkedIn
+  tersedia melalui REST API-nya, **bukan** MCP yang di-host. Daftar registri dan
+  nama alat bukanlah bukti kesesuaian protokol atau keamanan otorisasi.
 
-## Alur Kerja Langkah demi Langkah
+## Alur kerja konseptual
 
-1. **Sambungkan server.** Klien yang mendukung OAuth menyelesaikan alur kode otorisasi dengan PKCE di layar persetujuan server; klien yang tidak, seperti CLI tanpa kepala, menggunakan kunci API Publora dalam header. Kedua jalur didukung, dan mana yang didapat tergantung pada klien, bukan pada server.
-2. **Daftar koneksi.** Agen memanggil `list_connections` dan menerima akun-akun yang terhubung beserta pengenal mereka.
-3. **Buat draf.** Agen memanggil `create_post` *tanpa* waktu penjadwalan. Posting disimpan sebagai draf — tidak ada yang dipublikasikan.
-4. **Lampirkan media.** URL gambar publik disertakan dalam panggilan yang sama; server mengunduh dan memvalidasi.
-5. **Jadwalkan.** Setelah disetujui manusia, `update_post` mengatur status menjadi dijadwalkan dengan waktu ISO 8601.
-6. **Ukur.** Untuk LinkedIn, `linkedin_post_stats` mengembalikan keterlibatan setelah posting dipublikasikan.
+Urutan di bawah ini menjelaskan alur kerja yang dimaksud, bukan eksekusi yang dihosting
+yang terverifikasi. Periksa skema alat dan izin yang berlaku sebelum mengandalkan
+operasi apa pun. Untuk pelajaran ini, jangan hubungkan akun atau publikasikan postingan.
+
+1. **Hubungkan server.** Vendor mendokumentasikan proses masuk melalui browser untuk
+   klien OAuth dan kunci API untuk lingkungan lain. Eksekusi tanpa antarmuka tidak
+   secara inheren berarti OAuth tidak didukung. Verifikasi kemampuan aktual klien dan
+   server; jangan simpan kredensial dalam konfigurasi yang dikomit.
+2. **Daftar koneksi.** Agen memanggil `list_connections` dan menerima akun yang terhubung beserta pengenalnya.
+3. **Buat draf.** Agen memanggil `create_post` *tanpa* waktu terjadwal. Postingan disimpan sebagai draf—tidak ada yang dipublikasikan.
+4. **Lampirkan media.** URL gambar publik diteruskan dalam pemanggilan yang sama; server mengunduh dan memvalidasinya.
+5. **Jadwalkan.** Setelah seseorang menyetujuinya, `update_post` mengatur status menjadi terjadwal dengan waktu ISO 8601.
+6. **Ukur.** Temukan alat statistik yang tersedia untuk jaringan Anda.
+   Vendor mendokumentasikan `post_stats` untuk akun Mastodon dan Bluesky yang didukung;
+   gunakan dokumentasi REST API-nya untuk analitik LinkedIn, alih-alih berasumsi
+   bahwa versi lama `linkedin_post_stats` masih tersedia sebagai alat MCP di layanan yang dihosting.
 
 ## Contoh Prompt
 
@@ -46,95 +85,136 @@ Once I approve, schedule it to LinkedIn and Bluesky for tomorrow at 09:00 UTC.
 
 ```mermaid
 flowchart TD
-    A[Prompt pengguna dalam klien MCP] --> B[Klien melakukan OAuth dengan server]
+    A[User prompt in an MCP client] --> B[Client authenticates with the server]
     B --> C[list_connections]
-    C --> D{Jaringan target terhubung?}
-    D -- No --> E[Agen melaporkan yang mana yang hilang]
-    D -- Yes --> F[create_post tanpa scheduledTime -> draf]
-    F --> G[Manusia meninjau draf]
+    C --> D{Target networks connected?}
+    D -- No --> E[Agent reports which ones are missing]
+    D -- Yes --> F[create_post without scheduledTime -> draft]
+    F --> G[Human reviews the draft]
     G -- Approved --> H[update_post: status=scheduled]
-    G -- Rejected --> I[delete_post]
-    H --> J[Server menerbitkan pada waktu yang dijadwalkan]
-    J --> K[linkedin_post_stats untuk keterlibatan]
+    G -- Rejected --> I[Stop without scheduling]
+    H --> J[Server publishes at the scheduled time]
+    J --> K[Use supported statistics tool or documented REST API]
 ```
 
 ## Implementasi Teknis
 
-Pelajaran berikut adalah bagian yang dapat dialihkan dari studi kasus ini.
+Pelajaran di bawah ini adalah persyaratan desain yang perlu dievaluasi dalam integrasi yang mendukung penulisan
+bukan klaim bahwa perilaku vendor yang belum dijalankan telah diverifikasi.
 
 ### Penemuan terbuka, eksekusi terautentikasi
 
-`tools/list` disajikan tanpa kredensial; setiap `tools/call` membutuhkan token
-dan sebaliknya mengembalikan `401` dengan header `WWW-Authenticate` yang menunjuk ke
-metadata sumber daya terlindungi. Endpoint legacy server juga menjawab
-`initialize` tanpa autentikasi untuk klien pada versi protokol sebelum
-`2026-07-28`; klien saat ini tidak menggunakan handshake itu.
+Sebuah implementasi mungkin menjadikan skema alat tersedia untuk umum tetapi mewajibkan otorisasi
+untuk eksekusi, atau melindungi keduanya. Jangan berasumsi bahwa Publora mengizinkan
+anonim `tools/list`: snapshot sumber yang dipublikasikan memeriksa kunci API sebelum menangani
+permintaan MCP
+([sumber](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
-Pemisahan khusus server ini memungkinkan registri, katalog, dan klien memeriksa
-nama alat, skema, dan anotasi tanpa rahasia sekaligus mencegah eksekusi anonim.
-Penemuan terbuka adalah pilihan penerapan, bukan persyaratan MCP; deploy terlindungi
-bisa juga memerlukan otorisasi untuk `tools/list`.
+Untuk implementasi protokol terkini, gunakan metadata untuk setiap permintaan dan
+`server/discover`, bukan sebuah `initialize` jabat tangan. Untuk operasi yang dilindungi OAuth,
+ikuti persyaratan spesifikasi terkini terkait `401` tantangan, metadata resource yang dilindungi,
+serta persyaratan penemuan server otorisasi. Penemuan terbuka adalah pilihan penerapan
+bukan izin untuk memanggil alat.
 
 ### Registrasi: registrasi klien dinamis, dan penggantinya
 
-Server mengiklankan `/.well-known/oauth-protected-resource` dan `/.well-known/oauth-authorization-server`, dan mendukung alur kode otorisasi dengan PKCE (`S256`), token penyegar, dan **registrasi klien dinamis**.
+Vendor mendokumentasikan proses masuk OAuth melalui browser, tetapi metadata yang di-hosting, PKCE,
+perilaku token refresh, dan mekanisme pendaftaran belum diverifikasi di sini.
+Periksa metadata resource terlindungi yang sebenarnya dan server otorisasi terkait
+sebelum memilih alur pendaftaran.
 
-Registrasi dinamis menghilangkan langkah manual untuk klien legacy: tanpa itu,
-setiap klien membutuhkan `client_id` yang sudah diterbitkan oleh vendor.
-
-Perlakukan ini sebagai perilaku kompatibilitas, bukan desain untuk ditiru. Revisi spesifikasi `2026-07-28` mendepresiasi registrasi klien dinamis demi Dokumen Metadata ID Klien, di mana klien menyajikan dokumen metadata di URL HTTPS stabil dan URL itu *adalah* `client_id`. DCR masih bekerja saat ini, tapi server yang dibangun sekarang harus merencanakan CIMD dan hanya menggunakan DCR untuk klien lama.
+Registrasi klien dinamis (DCR) memungkinkan klien mendaftar ke server otorisasi
+server. Di MCP 2026-07-28, anggap ini sebagai perilaku kompatibilitas yang sudah usang.
+Alternatif yang direkomendasikan adalah Dokumen Metadata ID Klien (CIMD): klien
+menghosting metadatanya di URL HTTPS yang digunakan sebagai `client_id`.
+Prapendaftaran juga didukung. Klien memvalidasi penerbit respons otorisasi, menggunakan PKCE,
+dan meminta token untuk sumber daya yang dituju. Periksa server yang sebenarnya sebelum
+berasumsi bahwa server tersebut mendukung CIMD.
 
 ### Anotasi alat bukan hiasan
 
-Setiap alat membawa `title` dan petunjuk yang berlaku: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`.
+Untuk implementasi Anda, berikan judul yang berguna dan petunjuk yang sesuai untuk alat:
+`readOnlyHint`, `destructiveHint`, `idempotentHint`, dan `openWorldHint`.
 
-Dua alasan untuk menginvestasikan pada ini. Pertama, klien menggunakan petunjuk untuk memutuskan apa yang dikonfirmasi ke pengguna — klien dapat menjalankan lookup hanya baca otomatis dan berhenti untuk persetujuan sebelum penghapusan. Spesifikasi eksplisit bahwa anotasi adalah petunjuk tidak dipercaya, bukan mekanisme otorisasi: mereka membentuk apa yang ditawarkan klien untuk dilakukan, tidak menghentikan apapun di server, dan server tetap harus menegakkan aturan sendiri. Kedua, direktori konektor utama sekarang *memerlukan* mereka untuk review; server dengan alat tanpa judul dan petunjuk akan dikembalikan meski berfungsi baik.
+Klien dapat menggunakan petunjuk ini saat menampilkan pilihan konfirmasi. Petunjuk ini merupakan
+petunjuk yang tidak tepercaya, bukan mekanisme penegakan otorisasi atau persetujuan; server harus menegakkan
+aturannya sendiri. Periksa persyaratan tinjauan terkini di setiap direktori konektor
+alih-alih mengasumsikan adanya kebijakan universal.
 
 ### Buat pengenal tidak dapat dibuat-buat
 
-Pengenal platform adalah string opak yang dikembalikan oleh `list_connections`, dan deskripsi skema menyatakan secara eksplisit bahwa harus disalin persis dan tidak boleh ditebak. Server menolak apapun selain itu.
+Salin pengenal platform dari `list_connections` alih-alih menebaknya.
+Di server Anda, validasi pengenal tersebut dan kepemilikannya sebelum mengubah
+atau menerbitkan postingan. Perilaku penolakan di sisi vendor belum diverifikasi di sini.
 
-Model adalah penebak fasih. Server yang dapat menulis harus menganggap pengenal akan akhirnya dihalusinasi dan membuat jalur itu gagal keras dan awal, bukan menggunakan nilai yang tampak masuk akal.
+Tolak pengenal yang tidak diketahui atau tidak sah alih-alih bertindak berdasarkan nilai tebakan.
 
 ### Gagal sebelum memublikasikan, dengan pesan dapat ditindaklanjuti
 
-Beberapa jejaring menolak posting hanya-teks dan mengharuskan ada gambar atau video. Itu divalidasi saat posting dijadwalkan, dan kesalahan menyebutkan platform dan persyaratan yang hilang.
+Beberapa jaringan memerlukan media. Validasi persyaratan khusus platform sebelum
+menjadwalkan, lalu kembalikan pesan kesalahan yang mengidentifikasi persyaratan yang belum terpenuhi.
 
-Agen dapat pulih dari "Instagram membutuhkan media — lampirkan gambar atau video" tanpa putaran kembali. Tidak dapat pulih dari `400` umum.
+Misalnya, “Instagram memerlukan media — lampirkan gambar atau video” lebih
+mudah ditindaklanjuti daripada pesan umum berupa `400` kesalahan.
 
 ### Buat pengulangan aman
 
-Dua alat yang membuat konten, `create_post` dan `update_post`, menerima kunci idempoten: menggunakannya ulang dengan permintaan identik memutar balik respons asli daripada membuat posting kedua. Runtime agen mengulangi pada timeout; tanpa idempoten, respons lambat menjadi publikasi duplikat. Alat tulis lain — penghapusan, langkah media, reaksi dan komentar LinkedIn — tidak menerima, jadi pengulangan di sana tidak otomatis aman. Penting tahu mutasi kamu mana yang terlindungi dan mana yang tidak.
+Jangan berasumsi bahwa `create_post` atau `update_post` menerima atau menerapkan
+kunci idempotensi: perilaku di layanan hosting mereka belum diverifikasi. Temukan skema terkini
+dan baca kontrak percobaan ulang penyedia. Jika waktu habis membuat hasil publikasi
+tidak pasti, periksa postingan yang sudah ada sebelum mencoba lagi alih-alih membuat
+yang lain.
+
+Untuk server yang Anda kendalikan, terima kunci idempotensi, ikat kunci itu ke pemanggil dan
+permintaan, tolak penggunaan ulang yang bertentangan, dan kembalikan hasil yang tercatat untuk permintaan identik
+yang dicoba ulang. Uji permintaan duplikat dan serentak dengan penyedia publikasi yang diinjeksi
+sebelum mengandalkan jaminan tersebut.
 
 ### Sediakan cara untuk menguji tanpa memublikasikan apapun
 
+Gunakan sandbox yang didokumentasikan oleh penyedia atau publisher yang diinjeksi saat menguji jalur operasi
+tulis. String target rekaan bukan batas keamanan; jangan berasumsi bahwa itu
+mencegah publikasi.
 
-Server menerima target yang dicadangkan, `publora-playground`, yang divalidasi dan diakui seperti tujuan nyata dan kemudian dibuang — tidak ada yang mencapai akun nyata. Ini dijelaskan dalam skema alat itu sendiri, yang dapat dibaca oleh klien mana pun tanpa kredensial: bidang `platforms` dari `create_post` mendokumentasikannya sebagai "target uji koneksi yang tidak memerlukan koneksi nyata — postingan diakui dan dibuang, tidak ada yang dipublikasikan". Panggil dengan melewatinya sebagai entri tunggal: `platforms: ["publora-playground"]`.
+Untuk server yang Anda kendalikan, pisahkan kredensial dan tujuan pengujian dari
+produksi, uji persetujuan dan penanganan permintaan duplikat, serta pastikan bahwa
+penerbit tidak menerima permintaan akun nyata. Jangan jalankan probe mutasi hanya
+untuk mengetahui apakah no-op yang tidak terdokumentasi tersedia.
 
-Detail ini ternyata menjadi salah satu yang paling berguna dari seluruh permukaan. Peninjau direktori konektor, kontributor, dan CI dapat menjalankan jalur tulis penuh dari awal hingga akhir tanpa risiko bagi audiens nyata. Server MCP mana pun yang memiliki tindakan yang tidak dapat dibalik mendapatkan manfaat dari target no-op yang terdokumentasi.
+## Berlatih dan memeriksa
 
-## Hasil dan Dampak
+Dengan menggunakan skenario di atas, tulis usulan tiga langkah: tampilkan draf dan
+tujuan kepada manusia, catat persetujuan, lalu jadwalkan konten yang telah disetujui.
+Sekarang misalkan panggilan penjadwalan mengalami timeout. Jangan melakukan operasi tulis kedua secara membabi buta:
+periksa terlebih dahulu postingan yang ada dan kontrak percobaan ulang penyedia. Sebuah prompt
+saja tidak menegakkan persetujuan; lapisan kebijakan atau kredensial terpisah harus
+menegakkannya.
 
-- Langkah penerbitan berpindah dari browser ke percakapan yang sama di mana konten ditulis, dan kebiasaan draft-first menjaga manusia tetap terlibat. Jelaskan dengan tepat apa itu: draft adalah konvensi, bukan batasan. Kredensial yang sama dapat menjadwalkan atau menerbitkan, jadi siapa pun yang membutuhkan gerbang persetujuan nyata harus menegakkannya di luar permukaan alat — kredensial terpisah, atau lapisan kebijakan di depan server.
-- Perbedaan per-jaringan — persyaratan media, pengurutan, kontrol balasan — ditangani sekali di server daripada di setiap agen yang berbicara dengannya.
-- Server yang sama mendukung beberapa klien MCP tanpa kredensial yang telah diterbitkan sebelumnya.
-    Klien saat ini dapat menggunakan Dokumen Metadata Client ID; DCR tetap menjadi cadangan
-    untuk klien yang lebih lama.
-- Batasan desain di atas dibentuk oleh tinjauan direktori konektor sama seperti oleh pengguna: anotasi, OAuth, dan target uji yang aman masing-masing diwajibkan oleh setidaknya satu dari mereka.
+Jika permintaan penemuan hanya-baca gagal, periksa autentikasi penyedia dan
+dokumentasi protokol. Jangan menguji izin dengan menerbitkan sesuatu ke akun sungguhan.
+Jika tidak ada sandbox yang terdokumentasi, lakukan latihan ini hanya di atas kertas.
+
+## Ringkasan
+
+- Langkah penerbitan berpindah dari browser ke percakapan yang sama tempat konten ditulis, dan kebiasaan mengutamakan draf menjaga manusia tetap terlibat. Jelaskan dengan tepat apa itu: draf adalah konvensi, bukan batasan. Kredensial yang sama dapat menjadwalkan atau menerbitkan, jadi siapa pun yang membutuhkan gerbang persetujuan sungguhan harus menerapkannya di luar antarmuka alat — dengan kredensial terpisah atau lapisan kebijakan di depan server.
+- Perbedaan di tiap jaringan — persyaratan media, utas percakapan, kontrol balasan — ditangani sekali di server, bukan di setiap agen yang berkomunikasi dengannya.
+- Vendor mendokumentasikan beberapa integrasi klien. Apakah suatu
+  integrasi mendukung penemuan protokol terkini atau CIMD harus diperiksa
+  secara terpisah; keduanya tidak diverifikasi di sini.
 
 ## Referensi
 
-- [Server MCP Publora (sumber)](https://github.com/publora/mcp-server)
+- [Publora MCP Server (sumber)](https://github.com/publora/mcp-server)
 - [Dokumentasi API dan MCP Publora](https://docs.publora.com)
-- [Entri Registry MCP: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
+- [Entri MCP Registry: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
 - [Spesifikasi MCP — Otorisasi](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [Spesifikasi MCP — Anotasi alat](https://modelcontextprotocol.io/docs/concepts/tools)
+- [Spesifikasi MCP — Alat dan anotasi](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
 ## Selanjutnya
 
-- Ambil server MCP yang sedang Anda buat dan periksa tiga kemenangan termurah di sini: anotasi di setiap alat, kunci idempoten di setiap tulis, dan target no-op yang terdokumentasi.
-- Cobalah pemisahan penemuan-terbuka: panggil `tools/list` ke server jarak jauh publik tanpa kredensial, kemudian panggil alat dan periksa tantangan `401`.
-- Pertimbangkan apa arti "undo" untuk domain Anda. Penerbitan memiliki draft dan penghapusan; jika tindakan Anda tidak memiliki padanan, konfirmasi harus ada dalam desain alat, bukan dalam prompt.
+- Kasus opsional sebelumnya: [API Management](./apimsample.md)
+- Kembali ke: [Ikhtisar studi kasus](./README.md)
+- Setelah kasus: [Topik lanjutan](../05-AdvancedTopics/README.md)
 
 ---
 

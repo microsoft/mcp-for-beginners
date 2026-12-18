@@ -1,192 +1,246 @@
-# Menggunakan pelayan dari sambungan AI Toolkit untuk Visual Studio Code
+# Menggunakan pelayan dengan Microsoft Foundry Toolkit untuk Visual Studio Code
 
-Apabila anda membina agen AI, ia bukan sahaja tentang menjana tindak balas pintar; ia juga tentang memberikan kebolehan kepada agen anda untuk bertindak. Di sinilah Model Context Protocol (MCP) memainkan peranan. MCP memudahkan agen mengakses alat dan perkhidmatan luar dengan cara yang konsisten. Fikirkan ia seperti menyambungkan agen anda ke dalam kotak alat yang boleh ia *betul-betul* gunakan.
+Pelajaran ini menyasarkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Katakan anda menyambungkan agen kepada pelayan MCP kalkulator anda. Tiba-tiba, agen anda boleh melakukan operasi matematik dengan menerima arahan seperti “Berapakah 47 darab 89?”—tidak perlu kod keras atau membina API khusus.
+**Tahap:** Pemula; pilihan. **Anggaran masa:** 45–90 minit, tidak termasuk
+persediaan. **Prasyarat:** [Pelayan pertama anda](../01-first-server/README.md).
 
-## Gambaran Keseluruhan
+**Laluan pilihan:** Daripada [pelayan pertama anda](../01-first-server/README.md);
+kemudian kembali ke [laluan pembelajaran](../README.md#your-learning-path).
 
-Pelajaran ini membincangkan bagaimana menyambungkan pelayan MCP kalkulator ke agen dengan sambungan [AI Toolkit](https://aka.ms/AIToolkit) dalam Visual Studio Code, membolehkan agen anda melakukan operasi matematik seperti tambah, tolak, darab, dan bahagi melalui bahasa semula jadi.
+Apabila anda membina ejen AI, perkara ini bukan sekadar menjana respons pintar; anda juga perlu memberikan ejen keupayaan untuk mengambil tindakan. Di sinilah Model Context Protocol (MCP) berperanan. MCP memudahkan ejen mengakses alat dan perkhidmatan luaran dengan cara yang konsisten. Anggaplah ia seperti menyambungkan ejen anda kepada kotak alat yang boleh *benar-benar* digunakannya.
+Itu hanyalah analogi, bukan produk Microsoft Foundry Toolbox; lihat
+[Toolkit vs Toolbox vs jambatan](#toolkit-vs-toolbox-vs-bridge).
 
-AI Toolkit adalah sambungan berkuasa untuk Visual Studio Code yang mempermudah pembangunan agen. Jurutera AI boleh dengan mudah membina aplikasi AI dengan membangunkan dan menguji model AI generatif—secara tempatan atau di awan. Sambungan ini menyokong kebanyakan model generatif utama yang ada hari ini.
+Katakan anda menyambungkan ejen kepada pelayan MCP kalkulator anda. Tiba-tiba, ejen anda boleh menjalankan operasi matematik hanya dengan menerima gesaan seperti “Berapakah 47 darab 89?”—tanpa perlu mengekodkan logik secara tetap atau membina API tersuai.
 
-*Nota*: AI Toolkit kini menyokong Python dan TypeScript.
+## Gambaran keseluruhan
+
+Pelajaran ini merangkumi cara menyambungkan pelayan MCP kalkulator kepada ejen dengan
+[Microsoft Foundry Toolkit untuk Visual Studio Code](https://aka.ms/AIToolkit),
+agar ejen anda boleh menjalankan operasi matematik melalui bahasa semula jadi.
+
+Microsoft Foundry Toolkit memperkemas pembangunan dan pengujian aplikasi AI
+generatif dengan model yang dihoskan secara setempat dan di awan.
+
+*Nota*: Toolkit kini menyokong templat MCP Python dan TypeScript.
+
+## Toolkit vs Toolbox vs jambatan
+
+Tiga nama yang serupa membawa maksud yang berbeza
+([glosari](../../00-Introduction/glossary.md#foundry-toolkit)).
+
+| Nama | Maksudnya | Gunakannya apabila | Ketahui lebih lanjut |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | Sambungan VS Code, digunakan dalam pelajaran ini | Anda membangunkan ejen dan pelayan MCP dalam editor anda | [Gambaran keseluruhan Toolkit](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | Titik akhir MCP terurus dalam projek Foundry untuk pelbagai alat: pelayan MCP, OpenAPI, A2A, carian web dan banyak lagi | Beberapa ejen memerlukan satu titik akhir terkawal; Azure diperlukan (sumber berbayar) | [Gambaran keseluruhan Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **Jambatan MCP** | Corak kursus: kod hos anda menawarkan alat MCP kepada ejen Foundry sebagai alat fungsi | Anda mahu kod anda meluluskan dan menjalankan setiap panggilan | [Pelajaran 5.13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) dan [pemanggilan fungsi](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
+
+Toolkit boleh menjana kod permulaan untuk toolbox. Alat Toolbox yang ditandakan sebagai
+`require_approval=always` tidak menyekat `tools/call`, jadi kod ejen anda mesti
+[bertanya kepada pengguna terlebih dahulu](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
+
+> **Nota protokol:** Keserasian Toolbox dengan MCP 2026-07-28 belum
+> diuji; kursus ini tidak membuat sebarang dakwaan tentang keserasian. Jejakinya dalam
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
 ## Objektif Pembelajaran
 
 Pada akhir pelajaran ini, anda akan dapat:
 
-- Menggunakan pelayan MCP melalui AI Toolkit.
-- Mengkonfigurasi konfigurasi agen untuk membolehkan ia mengesan dan menggunakan alat yang disediakan oleh pelayan MCP.
+- Menggunakan pelayan MCP dengan Microsoft Foundry Toolkit.
+- Mengkonfigurasi konfigurasi ejen supaya ejen dapat menemukan dan menggunakan alat yang disediakan oleh pelayan MCP.
 - Menggunakan alat MCP melalui bahasa semula jadi.
 
 ## Pendekatan
 
-Berikut ialah cara kita perlu mendekati ini pada tahap tinggi:
+Berikut ialah pendekatan umum yang perlu kita ambil:
 
-- Cipta agen dan tetapkan prompt sistemnya.
+- Cipta ejen dan tentukan gesaan sistemnya.
 - Cipta pelayan MCP dengan alat kalkulator.
-- Sambungkan Pembina Agen ke pelayan MCP.
-- Uji panggilan alat agen melalui bahasa semula jadi.
+- Sambungkan Agent Builder kepada pelayan MCP.
+- Uji penggunaan alat oleh ejen melalui bahasa semula jadi.
 
-Bagus, sekarang kita faham alirannya, mari kita konfigurasikan agen AI untuk memanfaatkan alat luar melalui MCP, meningkatkan keupayaannya!
+Bagus, sekarang setelah kita memahami alirannya, mari konfigurasikan ejen AI untuk memanfaatkan alat luaran melalui MCP bagi meningkatkan keupayaannya!
 
 ## Prasyarat
 
 - [Visual Studio Code](https://code.visualstudio.com/)
-- [AI Toolkit untuk Visual Studio Code](https://aka.ms/AIToolkit)
+- [Microsoft Foundry Toolkit untuk Visual Studio Code](https://aka.ms/AIToolkit)
+- Python 3.13.17 dan projek Microsoft Foundry dengan penggunaan model.
+  Permintaan model mungkin dikenakan caj.
 
 ## Latihan: Menggunakan pelayan
 
-> [!WARNING]
-> Nota untuk Pengguna macOS. Kami sedang menyiasat isu yang menjejaskan pemasangan pergantungan pada macOS. Oleh itu, pengguna macOS tidak dapat menyelesaikan tutorial ini buat masa ini. Kami akan mengemas kini arahan sebaik sahaja pembaikan tersedia. Terima kasih atas kesabaran dan kefahaman anda!
+Dalam latihan ini, anda akan membina, menjalankan dan mempertingkatkan ejen AI dengan alat daripada
+pelayan MCP dalam Visual Studio Code menggunakan Microsoft Foundry Toolkit.
 
-Dalam latihan ini, anda akan membina, menjalankan, dan meningkatkan agen AI dengan alat dari pelayan MCP di dalam Visual Studio Code menggunakan AI Toolkit.
+### -0- Langkah persediaan, tambah penggunaan Microsoft Foundry GPT-5.1
 
-### -0- Langkah awal, tambah model OpenAI GPT-4o ke My Models
+Cipta sumber Microsoft Foundry, gunakan **GPT-5.1**, dan tambahkan penggunaan itu
+ke **My Models**. Semak
+[jadual persaraan model](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+semasa memilih penggunaan.
 
-Latihan ini menggunakan model **GPT-4o**. Model ini perlu ditambah ke **My Models** sebelum mencipta agen.
+1. Buka **Microsoft Foundry Toolkit** daripada **Activity Bar**.
+1. Dalam bahagian **Catalog** pilih **Models** untuk membuka **Model Catalog**. Memilih **Models** akan membuka **Model Catalog** dalam tab editor baharu.
+1. Sambungkan projek Microsoft Foundry anda dan pilih penggunaan **GPT-5.1** anda.
+1. Klik **+ Add** untuk menambahkan penggunaan itu ke senarai **My Models** .
+1. Dalam **Activity Bar**, pastikan penggunaan itu muncul dalam senarai.
 
-![Screenshot antara muka pilihan model dalam sambungan AI Toolkit Visual Studio Code. Tajuk utama berbunyi "Find the right model for your AI Solution" dengan sari kata menggalakkan pengguna untuk menemui, menguji, dan menerapkan model AI. Di bawah, di bawah “Popular Models,” enam kad model dipaparkan: DeepSeek-R1 (GitHub-hosted), OpenAI GPT-4o, OpenAI GPT-4.1, OpenAI o1, Phi 4 Mini (CPU - Small, Fast), dan DeepSeek-R1 (Ollama-hosted). Setiap kad termasuk pilihan untuk “Add” model atau “Try in Playground](../../../../translated_images/ms/aitk-model-catalog.2acd38953bb9c119.webp)
+### -1- Cipta ejen
 
-1. Buka sambungan **AI Toolkit** dari **Activity Bar**.
-1. Dalam bahagian **Catalog**, pilih **Models** untuk membuka **Model Catalog**. Memilih **Models** membuka **Model Catalog** dalam tab editor baru.
-1. Dalam bar carian **Model Catalog**, masukkan **OpenAI GPT-4o**.
-1. Klik **+ Add** untuk menambah model ke senarai **My Models** anda. Pastikan anda memilih model yang **Hosted by GitHub**.
-1. Dalam **Activity Bar**, sahkan bahawa model **OpenAI GPT-4o** muncul dalam senarai.
+Agent **Prompt (Builder) membolehkan anda mencipta dan menyesuaikan ejen berkuasa AI anda sendiri. Dalam bahagian ini, anda akan mencipta ejen baharu dan menetapkan model untuk menggerakkan perbualan.** Buka
 
-### -1- Cipta agen
+1. Microsoft Foundry Toolkit **daripada** Activity Bar **Dalam bahagian**.
+1. Tools **pilih** Agent **Prompt (Builder) Memilih**. Agent **Prompt (Builder) akan membuka** Agent **Prompt (Builder) dalam tab editor baharu.** Klik butang
+1. New Agent **+ . Sambungan itu akan melancarkan wizard persediaan melalui** Command Palette **Masukkan nama**.
+1. Calculator Agent **dan tekan** Enter **Dalam**.
+1. Agent **Prompt (Builder) pilih penggunaan Foundry**, GPT-5.1 **anda.** -2- Cipta gesaan sistem untuk ejen
 
-**Agent (Prompt) Builder** membolehkan anda mencipta dan menyesuaikan agen AI anda sendiri. Dalam bahagian ini, anda akan mencipta agen baru dan menetapkan model untuk menguatkuasakan perbualan.
+### Setelah rangka ejen disediakan, tiba masanya untuk menentukan personaliti dan tujuannya. Dalam bahagian ini, anda akan menggunakan ciri
 
-![Screenshot antara muka pembina "Calculator Agent" dalam sambungan AI Toolkit untuk Visual Studio Code. Pada panel kiri, model yang dipilih ialah "OpenAI GPT-4o (via GitHub)." Prompt sistem membaca "You are a professor in university teaching math," dan prompt pengguna berkata, "Explain to me the Fourier equation in simple terms." Pilihan tambahan termasuk butang untuk menambah alat, mengaktifkan MCP Server, dan memilih output berstruktur. Butang biru “Run” di bawah. Pada panel kanan, di bawah "Get Started with Examples," tiga agen contoh disenaraikan: Web Developer (dengan MCP Server, Second-Grade Simplifier, dan Dream Interpreter, setiap satu dengan deskripsi ringkas fungsi mereka.](../../../../translated_images/ms/aitk-agent-builder.901e3a2960c3e477.webp)
+Jana gesaan sistem **untuk menerangkan tingkah laku yang diingini bagi ejen—dalam hal ini, ejen kalkulator—dan meminta model menulis gesaan sistem untuk anda.** Dalam bahagian
 
-1. Buka sambungan **AI Toolkit** dari **Activity Bar**.
-1. Dalam bahagian **Tools**, pilih **Agent (Prompt) Builder**. Memilih **Agent (Prompt) Builder** membuka **Agent (Prompt) Builder** dalam tab editor baru.
-1. Klik butang **+ New Agent**. Sambungan akan melancarkan wizard tetapan melalui **Command Palette**.
-1. Masukkan nama **Calculator Agent** dan tekan **Enter**.
-1. Dalam **Agent (Prompt) Builder**, untuk medan **Model**, pilih model **OpenAI GPT-4o (via GitHub)**.
-
-### -2- Cipta prompt sistem untuk agen
-
-Dengan agen telah disediakan, tiba masa untuk menentukan personaliti dan tujuannya. Dalam bahagian ini, anda akan menggunakan ciri **Generate system prompt** untuk menerangkan tingkah laku yang dikehendaki oleh agen—dalam kes ini, agen kalkulator—dan membuat model menulis prompt sistem untuk anda.
-
-![Screenshot antara muka "Calculator Agent" dalam AI Toolkit untuk Visual Studio Code dengan tetingkap mod al atas bertajuk "Generate a prompt." Mod al menerangkan bahawa templat prompt boleh dijana dengan berkongsi butiran asas dan termasuk kotak teks dengan contoh prompt sistem: "You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result." Di bawah kotak teks terdapat butang "Close" dan "Generate." Di latar belakang, sebahagian daripada konfigurasi agen kelihatan, termasuk model terpilih "OpenAI GPT-4o (via GitHub)" dan medan untuk prompt sistem dan pengguna.](../../../../translated_images/ms/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)
-
-1. Untuk bahagian **Prompts**, klik butang **Generate system prompt**. Butang ini membuka pembina prompt yang menggunakan AI untuk menjana prompt sistem untuk agen.
-1. Dalam tetingkap **Generate a prompt**, masukkan: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
-1. Klik butang **Generate**. Pemberitahuan akan muncul di penjuru bawah kanan mengesahkan bahawa prompt sistem sedang dijana. Setelah penjanaan selesai, prompt akan muncul di medan **System prompt** dalam **Agent (Prompt) Builder**.
-1. Semak **System prompt** dan ubah jika perlu.
+1. Prompts **, klik butang** Jana gesaan sistem **. Butang ini membuka pembina gesaan yang menggunakan AI untuk menjana gesaan sistem bagi ejen.** Dalam tetingkap
+1. Jana gesaan **, masukkan yang berikut:** Klik butang `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. Jana **. Pemberitahuan akan muncul di penjuru kanan bawah untuk mengesahkan bahawa gesaan sistem sedang dijana. Setelah penjanaan gesaan selesai, gesaan itu akan muncul dalam medan** System prompt **dalam** Agent **Prompt (Builder) .**.
+1. Semak **System prompt** dan ubah suai jika perlu.
 
 ### -3- Cipta pelayan MCP
 
-Kini anda telah mentakrifkan prompt sistem agen anda—yang membimbing tingkah laku dan tindak balasnya—tiba masa untuk melengkapkan agen dengan keupayaan praktikal. Dalam bahagian ini, anda akan mencipta pelayan MCP kalkulator dengan alat untuk menjalankan pengiraan tambah, tolak, darab, dan bahagi. Pelayan ini akan membolehkan agen anda melakukan operasi matematik masa nyata sebagai tindak balas kepada arahan bahasa semula jadi.
+Kini setelah anda menentukan gesaan sistem ejen—yang membimbing tingkah laku dan responsnya—tiba masanya untuk melengkapkan ejen dengan keupayaan praktikal. Dalam bahagian ini, anda akan mencipta pelayan MCP kalkulator dengan alat untuk menjalankan pengiraan tambah, tolak, darab dan bahagi. Pelayan ini membolehkan ejen anda menjalankan operasi matematik masa nyata sebagai respons kepada gesaan bahasa semula jadi.
 
-!["Screenshot bahagian bawah antara muka Calculator Agent dalam sambungan AI Toolkit untuk Visual Studio Code. Ia menunjukkan menu yang boleh dikembangkan untuk “Tools” dan “Structure output,” bersama-sama menu lungsur bertanda “Choose output format” yang diset pada “text.” Di sebelah kanan, terdapat butang bertanda “+ MCP Server” untuk menambah pelayan Model Context Protocol. Tataletak ikon gambar ditunjukkan di atas bahagian Tools.](../../../../translated_images/ms/aitk-add-mcp-server.9742cfddfe808353.webp)
+![Tangkapan skrin bahagian bawah antara muka Calculator Agent dalam Microsoft Foundry Toolkit untuk Visual Studio Code.](../../../../translated_images/ms/aitk-add-mcp-server.9742cfddfe808353.webp)
 
-AI Toolkit dilengkapi dengan templat untuk memudahkan penciptaan pelayan MCP anda sendiri. Kita akan menggunakan templat Python untuk mencipta pelayan MCP kalkulator.
+Microsoft Foundry Toolkit menyertakan templat untuk mencipta pelayan MCP. Kita akan
+menggunakan templat Python untuk pelayan MCP kalkulator.
 
-*Nota*: AI Toolkit kini menyokong Python dan TypeScript.
+Pastikan pelayan terikat pada loopback untuk latihan setempat ini. Jangan hantar
+data sensitif dalam gesaan atau kongsi kelayakan; penyedia model menerima gesaan tersebut.
 
-1. Dalam bahagian **Tools** di **Agent (Prompt) Builder**, klik butang **+ MCP Server**. Sambungan akan melancarkan wizard tetapan melalui **Command Palette**.
-1. Pilih **+ Add Server**.
-1. Pilih **Create a New MCP Server**.
-1. Pilih **python-weather** sebagai templat.
-1. Pilih **Default folder** untuk menyimpan templat pelayan MCP.
-1. Masukkan nama berikut untuk pelayan itu: **Calculator**
-1. Tetingkap Visual Studio Code baru akan dibuka. Pilih **Yes, I trust the authors**.
-1. Menggunakan terminal (**Terminal** > **New Terminal**), cipta persekitaran maya: `python -m venv .venv`
-1. Menggunakan terminal, aktifkan persekitaran maya:
-    1. Windows - `.venv\Scripts\activate`
-    1. macOS/Linux - `source .venv/bin/activate`
-1. Menggunakan terminal, pasang pergantungan: `pip install -e .[dev]`
-1. Dalam pandangan **Explorer** di **Activity Bar**, kembangkan direktori **src** dan pilih **server.py** untuk membuka fail dalam editor.
-1. Gantikan kod dalam fail **server.py** dengan yang berikut dan simpan:
+*Nota*: Toolkit kini menyokong templat MCP Python dan TypeScript.
+
+1. Dalam bahagian **Tools** Agent **Prompt (Builder) , klik butang**, MCP Server **+ . Sambungan itu akan melancarkan wizard persediaan melalui** Command Palette **Pilih**.
+1. Add Server **+ Pilih**.
+1. Create a New MCP Server **Pilih**.
+1. python-weather **sebagai templat.** Pilih
+1. Default folder **untuk menyimpan templat pelayan MCP.** Masukkan nama berikut untuk pelayan:
+1. Calculator **Tetingkap Visual Studio Code baharu akan dibuka. Pilih**
+1. Yes, I trust the authors **Menggunakan terminal**.
+1. Terminal (**New Terminal** > **, cipta persekitaran maya:**)Menggunakan terminal, aktifkan persekitaran maya: `python -m venv .venv`
+1. Windows PowerShell -
+    1. macOS `.\.venv\Scripts\Activate.ps1`
+    1. Linux -/Buka `source .venv/bin/activate`
+1. pyproject.toml **dan pastikan kebergantungan ditetapkan kepada SDK Python 2.x yang digunakan dalam pelajaran ini:** Menggunakan terminal, pasang kebergantungan: `mcp` Dalam paparan `"mcp[cli]>=2.3.0,<3"`.
+1. Explorer `pip install -e .[dev]`
+1. pada **Activity Bar** , kembangkan direktori **src**, dan pilih **server.py** untuk membuka fail itu dalam editor. **Gantikan kod dalam fail** server.py
+1. dengan yang berikut dan simpan: **Buka** src
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
     ```
 
-### -4- Jalankan agen dengan pelayan MCP kalkulator
+1. init **py/\_\_Dalam mcp 2.x,\_\_.dan**. dihantar kepada `host` dan bukannya ditetapkan pada `port` . Jika templat mengandungi `server.run()` dan `server.settings`, buang kedua-dua baris tersebut dan ubah panggilan `server.settings.port = port` dalam cabang yang sama supaya pelayan menggunakan pengangkutan Streamable HTTP `server.settings.host = "127.0.0.1"`titik akhir `server.run(...)` dan bukannya pengangkutan SSE yang telah ditamatkan: (Buka `/mcp`) aitk
 
-Kini agen anda mempunyai alat, tiba masa untuk menggunakannya! Dalam bahagian ini, anda akan menghantar arahan kepada agen untuk menguji dan mengesahkan sama ada agen menggunakan alat yang sesuai dari pelayan MCP kalkulator.
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
 
-![Screenshot antara muka Calculator Agent dalam sambungan AI Toolkit untuk Visual Studio Code. Pada panel kiri, di bawah “Tools,” pelayan MCP bernama local-server-calculator_server ditambah, menunjukkan empat alat tersedia: add, subtract, multiply, dan divide. Lencana menunjukkan bahawa empat alat aktif. Di bawah ialah bahagian “Structure output” yang diruntuhkan dan butang biru “Run.” Pada panel kanan, di bawah “Model Response,” agen memanggil alat multiply dan subtract dengan input {"a": 3, "b": 25} dan {"a": 75, "b": 20} masing-masing. “Tool Response” akhir ditunjukkan sebagai 75.0. Butang “View Code” muncul di bahagian bawah.](../../../../translated_images/ms/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+1. mcp.json **.Jika entri pelayan menggunakan/dengan URL yang berakhir dengan**. , ubahnya supaya Agent Builder bersambung kepada titik akhir Streamable HTTP `"type": "sse"` kekalkan nama pelayan dan port yang dijana oleh templat `/sse`-4- Jalankan ejen dengan pelayan MCP kalkulator (Kini ejen anda mempunyai alat, tibalah masanya untuk menggunakannya):
 
-Anda akan menjalankan pelayan MCP kalkulator pada mesin pembangunan tempatan anda melalui **Agent Builder** sebagai klien MCP.
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+    ```
 
-1. Tekan `F5` untuk mula debug pelayan MCP. **Agent (Prompt) Builder** akan dibuka dalam tab editor baru. Status pelayan kelihatan di terminal.
-1. Dalam medan **User prompt** **Agent (Prompt) Builder**, masukkan arahan berikut: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
-1. Klik butang **Run** untuk menjana tindak balas agen.
-1. Semak output agen. Model sepatutnya membuat kesimpulan bahawa anda membayar **$55**.
-1. Berikut pecahan apa yang sepatutnya berlaku:
-    - Agen memilih alat **multiply** dan **subtract** untuk membantu pengiraan.
-    - Nilai `a` dan `b` masing-masing ditetapkan untuk alat **multiply**.
-    - Nilai `a` dan `b` masing-masing ditetapkan untuk alat **subtract**.
-    - Tindak balas dari setiap alat diberi dalam **Tool Response** masing-masing.
-    - Output akhir dari model diberikan dalam **Model Response** akhir.
-1. Hantar arahan tambahan untuk menguji lebih lanjut agen. Anda boleh mengubah arahan sedia ada dalam medan **User prompt** dengan mengklik medan tersebut dan menggantikan arahan yang ada.
-1. Setelah selesai menguji agen, anda boleh menghentikan pelayan melalui **terminal** dengan menekan **CTRL/CMD+C** untuk keluar.
+### Dalam bahagian ini, anda akan menghantar gesaan kepada ejen untuk menguji dan mengesahkan sama ada ejen menggunakan alat yang sesuai daripada pelayan MCP kalkulator.
 
-## Tugasan
+Tangkapan skrin Calculator Agent yang menggunakan alat kalkulator MCP dalam Microsoft Foundry Toolkit.! Anda akan menjalankan pelayan MCP kalkulator pada mesin setempat anda. Agent
 
-Cuba tambah entri alat tambahan ke fail **server.py** anda (contoh: kembalikan punca kuasa dua bagi sesuatu nombor). Hantar arahan tambahan yang memerlukan agen menggunakan alat baru anda (atau alat sedia ada). Pastikan anda mulakan semula pelayan untuk memuatkan alat yang baru ditambah.
+![Builder](../../../../translated_images/ms/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
 
-## Penyelesaian
+menjadi hos klien MCP yang bersambung kepadanya. **Tekan
+untuk memulakan penyahpepijatan pelayan MCP. Agent** Prompt
 
-[Penyelesaian](./solution/README.md)
+1. Builder `F5` akan dibuka dalam tab editor baharu. Status pelayan kelihatan dalam terminal. **Dalam medan (User prompt) Agent** Prompt
+1. Builder **, masukkan gesaan berikut:** Klik butang **Run (untuk menjana respons ejen.) Semak output ejen. Hasil aritmetik yang betul ialah**, Semak butiran panggilan alat. Model mungkin memilih alat yang berbeza atau menjawab `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. tanpa menggunakan alat. Proses yang menggunakan alat mungkin mengikuti langkah berikut: **Ejen memilih alat** darab
+1. dan **$55**.
+1. tolak
+   .
+    - Nilai masing-masing **dan** ditetapkan untuk alat **darab** .
+    - Nilai masing-masing `a` dan `b` ditetapkan untuk alat **tolak** .
+    - Respons daripada setiap alat diberikan dalam `a` Tool Response `b` masing-masing. **Output akhir daripada model diberikan dalam** Model Response
+    - akhir. **Hantar gesaan tambahan untuk menguji ejen dengan lebih lanjut. Anda boleh mengubah suai gesaan sedia ada dalam medan**.
+    - User prompt **dengan mengklik medan tersebut dan menggantikan gesaan sedia ada.**.
+1. Setelah selesai menguji ejen, anda boleh menghentikan pelayan melalui **terminal** dengan memasukkan
+1. CTRL **CMD+C** untuk keluar. **Penyelesaian masalah/Jika pemasangan kebergantungan gagal, semak versi Python dan output** terminal, kemudian cuba lagi selepas mengaktifkan persekitaran maya. Jika ejen
 
-## Kajian Utama
+## tidak dapat bersambung, semak port yang dijana dan output terminal pelayan.
 
-Kajian utama dari bab ini adalah seperti berikut:
+Tugasan
+Cuba tambah entri alat tambahan pada fail
+server.py
 
-- Sambungan AI Toolkit adalah klien yang hebat yang membolehkan anda menggunakan Pelayan MCP dan alatnya.
-- Anda boleh menambah alat baru ke pelayan MCP, meluaskan keupayaan agen untuk memenuhi keperluan yang berkembang.
-- AI Toolkit menyertakan templat (contohnya, templat pelayan MCP Python) untuk memudahkan penciptaan alat tersuai.
+## anda
+
+cth.: pulangkan punca kuasa dua bagi nombor **. Hantar gesaan tambahan yang memerlukan ejen menggunakan alat baharu anda** atau alat sedia ada (. Pastikan anda memulakan semula pelayan untuk memuatkan alat yang baru ditambah.)Penyelesaian (Penyelesaian)Pengajaran Utama
+
+## Berikut ialah pengajaran utama daripada bab ini:
+
+[Microsoft Foundry Toolkit boleh menggunakan pelayan MCP dan alatnya.](./solution/README.md)
+
+## Anda boleh menambahkan alat baharu pada pelayan MCP untuk memperluas keupayaan ejen bagi memenuhi keperluan yang berubah.
+
+Microsoft Foundry Toolkit menyertakan templat pelayan MCP untuk mencipta alat tersuai.
+
+- Uji pemahaman anda
+- Selepas menambahkan alat pada pelayan yang sedang berjalan, apakah yang perlu anda lakukan? Mulakan semula
+- pelayan, kemudian semak sama ada hos menemukan dan menggunakan alat baharu itu.
 
 ## Sumber Tambahan
 
-- [Dokumen AI Toolkit](https://aka.ms/AIToolkit/doc)
+Dokumentasi Microsoft Foundry Toolkit
+Seterusnya
 
-## Apa Seterusnya
-- Seterusnya: [Ujian & Pengubahsuaian](../08-testing/README.md)
+## Kembali ke
+
+- [laluan pembelajaran](https://aka.ms/AIToolkit/doc)
+
+## untuk meneruskan
+
+perjalanan pembelajaran anda [dan teruskan](../README.md#your-learning-path) pembelajaran
+pengajaran teras dan peringkat keselamatan.
 
 ---
 

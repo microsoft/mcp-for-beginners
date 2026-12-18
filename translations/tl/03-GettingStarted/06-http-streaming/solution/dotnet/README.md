@@ -1,6 +1,22 @@
-# Pagpapatakbo ng sample na ito
+# .NET Streamable HTTP server
 
-## -1- I-install ang mga kinakailangan
+Tinutukoy ng araling ito ang [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) kasama ang opisyal na C# SDK 2.4.1.
+
+Magpatakbo ng lokal na calculator server gamit ang Streamable HTTP.
+
+## Ang matututunan mo
+
+Tumuklas at tumawag sa tool na addition ng isang HTTP server.
+
+## Mga kinakailangan
+
+Gamitin ang [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) at [Node.js 26.14.0 LTS](https://nodejs.org/) (para sa Inspector 2.18.0).
+Patakbuhin ang mga command sa ibaba mula sa direktoryong ito.
+Suriin ang [aralin tungkol sa Streamable HTTP](../../README.md).
+
+Naghahatid ang SDK ng mga stateless na request gamit ang `server/discover`, metadata ng bersyon at kakayahan para sa bawat request, at `resultType` mga field. Nagpapadala ang mga kasalukuyang HTTP client ng `Mcp-Method` at, para sa mga tawag sa tool, `Mcp-Name`; walang initialization handshake o protocol session.
+
+## -1- I-install ang mga dependency
 
 ```bash
 dotnet restore
@@ -12,90 +28,85 @@ dotnet restore
 dotnet run
 ```
 
+Naka-bind ang server sa `127.0.0.1:3001` bilang default at naghahatid ng MCP sa Streamable
+HTTP sa `/mcp`. Mga loopback name lang ang pinapahintulutan ng default na Host allowlist at
+mga address. Tinatanggap ang mga request na walang `Origin` header; dapat eksaktong tumugma sa scheme at authority ng request ang anumang ibinigay na
+`Origin` . Walang authentication ang lokal na
+demo. Magdagdag ng HTTPS at authorization, at i-configure ang
+`AllowedHosts` para sa hostname ng deployment mo bago ito ilantad sa malayuan.
+
 ## -3- Subukan ang sample
 
-Magbukas ng hiwalay na terminal bago patakbuhin ang nasa ibaba (siguraduhing tumatakbo pa rin ang server).
+Magsimula ng hiwalay na terminal bago mo patakbuhin ang sumusunod (at tiyaking tumatakbo pa rin ang server).
 
 Habang tumatakbo ang server sa isang terminal, magbukas ng isa pang terminal at patakbuhin ang sumusunod na command:
 
 ```bash
-npx @modelcontextprotocol/inspector http://localhost:3001
+npx @modelcontextprotocol/inspector@2.18.0 http://127.0.0.1:3001/mcp
 ```
 
-Dapat itong magsimula ng isang web server na may visual na interface na magpapahintulot sa iyo na subukan ang sample.
+Dapat nitong simulan ang isang web server na may visual na interface para masubukan mo ang sample.
 
-> Siguraduhing ang **Streamable HTTP** ay napili bilang uri ng transportasyon, at ang URL ay `http://localhost:3001/mcp`.
+> Piliin ang **Streamable HTTP** bilang uri ng transport at itakda ang URL sa `http://127.0.0.1:3001/mcp`.
 
-Kapag nakakonekta na ang server:
+Kapag nakakonekta na ang server: 
 
-- Subukang ilista ang mga tools at patakbuhin ang `add`, gamit ang mga argumento 2 at 4, dapat mong makita ang 6 sa resulta.
-- Pumunta sa resources at resource template at tawagin ang "greeting", mag-type ng pangalan at dapat mong makita ang pagbati gamit ang pangalan na ibinigay mo.
+- subukang ilista ang mga tool at patakbuhin ang `add_numbers`, gamit ang mga argumentong 2 at 4; dapat lumabas ang 6 sa resulta.
+
+> [!NOTE]
+> Tinatawag ang C# method na `AddNumbers`; inilalathala ito ng MCP C# SDK sa snake_case bilang `add_numbers`.
 
 ### Pagsubok sa CLI mode
 
-Maaari mo itong ilunsad nang direkta sa CLI mode sa pamamagitan ng pagpapatakbo ng sumusunod na command:
-
-```bash 
-npx @modelcontextprotocol/inspector --cli http://localhost:3001 --method tools/list
-```
-
-Ililista nito ang lahat ng tools na available sa server. Dapat mong makita ang sumusunod na output:
-
-```text
-{
-  "tools": [
-    {
-      "name": "AddNumbers",
-      "description": "Add two numbers together.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "description": "The first number",
-            "type": "integer"
-          },
-          "b": {
-            "description": "The second number",
-            "type": "integer"
-          }
-        },
-        "title": "AddNumbers",
-        "description": "Add two numbers together.",
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
-```
-
-Para tawagin ang isang tool, i-type:
+Maaari mo itong direktang ilunsad sa CLI mode sa pamamagitan ng pagpapatakbo ng sumusunod na command:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://localhost:3001 --method tools/call --tool-name AddNumbers --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/list --protocol-era modern
 ```
 
-Dapat mong makita ang sumusunod na output:
+Dapat kasama sa listahan ang `add_numbers` na may mga integer na input na `a` at `b`. Kasama rin sa buong
+mga tugon ang `resultType`, `ttlMs`, at `cacheScope`.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
+Para tumawag ng tool, i-type ang:
+
+```bash
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/call --tool-name add_numbers --tool-arg a=1 b=2 --protocol-era modern
 ```
+
+Dapat maglaman ang resulta ng tool ng `3`.
 
 > [!TIP]
-> Karaniwang mas mabilis patakbuhin ang inspector sa CLI mode kaysa sa browser.
-> Magbasa pa tungkol sa inspector [dito](https://github.com/modelcontextprotocol/inspector).
+> Magbasa pa tungkol sa [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+### Automated na protocol test
+
+Mula sa buong clone ng repository, sundin ang [mga tagubilin sa pagsubok ng .NET](../../../tests/dotnet/README.md). Sinusuri ng test suite ang pagtuklas, paglilista, `add_numbers`, mga error sa hindi sinusuportahang bersyon, mga HTTP metadata header, kawalan ng mga protocol session, at pagtanggi sa mga hindi pinagkakatiwalaang origin, hindi nakalistang host, at standalone na GET stream.
+
+Kung wala sa npm registry mo ang naka-pin na release ng Inspector, ipinapaliwanag ng naka-link na
+mga tagubilin sa pagsubok kung paano ito buuin mula sa source. Panatilihin ang
+`--protocol-era modern` upang maiwasan ang lumang default ng CLI.
+
+## Pag-troubleshoot
+
+Kung hindi makakonekta ang Inspector, tiyaking tumatakbo ang server sa port 3001 at
+pinili mo ang Streamable HTTP kasama ang endpoint na ipinakita sa itaas.
+
+## Suriin ang iyong pagkaunawa
+
+Nagpapatotoo ba sa mga tumatawag ang loopback demo na ito? Hindi. Magdagdag ng naaangkop na authorization
+at mga kontrol sa deployment bago ito gawing available sa malayuan.
+
+## Buod
+
+Pinangangasiwaan ng lokal na server ang mga tawag sa calculator tool sa Streamable HTTP.
+
+## Ano ang susunod
+
+Magpatuloy sa [MCP Inspector](../../../13-mcp-inspector/README.md).
 
 ---
 
-**Paunawa**:  
-Ang dokumentong ito ay isinalin gamit ang AI translation service na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't sinisikap naming maging tumpak, tandaan na ang mga awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa kanyang katutubong wika ang dapat ituring na opisyal na sanggunian. Para sa mahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang hindi pagkakaunawaan o maling interpretasyon na dulot ng paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Pagtatanggi**:
+Ang dokumentong ito ay isinalin gamit ang serbisyo ng AI translation na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't nagsusumikap kami para sa katumpakan, pakatandaan na ang awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang maling pagkakaintindi o maling interpretasyon na nagmula sa paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

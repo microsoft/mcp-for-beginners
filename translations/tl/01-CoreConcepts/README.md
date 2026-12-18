@@ -1,716 +1,861 @@
-# Mga Pangunahing Konsepto ng MCP: Pag-master sa Model Context Protocol para sa Integrasyon ng AI
+# Mga pangunahing konsepto ng MCP: mga host, client, at server
 
-[![MCP Core Concepts](../../../translated_images/tl/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
+**Nakaraan:** [Panimula sa MCP](../00-Introduction/README.md) ·
+**Susunod:** [Ang rebisyon noong 2026-07-28](./mcp-2026-07-28.md)
 
-_(I-click ang larawan sa itaas upang panoorin ang video ng araling ito)_
+Para sa araling ito, ginagamit ang [espesipikasyon ng MCP noong 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ang [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol) ay isang makapangyarihan, standardisadong balangkas na nag-o-optimize ng komunikasyon sa pagitan ng Large Language Models (LLMs) at mga panlabas na kasangkapan, aplikasyon, at mga pinagkukunan ng datos.
-Ang gabay na ito ay maglalakad sa iyo sa mga pangunahing konsepto ng MCP. Malalaman mo ang tungkol sa client-server architecture nito, mahahalagang bahagi, mekanismo ng komunikasyon, at mga pinakamahusay na kasanayan sa pagpapatupad.
+[![Mga Pangunahing Konsepto ng MCP](../../../translated_images/tl/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
 
-- **Malinaw na Pahintulot ng User**: Lahat ng pag-access ng datos at mga operasyon ay nangangailangan ng malinaw na pagsang-ayon ng user bago isagawa. Kailangang malinaw sa mga user kung anong datos ang maa-access at kung anong mga aksyon ang gagawin, na may detalyadong kontrol sa mga permiso at awtorisasyon.
+Piliin ang larawan sa itaas para panoorin ang opsyonal na video ng aralin. Maaaring ipakita nito ang
+mas naunang rebisyon ng protocol; gamitin ang araling ito para sa kasalukuyang modelo ng kahilingan.
 
-- **Proteksyon sa Pribadong Datos**: Ang datos ng user ay inilalantad lamang kung may malinaw na pahintulot at dapat maprotektahan ng matibay na mga kontrol sa pag-access sa buong lifecycle ng pakikipag-ugnayan. Kailangan pigilan ng mga pagpapatupad ang hindi awtorisadong transmisyon ng datos at panatilihin ang mahigpit na mga hangganan ng privacy.
+Ang [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol)
+ay nagbibigay ng pamantayang paraan para ikonekta ng mga application ang mga panlabas na tool at
+data. Maaaring magmungkahi ang isang malaking modelo ng wika (LLM) na gumamit ng tool, ngunit ang
+application ang magpapasya kung ipapadala ang kahilingan at kung ano ang ibabahagi.
 
-- **Kaligtasan ng Pagsasagawa ng Kasangkapan**: Bawat pagtawag ng kasangkapan ay nangangailangan ng malinaw na pagsang-ayon ng user na may malinaw na pag-unawa sa functionality, mga parameter, at posibleng epekto ng kasangkapan. Kailangan ng matibay na mga hangganan ng seguridad upang maiwasan ang hindi sinasadyang, hindi ligtas, o mapanirang pagsasagawa ng kasangkapan.
+**Kinakailangan muna:** Basahin ang [panimula](../00-Introduction/README.md). Hindi
+kinakailangan ang programming environment, account, o naunang karanasan sa MCP para sa
+konseptuwal na pagsasanay.
 
-- **Seguridad ng Transport Layer**: Lahat ng mga channel ng komunikasyon ay dapat gumamit ng angkop na mga mekanismo ng encryption at authentication. Ang mga remote na koneksyon ay dapat magpatupad ng mga secure na transport protocol at angkop na pamamahala ng kredensyal.
+**Tinatayang oras:** 20–40 minuto, hindi kasama ang pag-set up at pag-download. Basahin ang
+arkitektura, mga primitive ng server, daloy ng impormasyon, at mahahalagang aral, pagkatapos ay
+gawin ang pagsasanay. Opsyonal na sangguniang materyal ang mga detalye ng protocol at code na partikular sa wika;
+balikan ang mga ito pagkatapos ng unang aralin tungkol sa server.
 
-#### Mga Patnubay sa Pagpapatupad:
+## Mga terminong dapat malaman
 
-- **Pamamahala ng Permiso**: Magpatupad ng masusing mga sistema ng permiso na nagpapahintulot sa mga user na kontrolin kung aling mga server, kasangkapan, at mga pinagkukunan ang maa-access
-- **Pagpapatunay at Awtorisasyon**: Gamitin ang seguradong mga pamamaraan ng pagpapatunay (OAuth, API keys) na may wastong pamamahala ng token at expiration
-- **Pagpapatunay ng Input**: Patunayan ang lahat ng mga parameter at input ng datos ayon sa mga tinukoy na schema upang maiwasan ang injection attacks
-- **Audit Logging**: Panatilihin ang kumpletong talaan ng lahat ng operasyon para sa pagmo-monitor ng seguridad at pagsunod
+- **Protocol:** mga napagkasunduang tuntunin sa pagpapalitan ng mga mensahe.
+- **Host:** ang application na ginagamit mo. Nagpapadala ang Client nito ng **client** mga mensahe ng MCP sa isang
+  **server**, programang nagbibigay ng mga kakayahan.
+- **Transport:** kung paano naglalakbay ang mga mensahe. Ang standard input/output (stdio) ang nag-uugnay sa
+  mga lokal na proseso; nagpapadala naman ng mga mensahe ang Streamable HTTP sa HTTP.
+- **JSON-RPC:** isang format para sa mga kahilingan at tugon na nakasulat sa JSON. Inilalarawan ng
+  **schema** ang anyo at mga limitasyon ng data gaya ng mga input ng tool.
+- **Kakayahan:** isang suportadong feature. **Pagtuklas** nagbibigay-daan sa client na malaman kung ano ang sinusuportahan ng isang
+  server; ang isang **URI** ay identifier para sa isang resource.
+- **Kahilingan na may maraming round trip (MRTR):** kahilingan kung saan nagbabalik ang server ng
+  resultang nangangailangan ng input at maaaring muling subukan ng client gamit ang hiniling na input.
 
-## Pangkalahatang-Paningin
+## Mga pangunahing layunin sa pagkatuto
 
-Sinasaliksik ng araling ito ang pangunahing arkitektura at mga bahagi na bumubuo sa Model Context Protocol (MCP) ecosystem. Malalaman mo ang tungkol sa client-server architecture, mga pangunahing bahagi, at mekanismo ng komunikasyon na nagpapagana sa pakikipag-ugnayan ng MCP.
+Sa pagtatapos ng araling ito, magagawa mong:
 
-## Mga Pangunahing Layunin sa Pagkatuto
+- Maunawaan ang arkitekturang client-server ng MCP.
+- Tukuyin ang mga tungkulin at responsibilidad ng mga Host, Client, at Server.
+- Suriin ang mga pangunahing feature na dahilan kung bakit nababagong integration layer ang MCP.
+- Matutuhan kung paano dumadaloy ang impormasyon sa ekosistema ng MCP.
+- Ilarawan ang isang ligtas na kahilingan ng tool at subukan ang iyong pagkaunawa gamit ang isang halimbawa.
 
-Pagkatapos ng araling ito, ikaw ay:
+## Arkitektura ng MCP: mas malalim na pagtalakay
 
-- Mauunawaan ang MCP client-server architecture.
-- Matutukoy ang mga papel at responsibilidad ng mga Hosts, Clients, at Servers.
-- Masusuri ang mga pangunahing tampok na gumagawa sa MCP bilang isang flexible na layer ng integrasyon.
-- Matutunan kung paano dumadaloy ang impormasyon sa loob ng MCP ecosystem.
-- Makakuha ng praktikal na kaalaman sa pamamagitan ng mga halimbawa ng code sa .NET, Java, Python, at JavaScript.
+Nakabatay ang ekosistema ng MCP sa modelong client-server. Dahil modular ang estrukturang ito, mahusay na nakikipag-ugnayan ang mga AI application sa mga tool, database, API, at resource na nagbibigay ng konteksto. Himayin natin ang arkitekturang ito at talakayin ang mga pangunahing bahagi nito.
 
-## MCP Arkitektura: Mas Malalim na Pagsilip
-
-Ang MCP ecosystem ay itinayo sa isang client-server model. Ang modular na istrukturang ito ay nagpapahintulot sa mga aplikasyon ng AI na makipag-ugnayan sa mga kasangkapan, database, API, at mga contextual na pinagkukunan nang mahusay. Hatiin natin ang arkitekturang ito sa mga pangunahing bahagi nito.
-
-Sa kanyang puso, sumusunod ang MCP sa client-server architecture kung saan ang isang host application ay maaaring kumonekta sa maraming servers:
+Sa pinakapuso nito, gumagamit ang MCP ng arkitekturang client-server kung saan maaaring kumonekta ang isang host application sa maraming server:
 
 ```mermaid
 flowchart LR
-    subgraph "Iyong Kompyuter"
-        Host["Host na may MCP (Visual Studio, VS Code, IDEs, Mga Tool)"]
-        S1["MCP Server A"]
-        S2["MCP Server B"]
-        S3["MCP Server C"]
-        Host <-->|"MCP Protocol"| S1
-        Host <-->|"MCP Protocol"| S2
-        Host <-->|"MCP Protocol"| S3
-        S1 <--> D1[("Lokal\Data Source A")]
-        S2 <--> D2[("Lokal\Data Source B")]
+    Model["Language model (local or remote)"]
+    subgraph "Host application"
+        Host["Orchestration, policy, and consent"]
+        C1["MCP client A"]
+        C2["MCP client B"]
+        C3["MCP client C"]
+        Host <--> C1
+        Host <--> C2
+        Host <--> C3
     end
-    subgraph "Internet"
-        S3 <-->|"Web APIs"| D3[("Remote\Services")]
-    end
+    Host <-->|"Model provider API"| Model
+    C1 <-->|"MCP"| S1["Local MCP server A"]
+    C2 <-->|"MCP"| S2["Local MCP server B"]
+    C3 <-->|"MCP"| S3["Remote MCP server C"]
+    S1 <--> D1[("Local data source A")]
+    S2 <--> D2[("Local data source B")]
+    S3 <-->|"Web API"| D3[("Remote service")]
 ```
 
-- **MCP Hosts**: Mga programa tulad ng VSCode, Claude Desktop, IDEs, o mga kasangkapan ng AI na nais ma-access ang datos gamit ang MCP
-- **MCP Clients**: Mga protocol client na nagpapanatili ng 1:1 na koneksyon sa mga servers
-- **MCP Servers**: Mga magagaan na programa na nagpapakita ng partikular na mga kakayahan gamit ang standardisadong Model Context Protocol
-- **Mga Lokal na Pinagkukunan ng Datos**: Mga file, database, at mga serbisyo ng iyong kompyuter na maaaring ma-access nang ligtas ng MCP servers
-- **Mga Remote na Serbisyo**: Mga panlabas na sistema na available sa internet na maaaring ikonekta ng MCP servers sa pamamagitan ng APIs.
+- **Mga MCP Host**: Mga programang gaya ng VSCode, Claude Desktop, mga IDE, o AI tool na gustong mag-access ng data sa pamamagitan ng MCP
+- **Mga MCP Client**: Mga bahagi ng protocol na nagpapanatili ng iisang lohikal na ugnayan
+  sa isang server; hindi nakadepende ang mga kahilingan ng MCP `2026-07-28` sa iisang tuluy-tuloy na
+  koneksiyon o session
+- **Mga MCP Server**: Mga magagaan na programang bawat isa ay naglalantad ng partikular na mga kakayahan sa pamamagitan ng estandardisadong Model Context Protocol
+- **Mga Lokal na Pinagmumulan ng Data**: Mga file, database, at serbisyo sa computer mo na ligtas na maa-access ng mga MCP server
+- **Mga Malayuang Serbisyo**: Mga panlabas na system na makukuha sa internet at makokonektahan ng mga MCP server sa pamamagitan ng mga API.
 
-Ang MCP Protocol ay isang umuusbong na standard na gumagamit ng date-based versioning (YYYY-MM-DD na format). Ang kasalukuyang bersyon ng protocol ay **2025-11-25**. Makikita mo ang mga pinakabagong update sa [protocol specification](https://modelcontextprotocol.io/specification/2025-11-25/)
+Patuloy na umuunlad na pamantayan ang espesipikasyon ng MCP na gumagamit ng paglalagay ng bersiyon batay sa petsa
+(format na YYYY-MM-DD). Ang kasalukuyang matatag na bersiyon ng protocol ay **2026-07-28**
+(sinuri noong Disyembre 3, 2026). Tingnan ang
+[espesipikasyon ng protocol noong 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/).
 
-> **Tumingin sa hinaharap:** isang release candidate para sa susunod na bersyon ng specification, **2026-07-28**, ay inanunsyo noong Mayo 2026 at naka-iskedyul ilabas sa Hulyo 28, 2026. Ginagawang stateless ang protocol sa transport layer (tinanggal ang `initialize` handshake at mga session ID), pinormalisa ang Extensions framework, at binabawasan ang paggamit ng Roots, Sampling, at Logging pabor sa mga bagong pattern. Tingnan ang [What's Changing in MCP: The 2026-07-28 Release Candidate](./mcp-2026-07-28-release-candidate.md) para sa buong paliwanag.
+> **Kasalukuyang release:** Ginagawang walang estado ng MCP ang protocol sa `2026-07-28` pamamagitan ng pag-aalis sa
+> layer ng transport ng `initialize` handshake at mga session ID sa antas ng protocol. Pormal din nitong itinatakda ang balangkas ng Extensions at itinatakdang laos na ang
+> Roots, Sampling, at Logging bilang pabor sa mga mas bagong pattern. Tingnan ang
+> para sa paliwanag at gabay sa paglilipat. Ang mga opsyonal na halimbawa ng code sa ibaba ay
+> [Ano ang Nagbago sa MCP: Ang Espesipikasyon noong 2026-07-28](./mcp-2026-07-28.md)
+> para sa paliwanag at gabay sa paglilipat. Nakatuon ang mga opsyonal na halimbawa ng code sa ibaba sa
+> bersiyong `2026-07-28`; inilalabel ng aralin tungkol sa release ang paghahambing nito sa nakaraan.
 
-### 1. Mga Hosts
+### 1. Mga Host
 
-Sa Model Context Protocol (MCP), ang **Mga Hosts** ay mga aplikasyon ng AI na nagsisilbing pangunahing interface kung saan nakikipag-ugnayan ang mga user sa protocol. Ang mga Hosts ang nagkokordina at namamahala ng koneksyon sa maraming MCP servers sa pamamagitan ng paglikha ng dedikadong MCP clients para sa bawat koneksyon sa server. Mga halimbawa ng Hosts ay:
+Sa Model Context Protocol (MCP), **ang mga Host** ay mga AI application na nagsisilbing pangunahing interface na ginagamit ng mga user sa pakikipag-ugnayan sa protocol. Pinangangasiwaan ng mga Host ang maraming MCP server sa pamamagitan ng mga nakatalagang client, na may iisang lohikal na ugnayan ng client para sa bawat server. Kabilang sa mga halimbawa ng Host ang:
 
-- **Mga Aplikasyong AI**: Claude Desktop, Visual Studio Code, Claude Code
-- **Mga Development Environment**: Mga IDE at code editors na may MCP integration
-- **Mga Pasadyang Aplikasyon**: Mga purpose-built na ahente at kasangkapan ng AI
+- **Mga AI Application**: Claude Desktop, Visual Studio Code, Claude Code
+- **Mga Kapaligiran sa Pag-develop**: Mga IDE at code editor na may integrasyon sa MCP  
+- **Mga Custom na Application**: Mga AI agent at tool na ginawa para sa partikular na layunin
 
-Ang **Mga Hosts** ay mga aplikasyon na nagkokordina ng pakikipag-ugnayan sa AI model. Sila ay:
+**Ang mga Host** ay mga application na nangangasiwa sa mga pakikipag-ugnayan sa modelo ng AI. Sila ay:
 
-- **Nag-o-orchestrate ng AI Models**: Nagpapatakbo o nakikipag-ugnayan sa LLMs para gumawa ng mga tugon at magkoordina ng mga AI workflow
-- **Namamahala ng mga Client Connection**: Lumilikha at nagpapanatili ng isang MCP client bawat koneksyon sa MCP server
-- **Kinokontrol ang User Interface**: Naghahandle ng daloy ng pag-uusap, interaksyon ng user, at presentasyon ng mga tugon
-- **Nagpapatupad ng Seguridad**: Kinokontrol ang mga permiso, constrain ng seguridad, at pagpapatunay
-- **Naghahandle ng Pahintulot ng User**: Pinamamahalaan ang pag-apruba ng user para sa pagbabahagi ng datos at pagsasagawa ng kasangkapan
+- **Nag-oorkestra ng mga Modelo ng AI**: Nagpapatakbo o nakikipag-ugnayan sa mga LLM para bumuo ng mga tugon at mag-ugnay-ugnay ng mga workflow ng AI
+- **Namamahala ng mga Ugnayan ng Client**: Gumagawa at namamahala ng isang MCP client para sa bawat MCP
+  server na ginagamit ng host
+- **Kumokontrol sa User Interface**: Namamahala sa daloy ng pag-uusap, pakikipag-ugnayan ng user, at pagpapakita ng tugon  
+- **Nagpapatupad ng Seguridad**: Kumokontrol sa mga pahintulot, limitasyon sa seguridad, at pagpapatotoo
+- **Namamahala sa Pahintulot ng User**: Namamahala sa pag-apruba ng user para sa pagbabahagi ng data at pagpapatakbo ng tool
 
+### 2. Mga Client
 
-### 2. Mga Clients
+**Ang mga Client** ay mga bahagi ng protocol na ginagawa ng isang host para sa mga partikular na MCP
+server. Isa itong lohikal na ugnayang one-to-one, hindi kahingian para sa isang
+tuluy-tuloy na koneksiyon sa network. Sa MCP `2026-07-28`, bawat kahilingan ay
+buo sa sarili nito at maaaring pangasiwaan ng anumang instance ng server.
 
-Ang **Mga Clients** ay mahahalagang bahagi na nagpapanatili ng dedikadong one-to-one na koneksyon sa pagitan ng Mga Hosts at mga MCP server. Bawat MCP client ay ini-instantiate ng Host upang kumonekta sa partikular na MCP server, na tinitiyak ang organisado at ligtas na mga channel ng komunikasyon. Pinapayagan ng maraming clients ang Mga Hosts na kumonekta sa maraming server nang sabay-sabay.
+**Ang mga Client** ay mga bahaging pangkoneksiyon sa loob ng host application. Sila ay:
 
-Ang **Mga Clients** ay mga connector na bahagi sa loob ng host application. Sila ay:
+- **Komunikasyon sa Protocol**: Nagpapadala ng mga kahilingan sa JSON-RPC 2.0 gaya ng `tools/call`, `resources/read`, at `prompts/get`; hindi MCP request ang mismong mensahe ng chat ng user
+- **Pagtuklas ng Kakayahan**: Gumagamit ng `server/discover` para malaman ang mga sinusuportahang
+  bersiyon ng protocol, kakayahan, at extension ng server
+- **Pagpapatakbo ng Tool**: Nagpapadala ng mga tawag sa tool na pinahintulutan ng host at ibinabalik ang mga resulta nito sa host
+- **Mga Update sa Real-time**: Nagpapaalam na tatanggap ng mga sinusuportahang notification ng pagbabago gamit ang `subscriptions/listen`
+- **Pagproseso ng Tugon**: Nagde-decode ng mga resulta ng protocol; nagpapasya ang host kung ano ang makararating sa modelo at user interface
 
-- **Protocol Communication**: Nagpapadala ng JSON-RPC 2.0 na mga request sa mga server kasama ang mga prompt at mga tagubilin
-- **Capability Negotiation**: Nakikipag-negosasyon ng mga suportadong tampok at bersyon ng protocol sa mga server sa panahon ng initialization
-- **Pagsasagawa ng Kasangkapan**: Pinamamahalaan ang mga tool execution request mula sa mga modelo at pinoproseso ang mga tugon
-- **Real-time Updates**: Naghahandle ng mga notification at real-time updates mula sa mga server
-- **Response Processing**: Pinoproseso at inaayos ang mga tugon mula sa server para ipakita sa mga user
+### 3. Mga Server
 
-### 3. Mga Servers
+**Ang mga Server** ay mga programang nagbibigay ng konteksto, tool, at kakayahan sa mga MCP client. Maaari silang tumakbo nang lokal (sa iisang makina ng Host) o nang malayuan (sa mga panlabas na platform), at sila ang may pananagutan sa pangangasiwa sa mga kahilingan ng client at pagbibigay ng mga nakabalangkas na tugon. Naglalantad ang mga server ng partikular na tungkulin sa pamamagitan ng estandardisadong Model Context Protocol.
 
-Ang **Mga Servers** ay mga programa na nagbibigay ng konteksto, mga kasangkapan, at mga kakayahan sa MCP clients. Maaari silang magpatakbo nang lokal (sa parehong makina ng Host) o remote (sa mga panlabas na platform), at responsable sa paghawak ng mga request ng client at pagbibigay ng istrakturadong tugon. Ipinapakita ng mga server ang partikular na functionality sa pamamagitan ng standardisadong Model Context Protocol.
+**Ang mga Server** ay mga serbisyong nagbibigay ng konteksto at mga kakayahan. Sila ay:
 
-Ang **Mga Servers** ay mga serbisyo na nagbibigay ng konteksto at kakayahan. Sila ay:
+- **Pagpaparehistro ng Feature**: Nagpaparehistro at naglalantad ng mga magagamit na primitive (resource, prompt, tool) sa mga client
+- **Pagproseso ng Kahilingan**: Tumatanggap at nagpapatakbo ng mga tawag sa tool, kahilingan para sa resource, at kahilingan para sa prompt mula sa mga client
+- **Pagbibigay ng Konteksto**: Nagbibigay ng impormasyong nagbibigay-konteksto at data para pagandahin ang mga tugon ng modelo
+- **Pamamahala ng Estado**: Nagpapanatili ng estado ng application gamit ang mga tahasang handle na ipinapasa
+  sa mga kahilingan kapag kinakailangan; walang `2026-07-28` session sa antas ng protocol ang MCP
+- **Mga Notification sa Real-time**: Nagpapadala ng mga notification ng pagbabago sa mga client lamang na nagpaalam na tatanggap sila nito sa pamamagitan ng `subscriptions/listen`; nananatili sa stream ng tugon ng orihinal na kahilingan ang progreso na kaugnay ng kahilingan
 
-- **Pagpaparehistro ng Feature**: Nirerehistro at inilalantad ang mga available na primitives (mga resources, prompt, kasangkapan) sa mga client
-- **Pagpoproseso ng Request**: Tumatanggap at nagsasagawa ng tool calls, mga kahilingan sa resource, at prompt requests mula sa mga client
-- **Pagbibigay ng Konteksto**: Nagbibigay ng kontekstwal na impormasyon at datos upang mapahusay ang mga tugon ng modelo
-- **Pamamahala ng Estado**: Pinapanatili ang estado ng session at humahawak ng stateful interaction kung kinakailangan
-- **Real-time Notifications**: Nagpapadala ng mga notification tungkol sa pagbabago ng kakayahan at update sa mga nakakonektang client
+Maaaring gumawa ng mga server ang sinuman para palawakin ang mga kakayahan ng modelo gamit ang mga espesyalisadong tungkulin, at sinusuportahan ng mga ito ang pag-deploy sa lokal at malayuang kapaligiran.
 
-Ang mga server ay maaaring gawin ng sinuman upang palawakin ang kakayahan ng modelo gamit ang espesyalisadong functionality, at sinusuportahan nila ang parehong lokal at remote na sitwasyon ng deployment.
+### 4. Mga primitive ng server
 
-### 4. Mga Primitives ng Server
+Ang mga server sa Model Context Protocol (MCP) ay nagbibigay ng tatlong pangunahing **primitive** na tumutukoy sa mga pundamental na sangkap para sa mas mayamang pakikipag-ugnayan ng mga client, host, at modelo ng wika. Tinutukoy ng mga primitive na ito ang mga uri ng impormasyong nagbibigay-konteksto at mga aksiyong makukuha sa protocol.
 
-Sa Model Context Protocol (MCP), ang mga server ay nagbibigay ng tatlong pangunahing **primitives** na naglalarawan ng pundamental na mga bloke para sa masaganang interaksyon sa pagitan ng mga client, host, at mga language model. Ang mga primitives na ito ay tumutukoy sa uri ng kontekstwal na impormasyon at mga aksyon na available sa protocol.
+Maaaring maglantad ang mga MCP server ng anumang kombinasyon ng sumusunod na tatlong pangunahing primitive:
 
-Maaaring ilantad ng mga MCP server ang alinmang kombinasyon ng sumusunod na tatlong pangunahing primitives:
+#### Mga Resource
 
-#### Mga Resources 
+**Ang mga Resource** ay mga pinagmumulan ng data na nagbibigay ng impormasyong nagbibigay-konteksto sa mga AI application. Kinakatawan ng mga ito ang static o dynamic na nilalamang makapagpapahusay sa pag-unawa at pagpapasya ng modelo:
 
-Ang **Mga Resources** ay mga pinagkukunan ng datos na nagbibigay ng kontekstwal na impormasyon sa mga aplikasyon ng AI. Kinakatawan nila ang static o dynamic na nilalaman na maaaring magpahusay ng pag-unawa at paggawa ng desisyon ng modelo:
+- **Data na Nagbibigay-konteksto**: Nakaayos na impormasyon at konteksto para gamitin ng modelo ng AI
+- **Mga Batayang Kaalaman**: Mga imbakan ng dokumento, artikulo, manwal, at papel-pananaliksik
+- **Mga Lokal na Pinagmumulan ng Data**: Mga file, database, at lokal na impormasyon ng system  
+- **Panlabas na Data**: Mga tugon ng API, serbisyo sa web, at data mula sa malayuang system
+- **Dynamic na Nilalaman**: Data sa real-time na nag-a-update batay sa mga panlabas na kondisyon
 
-- **Kontekstwal na Datos**: Istrakturang impormasyon at konteksto para sa konsumo ng AI model
-- **Mga Kaalamang Base**: Mga repositoryo ng dokumento, artikulo, manual, at mga papel-pananaliksik
-- **Lokal na Pinagkukunan ng Datos**: Mga file, database, at impormasyon ng lokal na sistema
-- **Panlabas na Datos**: Mga tugon ng API, mga web service, at datos mula sa mga remote na sistema
-- **Dynamic na Nilalaman**: Real-time na datos na nag-a-update base sa mga panlabas na kondisyon
-
-Ang mga resources ay tinutukoy ng URI at sinusuportahan ang pagtuklas gamit ang `resources/list` at pagkuha gamit ang `resources/read` na mga pamamaraan:
+Tinutukoy ang mga Resource sa pamamagitan ng mga URI at sinusuportahan ng mga ito ang pagtuklas gamit ang `resources/list` at pagkuha gamit ang mga `resources/read` method:
 
 ```text
-file://documents/project-spec.md
+file:///documents/project-spec.md
 database://production/users/schema
 api://weather/current
 ```
 
-#### Mga Prompts
+Mga halimbawang identifier lamang ang mga URI na ito, hindi mga kahilingan para i-access ang mga system na iyon.
+Inilalathala ang mga resource na may parameter sa pamamagitan ng `resources/templates/list`.
+Pinipili ng host kung aling nilalaman ng resource ang isasama sa konteksto ng modelo.
 
-Ang **Mga Prompts** ay mga reusable na template na tumutulong sa istraktura ng mga interaksyon sa mga language model. Nagbibigay sila ng standardisadong mga pattern ng interaksyon at template na mga workflow:
+#### Mga Prompt
 
-- **Template-based Interaction**: Pre-istrakturang mga mensahe at panimulang usapan
-- **Workflow Templates**: Standardisadong pagkakasunod-sunod para sa mga karaniwang gawain at interaksyon
-- **Few-shot Examples**: Mga halimbawa ng template para sa pagtuturo sa modelo
-- **System Prompts**: Mga pundamental na prompt na nagtatakda ng ugali at konteksto ng modelo
-- **Dynamic Templates**: Mga parameterized na prompt na umaangkop sa partikular na mga konteksto
+**Ang mga Prompt** ay mga template na maaaring gamitin muli para makatulong sa pag-aayos ng mga pakikipag-ugnayan sa mga modelo ng wika. Nagbibigay ang mga ito ng mga estandardisadong pattern ng pakikipag-ugnayan at mga workflow na nakabatay sa template:
 
-Sinusuportahan ng prompts ang variable substitution at maaaring matuklasan sa pamamagitan ng `prompts/list` at makuha gamit ang `prompts/get`:
+- **Mga Pakikipag-ugnayang Nakabatay sa Template**: Mga paunang inayos na mensahe at panimula ng pag-uusap
+- **Mga Template ng Workflow**: Mga estandardisadong pagkakasunod-sunod para sa karaniwang gawain at pakikipag-ugnayan
+- **Mga Halimbawang Few-shot**: Mga template na gumagamit ng mga halimbawa para magbigay ng tagubilin sa modelo
+- **Mga Tagubiling Pinipili ng Host**: Mga template na maaaring isama ng host sa konteksto ng modelo; hindi ito paraan para mapalitan ng server ang mga tagubilin ng host para sa system
+- **Mga Dynamic na Template**: Mga prompt na may parameter at umaangkop sa mga partikular na konteksto
+
+Sinusuportahan ng mga Prompt ang pagpapalit ng variable at maaaring matuklasan sa pamamagitan ng `prompts/list` at makuha gamit ang `prompts/get`:
 
 ```markdown
 Generate a {{task_type}} for {{product}} targeting {{audience}} with the following requirements: {{requirements}}
 ```
 
-#### Mga Kasangkapan (Tools)
+Halimbawa lamang ito ng teksto ng template, hindi mensahe sa MCP wire o kinakailangang
+sintaks ng interpolation. Ipinapatupad ng server ang pagpapalit ng argumento; karaniwang
+pinipili ng user ang prompt sa pamamagitan ng host.
 
-Ang **Mga Kasangkapan** ay mga executable na function na maaaring tawagan ng AI models upang magsagawa ng partikular na mga aksyon. Kinakatawan nila ang mga "pandiwa" ng MCP ecosystem, na nagpapahintulot sa mga modelo na makipag-ugnayan sa mga panlabas na sistema:
+#### Mga Tool
 
-- **Executable Function**: Discrete na operasyon na maaaring tawagin ng mga modelo gamit ang partikular na mga parameter
-- **Integrasyon ng Panlabas na Sistema**: Mga tawag sa API, query sa database, operasyon ng file, kalkulasyon
-- **Natanging Pagkakakilanlan**: Bawat kasangkapan ay may natatanging pangalan, paglalarawan, at schema ng parameter
-- **Istrakturang I/O**: Tumanggap ang mga kasangkapan ng na-validate na mga parameter at nagbabalik ng istrakturadong, typed na mga tugon
-- **Kakayahan sa Aksyon**: Pinapayagan ang mga modelo na gumawa ng mga tunay na aksyon at kumuha ng live na datos
+**Ang mga Tool** ay mga naipapatakbong function na maaaring imungkahing gamitin ng isang modelo. Inilalapat ng host ang mga pagsusuri sa patakaran at pahintulot, saka ipinapadala ng MCP client nito ang tawag sa server. Kinakatawan ng mga Tool ang mga “pandiwa” ng ekosistema ng MCP:
 
-Ang mga kasangkapan ay tinutukoy gamit ang JSON Schema para sa validation ng parameter at natutuklasan sa pamamagitan ng `tools/list` at naisakatuparan gamit ang `tools/call`. Maaari ring magsama ang mga kasangkapan ng **icons** bilang dagdag na metadata para sa mas mahusay na presentasyon sa UI.
+- **Mga Naipapatakbong Function**: Mga hiwa-hiwalay na operasyong maaaring tawagin ng mga modelo gamit ang mga partikular na parameter
+- **Integrasyon sa Panlabas na System**: Mga tawag sa API, query sa database, operasyon sa file, kalkulasyon
+- **Natatanging Pagkakakilanlan**: May natatanging pangalan, paglalarawan, at schema ng parameter ang bawat tool
+- **Nakaayos na Input//Output**: Tumatanggap ang mga Tool ng napatunayang parameter at nagbabalik ng mga nakabalangkas at may-type na tugon
+- **Mga Kakayahang Magsagawa ng Aksyon**: Nagbibigay-daan sa mga modelo na magsagawa ng mga aksiyon sa totoong mundo at kumuha ng live na data
 
-**Tool Annotations**: Sinusuportahan ng mga kasangkapan ang mga behavioral annotations (hal., `readOnlyHint`, `destructiveHint`) na naglalarawan kung ang isang kasangkapan ay read-only o mapanira, na tumutulong sa mga client na gumawa ng masuportahang mga desisyon tungkol sa pagsasagawa ng kasangkapan.
+Tinutukoy ang mga Tool gamit ang JSON Schema para sa pagpapatunay ng parameter at natutuklasan ang mga ito sa pamamagitan ng `tools/list` at isinasagawa sa pamamagitan ng `tools/call`. Maaari ring magsama ng **mga icon** ang mga Tool bilang karagdagang metadata para mapahusay ang pagpapakita sa UI.
 
-Halimbawa ng depinisyon ng kasangkapan:
+**Mga Anotasyon ng Tool**: Sinusuportahan ng mga Tool ang mga anotasyong naglalarawan ng asal (hal. `readOnlyHint`, `destructiveHint`) na naglalarawan sa nilalayong asal. Mga hindi pinagkakatiwalaang pahiwatig ang mga ito, hindi pahintulot o patunay ng kaligtasan.
 
-```typescript
-server.tool(
-  "search_products", 
-  {
-    query: z.string().describe("Search query for products"),
-    category: z.string().optional().describe("Product category filter"),
-    max_results: z.number().default(10).describe("Maximum results to return")
-  }, 
-  async (params) => {
-    // Isagawa ang paghahanap at ibalik ang nakaayos na mga resulta
-    return await productService.search(params);
+Data ng protocol ang konseptuwal na depinisyon ng tool na ito, hindi tawag sa pagpaparehistro ng SDK:
+
+```json
+{
+  "name": "search_products",
+  "description": "Search the product catalog",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "minLength": 1 },
+      "category": { "type": "string" },
+      "max_results": { "type": "integer", "minimum": 1, "maximum": 100 }
+    },
+    "required": ["query"],
+    "additionalProperties": false
   }
-);
+}
 ```
 
-## Mga Client Primitives
+Pinapatunayan ng server ang mga argumento at inilalapat ang mga default na value para sa mga hindi isinamang argumento sa
+implementasyon nito; walang itinatakda ng anotasyon sa JSON Schema `default` na mga value.
+Kapag inaangkop ang mga MCP tool para sa isang provider ng modelo, panatilihin ang buong
+`inputSchema`, kabilang ang `$defs`, mga sanggunian, at mga keyword para sa komposisyon. Huwag itong
+buuin muli mula lamang sa `properties` at `required`. Kung hindi
+sinusuportahan ng provider ang isang feature ng schema, iulat ang limitasyong iyon sa halip na tahimik na alisin ang
+mga limitasyon. Panatilihin ang pagpapatunay sa panig ng server kahit nagpapatunay rin ang host.
+Tingnan ang panghuling [mga tuntunin ng schema ng tool](https://modelcontextprotocol.io/specification/2026-07-28/server/tools).
 
-Sa Model Context Protocol (MCP), ang **mga client** ay maaaring maglahad ng primitives na nagpapahintulot sa mga server na humiling ng karagdagang kakayahan mula sa host application. Ang mga client-side primitives na ito ay nagbibigay-daan sa mas masagana at interaktibong mga implementasyon ng server na maaaring maka-access ng kakayahan ng AI model at mga interaksyon ng user.
+## Mga primitive ng client
+
+Sa Model Context Protocol (MCP), **maaaring maglantad ang mga client ng mga primitive** na nagbibigay-daan sa mga server na humiling ng mga karagdagang kakayahan mula sa host application. Nagbibigay-daan ang mga primitive na ito sa panig ng client para sa mas mayaman at interaktibong implementasyon ng server na nakaka-access sa mga kakayahan ng modelo ng AI at pakikipag-ugnayan ng user.
 
 ### Sampling
 
-> **Pabatid ng Deprecation:** ang `2026-07-28` release candidate ay nagtatalaga sa Sampling bilang deprecated pabor sa direktang integrasyon sa LLM provider APIs. Patuloy itong gagana sa `2025-11-25` at sa loob ng hindi bababa sa isang taon pagkatapos ng anumang deprecation, ngunit ang mga bagong disenyo ay dapat mas pabor sa bagong pattern. Tingnan ang [What's Changing in MCP: The 2026-07-28 Release Candidate](./mcp-2026-07-28-release-candidate.md).
+> **Itinakdang laos na sa MCP `2026-07-28`:** Available pa rin ang Sampling para sa
+> pagiging tugma, ngunit dapat direktang maisama ng mga bagong implementasyon ang API ng provider ng LLM.
+> Maaari itong alisin sa unang rebisyon ng espesipikasyon na
+> ilalabas sa o pagkatapos ng Hulyo 28, 2027. Tingnan ang
+> [Ano ang Nagbago sa MCP: Ang Espesipikasyon noong 2026-07-28](./mcp-2026-07-28.md).
 
-Pinapayagan ng **Sampling** ang mga server na humiling ng mga kompletong teksto mula sa language model ng client na AI application. Pinapayagan nito ang mga server na makakuha ng kakayahan ng LLM nang hindi nilalagyan ng sariling mga dependency ang modelo:
+**Sampling** nagbibigay-daan sa mga server na humiling ng mga pagkumpleto ng modelo ng wika mula sa AI application ng client. Dahil sa primitive na ito, naa-access ng mga server ang mga kakayahan ng LLM nang hindi isinasama ang sarili nilang mga dependency ng modelo:
 
-- **Model-Independent Access**: Maaari humiling ng kompletong teksto ang mga server nang hindi kinakailangang isama ang LLM SDKs o pamahalaan ang pag-access ng modelo
-- **Server-Initiated AI**: Pinapayagan ang mga server na autonomously na gumawa ng nilalaman gamit ang AI model ng client
-- **Recursive LLM Interactions**: Sinusuportahan ang mga komplikadong sitwasyon kung saan nangangailangan ang server ng tulong ng AI para sa pagproseso
-- **Dynamic Content Generation**: Pinapayagan ang mga server na gumawa ng mga kontekstwal na tugon gamit ang modelo ng host
-- **Suporta sa Pagtawag ng Kasangkapan**: Maaari isama ng mga server ang mga parameter na `tools` at `toolChoice` upang payagan ang modelo ng client na tawagan ang mga kasangkapan habang nag-sampling
+- **Access na Hindi Nakadepende sa Modelo**: Maaaring humiling ng mga pagkumpleto ang mga server nang hindi nagsasama ng mga SDK ng LLM o namamahala ng access sa modelo
+- **AI na Saklaw ng Kahilingan**: Maaaring humiling ang server ng pagkumpleto habang pinangangasiwaan ang suportadong kahilingan ng client, alinsunod sa patakaran ng host
+- **Mga Recursive na Pakikipag-ugnayan sa LLM**: Sumusuporta sa mga komplikadong sitwasyon kung saan kailangan ng mga server ng tulong ng AI sa pagproseso
+- **Pagbuo ng Dynamic na Nilalaman**: Nagbibigay-daan sa mga server na lumikha ng mga tugong may konteksto gamit ang modelo ng host
+- **Suporta sa Pagtawag ng Tool**: Maaaring magsama ang mga server ng `tools` at `toolChoice` mga parameter para pahintulutan ang modelo ng client na tumawag ng mga tool habang nagsasagawa ng sampling
 
-Ang Sampling ay sinimulan sa pamamagitan ng `sampling/complete` na pamamaraan, kung saan nagpapadala ng mga kahilingan ng kompletong teksto ang mga server sa mga client.
+Sa rebisyong ito, isinasama ng compatibility sampling ang `sampling/createMessage` sa loob ng
+isang `InputRequiredResult`; hindi ito hiwalay na RPC mula server papunta sa client.
 
-### Mga Roots
+### Roots
 
-> **Pabatid ng Deprecation:** ang `2026-07-28` release candidate ay nagtatalaga sa Roots bilang deprecated pabor sa mga parameter ng kasangkapan, mga resource URI, o konfigurasyon ng server. Patuloy itong gagana sa `2025-11-25` at sa loob ng hindi bababa sa isang taon pagkatapos ng anumang deprecation. Tingnan ang [What's Changing in MCP: The 2026-07-28 Release Candidate](./mcp-2026-07-28-release-candidate.md).
+> **Itinakdang laos na sa MCP `2026-07-28`:** Available pa rin ang Roots para sa
+> pagiging tugma, ngunit dapat ipasa ng mga bagong implementasyon ang mga direktoryo o file sa pamamagitan ng
+> mga parameter ng tool, mga URI ng resource, o configuration ng server. Kwalipikado ang Roots
+> na alisin sa unang rebisyon ng espesipikasyon na ilalabas sa o pagkatapos ng Hulyo
+> 28, 2027. Tingnan ang
+> [Ano ang Bago sa MCP: Ang Espesipikasyon ng 2026-07-28](./mcp-2026-07-28.md).
 
-Nagbibigay ang **Roots** ng standardisadong paraan para sa mga client na ilantad ang mga hangganan ng filesystem sa mga server, na tumutulong sa mga server na maunawaan kung anong mga direktoryo at file ang maa-access nila:
+**Roots** ay nagbibigay ng estandardisadong paraan para matukoy ng mga client ang mga lokasyon ng filesystem
+na may kaugnayan sa mga server:
 
-- **Filesystem Boundaries**: Naglalarawan ng mga hangganan kung saan maaaring gumalaw ang mga server sa loob ng filesystem
-- **Kontrol sa Pag-access**: Tinutulungan ang mga server na maunawaan kung aling mga direktoryo at file ang may pahintulot silang ma-access
-- **Dynamic na Update**: Maaari abisuhan ng mga client ang mga server kapag nagbago ang listahan ng roots
-- **URI-Based Identification**: Ginagamit ng Roots ang `file://` URI para tukuyin ang naa-access na mga direktoryo at file
+- **Mga Pahiwatig sa Filesystem**: Tinutukoy ang mga direktoryo at file na may kaugnayan sa kahilingan
+- **Hiwalay sa Awtorisasyon**: Hindi nagbibigay ng access o nagpapatupad ng hangganan ng seguridad
+- **Kakayahan sa Bawat Kahilingan**: Inihahayag ng mga client ang suporta sa Roots sa metadata ng kahilingan
+- **Pagkakakilanlang Batay sa URI**: Gumagamit ang Roots ng mga `file://` URI upang tukuyin ang mga naa-access na direktoryo at file
 
-Natutuklasan ang Roots sa pamamagitan ng `roots/list` na pamamaraan, kasama ng mga client na nagpapadala ng `notifications/roots/list_changed` kapag nagbago ang mga roots.
+Sa MCP `2026-07-28`, humihiling ang server ng `roots/list` sa pamamagitan ng
+`InputRequiredResult` habang pinoproseso ang sinusuportahang kahilingan ng client. Ibinabalik ng client
+ang mga root kapag muli nitong sinubukan ang orihinal na kahilingan.
 
-### Elicitation  
+### Elicitation
 
-Pinapayagan ng **Elicitation** ang mga server na humiling ng karagdagang impormasyon o kumpirmasyon mula sa mga user sa pamamagitan ng client interface:
+**Elicitation** nagbibigay-daan sa mga server na humiling ng karagdagang impormasyon o kumpirmasyon mula sa mga user sa pamamagitan ng interface ng client:
 
-- **Mga Kahilingan sa Input ng User**: Maaari humingi ang mga server ng karagdagang impormasyon kapag kailangan para sa pagsasagawa ng kasangkapan
-- **Mga Dialog sa Kumpirmasyon**: Humihiling ng pag-apruba ng user para sa mga sensitibo o may malaking epekto na operasyon
-- **Mga Interactive na Workflow**: Pinapayagan ang mga server na gumawa ng hakbang-hakbang na interaksyon sa user
-- **Dynamic na Koleksyon ng Parameter**: Kinokolekta ang nawawala o opsyunal na mga parameter habang isinasagawa ang kasangkapan
+- **Mga Kahilingan para sa Input ng User**: Maaaring humingi ang mga server ng karagdagang impormasyon kapag kailangan ito para maisagawa ang tool
+- **Mga Dialog ng Kumpirmasyon**: Humihingi ng pag-apruba ng user para sa sensitibo o may malaking epekto na mga operasyon
+- **Mga Interaktibong Workflow**: Nagbibigay-daan sa mga server na lumikha ng mga sunod-sunod na interaksiyon ng user
+- **Dinamikong Pangangalap ng Parameter**: Kinakalap ang nawawala o opsyonal na mga parameter habang isinasagawa ang tool
 
-Ginagawa ang mga elicitation request gamit ang `elicitation/request` na pamamaraan upang mangolekta ng input mula sa user sa pamamagitan ng interface ng client.
+Gumagamit ang Elicitation ng paraang `elicitation/create` sa loob ng isang
+`InputRequiredResult` upang mangalap ng input ng user sa pamamagitan ng interface ng client.
+Dapat ihayag ng host ang kaugnay na kakayahan ng elicitation. Maaari itong tumanggi
+o magkansela, at hindi dapat ipagpalagay ng server na may muling pagsubok na magaganap. Hindi dapat mangalap ang form elicitation
+ng mga password, token, o iba pang sensitibong kredensyal.
 
-**URL Mode Elicitation**: Maaari ring humiling ang mga server ng URL-based na interaksyon ng user, na nagpapahintulot sa mga server na idirekta ang mga user sa mga panlabas na web page para sa authentication, kumpirmasyon, o pagsagot ng datos.
+**Elicitation sa URL Mode**: Maaaring humiling ang mga server ng interaksiyon sa web sa labas ng pangunahing daloy.
+Ipinapakita ng host ang destinasyon upang masuri ito ng user; ang pagkumpleto sa interaksiyong iyon
+ay hindi mismo nagbibigay ng pahintulot na magsagawa ng hiwalay na aksiyon ng tool. Sa
+rebisyong ito, nalalaman ng client ang kinalabasan sa pamamagitan ng muling pagsubok sa orihinal na kahilingan, hindi
+sa pamamagitan ng `notifications/elicitation/complete`.
 
-### Logging
+### Pag-log
 
+> **Hindi na ginagamit sa MCP `2026-07-28`:** Mananatiling available ang pag-log para sa
+> compatibility, ngunit dapat gumamit ang mga bagong implementasyon ng `stderr` kasama ng stdio at
+> OpenTelemetry para sa structured observability. Kwalipikadong alisin ang pag-log
+> sa unang rebisyon ng espesipikasyon na ilalabas sa o pagkatapos ng Hulyo 28, 2027. Tingnan ang
+> [Ano ang Bago sa MCP: Ang Espesipikasyon ng 2026-07-28](./mcp-2026-07-28.md).
 
-> **Pabatid ng Pagkawala ng Suporta:** ang `2026-07-28` release candidate ay nagmamarka ng Logging bilang hindi na gagamitin pabor sa `stderr` para sa stdio transports at OpenTelemetry para sa istrakturadong obserbabilidad. Patuloy itong gagana sa `2025-11-25` at hindi bababa sa isang taon pagkatapos ng anumang pagkawala ng suporta. Tingnan ang [What's Changing in MCP: The 2026-07-28 Release Candidate](./mcp-2026-07-28-release-candidate.md).
+**Pag-log** nagbibigay-daan sa mga server na magpadala ng mga structured na mensahe ng log sa mga client para sa pag-debug, pagsubaybay, at operasyonal na pagtingin:
 
-**Ang Logging** ay nagpapahintulot sa mga server na magpadala ng istrakturadong mga log message sa mga kliyente para sa pag-debug, pag-monitor, at pananaw sa operasyon:
+- **Suporta sa Pag-debug**: Nagbibigay-daan sa mga server na magbigay ng detalyadong log ng pagpapatupad para sa pag-troubleshoot
+- **Operasyonal na Pagsubaybay**: Nagpapadala ng mga update sa status at sukatan ng performance sa mga client
+- **Pag-uulat ng Error**: Nagbibigay ng detalyadong konteksto ng error at impormasyong pantukoy sa problema
+- **Mga Tala ng Audit**: Lumilikha ng komprehensibong log ng mga operasyon at desisyon ng server
 
-- **Suporta sa Pag-debug**: Pinapayagan ang mga server na magbigay ng detalyadong mga tala ng pagpapatupad para sa pagsasaayos ng problema
-- **Operational Monitoring**: Magpadala ng mga update sa katayuan at mga sukatan ng pagganap sa mga kliyente
-- **Ulat ng Error**: Magbigay ng detalyadong konteksto ng error at impormasyon ng diagnostic
-- **Audit Trails**: Lumikha ng komprehensibong mga tala ng mga operasyon at desisyon ng server
+Nangangailangan ang compatibility logging ng `io.modelcontextprotocol/logLevel` sa
+orihinal na kahilingan; `_meta`kung wala ito, hindi dapat maglabas ang server ng
+`notifications/message`. `logging/setLevel` ay inalis. Huwag kailanman sumulat ng diagnostic
+log sa stdout ng server na gumagamit ng stdio, na nakalaan para sa mga mensahe ng protocol.
 
-Ang mga log message ay ipinapadala sa mga kliyente upang magbigay ng transparency sa mga operasyon ng server at magpadali sa pag-debug.
+## Daloy ng impormasyon sa MCP
 
-## Daloy ng Impormasyon sa MCP
+Tinutukoy ng Model Context Protocol (MCP) ang isang nakabalangkas na daloy ng impormasyon sa pagitan ng mga host, client, server, at modelo. Nakakatulong ang pag-unawa sa daloy na ito upang linawin kung paano pinoproseso ang mga kahilingan ng user at kung paano isinasama ang mga panlabas na tool at data sa mga tugon ng modelo.
 
-Inilalarawan ng Model Context Protocol (MCP) ang isang istrakturadong daloy ng impormasyon sa pagitan ng mga host, kliyente, server, at modelo. Ang pag-unawa sa daloy na ito ay tumutulong upang linawin kung paano pinroseso ang mga kahilingan ng gumagamit at kung paano isinama ang mga panlabas na tool at datos sa mga tugon ng modelo.
+- **Gumagawa ng Client ang Host**
+  Gumagawa ang host ng client ng protocol para sa isang server gamit ang stdio o Streamable HTTP, ang dalawang estandardisadong transport. Nangangailangan ng tahasang kasunduan ang mga custom na transport; hindi estandardisadong MCP transport ang WebSocket.
 
-- **Pinapasimulan ng Host ang Koneksyon**  
-  Ang aplikasyon ng host (tulad ng isang IDE o chat interface) ay nagtatatag ng koneksyon sa isang MCP server, karaniwang sa pamamagitan ng STDIO, WebSocket, o iba pang suportadong transport.
+- **Pagtuklas sa Bersyon at Kakayahan**
+  Maaaring tawagin ng client ang `server/discover` upang malaman ang mga sinusuportahang bersyon at kakayahan ng server. Kasama sa bawat kahilingan ang bersyon at mga kakayahan ng client nito sa `_meta`; walang initialization handshake na nagtatatag ng session.
 
-- **Negosasyon ng Kakayahan**  
-  Nagpapalitan ang kliyente (na nakapaloob sa host) at ang server ng impormasyon tungkol sa kanilang mga sinusuportahang tampok, tool, resource, at bersyon ng protocol. Tinitiyak nito na nauunawaan ng parehong panig kung anong mga kakayahan ang magagamit para sa sesyon.
-
-- **Kahilingan ng Gumagamit**  
-  Nakikipag-ugnayan ang gumagamit sa host (hal., pagpasok ng prompt o utos). Kinokolekta ng host ang input na ito at ipinapasa ito sa kliyente para sa pagproseso.
+- **Kahilingan ng User**  
+  Nakikipag-ugnayan ang user sa host (hal., naglalagay ng prompt o utos). Iniuugnay ng host ang usapan sa modelo; hindi pinapalitan ng MCP client ang host o tumatawag sa modelo para sa host.
 
 - **Paggamit ng Resource o Tool**  
-  - Maaaring humiling ang kliyente ng karagdagang konteksto o mga resource mula sa server (tulad ng mga file, talaan ng database, o artikulo mula sa knowledge base) upang pagyamanin ang pag-unawa ng modelo.
-  - Kung napagpasyahan ng modelo na kailangan ang isang tool (hal., upang kumuha ng datos, magsagawa ng kalkulasyon, o tumawag sa API), nagpapadala ang kliyente ng kahilingan sa server para sa paggamit ng tool, tinutukoy ang pangalan ng tool at mga parametro.
+  - Maaaring humiling ang client ng karagdagang konteksto o resource mula sa server (gaya ng mga file, entry sa database, o artikulo sa knowledge base) upang palawakin ang pagkaunawa ng modelo.
+  - Kung magmungkahi ang modelo ng tool (hal., para kumuha ng data o magsagawa ng kalkulasyon), sinusuri ng host ang mga pahintulot at anumang kinakailangang pag-apruba bago ipadala ng client ang pangalan at mga argumento sa server.
 
 - **Pagpapatupad ng Server**  
-  Tinatanggap ng server ang kahilingan para sa resource o tool, isinasagawa ang kinakailangang mga operasyon (tulad ng pagpapatakbo ng isang function, pagtatanong sa database, o pagkuha ng file), at ibinabalik ang mga resulta sa kliyente sa isang istrakturadong format.
+  Tinatanggap ng server ang kahilingan para sa resource o tool, isinasagawa ang mga kinakailangang operasyon (gaya ng pagpapatakbo ng function, pagtatanong sa database, o pagkuha ng file), at ibinabalik ang mga resulta sa client sa isang nakabalangkas na format.
 
-- **Paggawa ng Tugon**  
-  Isinasama ng kliyente ang mga tugon ng server (datos ng resource, output ng tool, atbp.) sa kasalukuyang interaksyon ng modelo. Ginagamit ng modelo ang impormasyong ito upang makabuo ng komprehensibo at kontekstwal na angkop na tugon.
+- **Pagbuo ng Tugon**  
+  Ibinabalik ng client ang resulta ng protocol sa host. Itinuturing ng host na hindi pinagkakatiwalaang data ang nilalaman mula sa server at nagpapasya kung ano ang isasama sa interaksiyon ng modelo.
 
 - **Pagpapakita ng Resulta**  
-  Tinatanggap ng host ang panghuling output mula sa kliyente at ipinapakita ito sa gumagamit, kadalasan ay kinabibilangan ang teksto na nilikha ng modelo at anumang mga resulta mula sa mga pagpapatupad ng tool o paghahanap ng resource.
+  Ipinapakita ng host sa user ang tugon ng modelo at ang mga kaugnay na resulta ng tool o resource. Hindi estandardisado ng MCP ang API ng tagapagbigay ng modelo o ang user interface ng host.
 
-Pinapahintulutan ng daloy na ito ang MCP na suportahan ang mga advanced, interactive, at kontekstwal-agham na AI na aplikasyon sa pamamagitan ng seamless na pagkakabit ng mga modelo sa panlabas na mga tool at pinagkukunan ng datos.
+Dahil sa daloy na ito, nasusuportahan ng MCP ang mga sopistikado, interaktibo, at may kamalayang AI application sa pamamagitan ng tuluy-tuloy na pagkonekta ng mga modelo sa mga panlabas na tool at pinagmumulan ng data.
 
-## Arkitektura ng Protocol at mga Layer
+## Arkitektura at mga layer ng protocol
 
-Binubuo ang MCP ng dalawang natatanging architectural layers na nagtutulungan upang magbigay ng kumpletong balangkas ng komunikasyon:
+Binubuo ang MCP ng dalawang magkahiwalay na layer ng arkitektura na nagtutulungan upang magbigay ng kumpletong balangkas ng komunikasyon:
 
-### Data Layer
+### Layer ng data
 
-Ang **Data Layer** ay nagsasagawa ng pangunahing MCP protocol gamit ang **JSON-RPC 2.0** bilang pundasyon nito. Itinatakda ng layer na ito ang istruktura ng mensahe, semantika, at mga pattern ng interaksyon:
+Ipinapatupad ng **Layer ng Data** ang pangunahing MCP protocol gamit ang **JSON-RPC 2.0** bilang pundasyon nito. Tinutukoy ng layer na ito ang estruktura ng mensahe, semantika, at mga pattern ng interaksiyon:
 
-#### Pangunahing Mga Komponent:
+#### Mga pangunahing bahagi
 
-- **JSON-RPC 2.0 Protocol**: Lahat ng komunikasyon ay gumagamit ng istandardisadong format ng mensahe ng JSON-RPC 2.0 para sa tawag sa mga metodo, tugon, at mga notipikasyon
-- **Pamamahala ng Lifecycle**: Pinangangasiwaan ang pagsisimula ng koneksyon, negosasyon ng kakayahan, at pagtatapos ng sesyon sa pagitan ng mga kliyente at server
-- **Server Primitives**: Pinapayagan ang mga server na magbigay ng pangunahing functionality sa pamamagitan ng mga tool, resource, at prompt
-- **Client Primitives**: Pinapayagan ang mga server na humiling ng pag-sample mula sa mga LLM, mang-akit ng input ng gumagamit, at magpadala ng mga log message
-- **Real-time Notifications**: Sumasuporta sa asynchronous na mga notipikasyon para sa mga dynamic na update nang walang polling
+- **JSON-RPC 2.0 Protocol**: Gumagamit ang lahat ng komunikasyon ng estandardisadong format ng mensaheng JSON-RPC 2.0 para sa mga method call, tugon, at notification
+- **Pagbubersiyon at Pagtuklas**: Ipinapahayag ang bersyon ng protocol at mga kakayahan ng client sa bawat kahilingan; `server/discover` ipinapakita ang suporta ng server
+- **Mga Primitive ng Server**: Nagbibigay-daan sa mga server na maghatid ng pangunahing functionality sa pamamagitan ng mga tool, resource, at prompt
+- **Input ng Client**: Gumagamit ng MRTR para sa elicitation ng user (paghingi ng karagdagang input); nananatiling hindi na ginagamit na mga feature para sa compatibility ang Sampling at Roots
+- **Mga Notification**: Inihihiwalay ang mga subscription sa pagbabago na pinipili ng user mula sa progreso na may kaugnayan sa kahilingan
 
-#### Pangunahing Mga Tampok:
+#### Mga pangunahing feature
 
-- **Negosasyon ng Bersyon ng Protocol**: Gumagamit ng date-based na pagberberyo (YYYY-MM-DD) upang matiyak ang pagkakatugma
-- **Pagtuklas ng Kakayahan**: Nagpapalitan ang mga kliyente at server ng impormasyon tungkol sa sinusuportahang mga tampok sa panahon ng pagsisimula
-- **Stateful Sessions**: Pinapanatili ang estado ng koneksyon sa maraming interaksyon para sa pagpapatuloy ng konteksto
+- **Pakikipagkasundo sa Bersyon ng Protocol**: Gumagamit ng pagbubersiyong batay sa petsa (YYYY-MM-DD) upang matiyak ang compatibility
+- **Pagtuklas sa Kakayahan**: Maaaring tuklasin ng mga client ang mga kakayahan ng server at ideklara ang sarili nilang kakayahan sa bawat kahilingan
+- **Tahasang State ng Application**: Tinutukoy ang state sa pamamagitan ng karaniwang argumento gaya ng handle ng basket na nilikha ng server, hindi sa mga nakatagong session ng protocol; hindi kailanman kapalit ng awtorisasyon ang handle
 
-### Transport Layer
+### Layer ng transport
 
-Pinangangasiwaan ng **Transport Layer** ang mga channel ng komunikasyon, pag-frame ng mensahe, at pagpapatunay sa pagitan ng mga kalahok sa MCP:
+Pinamamahalaan ng **Layer ng Transport** ang mga channel ng komunikasyon, framing ng mensahe, at pagpapatotoo sa pagitan ng mga kalahok sa MCP:
 
-#### Sinusuportahang Mekanismo ng Transport:
+#### Mga sinusuportahang mekanismo ng transport
 
 1. **STDIO Transport**:
-   - Gumagamit ng standard input/output na mga stream para sa direktang komunikasyon ng proseso
-   - Pinakamainam para sa mga lokal na proseso sa parehong makina na walang overhead ng network
-   - Karaniwang ginagamit para sa lokal na mga implementasyon ng MCP server
+   - Gumagamit ng JSON-RPC na pinaghihiwalay ng mga newline sa standard input/at output para sa direktang komunikasyon sa pagitan ng mga proseso
+   - Angkop para sa mga lokal na prosesong nasa iisang makina nang walang HTTP listener
+   - Karaniwang ginagamit para sa mga lokal na implementasyon ng MCP server
 
 2. **Streamable HTTP Transport**:
-   - Gumagamit ng HTTP POST para sa mga mensahe mula sa client papuntang server  
-   - Opsiyonal na Server-Sent Events (SSE) para sa server papuntang client streaming
-   - Nagpapahintulot ng remote server na komunikasyon sa mga network
-   - Sinuportahan ang standard HTTP authentication (bearer tokens, API keys, custom headers)
-   - Inirerekomenda ng MCP ang OAuth para sa secure token-based na pagpapatunay
+   - Gumagamit ng HTTP POST para sa mga mensahe mula client patungo sa server  
+   - Ibinabalik ang alinman sa JSON o mga Server-Sent Event na nakatali sa kahilingan (SSE) na tugon, isang stream ng mga event sa HTTP; dapat suportahan ng mga HTTP client ang dalawa
+   - Nagbibigay-daan sa komunikasyon sa mga malayuang server sa iba't ibang network
+   - Gumagamit ng espesipikasyon ng OAuth authorization ng MCP para sa mga protektadong malayuang server
+   - Walang hiwalay na GET event stream; gumagamit ang mga pagbabagong pinili ng user ng POST `subscriptions/listen` response stream
 
-#### Abstraksyon ng Transport:
+#### Abstraksiyon ng transport
 
-Ang transport layer ay nag-aabstract ng mga detalye ng komunikasyon mula sa data layer, na nagpapahintulot ng parehong format ng mensahe ng JSON-RPC 2.0 sa lahat ng mekanismo ng transport. Pinapayagan ng abstraksyong ito ang mga aplikasyon na madaling lumipat sa pagitan ng lokal at remote na mga server.
+Inililihim ng layer ng transport sa layer ng data ang mga detalye ng komunikasyon, kaya nagagamit ang iisang format ng mensaheng JSON-RPC 2.0 sa lahat ng mekanismo ng transport. Nagbibigay-daan ang abstraksiyong ito sa mga application na tuluy-tuloy na magpalit-palit sa pagitan ng mga lokal at malayuang server.
 
-### Mga Konsiderasyon sa Seguridad
+### Mga pagsasaalang-alang sa seguridad
 
-Dapat sumunod ang mga implementasyon ng MCP sa ilang mahahalagang prinsipyo ng seguridad upang matiyak ang ligtas, mapagkakatiwalaan, at secure na interaksyon sa lahat ng operasyon ng protocol:
+Dapat sumunod ang mga implementasyon ng MCP sa ilang mahahalagang prinsipyo ng seguridad upang matiyak ang ligtas, mapagkakatiwalaan, at secure na mga interaksiyon sa lahat ng operasyon ng protocol:
 
-- **Pahintulot ng Gumagamit at Kontrol**: Dapat magbigay ng malinaw na pahintulot ang mga gumagamit bago maakses ang anumang datos o maisagawa ang mga operasyon. Dapat may malinaw na kontrol sila sa kung anong datos ang ibabahagi at alin sa mga aksyon ang pinapayagan, suportado ng madaling gamitin na mga interface para suriin at aprubahan ang mga aktibidad.
+- **Pahintulot at Kontrol ng User**: Dapat magbigay ang mga user ng tahasang pahintulot bago i-access ang anumang data o isagawa ang mga operasyon. Dapat malinaw ang kontrol nila sa kung anong data ang ibinabahagi at kung aling mga aksiyon ang pinahihintulutan, sa tulong ng madaling gamiting interface para suriin at aprubahan ang mga aktibidad.
 
-- **Pribadong Datos**: Dapat lamang ibunyag ang datos ng gumagamit sa malinaw na pahintulot at dapat itong protektahan ng angkop na mga kontrol sa pag-access. Kailangang pangalagaan ng mga implementasyon ng MCP laban sa hindi awtorisadong pagpapadala ng datos at tiyakin na ang privacy ay nananatili sa lahat ng interaksyon.
+- **Pagkapribado ng Data**: Dapat ilantad lamang ang data ng user kapag may tahasang pahintulot, at dapat itong protektahan ng angkop na mga kontrol sa access. Dapat magbigay ng proteksiyon ang mga implementasyon ng MCP laban sa hindi awtorisadong pagpapadala ng data at tiyaking napapanatili ang pagkapribado sa lahat ng interaksiyon.
 
-- **Kaligtasan ng Tool**: Bago tawagan ang anumang tool, kinakailangan ang malinaw na pahintulot ng gumagamit. Dapat may malinaw na pag-unawa ang mga gumagamit sa bawat functionality ng tool, at dapat ipatupad ang matibay na mga hangganan ng seguridad upang maiwasan ang hindi sinasadyang o hindi ligtas na pagpapatupad ng tool.
+- **Kaligtasan ng Tool**: Ipakita sa mga user ang mga available na tool at ang paggamit sa mga ito, panatilihin ang kakayahan nilang tumanggi, at kumpirmahin ang mga sensitibo o mahalagang operasyon. Hindi hinihingi ng MCP ang hiwalay na dialog ng kumpirmasyon para sa bawat tawag. Kailangan pa rin ang awtorisasyon sa panig ng server kahit inaprubahan ng host ang tawag.
 
-Sa pagsunod sa mga prinsipyo ng seguridad na ito, tiniyak ng MCP ang tiwala ng gumagamit, privacy, at kaligtasan sa lahat ng interaksyon sa protocol habang nagpapahintulot ng makapangyarihang AI integrations.
+Mga responsibilidad ito sa implementasyon, hindi mga garantiyang nagmumula lamang sa
+paggamit ng MCP. Para sa HTTP, patunayan ang `Origin`, at itali ang mga listener ng lokal na development sa
+loopback, at patotohanan ang mga protektadong kahilingan. Tingnan ang
+[mga kinakailangan sa seguridad ng transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint).
 
-## Mga Halimbawa ng Code: Pangunahing Komponent
+## Mga halimbawa ng code: mahahalagang bahagi
 
-Nasa ibaba ang mga halimbawa ng code sa ilang sikat na programming languages na naglalarawan kung paano ipatupad ang mga pangunahing MCP server components at mga tool.
+Naglalantad ang mga kumpletong stdio server na ito ng isang `add` tool. Ginagawang
+deterministiko ng aritmetika ang halimbawa: hindi kailangan ng API ng panahon, kredensyal, o account ng tagapagbigay ng modelo.
+Pinangangasiwaan ng bawat SDK ang framing, pagtuklas, metadata sa bawat kahilingan, at mga envelope ng resulta.
+Gumamit ng client na naka-configure para sa MCP `2026-07-28`, hindi ng client na para lamang sa `initialize`.
+Mga reference implementation ang mga ito, hindi mga paunang kailangan para sa konseptuwal na
+pagsasanay. Para sa may gabay na pag-setup, patakbuhin ang
+[unang aralin sa server](../03-GettingStarted/01-first-server/README.md) sa halip;
+ibinibigay nito ang kapaligiran at workflow ng pagsubok.
 
-### Halimbawa sa .NET: Paggawa ng Simpleng MCP Server na may Mga Tool
+### .NET: mga attribute at dependency injection
 
-Narito ang praktikal na halimbawa ng code sa .NET na nagpapakita kung paano ipatupad ang simpleng MCP server na may pasadyang mga tool. Ipinapakita ng halimbawang ito kung paano magdeklara at magrehistro ng mga tool, hawakan ang mga kahilingan, at ikonekta ang server gamit ang Model Context Protocol.
+Gamit ang .NET SDK 10, gumawa ng console project at idagdag ang mga naka-pin na package:
+
+```shell
+dotnet new console -f net10.0 -n ConceptsServer
+cd ConceptsServer
+dotnet add package ModelContextProtocol --version 2.4.0
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
+```
+
+Palitan ang `Program.cs` ng:
 
 ```csharp
-using System;
-using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
-using ModelContextProtocol.Server.Transport;
-using ModelContextProtocol.Server.Tools;
+using System.ComponentModel;
 
-public class WeatherServer
-{
-    public static async Task Main(string[] args)
-    {
-        // Create an MCP server
-        var server = new McpServer(
-            name: "Weather MCP Server",
-            version: "1.0.0"
-        );
-        
-        // Register our custom weather tool
-        server.AddTool<string, WeatherData>("weatherTool", 
-            description: "Gets current weather for a location",
-            execute: async (location) => {
-                // Call weather API (simplified)
-                var weatherData = await GetWeatherDataAsync(location);
-                return weatherData;
-            });
-        
-        // Connect the server using stdio transport
-        var transport = new StdioServerTransport();
-        await server.ConnectAsync(transport);
-        
-        Console.WriteLine("Weather MCP Server started");
-        
-        // Keep the server running until process is terminated
-        await Task.Delay(-1);
-    }
-    
-    private static async Task<WeatherData> GetWeatherDataAsync(string location)
-    {
-        // This would normally call a weather API
-        // Simplified for demonstration
-        await Task.Delay(100); // Simulate API call
-        return new WeatherData { 
-            Temperature = 72.5,
-            Conditions = "Sunny",
-            Location = location
-        };
-    }
-}
+var builder = Host.CreateApplicationBuilder(args);
+builder.Logging.AddConsole(options =>
+    options.LogToStandardErrorThreshold = LogLevel.Trace);
+builder.Services
+    .AddMcpServer(options => options.ProtocolVersion = "2026-07-28")
+    .WithStdioServerTransport()
+    .WithTools<CalculatorTools>();
 
-public class WeatherData
+await builder.Build().RunAsync();
+
+[McpServerToolType]
+public sealed class CalculatorTools
 {
-    public double Temperature { get; set; }
-    public string Conditions { get; set; }
-    public string Location { get; set; }
+    [McpServerTool(Name = "add"), Description("Add two numbers.")]
+    public static double Add(double a, double b) => a + b;
 }
 ```
 
-### Halimbawa sa Java: Mga Komponent ng MCP Server
+Buuin gamit ang `dotnet build`. I-configure ang iyong MCP client para ilunsad ang `dotnet` gamit ang
+na pinagsama-samang `ConceptsServer.dll` path bilang argumento nito. Gamitin ang pinagsama-samang DLL
+sa halip na `dotnet run` upang hindi masira ng output ng build ang stdout.
+Inilalarawan ng mga attribute ang tool; nirerehistro ito ng .NET generic host at pinangangasiwaan nito ang
+pagsasara ng proseso ng server. Hindi ang AI host na inilarawan kanina sa aralin ang abstraksiyon ng .NET hosting na ito.
+ng server. Hindi ang AI host na inilarawan kanina sa aralin ang abstraksiyon ng .NET hosting na ito.
+Tinatanggihan ng tahasang bersyon ng protocol ang legacy initialization.
 
-Ipinapakita ng halimbawang ito ang parehong MCP server at pagrehistro ng tool tulad ng halimbawa sa .NET sa itaas, ngunit ipinatupad sa Java.
+Mga sanggunian: [C# gabay sa mabilis na pagsisimula ng SDK v2.4.0](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/samples/QuickstartWeatherServer/Program.cs)
+at [opsiyon ng bersyon ng protocol](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/src/ModelContextProtocol.Core/Server/McpServerOptions.cs).
+
+### Java: mga modernong feature ng server
+
+Inihihiwalay ng Java SDK ang modernong protocol sa
+`io.modelcontextprotocol.modern`. Nagbibigay ang isang tool feature ng parehong list operation
+at paghahanap ayon sa pangalan; inihahatid ng transport ang protocol nang walang initialization
+handshake.
+
+Gamit ang JDK 25 at Maven, gumawa ng walang lamang direktoryo ng project at ilagay rito ang
+`pom.xml` :
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId>
+  <artifactId>concepts-server</artifactId>
+  <version>1.0.0</version>
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+      </plugin>
+    </plugins>
+  </build>
+  <dependencies>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp</artifactId>
+      <version>2.2.0</version>
+    </dependency>
+  </dependencies>
+</project>
+```
+
+Gumawa ng mga `src/main/java` direktoryo sa loob ng project, pagkatapos ay i-save ito bilang
+`src/main/java/AddServer.java`:
 
 ```java
-import io.modelcontextprotocol.server.McpServer;
-import io.modelcontextprotocol.server.McpToolDefinition;
-import io.modelcontextprotocol.server.transport.StdioServerTransport;
-import io.modelcontextprotocol.server.tool.ToolExecutionContext;
-import io.modelcontextprotocol.server.tool.ToolResponse;
+import io.modelcontextprotocol.json.McpJsonDefaults;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.Implementation;
+import io.modelcontextprotocol.modern.McpSchema.TextContent;
+import io.modelcontextprotocol.modern.McpSchema.Tool;
+import io.modelcontextprotocol.modern.server.McpRequestContext;
+import io.modelcontextprotocol.modern.server.McpServer;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
+import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
+import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
+import io.modelcontextprotocol.modern.server.feature.ToolsPage;
+import io.modelcontextprotocol.modern.server.transport.StdioMcpTransport;
+import java.util.List;
+import java.util.Map;
 
-public class WeatherMcpServer {
-    public static void main(String[] args) throws Exception {
-        // Gumawa ng isang MCP server
-        McpServer server = McpServer.builder()
-            .name("Weather MCP Server")
-            .version("1.0.0")
-            .build();
-            
-        // Magrehistro ng isang tool sa panahon
-        server.registerTool(McpToolDefinition.builder("weatherTool")
-            .description("Gets current weather for a location")
-            .parameter("location", String.class)
-            .execute((ToolExecutionContext ctx) -> {
-                String location = ctx.getParameter("location", String.class);
-                
-                // Kunin ang datos ng panahon (pinasimple)
-                WeatherData data = getWeatherData(location);
-                
-                // Ibalik ang naka-format na tugon
-                return ToolResponse.content(
-                    String.format("Temperature: %.1f°F, Conditions: %s, Location: %s", 
-                    data.getTemperature(), 
-                    data.getConditions(), 
-                    data.getLocation())
-                );
-            })
-            .build());
-        
-        // Ikonekta ang server gamit ang stdio transport
-        try (StdioServerTransport transport = new StdioServerTransport()) {
-            server.connect(transport);
-            System.out.println("Weather MCP Server started");
-            // Panatilihing tumatakbo ang server hanggang sa matapos ang proseso
-            Thread.currentThread().join();
+public class AddServer {
+    public static void main(String[] args) {
+        var definition = Tool.builder("add", Map.of(
+                "type", "object",
+                "properties", Map.of("a", Map.of("type", "number"),
+                                     "b", Map.of("type", "number")),
+                "required", List.of("a", "b"),
+                "additionalProperties", false))
+                .description("Add two numbers.").build();
+        var add = McpSyncTool.of(definition, (context, request) -> {
+            double a = ((Number) request.arguments().get("a")).doubleValue();
+            double b = ((Number) request.arguments().get("b")).doubleValue();
+            return McpSyncResponse.result(CallToolResult.builder()
+                    .addContent(TextContent.builder(Double.toString(a + b)).build())
+                    .build());
+        });
+        var tools = new McpSyncToolRepository() {
+            public ToolsPage list(McpRequestContext context, String cursor) {
+                return ToolsPage.of(List.of(definition));
+            }
+            public McpSyncTool find(McpRequestContext context, String name) {
+                return "add".equals(name) ? add : null;
+            }
+        };
+        var server = McpServer.builder()
+                .serverInfo(Implementation.builder("Concepts", "1.0.0").build())
+                .supportedVersions(List.of("2026-07-28"))
+                .feature(ToolsFeature.ofSync(tools)).build();
+        var transport = new StdioMcpTransport(server, McpJsonDefaults.getMapper());
+        try {
+            transport.start().block();
+        } finally {
+            transport.closeGracefully().block();
+            server.closeGracefully();
         }
     }
-    
-    private static WeatherData getWeatherData(String location) {
-        // Ang implementasyon ay tatawag sa isang weather API
-        // Pinasimple para sa mga layunin ng halimbawa
-        return new WeatherData(72.5, "Sunny", location);
-    }
-}
-
-class WeatherData {
-    private double temperature;
-    private String conditions;
-    private String location;
-    
-    public WeatherData(double temperature, String conditions, String location) {
-        this.temperature = temperature;
-        this.conditions = conditions;
-        this.location = location;
-    }
-    
-    public double getTemperature() {
-        return temperature;
-    }
-    
-    public String getConditions() {
-        return conditions;
-    }
-    
-    public String getLocation() {
-        return location;
-    }
 }
 ```
 
-### Halimbawa sa Python: Paggawa ng MCP Server
+Buuin ang class at kopyahin ang mga runtime dependency nito:
 
-Ginagamit ng halimbawang ito ang fastmcp, kaya siguraduhing i-install ito muna:
-
-```python
-pip install fastmcp
+```shell
+mvn -B -ntp compile dependency:copy-dependencies
 ```
-Code Sample:
+
+I-configure ang client mo para ilunsad ang `java` gamit ang mga argumento `-cp`,
+`target/classes;target/dependency/*`, at `AddServer`, gamit ang direktoryo ng project
+bilang gumaganang direktoryo nito. Sa Linux at macOS, gamitin ang `:` sa halip na
+`;` bilang separator ng classpath. Pinapatunayan ng feature ang mga argumento bago tumakbo ang
+handler. Panatilihing tumatakbo ang proseso gamit ang `start().block()` hanggang magsara ang stdin.
+
+Para sa Java project na nakabatay sa framework at mga tagubilin sa pagbuo, gamitin ang
+[solusyong Java para sa unang server](../03-GettingStarted/01-first-server/solution/java/README.md).
+Mga sanggunian: [modernong stdio server fixture](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-test/src/test/java/io/modelcontextprotocol/modern/client/StdioTestServer.java)
+at [tool feature na may validation](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/feature/ToolsFeature.java).
+
+### Python: mga type hint at decorator
+
+Gamitin ang Python 3.13.17 at ang opisyal na package na `mcp` , hindi ang hiwalay na
+third-party na `fastmcp` package:
+
+```shell
+python -m venv .venv
+python -m pip --python .venv install "mcp==2.3.0"
+```
+
+Patakbuhin ang utos sa pag-install gamit ang bagong bersiyon ng pip na sumusuporta sa `--python`, o
+i-activate ang `.venv` at patakbuhin ang `python -m pip install "mcp==2.3.0"`.
+I-save ito bilang `server.py`:
 
 ```python
-#!/usr/bin/env python3
-import asyncio
-from fastmcp import FastMCP
-from fastmcp.transports.stdio import serve_stdio
+from mcp.server import MCPServer
 
-# Gumawa ng isang FastMCP server
-mcp = FastMCP(
-    name="Weather MCP Server",
-    version="1.0.0"
-)
+mcp = MCPServer("Concepts", version="1.0.0")
+
 
 @mcp.tool()
-def get_weather(location: str) -> dict:
-    """Gets current weather for a location."""
-    return {
-        "temperature": 72.5,
-        "conditions": "Sunny",
-        "location": location
-    }
+def add(a: float, b: float) -> float:
+    """Add two numbers."""
+    return a + b
 
-# Alternatibong paraan gamit ang isang klase
-class WeatherTools:
-    @mcp.tool()
-    def forecast(self, location: str, days: int = 1) -> dict:
-        """Gets weather forecast for a location for the specified number of days."""
-        return {
-            "location": location,
-            "forecast": [
-                {"day": i+1, "temperature": 70 + i, "conditions": "Partly Cloudy"}
-                for i in range(days)
-            ]
-        }
 
-# Irehistro ang mga kasangkapang klase
-weather_tools = WeatherTools()
-
-# Simulan ang server
 if __name__ == "__main__":
-    asyncio.run(serve_stdio(mcp))
+    mcp.run(transport="stdio")
 ```
 
-### Halimbawa sa JavaScript: Paggawa ng MCP Server
+I-configure ang client mo para ilunsad ang Python interpreter ng virtual environment
+gamit ang ganap na `server.py` path. Lumilikha ang mga type hint ng schema ng argumento;
+nirerehistro ng decorator ang function. Sinusuportahan ng server na ito ang mga modernong kahilingan;
+sinusuportahan din ng SDK ang mga legacy client, kaya tahasang i-configure ang iyong client para sa
+`2026-07-28` kapag sinusuri ang araling ito.
 
-Ipinapakita ng halimbawa na ito ang paggawa ng MCP server gamit ang JavaScript at kung paano magrehistro ng dalawang tool na may kaugnayan sa panahon.
+Sanggunian: [minimal server ng Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs_src/index/tutorial001.py)
+at [implementasyon ng server](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/server.py).
+
+### JavaScript: mga schema at factory ng server
+
+Gamitin ang Node.js 26.14.0. Sa isang walang lamang direktoryo, i-install ang modular na server
+package at Zod:
+
+```shell
+npm init -y
+npm install --save-exact @modelcontextprotocol/server@2.4.0 zod@4.6.7
+```
+
+I-save ito bilang `server.mjs` (ang `.mjs` extension ay nagbibigay-daan sa ES modules):
 
 ```javascript
-// Paggamit ng opisyal na Model Context Protocol SDK
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod"; // Para sa pag-validate ng parameter
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-// Gumawa ng isang MCP server
-const server = new McpServer({
-  name: "Weather MCP Server",
-  version: "1.0.0"
-});
-
-// I-define ang isang weather tool
-server.tool(
-  "weatherTool",
-  {
-    location: z.string().describe("The location to get weather for")
-  },
-  async ({ location }) => {
-    // Karaniwan itong tatawag sa isang weather API
-    // Pinadali para sa demonstrasyon
-    const weatherData = await getWeatherData(location);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `Temperature: ${weatherData.temperature}°F, Conditions: ${weatherData.conditions}, Location: ${weatherData.location}` 
-        }
-      ]
-    };
-  }
-);
-
-// I-define ang isang forecast tool
-server.tool(
-  "forecastTool",
-  {
-    location: z.string(),
-    days: z.number().default(3).describe("Number of days for forecast")
-  },
-  async ({ location, days }) => {
-    // Karaniwan itong tatawag sa isang weather API
-    // Pinadali para sa demonstrasyon
-    const forecast = await getForecastData(location, days);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `${days}-day forecast for ${location}: ${JSON.stringify(forecast)}` 
-        }
-      ]
-    };
-  }
-);
-
-// Mga helper na function
-async function getWeatherData(location) {
-  // I-simulate ang pag-tawag sa API
-  return {
-    temperature: 72.5,
-    conditions: "Sunny",
-    location: location
-  };
+function createServer() {
+  const server = new McpServer({ name: "Concepts", version: "1.0.0" });
+  server.registerTool(
+    "add",
+    {
+      description: "Add two numbers.",
+      inputSchema: z.object({ a: z.number(), b: z.number() })
+    },
+    ({ a, b }) => ({
+      content: [{ type: "text", text: String(a + b) }]
+    })
+  );
+  return server;
 }
 
-async function getForecastData(location, days) {
-  // I-simulate ang pag-tawag sa API
-  return Array.from({ length: days }, (_, i) => ({
-    day: i + 1,
-    temperature: 70 + Math.floor(Math.random() * 10),
-    conditions: i % 2 === 0 ? "Sunny" : "Partly Cloudy"
-  }));
-}
-
-// Ikonekta ang server gamit ang stdio transport
-const transport = new StdioServerTransport();
-server.connect(transport).catch(console.error);
-
-console.log("Weather MCP Server started");
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
-Ipinapakita ng halimbawang JavaScript na ito kung paano gumawa ng MCP server gamit ang Model Context Protocol SDK. Ipinapakita nito kung paano magrehistro ng dalawang tool na pinangalanang `weatherTool` at `forecastTool` at gawing available ang mga ito sa mga MCP client sa pamamagitan ng `StdioServerTransport`.
+I-configure ang client mo para ilunsad ang `node` gamit ang ganap na `server.mjs` path.
+`registerTool` iniuugnay ang isang napatunayang schema sa implementasyon nito.
+`serveStdio` pinipili ang modernong asal sa paghahatid; ang direktang pagkonekta ng server sa
+`StdioServerTransport` ang legacy na paraan sa SDK na ito, kahit naka-configure ang isang bersyon
+. `legacy: "reject"` pinipigilan ang di-sinasadyang fallback.
 
-## Seguridad at Awtorisasyon
+Mga source: [Mga halimbawa ng pagpaparehistro sa TypeScript SDK v2.4.0](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/mcp.examples.ts)
+at [makabagong stdio entry point](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/serveStdio.ts).
 
-Kasama sa MCP ang ilang built-in na konsepto at mekanismo para sa pamamahala ng seguridad at awtorisasyon sa buong protocol:
+### Subukan ang parehong operasyon sa iba't ibang wika
 
-1. **Kontrol sa Pahintulot ng Tool**:  
-  Maaaring tukuyin ng mga kliyente kung aling mga tool ang pinapayagan gamitin ng isang modelo sa panahon ng sesyon. Tinitiyak nito na tanging mga tool na malinaw na awtorisado lamang ang maa-access, na nagpapababa ng panganib ng hindi sinasadyang o hindi ligtas na operasyon. Ang mga pahintulot ay maaaring i-configure nang dinamiko batay sa mga kagustuhan ng gumagamit, mga patakaran ng organisasyon, o konteksto ng interaksyon.
+Kung na-configure mo na ang isang makabagong client, ipadala ang `server/discover`, pagkatapos ay `tools/list`, at tawagin ang `add`
+gamit ang `{"a": 2, "b": 3}`. Dapat kumatawan ang resulta sa `5`. Maaaring ibalot ng mga SDK ang
+primitive na resulta sa iba't ibang paraan, kaya siyasatin ang `content` at, kung mayroon, ang
+`structuredContent` sa halip na ipagpalagay na magkakapareho ang text na ibinabalik ng lahat ng SDK.
+Magpadala rin ng argumentong hindi numero at tiyaking mabibigo ito sa halip na magbigay ng
+matagumpay na kabuuan. Siyasatin ang mga sinusuportahang bersyon sa discovery at ang aktuwal na metadata ng
+kahilingan: hindi patunay kung anong protocol ang ginagamit ng isang tumatakbong proseso lamang.
 
-2. **Pagpapatunay**:  
-  Maaaring mangailangan ang mga server ng pagpapatunay bago bigyan ng access sa mga tool, resource, o sensitibong operasyon. Maaaring kabilang dito ang API keys, OAuth tokens, o ibang mga scheme ng pagpapatunay. Tinitiyak ng tamang pagpapatunay na tanging mga pinagkakatiwalaang kliyente at gumagamit lamang ang maaaring magtawag ng kakayahan ng server.
+Gumagamit ng stdio ang lahat ng apat na inline server at naghihintay ng input mula sa client; kapag nagpatakbo ka ng isa sa
+karaniwang terminal, hindi ito magpi-print ng tugon sa chat. Gamitin lamang ang stdout
+para sa mga MCP message at ang stderr para sa mga diagnostic. Kung hindi masimulan ng client ang
+server, tingnan ang executable at ang ganap na path ng script o DLL, ang gumaganang
+directory nito, at ang naka-install na bersyon ng SDK. Kung mabigo ang discovery, tiyaking
+ginagamit ng client ang `2026-07-28` sa halip na ang mas lumang initialization handshake.
+Siyasatin ang stderr ng server sa halip na ipagpalagay na
+tumutugon ito dahil lang tumatakbo ang proseso. Para sa gabay na client, tingnan ang
+[aralin tungkol sa client](../03-GettingStarted/02-client/README.md).
 
-3. **Pagpapatunay ng Parameter**:  
-  Ipinatutupad ang pagpapatunay ng mga parametro para sa lahat ng tawag sa tool. Itinatakda ng bawat tool ang inaasahang mga uri, format, at mga hadlang para sa mga parametro nito, at sinusuri ng server ang mga papasok na kahilingan nang naaayon. Ito ay pumipigil sa mga malformed o malisyosong input na makarating sa mga implementasyon ng tool at tumutulong upang mapanatili ang integridad ng mga operasyon.
+## Seguridad at awtorisasyon
 
-4. **Paglilimita ng Rate**:  
-  Upang maiwasan ang pang-aabuso at matiyak ang patas na paggamit ng mga resource ng server, maaaring magpatupad ang mga MCP server ng rate limiting para sa mga tawag sa tool at pag-access ng resource. Maaaring ipatupad ang mga limitasyon per user, per session, o globally, at tumutulong ito upang protektahan laban sa denial-of-service attacks o labis na paggamit ng resource.
+May ilang konsepto at mekanismong nakapaloob sa MCP para pamahalaan ang seguridad at awtorisasyon sa buong protocol:
 
-Sa pamamagitan ng pagsasama-sama ng mga mekanismong ito, nagbibigay ang MCP ng secure na pundasyon para sa integrasyon ng mga language model sa mga panlabas na tool at pinagkukunan ng datos, habang binibigyan ang mga gumagamit at developer ng masusing kontrol sa access at paggamit.
+1. **Pagkontrol sa Pahintulot ng Tool**:  
+  Maaaring tukuyin ng mga client kung aling mga tool ang magagamit ng isang modelo sa bawat kahilingan o workflow.
+  Nababawasan nito ang di-sinasadyang paglalantad sa modelo, ngunit hindi ito access
+  control sa panig ng server. Dapat hiwalay na awtorisahin ng server ang tumatawag sa bawat kahilingan.
 
-## Mga Mensahe ng Protocol at Daloy ng Komunikasyon
+2. **Pagpapatunay ng pagkakakilanlan**:  
+  Sumusunod ang mga protektadong remote server sa espesipikasyon ng awtorisasyon ng MCP OAuth.
+  Patunayan ang mga bearer token para sa nilalayong resource, at ibukod ang
+  pagpapatunay ng pagkakakilanlan (kung sino ang tumatawag) sa awtorisasyon (kung ano ang maaari nilang gawin).
 
-Gumagamit ang MCP ng istrakturadong mga mensahe ng **JSON-RPC 2.0** upang mapadali ang malinaw at maaasahang mga interaksyon sa pagitan ng mga host, kliyente, at server. Itinakda ng protocol ang mga partikular na pattern ng mensahe para sa iba't ibang uri ng mga operasyon:
+3. **Pagpapatunay**:  
+  Tinutukoy ng bawat tool ang mga inaasahang uri at limitasyon, at dapat patunayan ng server ang
+  mga argumento bago isagawa ang mga ito. Hindi sapat ang pagpapatunay ng schema lamang para maiwasan ang injection:
+  gumamit ng mga parameterized na query sa database, ligtas na API para sa subprocess, at malinaw na mga hangganan ng
+  path sa implementasyon.
 
-### Pangunahing Uri ng Mensahe:
+4. **Paglilimita sa Bilis**:  
+  Para maiwasan ang pang-aabuso at matiyak ang patas na paggamit ng mga resource ng server, maaaring
+  magpatupad ang mga MCP server ng paglilimita sa bilis para sa mga tawag sa tool at pag-access sa resource. Maaaring
+  ilapat ang mga limitasyon sa bawat user, kredensyal, operasyon, o sa kabuuan.
 
-#### **Mga Mensahe sa Inisyal na Pagtatakda**
-- **`initialize` Request**: Itinatag ang koneksyon at dinide-negosasyon ang bersyon ng protocol at mga kakayahan
-- **`initialize` Response**: Kinukumpirma ang mga sinusuportahang tampok at impormasyon ng server  
-- **`notifications/initialized`**: Nagpapahiwatig na kumpleto na ang inisyal na pagtatakda at handa na ang sesyon
+Sa pagsasama-sama ng mga mekanismong ito, nagbibigay ang MCP ng ligtas na pundasyon para isama ang mga modelo ng wika sa mga panlabas na tool at pinagmumulan ng data, habang binibigyan ang mga user at developer ng masusing kontrol sa pag-access at paggamit.
 
-#### **Mga Mensahe sa Pagtuklas**
-- **`tools/list` Request**: Nagtutuklas ng mga magagamit na tool mula sa server
-- **`resources/list` Request**: Nagtatala ng mga magagamit na resource (pinagkukunan ng datos)
-- **`prompts/list` Request**: Kumukuha ng mga magagamit na prompt template
+## Mga mensahe ng protocol at daloy ng komunikasyon
 
-#### **Mga Mensahe sa Pagsasagawa**  
-- **`tools/call` Request**: Nagpapasagawa ng tiyak na tool na may ibinigay na mga parametro
-- **`resources/read` Request**: Kumukuha ng nilalaman mula sa tiyak na resource
-- **`prompts/get` Request**: Kumukuha ng isang prompt template na may opsiyonal na mga parametro
+Gumagamit ang komunikasyon sa MCP ng mga nakabalangkas na **JSON-RPC 2.0** mensahe para mapadali ang malinaw at maaasahang pakikipag-ugnayan ng mga host, client, at server. Tinutukoy ng protocol ang mga partikular na padron ng mensahe para sa iba't ibang uri ng operasyon:
 
-#### **Mga Mensahe mula sa Panig ng Kliyente**
-- **`sampling/complete` Request**: Humihiling ang server ng LLM completion mula sa kliyente
-- **`elicitation/request`**: Humihiling ang server ng input ng gumagamit sa pamamagitan ng interface ng kliyente
-- **Mga Mensahe ng Logging**: Nagpapadala ang server ng mga istrakturadong log message sa kliyente
+### Mga pangunahing uri ng mensahe
 
-#### **Mga Mensahe ng Notipikasyon**
-- **`notifications/tools/list_changed`**: Nagbibigay-abiso ang server sa kliyente tungkol sa mga pagbabago ng tool
-- **`notifications/resources/list_changed`**: Nagbibigay-abiso ang server sa kliyente tungkol sa mga pagbabago ng resource  
-- **`notifications/prompts/list_changed`**: Nagbibigay-abiso ang server sa kliyente tungkol sa mga pagbabago ng prompt
+#### Metadata ng kahilingan at discovery
 
-### Istruktura ng Mensahe:
+- **Metadata ng bawat kahilingan**: Bawat `2026-07-28` kahilingan ay kumpleto sa sarili nito.
+  Kinakailangan ang bersyon ng protocol at mga kakayahan ng client sa `_meta` . Kinakailangan ang pagkakakilanlan ng
+  client (`clientInfo`) ayon sa SHOULD: ipinapadala ito ng mga halimbawang nasa kursong ito bilang
+  kumbensyon at tumatanggap ng mga kahilingang wala nito. Pawang mga pahayag ng
+  client na sila mismo ang nagtakda ng mga ito, hindi pagpapatunay ng pagkakakilanlan; huwag kailanman mag-awtorisa ng kahilingan batay sa
+  mga ito. Sinusubok ng hakbang na `identity-is-optional` ito sa
+  [3.17 wire transcript](../../../03-GettingStarted/17-stateless-core/wire-transcript.json)
+  ang bagay na ito.
+- **`server/discover` Kahilingan**: Kinukuha ang mga sinusuportahang bersyon ng protocol, pagkakakilanlan ng server,
+  mga kakayahan, at extension kapag kailangan ng client ang mga ito.
+- **Mga header ng Streamable HTTP**: Kasama sa mga kahilingan sa HTTP ang `MCP-Protocol-Version` at
+  `Mcp-Method`; `tools/call`, `resources/read`, at `prompts/get` kasama rin ang
+  `Mcp-Name`, na tumutugma sa `name` o resource ng katawan ng mensahe. Dapat `uri`tumugma ang header ng protocol sa metadata ng bersyon ng katawan ng mensahe.
+  Dapat tumugma ang metadata ng bersyon ng katawan ng mensahe sa header ng protocol.
 
-Lahat ng mga mensahe ng MCP ay sumusunod sa format ng JSON-RPC 2.0 na may:
-- **Mga Mensahe ng Kahilingan**: Naglalaman ng `id`, `method`, at opsiyonal na `params`
-- **Mga Mensahe ng Tugon**: Naglalaman ng `id` at alinman sa `result` o `error`  
-- **Mga Mensahe ng Notipikasyon**: Naglalaman ng `method` at opsiyonal na `params` (walang `id` o inaasahang tugon)
+Ang mga ID ng `initialize`/`notifications/initialized` handshake at session sa antas ng protocol ay mula sa mas naunang rebisyon ng protocol
+at hindi bahagi ng MCP `2026-07-28`.
 
-Tinitiyak ng istrakturadong komunikasyon na ito ang maaasahan, matutunton, at mapapalawak na mga interaksyon na sumusuporta sa mga advanced na scenario tulad ng real-time na mga update, tool chaining, at matibay na paghawak ng error.
+#### Mga mensahe ng discovery
 
-### Mga Gawain (Eksperimento)
+- **`tools/list` Kahilingan**: Tinutuklas ang mga available na tool mula sa server
+- **`resources/list` Kahilingan**: Inililista ang mga available na resource (na pinagmumulan ng data)
+- **`prompts/list` Kahilingan**: Kinukuha ang mga available na template ng prompt
 
-> **Pagsulyap sa hinaharap:** iniaangat ng `2026-07-28` release candidate ang Mga Gawain mula sa eksperimento ng core specification patungo sa isang dedikadong extension ng Mga Gawain na may muling dinisenyong lifecycle (`tasks/get`, `tasks/update`, `tasks/cancel`; tinanggal ang `tasks/list`). Kung bubuo ka batay sa eksperimento ng API na inilarawan sa ibaba, magplano ng pag-migrate. Tingnan ang [What's Changing in MCP: The 2026-07-28 Release Candidate](./mcp-2026-07-28-release-candidate.md).
+#### Mga mensahe ng pagpapatupad
 
-Ang Mga Gawain ay isang eksperimento na tampok na nagbibigay ng matibay na mga balot ng pagpapatupad na nagpapahintulot ng deferred na pagkuha ng resulta at pagsubaybay ng katayuan para sa mga kahilingan ng MCP:
+- **`tools/call` Kahilingan**: Isinasagawa ang isang partikular na tool gamit ang mga ibinigay na parameter
+- **`resources/read` Kahilingan**: Kinukuha ang nilalaman mula sa isang partikular na resource
+- **`prompts/get` Kahilingan**: Kinukuha ang template ng prompt gamit ang mga opsyonal na parameter
 
-- **Mga Pangmatagalang Operasyon**: Subaybayan ang mamahaling kalkulasyon, automation ng workflow, at batch processing
-- **Deferred na mga Resulta**: Polaing para sa katayuan ng gawain at kunin ang mga resulta kapag natapos na ang mga operasyon
-- **Pagsubaybay ng Katayuan**: Bantayan ang progreso ng gawain sa pamamagitan ng tinukoy na mga estado ng lifecycle
-- **Multi-Step na Operasyon**: Suportahan ang mga kumplikadong workflow na sumasaklaw sa maraming interaksyon
+#### Mga kahilingan para sa input sa panig ng client
 
-Binalot ng Mga Gawain ang mga karaniwang kahilingan ng MCP upang payagan ang mga asynchronous na pattern ng pagpapatupad para sa mga operasyon na hindi maaaring agad matapos.
+- **`elicitation/create`**: Humihiling ang server ng input mula sa user sa pamamagitan ng interface ng
+  client habang pinoproseso ang kahilingan ng client.
+- **`sampling/createMessage`**: Hindi na ginagamit na kahilingan ng server para sa pagkumpleto ng LLM.
+- **`roots/list`**: Hindi na ginagamit na kahilingan ng server para sa mga root ng filesystem ng client.
 
-## Pangunahing Mga Natutuhan
+Sa ilalim ng `2026-07-28`, gumagamit ang mga kahilingan para sa input mula server papuntang client ng padron na
+`InputRequiredResult` maraming palitan sa halip na umasa sa tuluy-tuloy na session.
 
-- **Arkitektura**: Gumagamit ang MCP ng client-server na arkitektura kung saan pinamamahalaan ng mga host ang maraming koneksyon ng kliyente sa mga server
-- **Mga Kalahok**: Kasama sa ecosystem ang mga host (mga aplikasyong AI), mga kliyente (mga connector ng protocol), at mga server (mga tagapagbigay ng kakayahan)
-- **Mga Mekanismo ng Transport**: Sinusuportahan ang komunikasyon gamit ang STDIO (lokal) at Streamable HTTP na may opsiyonal na SSE (remote)
-- **Pangunahing Mga Primitibo**: Nagbibigay ang mga server ng mga tool (mga maipapatupad na function), resource (pinagkukunan ng datos), at mga prompt (mga template)
-- **Mga Primitibo ng Kliyente**: Maaaring mag-request ang mga server ng sampling (LLM completions na may suporta sa pagtawag ng tool), elicitation (input ng gumagamit kasama ang URL mode), roots (mga hangganan ng filesystem), at logging mula sa mga kliyente
-- **Mga Eksperimentong Tampok**: Nagbibigay ang Mga Gawain ng matibay na mga balot ng pagpapatupad para sa mga pangmatagalang operasyon
-- **Pundasyon ng Protocol**: Nakabatay sa JSON-RPC 2.0 na may date-based na pagberberyo (kasalukuyan: 2025-11-25)
-- **Mga Kakayahan sa Real-time**: Sumasuporta sa mga notipikasyon para sa mga dynamic na update at real-time na pagsi-synchronize
-- **Seguridad sa Unahan**: Malinaw na pahintulot ng gumagamit, proteksyon ng pribadong datos, at secure na transport ang mga pangunahing kinakailangan
+#### Mga mensahe ng notification
+
+Nangangailangan ang mga notification ng pagbabago ng sinusuportahang `subscriptions/listen` kahilingan na may
+katumbas na filter na pinili ng kliyente at isang pagkilala sa pagtanggap. Hindi ipinadadala ang mga ito
+sa bawat nakakonektang client:
+
+- **`notifications/tools/list_changed`**: Inaabisuhan ng server ang client tungkol sa mga pagbabago sa tool
+- **`notifications/resources/list_changed`**: Inaabisuhan ng server ang client tungkol sa mga pagbabago sa resource  
+- **`notifications/prompts/list_changed`**: Inaabisuhan ng server ang client tungkol sa mga pagbabago sa prompt
+
+Ang `notifications/progress` na saklaw ng kahilingan ay nangangailangan ng progress token mula sa
+client at nananatiling kaugnay ng orihinal na kahilingan nito, hindi ng stream ng
+subscription sa pagbabago. Nangangailangan ang mga natapos at maaaring i-cache na resulta ng discovery, listahan, at
+pagbasa ng resource ng `ttlMs` at `cacheScope`; gamitin ang ipinahayag na
+sariwa at ihiwalay ang mga pribadong cache ayon sa konteksto ng awtorisasyon, hindi lang ayon sa
+user. Huwag i-cache ang mga pansamantalang resulta ng MRTR o mga resulta ng muling pagsubok na may dalang
+`inputResponses` o `requestState`. Tingnan ang
+[mga subscription](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+at [pag-cache](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching).
+
+### Istruktura ng mensahe
+
+Sumusunod ang lahat ng MCP message sa format ng JSON-RPC 2.0 na may:
+
+- **Mga Mensahe ng Kahilingan**: Kasama ang `id` at `method`; kailangan din sa mga makabagong MCP request ang `params._meta`, bagaman itinuturing ng batayang JSON-RPC na `params` opsyonal ito
+- **Mga Mensahe ng Tugon**: Kasama ang `id` at alinman sa `result` o `error`  
+- **Mga Mensahe ng Notification**: Kasama ang `method` at opsyonal na `params` (walang `id` inaasahang tugon)
+
+Kailangan din ng mga matagumpay na object ng resulta ang `resultType`: `"complete"` para sa pinal na
+resulta, o `"input_required"` para sa pansamantalang resulta ng MRTR. Ituring ang nawawalang
+`resultType` bilang `"complete"` mula lamang sa server na gumagamit ng mas naunang rebisyon ng protocol
+; DAPAT itong ipadala ng server na inilabas noong 2026-07-28. DAPAT ituring ng client na
+`resultType` di-wasto ang halagang hindi nito nakikilala. Gumagamit ang mga error sa protocol ng
+JSON-RPC; samantala, ang pagkabigo sa pagpapatupad ng tool ay maaari namang maging natapos na `error`resulta ng tool na may
+. Huwag ituring na matagumpay na output ang alinman sa mga ito. `isError: true`Tinitiyak ng nakabalangkas na komunikasyong ito ang maaasahan, nasusubaybayan, at napapalawak na pakikipag-ugnayan, na sumusuporta sa mga mas masulong na sitwasyon gaya ng mga real-time na update, pagkakadena ng mga tool, at matatag na paghawak sa error.
+
+Extension ng Tasks
+
+### Sa MCP
+
+, opisyal na extension ang Tasks sa halip na isang eksperimental na `2026-07-28`pangunahing feature. Gumagamit ito ng muling idinisenyong
+, at `tasks/get`, `tasks/update`siklo ng buhay; inalis ang
+`tasks/cancel` . Hindi backward compatible sa extension na ito ang eksperimental na `tasks/list` API ng Tasks. Tingnan ang
+`2025-11-25` Ano ang Nagbago sa MCP: Ang Espesipikasyon noong 2026-07-28
+[Nagbibigay ang](./mcp-2026-07-28.md).
+
+**Tasks** ng mga wrapper para sa matibay na pagpapatupad, na nagbibigay-daan sa pagpapaliban ng pagkuha ng resulta at
+pagsubaybay sa status:
+
+- **Mga Operasyong Matagal Isagawa**: Subaybayan ang mga magastos na kalkulasyon, awtomasyon ng workflow, at pagproseso ng batch
+- **Mga Ipinagpalibang Resulta**: Suriin ang status ng gawain at kunin ang mga resulta kapag nakumpleto na ang mga operasyon
+- **Pagsubaybay sa Status**: Subaybayan ang pag-usad ng gawain sa pamamagitan ng mga tinukoy na estado ng siklo ng buhay
+- **Mga Operasyong Maraming Hakbang**: Suportahan ang masalimuot na workflow na sumasaklaw sa maraming pakikipag-ugnayan
+
+Binabalot ng Tasks ang mga karaniwang kahilingan sa MCP upang paganahin ang mga padron ng asynchronous na pagpapatupad para sa mga operasyong hindi agad matatapos.
+
+## Mahahalagang punto
+
+- **Arkitektura**: Gumagamit ang MCP ng arkitekturang client-server kung saan namamahala ang mga host ng maraming koneksyon ng client sa mga server
+- **Mga Kalahok**: Kabilang sa ekosistema ang mga host (mga AI application), mga client (mga konektor ng protocol), at mga server (mga tagapagbigay ng kakayahan)
+- **Mga Mekanismo ng Transport**: Sinusuportahan ng komunikasyon ang stdio (lokal) at Streamable
+  HTTP (remote); `2026-07-28` inaalis ang hiwalay na GET event stream
+- **Mga Pangunahing Primitive**: Naglalantad ang mga server ng mga tool (mga executable function), mga resource (mga pinagmumulan ng data), at mga prompt (mga template)
+- **Mga Primitive ng Client**: Sinusuportahan ng Elicitation ang input ng user, samantalang ang Sampling at
+  Roots ay pinananatili lamang bilang mga hindi na ginagamit na feature para sa compatibility
+- **Mga Extension**: Nagbibigay ang opisyal na extension ng Tasks ng matibay na pagpapatupad
+  mga wrapper para sa mga operasyong matagal isagawa
+- **Pundasyon ng Protocol**: Nakabatay sa JSON-RPC 2.0 at gumagamit ng versioning na batay sa petsa
+  (kasalukuyan: `2026-07-28`)
+- **Mga Kakayahang Real-Time**: Sinusuportahan ang mga subscription sa pagbabago na kailangang piliin at mga notification sa pag-usad na saklaw ng kahilingan
+- **Seguridad ang Unahin**: Mga pangunahing kinakailangan ang tahasang pahintulot ng user, proteksyon sa pribadong data, at ligtas na transport
 
 ## Pagsasanay
 
-Disenyo ng isang simpleng MCP tool na magiging kapaki-pakinabang sa iyong larangan. Tukuyin:
-1. Ano ang magiging pangalan ng tool
-2. Anong mga parametro ang tatanggapin nito
-3. Anong output ang ibabalik nito
-4. Paano maaaring gamitin ng isang modelo ang tool na ito para lutasin ang mga problema ng gumagamit
+Magsanay nang walang kailangang i-install:
 
+1. Hiniling ng isang user sa isang assistant na idagdag ang 2 at 3. Tukuyin ang host, client, server,
+   tool, input, at resulta sa sitwasyong ito.
+2. Magbanggit ng isang hakbang na dapat gawin ng host bago tumawag sa tool para sa mahalagang gawain.
+3. Magdisenyo ng tool na kapaki-pakinabang sa larangan mo. Isulat ang pangalan nito, mga input parameter,
+   inaasahang output, at sitwasyong maaari itong imungkahi ng isang modelo.
+
+**Suriin ang iyong ginawa:** Ang application ng assistant ang host, ang bahagi nitong MCP
+ang client, at ang programa ng calculator ang server. Tumatanggap ang `add` tool
+ng `2` at `3` at nagbabalik ng `5`. Dapat ipakita ng host ang gagawing pagkilos at humingi
+ng kumpirmasyon kapag sensitibo o mahalaga ito; kailangan pa ring
+awtorisahin ng server ang kahilingan. Magkakaiba ang magiging sagot sa sarili mong tool.
 
 ---
 
 ## Ano ang susunod
 
-Susunod: [Chapter 2: Security](../02-Security/README.md)
-
-
-Nagtataka kung ano ang darating pagkatapos ng `2025-11-25`? Basahin ang [Ano ang Nagbabago sa MCP: Ang 2026-07-28 Release Candidate](./mcp-2026-07-28-release-candidate.md).
+Magpatuloy sa [rebisyon noong 2026-07-28](./mcp-2026-07-28.md) upang maunawaan ang
+kasalukuyang modelo ng kahilingan at makilala ang mga mas lumang halimbawa. Pagkatapos, bumuo ng
+[unang server](../03-GettingStarted/01-first-server/README.md). Kasunod nito ang
+[aralin tungkol sa seguridad](../02-Security/README.md) sa panimulang serye ng mga praktikal na gawain
+.
 
 ---
 

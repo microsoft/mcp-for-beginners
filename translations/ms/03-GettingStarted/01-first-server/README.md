@@ -1,206 +1,191 @@
-# Memulakan dengan MCP
+# Bermula dengan MCP
 
-> [!NOTE]
-> Contoh HTTP Java dalam pelajaran ini menggunakan penghantaran HTTP+SSE legacy dan
-> menyasarkan SDK yang serasi dengan MCP `2025-11-25`. Untuk pelayan jauh baru, gunakan
-> penghantaran Streamable HTTP `2026-07-28` dan sahkan sokongan dalam SDK anda.
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Selamat datang ke langkah pertama anda dengan Model Context Protocol (MCP)! Sama ada anda baru dalam MCP atau ingin memperdalam pemahaman, panduan ini akan memandu anda melalui proses penyediaan dan pembangunan penting. Anda akan mengetahui bagaimana MCP membolehkan integrasi lancar antara model AI dan aplikasi, serta belajar bagaimana menyediakan persekitaran anda dengan cepat untuk membina dan menguji penyelesaian yang dikuasakan oleh MCP.
+**Tahap:** Pemula. **Anggaran masa:** 45–90 minit, tidak termasuk persediaan.
+**Prasyarat:** [Konsep teras](../../01-CoreConcepts/README.md) dan asas
+pengaturcaraan dalam bahasa pilihan anda.
 
-> TLDR; Jika anda membina aplikasi AI, anda tahu bahawa anda boleh menambah alat dan sumber lain ke LLM (model bahasa besar) anda, untuk membuat LLM lebih berpengetahuan. Namun jika anda meletakkan alat dan sumber itu di pelayan, aplikasi dan keupayaan pelayan boleh digunakan oleh mana-mana klien dengan/tanpa LLM.
+**Perjalanan:** [Sebelumnya: Konsep teras](../../01-CoreConcepts/README.md) |
+[Seterusnya: Cipta klien](../02-client/README.md).
 
-## Gambaran Keseluruhan
+Selamat datang ke langkah pertama anda dengan Model Context Protocol (MCP)! Sama ada anda baru mengenali MCP atau ingin memperdalam pemahaman anda, panduan ini akan membimbing anda melalui proses persediaan dan pembangunan yang penting. Anda akan mengetahui cara MCP membolehkan penyepaduan lancar antara model AI dengan aplikasi, serta mempelajari cara menyediakan persekitaran anda dengan cepat untuk membina dan menguji penyelesaian berkuasa MCP.
 
-Pelajaran ini menyediakan panduan praktikal untuk menyediakan persekitaran MCP dan membina aplikasi MCP pertama anda. Anda akan belajar bagaimana menyediakan alat dan kerangka kerja yang diperlukan, membina pelayan MCP asas, mencipta aplikasi hos, dan menguji pelaksanaan anda.
+> Ringkasnya; Jika anda membina aplikasi AI, anda tahu bahawa anda boleh menambahkan alat dan sumber lain pada LLM anda (model bahasa besar), supaya LLM lebih berpengetahuan. Namun, jika anda meletakkan alat dan sumber tersebut pada pelayan, aplikasi dan keupayaan pelayan boleh digunakan oleh mana-mana klien/tanpa LLM.
 
-Model Context Protocol (MCP) ialah protokol terbuka yang menstandardkan bagaimana aplikasi menyediakan konteks kepada LLM. Fikirkan MCP seperti port USB-C untuk aplikasi AI - ia menyediakan cara standard untuk menyambungkan model AI kepada pelbagai sumber data dan alat.
+## Gambaran keseluruhan
+
+Pelajaran ini membimbing anda membina dan menguji pelayan MCP asas. Pelajaran
+seterusnya memperkenalkan klien yang bersambung kepadanya.
+
+Model Context Protocol (MCP) ialah protokol terbuka yang menyeragamkan cara aplikasi menyediakan konteks kepada LLM. Anggap MCP seperti port USB-C untuk aplikasi AI - ia menyediakan cara yang diseragamkan untuk menyambungkan model AI kepada pelbagai sumber data dan alat.
 
 ## Objektif Pembelajaran
 
-Menjelang akhir pelajaran ini, anda akan dapat:
+Pada akhir pelajaran ini, anda akan dapat:
 
-- Menyediakan persekitaran pembangunan untuk MCP dalam C#, Java, Python, TypeScript, dan Rust
-- Membina dan menyebarkan pelayan MCP asas dengan ciri tersuai (sumber, pemicu, dan alat)
-- Mencipta aplikasi hos yang bersambung ke pelayan MCP
-- Menguji dan membaiki pelaksanaan MCP
+- Menyediakan persekitaran pembangunan untuk MCP dalam C#, Java, Python, TypeScript dan Rust
+- Membina pelayan MCP setempat dengan alat dan sumber khusus bahasa
+- Menguji pelayan dan menyelesaikan masalah persediaan yang lazim
 
 ## Menyediakan Persekitaran MCP Anda
 
-Sebelum anda mula bekerja dengan MCP, penting untuk menyediakan persekitaran pembangunan anda dan memahami aliran kerja asas. Bahagian ini akan membimbing anda melalui langkah penyediaan awal untuk memastikan permulaan yang lancar dengan MCP.
+Sebelum mula menggunakan MCP, penting untuk menyediakan persekitaran pembangunan dan memahami aliran kerja asas. Bahagian ini akan membimbing anda melalui langkah persediaan awal untuk memastikan permulaan yang lancar dengan MCP.
 
 ### Prasyarat
 
-Sebelum menyelami pembangunan MCP, pastikan anda mempunyai:
+Sebelum mendalami pembangunan MCP, pastikan anda mempunyai:
 
-- **Persekitaran Pembangunan**: Untuk bahasa pilihan anda (C#, Java, Python, TypeScript, atau Rust)
-- **IDE/Penyunting**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm, atau mana-mana penyunting kod moden
-- **Pengurus Pakej**: NuGet, Maven/Gradle, pip, npm/yarn, atau Cargo
-- **Kunci API**: Untuk mana-mana perkhidmatan AI yang anda rancang guna dalam aplikasi hos anda
+- **Persekitaran Pembangunan**: Untuk bahasa pilihan anda (C#, Java, Python, TypeScript atau Rust)
+- **IDE/Editor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm atau mana-mana editor kod moden
+- **Pengurus Pakej**: NuGet, Maven/Gradle, pip, npm/yarn atau Cargo
+- **Kunci API**: Tidak diperlukan untuk pelayan setempat. Contoh yang memanggil perkhidmatan AI
+  mungkin memerlukan kunci; jangan sekali-kali serahkannya ke kawalan sumber.
 
 ## Struktur Pelayan MCP Asas
 
-Pelayan MCP biasanya termasuk:
+Pelayan MCP lazimnya merangkumi:
 
-- **Konfigurasi Pelayan**: Tetapkan port, pengesahan, dan tetapan lain
+- **Konfigurasi Pelayan**: Persediaan port, pengesahan dan tetapan lain
 - **Sumber**: Data dan konteks yang disediakan kepada LLM
 - **Alat**: Fungsi yang boleh dipanggil oleh model
-- **Pemicu**: Templat untuk menjana atau menyusun teks
+- **Prompt**: Templat untuk menjana atau menyusun teks
 
-Berikut contoh ringkas dalam TypeScript:
+Dalam latihan ini, anda akan mencipta pelayan, mendaftarkan alat dan memulakannya untuk
+mengendalikan permintaan. Contoh TypeScript turut mendaftarkan sumber sapaan
+dan prompt semakan kod.
 
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+### Rupa satu permintaan dan respons
 
-// Cipta pelayan MCP
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
+SDK membina sampul JSON-RPC untuk anda, tetapi ada baiknya anda mengenalinya
+apabila membaca log atau jejak Inspector. Berikut ialah `tools/call` permintaan untuk
+`add` alat yang akan anda bina, diikuti hasilnya. Bentuknya sepadan dengan
+transkrip wayar [kongsi kursus](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json).
 
-// Tambah alat penambahan
-server.tool("add",
-  { a: z.number(), b: z.number() },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// Tambah sumber ucapan dinamik
-server.resource(
-  "file",
-  // Parameter 'list' mengawal bagaimana sumber menyenaraikan fail yang tersedia. Menetapkannya ke tidak ditakrifkan mematikan penyenaraian untuk sumber ini.
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `File, ${path}!`
-    }]
-  })
-);
-
-// Tambah sumber fail yang membaca kandungan fail
-server.resource(
-  "file",
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => {
-    let text;
-    try {
-      text = await fs.readFile(path, "utf8");
-    } catch (err) {
-      text = `Error reading file: ${err.message}`;
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "add",
+    "arguments": { "a": 5, "b": 3 },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "my-client", "version": "1.0.0" }
     }
-    return {
-      contents: [{
-        uri: uri.href,
-        text
-      }]
-    };
   }
-);
-
-server.prompt(
-  "review-code",
-  { code: z.string() },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-// Mula menerima mesej pada stdin dan menghantar mesej pada stdout
-const transport = new StdioServerTransport();
-await server.connect(transport);
+}
 ```
 
-Dalam kod di atas kita:
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "resultType": "complete",
+    "content": [{ "type": "text", "text": "8" }],
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "Demo", "version": "1.0.0" }
+    }
+  }
+}
+```
 
-- Mengimport kelas yang diperlukan dari SDK TypeScript MCP.
-- Mencipta dan mengkonfigurasi instans pelayan MCP baru.
-- Mendaftar alat tersuai (`calculator`) dengan fungsi pengendali.
-- Memulakan pelayan untuk mendengar permintaan MCP masuk.
+| Medan | Maksudnya |
+| --- | --- |
+| `jsonrpc`, `id` | Pembingkaian JSON-RPC 2.0. Respons mengulangi `id` permintaan supaya klien dapat memadankannya. Percubaan semula menggunakan `id`. |
+| `method`, `params.name`, `params.arguments` | Tindakan: panggil alat `add` dengan argumen ini. |
+| `_meta` › `protocolVersion` | Wajib ada pada setiap permintaan. Pelayan menjawab `-32022` jika tidak menyokong versi tersebut. |
+| `_meta` › `clientCapabilities` | Wajib ada pada setiap permintaan, walaupun kosong. Pelayan TIDAK BOLEH membuat inferens tentang keupayaan daripada permintaan terdahulu. |
+| `_meta` › `clientInfo` | Pilihan. Klien SEPATUTNYA menghantarnya. Maklumat ini dilaporkan sendiri dan tidak disahkan, jadi pelayan TIDAK SEPATUTNYA menggunakannya untuk keputusan keselamatan. Bukti kelayakan dihantar melalui pengangkutan, seperti pengepala HTTP `Authorization` , bukan di sini. |
+| `result.resultType` | Wajib ada dalam hasil 2026-07-28. `complete` bermaksud ini jawapan terakhir. |
+| `result.content` | Output alat. Panggilan alat yang gagal tetap merupakan hasil, dengan `isError: true`. |
+| `result._meta` › `serverInfo` | Pilihan. Pelayan SEPATUTNYA menghantarnya; maklumat ini dilaporkan sendiri, seperti `clientInfo`. |
 
-## Pengujian dan Pembaikan Ralat
+Tiada `initialize` jabat tangan sebelum permintaan ini dan tiada ID sesi: setiap
+permintaan membawa versi dan keupayaannya sendiri. Melalui HTTP, nilai yang sama
+juga dicerminkan dalam pengepala `Mcp-Method`, `Mcp-Name`dan `MCP-Protocol-Version`
+, yang akan anda temui dalam [penstriman HTTP](../06-http-streaming/README.md).
+Untuk senarai penuh medan bagi setiap permintaan, lihat
+[Medan umum: `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
 
-Sebelum anda mula menguji pelayan MCP anda, penting untuk memahami alat sedia ada dan amalan terbaik dalam membaiki ralat. Pengujian yang berkesan memastikan pelayan anda berfungsi seperti yang dijangka dan membantu anda mengenal pasti serta menyelesaikan masalah dengan cepat. Bahagian berikut menerangkan pendekatan yang disyorkan untuk mengesahkan pelaksanaan MCP anda.
+## Pengujian dan Penyahpepijatan
 
-MCP menyediakan alat untuk membantu anda menguji dan membaiki pelayan anda:
+Sebelum mula menguji pelayan MCP anda, penting untuk memahami alat yang tersedia dan amalan terbaik untuk penyahpepijatan. Pengujian yang berkesan memastikan pelayan anda berfungsi seperti yang dijangka serta membantu anda mengenal pasti dan menyelesaikan masalah dengan cepat. Bahagian berikut menghuraikan pendekatan yang disyorkan untuk mengesahkan pelaksanaan MCP anda.
 
-- **Alat Inspector**, antara muka grafik ini membolehkan anda menyambung ke pelayan dan menguji alat, pemicu dan sumber anda.
-- **curl**, anda juga boleh menyambung ke pelayan menggunakan alat baris perintah seperti curl atau klien lain yang boleh mewujudkan dan menjalankan arahan HTTP.
+MCP menyediakan alat untuk membantu anda menguji dan menyahpepijat pelayan:
+
+- **Alat Inspector**, antara muka grafik ini membolehkan anda bersambung ke pelayan dan menguji alat, prompt serta sumber anda.
+- **curl**, anda juga boleh bersambung ke pelayan menggunakan alat baris perintah seperti curl atau klien lain yang boleh mencipta dan menjalankan perintah HTTP.
 
 ### Menggunakan MCP Inspector
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) ialah alat ujian visual yang membantu anda:
+MCP Inspector [MCP Inspector](https://github.com/modelcontextprotocol/inspector) ialah alat pengujian visual yang membantu anda:
 
-1. **Mengesan Keupayaan Pelayan**: Mengesan secara automatik sumber, alat, dan pemicu yang tersedia
-2. **Uji Pelaksanaan Alat**: Cuba parameter berbeza dan lihat tindak balas secara masa nyata
-3. **Lihat Metadata Pelayan**: Periksa info pelayan, skema, dan konfigurasi
+1. **Mengesan Keupayaan Pelayan**: Mengesan sumber, alat dan prompt yang tersedia secara automatik
+2. **Menguji Pelaksanaan Alat**: Mencuba parameter yang berbeza dan melihat respons masa nyata
+3. **Melihat Metadata Pelayan**: Memeriksa maklumat, skema dan konfigurasi pelayan
 
 ```bash
-# contoh TypeScript, memasang dan menjalankan MCP Inspector
-npx @modelcontextprotocol/inspector node build/index.js
+# ex TypeScript, installing and running MCP Inspector
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Apabila anda menjalankan arahan di atas, MCP Inspector akan memulakan antara muka web tempatan dalam pelayar anda. Anda boleh menjangkakan melihat papan pemuka yang memaparkan pelayan MCP berdaftar anda, alat, sumber, dan pemicu yang tersedia. Antara muka membolehkan anda menguji pelaksanaan alat secara interaktif, memeriksa metadata pelayan, dan melihat tindak balas masa nyata, memudahkan pengesahan dan pembaikan pelaksanaan pelayan MCP anda.
+Jalankan ini daripada penyelesaian TypeScript [penyelesaian TypeScript](./solution/typescript/README.md).
+Pilih era protokol moden dalam Inspector, kemudian sambung ke pelayan dan
+senaraikan alatnya. Jika versi 2.18.0 tidak tersedia dalam daftar npm anda, lihat
+pelajaran [Inspector](../13-mcp-inspector/README.md#installation) untuk alternatif keluaran
+rasmi.
 
-Berikut ialah tangkapan skrin bagaimana ia boleh kelihatan:
+Tangkapan skrin Inspector 0.8.0 yang lebih lama ini menunjukkan pelayan stdio yang bersambung:
+penunjuk **Bersambung** berwarna hijau kelihatan. Reka letak dan tabnya bukan
+rujukan untuk Inspector 2.18.0.
 
-![Sambungan pelayan MCP Inspector](../../../../translated_images/ms/connected.73d1e042c24075d3.webp)
+![Inspector 0.8.0 menunjukkan pelayan stdio yang bersambung dan penunjuk Bersambung berwarna hijau.](../../../../translated_images/ms/connected.73d1e042c24075d3.webp)
 
-## Isu Penyiapan Lazim dan Penyelesaian
+## Masalah Persediaan Lazim dan Penyelesaiannya
 
-| Isu | Penyelesaian Mungkin |
+| Masalah | Penyelesaian yang Mungkin |
 |-------|-------------------|
-| Sambungan ditolak | Semak jika pelayan sedang berjalan dan port betul |
-| Ralat pelaksanaan alat | Semak semula pengesahan parameter dan pengendalian ralat |
+| Sambungan ditolak | Periksa sama ada pelayan sedang berjalan dan portnya betul |
+| Ralat pelaksanaan alat | Semak pengesahan parameter dan pengendalian ralat |
 | Kegagalan pengesahan | Sahkan kunci API dan keizinan |
-| Ralat pengesahan skema | Pastikan parameter sepadan dengan skema yang ditakrif |
-| Pelayan tidak bermula | Semak konflik port atau ketergantungan yang hilang |
-| Ralat CORS | Konfigurasikan pengepala CORS yang betul untuk permintaan silang asal |
-| Isu pengesahan | Sahkan kesahan token dan keizinan |
+| Ralat pengesahan skema | Pastikan parameter sepadan dengan skema yang ditakrifkan |
+| Pelayan tidak bermula | Periksa konflik port atau kebergantungan yang tiada |
+| Ralat CORS | Konfigurasikan pengepala CORS yang betul untuk permintaan merentas asal |
+| Masalah pengesahan | Sahkan kesahan token dan keizinan |
 
-## Pembangunan Tempatan
+## Pembangunan Setempat
 
-Untuk pembangunan dan ujian tempatan, anda boleh menjalankan pelayan MCP terus pada mesin anda:
-
-1. **Mulakan proses pelayan**: Jalankan aplikasi pelayan MCP anda
-2. **Konfigurasikan rangkaian**: Pastikan pelayan boleh diakses pada port yang dijangka
-3. **Sambung klien**: Gunakan URL sambungan tempatan seperti `http://localhost:3000`
-
-```bash
-# Contoh: Menjalankan pelayan MCP TypeScript secara tempatan
-npm run start
-# Pelayan berjalan di http://localhost:3000
-```
+Untuk pembangunan setempat, klien boleh memulakan pelayan sebagai subproses dan
+bertukar-tukar mesej melalui input dan output standard (stdio). Penyelesaian
+[TypeScript](./solution/typescript/README.md) menerangkan cara membina
+dan menjalankannya. Ia menunggu mesej MCP pada stdin dan tidak membuka port HTTP;
+jangan cuba menyambung kepadanya menggunakan URL pelayar.
 
 ## Membina Pelayan MCP Pertama Anda
 
-Kita telah membincangkan [Konsep Teras](../../01-CoreConcepts/README.md) dalam pelajaran sebelum ini, kini tiba masanya untuk gunakan pengetahuan itu.
+Kita telah membincangkan [Konsep teras](../../01-CoreConcepts/README.md) dalam pelajaran terdahulu; kini tiba masanya untuk menggunakan pengetahuan itu.
 
-### Apa yang pelayan boleh lakukan
+### Perkara yang boleh dilakukan oleh pelayan
 
-Sebelum kita mula menulis kod, mari kita ingat apa yang boleh dilakukan oleh pelayan:
+Sebelum mula menulis kod, mari kita ingat semula perkara yang boleh dilakukan oleh pelayan:
 
-Pelayan MCP boleh contohnya:
+Contohnya, pelayan MCP boleh:
 
-- Mengakses fail tempatan dan pangkalan data
-- Bersambung ke API jauh
+- Mengakses fail dan pangkalan data setempat
+- Bersambung kepada API jauh
 - Melakukan pengiraan
-- Mengintegrasi dengan alat dan perkhidmatan lain
+- Bersepadu dengan alat dan perkhidmatan lain
 - Menyediakan antara muka pengguna untuk interaksi
 
-Bagus, sekarang kita tahu apa yang boleh kita lakukan, mari mula menulis kod.
+Baiklah, sekarang kita tahu perkara yang boleh kita lakukan dengannya, mari mula menulis kod.
 
 ## Latihan: Mencipta pelayan
 
-Untuk mencipta pelayan, anda perlu ikut langkah berikut:
+Pilih satu bahasa dan ikuti bahagiannya pada setiap langkah. Untuk mencipta pelayan:
 
 - Pasang SDK MCP.
 - Cipta projek dan sediakan struktur projek.
@@ -211,27 +196,30 @@ Untuk mencipta pelayan, anda perlu ikut langkah berikut:
 
 #### TypeScript
 
+Gunakan penyelesaian TypeScript [penyelesaian TypeScript](solution/typescript/README.md), atau cipta projek modul ES baharu:
+
 ```sh
-# Buat direktori projek dan mulakan projek npm
-mkdir calculator-server
-cd calculator-server
+mkdir mcp-server
+cd mcp-server
 npm init -y
+npm pkg set type=module
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
 
 ```sh
-# Cipta direktori projek
+# Create project dir
 mkdir calculator-server
 cd calculator-server
-# Buka folder dalam Visual Studio Code - Langkau jika anda menggunakan IDE yang berbeza
+# Open the folder in Visual Studio Code - Skip this if you are using a different IDE
 code .
 ```
 
 #### .NET
 
 ```sh
-dotnet new console -n McpCalculatorServer
+dotnet new console -n McpCalculatorServer --framework net10.0
 cd McpCalculatorServer
 ```
 
@@ -242,7 +230,7 @@ Untuk Java, cipta projek Spring Boot:
 ```bash
 curl https://start.spring.io/starter.zip \
   -d dependencies=web \
-  -d javaVersion=21 \
+  -d javaVersion=25 \
   -d type=maven-project \
   -d groupId=com.example \
   -d artifactId=calculator-server \
@@ -251,16 +239,14 @@ curl https://start.spring.io/starter.zip \
   -o calculator-server.zip
 ```
 
-Keluarkan fail zip:
+Ekstrak fail zip:
 
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# pilihan keluarkan ujian yang tidak digunakan
-rm -rf src/test/java
 ```
 
-Tambah konfigurasi lengkap berikut ke fail *pom.xml* anda:
+Tambahkan konfigurasi lengkap berikut pada fail *pom.xml* :
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -273,7 +259,7 @@ Tambah konfigurasi lengkap berikut ke fail *pom.xml* anda:
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.0</version>
+        <version>4.1.2</version>
         <relativePath />
     </parent>
 
@@ -286,9 +272,9 @@ Tambah konfigurasi lengkap berikut ke fail *pom.xml* anda:
 
     <!-- Properties -->
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <java.version>25</java.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
     </properties>
 
     <!-- Spring AI BOM for version management -->
@@ -297,7 +283,7 @@ Tambah konfigurasi lengkap berikut ke fail *pom.xml* anda:
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
+                <version>2.1.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -332,33 +318,36 @@ Tambah konfigurasi lengkap berikut ke fail *pom.xml* anda:
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <!-- Repositories for Spring AI snapshots -->
-    <repositories>
-        <repository>
-            <id>spring-milestones</id>
-            <name>Spring Milestones</name>
-            <url>https://repo.spring.io/milestone</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>spring-snapshots</id>
-            <name>Spring Snapshots</name>
-            <url>https://repo.spring.io/snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-        </repository>
-    </repositories>
 </project>
 ```
+
+Contoh yang disertakan menggunakan Spring Boot 4.1.2, Spring AI 2.1.0, MCP Java SDK
+2.2.0 dan Java 25. Repositori snapshot atau milestone tidak diperlukan.
+
+Pilih protokol moden kendiri, yang disediakan pada `/mcp`, dalam
+*src/main/resources/application.properties*. Jangan bergantung pada pengangkutan
+lalai atau menggantikannya dengan mod Streamable HTTP berasaskan sesi legasi:
+
+```properties
+spring.application.name=calculator-server
+server.address=127.0.0.1
+
+# Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
+spring.ai.mcp.server.name=calculator-server
+spring.ai.mcp.server.version=1.0.0
+spring.ai.mcp.server.protocol=MODERN
+```
+
+Untuk pelayan HTTP setempat, salin
+[`TransportSecurityConfig.java`](../../../../03-GettingStarted/01-first-server/solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+yang disertakan ke laluan pakej yang sama dalam projek anda. Ia mengesahkan pengepala Host dan Origin
+untuk akses gelung balik. Pelayan ini ialah contoh setempat, bukan pemasangan
+jauh yang selamat.
 
 #### Rust
 
@@ -368,41 +357,41 @@ cd calculator-server
 cargo init
 ```
 
-### -2- Tambah ketergantungan
+### -2- Tambah kebergantungan
 
-Sekarang anda telah cipta projek, mari tambah ketergantungan seterusnya:
+Setelah projek anda dicipta, mari tambah kebergantungan seterusnya:
 
 #### TypeScript
 
-```sh
-# Jika belum dipasang, pasang TypeScript secara global
-npm install typescript -g
+Gunakan Node.js 26.14.0 LTS. Pasang SDK berasingan, bukan pakej monolitik legasi:
 
-# Pasang MCP SDK dan Zod untuk pengesahan skema
-npm install @modelcontextprotocol/sdk zod
-npm install -D @types/node typescript
+```sh
+npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
+npm install --save-dev typescript @types/node
 ```
 
 #### Python
 
 ```sh
-# Buat persekitaran maya dan pasang kebergantungan
+# Create a virtual env and install dependencies
 python -m venv venv
 venv\Scripts\activate
-pip install "mcp[cli]"
+pip install "mcp[cli]>=2.3.0,<3"
 ```
+
+Pada macOS atau Linux, aktifkan persekitaran dengan `source venv/bin/activate`
+sebaliknya.
 
 #### Java
 
 ```bash
-cd calculator-server
 ./mvnw clean install -DskipTests
 ```
 
 #### Rust
 
 ```sh
-cargo add rmcp --features server,transport-io
+cargo add rmcp@3.12.1 --features server,transport-io
 cargo add serde
 cargo add tokio --features rt-multi-thread
 ```
@@ -411,80 +400,24 @@ cargo add tokio --features rt-multi-thread
 
 #### TypeScript
 
-Buka fail *package.json* dan gantikan kandungannya dengan yang berikut untuk memastikan anda boleh bina dan jalankan pelayan:
-
-```json
-{
-  "name": "calculator-server",
-  "version": "1.0.0",
-  "main": "index.js",
-  "type": "module",
-  "scripts": {
-    "build": "tsc",
-    "start": "npm run build && node ./build/index.js",
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "A simple calculator server using Model Context Protocol",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.16.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.14",
-    "typescript": "^5.8.3"
-  }
-}
-```
-
-Cipta *tsconfig.json* dengan kandungan berikut:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "outDir": "./build",
-    "rootDir": "./src",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"]
-}
-```
-
-Cipta direktori untuk kod sumber anda:
-
-```sh
-mkdir src
-touch src/index.ts
-```
+Pakej [penyelesaian](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) merangkumi fail kunci yang boleh dihasilkan semula dan skrip binaan. Gunakan skrip `tsconfig.json`, cipta `src/index.ts`, dan bina menggunakan `npm run build`.
 
 #### Python
 
-Cipta fail *server.py*
-
-```sh
-touch server.py
-```
+Cipta fail bernama *server.py* dalam editor anda.
 
 #### .NET
 
-Pasang pakej NuGet yang diperlukan:
+Pasang pakej NuGet yang diperlukan (pelajaran ini menggunakan .NET 10 SDK):
 
 ```sh
-dotnet add package ModelContextProtocol --prerelease
-dotnet add package Microsoft.Extensions.Hosting
+dotnet add package ModelContextProtocol --version 2.4.1
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 
 #### Java
 
-Untuk projek Java Spring Boot, struktur projek dicipta secara automatik.
+Bagi projek Java Spring Boot, struktur projek dicipta secara automatik.
 
 #### Rust
 
@@ -494,30 +427,29 @@ Untuk Rust, fail *src/main.rs* dicipta secara lalai apabila anda menjalankan `ca
 
 #### TypeScript
 
-Cipta fail *index.ts* dan tambah kod berikut:
+Import pelayan moden dan titik masuk penyediaan. Letakkan pendaftaran dalam kilang; titik masuk penyediaan menambahkan penemuan, metadata bagi setiap permintaan dan medan hasil wayar.
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
- 
-// Cipta pelayan MCP
-const server = new McpServer({
-  name: "Calculator MCP Server",
-  version: "1.0.0"
-});
-```
 
-Kini anda mempunyai pelayan, tapi ia tidak banyak fungsi, mari baiki itu.
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" });
+  // Add the registrations from the next step here.
+  return server;
+}
+```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
 
-# Cipta pelayan MCP
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
+
+# Create an MCP server
+mcp = MCPServer("Demo")
 ```
 
 #### .NET
@@ -547,7 +479,7 @@ await builder.Build().RunAsync();
 
 #### Java
 
-Untuk Java, cipta komponen pelayan teras. Pertama, ubah kelas aplikasi utama:
+Untuk Java, cipta komponen teras pelayan. Mula-mula, ubah suai kelas aplikasi utama:
 
 *src/main/java/com/microsoft/mcp/sample/server/McpServerApplication.java*:
 
@@ -575,7 +507,7 @@ public class McpServerApplication {
 }
 ```
 
-Cipta servis kalkulator *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
+Cipta perkhidmatan kalkulator *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.service;
@@ -721,7 +653,11 @@ public class CalculatorService {
 }
 ```
 
-**Komponen pilihan untuk servis siap produksi:**
+<details>
+<summary>Komponen diagnostik Java pilihan</summary>
+
+Tambahan ini tidak melindungi pelayan
+untuk kegunaan produksi; pemasangan jauh memerlukan kawalan tambahan.
 
 Cipta konfigurasi permulaan *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
@@ -740,7 +676,7 @@ public class StartupConfig {
         return args -> {
             System.out.println("\n" + "=".repeat(60));
             System.out.println("Calculator MCP Server is starting...");
-            System.out.println("SSE endpoint: http://localhost:8080/sse");
+            System.out.println("MCP endpoint (Streamable HTTP): http://localhost:8080/mcp");
             System.out.println("Health check: http://localhost:8080/actuator/health");
             System.out.println("=".repeat(60) + "\n");
         };
@@ -804,7 +740,7 @@ public class GlobalExceptionHandler {
             this.message = message;
         }
 
-        // Pengambil
+        // Getters
         public String getCode() { return code; }
         public String getMessage() { return message; }
     }
@@ -829,12 +765,12 @@ Spring Boot MCP Application
 
 #### Rust
 
-Tambah kod berikut ke atas fail *src/main.rs*. Ini mengimport perpustakaan dan modul yang diperlukan untuk pelayan MCP anda.
+Tambahkan kod berikut pada bahagian atas fail *src/main.rs* . Fail ini mengimport pustaka dan modul yang diperlukan untuk pelayan MCP anda.
 
 ```rust
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
     ServerHandler, ServiceExt,
@@ -842,7 +778,7 @@ use rmcp::{
 use std::error::Error;
 ```
 
-Pelayan kalkulator akan menjadi yang sederhana yang boleh menambah dua nombor bersama. Mari cipta struct untuk mewakili permintaan kalkulator.
+Pelayan kalkulator ini akan menjadi pelayan ringkas yang boleh menjumlahkan dua nombor. Mari cipta struct untuk mewakili permintaan kalkulator.
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -852,7 +788,7 @@ pub struct CalculatorRequest {
 }
 ```
 
-Seterusnya, cipta struct untuk mewakili pelayan kalkulator. Struct ini akan memegang router alat, yang digunakan untuk mendaftar alat.
+Seterusnya, cipta struct untuk mewakili pelayan kalkulator. Struct ini akan menyimpan penghala alat, yang digunakan untuk mendaftarkan alat.
 
 ```rust
 #[derive(Debug, Clone)]
@@ -861,7 +797,7 @@ pub struct Calculator {
 }
 ```
 
-Kini, kita boleh melaksanakan struct `Calculator` untuk mencipta instans baru pelayan dan melaksanakan pengendali pelayan untuk menyediakan maklumat pelayan.
+Kini, kita boleh melaksanakan `Calculator` struct untuk mencipta tika pelayan yang baharu dan melaksanakan pengendali pelayan bagi menyediakan maklumat pelayan.
 
 ```rust
 #[tool_router]
@@ -873,19 +809,21 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 ```
 
-Akhir sekali, kita perlu melaksanakan fungsi utama untuk memulakan pelayan. Fungsi ini akan mencipta instans struct `Calculator` dan menyajikannya melalui input/output standard.
+Akhir sekali, kita perlu melaksanakan fungsi utama untuk memulakan pelayan. Fungsi ini akan mencipta tika `Calculator` struct dan menyediakannya melalui input standard/output.
 
 ```rust
 #[tokio::main]
@@ -896,26 +834,29 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Pelayan kini disediakan untuk menyediakan maklumat asas tentang dirinya. Seterusnya, kita akan tambah alat untuk melakukan penambahan.
+Pelayan kini telah disediakan untuk memberikan maklumat asas tentang dirinya. Seterusnya, kita akan menambah alat untuk melakukan penambahan.
 
 ### -5- Menambah alat dan sumber
 
-Tambah alat dan sumber dengan menambah kod berikut:
+Tambahkan alat dan sumber dengan menambah kod berikut:
 
 #### TypeScript
 
+Di dalam kilang, daftarkan alat dengan skema lengkap dan templat sumber:
+
 ```typescript
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -925,50 +866,32 @@ server.resource(
 );
 ```
 
-Alat anda mengambil parameter `a` dan `b` dan menjalankan fungsi yang menghasilkan tindak balas dalam bentuk:
-
-```typescript
-{
-  contents: [{
-    type: "text", content: "some content"
-  }]
-}
-```
-
-Sumber anda diakses melalui rentetan "greeting" dan mengambil parameter `name` serta menghasilkan tindak balas serupa dengan alat itu:
-
-```typescript
-{
-  uri: "<href>",
-  text: "a text"
-}
-```
+Hasil alat mengandungi `content`; hasil sumber mengandungi `contents`. SDK menambah `resultType: "complete"` pada sempadan protokol.
 
 #### Python
 
 ```python
-# Tambah alat penambahan
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
-
-# Tambah sumber ucapan salam dinamik
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 ```
 
-Dalam kod di atas kita telah:
+Dalam kod sebelumnya, kita telah:
 
-- Menetapkan alat `add` yang mengambil parameter `a` dan `b`, kedua-duanya integer.
-- Mencipta sumber yang dinamakan `greeting` yang mengambil parameter `name`.
+- Menentukan alat `add` yang menerima parameter `a` dan `b`, kedua-duanya integer.
+- Mencipta sumber bernama `greeting` yang menerima parameter `name`.
 
 #### .NET
 
-Tambah ini ke fail Program.cs anda:
+Tambahkan ini pada fail Program.cs anda:
 
 ```csharp
 [McpServerToolType]
@@ -981,11 +904,11 @@ public static class CalculatorTool
 
 #### Java
 
-Alat-alat telahpun dicipta dalam langkah sebelum ini.
+Alat telah dicipta dalam langkah sebelumnya.
 
 #### Rust
 
-Tambah alat baru di dalam blok `impl Calculator`:
+Tambahkan alat baharu di dalam blok `impl Calculator` :
 
 ```rust
 #[tool(description = "Adds a and b")]
@@ -999,43 +922,36 @@ async fn add(
 
 ### -6- Kod akhir
 
-Mari tambah kod terakhir yang kita perlukan supaya pelayan boleh bermula:
+Mari tambahkan kod terakhir yang diperlukan supaya pelayan boleh dimulakan:
 
 #### TypeScript
 
-```typescript
-// Mula menerima mesej pada stdin dan menghantar mesej pada stdout
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
-
-Berikut ialah kod lengkap:
+Sediakan kilang, bukannya menyambungkan sambungan legasi secara manual. Lengkapkan `src/index.ts`:
 
 ```typescript
-// index.ts
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Cipta pelayan MCP
+function createServer(): McpServer {
 const server = new McpServer({
-  name: "Calculator MCP Server",
+  name: "Demo",
   version: "1.0.0"
 });
 
-// Tambah alat penambahan
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Tambah sumber sapaan dinamik
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -1044,35 +960,55 @@ server.resource(
   })
 );
 
-// Mula menerima mesej pada stdin dan menghantar mesej pada stdout
-const transport = new StdioServerTransport();
-server.connect(transport);
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Buat pelayan MCP
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Tambah alat penambahan
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
+@mcp.tool()
+def subtract(a: int, b: int) -> int:
+    """Subtract two numbers"""
+    return a - b
 
-# Tambah sumber ucapan selamat dinamik
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
-# Blok pelaksanaan utama - ini diperlukan untuk menjalankan pelayan
+
+# Main execution block - this is required to run the server
 if __name__ == "__main__":
     mcp.run()
 ```
@@ -1111,7 +1047,7 @@ public static class CalculatorTool
 
 #### Java
 
-Kelas aplikasi utama lengkap anda harus kelihatan seperti ini:
+Kelas aplikasi lengkap anda sepatutnya kelihatan seperti ini:
 
 ```java
 // McpServerApplication.java
@@ -1140,17 +1076,22 @@ public class McpServerApplication {
 
 #### Rust
 
-Kod akhir untuk pelayan Rust harus kelihatan seperti ini:
+Kod akhir untuk pelayan Rust sepatutnya kelihatan seperti ini:
 
 ```rust
 use rmcp::{
     ServerHandler, ServiceExt,
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
 };
 use std::error::Error;
+
+#[derive(Debug, Clone)]
+pub struct Calculator {
+    tool_router: ToolRouter<Self>,
+}
 
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 pub struct CalculatorRequest {
@@ -1158,9 +1099,10 @@ pub struct CalculatorRequest {
     pub b: f64,
 }
 
-#[derive(Debug, Clone)]
-pub struct Calculator {
-    tool_router: ToolRouter<Self>,
+impl Default for Calculator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[tool_router]
@@ -1170,7 +1112,7 @@ impl Calculator {
             tool_router: Self::tool_router(),
         }
     }
-    
+
     #[tool(description = "Adds a and b")]
     async fn add(
         &self,
@@ -1180,14 +1122,16 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 
@@ -1199,15 +1143,19 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-### -7- Uji pelayan
+### -7- Menguji pelayan
 
 Mulakan pelayan dengan arahan berikut:
 
 #### TypeScript
 
+Bina sebelum menyambungkan klien:
+
 ```sh
 npm run build
 ```
+
+`npm start` menunggu JSON-RPC pada stdin. Klien atau Inspector biasanya melancarkan proses ini sendiri.
 
 #### Python
 
@@ -1215,14 +1163,14 @@ npm run build
 mcp run server.py
 ```
 
-> Untuk menggunakan MCP Inspector, gunakan `mcp dev server.py` yang secara automatik melancarkan Inspector dan menyediakan token sesi proksi yang diperlukan. Jika menggunakan `mcp run server.py`, anda perlu mulakan Inspector secara manual dan konfigurasikan sambungan.
+Pelayan menunggu klien melalui stdio. Hentikannya dengan Ctrl+C sebelum memulakan
+Inspector, yang melancarkan proses pelayannya sendiri.
 
 #### .NET
 
-Pastikan anda berada dalam direktori projek anda:
+Dari direktori projek:
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1242,112 +1190,113 @@ cargo fmt
 cargo run
 ```
 
-### -8- Jalankan menggunakan inspector
+### -8- Menjalankan menggunakan Inspector
 
-Inspector ialah alat hebat yang boleh memulakan pelayan anda dan membolehkan anda berinteraksi dengannya supaya anda boleh menguji bahawa ia berfungsi. Jom mulakan:
+Inspector ialah alat yang hebat untuk memulakan pelayan anda dan membolehkan anda berinteraksi dengannya supaya anda boleh menguji sama ada ia berfungsi. Mari mulakannya:
 
 > [!NOTE]
-> ia mungkin kelihatan berbeza dalam medan "command" kerana ia mengandungi arahan untuk menjalankan pelayan dengan runtime khusus anda/
+> Paparan dalam medan "command" mungkin berbeza kerana medan itu mengandungi arahan untuk menjalankan pelayan dengan runtime khusus anda/
 
 #### TypeScript
 
+Jalankan Inspector 2.18.0 dengan penemuan moden diaktifkan:
+
 ```sh
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-atau tambah ke *package.json* anda seperti berikut: `"inspector": "npx @modelcontextprotocol/inspector node build/index.js"` dan kemudian jalankan `npm run inspector`
+Pilih era protokol **moden** dalam UI Inspector juga. Klien mesti menetapkan `2026-07-28`; tetapan lalai klien SDK ialah legasi.
 
 #### Python
 
-Python membalut alat Node.js yang dinamakan inspector. Ia boleh dipanggil alat tersebut seperti berikut:
+Dari direktori yang mengandungi `server.py`, mulakan Inspector yang dipinkan:
 
 ```sh
-mcp dev server.py
+npx @modelcontextprotocol/inspector@2.18.0 mcp run server.py
 ```
 
-
-Walau bagaimanapun, ia tidak melaksanakan semua kaedah yang tersedia pada alat tersebut jadi anda disyorkan untuk menjalankan alat Node.js secara langsung seperti berikut:
-
-```sh
-npx @modelcontextprotocol/inspector mcp run server.py
-```
-
-Jika anda menggunakan alat atau IDE yang membenarkan anda mengkonfigurasi arahan dan argumen untuk menjalankan skrip, 
-pastikan untuk menetapkan `python` dalam medan `Command` dan `server.py` sebagai `Arguments`. Ini memastikan skrip berjalan dengan betul.
+Jika anda menggunakan alat atau IDE yang membolehkan anda mengkonfigurasi arahan dan argumen untuk menjalankan skrip, 
+pastikan anda menetapkan `python` dalam medan `Command` dan `server.py` sebagai `Arguments`. Ini memastikan skrip berjalan dengan betul.
 
 #### .NET
 
-Pastikan anda berada dalam direktori projek anda:
+Dari direktori projek:
 
 ```sh
-cd McpCalculatorServer
-npx @modelcontextprotocol/inspector dotnet run
+npx @modelcontextprotocol/inspector@2.18.0 dotnet run
 ```
 
 #### Java
 
-Pastikan pelayan kalkulator anda berfungsi
-Kemudian jalankan pemeriksa:
+Pastikan pelayan kalkulator anda sedang berjalan, kemudian mulakan Inspector:
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Dalam antara muka web pemeriksa:
+Dalam antara muka web Inspector:
 
-1. Pilih "SSE" sebagai jenis penghantaran
-2. Tetapkan URL kepada: `http://localhost:8080/sse`
+1. Pilih "Streamable HTTP" sebagai jenis pengangkutan
+2. Tetapkan URL kepada: `http://127.0.0.1:8080/mcp`
 3. Klik "Connect"
 
-![Connect](../../../../translated_images/ms/tool.163d33e3ee307e20.webp)
+Tangkapan skrin Inspector 0.10.2 yang lebih lama berikut menunjukkan hasil alat. Ia
+menunjukkan pengangkutan HTTP+SSE yang telah ditamatkan, bukannya persediaan Java semasa di atas.
 
-**Anda kini bersambung ke pelayan**
-**Bahagian pengujian pelayan Java kini selesai**
+![Inspector 0.10.2 yang menunjukkan hasil pembahagian melalui HTTP+SSE legasi.](../../../../translated_images/ms/tool.163d33e3ee307e20.webp)
 
-Bahagian seterusnya adalah tentang berinteraksi dengan pelayan.
+Seterusnya, berinteraksilah dengan pelayan.
 
-Anda sepatutnya melihat antara muka pengguna berikut:
+Dua tangkapan skrin seterusnya menunjukkan Inspector 0.8.0 dengan pelayan stdio yang berbeza.
+Tangkapan skrin itu hanya menunjukkan status sambungan, bukannya konfigurasi Java atau
+susun atur Inspector semasa.
 
-![Connect](../../../../translated_images/ms/connect.141db0b2bd05f096.webp)
+![Inspector 0.8.0 yang menunjukkan pelayan stdio terputus sambungan dan butang Connect.](../../../../translated_images/ms/connect.141db0b2bd05f096.webp)
 
-1. Sambungkan ke pelayan dengan memilih butang Connect
-  Setelah anda bersambung ke pelayan, anda sepatutnya kini melihat yang berikut:
+1. Sambungkan kepada pelayan. Tangkapan skrin lama di bawah menunjukkan penunjuk
+   **Disambungkan** berwarna hijau.
 
-  ![Connected](../../../../translated_images/ms/connected.73d1e042c24075d3.webp)
+   ![Inspector 0.8.0 yang menunjukkan pelayan stdio bersambung dan penunjuk Disambungkan berwarna hijau.](../../../../translated_images/ms/connected.73d1e042c24075d3.webp)
 
-1. Pilih "Tools" dan "listTools", anda sepatutnya melihat "Add" muncul, pilih "Add" dan isi nilai parameter.
+1. Pilih **Alat**, untuk menyenaraikan alat, pilih `add`, dan isi nilai parameter.
 
-  Anda sepatutnya melihat respons berikut, iaitu hasil daripada alat "add":
+   Tangkapan skrin stdio lama di bawah menunjukkan hasil `add` :
 
-  ![Result of running add](../../../../translated_images/ms/ran-tool.a5a6ee878c1369ec.webp)
+   ![Inspector 0.8.0 yang menunjukkan input tambah 7 dan 9 serta hasil 16.](../../../../translated_images/ms/ran-tool.a5a6ee878c1369ec.webp)
 
 Tahniah, anda telah berjaya mencipta dan menjalankan pelayan pertama anda!
 
 #### Rust
 
-Untuk menjalankan pelayan Rust dengan MCP Inspector CLI, gunakan arahan berikut:
+Untuk menjalankan pelayan Rust dengan CLI MCP Inspector, gunakan arahan berikut:
 
 ```sh
-npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-### SDK Rasmi
+### SDK rasmi
 
-MCP menyediakan SDK rasmi untuk pelbagai bahasa:
+MCP menyediakan SDK rasmi untuk berbilang bahasa:
 
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Diselenggara bersama Microsoft
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Diselenggara bersama Spring AI
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Pelaksanaan rasmi TypeScript
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Pelaksanaan rasmi Python
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Pelaksanaan rasmi Kotlin
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Diselenggara bersama Loopwork AI
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Pelaksanaan rasmi Rust
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Diselenggarakan dengan kerjasama Microsoft
+- [SDK Java](https://github.com/modelcontextprotocol/java-sdk) - Diselenggarakan dengan kerjasama Spring AI
+- [SDK TypeScript](https://github.com/modelcontextprotocol/typescript-sdk) - Pelaksanaan TypeScript rasmi
+- [SDK Python](https://github.com/modelcontextprotocol/python-sdk) - Pelaksanaan Python rasmi
+- [SDK Kotlin](https://github.com/modelcontextprotocol/kotlin-sdk) - Pelaksanaan Kotlin rasmi
+- [SDK Swift](https://github.com/modelcontextprotocol/swift-sdk) - Diselenggarakan dengan kerjasama Loopwork AI
+- [SDK Rust](https://github.com/modelcontextprotocol/rust-sdk) - Pelaksanaan Rust rasmi
 
-## Perkara Penting
+## Perkara utama
 
-- Menyediakan persekitaran pembangunan MCP adalah mudah dengan SDK khusus bahasa
+- Menyediakan persekitaran pembangunan MCP adalah mudah dengan SDK khusus untuk setiap bahasa
 - Membina pelayan MCP melibatkan penciptaan dan pendaftaran alat dengan skema yang jelas
-- Ujian dan penyahpepijatan adalah penting untuk pelaksanaan MCP yang boleh dipercayai
+- Pengujian dan penyahpepijatan penting untuk pelaksanaan MCP yang boleh dipercayai
+
+## Uji pemahaman anda
+
+Apakah yang berlaku apabila klien memanggil alat pelayan? Pelayan menjalankan pengendali
+alat tersebut dan memulangkan hasilnya kepada klien. Pengendali yang selamat mesti mengesahkan
+inputnya.
 
 ## Contoh
 
@@ -1362,24 +1311,22 @@ MCP menyediakan SDK rasmi untuk pelbagai bahasa:
 
 Cipta pelayan MCP ringkas dengan alat pilihan anda:
 
-1. Laksanakan alat tersebut dalam bahasa pilihan anda (.NET, Java, Python, TypeScript, atau Rust).
-2. Definisikan parameter input dan nilai pulangan.
-3. Jalankan alat pemeriksa untuk memastikan pelayan berfungsi seperti yang diinginkan.
+1. Laksanakan alat dalam bahasa pilihan anda (.NET, Java, Python, TypeScript atau Rust).
+2. Tentukan parameter input dan nilai pulangan.
+3. Jalankan alat Inspector untuk memastikan pelayan berfungsi seperti yang dimaksudkan.
 4. Uji pelaksanaan dengan pelbagai input.
 
 ## Penyelesaian
 
 [Penyelesaian](./solution/README.md)
 
-## Sumber Tambahan
+## Sumber tambahan
 
 - [Bina Ejen menggunakan Model Context Protocol di Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [MCP Jauh dengan Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [Ejen MCP OpenAI .NET](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
 
-## Apa yang seterusnya
+## Langkah seterusnya
 
-Seterusnya: [Bermula dengan Pelanggan MCP](../02-client/README.md)
+Seterusnya: [Bermula dengan Klien MCP](../02-client/README.md)
 
 ---
 

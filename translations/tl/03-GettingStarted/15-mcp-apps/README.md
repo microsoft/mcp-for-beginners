@@ -1,12 +1,31 @@
 # MCP Apps
 
-Ang MCP Apps ay isang bagong paradigma sa MCP. Ang ideya ay hindi ka lang nagrereply ng data mula sa isang tool call, nagbibigay ka rin ng impormasyon kung paano dapat makipag-ugnayan sa impormasyong ito. Ibig sabihin, ang mga resulta ng tool ay maaari nang maglaman ng UI na impormasyon. Bakit gusto natin ito? Isipin mo kung paano ka gumagawa ngayon. Malamang gumagamit ka ng resulta ng MCP Server sa pamamagitan ng paglagay ng ilang uri ng frontend sa harap nito, iyon ay code na kailangan mong isulat at panatilihin. Minsan ito ang gusto mo, ngunit minsan ay maganda kung makakakuha ka lang ng isang snippet ng impormasyon na self-contained at nandiyan na ang lahat mula data hanggang user interface.
+Nakatuon ang araling ito sa [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Antas:** Abanse; opsyonal. **Tinatayang oras sa pagpaplano:** 60–120 minuto, hindi kasama ang
+pagse-set up. **Paunang kailangan:** Bumuo at sumubok ng server sa
+[pangunahing landas ng pag-aaral](../README.md#your-learning-path).
+
+**Opsyonal na landas:** Galugarin ang
+[pangangalap ng MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md) o
+bumalik sa [landas ng pagkatuto](../README.md#your-learning-path).
+
+Binibigyang-daan ng MCP Apps ang isang server na magbigay ng interactive na interface kasabay ng isang tool
+na resulta. Maaaring ipakita ng isang compatible na host ang interface na iyon, kaya makagagawa ang isang mag-aaral
+gamit ang resulta nang hindi bumubuo ng hiwalay na frontend.
 
 ## Overview
 
-Ang araling ito ay nagbibigay ng praktikal na gabay tungkol sa MCP Apps, kung paano ito simulan at kung paano ito i-integrate sa iyong umiiral na Web Apps. Ang MCP Apps ay isang napakabagong karagdagan sa MCP Standard.
+Ipinapakilala ng araling ito ang extension ng MCP Apps at ipinapakita kung paano bumuo at
+subukan ang isang simpleng app sa isang katugmang host.
 
 ## Learning Objectives
+
+Para sa kumpletong TypeScript sample sa `code/typescript/my-app`, patakbuhin
+`npm ci` na sinusundan ng `npm test` mula sa direktoryong iyon. Binubuo ng test ang UI
+at gumagamit ng opisyal na SDK client sa pamamagitan ng stdio upang tawagin ang bawat tool at basahin ang bawat
+resource. Ginagamit ng mga sample ang modular SDK 2.4.0, MCP Apps extension 2.0.4,
+at protocol `2026-07-28`.
 
 Pagkatapos ng araling ito, magagawa mo nang:
 
@@ -16,7 +35,10 @@ Pagkatapos ng araling ito, magagawa mo nang:
 
 ## MCP Apps - paano ito gumagana
 
-Ang ideya ng MCP Apps ay magbigay ng tugon na esensyal na isang component na maaari i-render. Ang ganitong component ay maaaring may visuals at interactivity, halimbawa, button clicks, user input, at iba pa. Magsimula tayo sa server side at sa ating MCP Server. Para gumawa ng MCP App component kailangan mong gumawa ng tool at pati na rin ng application resource. Ang dalawang ito ay konektado sa pamamagitan ng isang resourceUri.
+Ang ideya sa MCP Apps ay magbigay ng tugon na sa diwa nito ay isang component na ire-render. Maaaring magkaroon ang naturang component ng mga biswal na elemento at interaktibidad, gaya ng mga pag-click sa button, input ng user, at iba pa. Magsimula tayo sa panig ng server at sa ating MCP Server. Para makagawa ng MCP App component, kailangan mong gumawa ng tool at pati na rin ng application resource. Magkaugnay ang dalawang bahaging ito sa pamamagitan ng resourceUri. 
+Gamitin ang
+[kumpletong halimbawa](./code/typescript/README.md) para sa lahat ng import, resource
+na pagpaparehistro at mga tagubilin sa pagsisimula.
 
 Narito ang isang halimbawa. Subukan nating i-visualize kung ano ang kasangkot at kung aling bahagi ang gumagawa ng ano:
 
@@ -56,6 +78,7 @@ flowchart LR
   T -->|Data ng resulta ng tool| EH
   EH -->|Magpadala ng mensahe sa magulang na pahina| H
 ```
+
 Subukan nating ilarawan ang mga responsibilidad para sa backend at frontend nang magkahiwalay.
 
 ### Ang backend
@@ -74,8 +97,8 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
-      _meta: { ui: { resourceUri } }, // Iniuugnay ang tool na ito sa kanyang UI resource
+      inputSchema: zod.object({}),
+      _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
       const time = new Date().toISOString();
@@ -180,6 +203,31 @@ app.connect();
 
 Makikita mo sa itaas na ito ay karaniwang code para i-hook ang mga DOM elements sa mga events. Mahalaga rin ang tawag sa `callServerTool` na nagtatawag ng isang tool sa backend.
 
+## Mga host na sumusuporta at hindi sumusuporta sa MCP Apps
+
+Ang MCP Apps ay isang opsyonal at matatag na extension na tinatawag na `io.modelcontextprotocol/ui`.
+Inaanunsyo ng host na sumusuporta rito ang extension sa
+`io.modelcontextprotocol/clientCapabilities` sa bawat kahilingan. Ang
+[pangkalahatang-ideya ng mga extension](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+ay nagsasabing ituring na hindi suportado ang extension kapag hindi ito isinama, at na ang server na nag-aalok ng
+mga tool na pinahusay ng UI ay dapat pa ring magbalik ng makabuluhang nilalamang teksto para sa mga kliyenteng
+hindi sumusuporta sa extension ng UI.
+
+| Hakbang | Host na nag-a-advertise ng `io.modelcontextprotocol/ui` | Host na walang extension |
+| --- | --- | --- |
+| Paglilista ng mga tool | Binabasa `_meta.ui.resourceUri` at maaaring paunang i-load ang `ui://` resource. | Nakakakita ng karaniwang tool at walang silbi rito ang metadata ng UI. |
+| Pagtawag sa tool | Ire-render ang resource ng UI, karaniwan sa isang sandboxed iframe na naglalapat ng `_meta.ui.csp`, at ipinapasa rito ang resulta. | Ipinapakita lamang ang output ng tool na `content`, gaya ng string ng oras mula sa `get-time`. |
+| Mga kasunod na pagkilos | Tinatawag ng app ang `callServerTool()` sa pamamagitan ng host. | Direktang tumatawag ng mga tool ang modelo o user. |
+| Mga maaaring ipagpalagay ng server | Tanging na-advertise ang extension. Maaari pa ring magpasya ang host na huwag mag-render. | Walang anumang katiyakan tungkol sa pag-render. Dapat maging sapat sa sarili ang resulta ng teksto. |
+
+Bawat tool sa sample ng araling ito ay nagbabalik ng resultang text, kaya gumagana pa rin ito sa
+isang host na hindi kayang mag-render ng interface. Ang
+[pagsubok sa server ng sample](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) ay gumagamit ng karaniwang SDK client
+na hindi nag-aanunsyo ng UI extension, tumatawag sa bawat tool, at sumusuri sa text
+sa bawat resulta. Bilang pagsasanay, huwag maglagay ng impormasyon sa interface lamang, at
+huwag ituring ang suporta sa protocol `2026-07-28` bilang suporta sa MCP Apps; sa halip, tingnan ang
+ina-advertise nitong extension.
+
 ## Paano humandle ng user input
 
 Sa ngayon, nakita na natin ang isang component na may button na kapag na-click ay tumatawag ng tool. Tingnan natin kung maaari tayong magdagdag ng higit pang UI elements tulad ng input field at tingnan kung pwede tayong magpadala ng arguments sa tool. Gagawa tayo ng FAQ functionality. Ganito ang dapat na proseso:
@@ -196,6 +244,8 @@ const faq: { [key: string]: string } = {
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
 
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
+
 registerAppTool(
     server,
     "get-faq",
@@ -205,7 +255,7 @@ registerAppTool(
       inputSchema: zod.object({
         query: zod.string().default("shipping"),
       }),
-      _meta: { ui: { resourceUri: faqResourceUri } }, // Iniuugnay ang tool na ito sa kanyang UI na pinagkukunan
+      _meta: { ui: { resourceUri: faqResourceUri } }, // Links this tool to its UI resource
     },
     async ({ query }) => {
       const answer: string = faq[query.toLowerCase()] || "Sorry, I don't have an answer for that.";
@@ -230,16 +280,19 @@ Sige, lumipat tayo sa *mcp-app.html* para tingnan kung anong UI ang kailangan na
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
 
-Magaling, ngayon ay mayroon tayong input element at button. Puntahan natin ang *mcp-app.ts* para i-wire up ang mga events na ito:
+Tinutukoy ng nakikitang label ang input. Susunod, ikonekta ang mga event sa
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -258,36 +311,34 @@ Ang nangyayari kapag tinawag mo ang `callServerTool` ay nagpapadala ito ng mensa
 
 ### Subukan ito
 
-Kapag sinubukan ito, dapat nating makita ang sumusunod:
+Sa pagsubok nito, dapat makita na natin ang sumusunod:
+Inilalarawan ng mga larawang ito ang halimbawa; maaaring magkaiba ang mga interface ng host.
 
-![](../../../../translated_images/tl/faq.f78abe6b2cc68c83.webp)
+![Patlang para sa query sa FAQ na may sagot habang naglo-load at button na Kunin ang Sagot sa FAQ](../../../../translated_images/tl/faq.f78abe6b2cc68c83.webp)
 
 at ito ang resulta kapag gumawa tayo ng input tulad ng "warranty"
 
-![](../../../../translated_images/tl/faq-input.3e276f1c3d7e061e.webp)
+![Tanong tungkol sa warranty na nagpapakita ng tugon para sa isang taong warranty at oras ng server](../../../../translated_images/tl/faq-input.3e276f1c3d7e061e.webp)
 
 Para patakbuhin ang code na ito, pumunta sa [Code section](./code/README.md)
 
 ## Pagsubok sa Visual Studio Code
 
-Ang Visual Studio Code ay may mahusay na suporta para sa MCP Apps at marahil isa ito sa pinakamadaling paraan para subukan ang iyong MCP Apps. Para gamitin ang Visual Studio Code, magdagdag ng server entry sa *mcp.json* tulad nito:
+Habang tumatakbo ang sample server, piliin ang **Copilot** bilang target ng session sa VS Code
+. Patakbuhin ang **MCP: Add Server**, piliin ang **HTTP**, at ilagay ang
+`http://127.0.0.1:3001/mcp`. Pangalanan ang server, pagkatapos ay piliin ang **Global** >
+**Copilot Global**. . Suriin ang anumang prompt ng pagtitiwala bago tanggapin ang mga ito. Tingnan ang
+[sanggunian sa configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+para sa iba pang destinasyon ng configuration.
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
+Hilingin sa host na gamitin ang `get-faq` at siyasatin ang mga detalye ng pagtawag sa tool. Maaaring mag-iba ang
+pagpili ng modelo at interface ng host:
 
-Pagkatapos simulan ang server, dapat kang makipag-ugnayan sa iyong MCP App sa pamamagitan ng Chat Window kung meron kang naka-install na GitHub Copilot.
+![Humihingi ang VS Code ng pahintulot na patakbuhin ang tool na Search FAQ.](../../../../translated_images/tl/vscode-run.16cbab9436499f32.webp)
 
-Maaari mo itong i-trigger gamit ang prompt, halimbawa "#get-faq":
+Halimbawa, maaaring i-render ng host ang interface ng FAQ:
 
-![Visual Studio run prompt](../../../../translated_images/tl/vscode-run.16cbab9436499f32.webp)
-
-At kagaya ng pag-run mo nito sa web browser, nirender ito ng pareho tulad nito:
-
-![UI Visual Studio Code](../../../../translated_images/tl/vscode-ui.f2771dcfce25ca0f.webp)
+![Interface ng FAQ sa VS Code na nagpapakita ng sagot tungkol sa warranty.](../../../../translated_images/tl/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## Assignment
 
@@ -309,24 +360,30 @@ Server:
 
 ## Summary
 
-Natutunan natin ang tungkol sa bagong paradigm na ito na MCP Apps. Ito ay bagong paradigma na nagpapahintulot sa MCP Servers na hindi lang magkaroon ng opinyon tungkol sa data kundi pati kung paano dapat ipakita ang data.
-
-Bukod dito, natutunan din natin na ang MCP Apps ay naka-host sa loob ng isang IFrame at para makipag-ugnayan sa MCP Servers kailangan nilang magpadala ng mga mensahe sa parent web app. Mayroong ilang libraries para sa plain JavaScript, React, at iba pa na nagpapadali ng komunikasyon na ito.
+Nagbibigay-daan ang MCP Apps sa isang server na mag-alok ng interface kasama ng data nito. Maaaring
+ipakita ng isang host ang interface sa isang iframe at ipasa ang mga mensahe nito sa server.
+Nakakatulong ang mga library para sa JavaScript at React na pamahalaan ang komunikasyong iyon.
 
 ## Key Takeaways
 
 Narito ang mga natutunan mo:
 
-- Ang MCP Apps ay isang bagong standard na kapaki-pakinabang kapag nais mong magpadala ng parehong data at UI features.
-- Ang ganitong klase ng apps ay tumatakbo sa loob ng IFrame para sa mga dahilan ng seguridad.
+- Ang MCP Apps ay isang bagong pamantayan na maaaring maging kapaki-pakinabang kapag nais mong maghatid ng parehong data at mga feature ng UI.
+- Maaaring ihiwalay ng mga host ang mga interface ng app sa isang iframe. Hindi sapat ang paghihiwalay lamang upang
+  mapalitan ang pagsusuri sa app, sa mga pahintulot nito, at sa mga kontrol sa seguridad ng host.
+
+## Suriin ang iyong pagkaunawa
+
+Nagiging ligtas bang pagkatiwalaan ang isang app dahil lang inilagay ito sa iframe? Hindi. Suriin
+ang app, mga pahintulot, paghawak sa mga mensahe, at mga kontrol sa seguridad ng host.
 
 ## What's Next
 
-- [Chapter 4](../../04-PracticalImplementation/README.md)
+Bumalik sa [landas ng pagkatuto](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Pagsisiwalat**:  
-Ang dokumentong ito ay isinalin gamit ang serbisyo ng AI na pagsasalin [Co-op Translator](https://github.com/Azure/co-op-translator). Bagaman nagsusumikap kami para sa katumpakan, pakatandaan na ang mga awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o kamalian. Ang orihinal na dokumento sa orihinal na wika nito ang dapat ituring na pangunahing pinagkukunan. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang maling pagkakaintindi o maling interpretasyon na nagmumula sa paggamit ng pagsasaling ito.
+**Pagtatanggi**:
+Ang dokumentong ito ay isinalin gamit ang serbisyo ng AI translation na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't nagsusumikap kami para sa katumpakan, pakatandaan na ang awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang maling pagkakaintindi o maling interpretasyon na nagmula sa paggamit ng pagsasaling ito.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

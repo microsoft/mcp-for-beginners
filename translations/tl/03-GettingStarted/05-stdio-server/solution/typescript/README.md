@@ -1,124 +1,74 @@
-# MCP stdio Server - Solusyon sa TypeScript
+# TypeScript na stdio server
 
-> **⚠️ Mahalagang Paalala**: Ang solusyong ito ay na-update upang gumamit ng **stdio transport** ayon sa rekomendasyon ng MCP Specification 2025-06-18. Ang orihinal na SSE transport ay hindi na ginagamit.
+Nakatuon ang araling ito sa [espesipikasyon ng MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Pangkalahatang-ideya
+Magpatakbo ng lokal na MCP server na nakikipag-ugnayan sa pamamagitan ng karaniwang input at output.
+Sinisimulan ng host ang server bilang subprocess at nagpapalitan ito ng mga nakaayos na JSON-RPC
+request at response sa pamamagitan ng mga stream na iyon.
 
-Ipinapakita ng solusyong ito sa TypeScript kung paano bumuo ng isang MCP server gamit ang kasalukuyang stdio transport. Ang stdio transport ay mas simple, mas ligtas, at nagbibigay ng mas mahusay na performance kumpara sa hindi na ginagamit na SSE approach.
+## Mga matututuhan mo
 
-## Mga Kinakailangan
+Tumuklas at tumawag ng mga tool gamit ang stdio transport.
 
-- Node.js 18+ o mas bago
-- npm o yarn package manager
+## Mga paunang kailangan
 
-## Mga Hakbang sa Setup
+Gamitin ang Node.js 26.14.0 LTS at ang modular SDK 2.4.0.
+Kasama ang halimbawang ito sa [aralin tungkol sa stdio](../../README.md).
 
-### Hakbang 1: I-install ang mga dependencies
+## Mag-set up at magpatakbo
 
-```bash
-npm install
-```
+Mula sa direktoryong ito:
 
-### Hakbang 2: I-build ang proyekto
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## Pagpapatakbo ng Server
-
-Ang stdio server ay gumagana nang iba kumpara sa lumang SSE server. Sa halip na magpatakbo ng web server, ito ay nakikipag-ugnayan sa pamamagitan ng stdin/stdout:
-
-```bash
-npm start
-```
-
-**Mahalaga**: Ang server ay magmumukhang nakabitin - normal ito! Naghihintay ito ng mga JSON-RPC na mensahe mula sa stdin.
-
-## Pagsusuri ng Server
-
-### Paraan 1: Gamit ang MCP Inspector (Inirerekomenda)
-
-```bash
 npm run inspector
 ```
 
-Ito ay:
-1. Maglulunsad ng iyong server bilang subprocess
-2. Magbubukas ng web interface para sa pagsusuri
-3. Magbibigay-daan sa iyo na subukan ang lahat ng tools ng server nang interactive
+Piliin ang modernong panahon ng protocol sa Inspector. Para sa pagsusuring CLI lang:
 
-### Paraan 2: Direktang pagsusuri gamit ang command line
-
-Maaari mo ring subukan sa pamamagitan ng direktang paglulunsad ng Inspector:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Mga Available na Tools
+Kasama sa listahan ng mga tool ang `add`, `multiply`, `get_greeting`, at `get_server_info`.
+Halimbawa, `add` na may `a` nakatalaga sa `2` at `b` nakatalaga sa `3` ibinabalik ang
+`2 + 3 = 5`.
 
-Ang server ay nagbibigay ng mga sumusunod na tools:
+Kung hindi makita ng registry ng package mo ang Inspector 2.18.0, gamitin ang
+[mga tagubilin sa pagbuo mula sa source](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+bilang alternatibong CLI lang.
 
-- **add(a, b)**: Pinagsasama ang dalawang numero
-- **multiply(a, b)**: Minumultiply ang dalawang numero  
-- **get_greeting(name)**: Gumagawa ng personalized na pagbati
-- **get_server_info()**: Nagbibigay ng impormasyon tungkol sa server
+Tawagin ang `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`, at `get_server_info()`.
+`serveStdio(createServer)` namamahala sa pagtuklas at sa mga modernong request envelope
+(impormasyong kasama sa bawat request). Nagdaragdag ang SDK ng mga field na pang-wire `resultType`
+at pang-cache upang ilarawan ang pagiging kumpleto at muling paggamit ng mga response; hindi nag-i-initialize ng MCP session ang mga tumatawag.
+Napupunta sa stderr ang mga diagnostic sa pagsisimula, hindi kailanman sa stdout.
 
-### Pagsusuri gamit ang Claude Desktop
+`npm start` naghihintay ng JSON-RPC input at hindi nagbubukas ng HTTP port. Karaniwang
+sinisimulan mismo ng host ang prosesong ito. Gumamit ng host na sumusuporta sa `2026-07-28`
+pagtuklas at i-pin ang bersiyong iyon sa halip na ipagpalagay ang default ng SDK.
 
-Upang magamit ang server na ito sa Claude Desktop, idagdag ang configuration na ito sa iyong `claude_desktop_config.json`:
+## Pag-troubleshoot
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+Kung hindi masimulan ng Inspector ang server, tiyaking `npm ci` at `npm run build`
+ay nakumpleto sa direktoryong ito bago subukang muli.
 
-## Estruktura ng Proyekto
+## Suriin kung naunawaan mo
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+Nagbubukas ba ng HTTP port ang `npm start` ? Hindi. Naghihintay ang server ng mga stdio message.
 
-## Mga Pangunahing Pagkakaiba mula sa SSE
+## Buod
 
-**stdio transport (Kasalukuyan):**
-- ✅ Mas simpleng setup - hindi kailangan ng HTTP server
-- ✅ Mas ligtas - walang HTTP endpoints
-- ✅ Komunikasyon batay sa subprocess
-- ✅ JSON-RPC sa stdin/stdout
-- ✅ Mas mahusay na performance
+Sinisimulan ng MCP host ang server bilang subprocess at nagpapalitan ng mga mensahe sa pamamagitan ng stdio.
 
-**SSE transport (Hindi na ginagamit):**
-- ❌ Kinakailangan ang setup ng Express server
-- ❌ Kailangan ng mas komplikadong routing at session management
-- ❌ Mas maraming dependencies (Express, HTTP handling)
-- ❌ Dagdag na konsiderasyon sa seguridad
-- ❌ Hindi na ginagamit simula MCP 2025-06-18
+## Ano ang susunod
 
-## Mga Tip sa Pag-develop
-
-- Gumamit ng `console.error()` para sa pag-log (huwag gumamit ng `console.log()` dahil ito ay nagsusulat sa stdout)
-- I-build gamit ang `npm run build` bago mag-test
-- Subukan gamit ang Inspector para sa visual debugging
-- Siguraduhing maayos ang format ng lahat ng JSON na mensahe
-- Ang server ay awtomatikong humahawak ng maayos na shutdown sa SIGINT/SIGTERM
-
-Ang solusyong ito ay sumusunod sa kasalukuyang MCP specification at nagpapakita ng pinakamahusay na mga kasanayan para sa stdio transport implementation gamit ang TypeScript.
+Magpatuloy sa [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Paunawa**:  
-Ang dokumentong ito ay isinalin gamit ang AI translation service na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't sinisikap naming maging tumpak, tandaan na ang mga awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa kanyang katutubong wika ang dapat ituring na opisyal na sanggunian. Para sa mahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang hindi pagkakaunawaan o maling interpretasyon na dulot ng paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Pagtatanggi**:
+Ang dokumentong ito ay isinalin gamit ang serbisyo ng AI translation na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't nagsusumikap kami para sa katumpakan, pakatandaan na ang awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang maling pagkakaintindi o maling interpretasyon na nagmula sa paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

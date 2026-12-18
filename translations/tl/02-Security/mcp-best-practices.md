@@ -1,4 +1,35 @@
-# MCP Security Best Practices - Update sa Setyembre 2026
+# Mabilisang sanggunian sa seguridad ng MCP
+
+Nakatuon ang araling ito sa [espesipikasyon ng MCP 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Antas:** Sanggunian para sa intermediate. **Tinatayang oras:** 30 minuto, hindi kasama ang
+pagse-set up.
+
+**Mga Paunang Kinakailangan:** Kumpletuhin ang [aralin sa seguridad](./README.md) muna. Ang
+token ay may **audience na** tumutukoy sa serbisyong nilayon para rito; ang **saklaw**
+ay nagtatalaga ng isang pinapahintulutang operasyon. Tingnan ang [mga advanced na termino](./README.md#terms-for-the-advanced-references)
+para sa OAuth at terminolohiya ng mga kahilingan.
+
+## Mga layunin sa pagkatuto
+
+Matapos basahin ang sangguniang ito, magagawa mong:
+
+- Tukuyin ang mga pagsusuri sa authentication, authorization, at paghawak ng input para sa isang tool.
+- Ipaliwanag kung bakit hindi nagbibigay ng pahintulot ang state handle o filter ng nilalaman.
+
+## Paano gamitin ang sangguniang ito
+
+Para sa paunang pagsusuri, pagtuunan ng pansin ang mga kinakailangang kontrol, pagpapatunay ng input,
+awtentikasyon, at estado ng application. Opsyonal na mga ideya ang natitirang mga seksyon
+para sa mas komplikadong deployment, hindi listahan ng mga produktong kailangan mong i-install.
+Halimbawa, kung nagbabasa ng file ang isang tool, tiyaking may pahintulot ang tumatawag na basahin ang file na iyon
+at nananatili sa loob ng pinahihintulutang direktoryo nito ang nalutas na path.
+
+**Suriin:** Sapat ba ang isang file handle na hindi mahuhulaan para pahintulutan ang pagbasa?
+Hindi. Tiyakin sa bawat kahilingan ang tumatawag at ang access nito sa partikular na file na iyon.
+Gamitin ang [sanggunian ng mga kontrol](./mcp-security-controls.md) para sa mas masusing pagsusuri.
 
 Ang komprehensibong gabay na ito ay naglalahad ng mahahalagang pinakamahusay na kasanayan sa seguridad para sa
 pagpapatupad ng Model Context Protocol (MCP) systems batay sa
@@ -6,31 +37,61 @@ pagpapatupad ng Model Context Protocol (MCP) systems batay sa
 kasanayang ito ay tumutugon sa parehong tradisyonal na mga isyu sa seguridad at mga banta na tiyak sa AI
 na natatangi sa mga deployment ng MCP.
 
+Gamitin ang [MCP `2026-07-28` espesipikasyon](https://modelcontextprotocol.io/specification/2026-07-28/),
+[mga kinakailangan sa awtorisasyon](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization),
+at [opisyal na gabay sa seguridad](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+bilang pinagmumulan ng mga kinakailangan sa protocol.
+
+## Kasalukuyang modelo ng kahilingan
+
+Ipadala ang nakalaang bersyon ng protocol, pagkakakilanlan ng kliyente, at mga kakayahan sa
+`_meta` sa bawat kahilingan. Nangangailangan din ang HTTP ng `MCP-Protocol-Version`,
+`Mcp-Method`, at `Mcp-Name` para sa mga pinangalanang operasyon. Gamitin `server/discover`;
+walang handshake o session ng protocol. I-validate ang Host at Origin bago
+ipasa. Gamitin `resultType` at mga pribadong pahiwatig ng cache para sa data na nakadepende sa tumatawag.
+
+Gamitin ang MRTR para sa karagdagang input, muling pahintulutan sa bawat muling pagsubok, at iugnay ang protektadong
+`requestState` sa principal nito, operasyon, at pag-expire. Ituring ang output ng tool at
+teksto ng resource bilang hindi pinagkakatiwalaang data. Gumamit ng mga tahasang argumento at mga handle na nakatali sa principal
+mga handle, hindi koneksyon, para sa estado ng application. Tingnan ang
+[kumpletong checklist ng modelo ng kahilingan](./README.md#secure-the-current-request-model)
+at [halimbawa ng awtorisasyon](./samples/cimd-dcr-auth/README.md).
+
 ## Mahahalagang Kinakailangan sa Seguridad
 
 ### Mga Mandatoryong Kontrol sa Seguridad (MUST Requirements)
 
-1. **Token Validation**: Ang mga MCP server **HINDI DAPAT** tumanggap ng anumang mga token na hindi tahasang inisyu para sa mismong MCP server
-2. **Authorization Verification**: Ang mga MCP server na nagpapatupad ng authorization **DAPAT** suriin ang LAHAT ng papasok na mga kahilingan at **HINDI DAPAT** gumamit ng mga session para sa authentication  
-3. **User Consent**: Ang mga MCP proxy server na gumagamit ng static third-party client IDs **DAPAT** kumuha ng tahasang pahintulot para sa bawat MCP client bago ipasa ang authorization flow
-4. **State Handle Security**: Ang mga MCP server **HINDI DAPAT** ituring ang pag-aari ng
-	application state handle bilang authentication at **DAPAT** bigyang pahintulot ang bawat
-	hingi na gumagamit nito
+1. **Pagpapatunay ng Token**: mga MCP server **HINDI DAPAT** tumanggap ng anumang token na hindi hayagang inilabas para mismo sa MCP server
+2. **Beripikasyon ng Awtorisasyon**: mga MCP server na nagpapatupad ng awtorisasyon **DAPAT** beripikahin ang LAHAT ng papasok na kahilingan
+3. **Pahintulot ng User**: mga MCP proxy server na gumagamit ng mga static na third-party client ID **DAPAT** kumuha ng hayagang pahintulot para sa bawat MCP client bago ipasa ang daloy ng awtorisasyon
+4. **Seguridad ng State Handle**: mga MCP server **HINDI DAPAT** ituring ang pagkakaroon ng isang
+	application state handle bilang pagpapatotoo at **DAPAT** pahintulutan ang bawat
+	kahilingang gumagamit nito
 
 ## Pangunahing Mga Kasanayan sa Seguridad
 
 ### 1. Pagpapatunay at Sanitasyon ng Input
-- **Komprehensibong Pagpapatunay ng Input**: Patunayan at linisin ang lahat ng input upang maiwasan ang injection attacks, confused deputy problems, at prompt injection vulnerabilities
-- **Pagpapatupad ng Parameter Schema**: Ipapatupad ang mahigpit na JSON schema validation para sa lahat ng tool parameters at API inputs
-- **Pag-filter ng Nilalaman**: Gamitin ang Microsoft Prompt Shields at Azure Content Safety upang i-filter ang mga mapanirang nilalaman sa mga prompt at tugon
-- **Sanitasyon ng Output**: Patunayan at linisin ang lahat ng mga output ng modelo bago ipakita sa mga gumagamit o downstream systems
+- **Pagpapatunay ng Input**: Patunayan ang mga argumento ng tool ayon sa mga schema at panuntunan sa negosyo. Ituring na hindi pinagkakatiwalaan ang nakuhang content; hindi kayang pigilan ng pagpapatunay lamang ang lahat ng prompt injection.
+- **Mahigpit na Pagpapatupad ng Schema ng Parameter**: Magpatupad ng mahigpit na pagpapatunay ng JSON schema para sa lahat ng parameter ng tool at input ng API
+- **Pag-filter ng Content**: Gumamit ng mga tool sa pagtukoy gaya ng Microsoft Prompt Shields at Azure Content Safety kung naaangkop; hindi ginagarantiya ng pumasa na resulta na ligtas ang content
+- **Paglilinis ng Output**: Patunayan at linisin ang lahat ng output ng modelo bago ipakita sa mga user o sa mga downstream system
 
 ### 2. Kahusayan sa Authentication at Authorization  
-- **Mga Panlabas na Tagapagbigay ng Pagkakakilanlan**: I-delegate ang authentication sa mga kilalang identity providers (Microsoft Entra ID, OAuth 2.1 providers) kaysa gumawa ng pasadyang authentication
-- **Pagpaparehistro ng Kliyente**: Mas piliin ang Client ID Metadata Documents o pre-registration; gamitin ang deprecated Dynamic Client Registration para lamang sa compatibility
-- **Pinong Pinong Mga Pahintulot**: Ipatupad ang mga granular, tool-specific permissions na sumusunod sa prinsipyo ng least privilege
-- **Pamamahala ng Lifecycle ng Token**: Gumamit ng mga panandaliang access token na may secure na rotation at wastong pag-verify ng audience
-- **Multi-Factor Authentication**: I-require ang MFA para sa lahat ng administratibong access at sensitibong operasyon
+- **Mga Panlabas na Tagapagbigay ng Pagkakakilanlan**: Ipagkatiwala ang pagpapatunay ng pagkakakilanlan sa mga kinikilalang tagapagbigay ng pagkakakilanlan (Microsoft Entra ID, mga provider ng OAuth 2.1) sa halip na gumawa ng sarili mong sistema ng pagpapatunay ng pagkakakilanlan
+- **Pagpaparehistro ng Kliyente**: Mas piliin ang Client ID Metadata Documents o paunang pagpaparehistro; gamitin lamang ang hindi na inirerekomendang Dynamic Client Registration para sa pagiging tugma
+- **Pagdiskubre ng OAuth**: I-publish ang metadata ng resource ng RFC 9728 at isang
+  `resource_metadata` hamon. Isama ang RFC 8707 `resource` sa parehong
+  mga kahilingan para sa awtorisasyon at token
+- **PKCE at pagpapatunay ng tugon**: Gamitin ang S256. Tiyakin ang RFC 9207 kung mayroon `iss`
+  sa pamamagitan ng eksaktong paghahambing bago ang pagpapalitan ng token, kahit walang anunsyo;
+  tanggihan ang kawalan nito `iss` kapag inanunsyo ang suporta
+- **Mga kredensyal na nakatali sa issuer**: Itali ang mga pagpaparehistro at token sa issuer;
+  magparehistro muli kapag nagpapalit ng mga authorization server
+- **Pagkuha ng metadata**: Ilapat ang pagkakakilanlan ng CIMD/pagpapatunay ng redirect at SSRF
+  mga kontrol para sa mga nalutas na address, redirect, pagbabago ng DNS, laki, at mga timeout
+- **Mga Pahintulot na May Detalyadong Saklaw**: Magpatupad ng mga pahintulot na detalyado at partikular sa bawat tool, alinsunod sa prinsipyo ng pinakamababang pribilehiyo
+- **Pamamahala sa Siklo ng Buhay ng Token**: Gumamit ng mga access token na panandalian ang bisa, na may ligtas na pagpapalit at wastong pagpapatunay ng audience
+- **Multi-factor authentication**: Atasan ang paggamit ng MFA para sa pangangasiwang ginagawa ng tao; gumamit ng angkop na mga kredensyal na hindi nangangailangan ng interaksiyon para sa mga workload ng serbisyo
 
 ### 3. Mga Ligtas na Protocol ng Komunikasyon
 - **Transport Layer Security**: Gumamit ng HTTPS na may wastong pagpapatunay ng sertipiko
@@ -85,10 +146,12 @@ na natatangi sa mga deployment ng MCP.
 - **Proteksyon ng Context Window**: Ipatupad ang mga kontrol upang maiwasan ang context window poisoning at mga atake sa manipulasyon
 
 ### 10. Seguridad sa Pagpapatupad ng Tool
-- **Execution Sandboxing**: Patakbuhin ang mga tool executions sa containerized, isolated na mga kapaligiran na may mga limitasyon sa resource
-- **Paghihiwalay ng Pribilehiyo**: Ipatupad ang mga tool na may pinakamababang kailangan na pribilehiyo at hiwalay na mga service accounts
-- **Network Isolation**: Ipatupad ang segmentation ng network para sa mga kapaligiran ng pagpapatupad ng tool
-- **Pagsubaybay sa Pagpapatupad**: Subaybayan ang tool execution para sa anomalous na pag-uugali, paggamit ng resource, at paglabag sa seguridad
+- **Pag-i-sandbox ng Pagpapatupad**: Patakbuhin ang mga tool sa mga nakahiwalay at nasa container na kapaligiran na may mga limitasyon sa resource
+- **Jail ng Filesystem**: I-canonicalize ang mga path at resolbahin ang mga symlink bago ipatupad
+  ang pinapayagang direktoryo; hindi pahintulot ang parameter ng path o resource URI
+- **Paghihiwalay ng Pribilehiyo**: Patakbuhin ang mga tool gamit ang pinakamababang kinakailangang pribilehiyo at magkakahiwalay na service account
+- **Paghihiwalay ng Network**: Magpatupad ng segmentasyon ng network para sa mga kapaligirang ginagamit sa pagpapatakbo ng tool
+- **Pagsubaybay sa Pagpapatupad**: Subaybayan ang pagpapatakbo ng tool para sa maanomalyang gawi, paggamit ng resource, at mga paglabag sa seguridad
 
 ### 11. Patuloy na Pagpapatunay ng Seguridad
 - **Automated Security Testing**: Isama ang pagsusuri ng seguridad sa CI/CD pipelines gamit ang mga tool tulad ng GitHub Advanced Security
@@ -103,6 +166,13 @@ na natatangi sa mga deployment ng MCP.
 - **Pagsubaybay sa Supply Chain**: Patuloy na subaybayan ang mga kompromiso sa mga AI service providers at model repositories
 
 ## Mga Advanced na Pattern sa Seguridad
+
+### Mga tala mula sa nakaraan
+
+[Hindi na inirerekomenda ang Roots, Sampling, Logging, at DCR, ngunit hindi inalis](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Mas mainam na gumamit ng mga tahasang argumento, direktang API ng provider ng LLM, stderr/OpenTelemetry,
+at CIMD o paunang pagpaparehistro. Gumagamit ang pinanatiling pag-log ng protocol ng bawat kahilingan
+`_meta["io.modelcontextprotocol/logLevel"]`, hindi `logging/setLevel`.
 
 ### Zero Trust Architecture para sa MCP
 - **Huwag Magsalig, Laging Suriin**: Ipatupad ang patuloy na beripikasyon para sa lahat ng kalahok sa MCP
@@ -149,35 +219,34 @@ na natatangi sa mga deployment ng MCP.
 - [ISO 27001:2022](https://www.iso.org/standard/27001) - Mga sistema ng pamamahala ng impormasyon sa seguridad
 
 ### Mga Gabay sa Pagpapatupad at Tutorial
-- [Azure API Management as MCP Auth Gateway](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Mga pattern sa enterprise authentication
-- [Microsoft Entra ID with MCP Servers](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Integrasyon ng identity provider
-- [Secure Token Storage Implementation](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Pinakamahusay na kasanayan sa pamamahala ng token
-- [End-to-End Encryption for AI](https://learn.microsoft.com/azure/architecture/example-scenario/confidential/end-to-end-encryption) - Mga advanced na pattern ng encryption
+- [Azure API Management bilang MCP Auth Gateway](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Mga pattern ng pagpapatotoo para sa enterprise
+- [Microsoft Entra ID kasama ng mga MCP Server](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Integrasyon ng provider ng pagkakakilanlan
+- [Pagpapatupad ng Ligtas na Pag-iimbak ng Token](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Mga pinakamahusay na kasanayan sa pamamahala ng token
+- [Kumpidensiyal na AI](https://learn.microsoft.com/azure/confidential-computing/confidential-ai) - Protektahan ang data at mga modelo habang ginagamit ang mga ito sa pamamagitan ng kumpidensiyal na computing
 
 ### Mga Advanced na Mapagkukunan sa Seguridad
-- [Microsoft Security Development Lifecycle](https://www.microsoft.com/sdl) - Mga kasanayan sa ligtas na pag-develop
-- [AI Red Team Guidance](https://learn.microsoft.com/security/ai-red-team/) - Pagsusuri ng seguridad na tiyak sa AI
-- [Threat Modeling for AI Systems](https://learn.microsoft.com/security/adoption/approach/threats-ai) - Metodolohiya sa pagmomodelo ng banta sa AI
-- [Privacy Engineering for AI](https://www.microsoft.com/security/blog/2021/07/13/microsofts-pet-project-privacy-enhancing-technologies-in-action/) - Mga teknik sa privacy-preserving na AI
+- [Microsoft Security Development Lifecycle](https://www.microsoft.com/sdl) - Mga kasanayan sa ligtas na pagbuo
+- [Gabay sa AI Red Team](https://learn.microsoft.com/security/ai-red-team/) - Pagsubok sa seguridad na partikular sa AI
+- [Pagmomodelo ng mga Banta para sa mga AI System](https://learn.microsoft.com/en-us/security/engineering/threat-modeling-aiml) - Pamamaraan sa pagmomodelo ng mga banta sa AI
+- [Privacy Engineering para sa AI](https://www.microsoft.com/en-us/research/group/privacy-preserving-machine-learning-innovation/) - Mga teknik sa AI na nangangalaga sa privacy
 
 ### Pagsunod at Pamamahala
-- [GDPR Compliance for AI](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Pagsunod sa privacy sa mga systemang AI
-- [AI Governance Framework](https://learn.microsoft.com/azure/architecture/guide/responsible-ai/responsible-ai-overview) - Responsableng pagpapatupad ng AI
-- [SOC 2 for AI Services](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Mga kontrol sa seguridad para sa AI service providers
-- [HIPAA Compliance for AI](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Mga kinakailangan sa pagsunod para sa healthcare AI
+- [Pagsunod ng AI sa GDPR](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Pagsunod sa mga kinakailangan sa privacy sa mga AI system
+- [Balangkas ng Pamamahala sa AI](https://learn.microsoft.com/azure/foundry/responsible-use-of-ai-overview) - Responsableng pagpapatupad ng AI
+- [SOC 2 para sa mga Serbisyo ng AI](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Mga kontrol sa seguridad para sa mga tagapagbigay ng serbisyo ng AI
+- [Pagsunod ng AI sa HIPAA](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Mga kinakailangan sa pagsunod para sa AI sa pangangalagang pangkalusugan
 
 ### DevSecOps at Automation
-- [DevSecOps Pipeline for AI](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Ligtas na mga pipeline sa pag-develop ng AI
-- [Automated Security Testing](https://learn.microsoft.com/security/engineering/devsecops) - Patuloy na pagpapatunay sa seguridad
-- [Infrastructure as Code Security](https://learn.microsoft.com/security/engineering/infrastructure-security) - Ligtas na pag-deploy ng imprastruktura
-- [Container Security for AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Seguridad sa containerization ng workload ng AI
+- [Pipeline ng DevSecOps para sa AI](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Mga pipeline ng ligtas na pagbuo ng AI
+- [Automatikong Pagsubok sa Seguridad](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Tuloy-tuloy na pagpapatunay sa seguridad
+- [Seguridad ng Infrastructure as Code](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Ligtas na pag-deploy ng imprastraktura
+- [Seguridad ng Container para sa AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Seguridad sa pag-containerize ng mga workload ng AI
 
 ### Pagsubaybay at Incident Response  
-- [Azure Monitor for AI Workloads](https://learn.microsoft.com/azure/azure-monitor/overview) - Komprehensibong mga solusyon sa pagsubaybay
-- [AI Security Incident Response](https://learn.microsoft.com/security/compass/incident-response-playbooks) - Mga partikular na procedimiento sa insidente para sa AI
-- [SIEM for AI Systems](https://learn.microsoft.com/azure/sentinel/overview) - Pamamahala ng impormasyon at mga insidente sa seguridad
-
-- [Threat Intelligence para sa AI](https://learn.microsoft.com/security/compass/security-operations-videos-and-decks#threat-intelligence) - Mga pinanggalingan ng AI threat intelligence
+- [Azure Monitor para sa mga AI workload](https://learn.microsoft.com/azure/azure-monitor/overview) - Mga komprehensibong solusyon sa pagsubaybay
+- [Pagtugon sa mga Insidente sa Seguridad ng AI](https://learn.microsoft.com/security/compass/incident-response-playbooks) - Mga pamamaraan sa pagtugon sa mga insidenteng partikular sa AI
+- [SIEM para sa mga AI system](https://learn.microsoft.com/azure/sentinel/overview) - Pamamahala sa impormasyon at mga kaganapan sa seguridad
+- [Intelihensiya sa mga banta ng Microsoft Sentinel](https://learn.microsoft.com/azure/sentinel/threat-intelligence-integration) - Isama ang mga feed ng intelihensiya sa mga banta sa pagsubaybay sa seguridad
 
 ## 🔄 Patuloy na Pagpapabuti
 
@@ -199,11 +268,17 @@ na natatangi sa mga deployment ng MCP.
 batay sa MCP Specification `2026-07-28`. Ang mga gawi sa seguridad ay dapat regular na
 suriin habang nagbabago ang protocol at tanawin ng mga banta.*
 
+## Pangunahing Punto
+
+Pahintulutan nang hiwalay ang bawat operasyon, ituring na hindi mapagkakatiwalaan ang panlabas na nilalaman,
+at protektahan ang estado nang hindi umaasa sa paghawak ng isang handle.
+
 ## Ano ang Susunod
 
-- Basahin: [MCP Security Best Practices](./mcp-security-best-practices.md)
-- Bumalik sa: [Security Module Overview](./README.md)
-- Magpatuloy sa: [Module 3: Getting Started](../03-GettingStarted/README.md)
+- Nakaraan: [Aralin sa seguridad](./README.md)
+- Opsyonal na susunod: [Pinakamahuhusay na Kasanayan sa Seguridad ng MCP](./mcp-security-best-practices.md)
+- Bumalik sa: [Pangkalahatang-ideya ng Modyul sa Seguridad](./README.md)
+- Ipagpatuloy ang pangunahing landas ng pag-aaral: [Simpleng pagpapatotoo](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

@@ -1,128 +1,88 @@
-# MCP stdio Server - Penyelesaian Python
+# Pelayan stdio Python aras rendah
 
-> **⚠️ Penting**: Penyelesaian ini telah dikemas kini untuk menggunakan **pengangkutan stdio** seperti yang disarankan oleh Spesifikasi MCP 2025-06-18. Pengangkutan SSE asal telah dihentikan.
+Pelajaran ini menyasarkan [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Gambaran Keseluruhan
+Terokai pelayan yang mengendalikan permintaan alat MCP melalui input dan output standard.
+Hos memulakan pelayan sebagai subprocess dan bertukar-tukar mesej JSON-RPC
+(permintaan dan respons berstruktur) melalui strim tersebut.
 
-Penyelesaian Python ini menunjukkan cara membina pelayan MCP menggunakan pengangkutan stdio terkini. Pengangkutan stdio lebih mudah, lebih selamat, dan memberikan prestasi yang lebih baik berbanding pendekatan SSE yang telah dihentikan.
+## Perkara yang akan dipelajari
+
+Gunakan pengendali aras rendah untuk menyenaraikan alat dan mengesahkan panggilan.
 
 ## Prasyarat
 
-- Python 3.8 atau lebih terkini
-- Disarankan untuk memasang `uv` untuk pengurusan pakej, lihat [arahan](https://docs.astral.sh/uv/#highlights)
+Gunakan CPython **3.13.17** dan **mcp==2.3.0**.
 
-## Arahan Persediaan
+## Sediakan dan jalankan
 
-### Langkah 1: Buat persekitaran maya
+Dari direktori ini:
 
-```bash
-python -m venv venv
-```
-
-### Langkah 2: Aktifkan persekitaran maya
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### Langkah 3: Pasang kebergantungan
-
-```bash
-pip install mcp
-```
-
-## Menjalankan Pelayan
-
-Pelayan stdio berfungsi secara berbeza daripada pelayan SSE lama. Sebaliknya daripada memulakan pelayan web, ia berkomunikasi melalui stdin/stdout:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**Penting**: Pelayan akan kelihatan seperti tergantung - ini adalah normal! Ia sedang menunggu mesej JSON-RPC daripada stdin.
+Pada macOS atau Linux, aktifkan dengan `source .venv/bin/activate`.
+Pelayan menunggu pada stdin. Sambungkan hos MCP moden menggunakan
+executable Python persekitaran ini dan laluan mutlak ke `server.py`.
+Pastikan output diagnostik pada stderr: stdout hanya membawa JSON-RPC.
+Pelayan mencatat nama dan nombor yang dibekalkan ke stderr. Gunakan nilai
+contoh yang tidak sensitif dan semak log sebelum berkongsinya.
 
-## Menguji Pelayan
+## Perkara yang dipelajari
 
-### Kaedah 1: Menggunakan MCP Inspector (Disarankan)
+Pelaksanaan aras rendah `Server` menerima `on_list_tools` dan `on_call_tool` pengendali,
+bukannya penghias lama. Ia mendedahkan `add`, `multiply`, `get_greeting`, dan
+`get_server_info`. Tidak seperti `MCPServer`, pengendali aras rendah mesti mengesahkan
+argumen; contoh ini mengesahkan setiap panggilan terhadap Skema JSON yang diiklankan.
+Skema itu menerangkan nama dan jenis argumen yang dijangkakan.
+Argumen tidak sah dan alat yang tidak diketahui menghasilkan hasil ralat yang jelas.
+Contohnya, memanggil `add` dengan `{"a": 5, "b": 3}` mengembalikan teks `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+Jalankan [ujian Python kongsi](../../../tests/python/README.md) dari
+akar repositori. Ujian tersebut menemui subprocess sebenar, memanggil setiap alat, dan
+menyemak metadata hasil moden serta ralat versi yang tidak disokong.
+
+Corak sumber: [panduan pelayan aras rendah rasmi](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Cuba pelayan
+
+Selepas memasang keperluan ujian kongsi, jalankan ini dari akar repositori
+dalam persekitaran Python yang sama:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-Ini akan:
-1. Melancarkan pelayan anda sebagai subprocess
-2. Membuka antara muka web untuk ujian
-3. Membolehkan anda menguji semua alat pelayan secara interaktif
+Ujian yang dipilih sepatutnya lulus. Ujian itu memulakan subprocess pelayan sendiri, jadi
+hentikan pelayan di terminal pertama apabila anda selesai.
 
-### Kaedah 2: Ujian JSON-RPC secara langsung
+## Penyelesaian masalah
 
-Anda juga boleh menguji dengan menghantar mesej JSON-RPC secara langsung:
+Jika import gagal, aktifkan persekitaran yang mengandungi sampel dan
+keperluan ujian kongsi. Jika penemuan tamat masa pada Windows, cuba tetapkan
+`PYTHONUNBUFFERED=1` di terminal ujian sebelum menjalankan semula arahan.
+Dalam PowerShell, tetapkan dengan `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Mulakan pelayan: `python server.py`
-2. Hantar mesej JSON-RPC (contoh):
+## Semak pemahaman anda
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+Apakah yang mesti dilakukan oleh pengendali aras rendah ini terhadap argumen alat? Sahkan argumen terhadap
+skema yang diiklankan sebelum menjalankan alat.
 
-3. Pelayan akan memberikan respons dengan alat yang tersedia
+## Ringkasan
 
-### Alat yang Tersedia
+Pelayan mengesahkan input alat dan bertukar-tukar mesej MCP melalui stdio.
 
-Pelayan menyediakan alat berikut:
+## Langkah seterusnya
 
-- **add(a, b)**: Menjumlahkan dua nombor
-- **multiply(a, b)**: Mendarabkan dua nombor  
-- **get_greeting(name)**: Menjana ucapan peribadi
-- **get_server_info()**: Mendapatkan maklumat tentang pelayan
-
-### Ujian dengan Claude Desktop
-
-Untuk menggunakan pelayan ini dengan Claude Desktop, tambahkan konfigurasi ini ke dalam `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## Perbezaan Utama dari SSE
-
-**Pengangkutan stdio (Terkini):**
-- ✅ Persediaan lebih mudah - tidak memerlukan pelayan web
-- ✅ Keselamatan lebih baik - tiada endpoint HTTP
-- ✅ Komunikasi berasaskan subprocess
-- ✅ JSON-RPC melalui stdin/stdout
-- ✅ Prestasi lebih baik
-
-**Pengangkutan SSE (Dihentikan):**
-- ❌ Memerlukan persediaan pelayan HTTP
-- ❌ Memerlukan rangka kerja web (Starlette/FastAPI)
-- ❌ Pengurusan routing dan sesi lebih kompleks
-- ❌ Pertimbangan keselamatan tambahan
-- ❌ Kini dihentikan dalam MCP 2025-06-18
-
-## Petua Penyahpepijatan
-
-- Gunakan `stderr` untuk log (jangan gunakan `stdout`)
-- Uji dengan Inspector untuk penyahpepijatan visual
-- Pastikan semua mesej JSON dipisahkan dengan baris baru
-- Periksa bahawa pelayan bermula tanpa ralat
-
-Penyelesaian ini mengikuti spesifikasi MCP terkini dan menunjukkan amalan terbaik untuk pelaksanaan pengangkutan stdio.
+Teruskan dengan [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk memastikan ketepatan, sila ambil perhatian bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang berwibawa. Untuk maklumat yang kritikal, terjemahan manusia profesional adalah disyorkan. Kami tidak bertanggungjawab atas sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->
