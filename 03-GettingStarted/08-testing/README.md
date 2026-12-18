@@ -220,7 +220,11 @@ async def test_tool_inputs_and_named_results():
         client.session.adopt(discovery)
         listed = await client.list_tools()
         tools = {tool.name: tool for tool in listed.tools}
-        assert tools["add"].input_schema == tools["multiply"].input_schema
+        add_schema = tools["add"].input_schema
+        multiply_schema = tools["multiply"].input_schema
+        assert add_schema["type"] == multiply_schema["type"] == "object"
+        assert add_schema["properties"] == multiply_schema["properties"]
+        assert add_schema["required"] == multiply_schema["required"] == ["a", "b"]
 
         for name, expected in (("add", 5), ("multiply", 6)):
             result = await client.call_tool(name, {"a": 2, "b": 3})
@@ -232,11 +236,15 @@ async def test_tool_inputs_and_named_results():
 ```
 
 Run `python -m pytest -q test_tool_descriptions.py`. The check passes even
-though the descriptions are wrong: the SDK-generated schemas are identical,
-both tools return results for two integers, and both reject a string. The test
-does not check whether a description matches the function. Repair only the
+though the descriptions are wrong: both schemas have matching `type`,
+`properties`, and `required` constraints, and both tools return results for
+two integers while rejecting a string. The SDK may assign different top-level
+`title` values because it names generated input models after their functions,
+so compare the input constraints rather than the whole schema. The test does
+not check whether a description matches the function. Repair only the
 `description` values: set `add` to "Add two integers." and `multiply` to
-"Multiply two integers." Then rerun the test; its result stays the same.
+"Multiply two integers." Then rerun the test; the constraints and results stay
+the same.
 
 The test calls each tool by name to check its result; it does not show which
 tool a model would select. To observe model-connected tool selection, test a
