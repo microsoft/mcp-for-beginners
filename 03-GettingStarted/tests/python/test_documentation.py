@@ -43,6 +43,12 @@ async def test_testing_lesson_example_runs():
     await namespace["test_modern_tools"]()
 
 
+def test_tool_description_exercise_runs():
+    namespace = {"__name__": "documentation_test"}
+    exec(snippets("08-testing/README.md")[1], namespace)
+    namespace["test_tool_schemas"]()
+
+
 @pytest.mark.anyio
 async def test_toolkit_calculator_solution_runs():
     namespace = {"__name__": "documentation_test"}

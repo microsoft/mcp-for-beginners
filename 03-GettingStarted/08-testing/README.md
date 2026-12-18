@@ -180,6 +180,50 @@ Given the above file, you can test your own server to ensure capabilities are cr
 
 All major SDKs have similar testing sections so you can adjust to your chosen runtime.
 
+### Optional exercise: Can a schema catch a swapped description?
+
+A JSON Schema describes the shape of a tool's inputs. It does not say whether
+the tool's description matches what the tool actually does. In this exercise,
+predict what the check reports before running it: the `add` and `multiply`
+descriptions are swapped, but both schemas require two integers.
+
+Save this as `test_tool_descriptions.py` and run it in the shared Python test
+environment:
+
+```python
+import jsonschema
+import pytest
+
+integer_pair = {
+    "type": "object",
+    "properties": {"a": {"type": "integer"}, "b": {"type": "integer"}},
+    "required": ["a", "b"],
+}
+# Saved tool metadata, as returned by tools/list.
+tools = [
+    {"name": "add", "description": "Multiply two integers.", "inputSchema": integer_pair},
+    {"name": "multiply", "description": "Add two integers.", "inputSchema": integer_pair},
+]
+
+def test_tool_schemas():
+    for tool in tools:
+        jsonschema.validate({"a": 2, "b": 3}, tool["inputSchema"])
+        with pytest.raises(jsonschema.ValidationError):
+            jsonschema.validate({"a": "two", "b": 3}, tool["inputSchema"])
+```
+
+Run `python -m pytest -q test_tool_descriptions.py`. The check passes even
+though the descriptions are wrong: it confirms that each schema accepts two
+integers and rejects a string, not that the description is accurate. Repair
+only the descriptions: `add` should say "Add two integers." and `multiply`
+should say "Multiply two integers." Then run the same check; its result stays
+the same.
+
+A separate test can call `client.call_tool("add", {"a": 2, "b": 3})` by name
+and inspect the result to check that the named tool works. That call does not
+show which tool a model would select. To observe model-connected tool
+selection, test a client connected to a model and inspect the tool it chooses.
+
 ### Three tools, three questions
 
 A green result from one tool doesn't answer another tool's question:
