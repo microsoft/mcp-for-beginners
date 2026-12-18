@@ -180,6 +180,76 @@ Given the above file, you can test your own server to ensure capabilities are cr
 
 All major SDKs have similar testing sections so you can adjust to your chosen runtime.
 
+### Optional exercise: Can a schema catch a swapped description?
+
+A JSON Schema describes the shape of a tool's inputs. It does not say whether
+the tool's description matches what the tool actually does. In this exercise,
+predict what the client test reports before running it: the `add` and
+`multiply` descriptions are swapped, but both tools take two integers.
+
+Save this as `test_tool_descriptions.py` and run it in the shared Python test
+environment:
+
+```python
+from mcp import Client
+from mcp.server import MCPServer
+from mcp.types import DiscoverResult
+import pytest
+
+VERSION = "2026-07-28"
+server = MCPServer("description-check")
+
+@server.tool(description="Multiply two integers.")
+def add(a: int, b: int) -> int:
+    return a + b
+
+@server.tool(description="Add two integers.")
+def multiply(a: int, b: int) -> int:
+    return a * b
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+@pytest.mark.anyio
+async def test_tool_inputs_and_named_results():
+    async with Client(server, mode=VERSION) as client:
+        discovery = DiscoverResult.model_validate(
+            await client.session.send_discover(VERSION)
+        )
+        client.session.adopt(discovery)
+        listed = await client.list_tools()
+        tools = {tool.name: tool for tool in listed.tools}
+        add_schema = tools["add"].input_schema
+        multiply_schema = tools["multiply"].input_schema
+        assert add_schema["type"] == multiply_schema["type"] == "object"
+        assert add_schema["properties"] == multiply_schema["properties"]
+        assert add_schema["required"] == multiply_schema["required"] == ["a", "b"]
+
+        for name, expected in (("add", 5), ("multiply", 6)):
+            result = await client.call_tool(name, {"a": 2, "b": 3})
+            assert not result.is_error
+            assert result.structured_content == {"result": expected}
+            assert (
+                await client.call_tool(name, {"a": "two", "b": 3})
+            ).is_error
+```
+
+Run `python -m pytest -q test_tool_descriptions.py`. The check passes even
+though the descriptions are wrong: both schemas have matching `type`,
+`properties`, and `required` constraints, and both tools return results for
+two integers while rejecting a string. The SDK may assign different top-level
+`title` values because it names generated input models after their functions,
+so compare the input constraints rather than the whole schema. The test does
+not check whether a description matches the function. Repair only the
+`description` values: set `add` to "Add two integers." and `multiply` to
+"Multiply two integers." Then rerun the test; the constraints and results stay
+the same.
+
+The test calls each tool by name to check its result; it does not show which
+tool a model would select. To observe model-connected tool selection, test a
+client connected to a model and inspect the tool it chooses.
+
 ### Three tools, three questions
 
 A green result from one tool doesn't answer another tool's question:

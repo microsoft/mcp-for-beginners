@@ -44,6 +44,13 @@ async def test_testing_lesson_example_runs():
 
 
 @pytest.mark.anyio
+async def test_tool_description_exercise_compares_constraints():
+    namespace = {"__name__": "documentation_test"}
+    exec(snippets("08-testing/README.md")[1], namespace)
+    await namespace["test_tool_inputs_and_named_results"]()
+
+
+@pytest.mark.anyio
 async def test_toolkit_calculator_solution_runs():
     namespace = {"__name__": "documentation_test"}
     exec(snippets("07-aitk/solution/README.md")[0], namespace)
