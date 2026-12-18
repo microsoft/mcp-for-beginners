@@ -1,68 +1,103 @@
 # ករណីសិក្សា៖ បង្ហាញ REST API ក្នុង API Management ជា MCP server
 
-Azure API Management គឺជាសេវាកម្មមួយដែលផ្តល់ Gateway នៅលើចុងបញ្ចប់ API របស់អ្នក។ វាដំណើរការដោយ Azure API Management មានតួនាទីដូចជា proxy នៅមុខ API របស់អ្នក ហើយអាចសម្រេចចិត្តថាតើត្រូវធ្វើអ្វីជាមួយសំណើបញ្ចូល។
+មេរៀននេះផ្តោតលើ [លក្ខណៈបច្ចេកទេស MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-ដោយប្រើវា អ្នកអាចបន្ថែមមុខងារច្រើនដូចជា៖
+**កម្រិត:** មធ្យម។ **រយៈពេល:** ២០–៤០ នាទី ដោយមិនរាប់បញ្ចូលការដំឡើងគណនី និង
+ការផ្តល់ធនធានលើពពក។ សូមបញ្ចប់ [ករណីសិក្សាឯកសារ](./docs-mcp/README.md)
+និងពិនិត្យឡើងវិញអំពី [សុវត្ថិភាព](../02-Security/README.md) ជាមុនសិន។ លំហាត់ឥតគិតថ្លៃ
+ខាងក្រោមត្រូវការតែសេណារីយ៉ូឧទាហរណ៍ប៉ុណ្ណោះ។ ដំណើរណែនាំតាម portal ជាជម្រើស
+ត្រូវការ Azure subscription, API Management instance, REST API ដែលបាននាំចូល,
+VS Code និងសិទ្ធិប្រើ Copilot។ ធនធាន Azure អាចបង្កើតការគិតថ្លៃ។
 
-- **សន្តិសុខ** អ្នកអាចប្រើបានគ្រប់យ៉ាងចាប់ពី API keys, JWT រហូតដល់ managed identity។
-- **កំណត់អត្រា (Rate limiting)** មុខងារដ៏ចម្លែកមួយគឺអាចសម្រេចចិត្តថាតើការហៅប៉ុន្មានដែលអាចឆ្លងកាត់ក្នុងរយៈពេលកំណត់មួយ។ វាជួយធានាថា អ្នកប្រើទាំងអស់ទទួលបានបទពិសោធរល្អ និងសេវាកម្មរបស់អ្នកមិនភ្លឺចរន្តសំណើខ្លាំងពេកទេ។
-- **ការវាស់វែង និងតុល្យភាពបន្ទុក** អ្នកអាចកំណត់ចុងបញ្ចប់ជាច្រើនដើម្បីតុល្យភាពបន្ទុក ហើយអ្នកអាចសម្រេចចិត្តរបៀប "តុល្យភាពបន្ទុក" ផងដែរ។
-- **មុខងារ AI ដូចជាការស្តុកតាមអត្ថន័យ (semantic caching), កំណត់បរិមាណ token, មើលទីតាំង token និងផ្សេងៗទៀត** មុខងារទាំងនេះមានសារៈសំខាន់ពង្រីកប្រសិទ្ធភាពនៃការឆ្លើយតប និងជួយឱ្យអ្នកគ្រប់គ្រងចំណាយវិនិយោគ token បានល្អ។ [អានបន្ថែមនៅទីនេះ](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities)។ 
+ចំណុចបញ្ចប់ API គឺជាអាសយដ្ឋានសម្រាប់ប្រតិបត្តិការមួយ។ Gateway ស្ថិតនៅពីមុខ
+API ហើយអនុវត្តច្បាប់ដែលបានកំណត់រចនាសម្ព័ន្ធចំពោះសំណើ។ JSON Web Token (JWT) អាចផ្ទុក
+claims ដែលប្រើសម្រាប់ការអនុញ្ញាត។ ការកំណត់អត្រាកំណត់ចំនួនសំណើក្នុងរយៈពេលជាក់លាក់មួយ។
 
-## ហេតុអ្វី MCP + Azure API Management?
+## គោលបំណងសិក្សា
 
-Model Context Protocol កំពុងតែក្លាយជាមាត្រដ្ឋានមួយសម្រាប់កម្មវិធី AI មូលដ្ឋានភ្នាក់ងារនិងរបៀបបង្ហាញឧបករណ៍និងទិន្នន័យនៅក្នុងរបៀបស្ថាពរ។ Azure API Management ជាជម្រើសធម្មជាតិបើអ្នកត្រូវ "គ្រប់គ្រង" API។ MCP Servers ជាញឹកញាប់បញ្ចូលជាមួយ API ផ្សេងទៀតដើម្បីជួយដោះស្រាយសំណើទៅឧបករណ៍មួយ។ ដូច្នេះការរួមបញ្ចូល Azure API Management និង MCP មានអត្ថន័យច្រើន។
+- ពន្យល់ពីរបៀបដែលប្រតិបត្តិការ API ក្លាយជាឧបករណ៍ MCP តាមរយៈ gateway។
+- ជ្រើសរើសប្រតិបត្តិការដែលអាចអានបានតែប៉ុណ្ណោះ ហើយកំណត់តម្រូវការសិទ្ធិចូលប្រើ និងការកំណត់អត្រា។
+
+Azure API Management ដាក់ gateway នៅពីមុខ APIs។ អាស្រ័យលើ
+ការកំណត់រចនាសម្ព័ន្ធរបស់អ្នក វាអាចពិនិត្យព័ត៌មានសម្គាល់ កំណត់អត្រាសំណើ និងបញ្ជូន
+សំណើទៅកាន់ចំណុចបញ្ចប់របស់ backend។ វាក៏ផ្តល់ជូន
+[សមត្ថភាព AI gateway](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
+
+## ហេតុអ្វីប្រើ MCP + Azure API Management?
+
+ឧបករណ៍ MCP អាចប្រើប្រតិបត្តិការ API ដែលមានស្រាប់។ API Management បង្ហាញប្រតិបត្តិការដែលបានជ្រើសរើស
+តាមរយៈ MCP server ខណៈពេលអនុវត្តគោលការណ៍ gateway ដែលអ្នកកំណត់។
 
 ## ទិដ្ឋភាពទូទៅ
 
-ក្នុងករណីនេះ យើងនឹងរៀនរបៀបបង្ហាញចុងបញ្ចប់ API ជា MCP Server។ ដោយធ្វើដូចនេះ យើងអាចបញ្ចូលចុងបញ្ចប់ទាំងនេះជាផ្នែកមួយនៃកម្មវិធី agentic ខណៈដែលក៏ប្រើប្រាស់មុខងារពី Azure API Management ផងដែរ។
+ករណីសិក្សានេះស្វែងយល់ពីរបៀបបង្ហាញប្រតិបត្តិការ API ដែលបានជ្រើសរើសជាឧបករណ៍ MCP។
 
-## មុខងារសំខាន់
+ដំណើរការតាម portal ជាជម្រើស អនុវត្តតាម
+[សេចក្តីណែនាំ API Management](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+ត្រូវសាកល្បងដោយឡែកថា deployment របស់អ្នកគាំទ្រ revision គោលដៅឬអត់។
+ដើម្បីផ្ទៀងផ្ទាត់ការគាំទ្រ MCP 2026-07-28 សម្រាប់ចំណុចបញ្ចប់ Streamable HTTP,
+សូមប្រើ SDK client ទំនើបដែលមានលក្ខណៈតឹងរ៉ឹង
+ដើម្បីបញ្ជូន `server/discover`ពិនិត្យ `supportedVersions`និងសាកល្បង
+`tools/list` និងប្រតិបត្តិការដែលអាចអានបានតែប៉ុណ្ណោះ `tools/call`។
+[client ឯកសារ](./docs-mcp/solution/python/README.md) បង្ហាញពី
+ព្រំដែននៃការស្វែងរកឧបករណ៍។ deployment APIM ក៏ត្រូវមានការកំណត់អត្តសញ្ញាណផ្ទាល់ខ្លួនផងដែរ។
 
-- អ្នកជ្រើសរើសវិធីសាស្រ្តចុងបញ្ចប់ដែលចង់បង្ហាញជាឧបករណ៍។
-- មុខងារបន្ថែមដែលអ្នកទទួលបានអាស្រ័យលើនីតិវិធីដែលអ្នកកំណត់នៅផ្នែកគោលនយោបាយសម្រាប់ API របស់អ្នក។ តែកន្លែងនេះយើងនឹងបង្ហាញអ្នករបៀបបន្ថែមកំណត់អត្រា។
+## លក្ខណៈពិសេសសំខាន់ៗ
 
-## ជំហានមុន៖ នាំចូល API
+- ជ្រើសរើសប្រតិបត្តិការដែលត្រូវបង្ហាញជាឧបករណ៍។
+- កំណត់គោលការណ៍ ដូចជាការកំណត់អត្រា សម្រាប់ប្រតិបត្តិការទាំងនោះ។
 
-ប្រសិនបើអ្នកមាន API នៅក្នុង Azure API Management រួចហើយ គឺល្អហើយ អ្នកអាចរំកិលជំហាននេះបាន។ ប្រសិនបើមិនមាន សូមពិនិត្យតំណភ្ជាប់នេះ [នាំចូល API ទៅ Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api)។
+## អនុវត្តដោយមិនចាំបាច់ដាក់ពង្រាយ
 
-## បង្ហាញ API ជា MCP Server
+ស្រមៃថាមាន API មួយដែលមាន `GET /orders/{id}` និង `DELETE /orders/{id}`។ ជ្រើសរើស
+ប្រតិបត្តិការ `GET` ដែលអាចអានបានតែប៉ុណ្ណោះ សម្រាប់ឧបករណ៍ដំបូង។ កត់ត្រាលេខសម្គាល់ការបញ្ជាទិញដែលវាត្រូវការ,
+សិទ្ធិដែលអ្នកហៅត្រូវការ និងអ្វីដែលគួរកើតឡើងនៅពេលការបញ្ជាទិញ
+មិនមាន។ ការកំណត់អត្រាជួយការពារសមត្ថភាព ប៉ុន្តែមិនផ្តល់សិទ្ធិចូលប្រើទេ។ កុំ
+បង្ហាញប្រតិបត្តិការលុប លុះត្រាតែមានតម្រូវការអាជីវកម្មច្បាស់លាស់ និងការអនុម័ត។
 
-ដើម្បីបង្ហាញចុងបញ្ចប់ API សូមអនុវត្តតាមជំហានខាងក្រោម៖
+## ជាជម្រើស៖ នាំចូល API
 
-1. ចូលទៅ Azure Portal និងអាសយដ្ឋាន <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
-ចូលទៅវត្តមាន API Management របស់អ្នក។
+ប្រសិនបើ API Management instance របស់អ្នកមិនមាន API សូមអនុវត្តតាម
+[នាំចូល និងបោះពុម្ពផ្សាយ backend API](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
 
-1. នៅម៉ឺនុយด้านឆ្វេង ជ្រើស APIs > MCP Servers > + បង្កើត MCP Server ថ្មី។
+## ជាជម្រើស៖ បង្ហាញ API ជា MCP server
 
-1. នៅក្នុង API ជ្រើស REST API មួយសម្រាប់បង្ហាញជាផ្នែក MCP Server។
+ដើម្បីបង្ហាញចំណុចបញ្ចប់ API សូមអនុវត្តតាមជំហានទាំងនេះ៖
 
-1. ជ្រើសកម្មវិធី API មួយឬច្រើនសម្រាប់បង្ហាញជាឧបករណ៍។ អ្នកអាចជ្រើសកម្មវិធីទាំងអស់ ឬក៏ជាជាក់លាក់។
+1. ចូលទៅកាន់ Azure Portal និងអាសយដ្ឋានខាងក្រោម <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
+ចូលទៅកាន់ API Management instance របស់អ្នក។
 
-    ![ជ្រើសវិធីសាស្រ្តសម្រាប់បង្ហាញ](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
+1. នៅក្នុងម៉ឺនុយខាងឆ្វេង ជ្រើសរើស APIs > MCP Servers > + បង្កើត MCP Server ថ្មី។
+
+1. នៅក្នុង API ជ្រើសរើស REST API ដែលត្រូវបង្ហាញជា MCP server។
+
+1. ជ្រើសរើសប្រតិបត្តិការ API មួយ ឬច្រើន ដើម្បីបង្ហាញជាឧបករណ៍។ អ្នកអាចជ្រើសរើសប្រតិបត្តិការទាំងអស់ ឬតែប្រតិបត្តិការជាក់លាក់។
+
+    ![ជ្រើសរើសវិធីសាស្ត្រដែលត្រូវបង្ហាញ](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
 
 
-1. ជ្រើស **បង្កើត(Create)**។
+1. ជ្រើសរើស **បង្កើត**.
 
-1. ចូលទៅម៉ឺនុយជ្រើស **APIs** និង **MCP Servers** អ្នកគួរតែឃើញដូចខាងក្រោម៖
+1. ចូលទៅកាន់ជម្រើសម៉ឺនុយ **APIs** និង **MCP Servers**, អ្នកគួរតែឃើញដូចខាងក្រោម៖
 
-    ![មើល MCP Server នៅផ្ទាំងចម្បង](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
+    ![មើល MCP Server នៅក្នុងផ្ទាំងសំខាន់](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    MCP server ត្រូវបានបង្កើត ហើយកម្មវិធី API ត្រូវបានបង្ហាញជា ឧបករណ៍។ MCP server ត្រូវបានបញ្ជីនៅផ្ទាំង MCP Servers។ ជួរឈរបង្ហាញ URL នៃចុងបញ្ចប់ MCP server ដែលអ្នកអាចហៅសម្រាប់ការសាកល្បង ឬក្នុងកម្មវិធី client។
+    MCP server ត្រូវបានបង្កើត ហើយប្រតិបត្តិការ API ត្រូវបានបង្ហាញជាឧបករណ៍។ MCP server ត្រូវបានរាយនៅក្នុងផ្ទាំង MCP Servers។ ជួរឈរ URL បង្ហាញចំណុចបញ្ចប់របស់ MCP server ដែលអ្នកអាចហៅដើម្បីសាកល្បង ឬប្រើក្នុងកម្មវិធី client។
 
-## ជម្រើស៖ កំណត់គោលនយោបាយ
+## ជាជម្រើស៖ កំណត់គោលការណ៍
 
-Azure API Management មានគំនិតមូលដ្ឋានគឺគោលនយោបាយ ដែលអ្នកអាចកំណត់ច្បាប់ខុសៗគ្នាសម្រាប់ចុងបញ្ចប់ រួមមាន ការកំណត់អត្រាឬស្តុកតាមអត្ថន័យ។ គោលនយោបាយទាំងនេះត្រូវបានបង្កើតនៅទ្រង់ទ្រាយ XML។
+គោលការណ៍គឺជាច្បាប់ XML ដែលអនុវត្តចំពោះសំណើ។ ឧទាហរណ៍ខាងក្រោមកំណត់ចំនួនការហៅ
+តាមអាសយដ្ឋាន IP របស់ client។ ការកំណត់អត្រាមិនជំនួសការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ ឬការអនុញ្ញាតទេ។
 
-នេះជារបៀបដែលអ្នកអាចកំណត់គោលនយោបាយដើម្បីកំណត់អត្រាការហៅទៅ MCP Server របស់អ្នក៖
+នេះជារបៀបកំណត់គោលការណ៍ដើម្បីកំណត់អត្រាសម្រាប់ MCP Server របស់អ្នក៖
 
-1. នៅក្នុង portal ខាងក្រោម APIs ជ្រើស **MCP Servers**។
+1. នៅក្នុង portal ក្រោម APIs ជ្រើសរើស **MCP Servers**.
 
-1. ជ្រើស MCP Server ដែលអ្នកបានបង្កើត។
+1. ជ្រើសរើស MCP server ដែលអ្នកបានបង្កើត។
 
-1. នៅម៉ឺនុយបង្ហាញនៅឆ្វេងក្រោម MCP ជ្រើស **Policies**។
+1. នៅក្នុងម៉ឺនុយខាងឆ្វេង ក្រោម MCP ជ្រើសរើស **Policies**.
 
-1. នៅម៉ាស៊ីនកែសម្រួលគោលនយោបាយ បន្ថែម ឬកែសម្រួលគោលនយោបាយដែលអ្នកចង់អនុវត្តទៅ​ឧបករណ៍របស់ MCP server។ គោលនយោបាយត្រូវបានកំណត់​នៅទ្រង់ទ្រាយ XML។ ឧទាហរណ៍ អ្នកអាចបន្ថែមគោលនយោបាយដើម្បីកំណត់ការហៅទៅឧបករណ៍ MCP server (ក្នុងឧទាហរណ៍នេះ គឺ ៥ ហៅក្នុងរយៈពេល ៣០ វិនាទី ក្នុងមួយអាសយដ្ឋាន IP client)។ នេះគឺ XML ដែលនឹងធ្វើឱ្យវាកំណត់អត្រា៖
+1. នៅក្នុងកម្មវិធីកែសម្រួលគោលការណ៍ បន្ថែម ឬកែសម្រួលគោលការណ៍ដែលអ្នកចង់អនុវត្តចំពោះឧបករណ៍របស់ MCP server។ គោលការណ៍ត្រូវបានកំណត់ជាទម្រង់ XML។ ឧទាហរណ៍ អ្នកអាចបន្ថែមគោលការណ៍ដើម្បីកំណត់ចំនួនការហៅទៅកាន់ឧបករណ៍របស់ MCP server (ក្នុងឧទាហរណ៍នេះ គឺ ៥ ដងក្នុងមួយ ៣០ វិនាទី សម្រាប់អាសយដ្ឋាន IP របស់ client នីមួយៗ)។ ខាងក្រោមជាកូដ XML ដែលនឹងកំណត់អត្រា៖
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -72,125 +107,136 @@ Azure API Management មានគំនិតមូលដ្ឋានគឺគ�
     />
     ```
 
-    នេះជារូបភាពនៃម៉ាស៊ីនកែសម្រួលគោលនយោបាយ៖
+    នេះជារូបភាពនៃកម្មវិធីកែសម្រួលគោលការណ៍៖
 
-    ![ម៉ាស៊ីនកែសម្រួលគោលនយោបាយ](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
+    ![Policy editor](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
  
-## សាកល្បងវា
+## សាកល្បងប្រើ
 
-យើងត្រូវធានាថា MCP Server របស់យើងដំណើរការត្រឹមត្រូវ។
+សូមប្រាកដថា MCP Server របស់យើងដំណើរការដូចបំណង។
 
 > [!NOTE]
-> Azure API Management បច្ចុប្បន្នបង្ហាញម៉ាស៊ីនបម្រើនេះតាមរយៈ Streamable
-> HTTP `/mcp` endpoint។ ការដឹកជញ្ជូន HTTP+SSE `/sse` ដែលចាស់ជាងនេះត្រូវបានលះបង់ និង
-> គួរតែប្រើប្រាស់តែជាមួយ client ចាស់ៗប៉ុណ្ណោះ។
+> បច្ចុប្បន្ន Azure API Management បង្ហាញ server នេះតាមរយៈចំណុចបញ្ចប់
+> HTTP `/mcp` ។ ការដឹកជញ្ជូន HTTP+SSE ចាស់ `/sse` ត្រូវបានលែងប្រើហើយ ហើយ
+> គួរប្រើតែជាមួយ client ចាស់ប៉ុណ្ណោះ។
 
-សម្រាប់នេះ យើងនឹងប្រើ Visual Studio Code និង GitHub Copilot ជាមួយរបៀប Agent របស់វា។ យើងនឹងបន្ថែម MCP server ទៅក្នុង *mcp.json* មួយ។ ដោយធ្វើដូចនេះ Visual Studio Code នឹងដំណើរការជា client មានសមត្ថភាព agentic ហើយអ្នកប្រើបញ្ចូលអាកាសន័យហើយអាចទៅតាមរបៀបចូលរួមជាមួយម៉ាស៊ីនបម្រើនោះបាន។
+VS Code ជាមួយ GitHub Copilot គឺជាកម្មវិធី host។ វាបង្កើត MCP client
+សម្រាប់ server នីមួយៗដែលបានកំណត់រចនាសម្ព័ន្ធ។ សម្រាប់ការដំឡើងតាមវិធីដើម សូមប្រើ **MCP: Add Server** ហើយរក្សាទុក
+server ទៅក្នុង **Copilot Global** ឬ នៅពេលមានជម្រើស ទៅក្នុង workspace-root `.mcp.json`.
+ទីតាំងដើមទាំងនេះប្រើ `mcpServers` schema៖
 
-មកមើលរបៀបបន្ថែម MCP server ក្នុង Visual Studio Code៖
-
-1. ប្រើក្រុមបញ្ជា MCP: **Add Server command from the Command Palette**។
-
-1. នៅពេលប្រើប្រាស់ ជ្រើសប្រភេទម៉ាស៊ីនបម្រុង៖ **HTTP (HTTP ឬ Server Sent Events)**។
-
-1. បញ្ចូល Streamable HTTP URL ដែលបានបង្ហាញសម្រាប់ MCP server ក្នុង API Management។
-    ឧទាហរណ៍៖
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`។
-
-1. បញ្ចូល server ID មួយដែលអ្នកចូលចិត្ត។ វាមិនមែនតម្លៃសំខាន់ទេ ប៉ុន្តែវាជួយអ្នកចងចាំថា ម៉ាស៊ីនបម្រើនេះជារូបមន្តណា។
-
-1. ជ្រើសថាតើអ្នកចង់រក្សាកាលបរិច្ឆេទនេះទៅក្នុងការកំណត់ workspace របស់អ្នក ឬការកំណត់ user settings។
-
-  - **Workspace settings** - ការកំណត់ម៉ាស៊ីនបម្រើត្រូវបានរក្សាទុកនៅក្នុងឯកសារ .vscode/mcp.json ដែលមានតែក្នុង workspace បច្ចុប្បន្នប៉ុណ្ណោះ។
-
-    *mcp.json*
-
-    ```json
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp"
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
     }
-    ```
+  }
+}
+```
 
-  - **User settings** - ការកំណត់ម៉ាស៊ីនបម្រើត្រូវបានបញ្ចូលទៅឯកសារ *settings.json* កូដកំណត់របស់អ្នក និងអាចប្រើបានគ្រប់ workspace ។ ការកំណត់នេះសម្រួលដូចខាងក្រោម៖
+កុំប្រើ `.vscode/mcp.json` សម្រាប់ការដំឡើង Copilot ថ្មី។ ឯកសារដែលគ្រប់គ្រងដោយកម្មវិធីកែសម្រួលនោះ
+ប្រើ `servers` schema សម្រាប់ Local harness ដែលលែងប្រើហើយ។ សូមមើល
+[មគ្គុទ្ទេសក៍កំណត់រចនាសម្ព័ន្ធ MCP របស់ VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+សម្រាប់ទីតាំងបច្ចុប្បន្ន និងព័ត៌មានលម្អិតអំពីភាពឆបគ្នា។
 
-    ![User setting](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
+ប្រសិនបើផលិតផល APIM របស់អ្នកតម្រូវឱ្យមាន subscription key សូមកំណត់
+**Ocp-Apim-Subscription-Key**. យន្តការចូលប្រើជាក់លាក់របស់ APIM នេះមិនមែនជា
+OAuth bearer token ទេ។ ផ្តល់សោដោយគ្មាន `Bearer` បុព្វបទ ហើយកុំរក្សាទុក
+វានៅក្នុងឯកសារកំណត់រចនាសម្ព័ន្ធដែលចែករំលែក។ ការកំណត់រចនាសម្ព័ន្ធដើមអាចយោងទៅកាន់
+អថេរបរិស្ថាន៖
 
-1. អ្នកត្រូវបន្ថែមកំណត់មួយផង ប្រើ header ដើម្បីធានាថាវាបានធ្វើការផ្ទៀងផ្ទាត់សម្ងាត់ចូលរបៀបត្រឹមត្រូវទៅ Azure API Management។ វាប្រើ header ឈ្មោះ **Ocp-Apim-Subscription-Key**។
-
-
-    - នេះជាវិធីដែលអ្នកអាចបន្ថែមវាទៅកាន់ការកំណត់បាន៖
-
-    ![Adding header for authentication](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png), នេះនឹងបណ្ដាលឲ្យមានបង្ហាញជាសារ​ដើម្បីសួរអំពីតម្លៃកូនសោ API ដែលអ្នកអាចរកបាននៅក្នុងផតថល Azure សម្រាប់ឧបករណ៍គ្រប់គ្រង Azure API របស់អ្នក។
-
-   - ដើម្បីបន្ថែមវាទៅ *mcp.json* ផ្ទាល់ អ្នកអាចបន្ថែមវាដូចខាងក្រោម៖
-
-    ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
-        }
     }
-    ```
+  }
+}
+```
 
-### ប្រើរបៀប Agent
+កំណត់ `APIM_KEY` នៅក្នុងបរិស្ថានដែល Copilot host អាចប្រើបាន។ សម្រាប់
+MCP deployment ដែលការពារដោយ OAuth សូមអនុវត្តតាម
+[ការណែនាំអំពីសុវត្ថិភាព MCP របស់ APIM](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+និង [លក្ខណៈបច្ចេកទេសបច្ចុប្បន្នស្តីពីការអនុញ្ញាត MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization);
+subscription key មិនមែនជាការជំនួសការអនុញ្ញាតអ្នកប្រើប្រាស់ទេ។
 
-ឥឡូវនេះយើងបានតំឡើងរួចរួមទាំងក្នុងការកំណត់ឬក្នុង *.vscode/mcp.json*។ តោះសាកល្បងវា។
+រូបថតអេក្រង់ APIM ដែលបានភ្ជាប់បង្ហាញការដំឡើងតាមកម្មវិធីកែសម្រួលពីមុន ហើយអាច
+មិនត្រូវគ្នានឹង UI បច្ចុប្បន្នរបស់ Copilot ទេ។ ជំហាន UI របស់ VS Code និងចំណុចបញ្ចប់ពីចម្ងាយ មិនទាន់
+ត្រូវបានសាកល្បងក្នុងមេរៀននេះទេ។
 
-គួរតែមានរូបតំណាងឧបករណ៍មួយដូចខាងក្រោម ដែលបង្ហាញឧបករណ៍ដែលបង្ហាញពីម៉ាស៊ីនមេរបស់អ្នក៖
+### ប្រើ Agent mode
 
-![Tools from the server](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
+បន្ទាប់ពីបន្ថែម server តាមរយៈទីតាំង Copilot ដើម សូមបើក Agent mode
+ហើយពិនិត្យមើលថាតើឧបករណ៍របស់វាត្រូវបានរាយឬអត់។ UI បច្ចុប្បន្នអាចខុសពី
+រូបថតអេក្រង់ដែលបានភ្ជាប់ ដែលបង្ហាញលំហូរដំឡើងពីមុន។
 
-1. ចុចរូបតំណាងឧបករណ៍ ហើយអ្នកគួរតែឃើញបញ្ជីឧបករណ៍ដូចខាងក្រោម៖
+អ្នកគួរឃើញរូបតំណាង Tools ដូចនេះ ដែលរាយឧបករណ៍ដែលបានបង្ហាញពី server របស់អ្នក៖
 
-    ![Tools](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
+![ឧបករណ៍ពី server](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
 
-1. បញ្ចូលសារ​ជជែកដើម្បីហៅឧបករណ៍។ ឧទាហរណ៍ បើអ្នកជ្រើសឧបករណ៍មួយសម្រាប់ទទួលព័ត៌មានអំពីការបញ្ជារទិញ អ្នកអាចសួរអ្នកតំណាងអំពីការបញ្ជារទិញនោះ។ នេះជាការបញ្ចូលសារជាឧទាហរណ៍៖
+1. ចុចរូបតំណាងឧបករណ៍ នោះអ្នកគួរឃើញបញ្ជីឧបករណ៍ដូចនេះ៖
+
+    ![ឧបករណ៍](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
+
+1. បញ្ចូល prompt ក្នុងការជជែក ដើម្បីហៅឧបករណ៍។ ឧទាហរណ៍ ប្រសិនបើអ្នកបានជ្រើសរើសឧបករណ៍សម្រាប់ទទួលព័ត៌មានអំពីការបញ្ជាទិញ អ្នកអាចសួរ agent អំពីការបញ្ជាទិញមួយ។ នេះជាឧទាហរណ៍ prompt៖
 
     ```text
     get information from order 2
     ```
 
-    ឥឡូវនេះអ្នកនឹងបានបង្ហាញជាមួយរូបតំណាងឧបករណ៍ដែលសួរអ្នកថាតើចង់បន្តហៅឧបករណ៍ដែរឬទេ។ ជ្រើសរើសបន្តដំណើរការ​ឧបករណ៍ អ្នកគួរតែឃើញលទ្ធផលដូចខាងក្រោម៖
+    ឥឡូវនេះអ្នកនឹងឃើញរូបតំណាងឧបករណ៍ដែលសួរឱ្យបន្តហៅឧបករណ៍។ ជ្រើសរើសដើម្បីបន្តដំណើរការឧបករណ៍ នោះអ្នកគួរតែឃើញលទ្ធផលដូចនេះ៖
 
     ![Result from prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **អ្វីដែលអ្នកមើលឃើញខាងលើពឹងផ្អែកលើឧបករណ៍ដែលអ្នកបានកំណត់ ប៉ុន្តិគំនិតគឺអ្នកទទួលបានការឆ្លើយតបជារបាយការណ៍អក្សរដូចខាងលើ**
+    **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
+
+## ពិនិត្យ និងដោះស្រាយបញ្ហា
+
+សម្រាប់ឧបករណ៍បញ្ជាទិញដែលអាចអានបានតែប៉ុណ្ណោះ រំពឹងថានឹងទទួលបានចម្លើយសម្រាប់ការបញ្ជាទិញដែលអ្នកហៅមានសិទ្ធិ
+អាន ឬទទួលបានកំហុសច្បាស់លាស់ ប្រសិនបើវាមិនមាន។ ចម្លើយពិតប្រាកដ
+អាស្រ័យលើ backend។ មិនធានាថាលេខសម្គាល់ការបញ្ជាទិញឧទាហរណ៍មានពិតទេ។
+ប្រសិនបើ server មិនត្រូវបានរាយក្នុង VS Code សូមពិនិត្យ URL និងការកំណត់រចនាសម្ព័ន្ធតាម
+[មគ្គុទ្ទេសក៍កំណត់រចនាសម្ព័ន្ធ MCP របស់ VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+ប្រសិនបើសំណើត្រូវបានបដិសេធ សូមពិនិត្យ subscription និងគោលការណ៍អនុញ្ញាតរបស់ APIM។
+កុំបិទភ្ជាប់សោទៅក្នុងឯកសារដែលគ្រប់គ្រងដោយប្រព័ន្ធគ្រប់គ្រងកំណែជាដាច់ខាត។ ប្រសិនបើការស្វែងរកឧបករណ៍បរាជ័យ សូមផ្ទៀងផ្ទាត់
+កំណែពិធីការដែល gateway ដែលបានដាក់ពង្រាយគាំទ្រ ជាជាងសន្មតថាចំណុចបញ្ចប់
+HTTP គឺជាកំណែបច្ចុប្បន្ន។
+
+## សេចក្តីសង្ខេប
+
+Gateway បង្ហាញប្រតិបត្តិការ API ដែលបានជ្រើសរើសជាឧបករណ៍ និងអនុវត្ត
+គោលការណ៍ដែលបានកំណត់។ ការជ្រើសរើស ការអនុញ្ញាត និងការកំណត់អត្រា គឺជាការសម្រេចចិត្តដាច់ដោយឡែកពីគ្នា។
+លុបធនធានណាមួយដែលបានបង្កើតសម្រាប់លំហាត់នេះ នៅពេលលែងត្រូវការវា ដោយអនុវត្តតាម
+គោលការណ៍សម្អាត និងរក្សាទុកទិន្នន័យរបស់ស្ថាប័នអ្នក។
 
 
 ## ឯកសារយោង
 
-វិធីដែលអ្នកអាចរៀនបន្ថែម៖
+នេះជារបៀបស្វែងយល់បន្ថែម៖
 
-- [មេរៀនលើ Azure API Management និង MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
-- [គំរូ Python: ដាក់សោរការចូលប្រើរបស់ម៉ាស៊ីន MCP ដោយប្រើ Azure API Management (កំពុងបណ្តុះបណ្តាល)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
+- [មេរៀនណែនាំអំពី Azure API Management និង MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
+- [គំរូ Python៖ ធានាសុវត្ថិភាព MCP servers ពីចម្ងាយដោយប្រើ Azure API Management (ពិសោធន៍)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
 
-- [មន្ទីរបណ្ដុះបណ្ដាលការអនុញ្ញាត MCP client](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
+- [មន្ទីរពិសោធន៍ការអនុញ្ញាត MCP client](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
 
-- [ប្រើកម្មវិធីបន្ថែម Azure API Management សម្រាប់ VS Code ដើម្បីនាំចូល និងគ្រប់គ្រង API](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
+- [ប្រើផ្នែកបន្ថែម Azure API Management សម្រាប់ VS Code ដើម្បីនាំចូល និងគ្រប់គ្រង APIs](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
 
-- [ចុះបញ្ជី និងស្វែងរកម៉ាស៊ីន MCP តាមចគ្រវាត់ Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
-- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) ជាគម្រោងរួមបង្ហាញពីសមត្ថភាព AI ច្រើនជាមួយ Azure API Management
-- [សិក្ខាសាលា AI Gateway](https://azure-samples.github.io/AI-Gateway/) រួមមានសិក្ខាសាលាដែលប្រើ Azure Portal ដែលជា វិធីល្អសម្រាប់ចាប់ផ្ដើមវាយតម្លៃសមត្ថភាព AI។
+- [ចុះឈ្មោះ និងស្វែងរក MCP servers ពីចម្ងាយក្នុង Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
+- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) ឃ្លាំងកូដដ៏ល្អដែលបង្ហាញសមត្ថភាព AI ជាច្រើនជាមួយ Azure API Management
+- [សិក្ខាសាលា AI Gateway](https://azure-samples.github.io/AI-Gateway/)  មានសិក្ខាសាលាដែលប្រើ Azure Portal ដែលជាវិធីដ៏ល្អសម្រាប់ចាប់ផ្តើមវាយតម្លៃសមត្ថភាព AI។
 
-## តើអ្វីទៅជា ជំហានបន្ទាប់
+## បន្ទាប់ទៀត
 
+- ករណីសិក្សាជម្រើសមុន៖ [Azure DevOps និង YouTube](./UpdateADOItemsFromYT.md)
+- ករណីសិក្សាជម្រើសបន្ទាប់៖ [ការបោះពុម្ពផ្សាយលើបណ្ដាញសង្គម](./publora-social-publishing.md)
 - ត្រឡប់ទៅ៖ [ទិដ្ឋភាពទូទៅនៃករណីសិក្សា](./README.md)
-- បន្ទាប់៖ [ភ្នាក់ងារធ្វើដំណើរប្រើ AI របស់ Azure](./travelagentsample.md)
 
 ---
 

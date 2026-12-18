@@ -1,882 +1,122 @@
-# ការតំឡើងបរិយាកាស
+# ការរៀបចំបរិស្ថាន
 
-## 🎯 អ្វីដែលមន្ទីរពិសោធន៍នេះគ្របដណ្តប់
+មេរៀននេះផ្តោតលើ [លក្ខណៈបច្ចេកទេស MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-មន្ទីរពិសោធន៍ដៃលើនេះណែនាំអ្នកឲ្យតំឡើងបរិយាកាសអភិវឌ្ឍពេញលេញសម្រាប់សាងសង់ម៉ាស៊ីនមេ MCP ជាមួយការចងក្រង PostgreSQL ។ អ្នកនឹងតំឡើងឧបករណ៍ទាំងអស់ដែលត្រូវការ បញ្ជូនធនធាន Azure និងផ្ទៀងផ្ទាត់ការតំឡើងរបស់អ្នក មុននឹងបន្តការអនុវត្ត។
+ប្រើ CPython **3.13.17**, **mcp 2.3.0**, និង Inspector ជាជម្រើស **2.18.0**.
+ឯកសារ [ការរៀបចំដំណោះស្រាយ](../solution/README.md) គឺជាសៀវភៅណែនាំប្រតិបត្តិការដែលមានសុពលភាព។
+ទុកពេល 45–90 នាទីសម្រាប់លំហាត់នេះ ដោយមិនរាប់បញ្ចូលការទាញយក និងការផ្តល់ធនធានលើ cloud។
+សូមអាន [សុវត្ថិភាព](../02-Security/README.md) ជាមុន ហើយត្រូវមាន Python, Git និង
+កម្មវិធីកែសម្រួលអត្ថបទ។ មូលដ្ឋានទិន្នន័យ និង Azure ជាជម្រើសសម្រាប់លំហាត់ក្រៅបណ្ដាញ។
 
-## ទិដ្ឋភាពទូទៅ
+## គោលបំណងនៃការសិក្សា
 
-បរិយាកាសអភិវឌ្ឍត្រឹមត្រូវគឺមានសារៈសំខាន់សម្រាប់ការអភិវឌ្ឍម៉ាស៊ីនមេ MCP បានជោគជ័យ។ មន្ទីរពិសោធន៍នេះផ្តល់នូវសេចក្តីណែនាំជាគន្លងជំហានសម្រាប់ការតំឡើង Docker សេវាកម្ម Azure ឧបករណ៍អភិវឌ្ឍន៍ និងផ្ទៀងផ្ទាត់ថារបស់គ្រប់យ៉ាងដំណើរការជាក្រុម។
+- ដំឡើង និងកំណត់រចនាសម្ព័ន្ធឧបករណ៍អភិវឌ្ឍន៍។
+- ផ្តល់ធនធាន Azure ដែលត្រូវការសម្រាប់លំហាត់អ្នកផ្តល់សេវាជាជម្រើស។
+- រៀបចំ PostgreSQL និងកុងតឺន័រជាជម្រើស។
+- ផ្ទៀងផ្ទាត់ការតភ្ជាប់ មុនប្រើ MCP។
+- ដោះស្រាយបញ្ហាកំណត់រចនាសម្ព័ន្ធ និងការពឹងផ្អែកដែលបរាជ័យ។
+- ស្វែងយល់ពីរចនាសម្ព័ន្ធឯកសារ និងលំហូរការងារអភិវឌ្ឍន៍។
 
-ចុងបញ្ចប់នៃមន្ទីរពិសោធន៍នេះ អ្នកនឹងមានបរិយាកាសអភិវឌ្ឍន៍ដំណើរការពេញលេញសម្រាប់សាងសង់ម៉ាស៊ីនមេ Zava Retail MCP ។
+## ចាប់ផ្តើមដោយគ្មានការតភ្ជាប់អ៊ីនធឺណិត
 
-## គោលបំណងរៀន
+ដំឡើងកំណែ CPython ដែលគាំទ្រពី
+[ការទាញយក Python](https://www.python.org/downloads/release/python-31317/).
+ប្រើ Git និងកម្មវិធីកែសម្រួលអត្ថបទ។ ពីថតដើមរបស់ឃ្លាំងក្នុង PowerShell៖
 
-នៅចុងបញ្ចប់នៃមន្ទីរពិសោធន៍នេះ អ្នកនឹងអាច៖
-
-- **តំឡើង និងកំណត់តំឡើង** ឧបករណ៍អភិវឌ្ឍទាំងអស់ដែលចាំបាច់
-- **ចំណាយធនធាន Azure** ដែលត្រូវការសម្រាប់ម៉ាស៊ីនមេ MCP
-- **តំឡើងកុងតឺន័រ Docker** សម្រាប់ PostgreSQL និង ម៉ាស៊ីនមេ MCP
-- **ផ្ទៀងផ្ទាត់** ការតំឡើងបរិយាកាសរបស់អ្នកជាមួយការតភ្ជាប់សាកល្បង
-- **ដោះស្រាយបញ្ហា** ការតំឡើងរុំរញ្ជួយ និងបញ្ហាការកំណត់
-- **យល់ដឹង** អំពីចរន្តការអភិវឌ្ឍ និងរចនាសម្ព័ន្ធឯកសារ
-
-## 📋 ការត្រួតពិនិត្យតម្រូវការ
-
-មុនចាប់ផ្តើម សូមប្រាកដថាអ្នកមាន៖
-
-### ចំណេះដឹងដែលចាំបាច់
-- ការប្រើប្រាស់បរិបទបញ្ជាកម្មវិធីមូលដ្ឋាន (Windows Command Prompt/PowerShell)
-- ការយល់ដឹងអំពីអថេរបរិយាកាស
-- ចំណេះដឹងអំពី Git version control
-- យល់ដឹងមូលដ្ឋានអំពី Docker (containers, images, volumes)
-
-### តម្រូវការប្រព័ន្ធ
-- **ប្រព័ន្ធប្រតិបត្តិការ**: Windows 10/11, macOS ឬ Linux
-- **RAM**: យ៉ាងតិច 8GB (ផ្ដល់អនុស្សាវរីយ៍ 16GB)
-- **ថតផ្ទុក**: យ៉ាងតិច 10GB ទទេ
-- **បណ្តាញ**: ការតភ្ជាប់អ៊ីនធឺណិតសម្រាប់ទាញយក និងចាក់ចេញ Azure
-
-### តម្រូវការគណនី
-- **ការជាវ Azure**: កំពូលឥតគិតថ្លៃគ្រប់គ្រាន់
-- **គណនី GitHub**: សម្រាប់ចូលប្រើផ្ទុកទិន្នន័យ
-- **គណនី Docker Hub**: (ជាជម្រើស) សម្រាប់ផ្សព្វផ្សាយរូបភាពប្តូរតាមតំរូវការ
-
-## 🛠️ ការតំឡើងឧបករណ៍
-
-### ១. តំឡើង Docker Desktop
-
-Docker ផ្តល់បរិយាកាសកុងតឺន័រដើម្បីដំណើរការបរិយាកាសអភិវឌ្ឍរបស់យើង។
-
-#### ការតំឡើង Windows
-
-1. **ទាញយក Docker Desktop**៖
-   ```cmd
-   # Visit https://desktop.docker.com/win/stable/Docker%20Desktop%20Installer.exe
-   # Or use Windows Package Manager
-   winget install Docker.DockerDesktop
-   ```
-
-2. **តំឡើង និងកំណត់តំឡើង**៖
-   - រត់កម្មវិធីដំឡើងជាអ្នកគ្រប់គ្រង
-   - បើកការភ្ជាប់ WSL 2 នៅពេលមានសំណូមពរ
-   - ចាប់ផ្តើមម៉ាស៊ីនឡើងវិញពេលការតំឡើងបានបញ្ចប់
-
-3. **ផ្ទៀងផ្ទាត់ការតំឡើង**៖
-   ```cmd
-   docker --version
-   docker-compose --version
-   ```
-
-#### ការតំឡើង macOS
-
-1. **ទាញយក និងតំឡើង**៖
-   ```bash
-   # ទាញយកពី https://desktop.docker.com/mac/stable/Docker.dmg
-   # ឬប្រើប្រាស់ Homebrew
-   brew install --cask docker
-   ```
-
-2. **ចាប់ផ្តើម Docker Desktop**៖
-   - បើក Docker Desktop ពីកម្មវិធី
-   - បញ្ចប់អ្នកជំនួយការតំឡើងដំបូង
-
-3. **ផ្ទៀងផ្ទាត់ការតំឡើង**៖
-   ```bash
-   docker --version
-   docker-compose --version
-   ```
-
-#### ការតំឡើង Linux
-
-1. **តំឡើង Docker Engine**៖
-   ```bash
-   # Ubuntu/Debian
-   curl -fsSL https://get.docker.com -o get-docker.sh
-   sudo sh get-docker.sh
-   sudo usermod -aG docker $USER
-   
-   # ចេញពីប្រព័ន្ធហើយចូលវិញដើម្បីឱ្យការផ្លាស់ប្តូរខ្សែភាពយន្ដមានប្រសិទ្ធភាព
-   ```
-
-2. **តំឡើង Docker Compose**៖
-   ```bash
-   sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-   sudo chmod +x /usr/local/bin/docker-compose
-   ```
-
-### ២. តំឡើង Azure CLI
-
-Azure CLI អនុញ្ញាតឲ្យធ្វើការចាក់ចេញ និងគ្រប់គ្រងធនធាន Azure ។
-
-#### ការតំឡើង Windows
-
-```cmd
-# Using Windows Package Manager
-winget install Microsoft.AzureCLI
-
-# Or download MSI from: https://aka.ms/installazurecliwindows
+```powershell
+Set-Location 11-MCPServerHandsOnLabs\solution
+python --version
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
-#### ការតំឡើង macOS
-
-```bash
-# ប្រើប្រាស់ Homebrew
-brew install azure-cli
-
-# ឬប្រើកម្មវិធីដំឡើង
-curl -L https://aka.ms/InstallAzureCli | bash
-```
-
-#### ការតំឡើង Linux
-
-```bash
-# Ubuntu/Debian
-curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
-
-# RHEL/CentOS
-sudo rpm --import https://packages.microsoft.com/keys/microsoft.asc
-sudo dnf install azure-cli
-```
-
-#### ផ្ទៀងផ្ទាត់ និង Authenticate
-
-```bash
-# ពិនិត្យការតំឡើង
-az version
-
-# ចូលទៅកាន់ Azure
-az login
-
-# កំណត់ការជាវលំនាំដើម (ប្រសិនបើអ្នកមានច្រើន)
-az account list --output table
-az account set --subscription "Your-Subscription-Name"
-```
-
-### ៣. តំឡើង Git
-
-Git ត្រូវការសម្រាប់ធ្វើ clone ផ្ទុកទិន្នន័យ និង version control ។
-
-#### Windows
-
-```cmd
-# Using Windows Package Manager
-winget install Git.Git
-
-# Or download from: https://git-scm.com/download/win
-```
-
-#### macOS
-
-```bash
-# Git មិនធ្លាប់ត្រូវបានដំឡើងជាមុនទេ ប៉ុន្តែអ្នកអាចធ្វើការអាប់ដេតតាមរយៈ Homebrew បាន
-brew install git
-```
-
-#### Linux
-
-```bash
-# Ubuntu/Debian
-sudo apt update && sudo apt install git
-
-# RHEL/CentOS
-sudo dnf install git
-```
-
-### ៤. តំឡើង VS Code
-
-Visual Studio Code ផ្តល់បរិយាកាសអភិវឌ្ឍឧបករណ៍រួមជាមួយការគាំទ្រ MCP ។
-
-#### ការតំឡើង
-
-```cmd
-# Windows
-winget install Microsoft.VisualStudioCode
-
-# macOS
-brew install --cask visual-studio-code
-
-# Linux (Ubuntu/Debian)
-sudo snap install code --classic
-```
-
-#### វិចិត្រសិល្បៈចាំបាច់
-
-តំឡើងវិចិត្រសិល្បៈ VS Code ទាំងនេះ៖
-
-```bash
-# ដំឡើងតាមរយៈបន្ទាត់ពាក្យបញ្ជា
-code --install-extension ms-python.python
-code --install-extension ms-vscode.vscode-json
-code --install-extension ms-azuretools.vscode-docker
-code --install-extension ms-vscode.azure-account
-```
-
-ឬតំឡើងតាមរយៈ VS Code៖
-1. បើក VS Code
-2. ទៅ Extensions (Ctrl+Shift+X)
-3. តំឡើង៖
-   - **Python** (Microsoft)
-   - **Docker** (Microsoft)
-   - **Azure Account** (Microsoft)
-   - **JSON** (Microsoft)
-
-### ៥. តំឡើង Python
-
-Python 3.8+ គឺចាំបាច់សម្រាប់អភិវឌ្ឍម៉ាស៊ីនមេ MCP ។
-
-#### Windows
-
-```cmd
-# Using Windows Package Manager
-winget install Python.Python.3.11
-
-# Or download from: https://www.python.org/downloads/
-```
-
-#### macOS
-
-```bash
-# កំពុងប្រើប្រាស់ Homebrew
-brew install python@3.11
-```
-
-#### Linux
-
-```bash
-# អ៊ូប៊ុនទូ/ដែបៀន
-sudo apt update && sudo apt install python3.11 python3.11-pip python3.11-venv
-
-# អារ ហ្វ អិល/សិនតអូអេស
-sudo dnf install python3.11 python3.11-pip
-```
-
-#### ផ្ទៀងផ្ទាត់ការតំឡើង
-
-```bash
-python --version  # គួរតែបង្ហាញ Python 3.11.x
-pip --version      # គួរតែបង្ហាញកំណែ pip
-```
-
-## 🚀 ការតំឡើងគម្រោង
-
-### ១. Clone ផ្ទុកទិន្នន័យ
-
-```bash
-# ចម្លងឃ្លាំងទិន្នន័យសំខាន់
-git clone https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.git
-
-# យោងទៅកាន់ថត​គម្រោង
-cd MCP-Server-and-PostgreSQL-Sample-Retail
-
-# ផ្ទៀងផ្ទាត់រចនាសម្ព័ន្ធឃ្លាំង​ទិន្នន័យ
-ls -la
-```
-
-### ២. បង្កើតបរិយាកាស Python Virtual Environment
-
-```bash
-# បង្កើតបរិយាកាសវីរុឆល
-python -m venv mcp-env
-
-# បើកបរិយាកាសវីរុឆល
-# វីនដូ
-mcp-env\Scripts\activate
-
-# ម៉ាក់ទ័រ/លីនុច
-source mcp-env/bin/activate
-
-# ធ្វើឱ្យ pip កាន់តែថ្មី
-python -m pip install --upgrade pip
-```
-
-### ៣. តំឡើងការពឹងផ្អែក Python
-
-```bash
-# ផ្ទុកដំឡើងការពឹងផ្អែកលើការអភិវឌ្ឍ
-pip install -r requirements.lock.txt
-
-# ធ្វើការផ្ទៀងផ្ទាត់ថាសញ្ញាផ្នែកសំខាន់ៗ
-pip list | grep fastmcp
-pip list | grep asyncpg
-pip list | grep azure
-```
-
-## ☁️ ការចាក់ចេញធនធាន Azure
-
-### ១. យល់ដឹងអំពីតម្រូវការធនធាន
-
-ម៉ាស៊ីនមេ MCP របស់យើងត្រូវការធនធាន Azure ទាំងនេះ៖
-
-| **ធនធាន** | **គោលបំណង** | **ថ្លៃប៉ាន់ប្រមាណ** |
-|--------------|--------------|---------------------|
-| **Microsoft Foundry** | ផ្ទុក និងគ្រប់គ្រងម៉ូដែល AI | $10-50/ខែ |
-| **OpenAI Deployment** | ម៉ូដែលអប់បញ្ញាផ្នែកអត្ថបទ (text-embedding-3-small) | $5-20/ខែ |
-| **Application Insights** | ការតាមដាន និងទិន្នន័យទាយទុក | $5-15/ខែ |
-| **Resource Group** | ការរៀបចំធនធាន | ផ្តល់ជាឥតគិតថ្លៃ |
-
-### ២. ចាក់ចេញធនធាន Azure
-
-#### ជម្រើស A: ចាក់ចេញដោយស្វ័យប្រវត្តិ (ផ្ដល់អនុសាសន៍)
-
-```bash
-# ដំណើរកទៅថតរចនាសម្ព័ន្ធ
-cd infra
-
-# ប្រព័ន្ធប្រតិបត្តិការ Windows - PowerShell
-./deploy.ps1
-
-# ប្រព័ន្ធប្រតិបត្តិការ macOS/Linux - Bash
-./deploy.sh
-```
-
-ស្គ្រីបចាក់ចេញនឹង៖
-1. បង្កើតក្រុមធនធានប្លែកៗ
-2. ចាក់ចេញធនធាន Microsoft Foundry
-3. ចាក់ចេញម៉ូដែល text-embedding-3-small
-4. កំណត់ Application Insights
-5. បង្កើត service principal សម្រាប់ authentication
-6. បង្កើតឯកសារ `.env` ជាមួយការកំណត់
-
-#### ជម្រើស B: ចាក់ចេញដោយដៃ
-
-បើអ្នកចង់គ្រប់គ្រងដោយដៃ ឬស្គ្រីបស្វ័យប្រវត្តិបរាជ័យ៖
-
-```bash
-# កំណត់អថេរ
-RESOURCE_GROUP="rg-zava-mcp-$(date +%s)"
-LOCATION="westus2"
-AI_PROJECT_NAME="zava-ai-project"
-
-# បង្កើតក្រុមធនធាន
-az group create --name $RESOURCE_GROUP --location $LOCATION
-
-# បញ្ចូលម៉ូឌែលសំខាន់
-az deployment group create \
-  --resource-group $RESOURCE_GROUP \
-  --template-file main.bicep \
-  --parameters location=$LOCATION \
-  --parameters resourcePrefix="zava-mcp"
-```
-
-### ៣. ផ្ទៀងផ្ទាត់ការចាក់ចេញ Azure
-
-```bash
-# ពិនិត្យក្រុមធនធាន
-az group show --name $RESOURCE_GROUP --output table
-
-# បញ្ជីធនធានដែលបានដាក់
-az resource list --resource-group $RESOURCE_GROUP --output table
-
-# សាកល្បងសេវាកម្ម AI
-az cognitiveservices account show \
-  --name "your-ai-service-name" \
-  --resource-group $RESOURCE_GROUP
-```
-
-### ៤. កំណត់អថេរបរិយាកាស
-
-បន្ទាប់ពីចាក់ចេញ អ្នកគួរមានឯកសារ `.env` ។ សូមផ្ទៀងផ្ទាត់ថាមាន៖
-
-```bash
-# មាតិកា​ឯកសារ .env
-PROJECT_ENDPOINT=https://your-project.cognitiveservices.azure.com/
-AZURE_OPENAI_ENDPOINT=https://your-openai.openai.azure.com/
-EMBEDDING_MODEL_DEPLOYMENT_NAME=text-embedding-3-small
-AZURE_CLIENT_ID=your-client-id
-AZURE_CLIENT_SECRET=your-client-secret
-AZURE_TENANT_ID=your-tenant-id
-APPLICATIONINSIGHTS_CONNECTION_STRING=InstrumentationKey=your-key;...
-
-# ការកំណត់​មូលដ្ឋាន​ទិន្នន័យ (សម្រាប់ការអភិវឌ្ឍន៍)
-POSTGRES_HOST=localhost
-POSTGRES_PORT=5432
-POSTGRES_DB=zava
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=your-secure-password
-```
-
-## 🐳 ការតំឡើងបរិយាកាស Docker
-
-### ១. យល់ដឹងអំពី Docker Composition
-
-បរិយាកាសអភិវឌ្ឍរបស់យើងប្រើ Docker Compose៖
-
-```yaml
-# docker-compose.yml overview
-version: '3.8'
-services:
-  postgres:
-    image: pgvector/pgvector:pg17
-    environment:
-      POSTGRES_DB: zava
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secure_password}
-    ports:
-      - "5432:5432"
-    volumes:
-      - ./data:/backup_data:ro
-      - ./docker-init:/docker-entrypoint-initdb.d:ro
-    
-  mcp_server:
-    build: .
-    depends_on:
-      postgres:
-        condition: service_healthy
-    ports:
-      - "8000:8000"
-    env_file:
-      - .env
-```
-
-### ២. ចាប់ផ្តើមបរិយាកាសអភិវឌ្ឍ
-
-```bash
-# ធានាថាអ្នកនៅក្នុងថតដើមគម្រោង
-cd /path/to/MCP-Server-and-PostgreSQL-Sample-Retail
-
-# ចាប់ផ្តើមសេវាកម្ម
-docker-compose up -d
-
-# ពិនិត្យស្ថានភាពសេវាកម្ម
-docker-compose ps
-
-# មើលកំណត់ហេតុ
-docker-compose logs -f
-```
-
-### ៣. ផ្ទៀងផ្ទាត់ការតំឡើងមូលដ្ឋានទិន្នន័យ
-
-```bash
-# តភ្ជាប់ទៅកុងតឺនឺរ PostgreSQL
-docker-compose exec postgres psql -U postgres -d zava
-
-# ពិនិត្យរចនាសម្ព័ន្ធទិន្នន័យ
-\dt retail.*
-
-# បញ្ជាក់ទិន្នន័យគំរូ
-SELECT COUNT(*) FROM retail.stores;
-SELECT COUNT(*) FROM retail.products;
-SELECT COUNT(*) FROM retail.orders;
-
-# ចេញពី PostgreSQL
-\q
-```
-
-### ៤. សាកល្បងម៉ាស៊ីនមេ MCP
-
-```bash
-# ពិនិត្យសុខភាពម៉ាស៊ីនមេ MCP
-curl http://localhost:8000/health
-
-# សាកល្បងចុងបញ្ជារមូលដ្ឋាន MCP
-curl -X POST http://localhost:8000/mcp \
-  -H "Content-Type: application/json" \
-  -H "x-rls-user-id: 00000000-0000-0000-0000-000000000000" \
-  -d '{"method": "tools/list", "params": {}}'
-```
-
-## 🔧 ការកំណត់ VS Code
-
-### ១. កំណត់ចំណុចចូល MCP
-
-បង្កើតការកំណត់ VS Code MCP៖
-
-```json
-// .vscode/mcp.json
-{
-    "servers": {
-        "zava-sales-analysis-headoffice": {
-            "url": "http://127.0.0.1:8000/mcp",
-            "type": "http",
-            "headers": {"x-rls-user-id": "00000000-0000-0000-0000-000000000000"}
-        },
-        "zava-sales-analysis-seattle": {
-            "url": "http://127.0.0.1:8000/mcp",
-            "type": "http",
-            "headers": {"x-rls-user-id": "f47ac10b-58cc-4372-a567-0e02b2c3d479"}
-        },
-        "zava-sales-analysis-redmond": {
-            "url": "http://127.0.0.1:8000/mcp",
-            "type": "http",
-            "headers": {"x-rls-user-id": "e7f8a9b0-c1d2-3e4f-5678-90abcdef1234"}
-        }
-    },
-    "inputs": []
-}
-```
-
-### ២. កំណត់បរិយាកាស Python
-
-```json
-// .vscode/settings.json
-{
-    "python.defaultInterpreterPath": "./mcp-env/bin/python",
-    "python.linting.enabled": true,
-    "python.linting.pylintEnabled": true,
-    "python.formatting.provider": "black",
-    "python.testing.pytestEnabled": true,
-    "python.testing.pytestArgs": ["tests"],
-    "files.exclude": {
-        "**/__pycache__": true,
-        "**/.pytest_cache": true,
-        "**/mcp-env": true
-    }
-}
-```
-
-### ៣. សាកល្បងការចូលរួម VS Code
-
-1. **បើកគម្រោងនៅក្នុង VS Code**៖
-   ```bash
-   code .
-   ```
-
-2. **បើក AI Chat**៖
-   - ចុច `Ctrl+Shift+P` (Windows/Linux) ឬ `Cmd+Shift+P` (macOS)
-   - ចុច "AI Chat" ហើយជ្រើស "AI Chat: Open Chat"
-
-3. **សាកល្បងការតភ្ជាប់ម៉ាស៊ីនមេ MCP**៖
-   - នៅក្នុង AI Chat វាយ `#zava` ហើយជ្រើសម៉ាស៊ីនមេដែលបានកំណត់មួយ
-   - សួរ៖ "តារាងត្រូវមាននៅក្នុងមូលដ្ឋានទិន្នន័យមានអ្វីខ្លះ?"
-   - អ្នកគួរទទួលបានចម្លើយបញ្ជីព័ត៍មានតារាងទិន្នន័យរាយលម្អិត
-
-## ✅ ការផ្ទៀងផ្ទាត់បរិយាកាស
-
-### ១. ការត្រួតពិនិត្យប្រព័ន្ធទូលំទូលាយ
-
-រត់ស្គ្រីបផ្ទៀងផ្ទាត់នេះដើម្បីបញ្ជាក់ការតំឡើងរបស់អ្នក៖
-
-```bash
-# បង្កើតស្គ្រីបផ្ទៀងផ្ទាត់
-cat > validate_setup.py << 'EOF'
-#!/usr/bin/env python3
-"""
-Environment validation script for MCP Server setup.
-"""
-import asyncio
-import os
-import sys
-import subprocess
-import requests
-import asyncpg
-from azure.identity import DefaultAzureCredential
-from azure.ai.projects import AIProjectClient
-
-async def validate_environment():
-    """Comprehensive environment validation."""
-    results = {}
-    
-    # ពិនិត្យកំណែ Python
-    python_version = sys.version_info
-    results['python'] = {
-        'status': 'pass' if python_version >= (3, 8) else 'fail',
-        'version': f"{python_version.major}.{python_version.minor}.{python_version.micro}",
-        'required': '3.8+'
-    }
-    
-    # ពិនិត្យថាតើកញ្ចប់ត្រូវការមានរួចហើយឬអត់
-    required_packages = ['fastmcp', 'asyncpg', 'azure-ai-projects']
-    for package in required_packages:
-        try:
-            __import__(package)
-            results[f'package_{package}'] = {'status': 'pass'}
-        except ImportError:
-            results[f'package_{package}'] = {'status': 'fail', 'error': 'Not installed'}
-    
-    # ពិនិត្យ Docker
-    try:
-        result = subprocess.run(['docker', '--version'], capture_output=True, text=True)
-        results['docker'] = {
-            'status': 'pass' if result.returncode == 0 else 'fail',
-            'version': result.stdout.strip() if result.returncode == 0 else 'Not available'
-        }
-    except FileNotFoundError:
-        results['docker'] = {'status': 'fail', 'error': 'Docker not found'}
-    
-    # ពិនិត្យ Azure CLI
-    try:
-        result = subprocess.run(['az', '--version'], capture_output=True, text=True)
-        results['azure_cli'] = {
-            'status': 'pass' if result.returncode == 0 else 'fail',
-            'version': result.stdout.split('\n')[0] if result.returncode == 0 else 'Not available'
-        }
-    except FileNotFoundError:
-        results['azure_cli'] = {'status': 'fail', 'error': 'Azure CLI not found'}
-    
-    # ពិនិត្យអថេរបរិបទ
-    required_env_vars = [
-        'PROJECT_ENDPOINT',
-        'AZURE_OPENAI_ENDPOINT',
-        'EMBEDDING_MODEL_DEPLOYMENT_NAME',
-        'AZURE_CLIENT_ID',
-        'AZURE_CLIENT_SECRET',
-        'AZURE_TENANT_ID'
-    ]
-    
-    for var in required_env_vars:
-        value = os.getenv(var)
-        results[f'env_{var}'] = {
-            'status': 'pass' if value else 'fail',
-            'value': '***' if value and 'SECRET' in var else value
-        }
-    
-    # ពិនិត្យការតភ្ជាប់មូលដ្ឋានទិន្នន័យ
-    try:
-        conn = await asyncpg.connect(
-            host=os.getenv('POSTGRES_HOST', 'localhost'),
-            port=int(os.getenv('POSTGRES_PORT', 5432)),
-            database=os.getenv('POSTGRES_DB', 'zava'),
-            user=os.getenv('POSTGRES_USER', 'postgres'),
-            password=os.getenv('POSTGRES_PASSWORD', 'secure_password')
-        )
-        
-        # សាកល្បងសំណួរ
-        result = await conn.fetchval('SELECT COUNT(*) FROM retail.stores')
-        await conn.close()
-        
-        results['database'] = {
-            'status': 'pass',
-            'store_count': result
-        }
-    except Exception as e:
-        results['database'] = {
-            'status': 'fail',
-            'error': str(e)
-        }
-    
-    # ពិនិត្យម៉ាស៊ីនមេ MCP
-    try:
-        response = requests.get('http://localhost:8000/health', timeout=5)
-        results['mcp_server'] = {
-            'status': 'pass' if response.status_code == 200 else 'fail',
-            'response': response.json() if response.status_code == 200 else response.text
-        }
-    except Exception as e:
-        results['mcp_server'] = {
-            'status': 'fail',
-            'error': str(e)
-        }
-    
-    # ពិនិត្យសេវាកម្ម AI របស់ Azure
-    try:
-        credential = DefaultAzureCredential()
-        project_client = AIProjectClient(
-            endpoint=os.getenv('PROJECT_ENDPOINT'),
-            credential=credential
-        )
-        
-        # នេះនឹងបរាជ័យប្រសិនបើព័ត៌មានសមត្ថកិច្ចមិនត្រឹមត្រូវ
-        results['azure_ai'] = {'status': 'pass'}
-        
-    except Exception as e:
-        results['azure_ai'] = {
-            'status': 'fail',
-            'error': str(e)
-        }
-    
-    return results
-
-def print_results(results):
-    """Print formatted validation results."""
-    print("🔍 Environment Validation Results\n")
-    print("=" * 50)
-    
-    passed = 0
-    failed = 0
-    
-    for component, result in results.items():
-        status = result.get('status', 'unknown')
-        if status == 'pass':
-            print(f"✅ {component}: PASS")
-            passed += 1
-        else:
-            print(f"❌ {component}: FAIL")
-            if 'error' in result:
-                print(f"   Error: {result['error']}")
-            failed += 1
-    
-    print("\n" + "=" * 50)
-    print(f"Summary: {passed} passed, {failed} failed")
-    
-    if failed > 0:
-        print("\n❗ Please fix the failed components before proceeding.")
-        return False
-    else:
-        print("\n🎉 All validations passed! Your environment is ready.")
-        return True
-
-if __name__ == "__main__":
-    asyncio.run(main())
-
-async def main():
-    results = await validate_environment()
-    success = print_results(results)
-    sys.exit(0 if success else 1)
-
-EOF
-
-# ដំណើរការផ្ទៀងផ្ទាត់
-python validate_setup.py
-```
-
-### ២. បញ្ជីត្រួតពិនិត្យដោយដៃ
-
-**✅ ឧបករណ៍មូលដ្ឋាន**
-- [ ] តំឡើង Docker ចុងក្រោយ 20.10+ និងដំណើរការ
-- [ ] Azure CLI 2.40+ តំឡើង និង Authenticate
-- [ ] Python 3.8+ មាន pip តំឡើងរួច
-- [ ] Git 2.30+ តំឡើងរួច
-- [ ] VS Code ជាមួយវិចិត្រសិល្បៈចាំបាច់
-
-**✅ ធនធាន Azure**
-- [ ] ក្រុមធនធានបង្កើតបានជោគជ័យ
-- [ ] គម្រោង AI Foundry ចាក់ចេញ
-- [ ] ម៉ូដែល OpenAI text-embedding-3-small ចាក់ចេញ
-- [ ] កំណត់ Application Insights រួចរាល់
-- [ ] បង្កើត service principal មានសិទ្ធិគ្រប់គ្រងត្រឹមត្រូវ
-
-**✅ ការកំណត់បរិយាកាស**
-- [ ] ឯកសារ `.env` បង្កើតដោយមានអថេរទាំងអស់
-- [ ] អត្ថសញ្ញា Azure ទាញយកបាន (សាកល្បង avec `az account show`)
-- [ ] កុងតឺន័រ PostgreSQL ដំណើរការហើយអាចចូលប្រើបាន
-- [ ] ទិន្នន័យគំរូផ្ទុកក្នុងមូលដ្ឋានទិន្នន័យរួច
-
-**✅ ការចូលរួម VS Code**
-- [ ] កំណត់ `.vscode/mcp.json`
-- [ ] ជ្រើសparu Python Interpreter ទៅបរិយាកាស virtual environment
-- [ ] ម៉ាស៊ីនមេ MCP បង្ហាញក្នុង AI Chat
-- [ ] អាចអនុវត្តសំណួរសាកល្បងតាមរយៈAI Chat
-
-## 🛠️ ដោះស្រាយបញ្ហាធម្មតា
-
-### បញ្ហា Docker
-
-**បញ្ហា**: កុងតឺន័រនៅ Docker មិនដំណើរការនៅឡើយទេ
-```bash
-# ពិនិត្យស្ថានភាពសេវាកម្ម Docker
-docker info
-
-# ពិនិត្យធនធានដែលមាន
-docker system df
-
-# សម្អាតបើចាំបាច់
-docker system prune -f
-
-# ចាប់ផ្តើមឡើងវិញ Docker Desktop (Windows/macOS)
-# ឬចាប់ផ្តើមឡើងវិញសេវាកម្ម Docker (Linux)
-sudo systemctl restart docker
-```
-
-**បញ្ហា**: ការតភ្ជាប់ PostgreSQL បរាជ័យ
-```bash
-# ពិនិត្យ​កំណត់ហេតុ​ប្រាក់​ឡាន
-docker-compose logs postgres
-
-# ធ denselyនានាថា​កុងតឺន័រ​សុខភាពល្អ
-docker-compose ps
-
-# សាកល្បងការតភ្ជាប់ផ្ទាល់
-docker-compose exec postgres psql -U postgres -d zava -c "SELECT 1;"
-```
-
-### បញ្ហាចាក់ចេញ Azure
-
-**បញ្ហា**: ការចាក់ចេញ Azure បរាជ័យ
-```bash
-# ពិនិត្យការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ Azure CLI
-az account show
-
-# ផ្ទៀងផ្ទាត់សិទ្ធិជាអ្នកជាវ
-az role assignment list --assignee $(az account show --query user.name -o tsv)
-
-# ពិនិត្យការចុះបញ្ជីអ្នកផ្គត់ផ្គង់ធនធាន
-az provider register --namespace Microsoft.CognitiveServices
-az provider register --namespace Microsoft.Insights
-```
-
-**បញ្ហា**: ការផ្ទៀងផ្ទាត់សេវាកម្ម AI បរាជ័យ
-```bash
-# សាកល្បងអ្នកមានតំណាងសេវាកម្ម
-az login --service-principal \
-  --username $AZURE_CLIENT_ID \
-  --password $AZURE_CLIENT_SECRET \
-  --tenant $AZURE_TENANT_ID
-
-# ផ្ទៀងផ្ទាត់ការដាក់ប្រាក់សេវា AI
-az cognitiveservices account list --query "[].{Name:name,Kind:kind,Location:location}"
-```
-
-### បញ្ហាបរិយាកាស Python
-
-**បញ្ហា**: ការតំឡើងកញ្ចប់បរាជ័យ
-```bash
-# ប្រអប់បន្ទាប់ pip និង setuptools
-python -m pip install --upgrade pip setuptools wheel
-
-# សម្អាតកុងត្រូស្តេ pip
-pip cache purge
-
-# តំឡើងកញ្ចប់មួយៗ ដើម្បីស្វែងរកបញ្ហា
-pip install fastmcp
-pip install asyncpg
-pip install azure-ai-projects
-```
-
-**បញ្ហា**: VS Code មិនអាចស្វែងរក Python Interpreter
-```bash
-# បង្ហាញផ្លូវ Python interpreter
-which python  # macOS/Linux
-where python  # Windows
-
-# បើក Virtual Environment ជារៀងមុន
-source mcp-env/bin/activate  # macOS/Linux
-mcp-env\Scripts\activate     # Windows
-
-# បន្ទាប់មកបើក VS Code
-code .
-```
-
-## 🎯 ចំណុចសំខាន់
-
-បន្ទាប់ពីបញ្ចប់មន្ទីរពិសោធន៍នេះ អ្នកគួរតែមាន៖
-
-✅ **បរិយាកាសអភិវឌ្ឍពេញលេញ**: ឧបករណ៍ទាំងអស់តំឡើង និងកំណត់  
-✅ **ធនធាន Azure ត្រូវបានចាក់ចេញ**: សេវាកម្ម AI និងហេដ្ឋារចនាសម្ព័ន្ធគាំទ្រ  
-✅ **បរិយាកាស Docker ដំណើរការជោគជ័យ**: កុងតឺន័រ PostgreSQL និង ម៉ាស៊ីនមេ MCP  
-✅ **ការចូលរួម VS Code**: ម៉ាស៊ីនមេ MCP ត្រូវបានកំណត់ និងអាចចូលប្រើបាន  
-✅ **ផ្ទៀងផ្ទាត់ការតំឡើង**: ធាតុគ្រប់យ៉ាងបានសាកល្បង និងដំណើរការជាក្រុម  
-✅ **ចំណេះដឹងដោះស្រាយបញ្ហា**: បញ្ហាទូទៅ និងដំណោះស្រាយរបស់ពួកគេ  
-
-## 🚀 តើអ្វីទៅបន្ទាប់
-
-ជាមួយបរិយាកាសរួចរាល់របស់អ្នក បន្តទៅ **[Lab 04: Database Design and Schema](../04-Database/README.md)** ដើម្បី៖
-
-- ស្រាវជ្រាវរចនាសម្ព័ន្ធមូលដ្ឋានទិន្នន័យលំអិត
-- យល់ដឹងអំពីការគ្រប់គ្រងទិន្នន័យមីលទង់
-- រៀនអំពីការអនុវត្តសុវត្ថិភាពនៅលើកម្រិតជួរ
-- ធ្វើការ​ជាមួយ​ទិន្នន័យគំរូ​រាយលម្អិត
-
-## 📚 ធនធានបន្ថែម
-
-### ឧបករណ៍អភិវឌ្ឍ
-- [ការច្បាស់លាស់ Docker](https://docs.docker.com/) - ឯកសារយោង Docker ពេញលេញ
-- [ភាពយល់ Azure CLI](https://docs.microsoft.com/cli/azure/) - ពាក្យបញ្ជា Azure CLI
-- [ការច្បាស់លាស់ VS Code](https://code.visualstudio.com/docs) - ការកំណត់និងវិចិត្រសិល្បៈកម្រិត
-
-### សេវាកម្ម Azure
-- [ឯកសារមីក្រូសូហ្វត Foundry](https://docs.microsoft.com/azure/ai-foundry/) - ការកំណត់​សេវាកម្ម AI
-- [សេវា Azure OpenAI](https://docs.microsoft.com/azure/cognitive-services/openai/) - ការចាក់ចេញម៉ូដែល AI
-- [Application Insights](https://docs.microsoft.com/azure/azure-monitor/app/app-insights-overview) - ការតំឡើងតាមដាន
-
-### អភិវឌ្ឍ Python
-- [បរិយាកាស Python Virtual](https://docs.python.org/3/tutorial/venv.html) - ការគ្រប់គ្រងបរិយាកាស
-- [ឯកសារ AsyncIO](https://docs.python.org/3/library/asyncio.html) - គំរូកម្មវិធី Async
-- [ឯកសារ FastAPI](https://fastapi.tiangolo.com/) - គំរូសំណង់វេបផែรมវើក
-
----
-
-**បន្ទាប់**: បរិយាកាសរួចរាល់រួចហើយ? បន្តជាមួយ [Lab 04: Database Design and Schema](../04-Database/README.md)
+បញ្ជាក់ថា interpreter បង្ហាញ `3.13.17`. ឈុតសាកល្បងក្រៅបណ្ដាញប្រើតែ
+ភាពពឹងផ្អែកខាងក្រៅសម្រាប់ការសាកល្បង ជាមួយ MCP SDK ពិតប្រាកដ។ វាមិនត្រូវការព័ត៌មានសម្ងាត់សម្រាប់មូលដ្ឋានទិន្នន័យ/ឬ cloud
+ទេ។ ការរំលងតេស្ត RLS ផ្ទាល់ដោយចេតនា គឺជាអ្វីដែលរំពឹងទុក ប្រសិនបើគ្មាន
+`TEST_DATABASE_URL`; វាមិនមានន័យថា RLS បានឆ្លងការសាកល្បងទេ។
+
+នៅលើ macOS/និង Linux ប្រើពាក្យបញ្ជាដូចគ្នា ដោយប្រើ `.venv/bin/python` ជំនួសឱ្យ
+ផ្លូវទៅកាន់កម្មវិធីប្រតិបត្តិរបស់ Windows និងទម្រង់វាក្យសម្ព័ន្ធថត/បរិស្ថានរបស់ shell របស់អ្នក។
+កុំបិទការផ្ទៀងផ្ទាត់វិញ្ញាបនបត្រ ដើម្បីជួសជុលបញ្ហាទាញយកកញ្ចប់។
+
+## កំណត់រចនាសម្ព័ន្ធមូលដ្ឋានទិន្នន័យពិត
+
+ប្រើមូលដ្ឋានទិន្នន័យ PostgreSQL **ដាច់ដោយឡែក និងអាចលុបចោលបាន** ដែលបានដំឡើង pgvector។
+ភាពអាចរកបាននៃកំណែ PostgreSQL និង pgvector ខុសគ្នាតាមអ្នកផ្តល់សេវា និង
+ការដំឡើង។ ប្រើ
+[មន្ទីរពិសោធន៍មូលដ្ឋានទិន្នន័យ](../04-Database/README.md) ដើម្បីបង្កើត schema បញ្ចូលទិន្នន័យចាប់ផ្តើម និង
+បង្កើតការចូលប្រើដែលមានសិទ្ធិដាក់កម្រិត។ សុវត្ថិភាពស្រទាប់ដឹកជញ្ជូន (TLS) ការពារចរាចរណ៍បណ្ដាញ
+រវាងកម្មវិធី និងសេវាមូលដ្ឋានទិន្នន័យ។
+
+ចម្លង `.env.example` ទៅ `.env` សម្រាប់ប្រើជាឯកសារយោងកំណត់រចនាសម្ព័ន្ធផ្ទាល់ខ្លួន។ Python
+មិនផ្ទុកឯកសារនេះដោយស្វ័យប្រវត្តិទេ។ ផ្តល់តម្លៃតាមរយៈ shell ឬយន្តការ
+បរិស្ថានរបស់ម៉ាស៊ីនបង្ហោះ/សម្រាប់សម្ងាត់។ `.env` ត្រូវបានមិនរាប់បញ្ចូលដោយ Git និងមិនបញ្ចូលក្នុង
+បរិបទបង្កើតកុងតឺន័រ។ អថេរបរិស្ថានគឺជាតម្លៃដែលមានឈ្មោះ ដែលផ្តល់ឱ្យ
+ដំណើរការមួយ; ឈ្មោះប្រភពទិន្នន័យ (DSN) គឺជាខ្សែអក្សរតភ្ជាប់ដែលកំណត់អត្តសញ្ញាណ
+មូលដ្ឋានទិន្នន័យ និងការចូលប្រើ។
+
+កំណត់ `DATABASE_URL` ទៅជា DSN របស់ការចូលប្រើពេលដំណើរការដែលមានសិទ្ធិដាក់កម្រិត ហើយកំណត់
+`ALLOWED_STORES=seattle` ក្នុងការកំណត់រចនាសម្ព័ន្ធដំណើរការដែលគួរឱ្យទុកចិត្ត។ កុំដាក់ពាក្យសម្ងាត់
+ក្នុងប្រវត្តិពាក្យបញ្ជា ឬក្នុងឯកសារដែលបានតាមដាន។ នៅក្នុង VS Code ប្រើការកំណត់រចនាសម្ព័ន្ធតាមរយៈសំណួរ
+ក្នុង [មន្ទីរពិសោធន៍ 09](../09-VS-Code/README.md).
+
+## បន្ថែម Microsoft Foundry តែនៅពេលចាំបាច់ប៉ុណ្ណោះ
+
+ឧបករណ៍សុខភាព/schema/នៃការលក់ មិនត្រូវការការដាក់ឱ្យប្រើប្រាស់ embedding ទេ។ ការស្វែងរក និង
+ការបញ្ចូលទិន្នន័យត្រូវការ។ ដោយប្រើដំណើរការផ្តល់ធនធានដែលអង្គភាពរបស់អ្នកបានអនុម័ត៖
+
+1. ជ្រើសរើសការជាវ Azure តំបន់ ក្រុមធនធាន និងថវិកាដែលមានបំណងប្រើ។
+1. ផ្តល់ធនធាន Azure OpenAI នៅក្នុង Microsoft Foundry ហើយដាក់ឱ្យប្រើ
+   ម៉ូដែល embedding ដែលគាំទ្រវិមាត្រ 1536 ដែលគំរូស្នើសុំ។
+1. ផ្តល់សិទ្ធិឱ្យ/អត្តសញ្ញាណសម្រាប់បញ្ចូលទិន្នន័យ មានសិទ្ធិតិចបំផុតដែលចាំបាច់ ដូចជា
+   `Cognitive Services OpenAI User`ដែលកំណត់វិសាលភាពទៅធនធាននោះ។
+1. កំណត់ `AZURE_OPENAI_ENDPOINT` ទៅកាន់ endpoint របស់ធនធាន និង
+   `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` ទៅ **ឈ្មោះ deployment របស់អ្នក**.
+1. ចូលប្រើក្នុងមូលដ្ឋានដោយប្រើអត្តសញ្ញាណ Azure CLI ដែលបានអនុម័តរបស់អ្នក ឬប្រើ managed
+   identity ក្នុងបរិស្ថាន Azure ដែលបានអនុម័ត។
+
+endpoint របស់ធនធានមិនមែនជា URL គម្រោង Foundry ទេ។ កុំសន្និដ្ឋានឈ្មោះ
+deployment របស់ម៉ូដែល ភាពអាចរកបាន ដែនកំណត់ token ឬតម្លៃដោយផ្អែកលើឧទាហរណ៍។
+អនុវត្តតាម [មគ្គុទ្ទេសក៍ embeddings បច្ចុប្បន្ន](https://learn.microsoft.com/azure/foundry/openai/how-to/embeddings).
+ការផ្តល់ធនធាន cloud និងការហៅដែលមានថ្លៃសេវា គឺជាលំហាត់ជាជម្រើស មិនមែនជាផ្នែកនៃ
+ពាក្យបញ្ជាសាកល្បងលំនាំដើមទេ។
+
+## លំហូរការងារកុងតឺន័រជាជម្រើស
+
+ប្រើ [Dockerfile ដែលបានផ្តល់ឱ្យ](../../../../11-MCPServerHandsOnLabs/solution/Dockerfile) ជាលំហាត់វេចខ្ចប់ stdio ក្នុងមូលដ្ឋាន
+។ អាន [ដែនកំណត់នៃការដាក់ឱ្យប្រើ](../10-Deployment/README.md)
+មុនពេលដំណើរការវា។ មិនចាំបាច់ដំឡើង Docker បើកដំណើរការនិម្មិតកម្ម ឬដាក់ឱ្យប្រើ
+ហេដ្ឋារចនាសម្ព័ន្ធ cloud សម្រាប់ផ្លូវក្រៅបណ្ដាញទេ។
+
+## ដោះស្រាយបញ្ហាម្តងមួយស្រទាប់
+
+| រោគសញ្ញា | អ្វីដែលត្រូវពិនិត្យ |
+| --- | --- |
+| កំហុសនាំចូល SDK | បញ្ជាក់ interpreter ដែលបានជ្រើសរើស និង `mcp==2.3.0` នៅក្នុងបរិស្ថាននោះ។ |
+| បាត់អថេរបរិស្ថាន | ផ្តល់ `DATABASE_URL` ដែលគួរឱ្យទុកចិត្ត និង `ALLOWED_STORES`; កុំបន្ថែមតម្លៃលំនាំដើមដែលអនុញ្ញាតទូលំទូលាយ។ |
+| ការចូលប្រើមូលដ្ឋានទិន្នន័យបរាជ័យ | ផ្ទៀងផ្ទាត់ពាក្យសម្ងាត់, TLS, ផ្លូវបណ្ដាញ, សមាជិកភាពតួនាទី, schema និងការដំឡើង pgvector ដោយឡែកៗពីគ្នា។ |
+| របាយការណ៍ទទេ | ផ្ទៀងផ្ទាត់ទិន្នន័យចាប់ផ្តើមសំយោគ កាលបរិច្ឆេទ និងហាងដែលមានសិទ្ធិប្រើ។ កុំបិទ RLS។ |
+| អ្នកផ្តល់សេវា 401/403 | ពិនិត្យ audience របស់ token អ្នកផ្តល់សេវាដាច់ដោយឡែក និងតួនាទីរបស់អត្តសញ្ញាណដែលមានវិសាលភាពលើធនធាន។ |
+| អ្នកផ្តល់សេវា 404 | ពិនិត្យ endpoint របស់ធនធាន និងឈ្មោះ deployment ពិតប្រាកដ។ |
+| កំហុសវិមាត្រវ៉ិចទ័រ | ធ្វើឱ្យ schema, វ៉ិចទ័របញ្ចូលទិន្នន័យ, វ៉ិចទ័រសំណួរ និងការកំណត់រចនាសម្ព័ន្ធ deployment ត្រូវគ្នា។ បញ្ចូលទិន្នន័យឡើងវិញបន្ទាប់ពីប្តូរម៉ូដែល។ |
+| ម៉ាស៊ីនបង្ហោះប្រើពិធីការចាស់ | ធ្វើបច្ចុប្បន្នភាពម៉ាស៊ីនបង្ហោះ ឬប្រើ client ផ្លូវការ; កុំប្តូរគំរូនេះត្រឡប់ទៅប្រើ handshake។ |
+
+## លំហាត់
+
+ដំណើរការផ្លូវក្រៅបណ្ដាញក្នុងបរិស្ថាននិម្មិតថ្មី។ កត់ត្រា interpreter,
+កំណែ SDK លទ្ធផលពាក្យបញ្ជា និងការរំលងដែលបានបញ្ជាក់ច្បាស់។ បន្ទាប់មកសម្រេចថាតើ
+ត្រូវផ្តល់ធនធានសេវាខាងក្រៅឬអត់; រក្សាលទ្ធផលទាំងនោះដាច់ដោយឡែកពីភស្តុតាងក្រៅបណ្ដាញ។
+
+ពិនិត្យលទ្ធផលរបស់អ្នក៖ pytest គួរតែបញ្ចប់ដោយគ្មានបរាជ័យ។ ប្រសិនបើគ្មាន
+`TEST_DATABASE_URL`ទេ តេស្តមូលដ្ឋានទិន្នន័យផ្ទាល់នឹងត្រូវរំលង; ការរំលងនោះមិនមែនជាភស្តុតាង
+ថាការបំបែក PostgreSQL ដំណើរការត្រឹមត្រូវទេ។
+
+## អ្វីដែលអ្នកបានរៀន
+
+ការរៀបចំដែលមានប្រយោជន៍ ចាប់ផ្តើមពីការត្រួតពិនិត្យក្នុងមូលដ្ឋានដែលអាចធ្វើឡើងវិញបាន មិនមែនពីការដាក់ឱ្យប្រើ cloud ទេ។
+[មុន៖ សុវត្ថិភាព](../02-Security/README.md) |
+[បន្ទាប់៖ ការរចនាមូលដ្ឋានទិន្នន័យ](../04-Database/README.md).
 
 ---
 

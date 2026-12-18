@@ -1,248 +1,236 @@
-# ការចាប់ផ្តើមជាមួយ MCP
+# ការចាប់ផ្តើមប្រើ MCP
 
-> [!NOTE]
-> ឧទាហរណ៍ HTTP Java ក្នុងមេរៀននេះប្រើប្រាស់ការដឹកជញ្ជូន HTTP+SSE បុរាណ ហើយ
-> គោលបំណងទៅឧបករណ៍ SDK ដែលសមស្របជាមួយ MCP `2025-11-25`។ សម្រាប់ម៉ាស៊ឺរផ្ទះក្រៅថ្មីៗ សូមប្រើប្រាស់
-> ការដឹកជញ្ជូន Streamable HTTP `2026-07-28` ហើយពិនិត្យការគាំទ្រនៅក្នុង SDK របស់អ្នក។
+មេរៀននេះផ្អែកលើ [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-ស្វាគមន៍មកកាន់ជំហានដំបូងរបស់អ្នកជាមួយព.protocol Context Model (MCP)! តើអ្នកថ្មីចំពោះ MCP ឬកំពុងស្វែងរកដើម្បីជ្រាបជ្រាលថែមទៀត មេរៀននេះនឹងដឹកនាំអ្នកឆ្លងកាត់ដំណើរការដំឡើង និងអភិវឌ្ឍមូលដ្ឋានដែលចាំបាច់។ អ្នកនឹងឃើញថា MCP អនុញ្ញាតឲ្យចូលរួមបានយ៉ាងស្រួលរវាងគំរូ AI និងកម្មវិធី និងរៀនពីរបៀបដែលអ្នកអាចរៀបចំបរិស្ថានរបស់អ្នកបានយ៉ាងលឿនសម្រាប់កសាង និងសាកល្បងដំណោះស្រាយដែលបំពាក់ដោយ MCP។
+**កម្រិត:** អ្នកចាប់ផ្តើម។ **ការប៉ាន់ប្រមាណរយៈពេល:** ៤៥–៩០ នាទី ដោយមិនរាប់បញ្ចូលការរៀបចំបរិស្ថាន។
+**តម្រូវការជាមុន:** [គោលគំនិតស្នូល](../../01-CoreConcepts/README.md) និងមូលដ្ឋាននៃ
+ការសរសេរកម្មវិធីជាភាសាដែលអ្នកបានជ្រើសរើស។
 
-> TLDR; ប្រសិនបើអ្នកកំពុងបង្កើតកម្មវិធី AI អ្នកដឹងថាអ្នកអាចបន្ថែមឧបករណ៍ និងធនធានផ្សេងៗទៅ LLM (គំរូភាសាធំ) របស់អ្នក ដើម្បីធ្វើឲ្យ LLM ម្ចាស់ចំណេះដឹងប្រសើរឡើង។ ទោះបីជាអ្នកដាក់ទាំងឧបករណ៍និងធនធាននោះនៅលើម៉ាស៊ីនមេ ការអនុវត្តន៍និងសមត្ថភាពម៉ាស៊ីនមេអាចត្រូវបានប្រើប្រាស់ដោយអតិថិជនណាមួយដោយមាន/គ្មាន LLM។
+**ដំណើររៀន:** [មុន៖ គោលគំនិតស្នូល](../../01-CoreConcepts/README.md) |
+[បន្ទាប់៖ បង្កើត client](../02-client/README.md).
+
+សូមស្វាគមន៍មកកាន់ជំហានដំបូងរបស់អ្នកជាមួយ Model Context Protocol (MCP)! មិនថាអ្នកទើបចាប់ផ្តើមប្រើ MCP ឬចង់ពង្រឹងការយល់ដឹងរបស់អ្នកទេ មគ្គុទ្ទេសក៍នេះនឹងណែនាំអ្នកឆ្លងកាត់ដំណើរការរៀបចំ និងអភិវឌ្ឍសំខាន់ៗ។ អ្នកនឹងស្វែងយល់ពីរបៀបដែល MCP អាចឱ្យម៉ូដែល AI និងកម្មវិធីរួមបញ្ចូលគ្នាយ៉ាងរលូន ព្រមទាំងរៀនរៀបចំបរិស្ថានរបស់អ្នកឱ្យរួចរាល់យ៉ាងឆាប់រហ័ស ដើម្បីបង្កើត និងសាកល្បងដំណោះស្រាយដែលប្រើ MCP។
+
+> សរុបខ្លី៖ ប្រសិនបើអ្នកបង្កើតកម្មវិធី AI អ្នកដឹងថាអាចបន្ថែមឧបករណ៍ និងធនធានផ្សេងៗទៅក្នុង LLM របស់អ្នក (ម៉ូដែលភាសាធំ)ដើម្បីធ្វើឱ្យ LLM កាន់តែមានចំណេះដឹង។ ប៉ុន្តែ ប្រសិនបើអ្នកដាក់ឧបករណ៍ និងធនធានទាំងនោះនៅលើ server នោះកម្មវិធី និងសមត្ថភាពរបស់ server អាចត្រូវបានប្រើដោយ client ណាមួយ/ទោះគ្មាន LLM ក៏ដោយ។
 
 ## ទិដ្ឋភាពទូទៅ
 
-មេរៀននេះផ្តល់ឱ្យនូវការណែនាំអាចអនុវត្តបានលើការត្រៀមបរិស្ថាន MCP និងការបង្កើតកម្មវិធី MCP ដំបូងរបស់អ្នក។ អ្នកនឹងរៀនពីរបៀបដំឡើងឧបករណ៍ និងសុទិដ្ធានត្រូវការ កសាងម៉ាស៊ីនមេ MCP មូលដ្ឋាន បង្កើតកម្មវិធីផ្ទះ ហើយសាកល្បងអនុវត្តន៍របស់អ្នក។
+មេរៀននេះណែនាំអ្នកអំពីការបង្កើត និងសាកល្បង MCP server មូលដ្ឋាន។
+មេរៀនបន្ទាប់នឹងណែនាំ client ដែលភ្ជាប់ទៅវា។
 
-ព.protocol Context Model (MCP) គឺជា protocol បើកដែលធ្វើឲ្យមានស្តង់ដារទៅលើរបៀបទាក់ទង ផ្តល់ context ទៅ LLM។ សូមគិតថា MCP គឺដូចជា​ទំព័រភ្ជាប់ USB-C សម្រាប់កម្មវិធី AI — វាប្រើជារបៀបស្តង់ដារដើម្បីភ្ជាប់គំរូ AI ទៅកាន់ប្រភពទិន្នន័យ និងឧបករណ៍ផ្សេងៗ។
+Model Context Protocol (MCP) គឺជាពិធីការបើកចំហដែលកំណត់ស្តង់ដារអំពីរបៀបដែលកម្មវិធីផ្តល់បរិបទទៅ LLM។ សូមគិតថា MCP ដូចជារន្ធ USB-C សម្រាប់កម្មវិធី AI — វាផ្តល់វិធីស្តង់ដារមួយដើម្បីភ្ជាប់ម៉ូដែល AI ទៅនឹងប្រភពទិន្នន័យ និងឧបករណ៍ផ្សេងៗ។
 
-## គោលបំណងនៃការសិក្សា
+## គោលបំណងសិក្សា
 
-នៅចុងបញ្ចប់នៃមេរៀននេះ អ្នកនឹងអាច:
+នៅចុងបញ្ចប់នៃមេរៀននេះ អ្នកនឹងអាច៖
 
-- ត្រៀមបរិស្ថានអភិវឌ្ឍសម្រាប់ MCP ក្នុង C#, Java, Python, TypeScript និង Rust
-- សាងសង់និងផ្សព្វផ្សាយម៉ាស៊ីនមេ MCP មូលដ្ឋានជាមួយលក្ខណៈពិសេសផ្ទាល់ខ្លួន (ធនធាន, ការស្នើសុំ, និងឧបករណ៍)
-- បង្កើតកម្មវិធីផ្ទះដែលភ្ជាប់ទៅម៉ាស៊ីនមេ MCP
-- សាកល្បងនិងកែតម្រូវកំហុសអនុវត្តន៍ MCP
+- រៀបចំបរិស្ថានអភិវឌ្ឍន៍ MCP សម្រាប់ C#, Java, Python, TypeScript និង Rust
+- បង្កើត MCP server ក្នុងម៉ាស៊ីនមូលដ្ឋាន ដែលមានឧបករណ៍ និងធនធានជាក់លាក់តាមភាសា
+- សាកល្បង server និងដោះស្រាយបញ្ហារៀបចំបរិស្ថានដែលជួបញឹកញាប់
 
-## ការត្រៀមបរិស្ថាន MCP របស់អ្នក
+## ការរៀបចំបរិស្ថាន MCP របស់អ្នក
 
-មុននឹងចាប់ផ្តើមធ្វើការជាមួយ MCP វាមានសារៈសំខាន់ក្នុងការរៀបចំបរិស្ថានអភិវឌ្ឍន៍ ហើយយល់ដឹងពីដំណើរការធម្មតា។ ផ្នែកនេះនឹងណែនាំអ្នកឆ្លងកាត់ជំហានដំឡើងដំបូងដើម្បីធ្វើឲ្យការបំពេញនូវ MCP របស់អ្នករលូន។
+មុនពេលចាប់ផ្តើមធ្វើការជាមួយ MCP វាសំខាន់ណាស់ដែលត្រូវរៀបចំបរិស្ថានអភិវឌ្ឍន៍របស់អ្នក និងយល់ពីដំណើរការមូលដ្ឋាន។ ផ្នែកនេះនឹងណែនាំអ្នកតាមជំហានរៀបចំដំបូង ដើម្បីធានាថាការចាប់ផ្តើមប្រើ MCP របស់អ្នករលូន។
 
-### លក្ខខណ្ឌមុន
+### តម្រូវការជាមុន
 
-មុនចូលទៅរកការអភិវឌ្ឍ MCP សូមប្រាកដថាអ្នកមាន:
+មុនពេលចាប់ផ្តើមអភិវឌ្ឍ MCP សូមប្រាកដថាអ្នកមាន៖
 
-- **បរិស្ថានអភិវឌ្ឍន៍**: សម្រាប់ភាសាដែលអ្នកបានជ្រើស (C#, Java, Python, TypeScript, ឬ Rust)
-- **IDE/Editor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm, ឬកម្មវិធីកូដទំនើបណាមួយ
-- **Package Managers**: NuGet, Maven/Gradle, pip, npm/yarn, ឬ Cargo
-- **កូនសោ API**: សម្រាប់សេវាកម្ម AI ដែលអ្នកមានបំណងប្រើនៅក្នុងកម្មវិធីផ្ទះរបស់អ្នក
+- **បរិស្ថានអភិវឌ្ឍន៍**: សម្រាប់ភាសាដែលអ្នកជ្រើសរើស (C#, Java, Python, TypeScript ឬ Rust)
+- **IDE/កម្មវិធីកែសម្រួលកូដ**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm ឬកម្មវិធីកែសម្រួលកូដទំនើបណាមួយ
+- **កម្មវិធីគ្រប់គ្រងកញ្ចប់**: NuGet, Maven/Gradle, pip, npm/yarn ឬ Cargo
+- **សោ API**: មិនចាំបាច់សម្រាប់ server មូលដ្ឋានទេ។ ឧទាហរណ៍ដែលហៅសេវា AI
+  អាចត្រូវការសោមួយ; កុំបញ្ចូលវាទៅក្នុងប្រព័ន្ធគ្រប់គ្រងកូដប្រភពជាដាច់ខាត។
 
-## រចនាសម្ព័ន្ធម៉ាស៊ីនមេ MCP មូលដ្ឋាន
+## រចនាសម្ព័ន្ធ MCP Server មូលដ្ឋាន
 
-ម៉ាស៊ីនមេ MCP គឺភាគច្រើនរួមមាន:
+MCP server ជាទូទៅមាន៖
 
-- **ការកំណត់ម៉ាស៊ីនមេ**: កំណត់ជើងចាប់, ការផ្ទៀងផ្ទាត់, និងការកំណត់ផ្សេងៗ
-- **ធនធាន**: ទិន្នន័យ និង context ដែលមានសម្រាប់ LLM
-- **ឧបករណ៍**: មុខងារដែលគំរូអាចប្រើ
-- **ការស្នើសុំ**: គំរូសម្រាប់បង្កើត ឬរៀបចំអត្ថបទ
+- **ការកំណត់រចនាសម្ព័ន្ធ Server**: ការរៀបចំ port, ការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ និងការកំណត់ផ្សេងៗ
+- **ធនធាន**: ទិន្នន័យ និងបរិបទដែលផ្តល់ជូន LLM
+- **ឧបករណ៍**: មុខងារដែលម៉ូដែលអាចហៅប្រើបាន
+- **ប្រអប់បញ្ចូល**: គំរូសម្រាប់បង្កើត ឬរៀបចំអត្ថបទ
 
-ឧទាហរណ៍សាមញ្ញមួយក្នុងTypeScriptមានដូចខាងក្រោម៖
+ក្នុងលំហាត់នេះ អ្នកនឹងបង្កើត server ចុះបញ្ជីឧបករណ៍មួយ ហើយចាប់ផ្តើមវាដើម្បី
+ដោះស្រាយសំណើ។ ឧទាហរណ៍ TypeScript ក៏ចុះបញ្ជីធនធានសម្រាប់ការស្វាគមន៍
+និងប្រអប់បញ្ចូលសម្រាប់ពិនិត្យកូដផងដែរ។
 
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+### រូបរាងនៃសំណើ និងចម្លើយមួយ
 
-// បង្កើតម៉ាស៊ែវ MCP
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
+SDK បង្កើតស្រោម JSON-RPC ឱ្យអ្នក ប៉ុន្តែការស្គាល់វាមានប្រយោជន៍នៅពេល
+អ្នកអានកំណត់ហេតុ ឬដានរបស់ Inspector។ នេះជាឧទាហរណ៍ `tools/call` សំណើសម្រាប់
+`add` ឧបករណ៍ដែលអ្នកនឹងបង្កើត បន្ទាប់មកមានលទ្ធផលរបស់វា។ ទម្រង់នេះស្របតាម
+ឯកសារ [កំណត់ត្រាទំនាក់ទំនងរួម](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json).
 
-// បន្ថែមឧបករណ៍បូក
-server.tool("add",
-  { a: z.number(), b: z.number() },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// បន្ថែមធនធានស្វាគមន៍ថាប្រពៃណី
-server.resource(
-  "file",
-  // ប៉ារ៉ាម៉ែត្រ 'list' គ្រប់គ្រងរបៀបធនធានបង្ហាញបញ្ជីឯកសារមាន។ ការកំណត់វាទៅជាអត់កំណត់ន័យនឹងបិទបញ្ជីសម្រាប់ធនធាននេះ។
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `File, ${path}!`
-    }]
-  })
-);
-
-// បន្ថែមធនធានឯកសារដែលអានមាតិកាឯកសារ
-server.resource(
-  "file",
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => {
-    let text;
-    try {
-      text = await fs.readFile(path, "utf8");
-    } catch (err) {
-      text = `Error reading file: ${err.message}`;
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "add",
+    "arguments": { "a": 5, "b": 3 },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "my-client", "version": "1.0.0" }
     }
-    return {
-      contents: [{
-        uri: uri.href,
-        text
-      }]
-    };
   }
-);
-
-server.prompt(
-  "review-code",
-  { code: z.string() },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-// ចាប់ផ្តើមទទួលសារនៅលើ stdin និងផ្ញើសារនៅលើ stdout
-const transport = new StdioServerTransport();
-await server.connect(transport);
+}
 ```
 
-ក្នុងកូដខាងលើ យើងបាន:
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "resultType": "complete",
+    "content": [{ "type": "text", "text": "8" }],
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "Demo", "version": "1.0.0" }
+    }
+  }
+}
+```
 
-- នាំចClass ត្រូវការពី MCP TypeScript SDK។
-- បង្កើតនិងកំណត់ម៉ាស៊ីនមេ MCP ថ្មីមួយ។
-- ចុះបញ្ជីឧបករណ៍ផ្ទាល់ខ្លួន (`calculator`) ជាមួយម៉ោងក្រុមហ៊ុនអ្នកដំណើរការ។
-- ចាប់ផ្តើមម៉ាស៊ីនមេដើម្បីស្តាប់សំណើ MCP ចូល។
+| វាល | អត្ថន័យ |
+| --- | --- |
+| `jsonrpc`, `id` | ការរៀបចំទម្រង់ JSON-RPC 2.0។ ចម្លើយបង្ហាញ `id` របស់សំណើដដែលឡើងវិញ ដើម្បីឱ្យ client អាចផ្គូផ្គងវាបាន។ ការសាកល្បងឡើងវិញប្រើ `id`. |
+| `method`, `params.name`, `params.arguments` | អ្វីដែលត្រូវធ្វើ៖ ហៅ `add` ឧបករណ៍ជាមួយអាគុយម៉ង់ទាំងនេះ។ |
+| `_meta` › `protocolVersion` | តម្រូវឱ្យមានក្នុងរាល់សំណើ។ Server ឆ្លើយតប `-32022` ប្រសិនបើវាមិនគាំទ្រកំណែនេះទេ។ |
+| `_meta` › `clientCapabilities` | តម្រូវឱ្យមានក្នុងរាល់សំណើ ទោះបីជាវាទទេក៏ដោយ។ Server មិនត្រូវសន្និដ្ឋានអំពីសមត្ថភាពដោយផ្អែកលើសំណើមុនៗឡើយ។ |
+| `_meta` › `clientInfo` | ជាជម្រើស។ Client គួរផ្ញើវា។ វាជាព័ត៌មានដែលរាយការណ៍ដោយខ្លួនឯង និងមិនបានផ្ទៀងផ្ទាត់ ដូច្នេះ server មិនគួរប្រើវាសម្រាប់ការសម្រេចចិត្តផ្នែកសុវត្ថិភាពទេ។ ព័ត៌មានសម្ងាត់ត្រូវផ្ញើតាមមធ្យោបាយដឹកជញ្ជូន ដូចជា `Authorization` header មិនមែននៅទីនេះទេ។ |
+| `result.resultType` | តម្រូវឱ្យមានក្នុងលទ្ធផលកំណែ 2026-07-28។ `complete` មានន័យថានេះជាចម្លើយចុងក្រោយ។ |
+| `result.content` | លទ្ធផលរបស់ឧបករណ៍។ ការហៅឧបករណ៍ដែលបរាជ័យក៏នៅតែជាលទ្ធផលដែរ ដោយមាន `isError: true`. |
+| `result._meta` › `serverInfo` | ជាជម្រើស។ Server គួរផ្ញើវា; វាជាព័ត៌មានដែលរាយការណ៍ដោយខ្លួនឯង ដូចជា `clientInfo`. |
 
-## ការសាកល្បង និងកែតម្រូវកំហុស
+មិនមាន `initialize` ការចាប់ដៃស្វាគមន៍មុនសំណើនេះទេ ហើយក៏គ្មានលេខសម្គាល់សម័យដែរ៖ រាល់
+សំណើផ្ទុកកំណែ និងសមត្ថភាពផ្ទាល់ខ្លួន។ តាម HTTP តម្លៃដូចគ្នានេះ
+ក៏ត្រូវបានចម្លងទៅក្នុង `Mcp-Method`, `Mcp-Name`និង `MCP-Protocol-Version`
+header ដែលអ្នកនឹងស្គាល់ក្នុង [ការផ្សាយ HTTP](../06-http-streaming/README.md).
+សម្រាប់បញ្ជីពេញលេញនៃវាលក្នុងរាល់សំណើ សូមមើល
+[វាលទូទៅ៖ `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
 
-មុនចាប់ផ្តើមសាកល្បងម៉ាស៊ីនមេ MCP របស់អ្នក វាមានសារៈសំខាន់ក្នុងការយល់ពីឧបករណ៍ដែលមាន និងវិធីសាស្រ្តល្អបំផុតសម្រាប់កែតម្រូវកំហុស។ ការសាកល្បងប្រសើរធានាថា ម៉ាស៊ីនមេរបស់អ្នកមានអាកប្បកិរិយាត្រឹមត្រូវ និងជួយអ្នកស្គាល់និងដោះស្បួនបញ្ហាបានយ៉ាងលឿន។ ផ្នែកក្រោមនេះបង្ហាញពីវិធីសាស្រ្តណែនាំសម្រាប់ផ្ទៀងផ្ទាត់ការអនុវត្ត MCP របស់អ្នក។
+## ការសាកល្បង និងការកែកំហុស
 
-MCP ផ្ដល់ឧបករណ៍ជួយអ្នកសាកល្បង និងកែតម្រូវកំហុសម៉ាស៊ីនមេរបស់អ្នក:
+មុនពេលចាប់ផ្តើមសាកល្បង MCP server របស់អ្នក វាសំខាន់ណាស់ដែលត្រូវយល់ពីឧបករណ៍ដែលមាន និងវិធីល្អៗសម្រាប់កែកំហុស។ ការសាកល្បងប្រកបដោយប្រសិទ្ធភាពធានាថា server របស់អ្នកដំណើរការដូចការរំពឹងទុក ហើយជួយឱ្យអ្នកកំណត់ និងដោះស្រាយបញ្ហាបានយ៉ាងឆាប់រហ័ស។ ផ្នែកខាងក្រោមបង្ហាញពីវិធីសាស្ត្រដែលណែនាំសម្រាប់ផ្ទៀងផ្ទាត់ការអនុវត្ត MCP របស់អ្នក។
 
-- **ឧបករណ៍ Inspector**, ចំណុចផ្ទាំងក្រាហ្វិកនេះអនុញ្ញាតឲ្យអ្នកភ្ជាប់ទៅម៉ាស៊ីនមេនិងសាកល្បងឧបករណ៍ ការស្នើសុំ និងធនធានរបស់អ្នក។
-- **curl**, អ្នកក៏អាចភ្ជាប់ទៅម៉ាស៊ីនមេរបស់អ្នកដោយប្រើឧបនយ៉ាណ៍បន្ទាត់ពាក្យបញ្ជា ដូចជា curl ឬអតិថិជនផ្សេងទៀតដែលអាចបង្កើត និងដំណើរការបញ្ជា HTTP។
+MCP មានឧបករណ៍ជួយអ្នកសាកល្បង និងកែកំហុស server របស់អ្នក៖
 
-### ការប្រើប្រាស់ MCP Inspector
+- **ឧបករណ៍ Inspector**, ចំណុចប្រទាក់ក្រាហ្វិកនេះអនុញ្ញាតឱ្យអ្នកភ្ជាប់ទៅ server របស់អ្នក និងសាកល្បងឧបករណ៍ ប្រអប់បញ្ចូល និងធនធានរបស់អ្នក។
+- **curl**, អ្នកក៏អាចភ្ជាប់ទៅ server របស់អ្នកដោយប្រើឧបករណ៍បន្ទាត់ពាក្យបញ្ជាដូចជា curl ឬ client ផ្សេងទៀតដែលអាចបង្កើត និងដំណើរការពាក្យបញ្ជា HTTP។
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) គឺជាឧបករណ៍សាកល្បងមានផ្ទាំងចុងក្រោយ ដែលជួយអ្នក:
+### ការប្រើ MCP Inspector
 
-1. **រកឃើញសមត្ថភាពម៉ាស៊ីនមេ**: រកឃើញធនធាន, ឧបករណ៍ និងការស្នើសុំដែលមានស្រាប់ដោយស្វ័យប្រវត្តិ
-2. **សាកល្បងការប្រតិបត្តិឧបករណ៍**: សាកល្បងប៉ារ៉ាម៉ែត្រផ្សេងៗ ហើយមើលចម្លើយក្នុងពេលវេលាចាំបាច់
-3. **មើលព័ត៌មានម៉ាស៊ីនមេ**: ពិនិត្យព័ត៌មានម៉ាស៊ីនមេ ស្កីម៉ា និងការកំណត់ផ្សេងៗ
+ឧបករណ៍ [MCP Inspector](https://github.com/modelcontextprotocol/inspector) គឺជាឧបករណ៍សាកល្បងជារូបភាពដែលជួយអ្នក៖
+
+1. **ស្វែងរកសមត្ថភាពរបស់ Server**: រកឃើញធនធាន ឧបករណ៍ និងប្រអប់បញ្ចូលដែលមានដោយស្វ័យប្រវត្តិ
+2. **សាកល្បងដំណើរការឧបករណ៍**: សាកល្បងប៉ារ៉ាម៉ែត្រផ្សេងៗ និងមើលចម្លើយភ្លាមៗ
+3. **មើលទិន្នន័យមេតារបស់ Server**: ពិនិត្យព័ត៌មាន server គ្រោងការណ៍ និងការកំណត់រចនាសម្ព័ន្ធ
 
 ```bash
-# ឧទាហរណ៍ TypeScript, ការដំឡើង និងរត់ MCP Inspector
-npx @modelcontextprotocol/inspector node build/index.js
+# ex TypeScript, installing and running MCP Inspector
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-នៅពេលអ្នករត់បញ្ជាទាំងនេះ MCP Inspector នឹងបើកផ្ទាំងគេហទំព័រផ្ទាល់ក្នុងកម្មវិធីរុករករបស់អ្នក។ អ្នកអាចរំពឹងថានឹងឃើញផ្ទាំងគ្រប់គ្រងបង្ហាញម៉ាស៊ីនមេ MCP ដែលបានចុះបញ្ជីឲ្យអ្នក, ឧបករណ៍, ធនធាន និងការស្នើសុំពាក់ព័ន្ធរបស់ពួកវា។ ផ្ទាំងនេះអាចអនុញ្ញាតឲ្យអ្នកសាកល្បងការប្រតិបត្តិឧបករណ៍ប្រកបដោយអន្តរកម្ម ពិនិត្យមើលព័ត៌មានម៉ាស៊ីនមេ ហើយមើលចម្លើយពេលវេលាចាំបាច់ ដែលធ្វើឲ្យបញ្ហាការផ្ទៀងផ្ទាត់ និងកែតម្រូវកំហុស MCP របស់អ្នកកាន់តែងាយស្រួល។
+ដំណើរការវាពីដំណោះស្រាយ [TypeScript ដែលបានបង្កើត](./solution/typescript/README.md).
+ជ្រើសរើសសម័យពិធីការទំនើបក្នុង Inspector បន្ទាប់មកភ្ជាប់ទៅ server និង
+រាយឧបករណ៍របស់វា។ ប្រសិនបើកំណែ 2.18.0 មិនមាននៅក្នុង npm registry របស់អ្នក សូមមើល
+មេរៀន [Inspector](../13-mcp-inspector/README.md#installation) សម្រាប់ជម្រើស
+ការចេញផ្សាយផ្លូវការ។
 
-នេះជារូបថតអេក្រង់ដែលវាអាចមានរាងដូចជា៖
+រូបថតអេក្រង់ចាស់របស់ Inspector 0.8.0 នេះបង្ហាញ server stdio ដែលបានភ្ជាប់៖
+សញ្ញា **បានភ្ជាប់** ពណ៌បៃតងអាចមើលឃើញ។ ប្លង់ និងផ្ទាំងរបស់វាមិនមែនជា
+ឯកសារយោងសម្រាប់ Inspector 2.18.0 ទេ។
 
-![MCP Inspector server connection](../../../../translated_images/km/connected.73d1e042c24075d3.webp)
+![Inspector 0.8.0 បង្ហាញ server stdio ដែលបានភ្ជាប់ និងសញ្ញា បានភ្ជាប់ ពណ៌បៃតង។](../../../../translated_images/km/connected.73d1e042c24075d3.webp)
 
-## បញ្ហាប្រឈមក្នុងការតំឡើង និងដំណោះស្រាយ
+## បញ្ហារៀបចំបរិស្ថានដែលជួបញឹកញាប់ និងដំណោះស្រាយ
 
-| បញ្ហា | ដំណោះស្រាយសក្តិសម |
+| បញ្ហា | ដំណោះស្រាយដែលអាចធ្វើបាន |
 |-------|-------------------|
-| ការតភ្ជាប់ត្រូវបានបដិសេធ | ពិនិត្យមើលថាម៉ាស៊ីនមេដំណើរការហើយ និងឈុតខ្សែកាបត្រឹមត្រូវ |
-| កំហុសក្នុងការប្រតិបត្តិឧបករណ៍ | ពិនិត្យការត្រួតពិនិត្យប៉ារ៉ាម៉ែត្រ និងការគ្រប់គ្រងកំហុស |
-| កំហុសផ្ទៀងផ្ទាត់ការផ្ទៀងផ្ទាត់ | ពិនិត្យកូនសោ API និងការអនុញ្ញាត |
-| កំហុសក្នុងការផ្ទៀងផ្ទាត់ស្កីម៉ា | ប្រាកដថាប៉ារ៉ាម៉ែត្រតំរូវតាមស្កីម៉ាដែលបានកំណត់ |
-| ម៉ាស៊ីនមេមិនចាប់ផ្តើម | ពិនិត្យសំរាប់ការប្រកួតប្រជែងជើងចាប់ ឬគ្មានឯកសារដ៏ទាក់ទង |
-| កំហុស CORS | កំណត់ក្បាលCORS ដែលត្រឹមត្រូវសម្រាប់សំណើរ ហ្រ្វក្រោយត្រូវបានគេហៅពីក្រៅដែន |
-| បញ្ហាការផ្ទៀងផ្ទាត់ | ពិនិត្យសុពលភាពនៃនិមិត្តប័ត្រនិងការអនុញ្ញាត |
+| ការតភ្ជាប់ត្រូវបានបដិសេធ | ពិនិត្យថា server កំពុងដំណើរការ ហើយ port ត្រឹមត្រូវឬអត់ |
+| កំហុសពេលដំណើរការឧបករណ៍ | ពិនិត្យការផ្ទៀងផ្ទាត់ប៉ារ៉ាម៉ែត្រ និងការដោះស្រាយកំហុស |
+| ការផ្ទៀងផ្ទាត់អត្តសញ្ញាណបរាជ័យ | ផ្ទៀងផ្ទាត់សោ API និងសិទ្ធិប្រើប្រាស់ |
+| កំហុសផ្ទៀងផ្ទាត់គ្រោងការណ៍ | ធានាថាប៉ារ៉ាម៉ែត្រត្រូវនឹងគ្រោងការណ៍ដែលបានកំណត់ |
+| Server មិនចាប់ផ្តើម | ពិនិត្យមើលការប៉ះទង្គិច port ឬភាពខ្វះខាតនៃ dependency |
+| កំហុស CORS | កំណត់ header CORS ឱ្យបានត្រឹមត្រូវសម្រាប់សំណើឆ្លងប្រភព |
+| បញ្ហាការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ | ផ្ទៀងផ្ទាត់សុពលភាព token និងសិទ្ធិប្រើប្រាស់ |
 
-## ការអភិវឌ្ឍន៍ក្នុងតំបន់មូលដ្ឋាន
+## ការអភិវឌ្ឍក្នុងម៉ាស៊ីនមូលដ្ឋាន
 
-សម្រាប់ការអភិវឌ្ឍន៍ក្នុងតំបន់មូលដ្ឋាន និងសាកល្បង អ្នកអាចរត់ម៉ាស៊ីនមេ MCP ដោយផ្ទាល់លើម៉ាស៊ីនរបស់អ្នក៖
+សម្រាប់ការអភិវឌ្ឍក្នុងម៉ាស៊ីនមូលដ្ឋាន client អាចចាប់ផ្តើម server ជា subprocess ហើយ
+ផ្លាស់ប្តូរសារតាមរយៈការបញ្ចូល និងលទ្ធផលស្តង់ដារ (stdio)។
+[ដំណោះស្រាយ TypeScript](./solution/typescript/README.md) ពន្យល់ពីរបៀបបង្កើត
+និងដំណើរការវា។ វារង់ចាំសាររបស់ MCP តាម stdin ហើយមិនបើក port HTTP ទេ;
+កុំសាកល្បងភ្ជាប់ទៅវាដោយប្រើ URL ក្នុងកម្មវិធីរុករក។
 
-1. **ចាប់ផ្តើមដំណើរការម៉ាស៊ីនមេ**: រត់កម្មវិធីម៉ាស៊ីនមេ MCP របស់អ្នក
-2. **កំណត់បណ្តាញ**: ប្រាកដថាម៉ាស៊ីនមេអាចចូលប្រើបានលើច្រកដែលបានរំពឹងទុក
-3. **ភ្ជាប់អតិថិជន**: ប្រើ URL ភ្ជាប់ក្នុងតំបន់ដូចជា `http://localhost:3000`
+## បង្កើត MCP Server ដំបូងរបស់អ្នក
 
-```bash
-# ឧទាហរណ៍៖ ក្រុមម៉ាស៊ីន MCP TypeScript កំពុងរត់ក្នុងតំបន់មូលដ្ឋាន
-npm run start
-# ម៉ាស៊ីនបម្រើកំពុងរត់នៅ http://localhost:3000
-```
+យើងបានសិក្សា [គោលគំនិតស្នូល](../../01-CoreConcepts/README.md) ក្នុងមេរៀនមុនហើយ ឥឡូវដល់ពេលយកចំណេះដឹងនោះមកអនុវត្តហើយ។
 
-## សាងសង់ម៉ាស៊ីនមេ MCP ដំបូងរបស់អ្នក
+### អ្វីដែល server អាចធ្វើបាន
 
-យើងបានបង្រៀនពី [មូលដ្ឋានគ្រឹះ](../../01-CoreConcepts/README.md) នៅក្នុងមេរៀនមុន ឥឡូវនេះពេលវេលាដើម្បីអនុវត្តន៍ចំណេះដឹងនោះ។
+មុនពេលចាប់ផ្តើមសរសេរកូដ សូមរំលឹកឡើងវិញថា server អាចធ្វើអ្វីបានខ្លះ៖
 
-### ម៉ាស៊ីនមេអាចធ្វើអ្វីបានខ្លះ
+ឧទាហរណ៍ MCP server អាច៖
 
-មុនពេលយើងចាប់ផ្តើមសរសេរកូដ មកម្លើតមើលជាថ្មីថាម៉ាស៊ីនមេអាចធ្វើអ្វីបានខ្លះ:
+- ចូលប្រើឯកសារ និងមូលដ្ឋានទិន្នន័យក្នុងម៉ាស៊ីនមូលដ្ឋាន
+- ភ្ជាប់ទៅ API ពីចម្ងាយ
+- ធ្វើការគណនា
+- រួមបញ្ចូលជាមួយឧបករណ៍ និងសេវាកម្មផ្សេងៗ
+- ផ្តល់ចំណុចប្រទាក់អ្នកប្រើសម្រាប់អន្តរកម្ម
 
-ម៉ាស៊ីនមេ MCP អាចសម្រាប់ឧទាហរណ៍:
+ល្អណាស់ ឥឡូវយើងដឹងហើយថាអាចឱ្យវាធ្វើអ្វីបានខ្លះ ដូច្នេះចាប់ផ្តើមសរសេរកូដ។
 
-- ចូលប្រើឯកសារ និងមូលដ្ឋានទិន្នន័យក្នុងតំបន់
-- ភ្ជាប់ទៅ API ចម្រុះនៅចម្ងាយ
-- ធ្វើគណនាប្រាក់
-- បញ្ចូលជាមួយឧបករណ៍ និងសេវាកម្មផ្សេងទៀត
-- ផ្ដល់ចំណុចប្រទាក់អ្នកប្រើសម្រាប់អន្តរាគមន៍
+## លំហាត់៖ បង្កើត server
 
-ល្អហើយ ឥឡូវនេះដែលយើងបានដឹងថាអ្វីដែលវាអាចធ្វើបាន តោះចាប់ផ្តើមសរសេរកូដ។
-
-## ការហាត់ប្រាណ: ការបង្កើតម៉ាស៊ីនមេ
-
-ដើម្បីបង្កើតម៉ាស៊ីនមេ អ្នកត្រូវតែអនុវត្តតាមជំហានខាងក្រោម៖
+ជ្រើសរើសភាសាមួយ ហើយអនុវត្តតាមផ្នែករបស់វានៅក្នុងជំហាននីមួយៗ។ ដើម្បីបង្កើត server៖
 
 - ដំឡើង MCP SDK។
-- បង្កើតគម្រោងមួយ ហើយរៀបចំរចនាសម្ព័ន្ធគម្រោង។
-- សរសេរកូដម៉ាស៊ីនមេ។
-- សាកល្បងម៉ាស៊ីនមេ។
+- បង្កើត project និងរៀបចំរចនាសម្ព័ន្ធ project។
+- សរសេរកូដ server។
+- សាកល្បង server។
 
-### -1- បង្កើតគម្រោង
+### -1- បង្កើត project
 
 #### TypeScript
 
+ប្រើ [ដំណោះស្រាយ TypeScript](solution/typescript/README.md)ដែលបានដាក់ក្នុងឃ្លាំងកូដ ឬបង្កើត project ES module ថ្មី៖
+
 ```sh
-# បង្កើតថតគម្រោង និងចាប់ផ្តើមគម្រោង npm
-mkdir calculator-server
-cd calculator-server
+mkdir mcp-server
+cd mcp-server
 npm init -y
+npm pkg set type=module
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
 
 ```sh
-# បង្កើតថតគំរូ
+# Create project dir
 mkdir calculator-server
 cd calculator-server
-# បើកថតក្នុង Visual Studio Code - ហួសចំនួននេះបើអ្នកកំពុងប្រើ IDE ផ្សេង
+# Open the folder in Visual Studio Code - Skip this if you are using a different IDE
 code .
 ```
 
 #### .NET
 
 ```sh
-dotnet new console -n McpCalculatorServer
+dotnet new console -n McpCalculatorServer --framework net10.0
 cd McpCalculatorServer
 ```
 
 #### Java
 
-សម្រាប់ Java សូមបង្កើតគម្រោង Spring Boot៖
+សម្រាប់ Java បង្កើត project Spring Boot៖
 
 ```bash
 curl https://start.spring.io/starter.zip \
   -d dependencies=web \
-  -d javaVersion=21 \
+  -d javaVersion=25 \
   -d type=maven-project \
   -d groupId=com.example \
   -d artifactId=calculator-server \
@@ -251,16 +239,14 @@ curl https://start.spring.io/starter.zip \
   -o calculator-server.zip
 ```
 
-ដកស្រង់ឯកសារ zip៖
+ស្រង់ឯកសារ zip៖
 
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# ជាជម្រើស អាចលុបការប្រឡងដែលមិនបានប្រើប្រាស់បាន
-rm -rf src/test/java
 ```
 
-បន្ថែមការកំណត់ពេញលេញខាងក្រោមទៅឯកសារ *pom.xml* របស់អ្នក៖
+បន្ថែមការកំណត់រចនាសម្ព័ន្ធពេញលេញដូចខាងក្រោមទៅក្នុងឯកសារ *pom.xml* របស់អ្នក៖
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -273,7 +259,7 @@ rm -rf src/test/java
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.0</version>
+        <version>4.1.2</version>
         <relativePath />
     </parent>
 
@@ -286,9 +272,9 @@ rm -rf src/test/java
 
     <!-- Properties -->
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <java.version>25</java.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
     </properties>
 
     <!-- Spring AI BOM for version management -->
@@ -297,7 +283,7 @@ rm -rf src/test/java
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
+                <version>2.1.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -332,33 +318,36 @@ rm -rf src/test/java
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <!-- Repositories for Spring AI snapshots -->
-    <repositories>
-        <repository>
-            <id>spring-milestones</id>
-            <name>Spring Milestones</name>
-            <url>https://repo.spring.io/milestone</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>spring-snapshots</id>
-            <name>Spring Snapshots</name>
-            <url>https://repo.spring.io/snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-        </repository>
-    </repositories>
 </project>
 ```
+
+គំរូដែលបានដាក់ក្នុងឃ្លាំងកូដប្រើ Spring Boot 4.1.2, Spring AI 2.1.0, MCP Java SDK
+2.2.0 និង Java 25។ មិនចាំបាច់ប្រើឃ្លាំង snapshot ឬ milestone ទេ។
+
+ជ្រើសរើសពិធីការទំនើបដែលមានដោយខ្លួនឯង ដែលបម្រើនៅ `/mcp`ក្នុង
+*src/main/resources/application.properties*. កុំពឹងផ្អែកលើលំនាំដើមនៃមធ្យោបាយដឹកជញ្ជូន
+ឬជំនួសវាដោយរបៀប Streamable HTTP ចាស់ដែលផ្អែកលើសម័យ៖
+
+```properties
+spring.application.name=calculator-server
+server.address=127.0.0.1
+
+# Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
+spring.ai.mcp.server.name=calculator-server
+spring.ai.mcp.server.version=1.0.0
+spring.ai.mcp.server.protocol=MODERN
+```
+
+សម្រាប់ HTTP server ក្នុងម៉ាស៊ីនមូលដ្ឋាន សូមចម្លងឯកសារ
+[`TransportSecurityConfig.java`](../../../../03-GettingStarted/01-first-server/solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+ដែលបានដាក់ក្នុងឃ្លាំងកូដទៅកាន់ផ្លូវ package ដូចគ្នាក្នុង project របស់អ្នក។ វាផ្ទៀងផ្ទាត់ header Host និង Origin
+សម្រាប់ការចូលប្រើ loopback។ Server នេះជាឧទាហរណ៍សម្រាប់ម៉ាស៊ីនមូលដ្ឋាន មិនមែនជាការដាក់ឱ្យប្រើ
+ពីចម្ងាយដែលមានសុវត្ថិភាពទេ។
 
 #### Rust
 
@@ -368,156 +357,99 @@ cd calculator-server
 cargo init
 ```
 
-### -2- បន្ថែមការពឹងផ្អែក
+### -2- បន្ថែម dependency
 
-ឥឡូវនេះដែលអ្នកបានបង្កើតគម្រោងរួចហើយ មកបន្ថែមការពឹងផ្អែកបន្តិច៖
+ឥឡូវអ្នកបានបង្កើត project រួចហើយ តោះបន្ថែម dependency បន្ទាប់៖
 
 #### TypeScript
 
-```sh
-# ប្រសិនបើមិនទាន់បានដំឡើង អាចដំឡើង TypeScript ជាទូទៅ
-npm install typescript -g
+ប្រើ Node.js 26.14.0 LTS។ ដំឡើង SDK ដែលបំបែកជាផ្នែក មិនមែនកញ្ចប់ monolithic ចាស់ទេ៖
 
-# ដំឡើង MCP SDK និង Zod សម្រាប់ផ្ទៀងផ្ទាត់ស្គីម៉ា
-npm install @modelcontextprotocol/sdk zod
-npm install -D @types/node typescript
+```sh
+npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
+npm install --save-dev typescript @types/node
 ```
 
 #### Python
 
 ```sh
-# បង្កើតបរិយាកាសវឺជ័រនិងដំឡើងការគាំទ្រ
+# Create a virtual env and install dependencies
 python -m venv venv
 venv\Scripts\activate
-pip install "mcp[cli]"
+pip install "mcp[cli]>=2.3.0,<3"
 ```
+
+នៅលើ macOS ឬ Linux សូមបើកដំណើរការបរិស្ថានដោយប្រើ `source venv/bin/activate`
+ជំនួសវិញ។
 
 #### Java
 
 ```bash
-cd calculator-server
 ./mvnw clean install -DskipTests
 ```
 
 #### Rust
 
 ```sh
-cargo add rmcp --features server,transport-io
+cargo add rmcp@3.12.1 --features server,transport-io
 cargo add serde
 cargo add tokio --features rt-multi-thread
 ```
 
-### -3- បង្កើតឯកសារគម្រោង
+### -3- បង្កើតឯកសារ project
 
 #### TypeScript
 
-បើកឯកសារ *package.json* ហើយបម្លែងមាតិកាទៅជា តាមខាងក្រោម ដើម្បីធានាថាអ្នកអាចសង់ និងរត់ម៉ាស៊ីនមេបាន៖
-
-```json
-{
-  "name": "calculator-server",
-  "version": "1.0.0",
-  "main": "index.js",
-  "type": "module",
-  "scripts": {
-    "build": "tsc",
-    "start": "npm run build && node ./build/index.js",
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "A simple calculator server using Model Context Protocol",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.16.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.14",
-    "typescript": "^5.8.3"
-  }
-}
-```
-
-បង្កើតឯកសារ *tsconfig.json* ជាមួយមាតិកាខាងក្រោម៖
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "outDir": "./build",
-    "rootDir": "./src",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"]
-}
-```
-
-បង្កើតថតសម្រាប់កូដប្រភពរបស់អ្នក៖
-
-```sh
-mkdir src
-touch src/index.ts
-```
+កញ្ចប់ [ដំណោះស្រាយ](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) រួមមាន lockfile ដែលអាចបង្កើតឡើងវិញបាន និងស្គ្រីប build។ ប្រើស្គ្រីប `tsconfig.json`របស់វា បង្កើត `src/index.ts`ហើយ build ដោយប្រើ `npm run build`.
 
 #### Python
 
-បង្កើតឯកសារ *server.py*
-
-```sh
-touch server.py
-```
+បង្កើតឯកសារមួយដែលមានឈ្មោះថា *server.py* ក្នុងកម្មវិធីកែសម្រួលកូដរបស់អ្នក។
 
 #### .NET
 
-ដំឡើងកញ្ចប់ NuGet ត្រូវការ៖
+ដំឡើងកញ្ចប់ NuGet ដែលត្រូវការ (មេរៀននេះប្រើ .NET 10 SDK):
 
 ```sh
-dotnet add package ModelContextProtocol --prerelease
-dotnet add package Microsoft.Extensions.Hosting
+dotnet add package ModelContextProtocol --version 2.4.1
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 
 #### Java
 
-សម្រាប់គម្រោង Java Spring Boot រចនាសម្ព័ន្ធគម្រោងត្រូវបានបង្កើតដោយស្វ័យប្រវត្តិ។
+សម្រាប់ project Java Spring Boot រចនាសម្ព័ន្ធ project ត្រូវបានបង្កើតដោយស្វ័យប្រវត្តិ។
 
 #### Rust
 
-សម្រាប់ Rust ឯកសារ *src/main.rs* ត្រូវបានបង្កើតដោយលំនាំដើមពេលអ្នករត់ `cargo init`។ បើកឯកសារនិងលុបកូដលំនាំដើម។
+សម្រាប់ Rust ឯកសារ *src/main.rs* ត្រូវបានបង្កើតតាមលំនាំដើម នៅពេលអ្នកដំណើរការ `cargo init`។ បើកឯកសារ ហើយលុបកូដលំនាំដើមចេញ។
 
-### -4- សរសេរកូដម៉ាស៊ីនមេ
+### -4- បង្កើតកូដ server
 
 #### TypeScript
 
-បង្កើតឯកសារ *index.ts* ហើយបន្ថែមកូដខាងក្រោម៖
+នាំចូល server ទំនើប និងចំណុចចូលសម្រាប់បម្រើសេវា។ ដាក់ការចុះបញ្ជីក្នុង factory; ចំណុចចូលសម្រាប់បម្រើសេវាបន្ថែមការរកឃើញ ទិន្នន័យមេតាក្នុងរាល់សំណើ និងវាលលទ្ធផលតាម wire។
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
- 
-// បង្កើតម៉ាស៊ីនមេ MCP
-const server = new McpServer({
-  name: "Calculator MCP Server",
-  version: "1.0.0"
-});
-```
 
-ឥឡូវនេះអ្នកមានម៉ាស៊ីនមេមួយ ប៉ុន្តែវាមិនអាចធ្វើអ្វីបានច្រើនទេ នៅពេលនេះមកជួសជុលវា។
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" });
+  // Add the registrations from the next step here.
+  return server;
+}
+```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
 
-# បង្កើតម៉ាស៊ីនមេ MCP
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
+
+# Create an MCP server
+mcp = MCPServer("Demo")
 ```
 
 #### .NET
@@ -547,7 +479,7 @@ await builder.Build().RunAsync();
 
 #### Java
 
-សម្រាប់ Java បង្កើតមុខងារម៉ាស៊ីនមេស្នូល។ ជាដំបូងកែប្រែថ្នាក់កម្មវិធីសំខាន់៖
+សម្រាប់ Java បង្កើតសមាសភាគស្នូលរបស់ server។ ជាដំបូង កែប្រែ class កម្មវិធីមេ៖
 
 *src/main/java/com/microsoft/mcp/sample/server/McpServerApplication.java*:
 
@@ -575,7 +507,7 @@ public class McpServerApplication {
 }
 ```
 
-បង្កើតសេវាកម្ម calculator *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
+បង្កើតសេវាគណនា *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.service;
@@ -721,9 +653,13 @@ public class CalculatorService {
 }
 ```
 
-**មុខងារជាជម្រើសសម្រាប់សេវាកម្មដែលរួចរក្សាធ្វើការផលិត:**
+<details>
+<summary>សមាសភាគវិនិច្ឆ័យ Java ជាជម្រើស</summary>
 
-បង្កើតកំណត់ការចាប់ផ្ដើម *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
+ការបន្ថែមទាំងនេះមិនធ្វើឱ្យ server មានសុវត្ថិភាព
+សម្រាប់ការប្រើប្រាស់ក្នុង production ទេ; ការដាក់ឱ្យប្រើពីចម្ងាយត្រូវការវិធានការបន្ថែម។
+
+បង្កើតការកំណត់រចនាសម្ព័ន្ធពេលចាប់ផ្តើម *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.config;
@@ -740,7 +676,7 @@ public class StartupConfig {
         return args -> {
             System.out.println("\n" + "=".repeat(60));
             System.out.println("Calculator MCP Server is starting...");
-            System.out.println("SSE endpoint: http://localhost:8080/sse");
+            System.out.println("MCP endpoint (Streamable HTTP): http://localhost:8080/mcp");
             System.out.println("Health check: http://localhost:8080/actuator/health");
             System.out.println("=".repeat(60) + "\n");
         };
@@ -748,7 +684,7 @@ public class StartupConfig {
 }
 ```
 
-បង្កើតកម្មវិធីគ្រប់គ្រងសុខភាព *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
+បង្កើត health controller *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.controller;
@@ -774,7 +710,7 @@ public class HealthController {
 }
 ```
 
-បង្កើតកម្មវិធីគ្រប់គ្រងករណីកើតឡើង *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
+បង្កើត exception handler *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.exception;
@@ -804,14 +740,14 @@ public class GlobalExceptionHandler {
             this.message = message;
         }
 
-        // អ្នកទទួលបាន
+        // Getters
         public String getCode() { return code; }
         public String getMessage() { return message; }
     }
 }
 ```
 
-បង្កើតបដាផ្សាយផ្ទាល់ខ្លួន *src/main/resources/banner.txt*:
+បង្កើតបដាផ្ទាល់ខ្លួន *src/main/resources/banner.txt*:
 
 ```text
 _____      _            _       _             
@@ -829,12 +765,12 @@ Spring Boot MCP Application
 
 #### Rust
 
-បន្ថែមកូដខាងក្រោមទៅកំពូលឯកសារ *src/main.rs*។ នេះនាំចូលបណ្ណាល័យ និងម៉ូឌុលដែលចាំបាច់សម្រាប់ម៉ាស៊ីនមេ MCP របស់អ្នក។
+បន្ថែមកូដខាងក្រោមទៅផ្នែកខាងលើនៃ *src/main.rs* ។ វានាំចូលបណ្ណាល័យ និងម៉ូឌុលចាំបាច់សម្រាប់ម៉ាស៊ីនមេ MCP របស់អ្នក។
 
 ```rust
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
     ServerHandler, ServiceExt,
@@ -842,7 +778,7 @@ use rmcp::{
 use std::error::Error;
 ```
 
-ម៉ាស៊ីនមេ calculator នឹងមានរូបមន្តសាមញ្ញដែលអាចបូកលេខពីរចូលគ្នា។ សូមបង្កើត struct មួយសម្រាប់តំណាងសំណើ calculator។
+ម៉ាស៊ីនមេគណនានេះនឹងមានលក្ខណៈសាមញ្ញ ដោយអាចបូកលេខពីរចូលគ្នាបាន។ តោះបង្កើត struct មួយដើម្បីតំណាងឱ្យសំណើគណនា។
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -852,7 +788,7 @@ pub struct CalculatorRequest {
 }
 ```
 
-បន្ទាប់មក បង្កើត struct មួយសម្រាប់តំណាងម៉ាស៊ីនមេ calculator។ struct នេះនឹងផ្ទុកច្រកឧបករណ៍ ដែលប្រើសម្រាប់ចុះបញ្ជីឧបករណ៍។
+បន្ទាប់មក បង្កើត struct មួយដើម្បីតំណាងឱ្យម៉ាស៊ីនមេគណនា។ struct នេះនឹងផ្ទុកឧបករណ៍បញ្ជូនបន្ត ដែលប្រើសម្រាប់ចុះបញ្ជីឧបករណ៍។
 
 ```rust
 #[derive(Debug, Clone)]
@@ -861,7 +797,7 @@ pub struct Calculator {
 }
 ```
 
-ឥឡូវនេះ យើងអាចអនុវត្តន៍ struct `Calculator` ដើម្បីបង្កើតឯកតាថ្មីនៃម៉ាស៊ីនមេ ហើយអនុវត្តឧបករណ៍ម៉ាស៊ីនមេដើម្បីផ្ដល់ព័ត៌មានម៉ាស៊ីនមេ។
+ឥឡូវនេះ យើងអាចអនុវត្ត `Calculator` struct ដើម្បីបង្កើតអាំងស្តង់ថ្មីរបស់ម៉ាស៊ីនមេ ហើយអនុវត្តកម្មវិធីដោះស្រាយម៉ាស៊ីនមេ ដើម្បីផ្តល់ព័ត៌មានអំពីម៉ាស៊ីនមេ។
 
 ```rust
 #[tool_router]
@@ -873,19 +809,21 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 ```
 
-ចុងក្រោយ យើងត្រូវអនុវត្តមុខងារ main ដើម្បីចាប់ផ្តើមម៉ាស៊ីនមេ។ មុខងារនេះនឹងបង្កើតឯកតានៃ struct `Calculator` ហើយបម្រើឲ្យតាមការបញ្ចូល/បញ្ចេញស្តង់ដារ។
+ជាចុងក្រោយ យើងត្រូវអនុវត្តមុខងារ main ដើម្បីចាប់ផ្តើមម៉ាស៊ីនមេ។ មុខងារនេះនឹងបង្កើតអាំងស្តង់មួយនៃ `Calculator` struct ហើយបម្រើវាតាមរយៈការបញ្ចូលស្តង់ដារ/និងលទ្ធផល។
 
 ```rust
 #[tokio::main]
@@ -896,26 +834,29 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-ម៉ាស៊ីនមេឥឡូវបានរៀបចំដើម្បីផ្ដល់ព័ត៌មានជាមូលដ្ឋានអំពីខ្លួនវា។ បន្ទាប់មក យើងនឹងបន្ថែមឧបករណ៍ដើម្បីកំណត់ការបូក។
+ឥឡូវនេះ ម៉ាស៊ីនមេត្រូវបានរៀបចំរួចរាល់ ដើម្បីផ្តល់ព័ត៌មានមូលដ្ឋានអំពីខ្លួនវា។ បន្ទាប់ យើងនឹងបន្ថែមឧបករណ៍មួយសម្រាប់ធ្វើប្រមាណវិធីបូក។
 
-### -5- ការបន្ថែមឧបករណ៍និងធនធាន
+### -5- បន្ថែមឧបករណ៍ និងធនធាន
 
 បន្ថែមឧបករណ៍ និងធនធានដោយបន្ថែមកូដខាងក្រោម៖
 
 #### TypeScript
 
+នៅក្នុងរោងចក្រ ចុះបញ្ជីឧបករណ៍មួយដែលមានស្គីម៉ាពេញលេញ និងគំរូធនធាន៖
+
 ```typescript
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -925,50 +866,32 @@ server.resource(
 );
 ```
 
-ឧបករណ៍របស់អ្នកទទួលប៉ារ៉ាម៉ែត្រ `a` និង `b` ហើយដំណើរការមុខងារដែលបង្កើតចម្លើយក្នុងរូបមន្ត:
-
-```typescript
-{
-  contents: [{
-    type: "text", content: "some content"
-  }]
-}
-```
-
-ធនធានរបស់អ្នកត្រូវបានចូលប្រើតាមខ្សែអក្សរ "greeting" ហើយទទួលប៉ារ៉ាម៉ែត្រ `name` ហើយបង្កើតចម្លើយស្រដៀងគ្នាជាមួយឧបករណ៍៖
-
-```typescript
-{
-  uri: "<href>",
-  text: "a text"
-}
-```
+លទ្ធផលរបស់ឧបករណ៍មាន `content`; លទ្ធផលរបស់ធនធានមាន `contents`។ SDK បន្ថែម `resultType: "complete"` នៅព្រំដែនខ្សែបញ្ជូន។
 
 #### Python
 
 ```python
-# បន្ថែមឧបករណ៍បូក
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
-
-# បន្ថែមធនធានស្វាគមន៍ឌីណាមិច
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 ```
 
-ក្នុងកូដខាងលើ យើងបាន:
+នៅក្នុងកូដខាងលើ យើងបាន៖
 
-- កំណត់ឧបករណ៍ `add` ដែលទទួលប៉ារ៉ាម៉ែត្រ `a` និង `b` ប្រភេទលេខគត់។
-- បង្កើតធនធាន `greeting` ដែលទទួលប៉ារ៉ាម៉ែត្រ `name`។
+- កំណត់ឧបករណ៍មួយ `add` ដែលទទួលប៉ារ៉ាម៉ែត្រ `a` និង `b`ដែលទាំងពីរជាចំនួនគត់។
+- បង្កើតធនធានមួយដែលមានឈ្មោះ `greeting` ដែលទទួលប៉ារ៉ាម៉ែត្រ `name`.
 
 #### .NET
 
-បន្ថែមនេះទៅទៅឯកសារ Program.cs របស់អ្នក៖
+បន្ថែមវាទៅក្នុងឯកសារ Program.cs របស់អ្នក៖
 
 ```csharp
 [McpServerToolType]
@@ -981,11 +904,11 @@ public static class CalculatorTool
 
 #### Java
 
-ឧបករណ៍បានបង្កើតរួចនៅជំហានមុនហើយ។
+ឧបករណ៍ទាំងនេះត្រូវបានបង្កើតរួចហើយនៅជំហានមុន។
 
 #### Rust
 
-បន្ថែមឧបករណ៍ថ្មីនៅក្នុងប្លុក `impl Calculator`៖
+បន្ថែមឧបករណ៍ថ្មីមួយនៅក្នុងប្លុក `impl Calculator` ៖
 
 ```rust
 #[tool(description = "Adds a and b")]
@@ -999,43 +922,36 @@ async fn add(
 
 ### -6- កូដចុងក្រោយ
 
-មកបន្ថែមកូដចុងក្រោយដែលយើងត្រូវការ ដើម្បីម៉ាស៊ីនមេទៅចាប់ផ្តើមបាន៖
+តោះបន្ថែមកូដចុងក្រោយដែលយើងត្រូវការ ដើម្បីឱ្យម៉ាស៊ីនមេអាចចាប់ផ្តើមបាន៖
 
 #### TypeScript
 
-```typescript
-// ចាប់ផ្តើមទទួលសារ​លើ stdin និង​ផ្ញើសារ​លើ stdout
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
-
-នេះជាកូដពេញលេញ៖
+បម្រើរោងចក្រ ជំនួសឱ្យការតភ្ជាប់ប្រព័ន្ធចាស់ដោយដៃ។ បំពេញ `src/index.ts`:
 
 ```typescript
-// index.ts
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// បង្កើតម៉ាស៊ីនមេ MCP
+function createServer(): McpServer {
 const server = new McpServer({
-  name: "Calculator MCP Server",
+  name: "Demo",
   version: "1.0.0"
 });
 
-// បន្ថែមឧបករណ៍បូក
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// បន្ថែមធនធានស្វាគមន៍អនុគមន៍
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -1044,42 +960,62 @@ server.resource(
   })
 );
 
-// ចាប់ផ្តើមទទួលសារ នៅលើ stdin និងផ្ញើសារ នៅលើ stdout
-const transport = new StdioServerTransport();
-server.connect(transport);
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# បង្កើតម៉ាស៊ីនបម្រើ MCP
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# បន្ថែមឧបករណ៍បូក
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
+@mcp.tool()
+def subtract(a: int, b: int) -> int:
+    """Subtract two numbers"""
+    return a - b
 
-# បន្ថែមធនធានស្វាគមន៍ឌីណាមិច
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
-# ឆាកអនុវត្តន៍​មេ - នេះ​ត្រូវការដើម្បីបើកម៉ាស៊ីនបម្រើ
+
+# Main execution block - this is required to run the server
 if __name__ == "__main__":
     mcp.run()
 ```
 
 #### .NET
 
-បង្កើតឯកសារ Program.cs ជាមួយមាតិកាខាងក្រោម៖
+បង្កើតឯកសារ Program.cs ដែលមានខ្លឹមសារដូចខាងក្រោម៖
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -1111,10 +1047,10 @@ public static class CalculatorTool
 
 #### Java
 
-ថ្នាក់កម្មវិធីសំខាន់ពេញលេញរបស់អ្នកគួរត្រូវមានរូបរាងដូចខាងក្រោម៖
+ថ្នាក់កម្មវិធីពេញលេញរបស់អ្នកគួរមានរូបរាងដូចខាងក្រោម៖
 
 ```java
-// កម្មវិធី McpServerApplication.java
+// McpServerApplication.java
 package com.microsoft.mcp.sample.server;
 
 import org.springframework.ai.tool.ToolCallbackProvider;
@@ -1140,17 +1076,22 @@ public class McpServerApplication {
 
 #### Rust
 
-កូដចុងក្រោយសម្រាប់ម៉ាស៊ីនមេ Rust គួរត្រូវមានរូបរាងដូចខាងក្រោម៖
+កូដចុងក្រោយសម្រាប់ម៉ាស៊ីនមេ Rust គួរមានរូបរាងដូចខាងក្រោម៖
 
 ```rust
 use rmcp::{
     ServerHandler, ServiceExt,
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
 };
 use std::error::Error;
+
+#[derive(Debug, Clone)]
+pub struct Calculator {
+    tool_router: ToolRouter<Self>,
+}
 
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 pub struct CalculatorRequest {
@@ -1158,9 +1099,10 @@ pub struct CalculatorRequest {
     pub b: f64,
 }
 
-#[derive(Debug, Clone)]
-pub struct Calculator {
-    tool_router: ToolRouter<Self>,
+impl Default for Calculator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[tool_router]
@@ -1170,7 +1112,7 @@ impl Calculator {
             tool_router: Self::tool_router(),
         }
     }
-    
+
     #[tool(description = "Adds a and b")]
     async fn add(
         &self,
@@ -1180,14 +1122,16 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 
@@ -1201,13 +1145,17 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
 ### -7- សាកល្បងម៉ាស៊ីនមេ
 
-ចាប់ផ្តើមម៉ាស៊ីនមេទៅជាមួយបញ្ជាទាំងនេះ៖
+ចាប់ផ្តើមម៉ាស៊ីនមេដោយប្រើពាក្យបញ្ជាខាងក្រោម៖
 
 #### TypeScript
+
+បង្កើតកម្មវិធីមុនពេលតភ្ជាប់ម៉ាស៊ីនភ្ញៀវ៖
 
 ```sh
 npm run build
 ```
+
+`npm start` រង់ចាំ JSON-RPC តាម stdin។ ជាធម្មតា ម៉ាស៊ីនភ្ញៀវ ឬ Inspector បើកដំណើរការនេះដោយខ្លួនឯង។
 
 #### Python
 
@@ -1215,14 +1163,14 @@ npm run build
 mcp run server.py
 ```
 
-> ដើម្បីប្រើ MCP Inspector សូមប្រើ `mcp dev server.py` ដែលដោយស្វ័យប្រវត្តិបើក Inspector ហើយផ្ដល់និមិត្តសញ្ញាសមិទ្ធិការបញ្ជូនសំរាប់ proxy។ បើប្រើ `mcp run server.py` អ្នកត្រូវចាប់ផ្តើម Inspector ដោយដៃ និងកំណត់ការតភ្ជាប់។
+ម៉ាស៊ីនមេរង់ចាំម៉ាស៊ីនភ្ញៀវតាម stdio។ បញ្ឈប់វាដោយប្រើ Ctrl+C មុនពេលចាប់ផ្តើម
+Inspector ដែលបើកដំណើរការម៉ាស៊ីនមេដាច់ដោយឡែករបស់វា។
 
 #### .NET
 
-សូមប្រាកដថាអ្នកនៅក្នុងថតគម្រោងរបស់អ្នក៖
+ពីថតគម្រោង៖
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1235,151 +1183,150 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 #### Rust
 
-រត់បញ្ជាទាំងនេះដើម្បីផ្លាស់ប្ដូររូបមន្តនិងដំណើរការម៉ាស៊ីនមេ៖
+រត់ពាក្យបញ្ជាខាងក្រោម ដើម្បីធ្វើទ្រង់ទ្រាយ និងដំណើរការម៉ាស៊ីនមេ៖
 
 ```sh
 cargo fmt
 cargo run
 ```
 
-### -8- រ៉ាន់ដោយប្រើ inspector
+### -8- ដំណើរការដោយប្រើ Inspector
 
-Inspector គឺជាឧបករណ៍ល្អមួយដែលអាចចាប់ផ្តើមម៉ាស៊ីនមេរបស់អ្នក ហើយអនុញ្ញាតឲ្យអ្នកអន្តរជាតិជាមួយវា ដូច្នេះអ្នកអាចសាកល្បងឲ្យវាធ្វើការបាន។ ហាត់ចាប់ផ្តើមវា៖
+Inspector គឺជាឧបករណ៍ដ៏ល្អមួយ ដែលអាចចាប់ផ្តើមម៉ាស៊ីនមេរបស់អ្នក និងអនុញ្ញាតឱ្យអ្នកធ្វើអន្តរកម្មជាមួយវា ដើម្បីសាកល្បងថាវាដំណើរការឬអត់។ តោះចាប់ផ្តើមវា៖
 
 > [!NOTE]
-> វាអាចមើលទៅផ្សេងពីផ្នែក "command" ពីព្រោះវាមានបញ្ជាដើម្បីរត់ម៉ាស៊ីនមេទៅជាមួយ runtime ជាក់លាក់របស់អ្នក/
+> វាអាចមើលទៅខុសគ្នានៅក្នុងវាល "command" ព្រោះវាផ្ទុកពាក្យបញ្ជាសម្រាប់ដំណើរការម៉ាស៊ីនមេដោយប្រើ runtime ជាក់លាក់របស់អ្នក/
 
 #### TypeScript
 
+ដំណើរការ Inspector 2.18.0 ដោយបើកការស្វែងរកទំនើប៖
+
 ```sh
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-ឬបន្ថែមវាទៅក្នុង *package.json* ដូចខាងក្រោមៈ `"inspector": "npx @modelcontextprotocol/inspector node build/index.js"` ហើយបន្ទាប់មករត់ `npm run inspector`
+ជ្រើសរើសជំនាន់ពិធីការ **ទំនើប** នៅក្នុង UI របស់ Inspector ផងដែរ។ ម៉ាស៊ីនភ្ញៀវត្រូវកំណត់ជាក់លាក់ `2026-07-28`; តម្លៃលំនាំដើមរបស់ម៉ាស៊ីនភ្ញៀវ SDK គឺចាស់។
 
 #### Python
 
-Python បិទបង្ហាញឧបករណ៍ Node.js មួយហៅថា inspector។ អាចហៅឧបករណ៍នេះដូចខាងក្រោម៖
+ពីថតដែលមាន `server.py`សូមចាប់ផ្តើម Inspector ដែលបានកំណត់ជាក់លាក់៖
 
 ```sh
-mcp dev server.py
+npx @modelcontextprotocol/inspector@2.18.0 mcp run server.py
 ```
 
-
-ទោះបីជាយ៉ាងណា វាមិនអនុវត្តវិធីសាស្រ្តទាំងអស់ដែលមាននៅលើឧបករណ៍នោះទេ ដូច្នេះអ្នកត្រូវបានណែនាំឱ្យរត់ឧបករណ៍ Node.js ដោយផ្ទាល់ដូចខាងក្រោម៖
-
-```sh
-npx @modelcontextprotocol/inspector mcp run server.py
-```
-
-ប្រសិនបើអ្នកកំពុងប្រើឧបករណ៍ឬ IDE ដែលអនុញ្ញាតឱ្យអ្នកកំណត់ការបញ្ជា និងអាគុយម៉ង់សម្រាប់រត់ស្ព្រីប 
-សូមប្រាកដថាត្រូវកំណត់ `python` នៅក្នុងវាល `Command` និង `server.py` ជា `Arguments`។ វានឹងធានាថាស្ព្រីបរត់បានត្រឹមត្រូវ។
+ប្រសិនបើអ្នកកំពុងប្រើឧបករណ៍ ឬ IDE ដែលអនុញ្ញាតឱ្យអ្នកកំណត់រចនាសម្ព័ន្ធពាក្យបញ្ជា និងអាគុយម៉ង់សម្រាប់ដំណើរការស្គ្រីប 
+ត្រូវប្រាកដថាកំណត់ `python` នៅក្នុងវាល `Command` ហើយកំណត់ `server.py` ជា `Arguments`។ វាធានាថាស្គ្រីបដំណើរការបានត្រឹមត្រូវ។
 
 #### .NET
 
-ត្រូវប្រាកដថាអ្នកនៅក្នុងថតគម្រោងរបស់អ្នក៖
+ពីថតគម្រោង៖
 
 ```sh
-cd McpCalculatorServer
-npx @modelcontextprotocol/inspector dotnet run
+npx @modelcontextprotocol/inspector@2.18.0 dotnet run
 ```
 
 #### Java
 
-ប្រាកដថាស្វ័យប្រវត្តិគណនាសម្បទារបស់អ្នកកំពុងរត់
-បន្ទាប់មករត់កម្មវិធីស៊ើបអង្កេត៖
+ត្រូវប្រាកដថាម៉ាស៊ីនមេគណនារបស់អ្នកកំពុងដំណើរការ បន្ទាប់មកចាប់ផ្តើម Inspector៖
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-នៅក្នុងផ្ទាំងអ្នកស៊ើបអង្កេតបណ្តាញ៖
+នៅក្នុងចំណុចប្រទាក់គេហទំព័ររបស់ Inspector៖
 
-1. ជ្រើសរើស "SSE" ជាប្រភេទការដឹកជញ្ជូន
-2. កំណត់ URL ទៅ៖ `http://localhost:8080/sse`
+1. ជ្រើសរើស "Streamable HTTP" ជាប្រភេទការដឹកជញ្ជូន
+2. កំណត់ URL ទៅជា៖ `http://127.0.0.1:8080/mcp`
 3. ចុច "Connect"
 
-![Connect](../../../../translated_images/km/tool.163d33e3ee307e20.webp)
+រូបថតអេក្រង់ Inspector 0.10.2 ចាស់ខាងក្រោមបង្ហាញលទ្ធផលឧបករណ៍មួយ។ វា
+បង្ហាញការដឹកជញ្ជូន HTTP+SSE ដែលលែងប្រើហើយ មិនមែនការដំឡើង Java បច្ចុប្បន្នទេ។
 
-**ឥឡូវអ្នកបានភ្ជាប់ទៅម៉ាស៊ីនបម្រើដោយជោគជ័យ**
-**ផ្នែកសាកល្បងម៉ាស៊ីនបម្រើ Java បានបញ្ចប់ហើយ**
+![Inspector 0.10.2 បង្ហាញលទ្ធផលចែកតាម HTTP+SSE ចាស់។](../../../../translated_images/km/tool.163d33e3ee307e20.webp)
 
-ផ្នែកបន្ទាប់គឺអំពីការបរិច្ឆេទជាមួយម៉ាស៊ីនបម្រើ។
+បន្ទាប់មក ធ្វើអន្តរកម្មជាមួយម៉ាស៊ីនមេ។
 
-អ្នកគួរតែឃើញចំណុចប្រទាក់អ្នកប្រើដូចខាងក្រោម៖
+រូបថតអេក្រង់ពីរខាងក្រោមបង្ហាញ Inspector 0.8.0 ជាមួយម៉ាស៊ីនមេ stdio ផ្សេងមួយ។
+វាបង្ហាញតែស្ថានភាពការតភ្ជាប់ប៉ុណ្ណោះ មិនមែនការកំណត់រចនាសម្ព័ន្ធ Java ឬប្លង់ Inspector
+បច្ចុប្បន្នទេ។
 
-![Connect](../../../../translated_images/km/connect.141db0b2bd05f096.webp)
+![Inspector 0.8.0 បង្ហាញម៉ាស៊ីនមេ stdio ដែលបានផ្តាច់ការតភ្ជាប់ និងប៊ូតុង Connect។](../../../../translated_images/km/connect.141db0b2bd05f096.webp)
 
-1. ភ្ជាប់ទៅម៉ាស៊ីនបម្រើដោយជ្រើសប៊ូតុង Connect
-  ពេលអ្នកភ្ជាប់ទៅម៉ាស៊ីនបម្រើ អ្នកគួរតែឃើញដូចខាងក្រោម៖
+1. តភ្ជាប់ទៅម៉ាស៊ីនមេ។ រូបថតអេក្រង់ចាស់ខាងក្រោមបង្ហាញសញ្ញាពណ៌បៃតង
+   **បានតភ្ជាប់** ។
 
-  ![Connected](../../../../translated_images/km/connected.73d1e042c24075d3.webp)
+   ![Inspector 0.8.0 បង្ហាញម៉ាស៊ីនមេ stdio ដែលបានតភ្ជាប់ និងសញ្ញា Connected ពណ៌បៃតង។](../../../../translated_images/km/connected.73d1e042c24075d3.webp)
 
-1. ជ្រើស "Tools" និង "listTools" អ្នកគួរតែឃើញ "Add" បង្ហាញឡើង ជ្រើស "Add" ហើយបញ្ចូលតម្លៃប៉ារ៉ាម៉ែត្រ។
+1. ជ្រើសរើស **ឧបករណ៍**, ដើម្បីរាយបញ្ជីឧបករណ៍ សូមជ្រើសរើស `add`ហើយបំពេញតម្លៃប៉ារ៉ាម៉ែត្រ។
 
-  អ្នកគួរតែឃើញចម្លើយដូចខាងក្រោម នោះគឺលទ្ធផលពីឧបករណ៍ "add"៖
+   រូបថតអេក្រង់ stdio ចាស់ខាងក្រោមបង្ហាញលទ្ធផល `add` ៖
 
-  ![Result of running add](../../../../translated_images/km/ran-tool.a5a6ee878c1369ec.webp)
+   ![Inspector 0.8.0 បង្ហាញធាតុបញ្ចូលសម្រាប់បូក 7 និង 9 ហើយលទ្ធផលគឺ 16។](../../../../translated_images/km/ran-tool.a5a6ee878c1369ec.webp)
 
-សូមអបអរសាទរ អ្នកបានគ្រប់គ្រងក្នុងការបង្កើត និងរត់ម៉ាស៊ីនបម្រើដំបូងរបស់អ្នកបានរួចរាល់ហើយ!
+អបអរសាទរ អ្នកបានបង្កើត និងដំណើរការម៉ាស៊ីនមេដំបូងរបស់អ្នកដោយជោគជ័យហើយ!
 
 #### Rust
 
-ដើម្បីរត់ម៉ាស៊ីនបម្រើ Rust ជាមួយនឹង MCP Inspector CLI សូមប្រើបញ្ជាខាងក្រោម៖
+ដើម្បីដំណើរការម៉ាស៊ីនមេ Rust ជាមួយ MCP Inspector CLI សូមប្រើពាក្យបញ្ជាខាងក្រោម៖
 
 ```sh
-npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-### SDKs ផ្លូវការ
+### SDK ផ្លូវការ
 
-MCP ផ្តល់ជូន SDKs ផ្លូវការសម្រាប់ភាសាជាច្រើន៖
+MCP ផ្តល់ SDK ផ្លូវការសម្រាប់ភាសាជាច្រើន៖
 
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - រក្សាទុកជាគោលការណ៍រួមជាមួយ Microsoft
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - រក្សាទុកជាគោលការណ៍រួមជាមួយ Spring AI
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - ថែទាំដោយសហការជាមួយ Microsoft
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - ថែទាំដោយសហការជាមួយ Spring AI
 - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - ការអនុវត្ត TypeScript ផ្លូវការ
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - ការអនុវត្ត Python ផ្លូវការ
 - [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - ការអនុវត្ត Kotlin ផ្លូវការ
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - រក្សាទុកជាគោលការណ៍រួមជាមួយ Loopwork AI
+- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - ថែទាំដោយសហការជាមួយ Loopwork AI
 - [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - ការអនុវត្ត Rust ផ្លូវការ
 
 ## ចំណុចសំខាន់ៗ
 
-- ការតំឡើងបរិយាកាសអភិវឌ្ឍ MCP គឺមានភាពសាមញ្ញជាមួយ SDKs ពីភាសា
-- ការបង្កើតម៉ាស៊ីនបម្រើ MCP ពាក់ព័ន្ធនឹងការបង្កើត និងចុះបញ្ជីឧបករណ៍ជាមួយស្តង់ដារschemaច្បាស់លាស់
-- ការសាកល្បង និងពិនិត្យកំហុសមានសារៈសំខាន់សម្រាប់ការអនុវត្ត MCP ដែលទុកចិត្តបាន
+- ការរៀបចំបរិស្ថានអភិវឌ្ឍ MCP គឺសាមញ្ញ ដោយមាន SDK ជាក់លាក់តាមភាសា
+- ការបង្កើតម៉ាស៊ីនមេ MCP រួមមានការបង្កើត និងចុះបញ្ជីឧបករណ៍ដែលមានស្គីម៉ាច្បាស់លាស់
+- ការសាកល្បង និងបំបាត់កំហុសគឺចាំបាច់សម្រាប់ការអនុវត្ត MCP ដែលអាចទុកចិត្តបាន
+
+## ពិនិត្យការយល់ដឹងរបស់អ្នក
+
+តើមានអ្វីកើតឡើងនៅពេលម៉ាស៊ីនភ្ញៀវហៅឧបករណ៍របស់ម៉ាស៊ីនមេ? ម៉ាស៊ីនមេដំណើរការកម្មវិធីដោះស្រាយឧបករណ៍
+ហើយបញ្ជូនលទ្ធផលត្រឡប់ទៅម៉ាស៊ីនភ្ញៀវ។ កម្មវិធីដោះស្រាយដែលមានសុវត្ថិភាពត្រូវតែផ្ទៀងផ្ទាត់
+ធាតុបញ្ចូលរបស់វា។
 
 ## គំរូ
 
-- [Java Calculator](../samples/java/calculator/README.md)
-- [.NET Calculator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](../samples/javascript/README.md)
-- [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
-- [Rust Calculator](../../../../03-GettingStarted/samples/rust)
+- [ម៉ាស៊ីនគិតលេខ Java](../samples/java/calculator/README.md)
+- [ម៉ាស៊ីនគិតលេខ .NET](../../../../03-GettingStarted/samples/csharp)
+- [ម៉ាស៊ីនគិតលេខ JavaScript](../samples/javascript/README.md)
+- [ម៉ាស៊ីនគិតលេខ TypeScript](../samples/typescript/README.md)
+- [ម៉ាស៊ីនគិតលេខ Python](../../../../03-GettingStarted/samples/python)
+- [ម៉ាស៊ីនគិតលេខ Rust](../../../../03-GettingStarted/samples/rust)
 
-## ការតែងចេញ
+## កិច្ចការ
 
-បង្កើតម៉ាស៊ីនបម្រើ MCP ងាយៗជាមួយឧបករណ៍ដែលអ្នកចូលចិត្ត៖
+បង្កើតម៉ាស៊ីនមេ MCP សាមញ្ញមួយដែលមានឧបករណ៍តាមជម្រើសរបស់អ្នក៖
 
-1. អនុវត្តឧបករណ៍ក្នុងភាសាដែលអ្នកចូលចិត្ត (.NET, Java, Python, TypeScript, ឬ Rust)។
-2. កំណត់ប៉ារ៉ាម៉ែត្របញ្ចូល និងតម្លៃបញ្ជូនត្រឡប់។
-3. រត់ឧបករណ៍ inspector ដើម្បីធានាថាម៉ាស៊ីនបម្រើដំណើរការត្រឹមត្រូវ។
-4. សាកល្បងការអនុវត្តជាមួយបញ្ចូលប្លែកៗ។
+1. អនុវត្តឧបករណ៍នេះជាភាសាដែលអ្នកពេញចិត្ត (.NET, Java, Python, TypeScript ឬ Rust).
+2. កំណត់ប៉ារ៉ាម៉ែត្របញ្ចូល និងតម្លៃត្រឡប់។
+3. ដំណើរការឧបករណ៍ Inspector ដើម្បីធានាថាម៉ាស៊ីនមេដំណើរការតាមការរំពឹងទុក។
+4. សាកល្បងការអនុវត្តជាមួយធាតុបញ្ចូលផ្សេងៗ។
 
 ## ដំណោះស្រាយ
 
-[Solution](./solution/README.md)
+[ដំណោះស្រាយ](./solution/README.md)
 
-## ប្រភពបន្ថែម
+## ធនធានបន្ថែម
 
-- [បង្កើត Agents ប្រើ Model Context Protocol នៅលើ Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Remote MCP ជាមួយ Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP Agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [បង្កើតភ្នាក់ងារដោយប្រើ Model Context Protocol នៅលើ Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
-## អ្វីទៅបន្ទាប់
+## បន្ទាប់
 
-បន្ទាប់: [ការចាប់ផ្តើមជាមួយ MCP Clients](../02-client/README.md)
+បន្ទាប់៖ [ការចាប់ផ្តើមប្រើ MCP Clients](../02-client/README.md)
 
 ---
 

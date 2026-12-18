@@ -1,307 +1,120 @@
-# សមាសភាពអង្គភាពសហគ្រាស
+# រួមបញ្ចូល MCP ជាមួយសេវា AI សម្រាប់សហគ្រាស
 
-ពេលកសាងម៉ាស៊ីនមេ MCP នៅក្នុងបរិបទសហគ្រាស ប្រហែលជាអ្នកត្រូវចូលរួមសមាសភាពជាមួយវេទិកានិងសេវាកម្ម AI ទើបមានរួចជាមុន។ ផ្នែកនេះគ្របដណ្តប់ពីរបៀបបញ្ចូល MCP ជាមួយប្រព័ន្ធសហគ្រាសដូចជា Azure OpenAI និង Microsoft AI Foundry ដែលអាចបើកមានសមត្ថភាព AI ជំនាញ និងការគ្រប់គ្រងឧបករណ៍។
+មេរៀននេះផ្អែកលើ [លក្ខណៈបច្ចេកទេស MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+ប្រើ Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**,
+`azure-identity` **1.27.0**, `azure-ai-projects` **2.10.0**, និង
+`azure-ai-ml` **1.35.2**, ដែលបានកំណត់ជាក់លាក់នៅក្នុង [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## ការណែនាំ
+**ដំណាក់កាលទី ៥ · កម្រិតខ្ពស់ · ប៉ាន់ស្មាន ៦០–១២០ នាទី**, ដោយមិនរាប់បញ្ចូលការរៀបចំ ការទាញយក
+និងការផ្តល់ធនធាន cloud។ សូមបញ្ចប់ [ម៉ូឌុល 09](../../09-CaseStudy/README.md)
+មុននឹងត្រឡប់មកមេរៀននេះវិញ។ សម្រាប់បរិស្ថានសាកល្បងមូលដ្ឋាន សូមអនុវត្តតាម
+[ការរៀបចំម៉ូឌុល](../README.md#run-and-validate).
+ការគ្រប់គ្រងការចូលប្រើតាមតួនាទី (RBAC) ផ្តល់សិទ្ធិតាមរយៈតួនាទីដែលបានកំណត់។
+Microsoft Foundry ផ្តល់សេវាសម្រាប់បង្កើតកម្មវិធី AI។ Azure
+Machine Learning (Azure ML) ផ្តល់សេវាសម្រាប់គ្រប់គ្រងការងារ និងម៉ូដែល ML។
 
-ក្នុងមេរៀននេះ អ្នកនឹងរៀនពីរបៀបបញ្ចូល Model Context Protocol (MCP) ជាមួយប្រព័ន្ធ AI សហគ្រាស ដោយផ្តោតលើ Azure OpenAI និង Microsoft AI Foundry។ ការបញ្ចូលទាំងនេះអនុញ្ញាតឲ្យអ្នកប្រើប្រាស់ម៉ូដែល AI អាចម៍ជាទំនើប និងឧបករណ៍ខណៈដែលរក្សាងារស្មាតលឿននិងអាចពង្រីកបានរបស់ MCP។
+## គោលបំណងនៃការសិក្សា
 
-## គោលបំណងរៀន
+- ហៅប្រើម៉ូដែល Azure OpenAI ដែលបានកំណត់រចនាសម្ព័ន្ធ/Foundry ពីឧបករណ៍ MCP។
+- ភ្ជាប់ភ្នាក់ងារ Microsoft Foundry ទៅនឹងឧបករណ៍តាមរយៈកម្មវិធី MCP client ផ្លូវការ។
+- បញ្ជូន pipeline Azure ML ដែលបានកំណត់រចនាសម្ព័ន្ធដោយប្រតិបត្តិករ និងបង្ហាញទិន្នន័យមេតារបស់ម៉ូដែល។
+- រក្សាទុកព័ត៌មានសម្ងាត់ cloud និងការជ្រើសរើសធនធានឱ្យនៅក្រៅធាតុបញ្ចូលដែលម៉ូដែលអាចគ្រប់គ្រងបាន។
 
-នៅចប់មេរៀននេះ អ្នកនឹងអាច៖
+## ជ្រើសរើសឧទាហរណ៍
 
-- បញ្ចូល MCP ជាមួយ Azure OpenAI ដើម្បីប្រើប្រាស់សមត្ថភាព AI របស់វា។
-- អនុវត្តប្រេសករណ៍ការគ្រប់គ្រងឧបករណ៍ MCP ជាមួយ Azure OpenAI។
-- បញ្ចូល MCP ជាមួយ Microsoft AI Foundry សម្រាប់សមត្ថភាពភ្នាក់ងារត្រឹមត្រូវ AI ជំនាន់ខ្ពស់។
-- ប្រើប្រាស់ Azure Machine Learning (ML) សម្រាប់បញ្ជារប្រតិបត្តិការប្រព័ន្ធ ML និងចុះបញ្ជីម៉ូដែលជា​ឧបករណ៍ MCP។
+ឯកសារប្រភពទាំងនេះប្រើ SDK បច្ចុប្បន្ន។ ការធ្វើតេស្តរបស់វាប្រើអ្នកផ្តល់សេវាក្លែងធ្វើ និង
+កម្មវិធី MCP client ផ្លូវការ៖
 
-## ការបញ្ចូល Azure OpenAI
+| ការរួមបញ្ចូល | ប្រភព | ព្រំដែន |
+| --- | --- | --- |
+| ការបង្កើតដោយផ្ទាល់ពីម៉ូដែល | [generation_server.py](../../../../05-AdvancedTopics/samples/generation_server.py) | ឧបករណ៍ MCP ហៅប្រើ deployment របស់ Responses API ដែលបានកំណត់រចនាសម្ព័ន្ធ |
+| ការរៀបចំដំណើរការភ្នាក់ងារ Foundry | [foundry_bridge.py](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) | ម៉ាស៊ីនមេភ្ជាប់ការហៅមុខងារដែលបានអនុម័តទៅ MCP ទំនើប |
+| Azure Machine Learning | [ml_server.py](../../../../05-AdvancedTopics/samples/ml_server.py) | ម៉ាស៊ីនមេមូលដ្ឋានបង្ហាញការងារដែលបានពិនិត្យ និងកំណែម៉ូដែលដែលបានចុះបញ្ជីជាក់លាក់ |
 
-Azure OpenAI ផ្ដល់ចូលដំណើរការទៅម៉ូដែល AI ដូចជា GPT-4 និងម៉ូដែលផ្សេងៗទៀត។ ការបញ្ចូល MCP ជាមួយ Azure OpenAI អនុញ្ញាតឲ្យអ្នកប្រើម៉ូដែលទាំងនេះ ខណៈដែលរក្សាការស្វែងរកនៃការគ្រប់គ្រងឧបករណ៍របស់ MCP។
+MCP បញ្ជូនសំណើ គ្រោងការណ៍ និងលទ្ធផល។ ការសន្និដ្ឋានរបស់ម៉ូដែល ស្ថានភាពសន្ទនារបស់ភ្នាក់ងារ
+និងការគណនា ML នៅតែជាសេវាកម្មនៅក្រៅពិធីការនេះ។
+ការស្វែងរកធនធាន ឬចំណារពន្យល់របស់ឧបករណ៍ មិនផ្តល់សិទ្ធិឱ្យប្រើប្រាស់វាទេ។
 
-### ការអនុវត្ត នៅ C#
+## ការរៀបចំម៉ូដែល និងភ្នាក់ងារដោយផ្ទាល់
 
-ក្នុងកូដខាងលើ យើងបង្ហាញពីរបៀបបញ្ចូល MCP ជាមួយ Azure OpenAI ដោយប្រើ Azure OpenAI SDK។
+អនុវត្តតាម [ការបង្កើតដោយផ្ទាល់ពីអ្នកផ្តល់សេវា](../mcp-sampling/README.md) សម្រាប់
+ចំណុចបញ្ចប់ដែលឆបគ្នានឹង OpenAI និង [ការរួមបញ្ចូល Foundry](../mcp-foundry-agent-integration/README.md)
+សម្រាប់ចំណុចបញ្ចប់របស់គម្រោង។ ប្រើឈ្មោះ deployment ពិតប្រាកដពីធនធានរបស់អ្នក
+កុំប្រើឈ្មោះម៉ូដែលដែលចម្លងពីមេរៀនណែនាំ។ ប្រភេទចំណុចបញ្ចប់មិនអាចប្រើជំនួសគ្នាបានទេ។
 
-```csharp
-// .NET Azure OpenAI Integration
-using Microsoft.Mcp.Client;
-using Azure.AI.OpenAI;
-using Microsoft.Extensions.Configuration;
-using System.Threading.Tasks;
+`DefaultAzureCredential` ប្រើអត្តសញ្ញាណអភិវឌ្ឍន៍ដែលអ្នកមានសិទ្ធិប្រើ ឬអត្តសញ្ញាណដែលគ្រប់គ្រងដោយ
+deployment។ ផ្តល់តែតួនាទីចាំបាច់សម្រាប់សេវានីមួយៗប៉ុណ្ណោះ។
+សញ្ញាសម្គាល់ bearer របស់សេវាម៉ូដែលមិនមែនជាសញ្ញាសម្គាល់ចូលប្រើ MCP ទេ។ កុំបញ្ជូនវា
+បន្តទៅធនធានផ្សេងទៀត។
 
-namespace EnterpriseIntegration
-{
-    public class AzureOpenAiMcpClient
-    {
-        private readonly string _endpoint;
-        private readonly string _apiKey;
-        private readonly string _deploymentName;
-        
-        public AzureOpenAiMcpClient(IConfiguration config)
-        {
-            _endpoint = config["AzureOpenAI:Endpoint"];
-            _apiKey = config["AzureOpenAI:ApiKey"];
-            _deploymentName = config["AzureOpenAI:DeploymentName"];
-        }
-        
-        public async Task<string> GetCompletionWithToolsAsync(string prompt, params string[] allowedTools)
-        {
-            // Create OpenAI client
-            var client = new OpenAIClient(new Uri(_endpoint), new AzureKeyCredential(_apiKey));
-            
-            // Create completion options with tools
-            var completionOptions = new ChatCompletionsOptions
-            {
-                DeploymentName = _deploymentName,
-                Messages = { new ChatMessage(ChatRole.User, prompt) },
-                Temperature = 0.7f,
-                MaxTokens = 800
-            };
-            
-            // Add tool definitions
-            foreach (var tool in allowedTools)
-            {
-                completionOptions.Tools.Add(new ChatCompletionsFunctionToolDefinition
-                {
-                    Name = tool,
-                    // In a real implementation, you'd add the tool schema here
-                });
-            }
-            
-            // Get completion response
-            var response = await client.GetChatCompletionsAsync(completionOptions);
-            
-            // Handle tool calls in the response
-            foreach (var toolCall in response.Value.Choices[0].Message.ToolCalls)
-            {
-                // Implementation to handle Azure OpenAI tool calls with MCP
-                // ...
-            }
-            
-            return response.Value.Choices[0].Message.Content;
-        }
-    }
-}
+## ការកំណត់រចនាសម្ព័ន្ធ Azure ML
+
+ឧទាហរណ៍ ML មិនទទួលយក subscription ម៉ូដែល ផ្លូវប្រព័ន្ធឯកសារ
+ឬការងារដែលអាចប្រតិបត្តិបានដោយចៃដន្យក្នុងអាគុយម៉ង់ឧបករណ៍ទេ។ ប្រតិបត្តិករកំណត់៖
+
+| អថេរ | តម្លៃ |
+| --- | --- |
+| `AZURE_SUBSCRIPTION_ID` | Subscription ដែលមាន workspace |
+| `AZURE_RESOURCE_GROUP` | ក្រុមធនធានរបស់ workspace |
+| `AZURE_ML_WORKSPACE` | Workspace ដែលមានស្រាប់ |
+| `AZURE_ML_JOB_FILE` | ផ្លូវពេញលេញទៅកាន់ការងារដែលបានពិនិត្យ/YAML របស់ pipeline |
+| `AZURE_ML_MODEL_NAME` | ឈ្មោះម៉ូដែលដែលបានចុះបញ្ជីរួច |
+| `AZURE_ML_MODEL_VERSION` | កំណែជាក់លាក់នៃម៉ូដែលដែលបានចុះបញ្ជី |
+
+ពី `05-AdvancedTopics`ដោយបានដំឡើង requirements ដែលបានកំណត់ជាក់លាក់ និងមាន
+អត្តសញ្ញាណដែលមានសិទ្ធិ៖
+
+```powershell
+python samples\ml_server.py
 ```
 
-ក្នុងកូដខាងលើ យើងបាន៖
+កំណត់រចនាសម្ព័ន្ធ MCP host របស់អ្នកឱ្យបើកដំណើរការពាក្យបញ្ជា stdio នោះ។ `model_metadata` អានអត្តសញ្ញាណ និងកំណែរបស់ម៉ូដែលដែលបានកំណត់រចនាសម្ព័ន្ធ។
+ហៅប្រើ `submit_pipeline` ជាមួយការងារដែលបានផ្ទុកដោយ
+`MLClient.jobs.create_or_update` ; ឧបករណ៍ `load_job`ត្រឡប់ឈ្មោះ លេខសម្គាល់ និងស្ថានភាពនៃការដាក់ស្នើ មិនមែនអះអាងថាបានបញ្ចប់នោះទេ។
+YAML ដែលបានពិនិត្យត្រូវយោងទៅកាន់ធនធានគណនា បរិស្ថាន និងធាតុបញ្ចូលដែលមានសិទ្ធិប្រើប្រាស់។
+ការដាក់ស្នើ pipeline គឺជាសកម្មភាពដែលបង្កផលប៉ះពាល់ ហើយអាចមានការគិតថ្លៃ
 
-- កំណត់អតិថិជន Azure OpenAI ជាមួយចំណុចបញ្ចប់ ឈ្មោះការចែកចាយ និងកូដ API។
-- បង្កើតវិធីសាស្រ្ត `GetCompletionWithToolsAsync` ដើម្បីទទួលបានការបញ្ចប់ជាមួយការគាំទ្រឧបករណ៍។
-- គ្រប់គ្រងការហៅឧបករណ៍នៅក្នុងការឆ្លើយតប។
+**ដែលអាចមានការគិតថ្លៃ។.** ទាមទារការអនុម័តពី host
+និង Azure RBAC មុនពេលប្រតិបត្តិ។ ចំណារពន្យល់អំពីប្រតិបត្តិការដែលបំផ្លាញទិន្នន័យ/និងមិនអាចធ្វើម្តងទៀតដោយគ្មានផលប៉ះពាល់
+គ្រាន់តែជាការណែនាំប៉ុណ្ណោះ មិនមែនជាយន្តការអនុវត្តការការពារទេ។ កុំបង្ហាញដំណើរការមូលដ្ឋាននេះ
+ជាសេវាពីចម្ងាយដែលគ្មានការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ ឬកំណត់ឱ្យសាកល្បងឡើងវិញដោយស្វ័យប្រវត្តិ នៅពេល
+មិនប្រាកដថាការដាក់ស្នើបានជោគជ័យឬអត់។ ការដាក់ពង្រាយចំណុចបញ្ចប់ម៉ូដែលអនឡាញថ្មី គឺជា
+កិច្ចការរបស់ប្រតិបត្តិករ មិនមែនជាផលប៉ះពាល់ដែលលាក់នៅក្នុងការស្វែងរកម៉ូដែលទេ។
 
-អ្នកត្រូវបានលើកទឹកចិត្តអោយអនុវត្តល្បងការគ្រប់គ្រងឧបករណ៍ពិតប្រាកដ ដោយផ្អែកលើកំណត់រចនាសម្ព័ន្ធម៉ាស៊ីនមេ MCP របស់អ្នក។
+## ការផ្ទៀងផ្ទាត់ និងលំហាត់
 
-## ការបញ្ចូល Microsoft Foundry
-
-Microsoft Foundry ផ្ដល់វេទិកាសម្រាប់កសាងនិងចែកចាយភ្នាក់ងារ AI។ ការបញ្ចូល MCP ជាមួយ Microsoft Foundry អនុញ្ញាតឲ្យអ្នកប្រើសមត្ថភាពរបស់វា ខណៈរក្សាការស្មាតលឿននិងអាចពង្រីកបានរបស់ MCP។
-
-ក្នុងកូដខាងក្រោម យើងបង្កើតការបញ្ចូលភ្នាក់ងារដែលដំណើរការសំណើរ និងគ្រប់គ្រងការហៅឧបករណ៍តាមរយៈ MCP។
-
-### ការអនុវត្តនៅ Java
-
-```java
-// ការរួមបញ្ចូល Python AI Foundry Agent
-package com.example.mcp.enterprise;
-
-import com.microsoft.aifoundry.AgentClient;
-import com.microsoft.aifoundry.AgentToolResponse;
-import com.microsoft.aifoundry.models.AgentRequest;
-import com.microsoft.aifoundry.models.AgentResponse;
-import com.mcp.client.McpClient;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-
-public class AIFoundryMcpBridge {
-    private final AgentClient agentClient;
-    private final McpClient mcpClient;
-    
-    public AIFoundryMcpBridge(String aiFoundryEndpoint, String mcpServerUrl) {
-        this.agentClient = new AgentClient(aiFoundryEndpoint);
-        this.mcpClient = new McpClient.Builder()
-            .setServerUrl(mcpServerUrl)
-            .build();
-    }
-    
-    public AgentResponse processAgentRequest(AgentRequest request) {
-        // ដំណើរការសំណើ AI Foundry Agent
-        AgentResponse initialResponse = agentClient.processRequest(request);
-        
-        // ពិនិត្យថាម៉ាស៊ីនត្រូវបានសុំប្រើឧបករណ៍ឬទេ
-        if (initialResponse.getToolCalls() != null && !initialResponse.getToolCalls().isEmpty()) {
-            // សម្រាប់ការហៅឧបករណ៍មួយៗ នាំវាទៅឧបករណ៍ MCP សមស្រប
-            for (AgentToolCall toolCall : initialResponse.getToolCalls()) {
-                String toolName = toolCall.getName();
-                Map<String, Object> parameters = toolCall.getArguments();
-                
-                // បំពេញការប្រតិបត្តិការឧបករណ៍ដោយប្រើ MCP
-                ToolResponse mcpResponse = mcpClient.executeTool(toolName, parameters);
-                
-                // បង្កើតការឆ្លើយតបឧបករណ៍សម្រាប់ AI Foundry
-                AgentToolResponse toolResponse = new AgentToolResponse(
-                    toolCall.getId(),
-                    mcpResponse.getResult()
-                );
-                
-                // ទាញយកការឆ្លើយតបឧបករណ៍ត្រឡប់ទៅម៉ាស៊ីន
-                initialResponse = agentClient.submitToolResponse(
-                    request.getConversationId(), 
-                    toolResponse
-                );
-            }
-        }
-        
-        return initialResponse;
-    }
-}
+```powershell
+python -m pytest tests\test_providers.py -q
 ```
 
-ក្នុងកូដខាងលើ យើងបាន៖
+ការធ្វើតេស្តប្រើប្រភេទម៉ូដែល SDK បច្ចុប្បន្ន និងអ្នកក្លែងធ្វើសម្រាប់ប្រតិបត្តិការ/cloud ដែលមានការគិតថ្លៃ។
+វាមិនសាកល្បងការបង្កើតដោយផ្ទាល់នៅ Foundry ការបង្កើតភ្នាក់ងារ ការដាក់ស្នើ Azure ML
+ការចូលប្រើម៉ូដែល ឬការដាក់ពង្រាយទេ។ សាកល្បងចំណុចទាំងនេះដោយប្រើព័ត៌មានសម្ងាត់ និងធនធានដែលបាន
+ផ្តល់ជាមុន។ ឥរិយាបថរបស់អ្នកក្លែងធ្វើមិនមែនជាភស្តុតាងបញ្ជាក់ពីសិទ្ធិប្រើប្រាស់ផ្ទាល់ ឬភាពអាចរកបានរបស់ម៉ូដែលទេ
+។
 
-- បង្កើតថ្នាក់ `AIFoundryMcpBridge` ដែលបញ្ចូលរវាង AI Foundry និង MCP ។
-- អនុវត្តវិធីសាស្រ្ត `processAgentRequest` ដែលដំណើរការសំណើរ ភ្នាក់ងារ AI Foundry។
-- គ្រប់គ្រងការហៅឧបករណ៍ដោយអនុវត្តតាមរយៈអតិថិជន MCP ហើយដាក់លទ្ធផលត្រឡប់ទៅភ្នាក់ងារ AI Foundry។
+ជ្រើសរើសការរួមបញ្ចូលមួយ ហើយគូសបង្ហាញព្រំដែននៃអត្តសញ្ញាណ ការយល់ព្រម ការរក្សាទុកទិន្នន័យ និង
+ការចំណាយរបស់វា។ សាកល្បងករណីអ្នកផ្តល់សេវាបរាជ័យ និងប្រតិបត្តិការត្រូវបានបដិសេធ មុនពេលដំណើរការ
+លំហាត់ផ្ទាល់។ រក្សាទុកលេខសម្គាល់ការងារដែលបានត្រឡប់មកវិញ ដើម្បីឱ្យប្រតិបត្តិករអាចពិនិត្យ ឬ
+បោះបង់ការងារ ដោយមិនចាំបាច់ដាក់ស្នើវាម្តងទៀត។
 
-## ការបញ្ចូល MCP ជាមួយ Azure ML
+## ពិនិត្យ និងសង្ខេបឡើងវិញ
 
-ការបញ្ចូល MCP ជាមួយ Azure Machine Learning (ML) អនុញ្ញាតឲ្យអ្នកប្រើសមត្ថភាព ML ខ្លាំងរបស់ Azure ខណៈការរក្សាអាចលូតលាស់និងអាចពង្រីកបានរបស់ MCP។ ការបញ្ចូលនេះអាចប្រើដើម្បីរត់បណ្តាញ ML ចុះបញ្ជីម៉ូដែលជា​ឧបករណ៍ និងគ្រប់គ្រងធនធានកុំព្យូទ័រ។
+ប្រសិនបើ `submit_pipeline` ត្រឡប់លេខសម្គាល់ការងារមកវិញ តើការបណ្តុះបណ្តាលបានបញ្ចប់ហើយឬនៅ? ទេ។ លេខសម្គាល់នោះ
+បញ្ជាក់ថាបានដាក់ស្នើ មិនមែនថាបានបញ្ចប់ទេ។ សូមពិនិត្យស្ថានភាពការងារដោយឡែក។
+host ត្រូវអនុម័តសកម្មភាពដែលបង្កផលប៉ះពាល់ ហើយព័ត៌មានសម្ងាត់ cloud ត្រូវនៅដាច់ដោយឡែកពី
+ការផ្ទៀងផ្ទាត់សិទ្ធិ MCP។
 
-### ការអនុវត្តនៅ Python
+## ឯកសារយោង
 
-```python
-# ការរួមបញ្ចូល Python Azure AI
-from mcp_client import McpClient
-from azure.ai.ml import MLClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.ml.entities import Environment, AmlCompute
-import os
-import asyncio
+- [Azure ML SDK 1.35.2](https://learn.microsoft.com/python/api/overview/azure/ai-ml-readme)
+- [ការហៅមុខងាររបស់ Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [ការគាំទ្រ SDK របស់ Azure OpenAI](https://learn.microsoft.com/azure/foundry/openai/supported-languages)
 
-class EnterpriseAiIntegration:
-    def __init__(self, mcp_server_url, subscription_id, resource_group, workspace_name):
-        # កំណត់អតិថិជន MCP
-        self.mcp_client = McpClient(server_url=mcp_server_url)
-        
-        # កំណត់អតិថិជន Azure ML
-        self.credential = DefaultAzureCredential()
-        self.ml_client = MLClient(
-            self.credential,
-            subscription_id,
-            resource_group,
-            workspace_name
-        )
-    
-    async def execute_ml_pipeline(self, pipeline_name, input_data):
-        """Executes an ML pipeline in Azure ML"""
-        # ដំណើរការដំបូងទិន្នន័យបញ្ចូលដោយប្រើឧបករណ៍ MCP
-        processed_data = await self.mcp_client.execute_tool(
-            "dataPreprocessor",
-            {
-                "data": input_data,
-                "operations": ["normalize", "clean", "transform"]
-            }
-        )
-        
-        # ស្នើសុំបណ្ដាញដំណើរការទៅ Azure ML
-        pipeline_job = self.ml_client.jobs.create_or_update(
-            entity={
-                "name": pipeline_name,
-                "display_name": f"MCP-triggered {pipeline_name}",
-                "experiment_name": "mcp-integration",
-                "inputs": {
-                    "processed_data": processed_data.result
-                }
-            }
-        )
-        
-        # ត្រឡប់ព័ត៌មានការងារ
-        return {
-            "job_id": pipeline_job.id,
-            "status": pipeline_job.status,
-            "creation_time": pipeline_job.creation_context.created_at
-        }
-    
-    async def register_ml_model_as_tool(self, model_name, model_version="latest"):
-        """Registers an Azure ML model as an MCP tool"""
-        # ទទួលបានព័ត៌មានលម្អិតម៉ូដែល
-        if model_version == "latest":
-            model = self.ml_client.models.get(name=model_name, label="latest")
-        else:
-            model = self.ml_client.models.get(name=model_name, version=model_version)
-        
-        # បង្កើតបរិស្ថានការដាក់ចេញ
-        env = Environment(
-            name="mcp-model-env",
-            conda_file="./environments/inference-env.yml"
-        )
-        
-        # កំណត់កុំព្យូទ័រ
-        compute = self.ml_client.compute.get("mcp-inference")
-        
-        # ដាក់ម៉ូដែលជាចំណុចចេញអនឡាញ
-        deployment = self.ml_client.online_deployments.create_or_update(
-            endpoint_name=f"mcp-{model_name}",
-            deployment={
-                "name": f"mcp-{model_name}-deployment",
-                "model": model.id,
-                "environment": env,
-                "compute": compute,
-                "scale_settings": {
-                    "scale_type": "auto",
-                    "min_instances": 1,
-                    "max_instances": 3
-                }
-            }
-        )
-        
-        # បង្កើតស្កេម៉ាឧបករណ៍ MCP ផ្អែកលើស្កេម៉ាម៉ូដែល
-        tool_schema = {
-            "type": "object",
-            "properties": {},
-            "required": []
-        }
-        
-        # បន្ថែមលក្ខណៈបញ្ចូលផ្អែកលើស្កេម៉ាម៉ូដែល
-        for input_name, input_spec in model.signature.inputs.items():
-            tool_schema["properties"][input_name] = {
-                "type": self._map_ml_type_to_json_type(input_spec.type)
-            }
-            tool_schema["required"].append(input_name)
-        
-        # ចុះបញ្ជីជា​ឧបករណ៍ MCP
-        # ក្នុងការអនុវត្តពិតប្រាកដ អ្នកនឹងបង្កើតឧបករណ៍ដែលហៅចំណុចចេញ
-        return {
-            "model_name": model_name,
-            "model_version": model.version,
-            "endpoint": deployment.endpoint_uri,
-            "tool_schema": tool_schema
-        }
-    
-    def _map_ml_type_to_json_type(self, ml_type):
-        """Maps ML data types to JSON schema types"""
-        mapping = {
-            "float": "number",
-            "int": "integer",
-            "bool": "boolean",
-            "str": "string",
-            "object": "object",
-            "array": "array"
-        }
-        return mapping.get(ml_type, "string")
-```
+## បន្ទាប់ទៀត
 
-ក្នុងកូដខាងលើ យើងបាន៖
-
-- បង្កើតថ្នាក់ `EnterpriseAiIntegration` ដែលបញ្ចូល MCP ជាមួយ Azure ML។
-- អនុវត្តវិធីសាស្រ្ត `execute_ml_pipeline` ដែលដំណើរការទិន្នន័យបញ្ចូលដោយប្រើឧបករណ៍ MCP ហើយដាក់បញ្ជូនបណ្តាញ ML ទៅ Azure ML។
-- អនុវត្តវិធីសាស្រ្ត `register_ml_model_as_tool` ដែលចុះបញ្ជីម៉ូដែល Azure ML ជា​ឧបករណ៍ MCP រួមទាំងការបង្កើតបរិយាកាសចែកចាយ និងធនធានកុំព្យូទ័រដែលចាំបាច់។
-- ផ្គូផ្គងប្រភេទទិន្នន័យ Azure ML ទៅប្រភេទ schema JSON សម្រាប់ចុះបញ្ជីឧបករណ៍។
-- ប្រើកម្មវិធីអស៊ីនខ្រុន (asynchronous) ដើម្បីគ្រប់គ្រងប្រតិបត្តិការយឺតអាចកើតមានដូចជាការប្រតិបត្តិបណ្តាញ ML និងការចុះបញ្ជីម៉ូដែល។
-
-## អ្វីដែលមកបន្ទាប់
-
-- [5.2 ម៉ូដែលមួយច្រើន](../mcp-multi-modality/README.md)
+**មុន:** [ករណីសិក្សាម៉ូឌុល 09](../../09-CaseStudy/README.md) ·
+**បន្ទាប់:** [ខ្លឹមសារពហុទម្រង់](../mcp-multi-modality/README.md).
 
 ---
 

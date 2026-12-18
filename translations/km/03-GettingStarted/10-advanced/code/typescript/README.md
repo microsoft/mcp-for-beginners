@@ -1,193 +1,88 @@
-# ដំណើរការឧទាហរណ៍
+# កម្មវិធីដោះស្រាយឧបករណ៍កម្រិតទាប
 
-## តំឡើងការគាំទ្រ
+មេរៀននេះផ្តោតលើ [លក្ខណៈបច្ចេកទេស MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+ដំណើរការម៉ាស៊ីនមេក្នុងតំបន់ជាមួយបញ្ជីឈ្មោះឧបករណ៍ដែលកំណត់ប្រភេទ និងកម្មវិធីដោះស្រាយសំណើកម្រិតទាប។
+
+## អ្វីដែលអ្នកនឹងរៀន
+
+រាយឧបករណ៍ និងផ្ទៀងផ្ទាត់អាគុយម៉ង់របស់វា មុនពេលហៅកម្មវិធីដោះស្រាយ។
+
+## តម្រូវការជាមុន
+
+ប្រើ Node.js 26.14.0 LTS និង modular SDK 2.4.0។ ឧទាហរណ៍នេះរក្សាបញ្ជីឈ្មោះដែលមានប្រភេទកំណត់
+ឧបករណ៍ ហើយដំឡើងកម្មវិធីដោះស្រាយវិធីសាស្ត្រខ្សែអក្សរកម្រិតទាបសម្រាប់ `tools/list`
+និង `tools/call` តាមរយៈ `McpServer.server`។ Zod ផ្ទៀងផ្ទាត់អាគុយម៉ង់ មុនពេល
+ដំណើរការ callback; SDK បន្ថែមស្រោមសំណើ និងចម្លើយទំនើប។
+សូមពិនិត្យមើល [មេរៀនម៉ាស៊ីនមេកម្រិតខ្ពស់](../../README.md) ជាមុនសិន។
+
+## ដំឡើង បង្កើត និងដំណើរការ
+
+ពីថតនេះ៖
 
 ```sh
-npm install
-```
-
-## សង់វា
-
-```sh
+npm ci
 npm run build
-```
-
-## ដំណើរការ​វា
-
-```sh
 npm start
 ```
 
-អ្នកគួរតែឃើញអក្សរ៖
+ម៉ាស៊ីនមេបញ្ចេញព័ត៌មានវិនិច្ឆ័យពេលចាប់ផ្ដើមទៅ stderr ហើយរង់ចាំ JSON-RPC តាមរយៈ
+stdin។ ការមិនមានអ្វីបង្ហាញលើ stdout មិនមែនជាការបរាជ័យទេ។ បញ្ឈប់វាដោយចុច **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-ល្អណាស់ នេះមានន័យថាវាកំពុងចាប់ផ្តើមបានត្រឹមត្រូវ។
-
-## សាកល្បងម៉ាស៊ីនបម្រើ
-
-សាកល្បងគ្រប់សមត្ថភាពជាមួយពាក្យបញ្ជាដូចខាងក្រោម៖
+## សាកល្បង
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-នេះគួរតែផ្តើមផ្ទាំងបណ្ដាញនៃឧបករណ៍សួរត្រួតពិនិត្យ។
+ការសាកល្បងបង្កើតគំរូ ពិនិត្យ callback សម្រាប់ប្រមាណវិធី និង JSON schemas
+ហើយហៅឧបករណ៍ទាំងពីរតាមរយៈម៉ាស៊ីនភ្ញៀវ SDK ផ្លូវការ ដែលបានកំណត់កំណែជាក់លាក់ជា `2026-07-28`.
 
-### សាកល្បងនៅម៉ូដ CLI
+ជាមួយ Inspector 2.18.0៖
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-អ្នកគួរតែឃើញលទ្ធផលដូចខាងក្រោម៖
+បញ្ជីមាន `add` និង `subtract`ដែលនីមួយៗត្រូវការតម្លៃជាលេខ `a` និង `b`.
+ការហៅត្រឡប់លទ្ធផលជាអត្ថបទ ដែលមានចម្លើយពី callback `3`.
+លទ្ធផលឧបករណ៍ក៏រួមបញ្ចូលអាគុយម៉ង់ដែលបានផ្ដល់ផងដែរ។ សូមប្រើតម្លៃដែលមិនមានព័ត៌មានរសើប
+នៅពេលសាកល្បងឧទាហរណ៍នេះ។
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+ប្រើ `--tool-name add2` ដើម្បីសាកល្បងឧបករណ៍ដែលមិនស្គាល់ ឬ `--tool-arg a=1 c=2`
+ដើម្បីមិនផ្ដល់ `b`ដែលតម្រូវឱ្យមាន។ Inspector អាចបដិសេធឈ្មោះដែលមិនស្គាល់មុនពេលបញ្ជូនបន្ត;
+ការហៅដោយផ្ទាល់ទៅដល់ `isError: true` លទ្ធផលរបស់ម៉ាស៊ីនមេ។ អាគុយម៉ង់មិនត្រឹមត្រូវ
+នឹងត្រឡប់កំហុសឧបករណ៍ដែលមានសារវិនិច្ឆ័យពី Zod មិនមែនជាលទ្ធផលប្រមាណវិធីជោគជ័យទេ។
+។
 
-ដំណើរការ​ឧបករណ៍មួយ៖
+សូមមើល [ឈុតសាកល្បងពិធីការរួម](../../../tests/javascript/README.md) សម្រាប់
+ការត្រួតពិនិត្យទិន្នន័យខ្សែបញ្ជូនផ្ទាល់ និងជម្រើសជំនួស Inspector ពីប្រភពផ្លូវការ នៅពេលបញ្ជីឈ្មោះ
+មិនមានកំណែដែលបានកំណត់ជាក់លាក់នោះទេ។
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## ការដោះស្រាយបញ្ហា
 
-អ្នកគួរតែឃើញចម្លើយស្រដៀងនឹង៖
+ប្រសិនបើពាក្យបញ្ជារកមិនឃើញឯកសារដែលបានបង្កើត ឬកញ្ចប់ សូមដំណើរការ `npm ci` និង
+`npm run build` នៅក្នុងថតនេះ មុននឹងសាកល្បងម្ដងទៀត។
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## ពិនិត្យមើលការយល់ដឹងរបស់អ្នក
 
-សាកល្បងឧបករណ៍មួយដែលមិនមានដូចជា "add2" ជាមួយពាក្យបញ្ជានេះ៖
+តើមានអ្វីកើតឡើងនៅពេលអ្នកហៅមិនផ្ដល់អាគុយម៉ង់ដែលតម្រូវឱ្យមាន? កម្មវិធីផ្ទៀងផ្ទាត់រាយការណ៍
+កំហុសឧបករណ៍ ជំនួសឱ្យការត្រឡប់លទ្ធផលប្រមាណវិធី។
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## សេចក្ដីសង្ខេប
 
-ឥឡូវនេះអ្នកគួរតែឃើញសារនេះបង្ហាញថាការត្រួតពិនិត្យរបស់អ្នកដំណើរការបាន៖
+បញ្ជីឈ្មោះពណ៌នាអំពីឧបករណ៍ និងផ្ទៀងផ្ទាត់អាគុយម៉ង់របស់វា មុនពេលបញ្ជូនបន្ត។
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## បន្ទាប់
 
-សាកល្បងផ្ញើប៉ារ៉ាម៉ែត្រ `c` ដែលគួរត្រូវបានបដិសេធដោយស្កីម៉ាដូចនេះ៖
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-ឥឡូវនេះអ្នកគួរតែឃើញប្រាប់កំហុស "អាគុយម៉ង់មិនត្រឹមត្រូវ"៖
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+ត្រឡប់ទៅ [មេរៀនម៉ាស៊ីនមេកម្រិតខ្ពស់](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**ការបដិសេធ**៖  
-ឯកសារនេះត្រូវបានបកប្រែដោយប្រើសេវាកម្មបកប្រែ AI [Co-op Translator](https://github.com/Azure/co-op-translator)។ ខណៈពេលដែលយើងខិតខំប្រឹងប្រែងដើម្បីបានភាពត្រឹមត្រូវ សូមយល់ដឹងថាការបកប្រែដោយស្វ័យប្រវត្តិអាចមានកំហុសឬការខុសគ្នា។ ឯកសារដើមជាភាសាទំនើបគួរត្រូវបានគេពិចារណាជាមូលដ្ឋានព័ត៌មានដែលមានអំណាច។ សម្រាប់ព័ត៌មានសំខាន់ៗ ការបកប្រែដោយអ្នកជំនាញមនុស្សត្រូវបានផ្តល់អនុសាសន៍។ យើងមិនទទួលខុសត្រូវចំពោះការយល់ច្រឡំពីអ្នកឬការបកប្រែខុសពីការប្រើប្រាស់ការបកប្រែនេះឡើយ។
+**ការបដិសេធ**:
+ឯកសារនេះត្រូវបានបម្លែងភាសា ដោយប្រើសេវាបម្លែងភាសា AI [Co-op Translator](https://github.com/Azure/co-op-translator)។ ទោះយើងខ្ញុំមានក្តីប្រាថ្នាឱ្យបានច្បាស់លាស់ តែសូមយល់ដឹងថាការបម្លែងដោយស្វ័យប្រវត្តិក៏អាចមានកំហុសឬភាពមិនត្រឹមត្រូវ។ ឯកសារដើមជាភាសាទីតាំងគួរត្រូវបានគេប្រើជាប្រភពច្បាស់លាស់។ សម្រាប់ព័ត៌មានសំខាន់ៗ សូមណែនាំឱ្យប្រើប្រាស់ការប្រែដោយមនុស្សជំនាញ។ យើងខ្ញុំមិនទទួលខុសត្រូវចំពោះការយល់ច្រឡំ ឬការបកស្រាយខុសបន្ទាប់ពីការប្រើប្រាស់ការបម្លែងនេះនោះទេ។
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

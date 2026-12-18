@@ -1,850 +1,314 @@
-# សហគមន៍ និងការរួមចំណែក
+# សហគមន៍ និងការចូលរួមចំណែក
 
-[![របៀបរួមចំណែកទៅ MCP: ឧបករណ៍, ឯកសារ, កូដ និងបន្ថែមទៀត](../../../translated_images/km/07.1179f6de46ff196e.webp)](https://youtu.be/v1pvCYAWpRE)
+មេរៀននេះផ្តោតលើ [លក្ខណៈបច្ចេកទេស MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(ចុចលើរូបភាពខាងលើដើម្បីមើលវីដេអូមេរៀននេះ)_
+**កម្រិត:** មធ្យម។ **ពេលវេលាប៉ាន់ស្មាន:** ២០–៤០ នាទី ដោយមិនរាប់បញ្ចូលការរៀបចំ។
+ជម្រើស [លំហាត់អនុវត្ត CSV](samples/python/README.md) ចំណាយពេលប៉ាន់ស្មាន
+៤៥–៩០ នាទី ដោយមិនរាប់បញ្ចូលការរៀបចំ។
 
-## សង្ខេប
+**មុនពេលចាប់ផ្តើម:** បញ្ចប់ [ប្រធានបទកម្រិតខ្ពស់នៃម៉ូឌុល 05](../05-AdvancedTopics/README.md),
+ឬពិនិត្យមេរៀនរបស់វាតាមតម្រូវការ។ អ្នកគួរដឹងពីរបៀបដែលកម្មវិធីអតិថិជន MCP ហៅ
+ឧបករណ៍របស់ម៉ាស៊ីនមេ ហើយអានមុខងារ Python និង JSON បានស្រួល។ សម្រាប់
+លំហាត់ជម្រើស អ្នកក៏ត្រូវការស្ថានីយ និង Python ផងដែរ។ README គំរូ
+មានសេចក្តីណែនាំអំពីការរៀបចំ។
 
-មេរៀននេះផ្តោតលើរបៀបអញ្ចើញចូលរួមក្នុងសហគមន៍ MCP, រួមចំណែកទៅក្នុងប្រព័ន្ធ MCP, និងតាមដានអនុសាសន៍ល្អបំផុតសម្រាប់ការអភិវឌ្ឍរួមគ្នា។ ការយល់ដឹងពីរបៀបចូលរួមក្នុងគម្រោង MCP ប្រភពបើកគឺសំខាន់សម្រាប់អ្នកដែលចង់បង្កើតអនាគតនៃបច្ចេកវិទ្យានេះ។
+[![របៀបចូលរួមចំណែកក្នុង MCP៖ ឧបករណ៍ ឯកសារ កូដ និងច្រើនទៀត](../../../translated_images/km/07.1179f6de46ff196e.webp)](https://youtu.be/v1pvCYAWpRE)
 
-## វិស័យសិក្សា
+ជ្រើសរើសរូបភាពដើម្បីមើលមេរៀន។ ប្រើប្រភពដែលមានកំណែខាងក្រោម នៅពេល
+វីដេអូបង្ហាញវាក្យសម្ពន្ធ SDK ឬនីតិវិធីចូលរួមចំណែកចាស់។
 
-នៅចុងបញ្ចប់មេរៀននេះ អ្នកនឹងអាច:
+## ទិដ្ឋភាពទូទៅ
 
-- យល់ដឹងពីរចនាសម្ព័ន្ធនៃសហគមន៍ និងប្រព័ន្ធសេដ្ឋកិច្ច MCP
-- ចូលរួមយ៉ាងមានប្រសិទ្ធភាពក្នុងកម្មវិធីសហគមន៍ MCP និងការពិភាក្សា
-- រួមចំណែកទៅក្នុងឃ្លាំងប្រភពបើក MCP
-- បង្កើតនិងចែករំលែកឧបករណ៍ និងម៉ាស៊ីនបម្រើ MCP ផ្ទាល់ខ្លួន
-- តាមដានអនុសាសន៍ល្អបំផុតសម្រាប់ការអភិវឌ្ឍ និងការសហការក្នុង MCP
-- រកឃើញធនធាន និងស៊ុមសម្រាប់ការអភិវឌ្ឍ MCP
+ចូលរួមចំណែកក្នុង Model Context Protocol (MCP) តាមរយៈឯកសារ របាយការណ៍បញ្ហា
+ការកែតម្រូវ Software Development Kit (SDK) និងម៉ាស៊ីនមេដែលថែទាំដោយឯករាជ្យ។ មេរៀននេះភ្ជាប់ការណែនាំសហគមន៍ជាមួយឧបករណ៍ដែលអាចដំណើរការបានសម្រាប់
+ទិន្នន័យដែលបំបែកដោយក្បៀស
+តម្លៃ (CSV)ជាទម្រង់អត្ថបទសម្រាប់ទិន្នន័យជាតារាង។
 
-## ប្រព័ន្ធសេដ្ឋកិច្ចសហគមន៍ MCP
+SDK គឺជាបណ្ណាល័យដែលជួយអ្នកអនុវត្តពិធីការ។ គំរូនេះប្រើ
+Python SDK `mcp==2.3.0` និង CPython `3.13.17`។ កំណែកញ្ចប់ និង
+កំណែពិធីការគឺជាឧបករណ៍សម្គាល់ខុសគ្នា។
 
-ប្រព័ន្ធសេដ្ឋកិច្ច MCP មានអង្គភាពនិងអ្នកចូលរួមជាច្រើនដែលធ្វើការជាមួយគ្នាដើម្បីជំរុញវិធានការ។
+## គោលបំណងសិក្សា
 
-### ធាតុសំខាន់នៃសហគមន៍
+នៅចុងបញ្ចប់មេរៀននេះ អ្នកនឹងអាច៖
 
-1. **អ្នកថែទាំវិធានការ​កម្រិត​មូលដ្ឋាន**៖ អង្គការដើម [Model Context Protocol GitHub](https://github.com/modelcontextprotocol) ធ្វើការថែទាំលិខិតបញ្ជាក់មូលដ្ឋាន MCP និងការអនុវត្តតំណាង
-2. **អ្នកអភិវឌ្ឍឧបករណ៍**៖ បុគ្គល និងក្រុមដែលបង្កើតឧបករណ៍ និងម៉ាស៊ីនបម្រើ MCP
-3. **អ្នកផ្តល់សេវាកម្មបញ្ចូល**៖ ក្រុមហ៊ុនដែលបញ្ចូល MCP ទៅក្នុងផលិតផល និងសេវាកម្មរបស់ពួកគេ
-4. **អ្នកប្រើប្រាស់ចុងក្រោយ**៖ អ្នកអភិវឌ្ឍន៍ និងអង្គការដែលប្រើ MCP ក្នុងកម្មវិធីរបស់ពួកគេ
-5. **អ្នករួមចំណែក**៖ សមាជិកសហគមន៍ដែលរួមចំណែកកូដ អ្នកឯកសារ ឬធនធានផ្សេងទៀត
+- ស្វែងរកសហគមន៍ MCP និងបណ្តាញចូលរួមចំណែកដែលសមស្រប។
+- បែងចែកការផ្លាស់ប្តូរលក្ខណៈបច្ចេកទេសពីការចូលរួមចំណែកផ្នែក SDK និងម៉ាស៊ីនមេ។
+- ដំណើរការ និងស្វែងយល់ពីឧបករណ៍ MCP ផ្ទាល់ខ្លួន។
+- រៀបចំការចូលរួមចំណែកដែលមានវិសាលភាពច្បាស់លាស់ និងភស្តុតាងដែលអាចធ្វើឡើងវិញបាន។
+- ពន្យល់ពីរបៀបចែករំលែកម៉ាស៊ីនមេ ដោយមិនប្រឌិត API កញ្ចប់កម្រិតពិធីការ។
+
+## ប្រព័ន្ធអេកូសហគមន៍ MCP
+
+អ្នកថែទាំពិធីការ អ្នកថែទាំ SDK អ្នកបង្កើតម៉ាស៊ីនមេ អ្នកផ្តល់ការរួមបញ្ចូល
+និងអ្នកប្រើប្រាស់ ចូលរួមចំណែកក្នុងឃ្លាំងកូដខុសៗគ្នា។ ចាប់ផ្តើមពីសេចក្តីណែនាំ
+អំពីការចូលរួមចំណែករបស់គម្រោង ជាជាងសន្មតថាមានដំណើរការតែមួយដែលអនុវត្តបានគ្រប់ទីកន្លែង។
+កំណត់ត្រា **បញ្ហា** ពិពណ៌នាអំពីបញ្ហា ឬសំណើមួយ; សំណើទាញយក **ការផ្លាស់ប្តូរ (PR)** ស្នើ
+ការផ្លាស់ប្តូរជាក់លាក់មួយឱ្យអ្នកដទៃពិនិត្យ។ ម៉ាស៊ីនមេបង្ហាញប្រតិបត្តិការដែលហៅថា
+**ឧបករណ៍**, ហើយកម្មវិធីអតិថិជនស្នើប្រតិបត្តិការទាំងនោះជំនួសឱ្យម៉ាស៊ីនផ្ទុករបស់វា។
+
+### បណ្តាញ និងធនធានផ្លូវការ
+
+- [អង្គការ MCP លើ GitHub](https://github.com/modelcontextprotocol)
+- [ឯកសារ MCP](https://modelcontextprotocol.io/)
+- [លក្ខណៈបច្ចេកទេស MCP](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [បណ្តាញទំនាក់ទំនង MCP](https://modelcontextprotocol.io/community/communication)
+- [ក្រុមការងារ និងក្រុមចំណាប់អារម្មណ៍](https://modelcontextprotocol.io/community/working-interest-groups)
+- [ម៉ាស៊ីនមេយោង](https://github.com/modelcontextprotocol/servers)
+- [ទិដ្ឋភាពទូទៅរបស់ SDK ផ្លូវការ](https://modelcontextprotocol.io/docs/sdk)
+- [MCP Registry](https://modelcontextprotocol.io/registry/about)
 
 ### ធនធានសហគមន៍
 
-#### បណ្ដាញផ្លូវការ
-
-- [អង្គការមា្មន MCP GitHub](https://github.com/modelcontextprotocol)
-- [ឯកសារមា្មន MCP](https://modelcontextprotocol.io/)
-- [លិខិតបញ្ជាក់មា្មន MCP](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [ការពិភាក្សានៅ GitHub](https://github.com/orgs/modelcontextprotocol/discussions)
-- [ឃ្លាំងឧទាហរណ៍ & ម៉ាស៊ីនបម្រើ MCP](https://github.com/modelcontextprotocol/servers)
-
-#### ធនធានជំនួយពីសហគមន៍
-
-- [អតិថិជន MCP](https://modelcontextprotocol.io/clients) - បញ្ជីអតិថិជនដែលគាំទ្រការបញ្ចូល MCP
-- [ម៉ាស៊ីនបម្រើ MCP សហគមន៍](https://github.com/modelcontextprotocol/servers?tab=readme-ov-file#-community-servers) - បញ្ជីកើនឡើងនៃម៉ាស៊ីនបម្រើ MCP ដែលបានអភិវឌ្ឍដោយសហគមន៍
-- [ម៉ាស៊ីនបម្រើ MCP អស្ចារ្យ](https://github.com/wong2/awesome-mcp-servers) - បញ្ជីវាយតម្លៃនៃម៉ាស៊ីនបម្រើ MCP
-- [PulseMCP](https://www.pulsemcp.com/) - មជ្ឈមណ្ឌលសហគមន៍ និងសេចក្តីជូនដំណឹងសម្រាប់ការរកឃើញធនធាន MCP
-- [Remote OpenClaw](https://www.remoteopenclaw.com/) - បញ្ជីស្វែងរកដោយឥតគិតថ្លៃនៃម៉ាស៊ីនបម្រើ MCP, ជំនាញភ្នាក់ងារ និងផ្លាកឈ្មោះបន្ថែម
-- [ម៉ាស៊ីនបម្រើ Discord](https://discord.gg/jHEGxQu2a5) - ភ្ជាប់ជាមួយអ្នកអភិវឌ្ឍ MCP
-- ការអនុវត្ត SDK ជាភាសាផ្សេងៗ
-- ការបង្ហោះប្លុក និងមេរៀន
-
-## ការរួមចំណែកទៅ MCP
-
-### ប្រភេទការរួមចំណែក
-
-ប្រព័ន្ធសេដ្ឋកិច្ច MCP ស្វាគមន៍ប្រភេទការរួមចំណែកជាច្រើន:
-
-1. **ការរួមចំណែកកូដ**:
-   - ការកែលម្អកម្មវិធីមូលដ្ឋាន
-   - ការជួសជុលកំហុស
-   - ការអនុវត្តឧបករណ៍ និងម៉ាស៊ីនបម្រើ
-   - បណ្ណាល័យអតិថិជន/ម៉ាស៊ីនបម្រើជាភាសាផ្សេងៗ
-
-2. **ឯកសារ**:
-   - កែលម្អឯកសារដែលមានស្រាប់
-   - បង្កើតមេរៀននិងមគ្គុទេសក៍
-   - ថតបំលែងឯកសារ
-   - បង្កើតឧទាហរណ៍ និងកម្មវិធីសាកល្បង
-
-3. **ការគាំទ្រសហគមន៍**:
-   - ផ្តល់ចម្លើយសំណួរនៅលើកម្រិតម៉ោងនិងពិភាក្សា
-   - សាកល្បងនិងរាយការណ៍បញ្ហា
-   - រៀបចំព្រឹត្តិការណ៍សហគមន៍
-   - វៃឆៃអ្នករួមចំណែកថ្មី
-
-### ដំណើរការចូលរួម: វិធានការមូលដ្ឋាន
-
-ដើម្បីរួមចំណែកទៅការផ្ដោតមេដឹកនាំ MCP ឬការអនុវត្តផ្លូវការនៅក្នុង [ជំហានចូលរួមផ្លូវការ](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md) សូមអនុវត្តតាមគោលការណ៍ទាំងនេះ៖
-
-1. **ភាពសាមញ្ញ និងអប្បបរមា**៖ លិខិតបញ្ជាក់ MCP រក្សានូវកម្រិតខ្ពស់សម្រាប់ការបន្ថែមគំនិតថ្មី។ វាស្រួលបន្ថែមរឿងទៅលិខិតបញ្ជកជាងការដកចេញ។
-
-2. **វិធីសាស្រ្តកន្រ្តាក់**៖ ការផ្លាស់ប្ដូរលិខិតបញ្ជកគួរត្រូវមានមូលដ្ឋានលើបញ្ហាការអនុវត្តជាក់លាក់ មិនមែនគិតជាផ្នែកជាមូលដ្ឋាន។
-
-3. **ជំហាននៃសំណើ**:
-   - កំណត់: ស្វែងយល់ពីលំហរការបញ្ហា បញ្ជាក់ថាអ្នកប្រើ MCP ផ្សេងទៀតក៏ជួបប្រទៈបញ្ហាដូចគ្នា
-   - សំណុំផ្សេងៗ: បង្កើតដំណោះស្រាយ ធ្វើបង្ហាញការចេញអនុវត្តជាក់ស្តែង
-   - សរសេរ: dựa trênផ្នែកសំណំសំណើ សរសេរលិខិតបញ្ជាក់
-
-### ការតំឡើងបរិយាកាសអភិវឌ្ឍ
-
-```bash
-# បង្កើតសាខារបស់仓库
-git clone https://github.com/YOUR-USERNAME/modelcontextprotocol.git
-cd modelcontextprotocol
-
-# តំឡើងបណ្ដាប់ dependency
-npm install
-
-# សម្រាប់ការប្រែប្រួល schema ផ្ទៀងផ្ទាត់ និងបង្កើត schema.json:
-npm run check:schema:ts
-npm run generate:schema
-
-# សម្រាប់ការផ្លាស់ប្តូរឯកសារ
-npm run check:docs
-npm run format
-
-# 미리보기 문서를 로컬에서 (ជម្រើស):
-npm run serve:docs
-```
-
-### ឧទាហរណ៍: រួមចំណែកជួសជុលកំហុស
-
-```javascript
-// កូដដើមដែលមានកំហុសនៅក្នុង typescript-sdk
-export function validateResource(resource: unknown): resource is MCPResource {
-  if (!resource || typeof resource !== 'object') {
-    return false;
-  }
-  
-  // កំហុស៖ ខ្វះការផ្ទៀងផ្ទាត់លក្ខណៈ
-  // ការអនុវត្តបច្ចុប្បន្នៈ
-  const hasName = 'name' in resource;
-  const hasSchema = 'schema' in resource;
-  
-  return hasName && hasSchema;
-}
-
-// ការអនុវត្តដែលបានកែប្រែ​ក្នុងការរួមចំណែក
-export function validateResource(resource: unknown): resource is MCPResource {
-  if (!resource || typeof resource !== 'object') {
-    return false;
-  }
-  
-  // ការផ្ទៀងផ្ទាត់កែលម្អ
-  const hasName = 'name' in resource && typeof (resource as MCPResource).name === 'string';
-  const hasSchema = 'schema' in resource && typeof (resource as MCPResource).schema === 'object';
-  const hasDescription = !('description' in resource) || typeof (resource as MCPResource).description === 'string';
-  
-  return hasName && hasSchema && hasDescription;
-}
-```
-
-### ឧទាហរណ៍: រួមចំណែកឧបករណ៍ថ្មីទៅបណ្ណាល័យស្តង់ដារ
-
-```python
-# ឧទាហរណ៍ការរួមចំណែក៖ ឧបករណ៍ដំណើរការទិន្នន័យ CSV សម្រាប់បណ្ណាល័យស្តង់ដារ MCP
-
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-import pandas as pd
-import io
-import json
-from typing import Dict, Any, List, Optional
-
-class CsvProcessingTool(Tool):
-    """
-    Tool for processing and analyzing CSV data.
-    
-    This tool allows models to extract information from CSV files,
-    run basic analysis, and convert data between formats.
-    """
-    
-    def get_name(self):
-        return "csvProcessor"
-        
-    def get_description(self):
-        return "Processes and analyzes CSV data"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "csvData": {
-                    "type": "string", 
-                    "description": "CSV data as a string"
-                },
-                "csvUrl": {
-                    "type": "string",
-                    "description": "URL to a CSV file (alternative to csvData)"
-                },
-                "operation": {
-                    "type": "string",
-                    "enum": ["summary", "filter", "transform", "convert"],
-                    "description": "Operation to perform on the CSV data"
-                },
-                "filterColumn": {
-                    "type": "string",
-                    "description": "Column to filter by (for filter operation)"
-                },
-                "filterValue": {
-                    "type": "string",
-                    "description": "Value to filter for (for filter operation)"
-                },
-                "outputFormat": {
-                    "type": "string",
-                    "enum": ["json", "csv", "markdown"],
-                    "default": "json",
-                    "description": "Output format for the processed data"
-                }
-            },
-            "oneOf": [
-                {"required": ["csvData", "operation"]},
-                {"required": ["csvUrl", "operation"]}
-            ]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # ដកយកប៉ារ៉ាម៉ែត្រ
-            operation = request.parameters.get("operation")
-            output_format = request.parameters.get("outputFormat", "json")
-            
-            # ទទួលបានទិន្នន័យ CSV ពីទិន្នន័យថ្នាក់ដេរ ឬ URL
-            df = await self._get_dataframe(request)
-            
-            # ដំណើរការតាមមុខងារដែលបានស្នើសុំ
-            result = {}
-            
-            if operation == "summary":
-                result = self._generate_summary(df)
-            elif operation == "filter":
-                column = request.parameters.get("filterColumn")
-                value = request.parameters.get("filterValue")
-                if not column:
-                    raise ToolExecutionException("filterColumn is required for filter operation")
-                result = self._filter_data(df, column, value)
-            elif operation == "transform":
-                result = self._transform_data(df, request.parameters)
-            elif operation == "convert":
-                result = self._convert_format(df, output_format)
-            else:
-                raise ToolExecutionException(f"Unknown operation: {operation}")
-            
-            return ToolResponse(result=result)
-        
-        except Exception as e:
-            raise ToolExecutionException(f"CSV processing failed: {str(e)}")
-    
-    async def _get_dataframe(self, request: ToolRequest) -> pd.DataFrame:
-        """Gets a pandas DataFrame from either CSV data or URL"""
-        if "csvData" in request.parameters:
-            csv_data = request.parameters.get("csvData")
-            return pd.read_csv(io.StringIO(csv_data))
-        elif "csvUrl" in request.parameters:
-            csv_url = request.parameters.get("csvUrl")
-            return pd.read_csv(csv_url)
-        else:
-            raise ToolExecutionException("Either csvData or csvUrl must be provided")
-    
-    def _generate_summary(self, df: pd.DataFrame) -> Dict[str, Any]:
-        """Generates a summary of the CSV data"""
-        return {
-            "columns": df.columns.tolist(),
-            "rowCount": len(df),
-            "columnCount": len(df.columns),
-            "numericColumns": df.select_dtypes(include=['number']).columns.tolist(),
-            "categoricalColumns": df.select_dtypes(include=['object']).columns.tolist(),
-            "sampleRows": json.loads(df.head(5).to_json(orient="records")),
-            "statistics": json.loads(df.describe().to_json())
-        }
-    
-    def _filter_data(self, df: pd.DataFrame, column: str, value: str) -> Dict[str, Any]:
-        """Filters the DataFrame by a column value"""
-        if column not in df.columns:
-            raise ToolExecutionException(f"Column '{column}' not found")
-            
-        filtered_df = df[df[column].astype(str).str.contains(value)]
-        
-        return {
-            "originalRowCount": len(df),
-            "filteredRowCount": len(filtered_df),
-            "data": json.loads(filtered_df.to_json(orient="records"))
-        }
-    
-    def _transform_data(self, df: pd.DataFrame, params: Dict[str, Any]) -> Dict[str, Any]:
-        """Transforms the data based on parameters"""
-        # ការអនុវត្តនឹងរួមបញ្ចូលការបម្លែងផ្សេងៗ
-        return {
-            "status": "success",
-            "message": "Transformation applied"
-        }
-    
-    def _convert_format(self, df: pd.DataFrame, format: str) -> Dict[str, Any]:
-        """Converts the DataFrame to different formats"""
-        if format == "json":
-            return {
-                "data": json.loads(df.to_json(orient="records")),
-                "format": "json"
-            }
-        elif format == "csv":
-            return {
-                "data": df.to_csv(index=False),
-                "format": "csv"
-            }
-        elif format == "markdown":
-            return {
-                "data": df.to_markdown(),
-                "format": "markdown"
-            }
-        else:
-            raise ToolExecutionException(f"Unsupported output format: {format}")
-```
-
-### ទ្រឹស្តីបញ្ចូលរួមចំណែក
-
-ដើម្បីធ្វើការរួមចំណែកជោគជ័យទៅគម្រោង MCP:
-
-1. **ចាប់ផ្ដើមតូចៗ**: ចាប់ផ្ដើមដោយឯកសារ ជួសជុលកំហុស ឬកែលម្អតិចតួច
-2. **អនុវត្តក្បួនស្ទីល**: ទំរង់តាមស្ទីល និងរៀបចំកូដនៃគម្រោង
-3. **សរសេរប្រឡង**: រួមបញ្ចូលការប្រឡងឯកតាសម្រាប់កូដរបស់អ្នក
-4. **ផ្តល់ឯកសារធ្វើការ**: បន្ថែមឯកសារបញ្ជាក់ច្បាស់លាស់សម្រាប់មុខងារថ្មី ឬការផ្លាស់ប្ដូរ
-5. **ដាក់សំណើ PR តែមួយចំណុច**: រក្សាការស្នើសុំផ្ដិតពិនិត្យនៅលើបញ្ហា ឬមុខងារតែមួយ
-6. **ចូលរួមជាមួយមតិយោបល់**: បទពិសោធន៍តបតាមមតិយោបល់លើការរួមចំណែករបស់អ្នក
-
-### លំហូរប្រតិបត្ដិការរួមចំណែកឧទាហរណ៍
-
-```bash
-# ចម្លងឃ្លាំងទិន្នន័យ
-git clone https://github.com/modelcontextprotocol/typescript-sdk.git
-cd typescript-sdk
-
-# បង្កើតសាខាថ្មីសម្រាប់ការរួមចំណែករបស់អ្នក
-git checkout -b feature/my-contribution
-
-# សូមធ្វើការផ្លាស់ប្តូររបស់អ្នក
-# ...
-
-# ប្រតិបត្តិការសាកល្បងដើម្បីធានាថាការផ្លាស់ប្តូររបស់អ្នកមិនបំផ្លាញមុខងារដែលមានរួចហើយ
-npm test
-
-# ប្តូរប្រែរបស់អ្នកជាមួយសារ​ពណ៌នាសង្ខេប
-git commit -am "Fix validation in resource handler"
-
-# ផ្តោតសាខារបស់អ្នកទៅកាន់សាខាដែលបានបំបែករបស់អ្នក
-git push origin feature/my-contribution
-
-# បង្កើតសំណើបញ្ចូលពីសាខារបស់អ្នកទៅឃ្លាំងទិន្នន័យមេ
-# បន្ទាប់មកចូលរួមជាមួយមតិយោបល់ និងត្រឡប់ទៅកែលម្អ PR របស់អ្នកបើត្រូវការ
-```
-
-## បង្កើតនិងចែករំលែកម៉ាស៊ីនបម្រើ MCP
-
-មួយក្នុងចំណោមវិធីមានតម្លៃបំផុតក្នុងការរួមចំណែកទៅប្រព័ន្ធសេដ្ឋកិច្ច MCP គឺការបង្កើតនិងចែករំលែកម៉ាស៊ីនបម្រើ MCP ផ្ទាល់ខ្លួន។ សហគមន៍បានអភិវឌ្ឍម៉ាស៊ីនបម្រើជាច្រើនសម្រាប់សេវាកម្មនិងករណីប្រើប្រាស់ផ្សេងៗ។
-
-### ស៊ុមអភិវឌ្ឍម៉ាស៊ីនបម្រើ MCP
-
-មានស៊ុមជាច្រើនសម្រាប់ធ្វើឲ្យការអភិវឌ្ឍម៉ាស៊ីនបម្រើ MCP ងាយស្រួល:
-
-1. **SDK ផ្លូវការ** (ពិនិត្យ
-    [ឯកសារ SDK](https://modelcontextprotocol.io/docs/sdk) សម្រាប់ភាពគាំទ្រលើកំណែសំណើ
-    នីមួយៗ):
-   - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-   - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-   - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-   - [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
-   - [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
-   - [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-   - [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk)
-   - [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk)
-
-2. **ស៊ុមសហគមន៍**:
-   - [MCP-Framework](https://mcp-framework.com/) - បង្កើតម៉ាស៊ីនបម្រើ MCP យ៉ាងគូរនិងរហ័សនៅក្នុង TypeScript
-   - [MCP Declarative Java SDK](https://github.com/codeboyzhou/mcp-declarative-java-sdk) - ម៉ាស៊ីនបម្រើ MCP ដោយអannotation ជាមួយ Java
-   - [Quarkus MCP Server SDK](https://github.com/quarkiverse/quarkus-mcp-server) - ស៊ុម Java សម្រាប់ម៉ាស៊ីនបម្រើ MCP
-   - [Next.js MCP Server Template](https://github.com/vercel-labs/mcp-for-next.js) - គំរូគម្រោង Next.js សម្រាប់ម៉ាស៊ីនបម្រើ MCP
-
-### ការអភិវឌ្ឍឧបករណ៍ចែករំលែក
-
-#### ឧទាហរណ៍ .NET: បង្កើតកញ្ចប់ឧបករណ៍ចែករំលែក
-
-```csharp
-// Create a new .NET library project
-// dotnet new classlib -n McpFinanceTools
-
-using Microsoft.Mcp.Tools;
-using System.Threading.Tasks;
-using System.Net.Http;
-using System.Text.Json;
-
-namespace McpFinanceTools
-{
-    // Stock quote tool
-    public class StockQuoteTool : IMcpTool
-    {
-        private readonly HttpClient _httpClient;
-        
-        public StockQuoteTool(HttpClient httpClient = null)
-        {
-            _httpClient = httpClient ?? new HttpClient();
-        }
-        
-        public string Name => "stockQuote";
-        public string Description => "Gets current stock quotes for specified symbols";
-        
-        public object GetSchema()
-        {
-            return new {
-                type = "object",
-                properties = new {
-                    symbol = new { 
-                        type = "string",
-                        description = "Stock symbol (e.g., MSFT, AAPL)" 
-                    },
-                    includeHistory = new { 
-                        type = "boolean",
-                        description = "Whether to include historical data",
-                        default = false
-                    }
-                },
-                required = new[] { "symbol" }
-            };
-        }
-        
-        public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-        {
-            // Extract parameters
-            string symbol = request.Parameters.GetProperty("symbol").GetString();
-            bool includeHistory = false;
-            
-            if (request.Parameters.TryGetProperty("includeHistory", out var historyProp))
-            {
-                includeHistory = historyProp.GetBoolean();
-            }
-            
-            // Call external API (example)
-            var quoteResult = await GetStockQuoteAsync(symbol);
-            
-            // Add historical data if requested
-            if (includeHistory)
-            {
-                var historyData = await GetStockHistoryAsync(symbol);
-                quoteResult.Add("history", historyData);
-            }
-            
-            // Return formatted result
-            return new ToolResponse {
-                Result = JsonSerializer.SerializeToElement(quoteResult)
-            };
-        }
-        
-        private async Task<Dictionary<string, object>> GetStockQuoteAsync(string symbol)
-        {
-            // Implementation would call a real stock API
-            // This is a simplified example
-            return new Dictionary<string, object>
-            {
-                ["symbol"] = symbol,
-                ["price"] = 123.45,
-                ["change"] = 2.5,
-                ["percentChange"] = 1.2,
-                ["lastUpdated"] = DateTime.UtcNow
-            };
-        }
-        
-        private async Task<object> GetStockHistoryAsync(string symbol)
-        {
-            // Implementation would get historical data
-            // Simplified example
-            return new[]
-            {
-                new { date = DateTime.Now.AddDays(-7).Date, price = 120.25 },
-                new { date = DateTime.Now.AddDays(-6).Date, price = 122.50 },
-                new { date = DateTime.Now.AddDays(-5).Date, price = 121.75 }
-                // More historical data...
-            };
-        }
-    }
-}
-
-// Create package and publish to NuGet
-// dotnet pack -c Release
-// dotnet nuget push bin/Release/McpFinanceTools.1.0.0.nupkg -s https://api.nuget.org/v3/index.json -k YOUR_API_KEY
-```
-
-#### ឧទាហរណ៍ Java: បង្កើតកញ្ចប់ Maven សម្រាប់ឧបករណ៍
-
-```java
-// ការកំណត់រចនាសម្ព័ន្ធ pom.xml សម្រាប់កញ្ចប់ឧបករណ៍ MCP ដែលអាចចែករំលែកបាន
-<!-- 
-<project>
-    <groupId>com.example</groupId>
-    <artifactId>mcp-weather-tools</artifactId>
-    <version>1.0.0</version>
-    
-    <dependencies>
-        <dependency>
-            <groupId>com.mcp</groupId>
-            <artifactId>mcp-server</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-    </dependencies>
-    
-    <distributionManagement>
-        <repository>
-            <id>github</id>
-            <name>GitHub Packages</name>
-            <url>https://maven.pkg.github.com/username/mcp-weather-tools</url>
-        </repository>
-    </distributionManagement>
-</project>
--->
-
-package com.example.mcp.weather;
-
-import com.mcp.tools.Tool;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-import com.mcp.tools.ToolExecutionException;
-
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.URI;
-import java.util.HashMap;
-import java.util.Map;
-
-public class WeatherForecastTool implements Tool {
-    private final HttpClient httpClient;
-    private final String apiKey;
-    
-    public WeatherForecastTool(String apiKey) {
-        this.httpClient = HttpClient.newHttpClient();
-        this.apiKey = apiKey;
-    }
-    
-    @Override
-    public String getName() {
-        return "weatherForecast";
-    }
-    
-    @Override
-    public String getDescription() {
-        return "Gets weather forecast for a specified location";
-    }
-    
-    @Override
-    public Object getSchema() {
-        Map<String, Object> schema = new HashMap<>();
-        // ការកំណត់ស្វ័យរូបបទ...
-        return schema;
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        try {
-            String location = request.getParameters().get("location").asText();
-            int days = request.getParameters().has("days") ? 
-                request.getParameters().get("days").asInt() : 3;
-            
-            // ហៅ API អាកាសធាតុ
-            Map<String, Object> forecast = getForecast(location, days);
-            
-            // ស្ថាបនាការឆ្លើយតប
-            return new ToolResponse.Builder()
-                .setResult(forecast)
-                .build();
-        } catch (Exception ex) {
-            throw new ToolExecutionException("Weather forecast failed: " + ex.getMessage(), ex);
-        }
-    }
-    
-    private Map<String, Object> getForecast(String location, int days) {
-        // អនុវត្តន៍នឹងហៅ API អាកាសធាតុ
-        // ឧទាហរណ៍ដែលបានសម្រួល
-        Map<String, Object> result = new HashMap<>();
-        // បន្ថែមទិន្នន័យព្យាករណ៍...
-        return result;
-    }
-}
-
-// ស្ថាបនា និងផ្សព្វផ្សាយដោយប្រើ Maven
-// mvn clean package
-// mvn deploy
-```
-
-#### ឧទាហរណ៍ Python: បោះពុម្ពកញ្ចប់ PyPI
-
-```python
-# រចនាសម្ព័ន្ធថតសម្រាប់ផាគច PyPI:
-# mcp_nlp_tools/
-# ├── LICENSE
-# ├── README.md
-# ├── setup.py
-# ├── mcp_nlp_tools/
-# │   ├── __init__.py
-# │   ├── sentiment_tool.py
-# │   └── translation_tool.py
-
-# ឧទាហរណ៍ setup.py
-"""
-from setuptools import setup, find_packages
-
-setup(
-    name="mcp_nlp_tools",
-    version="0.1.0",
-    packages=find_packages(),
-    install_requires=[
-        "mcp_server>=1.0.0",
-        "transformers>=4.0.0",
-        "torch>=1.8.0"
-    ],
-    author="Your Name",
-    author_email="your.email@example.com",
-    description="MCP tools for natural language processing tasks",
-    long_description=open("README.md").read(),
-    long_description_content_type="text/markdown",
-    url="https://github.com/username/mcp_nlp_tools",
-    classifiers=[
-        "Programming Language :: Python :: 3",
-        "License :: OSI Approved :: MIT License",
-        "Operating System :: OS Independent",
-    ],
-    python_requires=">=3.8",
-)
-"""
-
-# ឧទាហរណ៍ការអនុវត្ត​ឧបករណ៍ NLP (sentiment_tool.py)
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-from transformers import pipeline
-import torch
-
-class SentimentAnalysisTool(Tool):
-    """MCP tool for sentiment analysis of text"""
-    
-    def __init__(self, model_name="distilbert-base-uncased-finetuned-sst-2-english"):
-        # បញ្ចូលម៉ូដែលវិភាគ​អារម្មណ៍
-        self.sentiment_analyzer = pipeline("sentiment-analysis", model=model_name)
-    
-    def get_name(self):
-        return "sentimentAnalysis"
-        
-    def get_description(self):
-        return "Analyzes the sentiment of text, classifying it as positive or negative"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "text": {
-                    "type": "string", 
-                    "description": "The text to analyze for sentiment"
-                },
-                "includeScore": {
-                    "type": "boolean",
-                    "description": "Whether to include confidence scores",
-                    "default": True
-                }
-            },
-            "required": ["text"]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # ដកស្រង់ប៉ារ៉ាម៉ែត្រ
-            text = request.parameters.get("text")
-            include_score = request.parameters.get("includeScore", True)
-            
-            # វិភាគអារម្មណ៍
-            sentiment_result = self.sentiment_analyzer(text)[0]
-            
-            # ទ្រង់ទ្រាយលទ្ធផល
-            result = {
-                "sentiment": sentiment_result["label"],
-                "text": text
-            }
-            
-            if include_score:
-                result["score"] = sentiment_result["score"]
-            
-            # ត្រឡប់លទ្ធផល
-            return ToolResponse(result=result)
-            
-        except Exception as e:
-            raise ToolExecutionException(f"Sentiment analysis failed: {str(e)}")
-
-# ដើម្បីផ្សាយបញ្ចេញ:
-# python setup.py sdist bdist_wheel
-# python -m twine upload dist/*
-```
-
-### ចែករំលែកអនុសាសន៍ល្អបំផុត
-
-នៅពេលចែករំលែកឧបករណ៍ MCP ជាមួយសហគមន៍:
-
-1. **ឯកសារបនComple ត**:
-   - បញ្ជាក់គោលបំណង, របៀបប្រើ និងឧទាហរណ៍
-   - ពន្យល់ព្រិត្តិការនិងតម្លៃត្រឡប់
-   - អ្នករក្សាទុកឯកសារផ្សេងៗ
-
-2. **ការដោះស្រាយកំហុស**:
-   - អនុវត្តការដោះស្រាយកំហុសយ៉ាងរឹងមាំ
-   - ផ្តល់សារ​កំហុស​មាន​ប្រយោជន៍
-   - ដោះស្រាយករណីគ្រោះថ្នាក់ដោយយាំបាន
-
-3. **ការពិចារណាប្រសិទ្ធភាព**:
-   - បង្កើតប្រសិទ្ធភាពសម្រាប់ល្បឿននិងការប្រើប្រាស់ធនធាន
-   - អនុវត្តការចងចាំបណ្ដាញពេលចាំបាច់
-   - ពិចារណាពីជម្រើសធំឡើង
-
-4. **សុវត្ថិភាព**:
-   - ប្រើកូនសោ API សុវត្ថិភាពនិងការផ្ទៀងផ្ទាត់
-   - ពិនិត្យនិងបរិច្ឆេទតម្លើង
-   - អនុវត្តការកំណត់កំណត់អត្រាសម្រាប់ការហៅ API ខាងក្រៅ
-
-5. **ការប្រឡង**:
-   - រួមបញ្ចូលការតេស្តគ្រប់គ្រង
-   - សាកល្បងជាមួយប្រភេទបញ្ចូលផ្សេងៗនិងករណីគ្រោង
-   - ឯកសារដំណើរការតេស្ត
-
-## ការសហការសហគមន៍ និងអនុសាសន៍ល្អបំផុត
-
-ការសហការយ៉ាងមានប្រសិទ្ធភាពគឺជាគន្លងសម្រាប់ ប្រព័ន្ធសេដ្ឋកិច្ច MCP ដែលរីកចម្រើន។
-
-### បណ្ដាញទំនាក់ទំនង
-
-- បញ្ហា និងការពិភាក្សា GitHub
-- សហគមន៍ Microsoft Tech
-- ចំណាត់ Discord និង Slack
-- Stack Overflow (ស្លាក: `model-context-protocol` ឬ `mcp`)
-
-### ការត្រួតពិនិត្យកូដ
-
-នៅពេលត្រួតពិនិត្យការរួមចំណែក MCP:
-
-1. **ភាពច្បាស់លាស់**: តើកូដច្បាស់លាស់និងមានឯកសារពេញលេញទេ?
-2. **ភាពត្រឹមត្រូវ**: តើវាដំណើរការតាមការរំពឹងទុកទេ?
-3. **ភាពស្របគ្នា**: តើវាអនុវត្តតាមច្បាប់គម្រោងទេ?
-4. **ភាពពេញលេញ**: តើមានការតេស្ត និងឯកសារយ៉ាងពេញលេញទេ?
-5. **សុវត្ថិភាព**: តើមានបញ្ហាសុវត្ថិភាពណាមួយទេ?
-
-### ការគ្រប់គ្រងជំនាន់
-
-នៅពេលអភិវឌ្ឍសម្រាប់ MCP:
-
-1. **ជំនាន់វិធានការ**: រក្សាទុកជំនាន់វិធានការដែលឧបករណ៍របស់អ្នកគាំទ្រ
-2. **ឧបករណ៍អតិថិជន**: ពិចារណាអំពីការគាំទ្រខាងក្រោយ
-3. **ម៉ាស៊ីនបម្រើ**: តាមដានមគ្គុទេសក៍អនុវត្តម៉ាស៊ីនបម្រើ
-4. **ការផ្លាស់ប្ដូរបំផ្លាញ**: ច្បាស់លាស់ឯកសារការផ្លាស់ប្ដូរដែលបំផ្លាញ
-
-## គំរូគម្រោងសហគមន៍: កំណត់បង្ហាញឧបករណ៍ MCP
-
-ការរួមចំណែកសហគមន៍សំខាន់មួយអាចជាការអភិវឌ្ឍកំណត់បង្ហាញសាធារណៈសម្រាប់ឧបករណ៍ MCP។
-
-```python
-# គំរូសម្រាប់កម្មវិធីចុះបញ្ជីឧបករណ៍សហគមន៍
-
-from fastapi import FastAPI, HTTPException, Depends
-from pydantic import BaseModel, Field, HttpUrl
-from typing import List, Optional
-import datetime
-import uuid
-
-# ម៉ូដែលសម្រាប់ចុះបញ្ជីឧបករណ៍
-class ToolSchema(BaseModel):
-    """JSON Schema for a tool"""
-    type: str
-    properties: dict
-    required: List[str] = []
-
-class ToolRegistration(BaseModel):
-    """Information for registering a tool"""
-    name: str = Field(..., description="Unique name for the tool")
-    description: str = Field(..., description="Description of what the tool does")
-    version: str = Field(..., description="Semantic version of the tool")
-    schema: ToolSchema = Field(..., description="JSON Schema for tool parameters")
-    author: str = Field(..., description="Author of the tool")
-    repository: Optional[HttpUrl] = Field(None, description="Repository URL")
-    documentation: Optional[HttpUrl] = Field(None, description="Documentation URL")
-    package: Optional[HttpUrl] = Field(None, description="Package URL")
-    tags: List[str] = Field(default_factory=list, description="Tags for categorization")
-    examples: List[dict] = Field(default_factory=list, description="Example usage")
-
-class Tool(ToolRegistration):
-    """Tool with registry metadata"""
-    id: uuid.UUID = Field(default_factory=uuid.uuid4)
-    created_at: datetime.datetime = Field(default_factory=datetime.datetime.now)
-    updated_at: datetime.datetime = Field(default_factory=datetime.datetime.now)
-    downloads: int = Field(default=0)
-    rating: float = Field(default=0.0)
-    ratings_count: int = Field(default=0)
-
-# កម្មវិធី FastAPI សម្រាប់ចុះបញ្ជី
-app = FastAPI(title="MCP Tool Registry")
-
-# មូលដ្ឋានទិន្នន័យក្នុងចងចាំសម្រាប់ឧទាហរណ៍នេះ
-tools_db = {}
-
-@app.post("/tools", response_model=Tool)
-async def register_tool(tool: ToolRegistration):
-    """Register a new tool in the registry"""
-    if tool.name in tools_db:
-        raise HTTPException(status_code=400, detail=f"Tool '{tool.name}' already exists")
-    
-    new_tool = Tool(**tool.dict())
-    tools_db[tool.name] = new_tool
-    return new_tool
-
-@app.get("/tools", response_model=List[Tool])
-async def list_tools(tag: Optional[str] = None):
-    """List all registered tools, optionally filtered by tag"""
-    if tag:
-        return [tool for tool in tools_db.values() if tag in tool.tags]
-    return list(tools_db.values())
-
-@app.get("/tools/{tool_name}", response_model=Tool)
-async def get_tool(tool_name: str):
-    """Get information about a specific tool"""
-    if tool_name not in tools_db:
-        raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
-    return tools_db[tool_name]
-
-@app.delete("/tools/{tool_name}")
-async def delete_tool(tool_name: str):
-    """Delete a tool from the registry"""
-    if tool_name not in tools_db:
-        raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
-    del tools_db[tool_name]
-    return {"message": f"Tool '{tool_name}' deleted"}
-```
+បញ្ជីរាយនាមដែលថែទាំដោយសហគមន៍ ដូចជា
+[Awesome MCP Servers](https://github.com/wong2/awesome-mcp-servers) និង
+[PulseMCP](https://www.pulsemcp.com/) ជួយអ្នកស្វែងរកគម្រោង។ ប៉ុន្តែវាមិនមែនជា
+ភស្តុតាងថាម៉ាស៊ីនមេមានសុវត្ថិភាព មានអ្នកថែទាំ ឬត្រូវគ្នាជាមួយម៉ាស៊ីនផ្ទុករបស់អ្នកទេ។
+ពិនិត្យកូដប្រភព ប្រវត្តិចេញផ្សាយ សិទ្ធិដែលស្នើសុំ និងភស្តុតាងនៃការធ្វើតេស្ត។
+ប្រើទំព័រទំនាក់ទំនងផ្លូវការ ដើម្បីស្វែងរកបណ្តាញពិភាក្សាបច្ចុប្បន្ន
+ជាជាងពឹងផ្អែកលើការអញ្ជើញ ឬស្លាកដែលមិនបានផ្ទៀងផ្ទាត់។
+
+## ការចូលរួមចំណែកក្នុង MCP
+
+### ជ្រើសរើសប្រភេទការចូលរួមចំណែកឱ្យត្រឹមត្រូវ
+
+ស្គីម៉ា **ស្គីម៉ា** ពិពណ៌នាពីរចនាសម្ព័ន្ធទិន្នន័យ។ ការធ្វើតេស្ត **ការត្រឡប់មកវិញនៃបញ្ហា** រកឃើញ
+បញ្ហាដែលបានជួបពីមុន ប្រសិនបើវាកើតឡើងម្តងទៀត។
+
+| ការចូលរួមចំណែក | ភស្តុតាងដែលត្រូវបញ្ចូល |
+| --- | --- |
+| លក្ខណៈបច្ចេកទេស ឬស្គីម៉ា | បញ្ហា កំណែ ការពិភាក្សាក្រុម គំរូដើម |
+| កំហុស SDK | កំណែជាក់លាក់ ការបង្ហាញឡើងវិញ ការធ្វើតេស្តត្រឡប់មកវិញដែលបរាជ័យ |
+| ឯកសារ | ការកែតម្រូវដែលមានប្រភពគាំទ្រ តំណភ្ជាប់ ឧទាហរណ៍ដែលអាចដំណើរការ |
+| ឧបករណ៍ ឬម៉ាស៊ីនមេថ្មី | កំណែ ស្គីម៉ា ដែនកំណត់ ការធ្វើតេស្ត ការដំឡើង |
+| ការគាំទ្រសហគមន៍ | ព័ត៌មានលម្អិតសម្រាប់បង្ហាញឡើងវិញ ដោយគ្មានទិន្នន័យឯកជន |
+
+ប្រើសេចក្តីណែនាំអំពីការចូលរួមចំណែកក្នុងលក្ខណៈបច្ចេកទេសសម្រាប់ការផ្លាស់ប្តូរពិធីការ និងឃ្លាំងកូដរបស់
+SDK ដែលពាក់ព័ន្ធសម្រាប់កំហុស SDK ហើយប្រើសេចក្តីណែនាំរបស់ឃ្លាំងឯកសារ
+សម្រាប់ការកែឯកសារ។ ម៉ាស៊ីនមេថ្មីអាចមាននៅក្នុងឃ្លាំងកូដផ្ទាល់ខ្លួន។
+
+ឯកសារ ការតម្រៀបបញ្ហា ការធ្វើតេស្ត ការណែនាំ និងការកែលម្អលទ្ធភាពប្រើប្រាស់
+ក៏ជាការចូលរួមចំណែកដ៏មានតម្លៃដែរ។ អនុវត្តតាមក្រមសីលធម៌
+អាជ្ញាបណ្ណ តម្រូវការចូលរួមចំណែក និងគោលការណ៍បង្ហាញការជួយពី AI របស់ឃ្លាំងនីមួយៗ។
+
+### ដំណើរការចូលរួមចំណែកលក្ខណៈបច្ចេកទេស
+
+សេចក្តីណែនាំ [ផ្លូវការសម្រាប់ការចូលរួមចំណែក](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md)
+តម្រូវឱ្យមានភស្តុតាងអនុវត្តជាក់ស្តែង ហើយណែនាំឱ្យដាក់សំណើតាម
+[ដំណើរការសំណើកែលម្អលក្ខណៈបច្ចេកទេស (SEP) ។](https://modelcontextprotocol.io/community/sep-guidelines).
+ពិភាក្សាសំណើជាមួយក្រុមការងារពាក់ព័ន្ធ មុនពេលព្រាងវា ហើយ
+ទទួលបានការឧបត្ថម្ភគាំទ្រ មុនពេលសម្គាល់សំណើទាញយក SEP ថារួចរាល់សម្រាប់ពិនិត្យ។
+
+នៅកាលបរិច្ឆេទដែលបានពិនិត្យ មានតែសមាជិកនៃអង្គការ `modelcontextprotocol` GitHub
+ប៉ុណ្ណោះដែលអាចបើកសំណើទាញយកទៅកាន់ឃ្លាំងលក្ខណៈបច្ចេកទេស។
+អ្នកមិនមែនជាសមាជិកគួរប្រើគំរូបញ្ហា ឬក្រុមការងាររបស់វា ដើម្បីឱ្យការផ្លាស់ប្តូរត្រូវបាន
+ពិចារណា។ ការរឹតបន្តឹងនេះមិនមែនជាច្បាប់ទូទៅសម្រាប់ SDK ឬឃ្លាំង
+ម៉ាស៊ីនមេឯករាជ្យទេ; សូមអានសេចក្តីណែនាំរៀងៗខ្លួន។
+
+### រៀបចំឃ្លាំងគោលដៅ
+
+សម្រាប់ការងារលើលក្ខណៈបច្ចេកទេស សូមអនុវត្តតាម
+[សេចក្តីណែនាំអំពីការរៀបចំបច្ចុប្បន្ន](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md#getting-started).
+ប្រើ `.nvmrc` (កំណែ Node) និងកំណែភាពអាស្រ័យក្នុង lockfile (របស់វា)មិនមែន
+តម្រូវការពេលដំណើរការរបស់ SDK ដែលមិនពាក់ព័ន្ធទេ។ ឈ្មោះស្គ្រីបខាងក្រោមត្រូវបានពិនិត្យតាម
+[`package.json` កាលបរិច្ឆេទ `a9a4523`](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/a9a45238191648195b4ebff61afe88d9dfdc0a8b/package.json):
+
+| កិច្ចការ | ស្គ្រីបពីគម្រោងដើម |
+| --- | --- |
+| ផ្ទៀងផ្ទាត់ប្រភពស្គីម៉ា TypeScript | `npm run check:schema:ts` |
+| បង្កើតវត្ថុស្គីម៉ាឡើងវិញ | `npm run generate:schema` |
+| ពិនិត្យឯកសារ | `npm run check:docs` |
+| ធ្វើទ្រង់ទ្រាយប្រភព និងឯកសារ | `npm run format` |
+| មើលជាមុននូវឯកសារ | `npm run serve:docs` |
+
+លំហាត់ CSV ក្នុងតំបន់មិនដំណើរការពាក្យបញ្ជាពីគម្រោងដើមទាំងនេះទេ។ ពាក្យបញ្ជាខ្លះត្រូវការ
+សែលដែលឆបគ្នាជាមួយ POSIX ដូចជា Bash; សូមពិនិត្យសេចក្តីណែនាំពីគម្រោងដើមសម្រាប់
+បរិស្ថានរបស់អ្នក។ កុំកែវត្ថុស្គីម៉ាដែលបានបង្កើតដោយស្វ័យប្រវត្តិដោយដៃ។
+
+## លំហាត់ចូលរួមចំណែក៖ ម៉ាស៊ីនមេ CSV ក្នុងតំបន់
+
+ឧបករណ៍ MCP គឺជាប្រតិបត្តិការដែលម៉ាស៊ីនមេបង្ហាញ មិនមែនជាថ្នាក់រងនៃ
+«បណ្ណាល័យស្តង់ដារ» ដែលកំណត់ដោយពិធីការទេ។ គំរូដែលរៀបចំសម្រាប់កម្មវិធីសិក្សានេះប្រើ
+របស់ Python SDK ផ្លូវការ គឺ `MCPServer` និង `@mcp.tool()` API។
+
+បើក [គំរូដែលអាចដំណើរការ និងសេចក្តីណែនាំអំពីការរៀបចំ](samples/python/README.md).
+លំហាត់នេះជាជម្រើស៖ អ្នកអាចអានការណែនាំអំពីការចូលរួមចំណែក ហើយបន្ត
+ទៅម៉ូឌុល 07 ដោយមិនចាំបាច់ដំឡើងអ្វីទាំងអស់។ វាទាក់ទងគ្នាតាមរយៈស្តង់ដារ
+បញ្ចូល និងបញ្ចេញ (stdio)ដែលជាបណ្តាញទំនាក់ទំនងក្នុងតំបន់ពីដំណើរការមួយទៅដំណើរការមួយ។
+កូដប្រភពពេញលេញមាន៖
+
+- [ម៉ាស៊ីនមេ](../../../06-CommunityContributions/samples/python/csv_server.py)៖ សង្ខេប CSV ត្រងជួរដេកតាម
+  ខ្សែអក្សររងដែលត្រូវគ្នាតាមព្យញ្ជនៈ ឬបម្លែងជួរដេកទៅជាកំណត់ត្រាដែលឆបគ្នានឹង JSON។
+- [កម្មវិធីអតិថិជន](../../../06-CommunityContributions/samples/python/client.py)៖ បើកម៉ាស៊ីនមេតាម stdio ផ្ញើ
+  សំណើស្វែងរក រាយបញ្ជីឧបករណ៍របស់វា និងសាកល្បងប្រតិបត្តិការនីមួយៗ។
+- [ការធ្វើតេស្ត](../../../06-CommunityContributions/samples/python/test_csv_server.py)៖ ផ្ទៀងផ្ទាត់ឥរិយាបថ CSV ការកំណត់
+  បញ្ចូល កំហុសដែលបង្ហាញច្បាស់ និងសំណើពិធីការជាក់ស្តែង។
+
+លំហាត់នេះទទួលយកតែអត្ថបទ CSV ប៉ុណ្ណោះ។ វាមិនទាញយក URL អានឯកសារក្នុងមូលដ្ឋាន
+ផ្ទុកម៉ូដែល ឬតម្រូវឱ្យប្រើ pandas ទេ។ ទំហំបញ្ចូលកំណត់ត្រឹម 16,384 បៃនៃ UTF-8
+(ជាការអ៊ិនកូដតួអក្សរ)ជួរដេកទិន្នន័យ 100 និងជួរឈរ 32។ វាបដិសេធ
+ក្បាលជួរឈរដែលស្ទួន ឬទទេ និងចំនួនធាតុក្នុងជួរដេកដែលមិនស៊ីគ្នា។ តម្លៃ CSV នៅតែជា
+ខ្សែអក្សរ៖ ការបម្លែងមិនទាយប្រភេទ
+លេខ មិនដំណើរការរូបមន្ត ឬកែប្រែឯកសារទេ។
+
+### ចូលរួមចំណែកកែបញ្ហា
+
+សន្មតថាតម្រង CSV មួយចាត់ទុកតម្លៃស្វែងរករបស់អ្នកប្រើខុស ដោយយល់ថាវាជាកន្សោម
+ធម្មតា។ ចំណុច `.` មួយនឹងត្រូវគ្នានឹងជួរដេកស្ទើរតែទាំងអស់ ជំនួសឱ្យ
+សញ្ញាចុច។ គំរូនេះ
+[`test_literal_filter`](../../../06-CommunityContributions/samples/python/test_csv_server.py) បង្ហាញ
+ឥរិយាបថដែលចង់បាន តាមរយៈការហៅឧបករណ៍ពិត។ នេះជាលំហាត់កម្មវិធីសិក្សា មិនមែនជាការអះអាង
+ថា SDK ផ្លូវការមានកំហុសនោះទេ។
+
+សម្រាប់ការចូលរួមចំណែកក្នុងគម្រោងដែលមានស្រាប់៖
+
+1. បង្ហាញឥរិយាបថដែលបានរាយការណ៍ឡើងវិញលើកំណែជាក់លាក់មួយ។
+2. បន្ថែមការធ្វើតេស្តត្រឡប់មកវិញដែលផ្តោតច្បាស់ ហើយបរាជ័យមុនពេលកែ។
+3. ធ្វើការកែតម្រូវតូចបំផុត ហើយដំណើរការការត្រួតពិនិត្យដែលគម្រោងបានកំណត់។
+4. ពិពណ៌នាមូលហេតុ ឥរិយាបថដែលរំពឹងទុក និងលទ្ធផលដែលបានសង្កេតក្នុង PR របស់អ្នក។
+
+### ពង្រីកឧបករណ៍
+
+ជ្រើសរើសការកែលម្អមួយ ដូចជាជ្រើសរើសសំណុំរងនៃជួរឈរ។ កំណត់កិច្ចសន្យា
+បញ្ចូល/និងលទ្ធផល រក្សាដែនកំណត់ដែលមានស្រាប់ បដិសេធជួរឈរដែលមិនស្គាល់
+ហើយបន្ថែមការធ្វើតេស្តកម្មវិធីអតិថិជនពិត មុនពេលផ្លាស់ប្តូរការអនុវត្ត។ កុំត្រឡប់
+សារជោគជ័យសម្រាប់ប្រតិបត្តិការដែលមិនទាន់បានអនុវត្ត។
+
+ម៉ាស៊ីនមេអនុវត្តការសង្ខេប ការត្រង និងការបម្លែងរួចហើយ។ ប្រតិបត្តិការបម្លែង
+ត្រូវបានទុកចោលដោយចេតនាមិនឱ្យបង្ហាញជាសាធារណៈ; ការបន្ថែមវាជាកិច្ចការពង្រីក
+មិនមែនជាផ្លូវការងារដែលមិនទាន់បញ្ចប់ ប៉ុន្តែលាក់នៅពីក្រោយការឆ្លើយតបជោគជ័យទេ។
+
+### ស្វែងយល់ពីឥរិយាបថពិធីការបច្ចុប្បន្ន
+
+MCP `2026-07-28` បញ្ជូនកំណែ អត្តសញ្ញាណ និងសមត្ថភាពក្នុងសំណើនីមួយៗ;
+វាមិនប្រើការចាប់ដៃពេលចាប់ផ្តើម ឬលេខសម្គាល់សម័យ MCP ទេ។ សូមមើល
+[ការកំណត់កំណែ និងភាពឆបគ្នា](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+
+កម្មវិធីអតិថិជនគំរូស្នើ `server/discover` ដើម្បីសួរម៉ាស៊ីនមេថា វាគាំទ្រ
+កំណែពិធីការ និងសមត្ថភាពអ្វីខ្លះ។ វាផ្ទៀងផ្ទាត់ចម្លើយ ហើយជ្រើសរើសកំណែ
+គោលដៅ។ បើមិនដូច្នោះទេ កម្មវិធីអតិថិជន Python ដែលបានខ្ទាស់កំណែ អាចប្រើលទ្ធផលស្វែងរកដែលបង្កើតក្នុងមូលដ្ឋាន
+បាន ដូច្នេះសំណើជាក់លាក់នេះពិនិត្យម៉ាស៊ីនមេពិតប្រាកដ។ បន្ទាប់មក វា
+រាយបញ្ជីឧបករណ៍ និងធ្វើការហៅ stdio ជាក់ស្តែង។
+
+SDK បង្កើត និងផ្ទៀងផ្ទាត់ស្គីម៉ាបញ្ចូលរបស់ឧបករណ៍ (ដែលជាការពិពណ៌នាអំពី
+អាគុយម៉ង់ដែលទទួលយក) ពីសញ្ញាសម្គាល់ប្រភេទនៃហត្ថលេខាមុខងារ។ ការផ្ទៀងផ្ទាត់
+របស់កម្មវិធីនៅតែអនុវត្តដែនកំណត់បៃ UTF-8 និងជួរដេក។
+CSV មិនត្រឹមត្រូវត្រឡប់លទ្ធផលឧបករណ៍ដែលមានកំហុស មិនមែនទិន្នន័យប្រឌិត ឬការឆ្លើយតបទទេដែលជោគជ័យនោះទេ។
+ការធ្វើតេស្តក៏ពិនិត្យការបដិសេធកំណែពិធីការដែលមិនគាំទ្រផងដែរ។
+
+## បង្កើត និងចែករំលែកម៉ាស៊ីនមេ MCP
+
+### ប្រើ SDK ផ្លូវការ
+
+ទិដ្ឋភាពទូទៅ [របស់ SDK](https://modelcontextprotocol.io/docs/sdk) ភ្ជាប់ទៅកាន់ការអនុវត្តតាមភាសា
+និងកម្រិតនៃការគាំទ្ររបស់វា។ សម្រាប់ភាសាផ្សេង សូមចាប់ផ្តើមពី
+ឧទាហរណ៍ និងបញ្ជីសារកញ្ចប់បច្ចុប្បន្នរបស់វា ជាជាងបកប្រែឈ្មោះថ្នាក់ Python
+ទៅជា API ដែលស្មានឡើង។
+
+ឧទាហរណ៍ដែលអាចដំណើរការបានក្នុងម៉ូឌុលនេះប្រើ Python។ សម្រាប់ភាសាផ្សេង សូមអនុវត្តតាម
+សេចក្តីណែនាំចូលរួមចំណែករបស់ SDK នោះ ហើយផ្ទៀងផ្ទាត់កំណែដែលបានជ្រើសរើសមុនបោះផ្សាយ។
+
+### ចែករំលែកកូដ និងសេចក្តីណែនាំដំឡើង
+
+ចែករំលែកឃ្លាំងម៉ាស៊ីនមេដែលមានអាជ្ញាបណ្ណ ភាពអាស្រ័យដែលបានខ្ទាស់កំណែ
+កូដប្រភពដែលអាចដំណើរការ ការធ្វើតេស្ត និង README។ រៀបរាប់ពីបណ្តាញទំនាក់ទំនង ពិធីការដែលគាំទ្រ
+ស្គីម៉ាបញ្ចូល/និងលទ្ធផល ករណីកំហុស សិទ្ធិ និងដែនកំណត់ធនធាន។
+បែងចែកដំណើរការ stdio ក្នុងមូលដ្ឋានពីសេវាពីចម្ងាយ។
+
+ប្រសិនបើចែកចាយកញ្ចប់ Python សូមអនុវត្តតាម
+[សៀវភៅណែនាំអ្នកប្រើ Python Packaging](https://packaging.python.org/en/latest/tutorials/packaging-projects/).
+ប្រើ `pyproject.toml` ដំណើរការបច្ចុប្បន្នរបស់វា ហើយសាកល្បងដំឡើង
+ឯកសារកញ្ចប់ដែលបានបង្កើតក្នុងបរិស្ថានស្អាត។ កុំសន្មតថាការនាំចូលកញ្ចប់ប្រឌិត
+`mcp_tools` ឬ `mcp_server` ណាមួយអនុវត្ត SDK MCP នោះទេ។ ភាពអាស្រ័យ
+ដែលប្រើនៅទីនេះ គឺ `mcp`.
+
+លំហាត់នេះមិនបោះផ្សាយកញ្ចប់ ដាក់សំណើចុះបញ្ជីក្នុង registry ឬដាក់ឱ្យប្រើសេវាពីចម្ងាយទេ។
+ការបោះផ្សាយតម្រូវឱ្យមានអត្តសញ្ញាណកញ្ចប់ផ្ទាល់ខ្លួន លិខិតសម្គាល់
+និងការពិនិត្យមុនចេញផ្សាយ។ កុំដាក់លិខិតសម្គាល់ក្នុងកូដប្រភព ឬកំណត់ហេតុ។
+
+### ប្រើ MCP Registry ដែលមានស្រាប់
+
+MCP Registry [ផ្លូវការ](https://modelcontextprotocol.io/registry/about)
+ផ្តល់ការស្វែងរកទិន្នន័យមេតារបស់ម៉ាស៊ីនមេរួចហើយ។ វាចង្អុលទៅកញ្ចប់ ឬម៉ាស៊ីនមេពីចម្ងាយ
+វាមិនមែនជាកន្លែងផ្ទុកកញ្ចប់ ឬ registry នៃការហៅឧបករណ៍នីមួយៗទេ។
+បច្ចុប្បន្ន វាត្រូវបានចងក្រងជាឯកសារថាជាកំណែសាកល្បង ដូច្នេះសូមពិនិត្យស្គីម៉ាបច្ចុប្បន្ន និង
+[សេចក្តីណែនាំអំពីការបោះផ្សាយ](https://modelcontextprotocol.io/registry/quickstart)
+មុនពេលដាក់ស្នើទិន្នន័យមេតា។
+
+សម្រាប់គម្រោងសហគមន៍ សូមពិចារណាកែលម្អឯកសារ ឬបង្កើតបញ្ជីរាយនាមដែលអានតែប៉ុណ្ណោះ
+ដោយប្រើ API ដែលបានចងក្រងជាឯកសារ។ កុំច្រឡំការបង្ហាញ CRUD ក្នុងអង្គចងចាំ
+ថាជា registry សម្រាប់ផលិតកម្ម។ ការបោះផ្សាយ និងការលុបត្រូវការការផ្ទៀងផ្ទាត់
+អត្តសញ្ញាណ ការអនុញ្ញាត ការផ្ទុកជាប់លាប់ ការគ្រប់គ្រងការបំពាន និង
+អ្នកទទួលខុសត្រូវប្រតិបត្តិការ។ ការចុះបញ្ជីក្នុង registry មិនជំនួសការពិនិត្យម៉ាស៊ីនមេទេ។
+
+### មន្ទីរពិសោធន៍៖ ការស្វែងរកមិនដូចគ្នានឹងការជឿទុកចិត្ត
+
+[ការស្វែងរកមិនដូចគ្នានឹងការជឿទុកចិត្តទេ](discover-vs-trust/README.md) (៤៥–៦០ នាទី,
+បូកនឹងមេរៀនជ្រើសរើស ១៥ នាទី) ប្រៀបធៀបបញ្ជីក្នុង Registry, Server
+Card, `server/discover`, និង `tools/list`។ អ្នកផ្ទៀងផ្ទាត់ឯកសារក្នុងមូលដ្ឋាន `server.json`
+ធៀបនឹងស្គីម៉ាដែលបានខ្ទាស់កំណែ និងទិន្នន័យមេតារបស់កញ្ចប់របស់វា ហើយខ្ទាស់និយមន័យឧបករណ៍ ដើម្បីឱ្យការពិពណ៌នាដែលបានផ្លាស់ប្តូរត្រូវការការអនុម័តថ្មី
+និងរក្សាការស្វែងរកដាច់ដោយឡែកពី
+ការអនុញ្ញាត។ ការប្រៀបធៀប [ផ្នែកបន្ថែម](discover-vs-trust/extensions-comparison.md)
+ដាក់ស្លាក Skills, Server Cards និង Events តាមដំណាក់កាលវដ្តជីវិតដែលបានបោះផ្សាយ។
+គ្មានអ្វីត្រូវបានបោះផ្សាយទៅ registry ពិតប្រាកដទេ។
+
+## ការសហការ និងការអនុវត្តល្អក្នុងការចែករំលែក
+
+រក្សា pull request ឱ្យផ្តោតច្បាស់ ហើយឆ្លើយតបដោយស្ថាបនាចំពោះការពិនិត្យ។ ការពិនិត្យដែលមានប្រយោជន៍
+ពិនិត្យចំណុចដូចជា៖
+
+- **ភាពច្បាស់លាស់:** តើអ្នកចូលរួមចំណែកផ្សេងទៀតអាចដំឡើង និងយល់ពីគំរូបានទេ?
+- **ភាពត្រឹមត្រូវ:** តើការធ្វើតេស្តគ្របដណ្តប់ឥរិយាបថពិធីការពិត និងផ្លូវកំហុសដែរឬទេ?
+- **ភាពឆបគ្នា:** តើ SDK បរិស្ថានពេលដំណើរការ និងកំណែពិធីការត្រូវបានបញ្ជាក់ច្បាស់ដែរឬទេ?
+- **សិទ្ធិ:** តើការចូលប្រើទិន្នន័យ ការហៅខាងក្រៅ និងផលប៉ះពាល់ត្រូវបានពន្យល់ច្បាស់ដែរឬទេ?
+- **ភាពពេញលេញ:** តើភាពអាស្រ័យ ដែនកំណត់ និងពាក្យបញ្ជាត្រូវបានចងក្រងជាឯកសារដែរឬទេ?
+
+រាយការណ៍បញ្ហាសុវត្ថិភាពជាលក្ខណៈឯកជន តាមរយៈគោលការណ៍សុវត្ថិភាពរបស់
+គម្រោងគោលដៅ។ កុំដាក់ព័ត៌មានលម្អិតដែលមិនទាន់បង្ហាញ សញ្ញាសម្ងាត់ ទិន្នន័យ CSV ឯកជន ឬ
+កំណត់ហេតុបង្ហាញបញ្ហាដែលមានព័ត៌មានរសើបក្នុង issue ឬ PR សាធារណៈ។
 
 ## ចំណុចសំខាន់ៗ
 
-- សហគមន៍ MCP មានភាពចម្រុះនិងស្វាគមន៍ប្រភេទការរួមចំណែកជាច្រើន
-- ការរួមចំណែកទៅ MCP អាចធ្វើបានពីកែលម្អការដឹកនាំមូលដ្ឋានរហូតដល់ឧបករណ៍ផ្ទាល់ខ្លួន
-- ធ្វើតាមមគ្គុទេសក៍រួមចំណែក បង្កើនឱកាសក្នុងការទទួលយក PR របស់អ្នក
-- ការបង្កើតនិងចែករំលែកឧបករណ៍ MCP គឺជាវិធីមានតម្លៃក្នុងការលើកកម្ពស់ប្រព័ន្ធសេដ្ឋកិច្ច
-- ការសហការសហគមន៍គឺសំខាន់សម្រាប់ការរីកចម្រើននិងការកែលម្អ MCP
+- ជ្រើសរើសឃ្លាំងកូដឱ្យត្រឹមត្រូវ ហើយអនុវត្តតាមដំណើរការចូលរួមចំណែកបច្ចុប្បន្នរបស់វា។
+- ប្រើ API របស់ SDK ផ្លូវការ ហើយបញ្ជាក់ឧទាហរណ៍សម្រាប់កម្មវិធីសិក្សាឱ្យត្រឹមត្រូវ។
+- ធ្វើតេស្តប្រតិបត្តិការជោគជ័យ និងកំហុសតាមបណ្តាញទំនាក់ទំនងពិត។
+- ចែករំលែកភស្តុតាងដែលអាចធ្វើឡើងវិញបាន មិនមែនការអះអាងថាឧទាហរណ៍ដែលមិនបានដំណើរការនោះដំណើរការទេ។
+- បែងចែកការចែកចាយកញ្ចប់ ការស្វែងរកម៉ាស៊ីនមេ និងការហៅឧបករណ៍ចេញពីគ្នា។
 
-## លំហាត់
+## ពិនិត្យការយល់ដឹងរបស់អ្នក
 
-1. កំណត់តំបន់មួយក្នុងប្រព័ន្ធសេដ្ឋកិច្ច MCP ដែលអ្នកអាចរួមចំណែក ដោយផ្អែកលើជំនាញនិងចំណង់ចំណូលចិត្តរបស់អ្នក
-2. តាក់តែងឃ្លាំង MCP ហើយរៀបចំបរិយាកាសអភិវឌ្ឍក្នុងកន្លែង
-3. បង្កើតការកែលម្អតិចតួច ជួសជុលកំហុស ឬឧបករណ៍ដែលមានអត្ថប្រយោជន៍សម្រាប់សហគមន៍
-4. ឯកសារបរិច្ចាគរបស់អ្នកជាមួយតេស្តនិងឯកសារដែលមានគុណភាព
-5. ដាក់សំណើ Pull Request ទៅឃ្លាំងដែលសមរម្យ
+1. ម៉ាស៊ីនមេត្រឡប់ជួរដេកខុសសម្រាប់តម្រង literal។ តើអ្នកគួររាយការណ៍
+   បញ្ហានេះនៅឯណា ហើយតើភស្តុតាងអ្វីខ្លះអាចជួយអ្នកថែទាំបង្កើតបញ្ហានេះឡើងវិញ?
+2. ហេតុអ្វីបានជាបញ្ជីក្នុង registry មិនមែនជាភស្តុតាងថាម៉ាស៊ីនមេមានសុវត្ថិភាពក្នុងការដំណើរការ?
+3. ហេតុអ្វីបានជាឧទាហរណ៍ស្នើសុំដោយច្បាស់លាស់ `server/discover`?
+
+<details>
+<summary>ចម្លើយដែលបានណែនាំ</summary>
+
+1. ប្រើកម្មវិធីតាមដានបញ្ហារបស់ម៉ាស៊ីនមេនោះ ហើយបញ្ចូលកំណែរបស់វា ទិន្នន័យបញ្ចូលតូចមួយដែលមិនមានព័ត៌មានរសើប
+   លទ្ធផលដែលរំពឹងទុក លទ្ធផលជាក់ស្តែង និងជំហានដើម្បីបង្កើតបញ្ហាឡើងវិញ។
+2. បញ្ជីមួយពិពណ៌នាអំពីម៉ាស៊ីនមេ ប៉ុន្តែវាមិនផ្ទៀងផ្ទាត់កូដរបស់វា
+   សិទ្ធិ ការថែទាំ ឬភាពឆបគ្នាដោយឯករាជ្យនោះទេ។
+3. សំណើនេះពិនិត្យមើលកំណែ និងសមត្ថភាពដែលម៉ាស៊ីនមេជាក់ស្តែងបានប្រកាស
+   ជំនួសឱ្យការពឹងផ្អែកលើលទ្ធផលស្វែងរកដែលកម្មវិធី client បានបង្កើតក្នុងមូលដ្ឋាន។
+
+</details>
+
+ដើម្បីអនុវត្ត សូមដំណើរការ [លំហាត់ CSV ជាជម្រើស](samples/python/README.md), បន្ទាប់មក
+សាកល្បងការកែលម្អនៅក្នុង [ពង្រីកឧបករណ៍](#extend-the-tool). ប្រសិនបើអ្នកចែករំលែក
+ការផ្លាស់ប្តូរ សូមអនុវត្តតាមគោលការណ៍ចូលរួមចំណែករបស់គម្រោងគោលដៅ។
 
 ## ធនធានបន្ថែម
 
+- [Python SDK `v2.3.0` កូដប្រភព](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [មគ្គុទ្ទេសក៍ចូលរួមចំណែករបស់ Python SDK](https://github.com/modelcontextprotocol/python-sdk/blob/main/CONTRIBUTING.md)
 - [គម្រោងសហគមន៍ MCP](https://github.com/topics/model-context-protocol)
 
----
+## តើមានអ្វីបន្ទាប់?
 
-## តើបន្ទាប់ទៅ?
-
-បន្ទាប់: [មេរៀនពីការទទួលយកដោះដូរដំបូង](../07-LessonsfromEarlyAdoption/README.md)
+មុន៖ [ប្រធានបទកម្រិតខ្ពស់](../05-AdvancedTopics/README.md) |
+ការអនុវត្តជាជម្រើស៖ [ឧទាហរណ៍ CSV ក្នុងមូលដ្ឋាន](samples/python/README.md) |
+បន្ទាប់៖ [មេរៀនពីការទទួលយកដំបូង](../07-LessonsfromEarlyAdoption/README.md)
 
 ---
 
