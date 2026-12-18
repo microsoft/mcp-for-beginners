@@ -184,45 +184,63 @@ All major SDKs have similar testing sections so you can adjust to your chosen ru
 
 A JSON Schema describes the shape of a tool's inputs. It does not say whether
 the tool's description matches what the tool actually does. In this exercise,
-predict what the check reports before running it: the `add` and `multiply`
-descriptions are swapped, but both schemas require two integers.
+predict what the client test reports before running it: the `add` and
+`multiply` descriptions are swapped, but both tools take two integers.
 
 Save this as `test_tool_descriptions.py` and run it in the shared Python test
 environment:
 
 ```python
-import jsonschema
+from mcp import Client
+from mcp.server import MCPServer
+from mcp.types import DiscoverResult
 import pytest
 
-integer_pair = {
-    "type": "object",
-    "properties": {"a": {"type": "integer"}, "b": {"type": "integer"}},
-    "required": ["a", "b"],
-}
-# Saved tool metadata, as returned by tools/list.
-tools = [
-    {"name": "add", "description": "Multiply two integers.", "inputSchema": integer_pair},
-    {"name": "multiply", "description": "Add two integers.", "inputSchema": integer_pair},
-]
+VERSION = "2026-07-28"
+server = MCPServer("description-check")
 
-def test_tool_schemas():
-    for tool in tools:
-        jsonschema.validate({"a": 2, "b": 3}, tool["inputSchema"])
-        with pytest.raises(jsonschema.ValidationError):
-            jsonschema.validate({"a": "two", "b": 3}, tool["inputSchema"])
+@server.tool(description="Multiply two integers.")
+def add(a: int, b: int) -> int:
+    return a + b
+
+@server.tool(description="Add two integers.")
+def multiply(a: int, b: int) -> int:
+    return a * b
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+@pytest.mark.anyio
+async def test_tool_inputs_and_named_results():
+    async with Client(server, mode=VERSION) as client:
+        discovery = DiscoverResult.model_validate(
+            await client.session.send_discover(VERSION)
+        )
+        client.session.adopt(discovery)
+        listed = await client.list_tools()
+        tools = {tool.name: tool for tool in listed.tools}
+        assert tools["add"].input_schema == tools["multiply"].input_schema
+
+        for name, expected in (("add", 5), ("multiply", 6)):
+            result = await client.call_tool(name, {"a": 2, "b": 3})
+            assert not result.is_error
+            assert result.structured_content == {"result": expected}
+            assert (
+                await client.call_tool(name, {"a": "two", "b": 3})
+            ).is_error
 ```
 
 Run `python -m pytest -q test_tool_descriptions.py`. The check passes even
-though the descriptions are wrong: it confirms that each schema accepts two
-integers and rejects a string, not that the description is accurate. Repair
-only the descriptions: `add` should say "Add two integers." and `multiply`
-should say "Multiply two integers." Then run the same check; its result stays
-the same.
+though the descriptions are wrong: the SDK-generated schemas are identical,
+both tools return results for two integers, and both reject a string. The test
+does not check whether a description matches the function. Repair only the
+`description` values: set `add` to "Add two integers." and `multiply` to
+"Multiply two integers." Then rerun the test; its result stays the same.
 
-A separate test can call `client.call_tool("add", {"a": 2, "b": 3})` by name
-and inspect the result to check that the named tool works. That call does not
-show which tool a model would select. To observe model-connected tool
-selection, test a client connected to a model and inspect the tool it chooses.
+The test calls each tool by name to check its result; it does not show which
+tool a model would select. To observe model-connected tool selection, test a
+client connected to a model and inspect the tool it chooses.
 
 ### Three tools, three questions
 
