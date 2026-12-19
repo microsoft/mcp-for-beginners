@@ -1,98 +1,183 @@
-# 範例
+# C 語言# 透過 HTTP 的計算機
 
-前一個範例展示了如何使用本地 .NET 專案與 `stdio` 類型，以及如何在容器中本地運行伺服器。這在很多情況下都是不錯的解決方案。然而，讓伺服器遠端運行（例如在雲端環境中）也是很有用的。這就是 `http` 類型的用武之地。
+本課程以 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) 及官方 C 語言# SDK 2.4.1 為目標。
 
-看一下 `04-PracticalImplementation` 資料夾裡的解決方案，可能看起來比之前的複雜得多。但實際上並非如此。仔細看看專案 `src/Calculator`，你會發現它與先前範例大致相同。唯一的差異是我們使用了不同的函式庫 `ModelContextProtocol.AspNetCore` 來處理 HTTP 請求，且我們將方法 `IsPrime` 改為私有，只是為了展示你可以在代碼中擁有私有方法。其他程式碼跟之前一樣。
+請使用 [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0)
+(執行階段 10.0.15) 以及完整的儲存庫複本。SDK 是一套用來建構軟件的工具及
+程式庫。自動化測試會與
+模組 03 共用一個輔助程式，因此單靠複製此目錄並不足夠。
 
-其他專案來自 [Aspire](https://aspire.dev/get-started/what-is-aspire/)。在解決方案中有 Aspire 將提升開發者開發和測試的體驗，並協助觀察性。啟動伺服器並非必要，但在解決方案中加入它是很好的做法。
+這是 [實作練習](../../README.md),
+中的其中一個選項，預計需時 60–120 分鐘，不包括設定及下載時間。請先完成
+[第一個伺服器](../../../03-GettingStarted/01-first-server/README.md) 課程
+並了解如何執行 .NET 專案。
+你將透過 HTTP 執行計算機、呼叫其工具，並找出遠端存取所需的
+其他控制措施。
 
-## 本地啟動伺服器
+與透過標準輸入/輸出 (`stdio`)啟動的伺服器不同，此範例
+會在本機透過 HTTP 接收連線。網絡傳輸本身並不會令伺服器
+適合向遠端公開。
 
-1. 從 VS Code（安裝 C# DevKit 擴展）導覽到 `04-PracticalImplementation/samples/csharp` 目錄。
-1. 執行以下指令來啟動伺服器：
+此 `src/Calculator` 專案會重用先前範例中的算術工具
+並新增 `next_five_prime_numbers`。它使用 `ModelContextProtocol.AspNetCore`
+處理 HTTP 請求。其質數檢查輔助程式是私有的，而非
+公開為工具。質數工具接受最高 1,000,000 的起始數字；
+較大的數值會傳回工具錯誤。負數輸入會從 2 開始搜尋。
+每個請求最多檢查 1,000 個候選數字，並支援取消，因此
+極端輸入不會導致無限搜尋。
+
+這些 [Aspire](https://aspire.dev/get-started/what-is-aspire/) 專案
+會協調本機伺服器並提供儀表板。執行計算機本身並不需要
+Aspire。
+
+探索功能讓用戶端了解伺服器支援哪些功能。SDK 會處理
+探索及互相獨立的請求：每個請求都會包含協定詳細資料及
+所需的 HTTP `Mcp-Method`/`Mcp-Name` 標頭。標頭是附加在 HTTP 請求上的
+資訊。目前的協定不會建立
+連線層級的工作階段。
+
+## 在沒有 Azure 的情況下建置及測試
+
+在儲存庫根目錄執行：
+
+```powershell
+dotnet build 04-PracticalImplementation/samples/csharp/Calculator.sln --configuration Debug
+if ($LASTEXITCODE -ne 0) { throw "Build failed" }
+dotnet run --project 04-PracticalImplementation/samples/csharp/tests/SmokeTests.csproj
+if ($LASTEXITCODE -ne 0) { throw "Smoke tests failed" }
+```
+
+測試會檢查算術運算，並使用官方 SDK 用戶端透過迴路網絡 HTTP 進行測試，
+所有操作都會留在你的電腦上。測試會探索伺服器、列出並呼叫每個
+工具，並檢查錯誤及 HTTP 標頭。測試亦會檢查快取欄位，這些欄位
+說明用戶端能否重用結果。伺服器不會公開
+資源或提示。
+
+測試套件會直接啟動 `Calculator` ，然後啟動 Aspire AppHost，並
+透過其指派的 HTTP 位址重複進行檢查。
+
+如果你使用可攜式 SDK，請將 `DOTNET_HOST_PATH` 設為其可執行檔， `DOTNET_ROOT` 將 `PATH`設為其安裝目錄，並將該目錄加到目前程序的 `dotnet`; `DOTNET_ROOT` 。Aspire 的子程序會呼叫 `PATH`.
+
+；單靠此設定並不會選擇 SDK 可執行檔。請勿變更全機的
+
+```text
+PASS Aspire-managed calculator: dynamic endpoint and complete MCP HTTP checks.
+PASS Module 04: calculator units, standalone and Aspire HTTP MCP tools, protocol 2026-07-28.
+```
+
+預期摘要：
+
+```shell
+dotnet run --project src/Calculator --launch-profile http
+```
+
+若要在不使用 Aspire 的情況下只執行計算機，請在此目錄執行以下命令： `http://127.0.0.1:5058/mcp`預設位址為
+。伺服器只接受 `Origin` 已設定的本機 Host 名稱及位址。
+標頭會識別
+發起瀏覽器請求的頁面所用的配置、主機及連接埠。請求 `Origin`可省略
+；如有提供，則必須與請求的配置及
+位址相符。這是一個未經驗證的本機示範。在部署至遠端之前，請加入
+授權及 `AllowedHosts` 適當的來源政策。將
+設為你的部署主機名稱， `*`.
+
+而非
+。測試期間請保持終端機開啟，並按 Ctrl+C 停止伺服器。如
+連接埠已被佔用，請停止另一個程序或設定其他
+迴路網絡連接埠，然後在用戶端使用相同的連接埠。如建置時出現 `dotnet --list-sdks` SDK 錯誤，請檢查
+
+## 是否為所需的 SDK。
+
+1. 在本機啟動伺服器 `04-PracticalImplementation/samples/csharp` 在終端機中，前往
+1. 目錄。
 
    ```bash
-    dotnet watch run --project ./src/AppHost
+   dotnet watch run --project ./src/AppHost --launch-profile http
    ```
 
-1. 當網頁瀏覽器打開 Aspire 儀表板時，注意 `http` URL，應該類似於 `http://localhost:5058/`。
+   執行以下命令以啟動伺服器： `http` 此 `https` 設定檔不需要 HTTPS 憑證。如要改用預設的 `dotnet dev-certs https --trust`.
 
-   ![Aspire Dashboard](../../../../../translated_images/zh-MO/dotnet-aspire-dashboard.0a7095710e9301e9.webp)
+1. 設定檔，請先使用以下命令信任 .NET 開發憑證：
+   使用終端機中列印的登入連結開啟 Aspire 儀表板。 <strong>在</strong> 資源 `calc-mcp`清單中，記下
+   的端點 URL。其連接埠
 
-## 使用 MCP Inspector 測試 Streamable HTTP
+   ![可能與獨立伺服器的連接埠不同。](../../../../../translated_images/zh-MO/dotnet-aspire-dashboard.0a7095710e9301e9.webp)
 
-如果你有 Node.js 22.7.5 或以上版本，你可以利用 MCP Inspector 來測試你的伺服器。
+## 顯示正在執行的計算機及其端點的 Aspire 儀表板螢幕截圖。
 
-啟動伺服器，然後在終端機執行以下指令：
+使用 MCP Inspector 測試 Streamable HTTP [請使用](https://nodejs.org/) Node.js 26.14.0
+[及](../../README.md#inspector-cli-setup)以原始碼建置的 Inspector CLI
+。在
+`INSPECTOR_CLI` 獨立計算機執行時，開啟另一個 PowerShell 終端機，按該設定中的說明設定
 
-```bash
-npx @modelcontextprotocol/inspector http://localhost:5058
+```powershell
+node $env:INSPECTOR_CLI "http://127.0.0.1:5058/mcp" --transport http --method tools/list --protocol-era modern --connect-timeout 15000 --format json
+node $env:INSPECTOR_CLI "http://127.0.0.1:5058/mcp" --transport http --method tools/call --tool-name next_five_prime_numbers --tool-arg startNumber=10 --protocol-era modern --connect-timeout 15000 --format json
 ```
 
-![MCP Inspector](../../../../../translated_images/zh-MO/mcp-inspector.c223422b9b494fb4.webp)
+，然後執行： `[11,13,17,19,23]`.
+清單包含五個工具；質數呼叫會傳回 `/mcp` 。請使用實際的儀表板端點，並在結尾加上
+以測試 Aspire。如連線失敗，請確認伺服器正在執行，而且
+連接埠相符。
 
-- 選擇 `Streamable HTTP` 作為傳輸類型。
-- 在 Url 欄位輸入先前記下的伺服器 URL，並在後面加上 `/mcp`。應為 `http`（非 `https`），類似 `http://localhost:5058/mcp`。
-- 點選連接按鈕。
+## 在 VS Code 中使用 GitHub Copilot Chat 測試
 
-Inspector 的好處之一是它提供良好的可視性，能清楚看到正在發生什麼。
+在獨立伺服器執行時，於 VS Code 中選取 Copilot harness。
+執行 **Chat: Open Customizations**, ，選取 **MCP Servers**, ，然後選取 **Add Server**.
+。選擇 HTTP 伺服器並輸入 `http://127.0.0.1:5058/mcp`。出現選項時，選擇
+工作區根目錄 `.mcp.json` 作為儲存位置，或選擇 **Global** >
+**Copilot 全域** 以用於你的個人設定。
 
-- 嘗試列出可用工具
-- 嘗試其中一些工具，它們應該會像之前一樣運作。
+另外，你也可以將以下項目加入工作區根目錄的 `mcpServers` 物件，或加入你的 Copilot 使用者設定。請保留任何現有項目；
+`.mcp.json` 有關檔案位置及設定方式，請參閱
+設定參考 [：](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+較舊的
 
-## 使用 VS Code 中的 GitHub Copilot Chat 測試 MCP 伺服器
-
-若要使用 Streamable HTTP 傳輸與 GitHub Copilot Chat，請將之前建立的 `calc-mcp` 伺服器配置修改如下：
-
-```jsonc
-// .vscode/mcp.json
+```json
 {
-  "servers": {
+  "mcpServers": {
     "calc-mcp": {
       "type": "http",
-      "url": "http://localhost:5058/mcp"
+      "url": "http://127.0.0.1:5058/mcp",
+      "tools": ["*"]
     }
   }
 }
 ```
 
-做些測試：
+格式使用由編輯器管理的 `.vscode/mcp.json` 。符合條件的定義可能會轉送至 Copilot，但 `servers` Copilot harness 不會直接讀取該檔案。
+在聊天中要求「3 prime numbers after 6780」，如有提示，請核准工具呼叫。
+檢查傳回的數值：工具會傳回五個質數，因此
 
-- 詢問「6780 之後的 3 個質數」。注意 Copilot 會使用新的工具 `NextFivePrimeNumbers`，並只回傳前三個質數。
-- 詢問「111 之後的 7 個質數」，看看會發生什麼。
-- 詢問「John 有 24 個棒棒糖，要分給他的 3 個小孩。每個小孩有多少個棒棒糖？」看看結果如何。
+助理必須選取首三個。如無法使用該工具，請確認
+伺服器正在執行，並在
+中檢查伺服器的狀態。
+僅加入設定並不能確認工具呼叫正常運作。 **你也可以要求列出 111 之後的七個質數，或詢問如何將 24 粒糖平均**.
+分給三名小朋友，並檢視助理使用了哪些工具。
+考慮部署至 Azure
+本機測試不會部署至 Azure，也不會測試實際的雲端呼叫。部署
 
-## 部署伺服器至 Azure
+## 可能會產生費用。在公開存取此示範之前，請設定授權，
 
-讓我們將伺服器部署到 Azure，使更多人可以使用它。
+並另行驗證雲端行為。
+隨附的
+說明 Azure Container Apps 部署方式，但
 
-從終端機導覽至資料夾 `04-PracticalImplementation/samples/csharp`，然後執行以下指令：
+本機範例並未提供遠端驗證或授權。 `azure.yaml` 請勿原樣發佈，亦不要將範例部署 URL 當作自己的 URL。請按照
+遠端部署檢查清單
+設定並驗證存取控制，並在佈建之前安排資源清理。
+下一步？ [檢查](../../README.md#secure-a-remote-deployment),
+HTTP 位址會授權呼叫者使用這些工具嗎？不會。
+HTTP 會承載請求；可供遠端存取的伺服器亦需要
 
-```bash
-azd up
-```
+## 驗證呼叫者身份，並授權其操作。
 
-部署結束後，應該會看到類似下方的訊息：
+**HTTP 伺服器會在本機公開算術工具；單靠 HTTP 並不能保障:** 遠端用戶能安全使用這些工具。請返回
+課程練習
+或繼續閱讀
 
-![Azd deployment success](../../../../../translated_images/zh-MO/azd-deployment-success.bd42940493f1b834.webp)
-
-拿取 URL 並在 MCP Inspector 及 GitHub Copilot Chat 中使用。
-
-```jsonc
-// .vscode/mcp.json
-{
-  "servers": {
-    "calc-mcp": {
-      "type": "http",
-      "url": "https://calc-mcp.gentleriver-3977fbcf.australiaeast.azurecontainerapps.io/mcp"
-    }
-  }
-}
-```
-
-## 接下來呢？
-
-我們嘗試不同的傳輸類型和測試工具，也將 MCP 伺服器部署到 Azure。但如果伺服器需要存取私有資源呢？例如一個資料庫或私有 API？下一章中，我們將探索如何提升伺服器的安全性。
+最佳做法
+。」 [參閱](../../README.md#exercise)
+或繼續前往 [最佳做法。](../../../08-BestPractices/README.md).
 
 ---
 

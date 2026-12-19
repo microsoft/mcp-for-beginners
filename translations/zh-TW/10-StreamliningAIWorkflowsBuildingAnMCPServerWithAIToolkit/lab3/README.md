@@ -1,398 +1,103 @@
-# 🔧 模組 3：使用 Microsoft Foundry Toolkit 進行進階 MCP 開發
+# 實驗 3：建置並偵錯天氣伺服器
 
-> [!NOTE]
-> 本實驗中的 Inspector URL 使用舊版 `/sse` 端點，並鎖定 MCP SDK `1.9.3` 及 Inspector `0.14.0` 依賴。它們並非目前 `2026-07-28` 的 Streamable HTTP 範例。
-> 
-> 
+使用 MCP SDK 發布具型別的天氣工具、資源和提示 **2.3.0**,
+然後透過 stdio 與 Streamable HTTP 檢視其行為。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**程度:** 中級。 **時間:** 45–90 分鐘，不含設定、下載
+和雲端佈建。
 
-![Duration](https://img.shields.io/badge/Duration-20_minutes-blue?style=flat-square)
-![Microsoft Foundry Toolkit](https://img.shields.io/badge/Microsoft_Foundry_Toolkit-Required-orange?style=flat-square)
-![Python](https://img.shields.io/badge/Python-3.10+-green?style=flat-square)
-![MCP SDK](https://img.shields.io/badge/MCP_SDK-1.9.3-purple?style=flat-square)
-![Inspector](https://img.shields.io/badge/MCP_Inspector-0.14.0-blue?style=flat-square)
+## 學習目標
 
-## 🎯 學習目標
+- 宣告輸入限制與結構化工具輸出。
+- 區分工具執行錯誤與 JSON-RPC 協定錯誤。
+- 除了工具之外，也公開資源和提示。
+- 在不使用舊版交握的情況下，偵錯目前協定的伺服器。
+- 連線至相容的桌面主機，而不假設存在自動產生的 Toolkit 檔案。
 
-完成本實驗後，您將能夠：
+## 先備條件
 
-- ✅ 使用 Microsoft Foundry Toolkit 創建自訂 MCP 伺服器
-- ✅ 設定並使用最新 MCP Python SDK (v1.9.3)
-- ✅ 建立與使用 MCP Inspector 進行除錯
-- ✅ 在 Agent Builder 與 Inspector 環境中除錯 MCP 伺服器
-- ✅ 理解進階 MCP 伺服器開發工作流程
+請先完成 [實驗 2](../lab2/README.md)。使用 CPython **3.13.17**, （選用）
+debugpy **1.8.22**, 和選用的 Inspector **2.18.0** 搭配 Node.js **26.14.0 LTS**.
+所有安裝與/執行命令都列於 [weather 範例 README](code/weather_mcp/README.md).
 
-## 📋 預備知識
+## 檢視伺服器
 
-- 完成實驗 2（MCP 基礎）
-- VS Code 並安裝 Microsoft Foundry Toolkit 擴充功能
-- Python 3.10+ 環境
-- Node.js 與 npm，用於 Inspector 設定
+MCP 的 <strong>工具</strong> 會執行操作， <strong>資源</strong> 則提供由 URI 識別的資料，
+而 <strong>提示</strong> 則是可重複使用的訊息範本。結構描述會說明
+用戶端在呼叫工具前可以檢視的欄位與限制。
 
-## 🏗️ 您將建立的內容
+開啟 [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/server.py).
+`MCPServer` 是 SDK 2.x 中的高階伺服器類別；它取代 1.x 的
+`FastMCP` 名稱。 `get_weather` 函式接受有界限且非空的
+地點，並傳回 Pydantic `Weather` 模型。SDK 會產生輸入與輸出結構描述，並產生
+工具會傳回確定性的教學資料，而非隨機天氣預報。 `structuredContent`.
 
-在本實驗中，您將建立一個 **Weather MCP Server**，展現：
-- 客製 MCP 伺服器實作
-- 與 Microsoft Foundry Toolkit Agent Builder 整合
-- 專業的除錯工作流程
-- 現代 MCP SDK 使用模式
+工具會傳回確定性的教學資料，而非隨機天氣預報。
+其 `source` 欄位表示結果並非即時天氣資料。空白或僅含空格的
+地點會引發錯誤；錯誤不會以成功字串的形式傳回。
 
----
+此 `weather://guide` 資源會說明這項限制。提示會要求模型揭露此限制。 `weather_report`
+使用 Inspector 列出並呼叫這三種能力類型；
+不要把提示範本和自動執行
+工具的指示混為一談。
 
-## 🔧 核心元件概覽
+## 執行與連線
 
-### 🐍 MCP Python SDK
-Model Context Protocol Python SDK 是構建自訂 MCP 伺服器的基礎。您將使用版本 1.9.3，具增強除錯功能。
+請依照 [範例設定](code/weather_mcp/README.md#install-and-run).
+入口點支援 `stdio`, `http`以及 `streamable-http` 別名。
+HTTP 會在 `http://127.0.0.1:3001/mcp`上接聽，並明確檢查 Host/與 Origin 標頭，
+使用 JSON 回應與無狀態要求。
 
-### 🔍 MCP Inspector
-一款強大的除錯工具，提供：
-- 即時伺服器監控
-- 工具執行可視化
-- 網路請求/回應檢視
-- 互動式測試環境
+在使用目前協定的 Toolkit Agent Builder 中，將此端點新增為自訂的
+Streamable HTTP MCP 伺服器，並選取可用的模型部署。請詢問：
+`What does the Seattle weather fixture say, and is it a live forecast?`
+確認回答有揭露這是合成資料。
 
----
+如果你沒有核准的模型部署，請略過 Agent Builder，改用
+Inspector 或下方的自動化測試。此範例不提供
+自動啟動 Agent Builder 的設定檔。
 
-## 📖 分步驟實作
+## 偵錯與驗證
 
-### 步驟 1：在 Agent Builder 中建立 WeatherAgent
+使用 [Inspector 的來源設定與 CLI 命令](../inspector/README.md).
+探索伺服器、列出工具/、資源/與提示，呼叫 `get_weather`、讀取
+`weather://guide`，並使用地點引數擷取 `weather_report` 。
+檢視結構化工具內容與可用的快取提示。Inspector 的
+CLI 可能會省略線路封套中的 `resultType: "complete"`.
+以西雅圖為例，預期會有 `temperature_c` 21, `condition` `Sunny`，以及一個用來指出結果是教學用範例資料的 `source`
+。相同的數值並不是任何城市的
+天氣預報。
 
-1. **透過 Microsoft Foundry Toolkit 擴充功能，在 VS Code 中啟動 Agent Builder**
-2. **建立一個新代理人，設定如下：**
-   - 代理人名稱：`WeatherAgent`
+此 [範例的偵錯說明](code/weather_mcp/README.md#debug-and-test)
+只會在迴路介面上啟動 debugpy。在 `get_weather`中設定中斷點，連接
+VS Code，然後從用戶端呼叫它。偵錯工具程序已啟動，並不代表
+圖形化主機已連線。
 
-![Agent Creation](../../../../translated_images/zh-TW/Agent.c9c33f6a412b4cde.webp)
+在模組根目錄的驗證環境中執行：
 
-### 步驟 2：初始化 MCP Server 專案
-
-1. **在 Agent Builder 中導航至 Tools → Add Tool**
-2. **從可選項目中選擇「MCP Server」**
-3. **選擇「Create A new MCP Server」**
-4. **選擇 `python-weather` 範本**
-5. **命名您的伺服器：** `weather_mcp`
-
-![Python Template Selection](../../../../translated_images/zh-TW/Pythontemplate.9d0a2913c6491500.webp)
-
-### 步驟 3：打開並檢視專案
-
-1. **在 VS Code 中打開產生的專案**
-2. **檢閱專案結構：**
-   ```
-   weather_mcp/
-   ├── src/
-   │   ├── __init__.py
-   │   └── server.py
-   ├── inspector/
-   │   ├── package.json
-   │   └── package-lock.json
-   ├── .vscode/
-   │   ├── launch.json
-   │   └── tasks.json
-   ├── pyproject.toml
-   └── README.md
-   ```
-
-### 步驟 4：升級到最新 MCP SDK
-
-> **🔍 為何升級？** 我們希望使用最新 MCP SDK (v1.9.3) 與 Inspector 服務 (0.14.0) 以獲得增強功能與更佳除錯能力。
-
-#### 4a. 更新 Python 依賴
-
-**編輯 `pyproject.toml`：**更新 [./code/weather_mcp/pyproject.toml](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/pyproject.toml)
-
-
-#### 4b. 更新 Inspector 設定
-
-**編輯 `inspector/package.json`：**更新 [./code/weather_mcp/inspector/package.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package.json)
-
-#### 4c. 更新 Inspector 依賴
-
-**編輯 `inspector/package-lock.json`：**更新 [./code/weather_mcp/inspector/package-lock.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package-lock.json)
-
-> **📝 注意：** 此檔案包含大量依賴定義。下方為必要結構摘要 - 完整內容確保依賴正確解析。
-
-
-> **⚡ 完整鎖定檔：** 完整的 package-lock.json 約有 3000 行依賴定義。上述僅為關鍵結構—請使用提供的檔案以確保完整依賴解析。
-
-### 步驟 5：設定 VS Code 除錯
-
-*注意：請複製指定路徑的檔案以替換對應本地檔案*
-
-#### 5a. 更新啟動設定
-
-**編輯 `.vscode/launch.json`：**
-
-```json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Attach to Local MCP",
-      "type": "debugpy",
-      "request": "attach",
-      "connect": {
-        "host": "localhost",
-        "port": 5678
-      },
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen",
-      "postDebugTask": "Terminate All Tasks"
-    },
-    {
-      "name": "Launch Inspector (Edge)",
-      "type": "msedge",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    },
-    {
-      "name": "Launch Inspector (Chrome)",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    }
-  ],
-  "compounds": [
-    {
-      "name": "Debug in Agent Builder",
-      "configurations": [
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Open Agent Builder",
-    },
-    {
-      "name": "Debug in Inspector (Edge)",
-      "configurations": [
-        "Launch Inspector (Edge)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    },
-    {
-      "name": "Debug in Inspector (Chrome)",
-      "configurations": [
-        "Launch Inspector (Chrome)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    }
-  ]
-}
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
 ```
 
-**編輯 `.vscode/tasks.json`：**
+這些是實際的 SDK 路由，而非單純呼叫 Python 函式。測試涵蓋
+目前的中繼資料與路由標頭、資源/、提示、無效輸入、
+資源不存在錯誤 `-32602`，以及不需
+初始化或工作階段 ID 的獨立 HTTP 要求。
 
-```
-{
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "Start MCP Server",
-      "type": "shell",
-      "command": "python -m debugpy --listen 127.0.0.1:5678 src/__init__.py sse",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "PORT": "3001"
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": ".*",
-          "endsPattern": "Application startup complete|running"
-        }
-      }
-    },
-    {
-      "label": "Start MCP Inspector",
-      "type": "shell",
-      "command": "npm run dev:inspector",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}/inspector",
-        "env": {
-          "CLIENT_PORT": "6274",
-          "SERVER_PORT": "6277",
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": "Starting MCP inspector",
-          "endsPattern": "Proxy server listening on port"
-        }
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ]
-    },
-    {
-      "label": "Open Agent Builder",
-      "type": "shell",
-      "command": "echo ${input:openAgentBuilder}",
-      "presentation": {
-        "reveal": "never"
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ],
-    },
-    {
-      "label": "Terminate All Tasks",
-      "command": "echo ${input:terminate}",
-      "type": "shell",
-      "problemMatcher": []
-    }
-  ],
-  "inputs": [
-    {
-      "id": "openAgentBuilder",
-      "type": "command",
-      "command": "ai-mlstudio.agentBuilder",
-      "args": {
-        "initialMCPs": [ "local-server-weather_mcp" ],
-        "triggeredFrom": "vsc-tasks"
-      }
-    },
-    {
-      "id": "terminate",
-      "type": "command",
-      "command": "workbench.action.tasks.terminate",
-      "args": "terminateAll"
-    }
-  ]
-}
-```
+## 檢查與疑難排解
 
+為什麼同時公開工具和資源？工具會傳回某個地點的結構化
+觀測結果；資源則說明如何解讀。
+提示是範本，本身不會呼叫工具。空白地點是
+錯誤，而不是天氣預報。
 
----
+如果 HTTP 連接埠忙碌，或 Inspector 無法連線，請停止其他接聽程式，
+並在以下位置檢查 URL 和傳輸方式：
+[範例疑難排解](code/weather_mcp/README.md#troubleshooting).
 
-## 🚀 執行與測試您的 MCP 伺服器
-
-### 步驟 6：安裝依賴
-
-完成設定變更後，執行以下指令：
-
-**安裝 Python 依賴：**
-```bash
-uv sync
-```
-
-**安裝 Inspector 依賴：**
-```bash
-cd inspector
-npm install
-```
-
-### 步驟 7：在 Agent Builder 中除錯
-
-1. **按 F5** 或使用 **「Debug in Agent Builder」** 設定
-2. <strong>從除錯面板中選擇複合設定</strong>
-3. <strong>等待伺服器啟動</strong> 並開啟 Agent Builder
-4. **透過自然語言詢問，測試您的 weather MCP 伺服器**
-
-輸入提示例如：
-
-SYSTEM_PROMPT
-
-```
-You are my weather assistant
-```
-
-USER_PROMPT
-
-```
-How's the weather like in Seattle
-```
-
-![Agent Builder Debug Result](../../../../translated_images/zh-TW/Result.6ac570f7d2b1d538.webp)
-
-### 步驟 8：在 MCP Inspector 中除錯
-
-1. **使用「Debug in Inspector」** 設定（Edge 或 Chrome）
-2. **開啟 Inspector 介面**，位於 `http://localhost:6274`
-3. **探索互動測試環境：**
-   - 查看可用工具
-   - 測試工具執行
-   - 監控網路請求
-   - 除錯伺服器回應
-
-![MCP Inspector Interface](../../../../translated_images/zh-TW/Inspector.5672415cd02fe873.webp)
-
----
-
-## 🎯 主要學習成果
-
-完成本實驗後，您已：
-
-- [x] **使用 Microsoft Foundry Toolkit 範本建立自訂 MCP 伺服器**
-- [x] **升級至最新 MCP SDK** (v1.9.3) 以增強功能性
-- [x] <strong>設定專業除錯工作流程</strong>，適用於 Agent Builder 與 Inspector
-- [x] **建置 MCP Inspector**，進行互動式伺服器測試
-- [x] **掌握 MCP 開發的 VS Code 除錯配置**
-
-## 🔧 探索的進階功能
-
-| 功能 | 說明 | 使用案例 |
-|---------|-------------|----------|
-| **MCP Python SDK v1.9.3** | 最新協定實作 | 現代伺服器開發 |
-| **MCP Inspector 0.14.0** | 互動式除錯工具 | 即時伺服器測試 |
-| **VS Code 除錯** | 整合式開發環境 | 專業除錯工作流程 |
-| **Agent Builder 整合** | 直接連結 Microsoft Foundry Toolkit | 端對端代理測試 |
-
-## 📚 額外資源
-
-- [MCP Python SDK 文件](https://modelcontextprotocol.io/docs/sdk/python)
-- [Microsoft Foundry Toolkit 擴充功能指南](https://code.visualstudio.com/docs/ai/ai-toolkit)
-- [VS Code 除錯文件](https://code.visualstudio.com/docs/editor/debugging)
-- [Model Context Protocol 規範](https://modelcontextprotocol.io/docs/concepts/architecture)
-
----
-
-**🎉 恭喜！** 您已成功完成實驗 3，現在可以使用專業開發工作流程來建立、除錯及部署自訂 MCP 伺服器。
-
-### 🔜 繼續進入下一模組
-
-準備將您的 MCP 技能應用於實務開發工作流程了嗎？請繼續閱讀 **[模組 4：實務 MCP 開發 - 自訂 GitHub 複製伺服器](../lab4/README.md)**，您將：
-- 建構生產級 MCP 伺服器，自動化 GitHub 儲存庫操作
-- 透過 MCP 實作 GitHub 儲存庫克隆功能
-- 將自訂 MCP 伺服器整合至 VS Code 與 GitHub Copilot 代理模式
-- 在生產環境測試與部署自訂 MCP 伺服器
-- 學習實用的工作流程自動化技巧
+你已探索三種能力類型及其限制。返回
+[上一課：實驗 2](../lab2/README.md)，或繼續前往
+[實驗 4：自動化開發工作流程](../lab4/README.md).
 
 ---
 

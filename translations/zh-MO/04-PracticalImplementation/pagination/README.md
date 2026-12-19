@@ -1,465 +1,234 @@
-# MCP中的分頁與大型結果集
+# 分頁及大型結果集
 
-當您的MCP伺服器處理大型資料集時——無論是列出數千個檔案、資料庫紀錄或搜尋結果——您都需要分頁來有效管理記憶體並提供回應迅速的使用者體驗。本指南涵蓋如何在MCP中實作和使用分頁。
+本課程以 [MCP 規範 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 為何分頁很重要
+**程度:** 中級。 **預計時間:** 45–90 分鐘，不包括設定
+及下載。使用 CPython `3.13.17` 及官方 `mcp` SDK `2.3.0`.
 
-沒有分頁，大量回應可能導致：
+開始前，請先完成 [實作入門](../README.md) 或已
+熟悉透過標準輸入/輸出
+(`stdio`)。游標是伺服器提供、用來標記下一頁的書籤；而
+不透明游標是指用戶端只將其視為不可解讀的值。
 
-- <strong>記憶體耗盡</strong> - 一次載入數百萬筆紀錄
-- <strong>回應時間緩慢</strong> - 使用者需等待全部資料載入
-- <strong>逾時錯誤</strong> - 請求超出逾時限制
-- **AI效能不佳** - 大型語言模型在龐大上下文中難以運作
+學習如何傳回有上限的頁面、傳遞不透明游標、維持排序穩定，
+並拒絕無效游標。可執行的
+[伺服器](../../../../04-PracticalImplementation/pagination/server.py) 及 [用戶端](../../../../04-PracticalImplementation/pagination/client.py) 均使用官方 SDK。
 
-MCP使用<strong>基於游標的分頁</strong>來可靠、一致地分頁瀏覽結果集。
+## 為甚麼要分頁？
 
----
+一次傳回整個資料庫或目錄可能耗盡記憶體、延遲首個
+有用回應的到達時間，並超出用戶端的上下文或請求限額。每次擷取並
+處理一個有上限的頁面。
 
-## MCP分頁運作方式
-
-### 游標概念
-
-<strong>游標</strong>是一個不透明的字串，標示您在結果集中的位置。可以想像成一本長書中的書籤。
+MCP 支援在 `tools/list`, `resources/list`,
+`prompts/list`及 `resources/templates/list`上使用游標分頁。頁面包含項目，而
+如有下一頁，則會包含 `nextCursor`。用戶端會在下一個請求中將該值原樣傳回
+`cursor` 。若沒有此值或其值為 null， `nextCursor` 則會結束遍歷。
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: tools/list (無游標)
-    Server-->>Client: tools [1-10], nextCursor: "abc123"
-    
-    Client->>Server: tools/list (游標: "abc123")
-    Server-->>Client: tools [11-20], nextCursor: "def456"
-    
-    Client->>Server: tools/list (游標: "def456")
-    Server-->>Client: tools [21-25], nextCursor: null (結束)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### MCP方法中的分頁
+## 執行完整範例
 
-這些MCP方法支援分頁：
+在此目錄中，使用 Python `3.13.17`:
 
-| 方法 | 回傳 | 游標支援 |
-|--------|---------|----------------|
-| `tools/list` | 工具定義 | ✅ |
-| `resources/list` | 資源定義 | ✅ |
-| `prompts/list` | 提示定義 | ✅ |
-| `resources/templates/list` | 資源模板 | ✅ |
-
----
-
-## 伺服器實作
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# 模擬大型數據集
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # 解碼光標以獲取起始索引
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # 獲取結果頁面
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # 計算下一個光標
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+用戶端會啟動自己的子程序，並以 JSON 列印全部十二個項目的名稱。
+測試套件涵蓋此目錄、空游標測試資料、快取實驗
+及 Python 實作範例。
+請找出 `"items": ["Item 001", ... "Item 012"]` 及
+`"supported_versions"` 內含 `2026-07-28`的內容。完整 JSON 會列印在
+同一行。若要提早停止，請按 Ctrl+C。
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+如果 PowerShell 阻止啟用，請改為直接使用直譯器：
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+然後 `.\.venv\Scripts\python.exe client.py` 再
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` 之後
+安裝。如果匯入失敗，請確認安裝指令已在目前啟用的環境中
+成功執行。
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Windows 疑難排解:** 即使有
+`PYTHONUNBUFFERED=1`，探索程序仍可能逾時。如果用戶端或測試在等待
+`server/discover`時逾時，請檢查 Python 和 `mcp` 的版本，記錄錯誤，
+不要假設已完成目錄遍歷。
 
-// 模擬大型數據集
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+此目錄公開、不可變，而且刻意保持精簡：共十二個資源，
+分四頁提供。這並不能展示資料庫效能或
+授權機制。兩個端點都是本機 stdio 程序，並非遠端服務。
 
-const PAGE_SIZE = 10;
+## 了解實作方式
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // 解碼游標
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // 獲取結果頁
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // 計算下一個游標
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### 伺服器回呼
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) 使用低階 SDK 的 `on_list_resources` 回呼
+，因為它需要明確控制分頁。回呼是 SDK 在收到請求時
+呼叫的函式。此回呼會接收分頁
+參數並傳回一個 `ListResourcesResult`。SDK 會加入伺服器的
+詳細資料及快取提示：private 表示結果不供共用快取使用，
+而零存留時間則表示不應將其當作新結果重用。
+
+伺服器只識別它能為目錄
+版本 `v1`發出的完全相符書籤。它不會將任意輸入轉換成未經檢查的清單偏移量。
+空白、格式錯誤、超出範圍或已過期的游標會傳回 `-32602`
+(`Invalid Params`)，而不會悄悄重新開始第一頁。此
+伺服器不會發出 `""`，所以在此，空游標只表示它沒有
+發出。另一個伺服器可能會將 `""` 作為實際游標發出；請參閱
+[辨別空游標與未提供游標](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` 只會解析同一目錄中存在的 URI；未知的
+項目也會傳回 `-32602`.
+
+這些書籤的字串表示形式並非用戶端 API。用戶端不得解析、
+遞增或自行建立書籤。
+
+### 用戶端遍歷
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) 會選取目前的協定，並傳送
+`server/discover` 以查詢伺服器支援的功能。選定版本後，SDK 亦會提供一份預先填妥的
+探索結果。單靠此本機結果無法證明伺服器已收到請求，因此用戶端會檢查並
+使用實際回應。
+接着，遍歷程序會：
+
+遍歷步驟如下：
+
+1. 不帶游標要求第一頁。
+2. 處理傳回的項目並讀取其資源。
+3. 將 `next_cursor` 原樣傳回。
+4. 只有在不存在下一個游標時才停止。檢查條件是 `cursor is None`，因此
+   空字串游標會繼續遍歷。
+5. 若游標重複，便拒絕處理，而不會無限循環。
+
+此 `iter_pages(client)` 輔助函式位於 [client.py](../../../../04-PracticalImplementation/pagination/client.py) ，負責實作步驟 1、
+3、4 及 5，並一次產生一個頁面。
+
+為方便閱讀輸出，這個小型示範會累積十二個項目名稱。
+處理大型資料集時，請在迴圈內處理或逐頁產生結果，而不要
+保留所有項目。亦應按應用程式的限額，限制總頁數、經過時間及下游
+資源讀取量。
+
+## 辨別空游標與未提供游標
+
+不帶 `cursor` 的請求會要求第一頁。帶有
+`cursor: ""` 的請求則會要求伺服器以空字串指定的頁面。
+這是兩種不同的請求，應分別處理。
+
+《 [分頁規範](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+》指出：
+
+- 用戶端 <strong>必須</strong> 將游標視為不透明的代碼。
+- 空字串是有效游標，因此 <strong>不得</strong> 將其視為結果
+  已結束。
+- 用戶端 <strong>應</strong> 將缺少的 `nextCursor` 視為結果已結束。
+- 無效游標 <strong>應</strong> 以錯誤代碼 `-32602`.
+- 用戶端 <strong>不得</strong> 假設頁面大小固定。
+
+《 [快取規範](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+》亦指出，伺服器 <strong>必須</strong> 對同一個清單請求的所有回應頁面 `cacheScope` 套用相同的
+。
+
+練習：在 Python 中，將游標與 `None`. `if not cursor` 比較，並
+`if cursor:` 都會將 `""` 視為「沒有更多頁面」，因此遍歷會提早停止，
+並悄悄遺漏清單其餘部分。在 TypeScript 中，請與
+`undefined` 比較，而不要測試其真值。
+
+《 [分頁測試](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) 》使用一個小型
+測試伺服器，其第一個 `nextCursor` 為 `""`。測試會
+分別檢查各種情況：
+
+| 測試 | 請求 | 驗證內容 |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | 沒有游標 | 伺服器會傳回第一頁，其 `nextCursor` 為 `""`，表示後面還有更多結果。 |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | 伺服器會傳回第二頁，而不是第一頁。 |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | 遍歷程序先不傳游標，然後傳送 `""`，再傳送 `page-3`，傳回全部五個項目，而且每頁的 `ttlMs` 及 `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | 都相同。 `cursor: ""` | SDK 用戶端只快取了不帶游標的頁面。該 `""` 請求仍會送達伺服器。 |
+
+若要自行檢查測試，請將 `if cursor is None` 中的 `iter_pages` 改為
+`if not cursor` 並執行測試。遍歷測試會失敗，因為只擷取了第一
+頁。之後請還原此項修改。
+
+## 選擇游標策略
+
+| 資料 | 合適做法 | 重要限制 |
+| --- | --- | --- |
+| 不可變目錄 | 精確的版本化書籤 | 拒絕過期版本 |
+| 會變動的資料表 | 穩定鍵加上次排序鍵 | 定義新增及/刪除行為 |
+| 固定於某個時間點的快照報告 | 快照 ID 及最後一個鍵 | 讓保留的快照過期 |
+| 私人查詢 | 受保護並與呼叫者綁定的狀態 | 每頁重新授權 |
+
+若多列具有相同排序值，次排序鍵便是額外的唯一值，
+例如項目 ID，可為它們提供一致的排序次序。
+
+不透明不代表已加密或難以猜測。游標並非驗證方式，
+也不代表有權讀取某個項目。Base64 只是將資料表示為文字，且很容易
+解碼；它並非加密。單靠 Base64 既不能確保完整性，也不能保護
+機密性。若資料敏感，請將任何游標狀態與已驗證的呼叫者、查詢、
+排序次序、資料集版本及到期時間綁定。拒絕遭竄改或已過期的狀態，並避免
+在游標中放入機密資料。
+
+對於資料庫，應在資料來源套用排序、篩選及頁面限制。
+載入所有資料列後再切片，並不能解決記憶體壓力。
+不要假設目錄的迭代次序在不同分頁請求中保持穩定。
+
+## 驗證行為
+
+《 [協定測試](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) 》使用實際的 SDK
+用戶端及子程序，並會驗證：
+
+- 全部三頁均有數量上限、排序正確、內容完整且互不重疊。
+- 最後一頁沒有延續游標。
+- 重複要求第一頁時，結果一致。
+- 無效及過期游標會報錯，而不會傳回看似成功的頁面。
+- 可讀取已列出的資源；讀取未知資源則會失敗。
+- 目前的結果類型及快取欄位均存在。
+
+《 [分頁測試](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) 》會
+分別檢查未提供游標及空字串游標，詳見
+[辨別空游標與未提供游標](#tell-an-empty-cursor-from-an-omitted-one).
+在此目錄中，執行以下兩個檔案：
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+使用 [Inspector CLI 設定](../README.md#inspector-cli-setup)後，執行：
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // 初始化大型數據集
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // 解碼游標
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // 獲取結果頁
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // 計算下一個游標
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Inspector 的 list 指令可自動跟進游標，並顯示全部
+十二個項目。請使用 SDK 測試檢視每頁四個項目的個別頁面。
 
-## 用戶端實作
+## 繼續學習
 
-### Python 用戶端
+**想一想:** 為甚麼用戶端必須將 `nextCursor` 原樣傳回？書籤的含義由伺服器
+決定；自行建立或修改書籤可能會選取
+錯誤頁面，或導致無效游標錯誤。
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# 使用方法
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### TypeScript 用戶端
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// 用法
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### 延遲加載模式
-
-對於非常大的資料集，按需載入頁面：
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # 如可用，從緩衝區返回
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # 檢查是否已用盡所有頁面
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # 獲取下一頁
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# 用法 - 對大型數據集節省記憶體
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## 資源的分頁
-
-資源經常需要對目錄或大型資料集進行分頁：
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # 解碼游標（檔案索引）
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # 為此頁面建立資源清單
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # 計算下一個游標
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## 游標設計策略
-
-### 策略 1：基於索引（簡單）
-
-```python
-# 游標只是索引
-cursor = "50"  # 從第50項開始
-```
-
-**優點：** 簡單、無狀態
-**缺點：** 項目新增或刪除時，結果可能會移動
-
-### 策略 2：基於ID（穩定）
-
-```python
-# 游標是最後查看的 ID
-cursor = "item_abc123"  # 從此項目之後開始
-```
-
-**優點：** 即使項目變更也穩定
-**缺點：** 需要有序的ID
-
-### 策略 3：編碼狀態（複雜）
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# 游標包含多個狀態欄位
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**優點：** 可編碼複雜狀態
-**缺點：** 較複雜，游標字串較長
-
----
-
-## 最佳實踐
-
-### 1. 選擇適當的頁面大小
-
-```python
-# 考慮數據大小
-PAGE_SIZE_SMALL_ITEMS = 100   # 簡單的元數據
-PAGE_SIZE_MEDIUM_ITEMS = 20   # 更豐富的對象
-PAGE_SIZE_LARGE_ITEMS = 5     # 複雜的內容
-```
-
-### 2. 優雅地處理無效游標
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # 重設到開始位置
-    except (ValueError, TypeError):
-        start_index = 0  # 無效的游標，重新開始
-    # ...
-```
-
-### 3. 包含總數（可選）
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # 一些實作包括用戶介面進度的總計
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. 測試邊緣案例
-
-```python
-async def test_pagination():
-    # 空結果集
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # 單一頁面
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # 無效的游標
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # 應該返回第一頁
-```
-
----
-
-## 常見陷阱
-
-### ❌ 回傳所有結果，然後在用戶端分頁
-
-```python
-# 差劣：將所有內容載入記憶體
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 100萬個工具！
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ 在資料來源進行分頁
-
-```python
-# 好：只加載所需的內容
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## 接下來什麼？
-
-- [模組 5.14 - 上下文工程](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [模組 8 - 最佳實務](../../08-BestPractices/README.md)
-- [3.8 - 測試您的MCP伺服器](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## 附加資源
-
-- [MCP 規範 - 分頁](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [基於游標的分頁解說](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Python SDK 分頁測試](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+你已遍歷三個有上限的頁面，並了解游標並非
+授權憑證。返回 [實作入門](../README.md)，或
+繼續學習 [最佳實務](../../08-BestPractices/README.md) 及
+[案例研究](../../09-CaseStudy/README.md)。如需深入了解上下文管理，
+請參閱選修的 [上下文工程](../../05-AdvancedTopics/mcp-contextengineering/README.md) 課程。
 
 ---
 

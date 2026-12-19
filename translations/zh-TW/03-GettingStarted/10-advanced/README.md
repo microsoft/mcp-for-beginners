@@ -1,107 +1,89 @@
-# 進階伺服器使用
+# 進階伺服器使用方式
 
-MCP SDK 中有兩種不同類型的伺服器，分別是一般伺服器和低階伺服器。通常，你會使用一般伺服器來新增功能，但在某些場合，你可能會想依賴低階伺服器，例如：
+本課程以 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- 更好的架構。使用一般伺服器和低階伺服器都能建立乾淨的架構，但可以說使用低階伺服器會稍微更簡單。
-- 功能可用性。某些進階功能只能在低階伺服器中使用。
-    後面章節會介紹 Elicitation 以及已在 MCP `2026-07-28` 中棄用的舊版 Sampling 功能。
+**程度:** 進階；選修。 **預估時間:** 60–120 分鐘，不含
+設定。 **先備知識:** 在
+[核心學習路徑](../README.md#your-learning-path).
 
+**選修路徑:** 從 [學習路徑](../README.md#your-learning-path);
+接著返回該路徑，或探索
+[MRTR 引導](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-## 一般伺服器 vs 低階伺服器
+## 您將學到什麼
 
-以下是用一般伺服器建立 MCP 伺服器的範例
+比較高階註冊與低階處理常式，並使用 Pydantic 或 Zod 驗證工具
+參數。
+
+以下程式碼片段展示實作中的個別部分。
+如需完整設定和可執行範例，請選擇
+[Python 或 TypeScript 指南](./code/README.md).
+
+MCP SDK 中有兩種不同類型的伺服器：一般伺服器和低階伺服器。通常，您會使用一般伺服器來新增功能。不過，在某些情況下，您會想使用低階伺服器，例如：
+
+- 更好的架構。一般伺服器和低階伺服器都能建立清晰的架構，但可以說低階伺服器稍微容易一些。
+- 控制通訊協定。低階伺服器會直接公開具型別的要求處理常式
+  。對於由用戶端負責的模型呼叫，請使用
+  [直接呼叫供應商的 LLM 用戶端](../03-llm-client/README.md)，而非已棄用的
+  取樣。對於非敏感的使用者輸入，請使用
+  [MRTR 引導](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## 一般伺服器與低階伺服器
+
+以下是使用一般伺服器建立 MCP 伺服器的方式
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# 新增一個加法工具
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// 新增一個加法工具
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-重點是你需要明確地加入伺服器要擁有的每個工具、資源或提示。這樣做沒有問題。  
+重點是，您需要明確新增伺服器要提供的每個工具、資源或提示。這樣做並沒有問題。  
 
-### 低階伺服器方法
+### 低階伺服器作法
 
-不過，使用低階伺服器時需要以不同的方式思考。你不是註冊每個工具，而是為每種類型的功能（工具、資源或提示）建立兩個處理器。舉例來說，工具只有兩個函數如下：
+採用低階作法時，您會直接處理通訊協定方法。對於此範例中的
+工具，請定義兩個處理常式：
 
-- 列出所有工具。這個函數負責所有嘗試列出工具的呼叫。
-- 處理所有呼叫工具的行為。這裡也只有一個函數負責處理呼叫工具。
+- 列出所有工具。由一個函式負責處理所有列出工具的要求。
+- 處理所有工具呼叫。這裡也只會有一個函式處理工具呼叫
 
-這聽起來可能工作量比較少，對吧？所以不用註冊每個工具，只要確保工具在列出所有工具時被列出，並在收到呼叫該工具請求時被呼叫即可。
+聽起來可能比較省工，對吧？所以我不必註冊工具，只需要確保列出所有工具時會列出該工具，並在收到呼叫工具的要求時呼叫它。 
 
-讓我們看看現在的程式碼長什麼樣：
+來看看程式碼現在會是什麼樣子：
 
-**Python**
+**Python:** 在 SDK 2.x 中 (`mcp>=2.3.0,<3`)，將非同步處理常式傳入
+`Server` 建構函式。每個處理常式都會收到要求脈絡和具型別的參數
+，並傳回完整的結果物件。練習中展示了
+[列出工具的處理常式](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+。 [TypeScript 列出工具的處理常式](#-3--handle-tool-listing) 也出現在相同的
+練習中。
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // 返回已註冊工具的列表
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-這裡我們有一個返回功能清單的函數。tools 清單中的每個條目現在都有 `name`、`description` 和 `inputSchema` 等欄位，符合回傳類型。這讓我們可以將工具和功能定義放在別處。我們現在可以將所有工具放在 tools 資料夾裡，其他功能亦同，讓專案結構變成：
+這些處理常式會傳回工具定義。每個工具都有名稱和輸入
+結構描述；Python 練習也包含說明。定義可以
+放在個別資料夾中，例如：
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-這很棒，我們的架構可以變得相當乾淨。
+太好了，我們可以讓架構看起來相當清晰。
 
-那呼叫工具呢，是不是也是一個處理器呼叫任意工具？是的，完全正確，這是相應的程式碼：
+那呼叫工具呢？也是用類似的方式，由一個處理常式負責呼叫任一工具嗎？沒錯，以下是相關程式碼：
 
-**Python**
+**Python:** 請參閱 [呼叫處理常式](#-4--handle-calling-a-tool) 的練習。
+它會選取指定名稱的工具、驗證其參數，並傳回工具結果。
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools 是一個以工具名稱為鍵的字典
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+。 [TypeScript 範例](#-3--handle-tool-listing) 包含兩個處理常式：它會
+找出指定名稱的工具、驗證參數，並呼叫其回呼函式。
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## 透過驗證改善作法
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+工具處理常式也必須驗證收到的參數。此範例的 Python 使用
+Pydantic，而 TypeScript 使用 Zod。作法如下：
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // 參數：request.params.arguments
-    // 待辦事項 呼叫工具，
-
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-從上方程式碼可見，我們需要解析要呼叫的工具以及帶入的參數，再進行呼叫。
-
-## 用驗證提升方案
-
-到目前為止，你已看到用兩個處理器替代所有註冊工具、資源與提示的方式。接著我們還需要做什麼？我們應該加上驗證機制來確保工具呼叫時帶入正確參數。不同語言也有各自解決方案，例如 Python 用 Pydantic，TypeScript 用 Zod。想法如下：
-
-- 將建立功能（工具、資源或提示）的邏輯移至其專屬資料夾。
-- 新增驗證進來的請求（例如呼叫工具）的機制。
+- 將建立功能的邏輯 (工具、資源或提示) 移至各自的專屬資料夾。
+- 新增驗證傳入要求的方法，例如要求呼叫工具的要求。
 
 ### 建立功能
 
-建立功能時，我們要為該功能建立一個檔案，並確保該功能必填欄位存在。不同類型（工具、資源、提示）在欄位上會稍有差異。
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # 使用 Pydantic 模型驗證輸入
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # 待辦事項：添加 Pydantic，以便我們可以建立 AddInputModel 並驗證參數
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
-}
-```
-
-這裡你可以看到我們如何做到：
-
-- 在 *schema.py* 中用 Pydantic 建立帶有欄位 `a` 和 `b` 的 `AddInputModel` schema。
-- 嘗試將進來的請求解析為 `AddInputModel` 型別，參數不符時將會崩潰：
-
-   ```python
-   # add.py
-    try:
-        # 使用 Pydantic 模型驗證輸入
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-你可以選擇把解析邏輯放在工具呼叫中或處理器函數中。
+不同功能需要的欄位各不相同。 [工具練習](#-2--creating-a-tool)
+會定義一個 `add` 工具及其輸入結構描述。Python 處理常式會使用 Pydantic 驗證其
+參數；驗證錯誤會由
+呼叫處理常式回報給用戶端。
 
 **TypeScript**
 
 ```typescript
-// 伺服器.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// 架構.ts
+// tools/tool.ts
 import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// 新增.ts
-import { Tool } from "./tool.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
 
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
+}
 ```
 
-- 在處理所有工具呼叫的處理器中嘗試將請求解析為工具定義的 schema：
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    如果成功則繼續呼叫真正的工具：
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-如你所見，這方法創造了一個很好的架構，`server.ts` 是一個很小的檔案，負責串接請求處理器，而每個功能均在各自資料夾中，如 tools/、resources/ 或 prompts/。
-
-很棒，讓我們繼續來實作。
+請參閱 [TypeScript 呼叫處理常式](#-3--handle-tool-listing) 。它會在呼叫回呼函式之前，使用工具的 Zod 結構描述剖析傳入的
+參數。如此可將驗證和工具邏輯與伺服器的要求處理常式分開。
+如此可將驗證和工具邏輯與伺服器的要求處理常式分開。
 
 ## 練習：建立低階伺服器
 
-在這個練習中，我們會進行以下操作：
+在這個練習中，我們將進行以下操作：
 
-1. 建立一個低階伺服器，處理列出工具與呼叫工具。
-1. 實作一個易於擴充的架構。
-1. 加入驗證以確保工具呼叫的正確性。
+1. 建立一個低階伺服器，處理工具清單和工具呼叫。
+1. 實作可供後續擴充的架構。
+1. 新增驗證，確保正確驗證工具呼叫。
 
 ### -1- 建立架構
 
-首先我們要處理的是一個讓新增功能時能輕鬆擴展的架構，如下：
+首先要處理的是建立能隨著新增功能而擴充的架構，架構如下：
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-現在我們已設定能輕鬆在 tools 資料夾新增工具的架構。你也可以依此為 resources 和 prompts 建立子目錄。
+現在我們已建立架構，可輕鬆在 tools 資料夾中新增工具。您也可以依此為資源和提示新增子目錄。
 
 ### -2- 建立工具
 
-接下來看看建立工具的方式。工具需要建立在自己的 *tool* 子目錄中，如下：
+接下來看看如何建立工具。首先，必須在其 *tool* 子目錄中建立，例如：
 
 **Python**
 
@@ -354,60 +187,55 @@ client.ts
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # 使用 Pydantic 模型驗證輸入
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # 待辦事項：加入 Pydantic，以便我們可以建立 AddInputModel 並驗證引數
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-我們看到如何用 Pydantic 定義名稱、描述、輸入模式，還有當工具被呼叫時會被觸發的處理器。最後，我們公開 `tool_add`，它是包含這些屬性的字典。
+這個 `add` 字典包含名稱、說明、輸入結構描述和處理常式。
 
-同時還有 *schema.py*，用來定義工具的輸入模式：
+另外還有 *schema.py* 用來定義工具所使用的輸入結構描述：
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-我們還要填寫 *__init__.py*，確保 tools 目錄被視為模組，並且匯出裡面的模組，如下：
+我們也需要填入 *__init__.py* ，確保 tools 目錄會被視為模組。此外，我們也需要像這樣公開其中的模組：
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-我們可隨著新增更多工具持續擴充此檔案。
+新增其他工具時，可以持續在這個檔案中新增內容。
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-這裡我們建立一個字典，內容包含：
+在這裡，我們會建立包含以下屬性的字典：
 
-- name，工具名稱。
-- rawSchema，Zod schema，用以驗證呼叫此工具的請求。
-- inputSchema，處理器用的 schema。
+- name，工具的名稱。
+- rawSchema，Zod 結構描述，用來驗證呼叫此工具的傳入要求。
+- inputSchema，列出工具時向用戶端公布的 JSON 結構描述。
 - callback，用來呼叫工具。
 
-還有 `Tool` 用來將此字典轉成 MCP 伺服器處理器可以接受的類型，如下：
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-另外，有 *schema.ts* 放置所有工具的輸入 schema，目前只含一個，但隨著工具增加可擴充更多：
+這個 `schema.ts` 檔案會定義輸入結構描述：
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-好的，接著處理列出工具的部分。
+這個 `index.ts` 檔案會收集伺服器使用的工具：
 
-### -3- 處理工具列出
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-接著，為了列出工具，我們需要設置一個請求處理器。以下是要加入伺服器檔案的程式：
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+很好，接下來處理工具清單。
+
+### -3- 處理工具清單
+
+接下來，若要處理工具清單，我們需要為此設定要求處理常式。以下是要加入伺服器檔案的內容：
 
 **Python**
 
 ```python
-# 代碼為簡潔起見已省略
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-這裡，我們加上 `@server.list_tools` 裝飾器和實作函數 `handle_list_tools`。在函數中要產生工具清單。每個工具需含名稱、描述及 inputSchema。   
+在這裡，我們會實作函式 `handle_list_tools` ，之後再將它傳給伺服器作為 `on_list_tools=handle_list_tools`。在這個函式中，我們需要產生工具清單。請注意，每個工具都需要名稱、說明和輸入結構描述。在 Python 中， (`input_schema` 在 Python 中， `inputSchema` 在線路傳輸時). `convert_to_json` 會將 Pydantic 模型轉換為 JSON 結構描述，實作請參閱 [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) 。   
 
 **TypeScript**
 
-設置列出工具的請求處理器，我們在伺服器上呼叫 `setRequestHandler`，並使用符合此用途的 schema，例如 `ListToolsRequestSchema`。
+使用 `setRequestHandler` 並搭配字串方法 `"tools/list"` 來安裝列出工具的處理常式：
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// 代碼省略以節省篇幅
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // 返回已註冊工具的列表
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-好了，現在我們解決了列出工具的問題，接著看如何呼叫工具。
+很好，現在我們已完成列出工具的部分，接下來看看如何呼叫工具。
 
-### -4- 處理呼叫工具
+### -4- 處理工具呼叫
 
-為了呼叫工具，我們需要建立另一個請求處理器，這次專注於處理指定呼叫哪個功能與傳入哪些參數的請求。
+若要呼叫工具，我們需要設定另一個要求處理常式，專門處理指定要呼叫哪項功能及其參數的要求。
 
 **Python**
 
-我們使用 `@server.call_tool` 裝飾器實作一個函數，如 `handle_call_tool`。在此函數中，我們要解析工具名稱、參數，並確保參數有效。驗證可在此函數或實際工具中進行。
+讓我們實作類似 `handle_call_tool` 的函式，並將它傳給伺服器作為 `on_call_tool=handle_call_tool`。在該函式中，我們需要解析工具名稱及其參數，並確保參數對該工具而言有效。我們可以在這個函式中驗證參數，也可以在下游的實際工具中驗證。
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools 是一個以工具名稱為鍵的字典
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # 調用該工具
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-說明如下：
+以下是執行流程：
 
-- 工具名稱已經作為輸入參數 `name`，參數則以 `arguments` 字典形式提供。
+- 工具名稱及其參數來自要求參數， `params.name` 而且 `params.arguments`.
 
-- 呼叫工具使用 `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`。參數驗證在 `handler` 函數中進行，如有錯誤會引發例外。
+- 工具會透過 `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`呼叫。參數驗證會在 `handler` 屬性中進行；該屬性指向一個函式，若驗證失敗就會擲回例外。 
 
-這樣，我們就完整理解了如何用低階伺服器列出與呼叫工具。
+這樣一來，我們就完整了解如何使用低階伺服器列出和呼叫工具。
 
-請參考 [完整範例](./code/README.md)
+請參閱 [完整範例](./code/README.md) 。
 
 ## 作業
 
-請用你手上的程式碼添加一些工具、資源和提示，並思考你會發現只需在 tools 目錄裡增加檔案，而不需在其他地方添加。
+在 tools 目錄及其索引中新增工具。若要新增資源或提示，
+也請新增相應的處理常式和註冊。
 
-<em>本章無提供解答</em>
+請使用 [完整範例](./code/README.md) 作為起點。
 
-## 總結
+## 摘要
 
-本章介紹了低階伺服器方法如何運作，以及如何幫助我們建立乾淨且可擴充的架構。我們也討論了驗證，並示範如何使用驗證庫來建立輸入的 schema。
+本章介紹了低階伺服器的運作方式，以及如何運用它建立可持續擴充的良好架構。我們也討論了驗證，並示範如何使用驗證程式庫建立輸入驗證結構描述。
 
-## 下一步
+## 確認您已了解
 
-- 下一章：[簡單驗證](../11-simple-auth/README.md)
+為什麼要在低階處理常式中驗證參數？呼叫端可能會傳送無效輸入；
+處理常式必須拒絕這些輸入，而不是假設輸入符合公布的結構描述。
+
+## 接下來
+
+返回 [學習路徑](../README.md#your-learning-path) 或探索
+[MRTR 引導](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 
