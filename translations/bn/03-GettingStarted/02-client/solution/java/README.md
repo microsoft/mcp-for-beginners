@@ -1,168 +1,94 @@
-# MCP Java Client - Calculator Demo
+# MCP Java ক্যালকুলেটর ক্লায়েন্ট
 
-এই প্রজেক্টটি দেখায় কিভাবে একটি Java ক্লায়েন্ট তৈরি করা যায় যা MCP (Model Context Protocol) সার্ভারের সাথে সংযুক্ত হয় এবং ইন্টারঅ্যাক্ট করে। এই উদাহরণে, আমরা Chapter 01 থেকে calculator সার্ভারের সাথে সংযোগ করব এবং বিভিন্ন গাণিতিক অপারেশন সম্পাদন করব।
+এই পাঠটি লক্ষ্য করে [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+এতে Spring AI 2.1.0-এর মাধ্যমে পরিচালিত অফিসিয়াল MCP Java SDK 2.2.0 ব্যবহার করা হয়েছে,
+Spring Boot 4.1.2-এ।
 
-## প্রয়োজনীয়তা
+## আপনি যা শিখবেন
 
-এই ক্লায়েন্ট চালানোর আগে, আপনাকে:
+- একটি সার্ভার খুঁজে বের করুন এবং তার টুলগুলোর তালিকা নিন।
+- টাইপযুক্ত SDK অনুরোধ নির্মাতা ব্যবহার করে প্রতিটি ক্যালকুলেটর টুল কল করুন।
+- কোনো সেশন বা স্টার্টআপ হ্যান্ডশেক ছাড়াই স্বতন্ত্র HTTP অনুরোধ পাঠান।
 
-1. **Chapter 01 থেকে Calculator Server চালু করুন**:
-   - calculator সার্ভার ডিরেক্টরিতে যান: `03-GettingStarted/01-first-server/solution/java/`
-   - calculator সার্ভার বিল্ড এবং রান করুন:
-     ```cmd
-     cd ..\01-first-server\solution\java
-     .\mvnw clean install -DskipTests
-     java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
-     ```
-   - সার্ভারটি `http://localhost:8080` এ চলমান থাকা উচিত
+## পূর্বশর্ত
 
-2. আপনার সিস্টেমে **Java 21 বা তার উপরে** ইনস্টল করা থাকতে হবে
-3. **Maven** (Maven Wrapper এর মাধ্যমে অন্তর্ভুক্ত)
+- Java 25 LTS, যেমন Temurin 25.0.5.1+2।
+- Maven 3.9.16, অথবা অন্তর্ভুক্ত Maven wrapper।
+- অধ্যায় ১-এর [ক্যালকুলেটর সার্ভার](../../../01-first-server/solution/java/README.md)
+  চালু আছে `http://127.0.0.1:8080/mcp` সহ `spring.ai.mcp.server.protocol=MODERN`.
+- পর্যালোচনা করুন [প্রথম ক্লায়েন্ট পাঠ](../../README.md).
 
-## SDKClient কী?
+## তৈরি ও পরীক্ষা করুন
 
-`SDKClient` একটি Java অ্যাপ্লিকেশন যা দেখায় কিভাবে:
-- Server-Sent Events (SSE) ট্রান্সপোর্ট ব্যবহার করে MCP সার্ভারের সাথে সংযোগ স্থাপন করতে হয়
-- সার্ভার থেকে উপলব্ধ টুলসের তালিকা পেতে হয়
-- বিভিন্ন calculator ফাংশন রিমোটলি কল করতে হয়
-- রেসপন্স হ্যান্ডেল করে ফলাফল প্রদর্শন করতে হয়
+এই ডিরেক্টরি থেকে:
 
-## এটি কিভাবে কাজ করে
-
-ক্লায়েন্টটি Spring AI MCP ফ্রেমওয়ার্ক ব্যবহার করে:
-
-1. **সংযোগ স্থাপন**: calculator সার্ভারের সাথে সংযোগ করার জন্য WebFlux SSE ক্লায়েন্ট ট্রান্সপোর্ট তৈরি করে
-2. **ক্লায়েন্ট ইনিশিয়ালাইজেশন**: MCP ক্লায়েন্ট সেটআপ করে এবং সংযোগ স্থাপন করে
-3. **টুলস আবিষ্কার**: উপলব্ধ সব calculator অপারেশন তালিকাভুক্ত করে
-4. **অপারেশন সম্পাদন**: নমুনা ডেটা দিয়ে বিভিন্ন গাণিতিক ফাংশন কল করে
-5. **ফলাফল প্রদর্শন**: প্রতিটি গণনার ফলাফল দেখায়
-
-## প্রজেক্ট স্ট্রাকচার
-
-```
-src/
-└── main/
-    └── java/
-        └── com/
-            └── microsoft/
-                └── mcp/
-                    └── sample/
-                        └── client/
-                            └── SDKClient.java    # Main client implementation
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-## প্রধান ডিপেন্ডেন্সি
+macOS বা Linux-এ, ব্যবহার করুন `./mvnw clean verify`.
 
-প্রজেক্টটি নিম্নলিখিত প্রধান ডিপেন্ডেন্সি ব্যবহার করে:
+## চালান
 
-```xml
-<dependency>
-    <groupId>org.springframework.ai</groupId>
-    <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
-</dependency>
+অন্য একটি টার্মিনালে ক্যালকুলেটর সার্ভারটি চালু রাখুন:
+
+```powershell
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-এই ডিপেন্ডেন্সিগুলো প্রদান করে:
-- `McpClient` - প্রধান ক্লায়েন্ট ইন্টারফেস
-- `WebFluxSseClientTransport` - ওয়েব ভিত্তিক যোগাযোগের জন্য SSE ট্রান্সপোর্ট
-- MCP প্রোটোকল স্কিমা এবং রিকোয়েস্ট/রেসপন্স টাইপস
+ক্লায়েন্টটি সার্ভার খোঁজার ফলাফল, টুলের তালিকা এবং যোগ,
+বিয়োগ, গুণ, ভাগ, ঘাত, বর্গমূল, ভাগশেষ,
+পরম মান ও সাহায্যের ফলাফল দেখায়। উদাহরণস্বরূপ, যোগের ফলাফল হয় `5.00 + 3.00 = 8.00`.
+দশমিক বিভাজক আপনার লোকেল অনুসরণ করে।
 
-## প্রজেক্ট বিল্ড করা
+## অনুরোধগুলো যেভাবে কাজ করে
 
-Maven wrapper ব্যবহার করে প্রজেক্ট বিল্ড করুন:
+`SDKClient.java` অফিসিয়াল SDK-এর আধুনিক প্যাকেজগুলো ব্যবহার করে:
 
-```cmd
-.\mvnw clean install
-```
-
-## ক্লায়েন্ট চালানো
-
-```cmd
-java -jar .\target\calculator-client-0.0.1-SNAPSHOT.jar
-```
-
-**Note**: এই কমান্ডগুলো চালানোর আগে নিশ্চিত করুন calculator সার্ভার `http://localhost:8080` এ চলমান আছে।
-
-## ক্লায়েন্ট কী করে
-
-ক্লায়েন্ট চালানোর সময় এটি:
-
-1. `http://localhost:8080` এ calculator সার্ভারের সাথে **সংযোগ স্থাপন** করে
-2. **টুলস তালিকা** দেখায় - উপলব্ধ সব calculator অপারেশন
-3. **গণনা সম্পাদন করে**:
-   - যোগ: 5 + 3 = 8
-   - বিয়োগ: 10 - 4 = 6
-   - গুণ: 6 × 7 = 42
-   - ভাগ: 20 ÷ 4 = 5
-   - পাওয়ার: 2^8 = 256
-   - বর্গমূল: √16 = 4
-   - পরম মান: |-5.5| = 5.5
-   - সাহায্য: উপলব্ধ অপারেশনগুলো দেখায়
-
-## প্রত্যাশিত আউটপুট
-
-```
-Available Tools = ListToolsResult[tools=[Tool[name=add, description=Add two numbers together, ...], ...]]
-Add Result = CallToolResult[content=[TextContent[text="5,00 + 3,00 = 8,00"]], isError=false]
-Subtract Result = CallToolResult[content=[TextContent[text="10,00 - 4,00 = 6,00"]], isError=false]
-Multiply Result = CallToolResult[content=[TextContent[text="6,00 * 7,00 = 42,00"]], isError=false]
-Divide Result = CallToolResult[content=[TextContent[text="20,00 / 4,00 = 5,00"]], isError=false]
-Power Result = CallToolResult[content=[TextContent[text="2,00 ^ 8,00 = 256,00"]], isError=false]
-Square Root Result = CallToolResult[content=[TextContent[text="√16,00 = 4,00"]], isError=false]
-Absolute Result = CallToolResult[content=[TextContent[text="|-5,50| = 5,50"]], isError=false]
-Help = CallToolResult[content=[TextContent[text="Basic Calculator MCP Service\n\nAvailable operations:\n1. add(a, b) - Adds two numbers\n2. subtract(a, b) - Subtracts the second number from the first\n..."]], isError=false]
-```
-
-**Note**: শেষের দিকে Maven থেকে থ্রেড সংক্রান্ত সতর্কতা দেখতে পারেন - এটি reactive অ্যাপ্লিকেশনগুলোর জন্য স্বাভাবিক এবং কোনো ত্রুটি নির্দেশ করে না।
-
-## কোড বোঝা
-
-### 1. ট্রান্সপোর্ট সেটআপ
 ```java
-var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
 ```
-এটি একটি SSE (Server-Sent Events) ট্রান্সপোর্ট তৈরি করে যা calculator সার্ভারের সাথে সংযোগ স্থাপন করে।
 
-### 2. ক্লায়েন্ট তৈরি
+একটি সিঙ্ক্রোনাস ক্লায়েন্ট তৈরি করুন এবং সার্ভারটি খুঁজে বের করুন:
+
 ```java
 var client = McpClient.sync(this.transport).build();
-client.initialize();
+System.out.println("Server = " + client.discover());
 ```
-একটি synchronous MCP ক্লায়েন্ট তৈরি করে এবং সংযোগ ইনিশিয়ালাইজ করে।
 
-### 3. টুলস কল করা
+একটি টুল কল করুন:
+
 ```java
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 ```
-"add" টুলটি প্যারামিটার a=5.0 এবং b=3.0 দিয়ে কল করে।
+
+SDK প্রতি-অনুরোধের সংস্করণ ও সক্ষমতার মেটাডেটা সরবরাহ করে, পাশাপাশি
+`MCP-Protocol-Version`, `Mcp-Method` এবং `Mcp-Name` HTTP হেডার।
+সার্ভার ফলাফলের সঙ্গে ফেরত দেয় `resultType: "complete"` এবং ক্যাশে মেটাডেটা
+সার্ভার খোঁজা ও তালিকার জন্য।
 
 ## সমস্যা সমাধান
 
-### সার্ভার চালু নেই
-যদি সংযোগ ত্রুটি পান, নিশ্চিত করুন Chapter 01 থেকে calculator সার্ভার চালু আছে:
-```
-Error: Connection refused
-```
-**সমাধান**: প্রথমে calculator সার্ভার চালু করুন।
+সংযোগ প্রত্যাখ্যাত হলে, প্রথমে অধ্যায় ১-এর সার্ভারটি চালু করুন। সার্ভার খোঁজা
+ব্যর্থ হলে, নিশ্চিত করুন যে এতে Spring AI 2.1.0 এবং `MODERN`, পুরোনো সেশন-ভিত্তিক
+ট্রান্সপোর্টের পরিবর্তে এটি ব্যবহার করা হয়েছে। এই ক্লায়েন্ট কোনো এমবেডেড সার্ভার চালু করে না।
 
-### পোর্ট ইতিমধ্যে ব্যবহৃত হচ্ছে
-যদি পোর্ট 8080 ব্যস্ত থাকে:
-```
-Error: Address already in use
-```
-**সমাধান**: পোর্ট 8080 ব্যবহার করছে এমন অন্য অ্যাপ্লিকেশন বন্ধ করুন অথবা সার্ভারকে অন্য পোর্টে চালু করুন।
+## আপনার বোধগম্যতা যাচাই করুন
 
-### বিল্ড ত্রুটি
-যদি বিল্ড ত্রুটি পান:
-```cmd
-.\mvnw clean install -DskipTests
-```
+ক্যালকুলেটর সার্ভারটি আলাদাভাবে চালু করবেন কেন? এই ক্লায়েন্ট তার
+সার্ভার প্রসেস চালু করার পরিবর্তে Streamable HTTP এন্ডপয়েন্টে সংযোগ করে।
 
-## আরও জানুন
+## সারসংক্ষেপ
 
-- [Spring AI MCP Documentation](https://docs.spring.io/spring-ai/reference/api/mcp/)
-- [Model Context Protocol Specification](https://modelcontextprotocol.io/)
-- [Spring WebFlux Documentation](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html)
+ক্লায়েন্টটি চালু HTTP সার্ভার খুঁজে বের করে এবং তার ক্যালকুলেটর টুলগুলো কল করে।
 
-**অস্বীকৃতি**:  
-এই নথিটি AI অনুবাদ সেবা [Co-op Translator](https://github.com/Azure/co-op-translator) ব্যবহার করে অনূদিত হয়েছে। আমরা যথাসাধ্য সঠিকতার চেষ্টা করি, তবে স্বয়ংক্রিয় অনুবাদে ত্রুটি বা অসঙ্গতি থাকতে পারে। মূল নথিটি তার নিজস্ব ভাষায়ই কর্তৃত্বপূর্ণ উৎস হিসেবে বিবেচিত হওয়া উচিত। গুরুত্বপূর্ণ তথ্যের জন্য পেশাদার মানব অনুবাদ গ্রহণ করার পরামর্শ দেওয়া হয়। এই অনুবাদের ব্যবহারে সৃষ্ট কোনো ভুল বোঝাবুঝি বা ভুল ব্যাখ্যার জন্য আমরা দায়ী নই।
+## এরপর কী
+
+এগিয়ে যান [LLM ক্লায়েন্ট পাঠ](../../../03-llm-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**অস্বীকৃতি**:
+এই নথিটি AI অনুবাদ পরিষেবা [Co-op Translator](https://github.com/Azure/co-op-translator) ব্যবহার করে অনূদিত হয়েছে। যদিও আমরা শুদ্ধতার জন্য চেষ্টা করি, অনুগ্রহ করে মনে রাখবেন যে স্বয়ংক্রিয় অনুবাদে ত্রুটি বা অসঙ্গতি থাকতে পারে। মূল নথিটি তার স্বভাষায় কর্তৃত্বপূর্ণ উৎস হিসেবে বিবেচিত হওয়া উচিত। গুরুত্বপূর্ণ তথ্যের জন্য পেশাদার মানব অনুবাদ সুপারিশ করা হয়। এই অনুবাদের ব্যবহারে প্রয়োজনীয় ভুল বোঝাবুঝি বা ভুল ব্যাখ্যার জন্য আমরা দায়বদ্ধ নই।
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

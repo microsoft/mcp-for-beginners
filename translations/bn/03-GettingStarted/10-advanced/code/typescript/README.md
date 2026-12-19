@@ -1,191 +1,88 @@
-# নমুনা চালান
+# নিম্ন-স্তরের টুল হ্যান্ডলার
 
-## নির্ভরতা ইনস্টল করুন
+এই পাঠটি লক্ষ্য করে [MCP স্পেসিফিকেশন 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+টাইপযুক্ত টুল রেজিস্ট্রি এবং নিম্ন-স্তরের অনুরোধ হ্যান্ডলার ব্যবহার করে একটি স্থানীয় সার্ভার চালান।
+
+## আপনি যা শিখবেন
+
+হ্যান্ডলার চালানোর আগে টুলগুলোর তালিকা তৈরি করুন এবং তাদের আর্গুমেন্ট যাচাই করুন।
+
+## পূর্বশর্ত
+
+Node.js 26.14.0 LTS এবং modular SDK 2.4.0 ব্যবহার করুন। এই উদাহরণে একটি টাইপযুক্ত
+টুল রেজিস্ট্রি রাখা হয়েছে এবং এর জন্য নিম্ন-স্তরের string-method হ্যান্ডলার ইনস্টল করা হয়েছে `tools/list`
+এবং `tools/call` থেকে `McpServer.server`। Zod আর্গুমেন্ট যাচাই করে, তার আগে
+কলব্যাকগুলো চলে; SDK আধুনিক অনুরোধ ও প্রতিক্রিয়ার এনভেলপ যোগ করে।
+আগে [উন্নত সার্ভার পাঠ](../../README.md) পর্যালোচনা করুন।
+
+## ইনস্টল, বিল্ড এবং চালান
+
+এই ডিরেক্টরি থেকে:
 
 ```sh
-npm install
-```
-
-## এটি তৈরি করুন
-
-```sh
+npm ci
 npm run build
-```
-
-## এটি চালান
-
-```sh
 npm start
 ```
 
-আপনার দেখা উচিত এই লেখা:
+সার্ভারটি startup diagnostics stderr-এ লেখে এবং JSON-RPC-এর জন্য অপেক্ষা করে
+stdin-এ। stdout-এ কিছু না দেখা মানেই ব্যর্থতা নয়। এটি বন্ধ করুন **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-দারুণ, এর মানে এটি সঠিকভাবে শুরু হচ্ছে।
-
-## সার্ভার পরীক্ষা করুন
-
-নিম্নলিখিত কমান্ড দিয়ে ক্ষমতাগুলি পরীক্ষা করুন:
+## পরীক্ষা
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-এটি পরিদর্শক টুলের ওয়েব ইন্টারফেস চালু করবে।
+পরীক্ষাটি নমুনাটি বিল্ড করে, গাণিতিক কলব্যাক ও JSON স্কিমা যাচাই করে,
+এবং উভয় টুলকে অফিসিয়াল SDK ক্লায়েন্টের মাধ্যমে কল করে, যার নির্দিষ্ট সংস্করণ `2026-07-28`.
 
-### CLI মোডে পরীক্ষা করুন
+Inspector 2.18.0 ব্যবহার করে:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-আপনার দেখা উচিত নিম্নলিখিত আউটপুট:
+তালিকায় রয়েছে `add` এবং `subtract`, যেগুলোর প্রতিটির জন্য সংখ্যাসূচক `a` এবং `b`.
+কলটি কলব্যাকের উত্তরসহ একটি টেক্সট ফলাফল ফেরত দেয় `3`.
+টুলের ফলাফলে দেওয়া আর্গুমেন্টগুলোও অন্তর্ভুক্ত থাকে; উদাহরণটি চেষ্টা করার সময়
+সংবেদনশীল নয় এমন মান ব্যবহার করুন।
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+ব্যবহার করুন `--tool-name add2` অজানা টুল চেষ্টা করতে, অথবা `--tool-arg a=1 c=2`
+প্রয়োজনীয় আর্গুমেন্ট বাদ দিতে `b`। Inspector ডেসপ্যাচের আগেই অজানা নাম প্রত্যাখ্যান করতে পারে;
+সরাসরি কল সার্ভারের `isError: true` ফলাফলে পৌঁছায়। অবৈধ
+আর্গুমেন্টের ক্ষেত্রে সফল গাণিতিক ফলাফলের বদলে Zod-এর ডায়াগনস্টিকসহ টুল ত্রুটি
+ফেরত আসে।
 
-একটি টুল চালান:
+দেখুন [শেয়ার করা প্রোটোকল টেস্ট স্যুট](../../../tests/javascript/README.md) এর জন্য
+কাঁচা ওয়্যার যাচাই এবং রেজিস্ট্রিতে নির্দিষ্ট সংস্করণটি না থাকলে Inspector-এর অফিসিয়াল-সোর্স ফলব্যাক।
+নির্দিষ্ট সংস্করণটি না থাকলে।
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## সমস্যা সমাধান
 
-আপনার দেখা উচিত একটি প্রতিক্রিয়া যা এরকম:
+কোনো কমান্ড বিল্ড করা ফাইল বা প্যাকেজ খুঁজে না পেলে চালান `npm ci` এবং
+`npm run build` আবার চেষ্টা করার আগে এই ডিরেক্টরিতে।
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## আপনার বোঝাপড়া যাচাই করুন
 
-"add2" এর মতো একটি টুল যা নেই তা পরীক্ষা করার চেষ্টা করুন এই কমান্ড দিয়ে:
+কোনো কলকারী প্রয়োজনীয় আর্গুমেন্ট বাদ দিলে কী হয়? ভ্যালিডেটর জানায়
+গাণিতিক ফলাফল ফেরত দেওয়ার পরিবর্তে একটি টুল ত্রুটি।
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## সারাংশ
 
-এখন আপনি এই বার্তাটি দেখতে পাবেন যা দেখায় যে আপনার যাচাইকরণ কাজ করছে:
+রেজিস্ট্রি টুলগুলো বর্ণনা করে এবং ডেসপ্যাচের আগে তাদের আর্গুমেন্ট যাচাই করে।
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## এরপর কী
 
-এছাড়াও একটি প্যারামিটার `c` পাঠানোর চেষ্টা করুন যা স্কিমা দ্বারা প্রত্যাখ্যাত হওয়া উচিত, যেমন:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-এখন আপনি "অবৈধ আর্গুমেন্ট" ত্রুটি দেখতে পাবেন:
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+ফিরে যান [উন্নত সার্ভার পাঠে](../../README.md).
 
 ---
 
-**অস্বীকৃতি**:  
-এই নথিটি AI অনুবাদ পরিষেবা [Co-op Translator](https://github.com/Azure/co-op-translator) ব্যবহার করে অনুবাদ করা হয়েছে। আমরা যথাসাধ্য সঠিকতার জন্য চেষ্টা করি, তবে অনুগ্রহ করে মনে রাখবেন যে স্বয়ংক্রিয় অনুবাদে ত্রুটি বা অসঙ্গতি থাকতে পারে। মূল ভাষায় থাকা নথিটিকে প্রামাণিক উৎস হিসেবে বিবেচনা করা উচিত। গুরুত্বপূর্ণ তথ্যের জন্য, পেশাদার মানব অনুবাদ সুপারিশ করা হয়। এই অনুবাদ ব্যবহারের ফলে কোনো ভুল বোঝাবুঝি বা ভুল ব্যাখ্যার জন্য আমরা দায়ী থাকব না।
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**অস্বীকৃতি**:
+এই নথিটি AI অনুবাদ পরিষেবা [Co-op Translator](https://github.com/Azure/co-op-translator) ব্যবহার করে অনূদিত হয়েছে। যদিও আমরা শুদ্ধতার জন্য চেষ্টা করি, অনুগ্রহ করে মনে রাখবেন যে স্বয়ংক্রিয় অনুবাদে ত্রুটি বা অসঙ্গতি থাকতে পারে। মূল নথিটি তার স্বভাষায় কর্তৃত্বপূর্ণ উৎস হিসেবে বিবেচিত হওয়া উচিত। গুরুত্বপূর্ণ তথ্যের জন্য পেশাদার মানব অনুবাদ সুপারিশ করা হয়। এই অনুবাদের ব্যবহারে প্রয়োজনীয় ভুল বোঝাবুঝি বা ভুল ব্যাখ্যার জন্য আমরা দায়বদ্ধ নই।
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

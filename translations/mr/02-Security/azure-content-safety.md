@@ -1,46 +1,102 @@
 # Azure Content Safety सह प्रगत MCP सुरक्षा
 
-> **OWASP MCP धोक्याचा निराकरण**: [MCP06 - हेतू प्रवाह फसवणूक](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+हा धडा यावर आधारित आहे [MCP विनिर्देश 2026-07-28][mcp-spec].
+सध्याच्या [प्राधिकरणाच्या आवश्यकता](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+आणि [सुरक्षा सर्वोत्तम पद्धती](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+सामग्रीची तपासणी जोडण्यापूर्वी लागू करा. सामग्रीचे फिल्टरिंग हा संरक्षणाचा एक स्तर आहे,
+एखाद्या कृतीला परवानगी आहे किंवा टूलमधून मिळालेले आउटपुट सुरक्षित आहे याचा तो पुरावा नाही.
 
-Azure Content Safety अनेक सामर्थ्यशाली साधने प्रदान करते जी आपल्या MCP अमलबजावणींच्या सुरक्षिततेमध्ये सुधारणा करू शकतात. प्रत्यक्ष अमलबजावणीचा अनुभव घेण्यासाठी, पाहा [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) Camp 3: I/O Security.
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-## प्रॉम्प्ट शिल्ड्स
+**पातळी:** नवशिक्यांसाठी ते मध्यम स्तरापर्यंतची संकल्पना. **अंदाजे वेळ:** 20 मिनिटे,
+सेटअपचा वेळ वगळून.
 
-Microsoft चे AI प्रॉम्प्ट शिल्ड्स थेट आणि अप्रत्यक्ष प्रॉम्प्ट इंजेक्शन हल्ल्यांपासून मजबूत संरक्षण प्रदान करतात:
+**पूर्वतयारी:** आधी [सुरक्षा धडा](./README.md) पूर्ण करा. एखादा
+**जेलब्रेकचा प्रयत्न** AI प्रणालीला तिच्या सुरक्षा उपायांकडे दुर्लक्ष करायला लावण्याचा प्रयत्न करतो.
+सामग्री तपासणी मजकुरातील धोके तपासते; ती कॉल करणाऱ्याला
+परवानगी आहे की नाही हे ठरवत नाही. या संकल्पनेसाठी Azure खाते किंवा डिप्लॉयमेंट आवश्यक नाही.
 
-1. **प्रगत शोध**: सामग्रीमध्ये लपविलेल्या दुष्टसूचनांना ओळखण्यासाठी मशीन लर्निंगचा वापर.
-2. **स्पॉटलाईटिंग**: इनपुट मजकूर रूपांतरित करते ज्यामुळे AI प्रणालींना वैध सूचना आणि बाह्य इनपुट्स यामध्ये फरक पडतो.
-3. **डिलिमीटर्स आणि डेटामार्किंग**: विश्वासार्ह आणि अविश्वसनीय डेटामध्ये सीमा चिन्हांकित करतो.
-4. **कंटेंट सेफ्टी इंटिग्रेशन**: Azure AI Content Safety सह काम करून जेलब्रेक प्रयत्न आणि हानिकारक सामग्री शोधतो.
-5. **सतत अद्यतने**: Microsoft सतत नव्या धोका विरुद्ध संरक्षण प्रक्रिया अद्यतनित करतो.
+## अभ्यासाची उद्दिष्टे
+
+ही संकल्पना वाचल्यानंतर, तुम्ही पुढील गोष्टी करू शकाल:
+
+- धोकादायक मजकूर ओळखण्यात सामग्री तपासणी कशी मदत करू शकते याचे वर्णन करणे.
+- तपासणीचा निकाल योग्य ठरला तरी तो प्राधिकरणाची जागा का घेऊ शकत नाही हे स्पष्ट करणे.
+
+JWT आणि MRTR साठी, पहा [प्रगत संज्ञा](./README.md#terms-for-the-advanced-references).
+
+> **OWASP MCP जोखीम ज्याचे निराकरण करते**: [MCP06 - हेतू प्रवाहाचे उल्लंघन](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+
+Azure Content Safety अनेक प्रभावी साधने उपलब्ध करून देते, जी तुमच्या MCP अंमलबजावण्यांची सुरक्षा वाढवू शकतात. प्रत्यक्ष अंमलबजावणीचा अनुभव घेण्यासाठी, पहा [MCP सुरक्षा शिखर परिषद कार्यशाळा (Sherpa)](https://azure-samples.github.io/sherpa/) कॅम्प 3: I/O सुरक्षा.
+
+## Prompt Shields
+
+Microsoft चे AI Prompt Shields थेट आणि अप्रत्यक्ष प्रॉम्प्ट इंजेक्शनचे
+प्रयत्न शोधण्यात मदत करतात:
+
+1. **प्रगत शोध**: सामग्रीत एम्बेड केलेल्या दुर्भावनापूर्ण सूचनांची ओळख करण्यासाठी मशीन लर्निंगचा वापर करते.
+2. **स्पॉटलाइटिंग**: AI प्रणालींना वैध सूचना आणि बाह्य इनपुट यांमध्ये फरक करता यावा यासाठी इनपुट मजकुराचे रूपांतर करते.
+3. **सीमांकन चिन्हे आणि डेटामार्किंग**: विश्वसनीय आणि अविश्वसनीय डेटामधील सीमा दर्शवते.
+4. **Content Safety एकत्रीकरण**: जेलब्रेकचे प्रयत्न आणि हानिकारक सामग्री शोधण्यासाठी Azure AI Content Safety सोबत कार्य करते.
+5. **सतत अद्यतने**: उदयोन्मुख धोक्यांपासून संरक्षण करण्यासाठी Microsoft नियमितपणे संरक्षण यंत्रणा अद्ययावत करते.
 
 ## MCP सह Azure Content Safety ची अंमलबजावणी
 
-हे दृष्टिकोन बहुस्तरीय संरक्षण प्रदान करतो:
-- प्रक्रिया करण्याआधी इनपुट स्कॅन करणे
-- परत येण्याआधी आउटपुट वैधता तपासणे
+एखादे ॲप्लिकेशन अनेक नियंत्रणांचा एकत्रित वापर करू शकते:
+- प्रक्रिया करण्यापूर्वी इनपुट स्कॅन करणे
+- परत पाठवण्यापूर्वी आउटपुटचे प्रमाणीकरण करणे
 - ज्ञात हानिकारक पॅटर्नसाठी ब्लॉकलिस्ट वापरणे
-- Azure च्या सतत अद्यतनित कंटेंट सेफ्टी मॉडेल्सचा लाभ घेणे
+- Azure च्या सतत अद्ययावत होणाऱ्या सामग्री सुरक्षा मॉडेल्सचा लाभ घेणे
 
-## Azure Content Safety स्रोत
+## विनंतीच्या आणि विश्वासाच्या सीमा जतन करा
 
-आपल्या MCP सर्व्हरमध्ये Azure Content Safety कसे अंमलात आणायचे याबाबत अधिक जाणून घेण्यासाठी, या अधिकृत स्रोतांचा सल्ला घ्या:
+प्रत्येक विनंतीला स्वतंत्रपणे अधिकृत करा. आवश्यक `_meta` फील्ड्स
+आणि HTTP `MCP-Protocol-Version`, `Mcp-Method`, तसेच लागू होणारे `Mcp-Name`
+हेडर्स डिस्पॅच करण्यापूर्वी तपासा. MCP हँडशेक किंवा प्रोटोकॉल सत्र नसते.
+वापरा `server/discover`, स्पष्ट टूल आर्ग्युमेंट्स आणि प्रिन्सिपलशी बांधलेली स्थिती
+मध्ये वर्णन केल्याप्रमाणे हँडल्स वापरा [मॉड्यूल चेकलिस्ट](./README.md#secure-the-current-request-model).
 
-1. [Azure AI Content Safety दस्तऐवज](https://learn.microsoft.com/azure/ai-services/content-safety/) - Azure Content Safety साठी अधिकृत कागदपत्रे.
-2. [प्रॉम्प्ट शिल्ड दस्तऐवज](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/prompt-shield) - प्रॉम्प्ट इंजेक्शन हल्ले कसे टाळायचे याबद्दल शिका.
-3. [Content Safety API संदर्भ](https://learn.microsoft.com/rest/api/contentsafety/) - Content Safety अंमलबजावणीसाठी सविस्तर API संदर्भ.
-4. [Quickstart: C# सह Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-csharp) - C# वापरून जलद अंमलबजावणी मार्गदर्शक.
-5. [Content Safety क्लायंट लायब्ररीज](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-client-libraries-rest-api) - विविध प्रोग्रामिंग भाषांसाठी क्लायंट लायब्ररीज.
-6. [जेलब्रेक प्रयत्न शोधणे](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - जेलब्रेक प्रयत्न ओळखणे व टाळण्यासाठी विशिष्ट मार्गदर्शन.
-7. [Content Safety साठी सर्वोत्तम पद्धती](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/best-practices) - प्रभावी कंटेंट सेफ्टी अंमलबजावणीसाठी सर्वोत्तम पद्धती.
+वर्गीकरण प्रणालीने दस्तऐवज स्वीकारला तरी मिळवलेले दस्तऐवज आणि टूलचे आउटपुट
+अविश्वसनीय डेटा म्हणून हाताळा. टूलच्या परवानग्या मर्यादित करा, फाइल प्रणालीचा प्रवेश बंदिस्त करा,
+आणि संवेदनशील कृतींसाठी मंजुरी आवश्यक ठेवा. डिटेक्टरकडून इंजेक्शन सुटू शकते;
+त्याने कधीही नवीन परवानग्या देऊ नयेत किंवा JWT/स्कोप प्रमाणीकरणाची जागा घेऊ नये.
+MRTR रीट्रायसाठी नव्याने प्राधिकरण आणि सामग्री तपासणी आवश्यक आहे.
 
-अधिक सखोल अंमलबजावणीसाठी, आमच्या [Azure Content Safety Implementation guide](./azure-content-safety-implementation.md) पाहा.
+## तुमची समज तपासा
+
+अधिकृत कॉल करणारा मिळवलेल्या दस्तऐवजाचा सारांश मागतो. सामग्री
+तपासणी सेवेला दस्तऐवजात कोणताही धोका आढळत नाही, पण त्यात इतर फाइल्स दुसरीकडे
+पाठवण्याची सूचना आहे. असिस्टंटने त्या पाठवाव्यात का?
+
+**उत्तर:** नाही. डिटेक्टरकडून हल्ला सुटू शकतो आणि तपासणीचा निकाल योग्य ठरला तरी फाइल्स
+पाठवण्याची परवानगी मिळत नाही. दस्तऐवज अविश्वसनीय म्हणून हाताळा आणि प्रस्तावित कृतीसाठी स्वतंत्रपणे
+प्राधिकरण तपासा; योग्य असेल तेव्हा मंजुरीही मागा.
+
+## Azure Content Safety संसाधने
+
+तुमच्या MCP सर्व्हरसह Azure Content Safety ची अंमलबजावणी करण्याबद्दल अधिक जाणून घेण्यासाठी, ही अधिकृत संसाधने पहा:
+
+1. [Azure AI Content Safety दस्तऐवज](https://learn.microsoft.com/azure/ai-services/content-safety/) - Azure Content Safety साठी अधिकृत दस्तऐवज.
+2. [Prompt Shield दस्तऐवज](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - प्रॉम्प्ट इंजेक्शन हल्ले कसे रोखायचे ते जाणून घ्या.
+3. [Content Safety API संदर्भ](https://learn.microsoft.com/rest/api/contentsafety/operation-groups) - Content Safety ची अंमलबजावणी करण्यासाठीचा सविस्तर API संदर्भ.
+4. [जलद प्रारंभ: C सह Azure Content Safety#](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text?pivots=programming-language-csharp) - C वापरून अंमलबजावणीसाठीची जलद मार्गदर्शिका#.
+5. [Content Safety क्लायंट लायब्ररी](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text) - विविध प्रोग्रामिंग भाषांसाठी क्लायंट लायब्ररी.
+6. [जेलब्रेकचे प्रयत्न शोधणे](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - जेलब्रेकचे प्रयत्न शोधण्यासाठी आणि रोखण्यासाठीची विशिष्ट मार्गदर्शिका.
+7. [Azure AI सुरक्षा सर्वोत्तम पद्धती](https://learn.microsoft.com/azure/security/fundamentals/ai-security-best-practices) - सामग्री फिल्टरिंग आणि Prompt Shields यांसह संरक्षणाच्या विविध स्तरांसाठीची मार्गदर्शिका.
+
+अधिक सखोल अंमलबजावणीसाठी, आमचे [Azure Content Safety अंमलबजावणी मार्गदर्शक](./azure-content-safety-implementation.md).
+
+## मुख्य निष्कर्ष
+
+सामग्री तपासणी धोकादायक मजकूर ओळखण्यात मदत करते, पण अविश्वसनीय सामग्रीचे
+अधिकृत सूचनेत रूपांतर करत नाही.
 
 ## पुढे काय
 
-- वाचा: [Azure Content Safety Implementation](./azure-content-safety-implementation.md)
-- परत जा: [Security Module Overview](./README.md)
-- पुढे जा: [Module 3: Getting Started](../03-GettingStarted/README.md)
+- मागील: [सुरक्षा धडा](./README.md)
+- पर्यायी पुढील धडा: [Azure Content Safety अंमलबजावणी पद्धत](./azure-content-safety-implementation.md)
+- परत येथे जा: [सुरक्षा मॉड्यूलचा आढावा](./README.md)
+- मुख्य प्रवास पुढे सुरू ठेवा: [साधे प्रमाणीकरण](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

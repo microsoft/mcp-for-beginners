@@ -1,723 +1,183 @@
-# MCP প্রোটোকল ফিচার গভীর অন্বেষণ
+# স্টেটলেস MCP অ্যাপ্লিকেশনে প্রোটোকলের বৈশিষ্ট্য
 
-এই গাইডটি উন্নত MCP প্রোটোকল ফিচারগুলো অন্বেষণ করে যা মৌলিক টুল এবং রিসোর্স পরিচালনার বাইরে যায়। এই ফিচারগুলি বোঝা আপনাকে আরও মজবুত, ব্যবহারকারী-বান্ধব এবং প্রোডাকশন-রেডি MCP সার্ভার তৈরিতে সাহায্য করে।
+এই পাঠে লক্ষ্য করা হয়েছে [MCP স্পেসিফিকেশন 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+সব নির্বাহযোগ্য Python উদাহরণে ব্যবহৃত হয় **3.13.17** এবং অফিসিয়াল `mcp` SDK
+**2.3.0**. ইনস্টল করুন [requirements-test.txt](../../../../05-AdvancedTopics/requirements-test.txt) এর জন্য
+`pytest` **9.2.0** এবং পিন করা নির্ভরতা সেট।
 
-> **আগাম দৃষ্টিভঙ্গি:** `2026-07-28` রিলিজ ক্যান্ডিডেট লগিং প্রিমিটিভকে অব্যাহত রাখে না (স্ট্যান্ডার্ড আউটপুটের জন্য `stderr` এবং স্ট্রাকচার্ড অবজারভেবিলিটির জন্য OpenTelemetry কে অগ্রাধিকার দেয়), নিচে উল্লেখিত সার্ভার লাইফসাইকেল ইভেন্টে রেফারেন্সকৃত `initialize`/সেশন মডেল অপসারণ করে, এবং পরীক্ষামূলক Tasks ফিচারটিকে একটি নিবেদিত Tasks এক্সটেনশনে স্থানান্তর করে নতুন `tasks/get`/`tasks/update`/`tasks/cancel` লাইফসাইকেলসহ। বিস্তারিত দেখুন [MCP-তে কি পরিবর্তন হচ্ছে: 2026-07-28 রিলিজ ক্যান্ডিডেট](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md)।
+**পর্যায় ৫ · উন্নত · আনুমানিক ৬০–১২০ মিনিট**, সেটআপ, ডাউনলোড,
+এবং ক্লাউড প্রভিশনিং বাদে। সম্পন্ন করুন [মডিউল 09](../../09-CaseStudy/README.md),
+তারপর প্রস্তুত করুন [স্থানীয় টেস্ট পরিবেশ](../README.md#run-and-validate).
+মেয়াদ (TTL) নির্দেশ করে ক্যাশ করা ফল কতক্ষণ পুনর্ব্যবহার করা যেতে পারে।
+অনুরোধ, প্রতিক্রিয়া এবং ত্রুটির জন্য ব্যবহৃত বার্তা বিন্যাস হলো JSON-RPC।
+সার্ভার-প্রেরিত ইভেন্ট (SSE) HTTP-এর মাধ্যমে সার্ভার ইভেন্ট বহন করে।
 
-## আচ্ছাদিত ফিচারসমূহ
+## শেখার উদ্দেশ্য
 
-1. **প্রগতি বিজ্ঞপ্তি** - দীর্ঘমেয়াদী অপারেশনের জন্য অগ্রগতির প্রতিবেদন
-2. **রিকোয়েস্ট বাতিলকরণ** - ক্লায়েন্টদের চলমান অনুরোধ বাতিল করার সুযোগ দেয়
-3. **রিসোর্স টেমপ্লেট** - প্যারামিটারসহ ডায়নামিক রিসোর্স URI
-4. **সার্ভার লাইফসাইকেল ইভেন্ট** - সুষ্ঠু ইনিশিয়ালাইজেশন এবং শাটডাউন
-5. **লগিং নিয়ন্ত্রণ** - সার্ভার-সাইড লগিং কনফিগারেশন
-6. **ত্রুটি হ্যান্ডলিং প্যাটার্ন** - সঙ্গতিপূর্ণ ত্রুটি প্রতিক্রিয়া
+- ইনিশিয়ালাইজেশন হ্যান্ডশেক ছাড়াই সার্ভারের সক্ষমতা শনাক্ত করুন।
+- টুল, রিসোর্স, রিসোর্স টেমপ্লেট এবং প্রম্পট ব্যবহার করে দেখুন।
+- অনুরোধ-নির্দিষ্ট অগ্রগতি জানান এবং বাতিল করা কাজ পরিষ্কারভাবে বন্ধ করুন।
+- একটি বহু-রাউন্ড-ট্রিপ অনুরোধ (MRTR).
+- প্রোটোকল ত্রুটি ও টুল নির্বাহের ব্যর্থতার মধ্যে পার্থক্য করুন।
+- বর্তমান ক্যাশ হিন্ট, লগিংয়ের নিয়ম এবং এক্সটেনশনের সীমা প্রয়োগ করুন।
 
----
+## বাস্তব উদাহরণ চালান
 
-## ১. প্রগতি বিজ্ঞপ্তি
+থেকে `05-AdvancedTopics`:
 
-এমন অপারেশনগুলির জন্য যারা সময় নেয় (ডেটা প্রক্রিয়াকরণ, ফাইল ডাউনলোড, API কল), প্রগতি বিজ্ঞপ্তি ব্যবহারকারীদের অবহিত রাখে।
-
-### এটা কীভাবে কাজ করে
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Server
-    
-    Client->>Server: টুলস/কল (দীর্ঘ অপারেশন)
-    Server-->>Client: নোটিফিকেশন: অগ্রগতি ১০%
-    Server-->>Client: নোটিফিকেশন: অগ্রগতি ৫০%
-    Server-->>Client: নোটিফিকেশন: অগ্রগতি ৯০%
-    Server->>Client: ফলাফল (সম্পূর্ণ)
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### পাইথন বাস্তবায়ন
-
-```python
-from mcp.server import Server, NotificationOptions
-from mcp.types import ProgressNotification
-import asyncio
-
-app = Server("progress-server")
-
-@app.tool()
-async def process_large_file(file_path: str, ctx) -> str:
-    """Process a large file with progress updates."""
-    
-    # অগ্রগতি হিসাব করার জন্য ফাইলের আকার নিন
-    file_size = os.path.getsize(file_path)
-    processed = 0
-    
-    with open(file_path, 'rb') as f:
-        while chunk := f.read(8192):
-            # অংশ প্রক্রিয়া করুন
-            await process_chunk(chunk)
-            processed += len(chunk)
-            
-            # অগ্রগতি বিজ্ঞপ্তি পাঠান
-            progress = (processed / file_size) * 100
-            await ctx.send_notification(
-                ProgressNotification(
-                    progressToken=ctx.request_id,
-                    progress=progress,
-                    total=100,
-                    message=f"Processing: {progress:.1f}%"
-                )
-            )
-    
-    return f"Processed {file_size} bytes"
-
-@app.tool()
-async def batch_operation(items: list[str], ctx) -> str:
-    """Process multiple items with progress."""
-    
-    results = []
-    total = len(items)
-    
-    for i, item in enumerate(items):
-        result = await process_item(item)
-        results.append(result)
-        
-        # প্রতিটি আইটেমের পরে অগ্রগতি রিপোর্ট করুন
-        await ctx.send_notification(
-            ProgressNotification(
-                progressToken=ctx.request_id,
-                progress=i + 1,
-                total=total,
-                message=f"Processed {i + 1}/{total}: {item}"
-            )
-        )
-    
-    return f"Completed {total} items"
-```
-
-### টাইপস্ক্রিপ্ট বাস্তবায়ন
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-server.setRequestHandler(CallToolSchema, async (request, extra) => {
-  const { name, arguments: args } = request.params;
-  
-  if (name === "process_data") {
-    const items = args.items as string[];
-    const results = [];
-    
-    for (let i = 0; i < items.length; i++) {
-      const result = await processItem(items[i]);
-      results.push(result);
-      
-      // অগ্রগতি বিজ্ঞপ্তি পাঠান
-      await extra.sendNotification({
-        method: "notifications/progress",
-        params: {
-          progressToken: request.id,
-          progress: i + 1,
-          total: items.length,
-          message: `Processing item ${i + 1}/${items.length}`
-        }
-      });
-    }
-    
-    return { content: [{ type: "text", text: JSON.stringify(results) }] };
-  }
-});
-```
-
-### ক্লায়েন্ট হ্যান্ডলিং (পাইথন)
-
-```python
-async def handle_progress(notification):
-    """Handle progress notifications from server."""
-    params = notification.params
-    print(f"Progress: {params.progress}/{params.total} - {params.message}")
-
-# হ্যান্ডলার নিবন্ধন করুন
-session.on_notification("notifications/progress", handle_progress)
-
-# টুল কল করুন (প্রগ্রেস আপডেটগুলি হ্যান্ডলারের মাধ্যমে আসবে)
-result = await session.call_tool("process_large_file", {"file_path": "/data/large.csv"})
-```
-
----
-
-## ২. রিকোয়েস্ট বাতিলকরণ
-
-ক্লায়েন্টদের আর দরকার নেই এমন বা খুব বেশি সময় নিচ্ছে এমন রিকোয়েস্ট বাতিল করার সুযোগ দিন।
-
-### পাইথন বাস্তবায়ন
-
-```python
-from mcp.server import Server
-from mcp.types import CancelledError
-import asyncio
-
-app = Server("cancellable-server")
-
-@app.tool()
-async def long_running_search(query: str, ctx) -> str:
-    """Search that can be cancelled."""
-    
-    results = []
-    
-    try:
-        for page in range(100):  # অনেক পৃষ্ঠায় অনুসন্ধান করুন
-            # পরীক্ষা করুন অনুলোপনের অনুরোধ করা হয়েছে কিনা
-            if ctx.is_cancelled:
-                raise CancelledError("Search cancelled by user")
-            
-            # পৃষ্ঠা অনুসন্ধান অনুকরণ করুন
-            page_results = await search_page(query, page)
-            results.extend(page_results)
-            
-            # ছোট বিলম্ব অনুলোপনের পরীক্ষা করার সুযোগ দেয়
-            await asyncio.sleep(0.1)
-            
-    except CancelledError:
-        # আংশিক ফলাফল ফেরত দিন
-        return f"Cancelled. Found {len(results)} results before cancellation."
-    
-    return f"Found {len(results)} total results"
-
-@app.tool()
-async def download_file(url: str, ctx) -> str:
-    """Download with cancellation support."""
-    
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            total_size = int(response.headers.get('content-length', 0))
-            downloaded = 0
-            chunks = []
-            
-            async for chunk in response.content.iter_chunked(8192):
-                if ctx.is_cancelled:
-                    return f"Download cancelled at {downloaded}/{total_size} bytes"
-                
-                chunks.append(chunk)
-                downloaded += len(chunk)
-            
-            return f"Downloaded {downloaded} bytes"
-```
-
-### বাতিলকরণ প্রসঙ্গ বাস্তবায়ন
-
-```python
-class CancellableContext:
-    """Context object that tracks cancellation state."""
-    
-    def __init__(self, request_id: str):
-        self.request_id = request_id
-        self._cancelled = asyncio.Event()
-        self._cancel_reason = None
-    
-    @property
-    def is_cancelled(self) -> bool:
-        return self._cancelled.is_set()
-    
-    def cancel(self, reason: str = "Cancelled"):
-        self._cancel_reason = reason
-        self._cancelled.set()
-    
-    async def check_cancelled(self):
-        """Raise if cancelled, otherwise continue."""
-        if self.is_cancelled:
-            raise CancelledError(self._cancel_reason)
-    
-    async def sleep_or_cancel(self, seconds: float):
-        """Sleep that can be interrupted by cancellation."""
-        try:
-            await asyncio.wait_for(
-                self._cancelled.wait(),
-                timeout=seconds
-            )
-            raise CancelledError(self._cancel_reason)
-        except asyncio.TimeoutError:
-            pass  # সাধারণ টাইমআউট, চালিয়ে যান
-```
-
-### ক্লায়েন্ট-সাইড বাতিলকরণ
-
-```python
-import asyncio
-
-async def search_with_timeout(session, query, timeout=30):
-    """Search with automatic cancellation on timeout."""
-    
-    task = asyncio.create_task(
-        session.call_tool("long_running_search", {"query": query})
-    )
-    
-    try:
-        result = await asyncio.wait_for(task, timeout=timeout)
-        return result
-    except asyncio.TimeoutError:
-        # অনুরোধ বাতিল করা হয়েছে
-        await session.send_notification({
-            "method": "notifications/cancelled",
-            "params": {"requestId": task.request_id, "reason": "Timeout"}
-        })
-        return "Search timed out"
-```
-
----
-
-## ৩. রিসোর্স টেমপ্লেট
-
-রিসোর্স টেমপ্লেট প্যারামিটারসহ ডায়নামিক URI নির্মাণের সুযোগ দেয়, যা API এবং ডেটাবেসের জন্য উপযোগী।
-
-### টেমপ্লেট সংজ্ঞায়িত করা
-
-```python
-from mcp.server import Server
-from mcp.types import ResourceTemplate
-
-app = Server("template-server")
-
-@app.list_resource_templates()
-async def list_templates() -> list[ResourceTemplate]:
-    """Return available resource templates."""
-    return [
-        ResourceTemplate(
-            uriTemplate="db://users/{user_id}",
-            name="User Profile",
-            description="Fetch user profile by ID",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="api://weather/{city}/{date}",
-            name="Weather Data",
-            description="Historical weather for city and date",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="file://{path}",
-            name="File Content",
-            description="Read file at given path",
-            mimeType="text/plain"
-        )
-    ]
-
-@app.read_resource()
-async def read_resource(uri: str) -> str:
-    """Read resource, expanding template parameters."""
-    
-    # প্যারামিটারগুলি বের করতে URI পার্স করুন
-    if uri.startswith("db://users/"):
-        user_id = uri.split("/")[-1]
-        return await fetch_user(user_id)
-    
-    elif uri.startswith("api://weather/"):
-        parts = uri.replace("api://weather/", "").split("/")
-        city, date = parts[0], parts[1]
-        return await fetch_weather(city, date)
-    
-    elif uri.startswith("file://"):
-        path = uri.replace("file://", "")
-        return await read_file(path)
-    
-    raise ValueError(f"Unknown resource URI: {uri}")
-```
-
-### টাইপস্ক্রিপ্ট বাস্তবায়ন
-
-```typescript
-server.setRequestHandler(ListResourceTemplatesSchema, async () => {
-  return {
-    resourceTemplates: [
-      {
-        uriTemplate: "github://repos/{owner}/{repo}/issues/{issue_number}",
-        name: "GitHub Issue",
-        description: "Fetch a specific GitHub issue",
-        mimeType: "application/json"
-      },
-      {
-        uriTemplate: "db://tables/{table}/rows/{id}",
-        name: "Database Row",
-        description: "Fetch a row from a database table",
-        mimeType: "application/json"
-      }
-    ]
-  };
-});
-
-server.setRequestHandler(ReadResourceSchema, async (request) => {
-  const uri = request.params.uri;
-  
-  // GitHub ইস্যু URI বিশ্লেষণ করুন
-  const githubMatch = uri.match(/^github:\/\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)$/);
-  if (githubMatch) {
-    const [_, owner, repo, issueNumber] = githubMatch;
-    const issue = await fetchGitHubIssue(owner, repo, parseInt(issueNumber));
-    return {
-      contents: [{
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(issue, null, 2)
-      }]
-    };
-  }
-  
-  throw new Error(`Unknown resource URI: ${uri}`);
-});
-```
-
----
-
-## ৪. সার্ভার লাইফসাইকেল ইভেন্ট
-
-সুষ্ঠু ইনিশিয়ালাইজেশন এবং শাটডাউন হ্যান্ডলিং সুনিশ্চিত করে পরিষ্কার রিসোর্স ব্যবস্থাপনা।
-
-### পাইথন লাইফসাইকেল ম্যানেজমেন্ট
-
-```python
-from mcp.server import Server
-from contextlib import asynccontextmanager
-
-app = Server("lifecycle-server")
-
-# শেয়ার করা অবস্থা
-db_connection = None
-cache = None
-
-@asynccontextmanager
-async def lifespan(server: Server):
-    """Manage server lifecycle."""
-    global db_connection, cache
-    
-    # স্টার্টআপ
-    print("🚀 Server starting...")
-    db_connection = await create_database_connection()
-    cache = await create_cache_client()
-    print("✅ Resources initialized")
-    
-    yield  # সার্ভার এখানে চলে
-    
-    # শাটডাউন
-    print("🛑 Server shutting down...")
-    await db_connection.close()
-    await cache.close()
-    print("✅ Resources cleaned up")
-
-app = Server("lifecycle-server", lifespan=lifespan)
-
-@app.tool()
-async def query_database(sql: str) -> str:
-    """Use the shared database connection."""
-    result = await db_connection.execute(sql)
-    return str(result)
-```
-
-### টাইপস্ক্রিপ্ট লাইফসাইকেল
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-class ManagedServer {
-  private server: Server;
-  private dbConnection: DatabaseConnection | null = null;
-  
-  constructor() {
-    this.server = new Server({
-      name: "lifecycle-server",
-      version: "1.0.0"
-    });
-    
-    this.setupHandlers();
-  }
-  
-  async start() {
-    // রিসোর্সগুলি প্রাথমিককরণ করুন
-    console.log("🚀 Server starting...");
-    this.dbConnection = await createDatabaseConnection();
-    console.log("✅ Database connected");
-    
-    // সার্ভার শুরু করুন
-    await this.server.connect(transport);
-  }
-  
-  async stop() {
-    // রিসোর্সগুলি পরিস্কার করুন
-    console.log("🛑 Server shutting down...");
-    if (this.dbConnection) {
-      await this.dbConnection.close();
-    }
-    await this.server.close();
-    console.log("✅ Cleanup complete");
-  }
-  
-  private setupHandlers() {
-    this.server.setRequestHandler(CallToolSchema, async (request) => {
-      // এই.dbConnection নিরাপদে ব্যবহার করুন
-      // ...
-    });
-  }
-}
-
-// সুশৃঙ্খল বন্ধের সাথে ব্যবহার
-const server = new ManagedServer();
-
-process.on('SIGINT', async () => {
-  await server.stop();
-  process.exit(0);
-});
-
-await server.start();
-```
-
----
-
-## ৫. লগিং নিয়ন্ত্রণ
-
-MCP সার্ভার-সাইড লগিং লেভেলগুলো সমর্থন করে যা ক্লায়েন্টরা নিয়ন্ত্রণ করতে পারে।
-
-### লগিং লেভেল বাস্তবায়ন
-
-```python
-from mcp.server import Server
-from mcp.types import LoggingLevel
-import logging
-
-app = Server("logging-server")
-
-# MCP স্তরগুলোকে পাইথন লগিং স্তরে ম্যাপ করুন
-LEVEL_MAP = {
-    LoggingLevel.DEBUG: logging.DEBUG,
-    LoggingLevel.INFO: logging.INFO,
-    LoggingLevel.WARNING: logging.WARNING,
-    LoggingLevel.ERROR: logging.ERROR,
-}
-
-logger = logging.getLogger("mcp-server")
-
-@app.set_logging_level()
-async def set_logging_level(level: LoggingLevel) -> None:
-    """Handle client request to change logging level."""
-    python_level = LEVEL_MAP.get(level, logging.INFO)
-    logger.setLevel(python_level)
-    logger.info(f"Logging level set to {level}")
-
-@app.tool()
-async def debug_operation(data: str) -> str:
-    """Tool with various logging levels."""
-    logger.debug(f"Processing data: {data}")
-    
-    try:
-        result = process(data)
-        logger.info(f"Successfully processed: {result}")
-        return result
-    except Exception as e:
-        logger.error(f"Processing failed: {e}")
-        raise
-```
-
-### ক্লায়েন্টকে লগ বার্তা পাঠানো
-
-```python
-@app.tool()
-async def complex_operation(input: str, ctx) -> str:
-    """Operation that logs to client."""
-    
-    # ক্লায়েন্টকে লগ বিজ্ঞপ্তি পাঠান
-    await ctx.send_log(
-        level="info",
-        message=f"Starting complex operation with input: {input}"
-    )
-    
-    # কাজ করুন...
-    result = await do_work(input)
-    
-    await ctx.send_log(
-        level="debug",
-        message=f"Operation complete, result size: {len(result)}"
-    )
-    
-    return result
-```
-
----
-
-## ৬. ত্রুটি হ্যান্ডলিং প্যাটার্ন
-
-সঙ্গতিপূর্ণ ত্রুটি হ্যান্ডলিং ডিবাগিং এবং ব্যবহারকারীর অভিজ্ঞতা উন্নত করে।
-
-### MCP ত্রুটি কোডসমূহ
-
-```python
-from mcp.types import McpError, ErrorCode
-
-class ToolError(McpError):
-    """Base class for tool errors."""
-    pass
-
-class ValidationError(ToolError):
-    """Invalid input parameters."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INVALID_PARAMS, message)
-
-class NotFoundError(ToolError):
-    """Requested resource not found."""
-    def __init__(self, resource: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Not found: {resource}")
-
-class PermissionError(ToolError):
-    """Access denied."""
-    def __init__(self, action: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Permission denied: {action}")
-
-class InternalError(ToolError):
-    """Internal server error."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INTERNAL_ERROR, message)
-```
-
-### স্ট্রাকচার্ড ত্রুটি প্রতিক্রিয়া
-
-```python
-@app.tool()
-async def safe_operation(input: str) -> str:
-    """Tool with comprehensive error handling."""
-    
-    # ইনপুট যাচাই করুন
-    if not input:
-        raise ValidationError("Input cannot be empty")
-    
-    if len(input) > 10000:
-        raise ValidationError(f"Input too large: {len(input)} chars (max 10000)")
-    
-    try:
-        # অনুমতি পরীক্ষা করুন
-        if not await check_permission(input):
-            raise PermissionError(f"read {input}")
-        
-        # অপারেশন সম্পাদন করুন
-        result = await perform_operation(input)
-        
-        if result is None:
-            raise NotFoundError(input)
-        
-        return result
-        
-    except ConnectionError as e:
-        raise InternalError(f"Database connection failed: {e}")
-    except TimeoutError as e:
-        raise InternalError(f"Operation timed out: {e}")
-    except Exception as e:
-        # অপ্রত্যাশিত ত্রুটিগুলি লগ করুন
-        logger.exception(f"Unexpected error in safe_operation")
-        raise InternalError(f"Unexpected error: {type(e).__name__}")
-```
-
-### টাইপস্ক্রিপ্টে ত্রুটি হ্যান্ডলিং
-
-```typescript
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-
-function validateInput(data: unknown): asserts data is ValidInput {
-  if (typeof data !== "object" || data === null) {
-    throw new McpError(
-      ErrorCode.InvalidParams,
-      "Input must be an object"
-    );
-  }
-  // আরও যাচাই...
-}
-
-server.setRequestHandler(CallToolSchema, async (request) => {
-  try {
-    validateInput(request.params.arguments);
-    
-    const result = await performOperation(request.params.arguments);
-    
-    return {
-      content: [{ type: "text", text: JSON.stringify(result) }]
-    };
-    
-  } catch (error) {
-    if (error instanceof McpError) {
-      throw error;  // ইতিমধ্যেই একটি MCP ত্রুটি
-    }
-    
-    // অন্যান্য ত্রুটিগুলো রূপান্তর করুন
-    if (error instanceof NotFoundError) {
-      throw new McpError(ErrorCode.InvalidRequest, error.message);
-    }
-    
-    // অজানা ত্রুটি
-    console.error("Unexpected error:", error);
-    throw new McpError(
-      ErrorCode.InternalError,
-      "An unexpected error occurred"
-    );
-  }
-});
-```
-
----
-
-## পরীক্ষামূলক ফিচারসমূহ (MCP 2025-11-25)
-
-এই ফিচারগুলো স্পেসিফিকেশনে পরীক্ষামূলক হিসেবে চিহ্নিত করা হয়েছে:
-
-### টাস্কস (দীর্ঘমেয়াদী অপারেশন)
-
-```python
-# টাস্কগুলো অবস্থা সহ দীর্ঘস্থায়ী অপারেশন ট্র্যাক করতে দেয়
-@app.task()
-async def training_task(model_id: str, data_path: str, ctx) -> str:
-    """Long-running ML training task."""
-    
-    # রিপোর্ট টাস্ক শুরু হয়েছে
-    await ctx.report_status("running", "Initializing training...")
-    
-    # প্রশিক্ষণ লুপ
-    for epoch in range(100):
-        await train_epoch(model_id, data_path, epoch)
-        await ctx.report_status(
-            "running",
-            f"Training epoch {epoch + 1}/100",
-            progress=epoch + 1,
-            total=100
-        )
-    
-    await ctx.report_status("completed", "Training finished")
-    return f"Model {model_id} trained successfully"
-```
-
-### টুল অ্যানোটেশনসমূহ
-
-```python
-# টুলের কার্যকলাপ সম্পর্কে মেটাডেটা প্রদান করে
-@app.tool(
-    annotations={
-        "destructive": False,      # ডেটা পরিবর্তন করে না
-        "idempotent": True,        # পুনরায় চেষ্টা করা নিরাপদ
-        "timeout_seconds": 30,     # প্রত্যাশিত সর্বোচ্চ সময়কাল
-        "requires_approval": False # ব্যবহারকারীর অনুমোদনের প্রয়োজন নেই
-    }
-)
-async def safe_query(query: str) -> str:
-    """A read-only database query tool."""
-    return await execute_read_query(query)
-```
-
----
-
-## পরবর্তী কি
-
-- [মডিউল ৮ - সেরা প্র্যাকটিস](../../08-BestPractices/README.md)
-- [৫.১৪ - প্রসঙ্গ ইঞ্জিনিয়ারিং](../mcp-contextengineering/README.md)
-- [MCP স্পেসিফিকেশন চেঞ্জলগ](https://spec.modelcontextprotocol.io/)
-
----
-
-## অতিরিক্ত সম্পদ
-
-- [MCP স্পেসিফিকেশন ২০২৫-১১-২৫](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [JSON-RPC ২.০ ত্রুটি কোডসমূহ](https://www.jsonrpc.org/specification#error_object)
-- [পাইথন SDK উদাহরণসমূহ](https://github.com/modelcontextprotocol/python-sdk/tree/main/examples)
-- [টাইপস্ক্রিপ্ট SDK উদাহরণসমূহ](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples)
+সার্ভার [সার্ভার](../../../../05-AdvancedTopics/samples/advanced_server.py) এবং
+[ক্লায়েন্ট](../../../../05-AdvancedTopics/samples/advanced_client.py) এই
+পাঠের নির্বাহযোগ্য সোর্স। ক্লায়েন্টটি একটি বাস্তব stdio সাবপ্রসেস চালু করে, যা `sys.executable`,
+ব্যবহার করে `Client(..., mode="2026-07-28")`, এবং আবিষ্কার, টুলের তালিকা
+রিসোর্স পড়া, প্রম্পট আনা এবং elicitation-সহ একটি টুল কল করে। এটি কল করে না
+`initialize()` বা Roots, Sampling, কিংবা Logging ঘোষণা করে না।
+
+ক্লায়েন্টটি প্রিন্ট করে `Protocol: 2026-07-28 complete`, একটি টুলের তালিকা, রিসোর্সটি,
+এবং সংক্ষিপ্ত বিবরণ ও পর্যবেক্ষণ টুলের ফলাফল। টেস্ট কমান্ডে দেখানো হয়
+পাস/ফেলের সারাংশ। যদি `mcp` ইমপোর্ট ব্যর্থ হয়, তাহলে পরিবেশটি সক্রিয় করুন
+থেকে [মডিউল সেটআপ](../README.md#run-and-validate) এবং আবার কমান্ডগুলো চালান।
+
+## আবিষ্কার এবং অনুরোধের মেটাডেটা
+
+`server/discover` সমর্থিত সংস্করণ, সক্ষমতা এবং সার্ভারের
+পরিচয় ঘোষণা করে। প্রতিটি অনুরোধে স্বতন্ত্রভাবে তার সংস্করণ ও ক্লায়েন্টের
+সক্ষমতা থাকে `_meta`; ক্লায়েন্টকে শনাক্ত করা বাঞ্ছনীয়। SDK
+এই ক্ষেত্রগুলো যুক্ত করে। আবিষ্কার কোনো প্রমাণীকৃত সেশন বা অনুমতির
+অনুমোদন নয়। কলকারীর প্রমাণ হিসেবে ক্লায়েন্ট-পরিচয় মেটাডেটার ওপর আস্থা রাখবেন না।
+
+ক্লায়েন্টটি স্পষ্টভাবে কল করে `client.session.send_discover("2026-07-28")`,
+ফেরত পাওয়া মান যাচাই করে `DiscoverResult`, এবং সেটি গ্রহণ করে। SDK 2.3.0-এ, একটি
+আধুনিক মোড জোর করে চালু করলে কৃত্রিম আবিষ্কার-তথ্য আগে থেকেই বসানো হতে পারে; পরে শুধু
+`session.discover()` কল করলেই যে ওয়্যার প্রোব হয়েছে, তা প্রমাণিত হয় না।
+প্রকৃত ফল গ্রহণ করলে প্রোটোকল
+সেশন তৈরি না করেই স্থানীয় মেটাডেটা হালনাগাদ হয়।
+
+সফল সাধারণ ফলাফলে থাকে `resultType: "complete"`। আবিষ্কার,
+তালিকা, রিসোর্স পড়া এবং রিসোর্স-টেমপ্লেটের তালিকাতেও থাকে `ttlMs`
+এবং `cacheScope`। শূন্য TTL মানে নতুনত্ব যাচাই না করে পুনর্ব্যবহার করা যাবে না। ব্যক্তিগত ক্যাশ করা তথ্য
+অনুমোদিত কলকারীর জন্যই সীমাবদ্ধ রাখতে হবে, এমনকি রিসোর্স URI মিলে গেলেও।
+টুলগুলোর জন্য নির্ধারিত ক্রম ফেরত দিন; বর্ণানুক্রমিক হওয়ার দরকার নেই।
+
+## MRTR
+
+এই `prepare_brief` টুলটির জন্য সংবেদনশীলতাহীন একটি শ্রোতা নির্বাচন প্রয়োজন:
+
+1. ক্লায়েন্টটি একটি বিষয়সহ টুলটি কল করে।
+2. সার্ভার ক্লায়েন্টের elicitation সক্ষমতা যাচাই করে এবং একটি
+   `InputRequiredResult` ফেরত দেয়, যাতে থাকে একটি `elicitation/create` অনুরোধ ও অবজেক্ট স্কিমা।
+3. ক্লায়েন্টটি শ্রোতার তথ্য সংগ্রহ করে এবং একই টুলে আবার অনুরোধ পাঠায়, সঙ্গে
+   `inputResponses`দিয়ে, এবং নতুন JSON-RPC অনুরোধ ID ব্যবহার করে।
+4. সার্ভারটি পড়ে `ctx.input_responses`, উত্তর যাচাই করে এবং ফেরত দেয়
+   সম্পূর্ণ সংক্ষিপ্ত বিবরণ।
+
+উচ্চ-স্তরের `Client` কলব্যাকের মাধ্যমে পুনরায় চেষ্টাগুলো পরিচালনা করে। টেস্টটিও
+ব্যবহার করে `client.session.call_tool(..., allow_input_required=True)` পরীক্ষা করতে
+মধ্যবর্তী ফলাফল এবং স্পষ্টভাবে প্রতিক্রিয়া সরবরাহ করা। SDK 2.3.0-এর পুরোনো
+`ctx.elicit()` ব্যাক-চ্যানেল সহায়কটি ইচ্ছাকৃতভাবে **ব্যবহৃত** আধুনিক
+সার্ভারে নয়। উত্তর যাচাই হওয়ার আগে পার্শ্বপ্রতিক্রিয়াসহ কোনো কাজ করা হয় না।
+
+অস্বচ্ছ `requestState`উপস্থিত থাকলে অপরিবর্তিতভাবে প্রতিধ্বনিত করতে হবে। সুরক্ষা দিন
+অ্যাক্সেস বা ব্যবসায়িক যুক্তিকে প্রভাবিত করে এমন সার্ভার-অবস্থা—এর অখণ্ডতা, প্রিন্সিপাল,
+অনুরোধের প্যারামিটার এবং মেয়াদোত্তীর্ণতার সঙ্গে আবদ্ধ করে। একবারই ব্যবহারযোগ্য কাজের জন্য সার্ভার-সাইড
+পুনরাবৃত্তি-প্রতিরোধও দরকার। এই কেবল-পঠনযোগ্য শ্রোতা উদাহরণে কোনো ধারাবাহিকতা
+অবস্থার প্রয়োজন নেই, এবং এটি elicitation-কে প্রমাণীকরণ বা কাজের অনুমোদন হিসেবে ধরে না।
+
+## অগ্রগতি এবং বাতিলকরণ
+
+`stream_observations` সীমাবদ্ধ কৃত্রিম ব্যাচ প্রক্রিয়া করে। প্রতিটি সম্পন্ন
+রেকর্ড তৈরি করে `ctx.report_progress(...)`; ব্যাচ সম্পূর্ণ হলেই কেবল ফলাফল ফেরত আসে।
+অনুরোধ-নির্দিষ্ট এই বিজ্ঞপ্তিগুলো পেতে ক্লায়েন্ট একটি অগ্রগতি কলব্যাক সরবরাহ করে।
+এই
+
+বাতিলকরণ-সচেতন await, সীমাবদ্ধ ব্যাচ, সময়সীমা এবং `finally`
+পরিষ্কার-পরিচ্ছন্নতা ব্যবহার করুন। ধরবেন না `BaseException` বা বাতিলকরণ দমন করবেন না। একটি
+MCP অনুরোধ বাতিল করলে নিম্নবর্তী কোনো লেখা ফিরিয়ে নেওয়া হয় না। ভেঙে যাওয়া
+অনুরোধ আবার পাঠানোর আগে ঠিক করুন, অ্যাপ্লিকেশনটির idempotency key দরকার কি না।
+
+দীর্ঘস্থায়ী পরিবর্তন-সংক্রান্ত বিজ্ঞপ্তি পাঠানো হয় `subscriptions/listen`এ, যা একটি সম্মত
+POST-প্রতিক্রিয়া স্ট্রিম; এটি স্বতন্ত্র GET বা সেশন-ব্যাপী SSE চ্যানেল নয়।
+একটি অপারেশনের অগ্রগতি সেই অপারেশনের প্রতিক্রিয়া স্ট্রিমেই থাকে।
+
+## রিসোর্স, প্রম্পট এবং ত্রুটি
+
+সার্ভারটি সরবরাহ করে `lesson://catalog`, টেমপ্লেটটি
+`lesson://documents/{document}`, এবং `review_evidence`। ডকুমেন্ট প্যারামিটারটি
+অনুমোদিত তালিকা থেকে নেওয়া হয়, ফাইলসিস্টেমের পথ হিসেবে ব্যাখ্যা করা হয় না। একটি প্রম্পট
+প্রস্তাবিত মডেল ইনপুট তৈরি করে; এটি নির্বাহযোগ্য অনুমোদন-নীতি নয়।
+
+| ব্যর্থতা | বর্তমান ব্যবস্থাপনা |
+| --- | --- |
+| অসমর্থিত সংস্করণ | JSON-RPC `-32022`সমর্থিত সংস্করণসহ |
+| HTTP রাউটিং/হেডারের অমিল | JSON-RPC `-32020` |
+| আবশ্যক সক্ষমতার অনুপস্থিতি | JSON-RPC `-32021` |
+| রিসোর্স অনুপস্থিত বা প্যারামিটার অবৈধ | JSON-RPC `-32602` |
+| অজানা মেথড | JSON-RPC `-32601` |
+| টুল যাচাইকরণ/প্রোভাইডারের ব্যর্থতা | টুলের ফলাফলে `isError: true` |
+
+Streamable HTTP-তে, স্ট্যাটাস কোড উত্তরের একটি অংশ বহন করে:
+
+- সরিয়ে দেওয়া `ping`এর মতো অসমর্থিত মেথড HTTP `404` স্ট্যাটাস
+  `-32601`সহ ফেরত দেয়। এটি একেবারে `404` এর থেকে আলাদা, যা এমন এন্ডপয়েন্ট থেকে আসে যেখানে
+  MCP একেবারেই চলে না।
+- গৃহীত নোটিফিকেশন POST ফেরত দেয় `202 Accepted` কোনো বডি ছাড়াই। জুলাইয়ের core
+  এমন কোনো ক্লায়েন্ট নোটিফিকেশন নির্ধারণ করেনি যা HTTP ক্লায়েন্টকে পাঠাতে হবে; কোনো
+  HTTP অনুরোধ বাতিল করতে তার প্রতিক্রিয়া বন্ধ করুন।
+- কোনো কল শেষ হওয়ার আগে অগ্রগতি জানালে, সার্ভার একটি
+  `text/event-stream` প্রতিক্রিয়া কমিট করে। সার্ভারের উচিত পাঠানো `X-Accel-Buffering: no` যাতে
+  প্রক্সিগুলো এটি বাফার না করে, এবং পর্যায়ক্রমিক SSE মন্তব্য সংযোগ সচল রাখে। যে কল
+  কিছুই পাঠায় না, তা সাধারণ JSON ফেরত দেয়।
+
+`test_http_request_contract_and_boundary` এবং
+`test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json`
+এ [টেস্টগুলো/test_advanced.py](../../../../05-AdvancedTopics/tests/test_advanced.py) প্রতিটি ক্ষেত্র পরীক্ষা করে।
+
+SDK-এর `ToolError` প্রত্যাশিত টুল-ব্যর্থতার জন্য তুলুন; এমন
+স্ট্রিং ফেরত দেবেন না যা দেখতে সফল মনে হয়, কিন্তু "Error" দিয়ে শুরু। প্রোভাইডারের
+URL-এ থাকা কী, টোকেন বা অপরিশোধিত ব্যতিক্রমের তথ্য প্রকাশ করবেন না।
+
+## লগিং এবং এক্সটেনশন
+
+stdio-এর ক্ষেত্রে অপারেশনাল লগ stderr-এ লিখুন, কখনো stdout-এ নয়। ব্যবহারে অগ্রাধিকার দিন
+ডেপ্লয় করা টেলিমেট্রির জন্য OpenTelemetry-কে। Protocol Logging অবচিত; যদি
+এটি রক্ষণাবেক্ষণ করেন, সেট করুন `io.modelcontextprotocol/logLevel` প্রতিটি **এর** অনুরোধকারী
+কলে, এবং যেসব কলে এটি চাওয়া হয় না সেগুলোর জন্য কোনো প্রোটোকল বার্তা পাঠাবেন না। `logging/setLevel`
+এবং `ping` সরিয়ে দেওয়া হয়েছে।
+
+দীর্ঘস্থায়ী Tasks core থেকে সরিয়ে নেওয়া হয়েছে
+[Tasks এক্সটেনশনে](https://modelcontextprotocol.io/extensions/tasks).
+এক্সটেনশন সমর্থন স্পষ্টভাবে আলোচনা করে নিশ্চিত করুন। আগের পরীক্ষামূলক
+`tasks/result` বা `tasks/list` উদাহরণ বর্তমান বাস্তবায়নে অনুলিপি করবেন না। এই
+সীমাবদ্ধ core নমুনায় Tasks ঘোষণা করা হয় না।
+
+## অনুশীলন
+
+টেস্টে কাঁচা MRTR ফলাফল পরীক্ষা করুন। elicitation প্রত্যাখ্যান করুন এবং নিশ্চিত করুন
+যে কোনো সংক্ষিপ্ত বিবরণ ফেরত আসে না। আপনার নিয়ন্ত্রণে থাকা প্রোভাইডার অপারেশনের
+চারপাশে একটি বাতিলকরণ টেস্ট যোগ করুন, তার রিসোর্স পরিষ্কার করাও অন্তর্ভুক্ত করুন; ধরে নেবেন না যে বাতিলকরণ
+বাহ্যিক কোনো কাজ ফিরিয়ে নেয়।
+
+## যাচাই ও পুনরালোচনা
+
+একটি `input_required` ফলাফল কি পার্শ্বপ্রতিক্রিয়ার অনুমোদন দেয়? না। এটি অনুরোধ করে
+অতিরিক্ত ইনপুটের; অনুমোদন এবং প্রয়োজনীয় যেকোনো সম্মতি আলাদা বিষয়।
+আবিষ্কার সক্ষমতার বিবরণ দেয়, আর প্রতিটি বর্তমান অনুরোধে নিজস্ব
+মেটাডেটা থাকে—প্রোটোকল সেশনের ওপর নির্ভর না করে।
+
+## তথ্যসূত্র
+
+- [সংশোধনের পরিবর্তন-তালিকা](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MRTR](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [v2.3.0-এ Python SDK সোর্স](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## এরপর কী
+
+**পূর্ববর্তী:** [কাস্টম ট্রান্সপোর্ট](../mcp-transport/README.md) ·
+**পরবর্তী:** [প্রতিপক্ষসুলভ বহু-এজেন্ট যুক্তি](../mcp-adversarial-agents/README.md).
 
 ---
 

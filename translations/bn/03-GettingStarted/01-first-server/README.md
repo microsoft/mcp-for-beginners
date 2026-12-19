@@ -1,248 +1,236 @@
 # MCP দিয়ে শুরু করা
 
-> [!NOTE]
-> এই পাঠের জাভা HTTP উদাহরণটি পুরানো HTTP+SSE পরিবহন ব্যবহার করে এবং
-> MCP `2025-11-25` এর সাথে সামঞ্জস্যপূর্ণ SDK লক্ষ্য করে। নতুন রিমোট সার্ভারের জন্য,
-> `2026-07-28` স্ট্রিমেবল HTTP পরিবহন ব্যবহার করুন এবং আপনার SDK এ সমর্থন যাচাই করুন।
+এই পাঠটি লক্ষ্য করে [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-মডেল কনটেক্সট প্রোটোকল (MCP) এর সাথে আপনার প্রথম পদক্ষেপে স্বাগতম! আপনি যদি MCP এ নতুন হন বা আপনার বোঝাপড়া গভীর করতে চান, এই গাইডটি মৌলিক সেটআপ এবং উন্নয়ন প্রক্রিয়ার মাধ্যমে আপনাকে নিয়ে যাবে। আপনি দেখতে পাবেন কিভাবে MCP এআই মডেল এবং অ্যাপ্লিকেশনের মধ্যে নির্বিঘ্ন ইন্টিগ্রেশন সক্ষম করে এবং শিখবেন কীভাবে দ্রুত আপনার পরিবেশ প্রস্তুত করবেন MCP-চালিত সমাধান তৈরি এবং পরীক্ষা করার জন্য।
+**স্তর:** শুরুর পর্যায়। **পরিকল্পিত সময়:** সেটআপের সময় বাদে ৪৫–৯০ মিনিট।
+**পূর্বশর্ত:** [মূল ধারণা](../../01-CoreConcepts/README.md) এবং প্রাথমিক
+আপনার পছন্দের ভাষায় প্রোগ্রামিং।
 
-> সংক্ষেপে; আপনি যদি AI অ্যাপ তৈরি করেন, আপনি জানেন যে আপনি আপনার LLM (large language model)-এ টুল এবং অন্যান্য সংস্থান যোগ করতে পারেন, যাতে LLM আরও জ্ঞানসম্পন্ন হয়। তবে যদি আপনি সেই টুল এবং সংস্থানগুলি সার্ভারে রাখেন, তাহলে অ্যাপ এবং সার্ভার ক্ষমতা যেকোন ক্লায়েন্ট দ্বারা ব্যবহার করা যেতে পারে LLM সহ/বিনা।
+**পাঠক্রম:** [আগের পাঠ: মূল ধারণা](../../01-CoreConcepts/README.md) |
+[পরের পাঠ: একটি ক্লায়েন্ট তৈরি করুন](../02-client/README.md).
+
+Model Context Protocol-এর সঙ্গে আপনার প্রথম পদক্ষেপে স্বাগতম (MCP)! আপনি MCP-তে নতুন হোন বা নিজের জ্ঞান আরও গভীর করতে চান—এই নির্দেশিকা আপনাকে প্রয়োজনীয় সেটআপ ও উন্নয়ন প্রক্রিয়ার মধ্য দিয়ে নিয়ে যাবে। MCP কীভাবে AI মডেল ও অ্যাপ্লিকেশনের মধ্যে নির্বিঘ্ন সংযোগ ঘটায়, তা আপনি জানবেন; পাশাপাশি MCP-চালিত সমাধান তৈরি ও পরীক্ষা করার জন্য কীভাবে দ্রুত পরিবেশ প্রস্তুত করতে হয়, সেটিও শিখবেন।
+
+> সংক্ষেপে; আপনি AI অ্যাপ তৈরি করলে জানেন যে, আপনার LLM-এ টুল ও অন্যান্য রিসোর্স যোগ করা যায় (বৃহৎ ভাষা মডেল)LLM-কে আরও জ্ঞানসমৃদ্ধ করতে। তবে, ওই টুল ও রিসোর্সগুলো কোনো সার্ভারে রাখলে, অ্যাপ ও সার্ভারের সক্ষমতাগুলো যে কোনো ক্লায়েন্ট ব্যবহার করতে পারে/LLM ছাড়াই।
 
 ## সংক্ষিপ্ত বিবরণ
 
-এই পাঠে MCP পরিবেশ চালু করার এবং আপনার প্রথম MCP অ্যাপ্লিকেশন তৈরি করার ব্যবহারিক নির্দেশনা দেওয়া হয়েছে। আপনি শিখবেন প্রয়োজনীয় টুল ও ফ্রেমওয়ার্ক সেটআপ করা, মৌলিক MCP সার্ভার তৈরি করা, হোস্ট অ্যাপ্লিকেশন তৈরি করা এবং আপনার বাস্তবায়ন পরীক্ষা করা।
+এই পাঠে একটি প্রাথমিক MCP সার্ভার তৈরি ও পরীক্ষা করার নির্দেশনা দেওয়া হয়েছে।
+পরের পাঠে এর সঙ্গে সংযোগ স্থাপনকারী একটি ক্লায়েন্ট পরিচয় করানো হবে।
 
-মডেল কনটেক্সট প্রোটোকল (MCP) একটি উন্মুক্ত প্রোটোকল যা অ্যাপ্লিকেশনগুলি কীভাবে LLM-এ প্রসঙ্গ সরবরাহ করে তা মানকরণ করে। MCP কে ভাবুন AI অ্যাপ্লিকেশনগুলির জন্য একটি USB-C পোর্টের মতো - এটি একটি মানানসই উপায় প্রদান করে AI মডেলগুলিকে বিভিন্ন ডেটা উৎস এবং টুলের সাথে সংযোগের জন্য।
+Model Context Protocol (MCP) একটি উন্মুক্ত প্রোটোকল, যা অ্যাপ্লিকেশনগুলো LLM-কে কীভাবে প্রসঙ্গ সরবরাহ করবে তা মানসম্মত করে। MCP-কে AI অ্যাপ্লিকেশনের জন্য USB-C পোর্টের মতো ভাবুন—এটি AI মডেলকে বিভিন্ন ডেটা উৎস ও টুলের সঙ্গে সংযুক্ত করার একটি মানসম্মত উপায় দেয়।
 
-## শেখার উদ্দেশ্য
+## শেখার লক্ষ্য
 
-এই পাঠ শেষে, আপনি পারবেন:
+এই পাঠের শেষে আপনি পারবেন:
 
-- C#, Java, Python, TypeScript, এবং Rust এ MCP উন্নয়ন পরিবেশ গড়ে তোলা
-- কাস্টম বৈশিষ্ট্য (সংস্থান, প্রম্পট, এবং টুল) সহ মৌলিক MCP সার্ভার তৈরি ও প্রয়োগ করা
-- MCP সার্ভারগুলোর সাথে সংযুক্ত হোস্ট অ্যাপ্লিকেশন তৈরি করা
-- MCP বাস্তবায়ন পরীক্ষা ও ডিবাগ করা
+- C-তে MCP-এর জন্য উন্নয়ন পরিবেশ সেট আপ করতে#, Java, Python, TypeScript ও Rust-এ
+- ভাষাভিত্তিক টুল ও রিসোর্সসহ একটি স্থানীয় MCP সার্ভার তৈরি করতে
+- সার্ভার পরীক্ষা করতে এবং সাধারণ সেটআপ-সংক্রান্ত সমস্যা সমাধান করতে
 
-## আপনার MCP পরিবেশ সেটআপ করা
+## আপনার MCP পরিবেশ সেট আপ করা
 
-MCP নিয়ে কাজ শুরু করার আগে, আপনার উন্নয়ন পরিবেশ প্রস্তুত করা এবং মৌলিক কার্যপ্রবাহ বোঝা গুরুত্বপূর্ণ। এই অংশ আপনাকে প্রাথমিক সেটআপ ধাপগুলো দিয়ে গাইড করবে, MCP দিয়ে সুষ্ঠু শুরু নিশ্চিত করার জন্য।
+MCP নিয়ে কাজ শুরু করার আগে, আপনার উন্নয়ন পরিবেশ প্রস্তুত করা এবং প্রাথমিক কর্মপ্রবাহ বোঝা গুরুত্বপূর্ণ। MCP দিয়ে নির্বিঘ্নে কাজ শুরু করতে এই অংশে প্রাথমিক সেটআপের ধাপগুলো দেখানো হবে।
 
-### পূর্বপ্রয়োজনীয়তা
+### পূর্বশর্ত
 
-MCP উন্নয়নে প্রবেশের আগে নিশ্চিত করুন আপনার কাছে আছে:
+MCP উন্নয়নে ঝাঁপিয়ে পড়ার আগে নিশ্চিত করুন যে আপনার কাছে রয়েছে:
 
-- **উন্নয়ন পরিবেশ**: আপনার পছন্দসই ভাষার জন্য (C#, Java, Python, TypeScript, অথবা Rust)
-- **আইডিই/এডিটর**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm বা যেকোন আধুনিক কোড এডিটর
-- **প্যাকেজ ম্যানেজার**: NuGet, Maven/Gradle, pip, npm/yarn, অথবা Cargo
-- **এপিআই কী**: যেকোন AI সার্ভিসের জন্য যা আপনি আপনার হোস্ট অ্যাপ্লিকেশনগুলোতে ব্যবহার করতে চান
+- **উন্নয়ন পরিবেশ**: আপনার নির্বাচিত ভাষার জন্য (C#, Java, Python, TypeScript অথবা Rust)
+- **IDE/এডিটর**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm অথবা যেকোনো আধুনিক কোড এডিটর
+- **প্যাকেজ ম্যানেজার**: NuGet, Maven/Gradle, pip, npm/yarn অথবা Cargo
+- **API কী**: স্থানীয় সার্ভারের জন্য প্রয়োজন নেই। AI
+  সার্ভার কল করে এমন উদাহরণে কী লাগতে পারে; কখনোই সেটি সোর্স কন্ট্রোলে কমিট করবেন না।
 
-## মৌলিক MCP সার্ভার স্ট্রাকচার
+## প্রাথমিক MCP সার্ভারের কাঠামো
 
-সাধারণত একটি MCP সার্ভারে থাকে:
+একটি MCP সার্ভারে সাধারণত থাকে:
 
-- **সার্ভার কনফিগারেশন**: পোর্ট, প্রমাণীকরণ এবং অন্যান্য সেটিংস সেটআপ করা
-- **সংস্থান**: LLM গুলোর জন্য ডেটা এবং প্রসঙ্গ প্রদান করা
-- **টুলস**: কার্যকারিতা যা মডেলগুলি কল করতে পারে
-- **প্রম্পট**: লেখার জন্য টেমপ্লেট বা গঠন
+- **সার্ভার কনফিগারেশন**: পোর্ট, প্রমাণীকরণ এবং অন্যান্য সেটিংসের ব্যবস্থা
+- **রিসোর্স**: LLM-গুলোর জন্য উপলভ্য ডেটা ও প্রসঙ্গ
+- **টুল**: মডেল যেসব কার্যকারিতা আহ্বান করতে পারে
+- **প্রম্পট**: টেক্সট তৈরি বা বিন্যস্ত করার টেমপ্লেট
 
-এখানে TypeScript এ একটি সরল উদাহরণ:
+অনুশীলনে, আপনি একটি সার্ভার তৈরি করবেন, একটি টুল নিবন্ধন করবেন এবং সেটি চালু করবেন, যাতে এটি
+অনুরোধ সামলাতে পারে। TypeScript উদাহরণে একটি অভিবাদন রিসোর্সও নিবন্ধিত হয়
+এবং একটি কোড-পর্যালোচনা প্রম্পট।
 
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+### একটি অনুরোধ ও প্রতিক্রিয়া দেখতে যেমন
 
-// একটি MCP সার্ভার তৈরি করুন
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
+SDK আপনার জন্য JSON-RPC এনভেলপ তৈরি করে, তবে লগ বা Inspector ট্রেস পড়ার সময়
+এটি চিনতে পারা কাজে লাগে। এখানে রয়েছে একটি `tools/call` আপনার তৈরি করা টুলের
+`add` অনুরোধ, এরপর তার ফলাফল। এর কাঠামো মিলে যায়
+কোর্সের [ভাগ করা ওয়্যার ট্রান্সক্রিপ্টের সঙ্গে](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json).
 
-// একটি অ্যাডিশন টুল যোগ করুন
-server.tool("add",
-  { a: z.number(), b: z.number() },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// একটি ডায়নামিক শুভেচ্ছা সম্পদ যোগ করুন
-server.resource(
-  "file",
-  // 'list' প্যারামিটারটি কিভাবে রিসোর্স উপলভ্য ফাইলগুলো তালিকাভুক্ত করবে তা নিয়ন্ত্রণ করে। এটি undefined এ সেট করলে এই রিসোর্সের জন্য তালিকাভুক্তি নিষ্ক্রিয় হবে।
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `File, ${path}!`
-    }]
-  })
-);
-
-// একটি ফাইল রিসোর্স যোগ করুন যা ফাইলের বিষয়বস্তু পড়ে
-server.resource(
-  "file",
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => {
-    let text;
-    try {
-      text = await fs.readFile(path, "utf8");
-    } catch (err) {
-      text = `Error reading file: ${err.message}`;
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "add",
+    "arguments": { "a": 5, "b": 3 },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "my-client", "version": "1.0.0" }
     }
-    return {
-      contents: [{
-        uri: uri.href,
-        text
-      }]
-    };
   }
-);
-
-server.prompt(
-  "review-code",
-  { code: z.string() },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-// stdin থেকে মেসেজ গ্রহণ করা শুরু করুন এবং stdout এ মেসেজ পাঠানো শুরু করুন
-const transport = new StdioServerTransport();
-await server.connect(transport);
+}
 ```
 
-উপরের কোডে আমরা:
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "resultType": "complete",
+    "content": [{ "type": "text", "text": "8" }],
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "Demo", "version": "1.0.0" }
+    }
+  }
+}
+```
 
-- MCP TypeScript SDK থেকে প্রয়োজনীয় ক্লাস আমদানি করেছি।
-- একটি নতুন MCP সার্ভার ইনস্ট্যান্স তৈরি ও কনফিগার করেছি।
-- একটি কাস্টম টুল (`calculator`) নিবন্ধিত করেছি একটি হ্যান্ডলার ফাংশন সহ।
-- আসন্ন MCP অনুরোধের জন্য সার্ভার শুরু করেছি।
+| ক্ষেত্র | এর অর্থ |
+| --- | --- |
+| `jsonrpc`, `id` | JSON-RPC 2.0 ফ্রেমিং। ক্লায়েন্ট অনুরোধের `id` পুনরাবৃত্তি করে, যাতে ক্লায়েন্ট সেগুলো মেলাতে পারে। পুনরায় চেষ্টা করলে নতুন `id`. |
+| `method`, `params.name`, `params.arguments` | করণীয়: এই আর্গুমেন্টগুলো দিয়ে `add` টুলটি কল করুন। |
+| `_meta` › `protocolVersion` | প্রতিটি অনুরোধে আবশ্যক। সংস্করণটি সমর্থন না করলে সার্ভার `-32022` উত্তর দেয়। |
+| `_meta` › `clientCapabilities` | প্রতিটি অনুরোধে আবশ্যক, এমনকি এটি ফাঁকা হলেও। সার্ভারগুলোকে আগের অনুরোধ থেকে সক্ষমতা অনুমান করা চলবে না। |
+| `_meta` › `clientInfo` | ঐচ্ছিক। ক্লায়েন্টদের এটি পাঠানো উচিত। এটি ব্যবহারকারীর নিজের দেওয়া ও যাচাইবিহীন তথ্য, তাই নিরাপত্তা-সংক্রান্ত সিদ্ধান্তে সার্ভারের এটি ব্যবহার করা উচিত নয়। পরিচয়-প্রমাণ HTTP-এর মতো ট্রান্সপোর্টে পাঠাতে হবে, `Authorization` এখানে নয়। |
+| `result.resultType` | 2026-07-28-এর ফলাফলে আবশ্যক। `complete` মানে এটিই চূড়ান্ত উত্তর। |
+| `result.content` | টুলের আউটপুট। টুল কল ব্যর্থ হলেও ফলাফল পাওয়া যায়, যার মধ্যে থাকে `isError: true`. |
+| `result._meta` › `serverInfo` | ঐচ্ছিক। সার্ভারের এটি পাঠানো উচিত; এটি ব্যবহারকারীর নিজের দেওয়া তথ্য, যেমন `clientInfo`. |
+
+এর আগে কোনো `initialize` হ্যান্ডশেক নেই এবং কোনো সেশন ID-ও নেই: প্রতিটি
+অনুরোধে নিজস্ব সংস্করণ ও সক্ষমতা থাকে। HTTP-এর ক্ষেত্রে একই মানগুলো
+এছাড়াও প্রতিফলিত হয় `Mcp-Method`, `Mcp-Name`এবং `MCP-Protocol-Version`
+হেডারগুলোতে, যেগুলোর সঙ্গে পরিচিত হবেন [HTTP স্ট্রিমিং](../06-http-streaming/README.md).
+প্রতি অনুরোধের সব ক্ষেত্রের তালিকার জন্য দেখুন
+[সাধারণ ক্ষেত্রসমূহ: `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
 
 ## পরীক্ষা ও ডিবাগিং
 
-আপনার MCP সার্ভারের পরীক্ষা শুরু করার আগে, উপলব্ধ টুলস এবং ডিবাগিংয়ের সেরা অনুশীলনগুলি বোঝা গুরুত্বপূর্ণ। কার্যকর পরীক্ষা নিশ্চিত করে আপনার সার্ভারের প্রত্যাশিত আচরণ এবং দ্রুত সমস্যা সনাক্ত এবং সমাধান করতে সাহায্য করে। নিম্নলিখিত অংশ আপনার MCP বাস্তবায়ন যাচাই করার সুপারিশকৃত পদ্ধতিগুলো বর্ণনা করে।
+আপনার MCP সার্ভার পরীক্ষা শুরু করার আগে, ডিবাগিংয়ের জন্য উপলভ্য টুল ও সর্বোত্তম পদ্ধতিগুলো বোঝা গুরুত্বপূর্ণ। কার্যকর পরীক্ষা নিশ্চিত করে যে সার্ভার প্রত্যাশামতো কাজ করছে এবং সমস্যা দ্রুত শনাক্ত ও সমাধান করতে সাহায্য করে। MCP বাস্তবায়ন যাচাই করার প্রস্তাবিত পদ্ধতিগুলো নিচের অংশে তুলে ধরা হয়েছে।
 
-MCP সরঞ্জাম সরবরাহ করে যা আপনার সার্ভার পরীক্ষা ও ডিবাগে সহায়তা করে:
+MCP-তে সার্ভার পরীক্ষা ও ডিবাগ করতে সাহায্যকারী টুল রয়েছে:
 
-- **ইন্সপেক্টর টুল**, এই গ্রাফিক্যাল ইন্টারফেস আপনাকে সার্ভারে যুক্ত হয়ে আপনার টুল, প্রম্পট এবং সংস্থান পরীক্ষা করার সুযোগ দেয়।
-- **curl**, আপনি কمان্ড লাইন টুল curl বা অন্যান্য ক্লায়েন্ট ব্যবহার করেও সার্ভারে সংযোগ করতে পারেন যারা HTTP কমান্ড তৈরি ও চালাতে পারে।
+- **Inspector টুল**, এই গ্রাফিক্যাল ইন্টারফেসের মাধ্যমে আপনি সার্ভারের সঙ্গে সংযোগ করে টুল, প্রম্পট ও রিসোর্স পরীক্ষা করতে পারবেন।
+- **curl**, এছাড়াও curl-এর মতো কমান্ড-লাইন টুল বা HTTP কমান্ড তৈরি ও চালাতে পারে এমন অন্য ক্লায়েন্ট দিয়ে সার্ভারের সঙ্গে সংযোগ করতে পারবেন।
 
-### MCP ইন্সপেক্টর ব্যবহার করা
+### MCP Inspector ব্যবহার
 
-[MCP ইন্সপেক্টর](https://github.com/modelcontextprotocol/inspector) একটি ভিজ্যুয়াল টেস্টিং টুল যা আপনাকে সাহায্য করে:
+এই [MCP Inspector](https://github.com/modelcontextprotocol/inspector) একটি দৃশ্যমান পরীক্ষা-টুল, যা আপনাকে সাহায্য করে:
 
-1. **সার্ভার ক্ষমতা আবিষ্কার করা**: স্বয়ংক্রিয়ভাবে উপলব্ধ সংস্থান, টুল এবং প্রম্পট সনাক্ত করা
-2. **টুল এক্সিকিউশন পরীক্ষা করা**: বিভিন্ন প্যারামিটার চেষ্টা করা এবং রিয়েল-টাইম প্রতিক্রিয়া দেখা
-3. **সার্ভার মেটাডাটা দেখা**: সার্ভারের তথ্য, স্কিমা এবং কনফিগারেশন পরীক্ষা করা
+1. **সার্ভারের সক্ষমতা খুঁজে বের করতে**: উপলভ্য রিসোর্স, টুল ও প্রম্পট স্বয়ংক্রিয়ভাবে শনাক্ত করতে
+2. **টুল চালানো পরীক্ষা করতে**: বিভিন্ন প্যারামিটার দিয়ে চেষ্টা করে তাৎক্ষণিকভাবে প্রতিক্রিয়া দেখতে
+3. **সার্ভারের মেটাডেটা দেখতে**: সার্ভারের তথ্য, স্কিমা ও কনফিগারেশন পরীক্ষা করতে
 
 ```bash
-# উদাহরণ TypeScript, MCP ইনস্পেক্টর ইনস্টল এবং চালানো
-npx @modelcontextprotocol/inspector node build/index.js
+# ex TypeScript, installing and running MCP Inspector
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-উপরের কমান্ডগুলো চালালে, MCP ইন্সপেক্টর আপনার ব্রাউজারে একটি লোকাল ওয়েব ইন্টারফেস চালু করবে। আপনি একটি ড্যাশবোর্ড দেখতে পাবেন যা আপনার নিবন্ধিত MCP সার্ভার, তাদের উপলব্ধ টুল, সংস্থান এবং প্রম্পট প্রদর্শন করবে। ইন্টারফেস ইন্টারেক্টিভলি টুল এক্সিকিউশন পরীক্ষা, সার্ভার মেটাডাটা পরিদর্শন, এবং রিয়েল-টাইম প্রতিক্রিয়া দেখা সহজ করে, যা MCP সার্ভার বাস্তবায়নগুলি যাচাই ও ডিবাগ করা সহজ করে তোলে।
+তৈরি করা [TypeScript সমাধানটি](./solution/typescript/README.md).
+Inspector-এ আধুনিক প্রোটোকল যুগ নির্বাচন করুন, তারপর সার্ভারের সঙ্গে সংযোগ করে
+এর টুলগুলো তালিকাভুক্ত করুন। আপনার npm রেজিস্ট্রিতে 2.18.0 সংস্করণটি না থাকলে দেখুন
+এই [Inspector পাঠটি](../13-mcp-inspector/README.md#installation) সেই
+আনুষ্ঠানিক রিলিজের বিকল্পটির জন্য।
 
-এরকম একটি স্ক্রিনশট এখানে দেওয়া হলো:
+পুরোনো এই Inspector 0.8.0 স্ক্রিনশটে সংযুক্ত stdio সার্ভারটি দেখা যাচ্ছে:
+সবুজ **সংযুক্ত** নির্দেশকটি দৃশ্যমান। এর বিন্যাস ও ট্যাবগুলো
+Inspector 2.18.0-এর রেফারেন্স নয়।
 
-![MCP Inspector server connection](../../../../translated_images/bn/connected.73d1e042c24075d3.webp)
+![সংযুক্ত stdio সার্ভার ও সবুজ Connected নির্দেশকসহ Inspector 0.8.0।](../../../../translated_images/bn/connected.73d1e042c24075d3.webp)
 
-## সাধারণ সেটআপ সমস্যা ও সমাধান
+## সাধারণ সেটআপ-সমস্যা ও সমাধান
 
 | সমস্যা | সম্ভাব্য সমাধান |
 |-------|-------------------|
-| সংযোগ প্রত্যাখ্যাত | সার্ভার চলছে কি না এবং পোর্ট সঠিক কি না পরীক্ষা করুন |
-| টুল পরিচালনা ত্রুটি | প্যারামিটার যাচাই এবং ত্রুটি পরিচালনা রিভিউ করুন |
-| প্রমাণীকরণ ব্যর্থতা | API কী এবং অনুমতি সঠিক কিনা যাচাই করুন |
-| স্কিমা যাচাই ত্রুটি | প্যারামিটার সংজ্ঞায়িত স্কিমা মেনে চলছে কি না নিশ্চিত করুন |
-| সার্ভার শুরু হয় না | পোর্ট সংঘাত বা অনুপস্থিত নির্ভরশীলতা যাচাই করুন |
+| সংযোগ প্রত্যাখ্যাত | সার্ভার চলছে কি না এবং পোর্টটি সঠিক কি না যাচাই করুন |
+| টুল চালানোর ত্রুটি | প্যারামিটার যাচাই ও ত্রুটি সামলানোর ব্যবস্থা পর্যালোচনা করুন |
+| প্রমাণীকরণ ব্যর্থতা | API কী ও অনুমতি যাচাই করুন |
+| স্কিমা যাচাইকরণে ত্রুটি | প্যারামিটারগুলো নির্ধারিত স্কিমার সঙ্গে মেলে কি না নিশ্চিত করুন |
+| সার্ভার চালু হচ্ছে না | পোর্টের সংঘাত বা অনুপস্থিত নির্ভরতা আছে কি না যাচাই করুন |
 | CORS ত্রুটি | ক্রস-অরিজিন অনুরোধের জন্য সঠিক CORS হেডার কনফিগার করুন |
-| প্রমাণীকরণ সমস্যা | টোকেন বৈধতা ও অনুমতি যাচাই করুন |
+| প্রমাণীকরণ-সংক্রান্ত সমস্যা | টোকেনের বৈধতা ও অনুমতি যাচাই করুন |
 
-## লোকাল উন্নয়ন
+## স্থানীয় উন্নয়ন
 
-লোকাল উন্নয়ন এবং পরীক্ষার জন্য, আপনি সরাসরি আপনার মেশিনে MCP সার্ভার চালাতে পারেন:
+স্থানীয় উন্নয়নের ক্ষেত্রে, একটি ক্লায়েন্ট সার্ভারকে সাবপ্রসেস হিসেবে চালু করতে পারে এবং
+স্ট্যান্ডার্ড ইনপুট ও আউটপুটের মাধ্যমে বার্তা বিনিময় করতে পারে (stdio)।
+[TypeScript সমাধানটি](./solution/typescript/README.md) এটি কীভাবে তৈরি করতে হয় তা ব্যাখ্যা করে
+এবং চালাতে হয়। এটি stdin-এ MCP বার্তার জন্য অপেক্ষা করে এবং কোনো HTTP পোর্ট খোলে না;
+ব্রাউজারের URL দিয়ে এতে সংযোগ করার চেষ্টা করবেন না।
 
-1. **সার্ভার প্রসেস শুরু করুন**: আপনার MCP সার্ভার অ্যাপ্লিকেশন চালান
-2. **নেটওয়ার্কিং কনফিগার করুন**: সার্ভার প্রত্যাশিত পোর্টে অ্যাক্সেসযোগ্য কিনা নিশ্চিত করুন
-3. **ক্লায়েন্ট সংযোগ করুন**: লোকাল সংযোগ URL ব্যবহার করুন যেমন `http://localhost:3000`
+## আপনার প্রথম MCP সার্ভার তৈরি
 
-```bash
-# উদাহরণ: লোকালিতে একটি টাইপস্ক্রিপ্ট MCP সার্ভার চালানো
-npm run start
-# সার্ভার চলছে http://localhost:3000 এ
-```
+আমরা [মূল ধারণাগুলো](../../01-CoreConcepts/README.md) আগের পাঠে আলোচনা করেছি, এবার সেই জ্ঞান কাজে লাগানোর সময়।
 
-## আপনার প্রথম MCP সার্ভার তৈরি করা
+### সার্ভার কী করতে পারে
 
-আমরা পূর্বেকার পাঠে [মূল ধারণা](../../01-CoreConcepts/README.md) আলোচনা করেছি, এখন সেই জ্ঞান কাজে লাগানোর সময়।
+কোড লেখা শুরু করার আগে, সার্ভার কী করতে পারে তা একবার মনে করে নেওয়া যাক:
 
-### একটি সার্ভার কী করতে পারে
+উদাহরণস্বরূপ, একটি MCP সার্ভার পারে:
 
-কোড লেখা শুরু করার আগে, আসুন মনে করিয়ে দিই একটি সার্ভার কী করতে পারে:
+- স্থানীয় ফাইল ও ডেটাবেসে প্রবেশ করতে
+- দূরবর্তী API-তে সংযোগ করতে
+- গণনা সম্পাদন করতে
+- অন্যান্য টুল ও সেবার সঙ্গে একীভূত হতে
+- মিথস্ক্রিয়ার জন্য একটি ইউজার ইন্টারফেস দিতে
 
-একটি MCP সার্ভার উদাহরণস্বরূপ করতে পারে:
+দারুণ, এখন যেহেতু আমরা জানি সার্ভার দিয়ে কী করা যায়, চলুন কোড লেখা শুরু করি।
 
-- স্থানীয় ফাইল এবং ডাটাবেস অ্যাক্সেস করা
-- দূরবর্তী API গুলোর সাথে সংযোগ করা
-- গণনা/হিসাব করা
-- অন্যান্য টুল ও সার্ভিসের সাথে ইন্টিগ্রেট করা
-- ইন্টারঅ্যাকশনের জন্য একটি ব্যবহারকারী ইন্টারফেস প্রদান করা
+## অনুশীলন: একটি সার্ভার তৈরি
 
-চমৎকার, এখন যেহেতু আমরা জানি এটি কী করতে পারে, চলুন কোডিং শুরু করি।
-
-## অনুশীলন: একটি সার্ভার তৈরি করা
-
-একটি সার্ভার তৈরি করতে, আপনাকে নিম্নলিখিত ধাপগুলো অনুসরণ করতে হবে:
+একটি ভাষা বেছে নিয়ে প্রতিটি ধাপে সেই ভাষার অংশ অনুসরণ করুন। সার্ভার তৈরি করতে:
 
 - MCP SDK ইনস্টল করুন।
-- একটি প্রোজেক্ট তৈরি করে প্রোজেক্ট কাঠামো সেটআপ করুন।
-- সার্ভার কোড লিখুন।
+- একটি প্রজেক্ট তৈরি করে তার কাঠামো সেট আপ করুন।
+- সার্ভারের কোড লিখুন।
 - সার্ভার পরীক্ষা করুন।
 
-### -1- প্রোজেক্ট তৈরি
+### -১- প্রজেক্ট তৈরি
 
 #### TypeScript
 
+চেক-ইন করা [TypeScript সমাধানটি](solution/typescript/README.md)ব্যবহার করুন, অথবা একটি নতুন ES module প্রজেক্ট তৈরি করুন:
+
 ```sh
-# প্রকল্প ডিরেক্টরি তৈরি করুন এবং npm প্রকল্প শুরু করুন
-mkdir calculator-server
-cd calculator-server
+mkdir mcp-server
+cd mcp-server
 npm init -y
+npm pkg set type=module
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
 
 ```sh
-# প্রজেক্ট ডিরেক্টরি তৈরি করুন
+# Create project dir
 mkdir calculator-server
 cd calculator-server
-# ভিজ্যুয়াল স্টুডিও কোডে ফোল্ডারটি খুলুন - আপনি যদি অন্য কোনও আইডিই ব্যবহার করেন তবে এটি উপেক্ষা করুন
+# Open the folder in Visual Studio Code - Skip this if you are using a different IDE
 code .
 ```
 
 #### .NET
 
 ```sh
-dotnet new console -n McpCalculatorServer
+dotnet new console -n McpCalculatorServer --framework net10.0
 cd McpCalculatorServer
 ```
 
 #### Java
 
-জাভার জন্য, একটি Spring Boot প্রোজেক্ট তৈরি করুন:
+Java-এর জন্য একটি Spring Boot প্রজেক্ট তৈরি করুন:
 
 ```bash
 curl https://start.spring.io/starter.zip \
   -d dependencies=web \
-  -d javaVersion=21 \
+  -d javaVersion=25 \
   -d type=maven-project \
   -d groupId=com.example \
   -d artifactId=calculator-server \
@@ -251,16 +239,14 @@ curl https://start.spring.io/starter.zip \
   -o calculator-server.zip
 ```
 
-জিপ ফাইল আনজিপ করুন:
+zip ফাইলটি এক্সট্র্যাক্ট করুন:
 
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# ঐচ্ছিকভাবে ব্যবহার না হওয়া টেস্ট মুছে ফেলুন
-rm -rf src/test/java
 ```
 
-আপনার *pom.xml* ফাইলে নিম্নোক্ত সম্পূর্ণ কনফিগারেশন যোগ করুন:
+নিচের সম্পূর্ণ কনফিগারেশনটি আপনার *pom.xml* ফাইলে যোগ করুন:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -273,7 +259,7 @@ rm -rf src/test/java
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.0</version>
+        <version>4.1.2</version>
         <relativePath />
     </parent>
 
@@ -286,9 +272,9 @@ rm -rf src/test/java
 
     <!-- Properties -->
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <java.version>25</java.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
     </properties>
 
     <!-- Spring AI BOM for version management -->
@@ -297,7 +283,7 @@ rm -rf src/test/java
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
+                <version>2.1.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -332,33 +318,36 @@ rm -rf src/test/java
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <!-- Repositories for Spring AI snapshots -->
-    <repositories>
-        <repository>
-            <id>spring-milestones</id>
-            <name>Spring Milestones</name>
-            <url>https://repo.spring.io/milestone</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>spring-snapshots</id>
-            <name>Spring Snapshots</name>
-            <url>https://repo.spring.io/snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-        </repository>
-    </repositories>
 </project>
 ```
+
+চেক-ইন করা নমুনাটিতে Spring Boot 4.1.2, Spring AI 2.1.0, MCP Java SDK
+2.2.0 এবং Java 25 ব্যবহৃত হয়েছে। কোনো snapshot বা milestone রিপোজিটরির প্রয়োজন নেই।
+
+স্বয়ংসম্পূর্ণ আধুনিক প্রোটোকলটি নির্বাচন করুন, যা পরিবেশিত হয় `/mcp`এ,
+*src/main/resources/application.properties*. কোনো ট্রান্সপোর্টের
+ডিফল্টের ওপর নির্ভর করবেন না বা পুরোনো সেশন-ভিত্তিক Streamable HTTP মোড ব্যবহার করবেন না:
+
+```properties
+spring.application.name=calculator-server
+server.address=127.0.0.1
+
+# Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
+spring.ai.mcp.server.name=calculator-server
+spring.ai.mcp.server.version=1.0.0
+spring.ai.mcp.server.protocol=MODERN
+```
+
+স্থানীয় HTTP সার্ভারের জন্য, চেক-ইন করা
+[`TransportSecurityConfig.java`](../../../../03-GettingStarted/01-first-server/solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+আপনার প্রজেক্টে একই প্যাকেজ-পাথে কপি করুন। এটি লুপব্যাক অ্যাক্সেসের জন্য Host ও Origin হেডার যাচাই করে।
+সার্ভারটি একটি স্থানীয় উদাহরণ, সুরক্ষিত দূরবর্তী
+ডিপ্লয়মেন্ট নয়।
 
 #### Rust
 
@@ -368,156 +357,99 @@ cd calculator-server
 cargo init
 ```
 
-### -2- ডিপেনডেন্সি যোগ করা
+### -২- নির্ভরতা যোগ করুন
 
-এখন যখন আপনার প্রোজেক্ট তৈরি হয়েছে, পরবর্তী ধাপে ডিপেনডেন্সি যোগ করুন:
+এখন আপনার প্রজেক্ট তৈরি হয়ে গেছে, পরের ধাপে নির্ভরতাগুলো যোগ করা যাক:
 
 #### TypeScript
 
-```sh
-# যদি ইতিমধ্যে ইনস্টল না করা থাকে, TypeScript গ্লোবালি ইনস্টল করুন
-npm install typescript -g
+Node.js 26.14.0 LTS ব্যবহার করুন। বিভক্ত SDK ইনস্টল করুন, পুরোনো একক প্যাকেজটি নয়:
 
-# MCP SDK এবং Zod ইনস্টল করুন স্কিমা ভ্যালিডেশনের জন্য
-npm install @modelcontextprotocol/sdk zod
-npm install -D @types/node typescript
+```sh
+npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
+npm install --save-dev typescript @types/node
 ```
 
 #### Python
 
 ```sh
-# একটি ভার্চুয়াল এনভ তৈরি করুন এবং নির্ভরশীলতাগুলি ইনস্টল করুন
+# Create a virtual env and install dependencies
 python -m venv venv
 venv\Scripts\activate
-pip install "mcp[cli]"
+pip install "mcp[cli]>=2.3.0,<3"
 ```
+
+macOS বা Linux-এ, পরিবেশটি সক্রিয় করুন `source venv/bin/activate`
+এর পরিবর্তে।
 
 #### Java
 
 ```bash
-cd calculator-server
 ./mvnw clean install -DskipTests
 ```
 
 #### Rust
 
 ```sh
-cargo add rmcp --features server,transport-io
+cargo add rmcp@3.12.1 --features server,transport-io
 cargo add serde
 cargo add tokio --features rt-multi-thread
 ```
 
-### -3- প্রোজেক্ট ফাইল তৈরি
+### -৩- প্রজেক্ট ফাইল তৈরি করুন
 
 #### TypeScript
 
-*package.json* ফাইল খুলুন এবং নিম্নলিখিত কন্টেন্ট দিয়ে প্রতিস্থাপন করুন যাতে সার্ভার তৈরি ও চালানো যায়:
-
-```json
-{
-  "name": "calculator-server",
-  "version": "1.0.0",
-  "main": "index.js",
-  "type": "module",
-  "scripts": {
-    "build": "tsc",
-    "start": "npm run build && node ./build/index.js",
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "A simple calculator server using Model Context Protocol",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.16.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.14",
-    "typescript": "^5.8.3"
-  }
-}
-```
-
-একটি *tsconfig.json* তৈরি করুন নিম্নরূপ:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "outDir": "./build",
-    "rootDir": "./src",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"]
-}
-```
-
-আপনার সোর্স কোডের জন্য একটি ডিরেক্টরি তৈরি করুন:
-
-```sh
-mkdir src
-touch src/index.ts
-```
+এই [সমাধান প্যাকেজে](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) পুনরুৎপাদনযোগ্য lockfile ও build script রয়েছে। এর `tsconfig.json`ব্যবহার করুন, তৈরি করুন `src/index.ts`এবং build করুন `npm run build`.
 
 #### Python
 
-একটি *server.py* ফাইল তৈরি করুন
-
-```sh
-touch server.py
-```
+আপনার এডিটরে *server.py* নামের একটি ফাইল তৈরি করুন।
 
 #### .NET
 
-প্রয়োজনীয় NuGet প্যাকেজ ইনস্টল করুন:
+প্রয়োজনীয় NuGet প্যাকেজ ইনস্টল করুন (এই পাঠে .NET 10 SDK ব্যবহার করা হয়েছে):
 
 ```sh
-dotnet add package ModelContextProtocol --prerelease
-dotnet add package Microsoft.Extensions.Hosting
+dotnet add package ModelContextProtocol --version 2.4.1
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 
 #### Java
 
-Java Spring Boot প্রোজেক্টের জন্য, প্রোজেক্ট স্ট্রাকচার স্বয়ংক্রিয়ভাবে তৈরি হয়।
+Java Spring Boot প্রজেক্টের জন্য, প্রজেক্টের কাঠামো স্বয়ংক্রিয়ভাবে তৈরি হয়।
 
 #### Rust
 
-Rust এর জন্য, *src/main.rs* ফাইল ডিফল্টভাবে `cargo init` কমান্ড দেয়ার সময় তৈরি হয়। ফাইলটি খুলে ডিফল্ট কোড মুছে ফেলুন।
+Rust-এর ক্ষেত্রে, একটি *src/main.rs* ফাইল ডিফল্টভাবে তৈরি হয়, যখন আপনি চালান `cargo init`। ফাইলটি খুলে ডিফল্ট কোড মুছে ফেলুন।
 
-### -4- সার্ভার কোড তৈরি করা
+### -৪- সার্ভার কোড তৈরি করুন
 
 #### TypeScript
 
-একটি *index.ts* ফাইল তৈরি করুন এবং নিম্নলিখিত কোড যোগ করুন:
+আধুনিক সার্ভার ও সার্ভিং এন্ট্রি ইমপোর্ট করুন। একটি ফ্যাক্টরিতে নিবন্ধনগুলো রাখুন; সার্ভিং এন্ট্রি আবিষ্কার, প্রতি-অনুরোধের মেটাডেটা এবং ওয়্যার ফলাফলের ক্ষেত্র যোগ করে।
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
- 
-// একটি MCP সার্ভার তৈরি করুন
-const server = new McpServer({
-  name: "Calculator MCP Server",
-  version: "1.0.0"
-});
-```
 
-এখন আপনার একটি সার্ভার আছে, কিন্তু এটি বেশি কিছু করে না, চলুন ঠিক করি।
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" });
+  // Add the registrations from the next step here.
+  return server;
+}
+```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
 
-# একটি MCP সার্ভার তৈরি করুন
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
+
+# Create an MCP server
+mcp = MCPServer("Demo")
 ```
 
 #### .NET
@@ -547,7 +479,7 @@ await builder.Build().RunAsync();
 
 #### Java
 
-জাভার জন্য, মুল সার্ভার উপাদান তৈরি করুন। প্রথমে প্রধান অ্যাপ্লিকেশন ক্লাসটি পরিবর্তন করুন:
+Java-এর জন্য মূল সার্ভার উপাদানগুলো তৈরি করুন। প্রথমে, মূল অ্যাপ্লিকেশন ক্লাসটি পরিবর্তন করুন:
 
 *src/main/java/com/microsoft/mcp/sample/server/McpServerApplication.java*:
 
@@ -721,9 +653,13 @@ public class CalculatorService {
 }
 ```
 
-**প্রোডাকশন-রেডি সার্ভিসের জন্য ঐচ্ছিক উপাদান:**
+<details>
+<summary>ঐচ্ছিক Java ডায়াগনস্টিক উপাদান</summary>
 
-স্টার্টআপ কনফিগারেশন তৈরি করুন *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
+এই সংযোজনগুলো সার্ভারকে
+প্রোডাকশনের জন্য সুরক্ষিত করে না; দূরবর্তী ডিপ্লয়মেন্টের জন্য অতিরিক্ত নিয়ন্ত্রণ প্রয়োজন।
+
+একটি স্টার্টআপ কনফিগারেশন তৈরি করুন *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.config;
@@ -740,7 +676,7 @@ public class StartupConfig {
         return args -> {
             System.out.println("\n" + "=".repeat(60));
             System.out.println("Calculator MCP Server is starting...");
-            System.out.println("SSE endpoint: http://localhost:8080/sse");
+            System.out.println("MCP endpoint (Streamable HTTP): http://localhost:8080/mcp");
             System.out.println("Health check: http://localhost:8080/actuator/health");
             System.out.println("=".repeat(60) + "\n");
         };
@@ -774,7 +710,7 @@ public class HealthController {
 }
 ```
 
-একটি এক্সসেপশন হ্যান্ডলার তৈরি করুন *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
+একটি এক্সেপশন হ্যান্ডলার তৈরি করুন *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.exception;
@@ -804,7 +740,7 @@ public class GlobalExceptionHandler {
             this.message = message;
         }
 
-        // গেটারস্
+        // Getters
         public String getCode() { return code; }
         public String getMessage() { return message; }
     }
@@ -829,12 +765,12 @@ Spring Boot MCP Application
 
 #### Rust
 
-*src/main.rs* ফাইলের শীর্ষে নিম্নলিখিত কোড যোগ করুন। এটি আপনার MCP সার্ভারের জন্য প্রয়োজনীয় লাইব্রেরি এবং মডিউল ইম্পোর্ট করে।
+নিচের কোডটি *src/main.rs* ফাইলের শুরুতে যোগ করুন। এটি আপনার MCP সার্ভারের জন্য প্রয়োজনীয় লাইব্রেরি ও মডিউল ইমপোর্ট করে।
 
 ```rust
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
     ServerHandler, ServiceExt,
@@ -842,7 +778,7 @@ use rmcp::{
 use std::error::Error;
 ```
 
-ক্যালকুলেটর সার্ভারটি একটি সহজ সার্ভার হবে যা দুটি সংখ্যা যোগ করতে পারবে। চলুন একটি স্ট্রাক্ট তৈরি করি যা ক্যালকুলেটর অনুরোধ প্রতিনিধিত্ব করবে।
+ক্যালকুলেটর সার্ভারটি হবে এমন একটি সাধারণ সার্ভার, যা দুটি সংখ্যা যোগ করতে পারে। ক্যালকুলেটর অনুরোধটি উপস্থাপন করার জন্য একটি struct তৈরি করি।
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -852,7 +788,7 @@ pub struct CalculatorRequest {
 }
 ```
 
-পরবর্তীতে, একটি স্ট্রাক্ট তৈরি করুন যা ক্যালকুলেটর সার্ভার প্রতিনিধিত্ব করবে। এই স্ট্রাক্টে থাকবে টুল রাউটার, যা টুল নিবন্ধন করতে ব্যবহৃত হয়।
+এরপর, ক্যালকুলেটর সার্ভারটি উপস্থাপন করার জন্য একটি struct তৈরি করুন। এই struct-এ টুল রাউটার থাকবে, যা টুল নিবন্ধন করতে ব্যবহৃত হয়।
 
 ```rust
 #[derive(Debug, Clone)]
@@ -861,7 +797,7 @@ pub struct Calculator {
 }
 ```
 
-এখন, আমরা `Calculator` স্ট্রাক্ট বাস্তবায়ন করতে পারি যা সার্ভারের একটি নতুন ইনস্ট্যান্স তৈরি করে এবং সার্ভার হ্যান্ডলার বাস্তবায়ন করে সার্ভারের তথ্য প্রদান করে।
+এখন, আমরা `Calculator` struct বাস্তবায়ন করে সার্ভারের একটি নতুন ইনস্ট্যান্স তৈরি করতে এবং সার্ভারের তথ্য দেওয়ার জন্য সার্ভার হ্যান্ডলার বাস্তবায়ন করতে পারি।
 
 ```rust
 #[tool_router]
@@ -873,19 +809,21 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 ```
 
-অবশেষে, সার্ভার শুরু করার জন্য প্রধান ফাংশনটি বাস্তবায়ন করা দরকার। এই ফাংশনটি `Calculator` স্ট্রাক্টের একটি ইনস্ট্যান্স তৈরি করবে এবং এটি স্ট্যান্ডার্ড ইনপুট/আউটপুট এর মাধ্যমে পরিবেশন করবে।
+সবশেষে, সার্ভার চালু করার জন্য আমাদের main ফাংশনটি বাস্তবায়ন করতে হবে। এই ফাংশনটি `Calculator` struct-এর একটি ইনস্ট্যান্স তৈরি করবে এবং স্ট্যান্ডার্ড ইনপুট/আউটপুটের মাধ্যমে এটি পরিবেশন করবে।
 
 ```rust
 #[tokio::main]
@@ -896,26 +834,29 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-সার্ভার এখন নিজেকে সম্পর্কে মৌলিক তথ্য সরবরাহের জন্য প্রস্তুত। পরবর্তীতে, আমরা একটি টুল যোগ করব যা যোগফল করবে।
+সার্ভারটি এখন নিজের সম্পর্কে প্রাথমিক তথ্য দিতে প্রস্তুত। এরপর, যোগ করার জন্য একটি টুল যোগ করব।
 
-### -5- একটি টুল এবং একটি সংস্থান যোগ করা
+### -৫- একটি টুল ও একটি রিসোর্স যোগ করা
 
-নিম্নলিখিত কোড যোগ করে একটি টুল এবং একটি সংস্থান যোগ করুন:
+নিচের কোডটি যোগ করে একটি টুল ও একটি রিসোর্স যোগ করুন:
 
 #### TypeScript
 
+ফ্যাক্টরির ভেতরে, সম্পূর্ণ স্কিমাসহ একটি টুল এবং একটি রিসোর্স টেমপ্লেট নিবন্ধন করুন:
+
 ```typescript
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -925,36 +866,18 @@ server.resource(
 );
 ```
 
-আপনার টুলের প্যারামিটারসমূহ `a` এবং `b` থাকে এবং এটি একটি ফাংশন চালায় যা নিম্নরূপ একটি প্রতিক্রিয়া তৈরি করে:
-
-```typescript
-{
-  contents: [{
-    type: "text", content: "some content"
-  }]
-}
-```
-
-আপনার সংস্থান `"greeting"` স্ট্রিং-এর মাধ্যমে অ্যাক্সেস করা হয়, এটি `name` প্যারামিটার নেয় এবং টুলের মতো একটি প্রতিক্রিয়া তৈরি করে:
-
-```typescript
-{
-  uri: "<href>",
-  text: "a text"
-}
-```
+টুলের ফলাফলে থাকে `content`; রিসোর্সের ফলাফলে থাকে `contents`। SDK যোগ করে `resultType: "complete"` ওয়্যার সীমানায়।
 
 #### Python
 
 ```python
-# একটি যোগফল সরঞ্জাম যোগ করুন
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
-
-# একটি গতিশীল অভ্যর্থনা সম্পদ যোগ করুন
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
@@ -963,12 +886,12 @@ def get_greeting(name: str) -> str:
 
 পূর্ববর্তী কোডে আমরা:
 
-- `add` নামে একটি টুল সংজ্ঞায়িত করেছি যা `a` এবং `b` প্যারামিটার নেয়, উভয়ই পূর্ণসংখ্যা।
-- `greeting` নামে একটি সংস্থান তৈরি করেছি যা `name` প্যারামিটার নেয়।
+- একটি টুল সংজ্ঞায়িত করেছি `add` যা প্যারামিটার নেয় `a` এবং `b`—দুটিই পূর্ণসংখ্যা।
+- নামে একটি রিসোর্স তৈরি করেছি `greeting` যা প্যারামিটার নেয় `name`.
 
 #### .NET
 
-আপনার Program.cs ফাইলে এটি যোগ করুন:
+এটি আপনার Program.cs ফাইলে যোগ করুন:
 
 ```csharp
 [McpServerToolType]
@@ -981,11 +904,11 @@ public static class CalculatorTool
 
 #### Java
 
-টুলগুলো পূর্ববর্তী ধাপে ইতিমধ্যে তৈরি করা হয়েছে।
+আগের ধাপে টুলগুলো ইতিমধ্যেই তৈরি করা হয়েছে।
 
 #### Rust
 
-`impl Calculator` ব্লকের ভিতরে একটি নতুন টুল যোগ করুন:
+এর ভেতরে একটি নতুন টুল যোগ করুন `impl Calculator` ব্লকে:
 
 ```rust
 #[tool(description = "Adds a and b")]
@@ -997,45 +920,38 @@ async fn add(
 }
 ```
 
-### -6- চূড়ান্ত কোড
+### -৬- চূড়ান্ত কোড
 
-চলুন শেষ কোড যোগ করি যাতে সার্ভার শুরু হতে পারে:
+সার্ভারটি চালু করার জন্য প্রয়োজনীয় শেষ কোডটুকু যোগ করি:
 
 #### TypeScript
 
-```typescript
-// stdin এ মেসেজ গ্রহণ শুরু এবং stdout এ মেসেজ পাঠানো শুরু করুন
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
-
-এখানে সম্পূর্ণ কোড:
+পুরোনো সংযোগ হাতে যুক্ত না করে ফ্যাক্টরিটিকে পরিবেশন করুন। সম্পূর্ণ `src/index.ts`:
 
 ```typescript
-// index.ts
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// একটি MCP সার্ভার তৈরি করুন
+function createServer(): McpServer {
 const server = new McpServer({
-  name: "Calculator MCP Server",
+  name: "Demo",
   version: "1.0.0"
 });
 
-// একটি যোগ করার সরঞ্জাম যোগ করুন
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// একটি গতিশীল অভিবাদন সম্পদ যোগ করুন
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -1044,42 +960,62 @@ server.resource(
   })
 );
 
-// stdin এ বার্তা গ্রহণ শুরু করুন এবং stdout এ বার্তা প্রেরণ করুন
-const transport = new StdioServerTransport();
-server.connect(transport);
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# একটি MCP সার্ভার তৈরি করুন
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# একটি যোগফল টুল যোগ করুন
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
+@mcp.tool()
+def subtract(a: int, b: int) -> int:
+    """Subtract two numbers"""
+    return a - b
 
-# একটি গতিশীল অভিবাদন সম্পদ যোগ করুন
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
-# প্রধান কার্যকরী ব্লক - এটি সার্ভার চালানোর জন্য প্রয়োজন হয়
+
+# Main execution block - this is required to run the server
 if __name__ == "__main__":
     mcp.run()
 ```
 
 #### .NET
 
-Program.cs ফাইলটি নিম্নলিখিত কন্টেন্টের সাথে তৈরি করুন:
+নিচের বিষয়বস্তু দিয়ে একটি Program.cs ফাইল তৈরি করুন:
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -1111,7 +1047,7 @@ public static class CalculatorTool
 
 #### Java
 
-আপনার সম্পূর্ণ প্রধান অ্যাপ্লিকেশন ক্লাসটি এরকম দেখাবে:
+আপনার সম্পূর্ণ প্রধান অ্যাপ্লিকেশন ক্লাসটি এমন দেখতে হওয়া উচিত:
 
 ```java
 // McpServerApplication.java
@@ -1140,17 +1076,22 @@ public class McpServerApplication {
 
 #### Rust
 
-Rust সার্ভারের শেষ কোডটি এরকম হওয়া উচিত:
+Rust সার্ভারের চূড়ান্ত কোডটি এমন দেখতে হওয়া উচিত:
 
 ```rust
 use rmcp::{
     ServerHandler, ServiceExt,
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
 };
 use std::error::Error;
+
+#[derive(Debug, Clone)]
+pub struct Calculator {
+    tool_router: ToolRouter<Self>,
+}
 
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 pub struct CalculatorRequest {
@@ -1158,9 +1099,10 @@ pub struct CalculatorRequest {
     pub b: f64,
 }
 
-#[derive(Debug, Clone)]
-pub struct Calculator {
-    tool_router: ToolRouter<Self>,
+impl Default for Calculator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[tool_router]
@@ -1170,7 +1112,7 @@ impl Calculator {
             tool_router: Self::tool_router(),
         }
     }
-    
+
     #[tool(description = "Adds a and b")]
     async fn add(
         &self,
@@ -1180,14 +1122,16 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 
@@ -1199,15 +1143,19 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-### -7- সার্ভার পরীক্ষা করা
+### -৭- সার্ভারটি পরীক্ষা করা
 
-নীচের কমান্ড দিয়ে সার্ভার চালু করুন:
+নিচের কমান্ডটি দিয়ে সার্ভারটি চালু করুন:
 
 #### TypeScript
+
+ক্লায়েন্ট সংযোগ করার আগে বিল্ড করুন:
 
 ```sh
 npm run build
 ```
+
+`npm start` stdin-এ JSON-RPC-এর জন্য অপেক্ষা করে। ক্লায়েন্ট বা Inspector সাধারণত নিজেই এই প্রসেসটি চালু করে।
 
 #### Python
 
@@ -1215,14 +1163,14 @@ npm run build
 mcp run server.py
 ```
 
-> MCP ইন্সপেক্টর ব্যবহার করতে, `mcp dev server.py` ব্যবহার করুন যা স্বয়ংক্রিয়ভাবে ইন্সপেক্টর চালু করে এবং প্রয়োজনীয় প্রক্সি সেশন টোকেন প্রদান করে। `mcp run server.py` ব্যবহার করলে, আপনাকে ম্যানুয়ালি ইন্সপেক্টর চালু করে সংযোগ কনফিগার করতে হবে।
+সার্ভারটি stdio-র মাধ্যমে ক্লায়েন্টের জন্য অপেক্ষা করে। চালু করার আগে Ctrl+C দিয়ে এটি থামান
+Inspector, যা নিজস্ব সার্ভার প্রসেস চালু করে।
 
 #### .NET
 
-নিশ্চিত করুন আপনি আপনার প্রোজেক্ট ডিরেক্টরিতে আছেন:
+প্রজেক্ট ডিরেক্টরি থেকে:
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1235,151 +1183,150 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 #### Rust
 
-সার্ভার ফরম্যাট ও চালানোর জন্য নিম্নলিখিত কমান্ড গুলো চালান:
+সার্ভারটি ফরম্যাট ও চালানোর জন্য নিচের কমান্ডগুলো চালান:
 
 ```sh
 cargo fmt
 cargo run
 ```
 
-### -8- ইন্সপেক্টর ব্যবহার করে চালনা
+### -৮- Inspector ব্যবহার করে চালানো
 
-ইন্সপেক্টর একটি অসাধারণ টুল যা আপনার সার্ভার চালু করতে পারে এবং আপনার সাথে ইন্টারঅ্যাক্ট করতে দেয় যাতে আপনি পরীক্ষা করতে পারেন এটি কাজ করছে কি না। চলুন শুরু করি:
+Inspector একটি দারুণ টুল, যা আপনার সার্ভার চালু করতে পারে এবং এর সঙ্গে মিথস্ক্রিয়া করতে দেয়, যাতে এটি কাজ করছে কি না পরীক্ষা করতে পারেন। চলুন, এটি চালু করি:
 
 > [!NOTE]
-> "command" ফিল্ডে এটি বিভিন্ন দেখতে পারে কারণ এতে আপনার নির্দিষ্ট রানটাইম/সহ সার্ভার চালানোর কমান্ড থাকে।
+> "command" ক্ষেত্রে এটি ভিন্ন দেখাতে পারে, কারণ এতে আপনার নির্দিষ্ট রানটাইমে সার্ভার চালানোর কমান্ডটি থাকে/
 
 #### TypeScript
 
+আধুনিক ডিসকভারি চালু রেখে Inspector 2.18.0 চালান:
+
 ```sh
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-অথবা এটিকে আপনার *package.json* এ এইভাবে যোগ করুন: `"inspector": "npx @modelcontextprotocol/inspector node build/index.js"` এবং এরপর চালান `npm run inspector`
+প্রোটোকল যুগ নির্বাচন করুন **আধুনিক** Inspector UI-তেও। একজন ক্লায়েন্টকে অবশ্যই নির্দিষ্ট করে দিতে হবে `2026-07-28`; SDK ক্লায়েন্টের ডিফল্ট হলো লেগ্যাসি।
 
 #### Python
 
-Python একটি Node.js টুল inspector র‍্যাপ করে। নিম্নরূপ এটি কল করা সম্ভব:
+যে ডিরেক্টরিতে `server.py`রয়েছে, সেখান থেকে নির্দিষ্ট Inspector চালু করুন:
 
 ```sh
-mcp dev server.py
+npx @modelcontextprotocol/inspector@2.18.0 mcp run server.py
 ```
 
-
-যাই হোক না কেন, এটি টুলে উপলব্ধ সমস্ত পদ্ধতি বাস্তবায়ন করে না, তাই নিচের মতো সরাসরি Node.js টুল চালানোর পরামর্শ দেওয়া হয়:
-
-```sh
-npx @modelcontextprotocol/inspector mcp run server.py
-```
-
-আপনি যদি এমন কোনও টুল বা IDE ব্যবহার করেন যা স্ক্রিপ্ট চালানোর জন্য কমান্ড এবং আর্গুমেন্ট কনফিগার করতে দেয়,
-নিশ্চিত করুন `Command` ক্ষেত্রের মধ্যে `python` এবং `Arguments` হিসেবে `server.py` সেট করা হয়েছে। এতে স্ক্রিপ্ট সঠিকভাবে চলবে।
+আপনি যদি এমন কোনো টুল বা IDE ব্যবহার করেন, যেখানে স্ক্রিপ্ট চালানোর কমান্ড ও আর্গুমেন্ট কনফিগার করা যায়, 
+তাহলে নিশ্চিত করুন যে `python` সেট করা আছে `Command` ক্ষেত্রে এবং `server.py` হিসেবে `Arguments`। এতে স্ক্রিপ্টটি সঠিকভাবে চলে।
 
 #### .NET
 
-নিশ্চিত করুন আপনি আপনার প্রকল্প ডিরেক্টরিতে আছেন:
+প্রজেক্ট ডিরেক্টরি থেকে:
 
 ```sh
-cd McpCalculatorServer
-npx @modelcontextprotocol/inspector dotnet run
+npx @modelcontextprotocol/inspector@2.18.0 dotnet run
 ```
 
 #### Java
 
-নিশ্চিত করুন আপনার ক্যালকুলেটর সার্ভার চলছে
-এরপর ইনস্পেক্টর চালান:
+আপনার ক্যালকুলেটর সার্ভারটি চলছে কি না নিশ্চিত করুন, তারপর Inspector চালু করুন:
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-ইনস্পেক্টরের ওয়েব ইন্টারফেসে:
+Inspector-এর ওয়েব ইন্টারফেসে:
 
-1. ট্রান্সপোর্ট টাইপ হিসেবে "SSE" নির্বাচন করুন
-2. URL সেট করুন: `http://localhost:8080/sse`
-3. "Connect" ক্লিক করুন
+1. পরিবহনের ধরন হিসেবে "Streamable HTTP" নির্বাচন করুন
+2. URL সেট করুন: `http://127.0.0.1:8080/mcp`
+3. "Connect"-এ ক্লিক করুন
 
-![Connect](../../../../translated_images/bn/tool.163d33e3ee307e20.webp)
+পুরোনো Inspector 0.10.2-এর নিচের স্ক্রিনশটে একটি টুলের ফলাফল দেখানো হয়েছে। এটি
+অপ্রচলিত HTTP+SSE পরিবহন দেখায়, উপরে দেখানো বর্তমান Java সেটআপ নয়।
 
-**আপনি এখন সার্ভারের সাথে সংযুক্ত হয়েছেন**
-**Java সার্ভার টেস্টিং অংশ সম্পন্ন হয়েছে**
+![Inspector 0.10.2-এ লেগ্যাসি HTTP+SSE-এর মাধ্যমে ভাগের ফলাফল দেখানো হয়েছে।](../../../../translated_images/bn/tool.163d33e3ee307e20.webp)
 
-পরবর্তী অংশ হলো সার্ভারের সাথে ইন্টারঅ্যাক্ট করা।
+এরপর, সার্ভারের সঙ্গে মিথস্ক্রিয়া করুন।
 
-আপনি নিচের ইউজার ইন্টারফেস দেখতে পাবেন:
+পরের দুটি স্ক্রিনশটে ভিন্ন একটি stdio সার্ভারসহ Inspector 0.8.0 দেখানো হয়েছে।
+এগুলো শুধু সংযোগের অবস্থা দেখায়, Java কনফিগারেশন বা
+বর্তমান Inspector বিন্যাস নয়।
 
-![Connect](../../../../translated_images/bn/connect.141db0b2bd05f096.webp)
+![Inspector 0.8.0-এ সংযোগ বিচ্ছিন্ন stdio সার্ভার এবং Connect বোতাম দেখানো হয়েছে।](../../../../translated_images/bn/connect.141db0b2bd05f096.webp)
 
-1. Connect বোতামটি নির্বাচন করে সার্ভারের সাথে সংযুক্ত হন
-  সার্ভারের সাথে সংযুক্ত হলে আপনি নিচেরটি দেখতে পাবেন:
+1. সার্ভারে সংযোগ করুন। নিচের পুরোনো স্ক্রিনশটে সবুজ
+   **সংযুক্ত** সূচকটি দেখা যাচ্ছে।
 
-  ![Connected](../../../../translated_images/bn/connected.73d1e042c24075d3.webp)
+   ![Inspector 0.8.0-এ সংযুক্ত stdio সার্ভার এবং সবুজ Connected সূচক দেখানো হয়েছে।](../../../../translated_images/bn/connected.73d1e042c24075d3.webp)
 
-1. "Tools" থেকে "listTools" নির্বাচন করুন, "Add" প্রদর্শিত হওয়া উচিত, "Add" নির্বাচন করুন এবং প্যারামিটার মান পূরণ করুন।
+1. নির্বাচন করুন **Tools**, টুলগুলোর তালিকা দেখুন, নির্বাচন করুন `add`এবং প্যারামিটারের মান পূরণ করুন।
 
-  আপনি নিচের প্রতিক্রিয়া দেখতে পাবেন, অর্থাৎ "add" টুল থেকে ফলাফল:
+   নিচের পুরোনো stdio স্ক্রিনশটে একটি `add` ফলাফল দেখানো হয়েছে:
 
-  ![Result of running add](../../../../translated_images/bn/ran-tool.a5a6ee878c1369ec.webp)
+   ![Inspector 0.8.0-এ যোগের ইনপুট ৭ ও ৯ এবং ফলাফল ১৬ দেখানো হয়েছে।](../../../../translated_images/bn/ran-tool.a5a6ee878c1369ec.webp)
 
-অভিনন্দন, আপনি সফলভাবে আপনার প্রথম সার্ভার তৈরি ও চালাতে পেরেছেন!
+অভিনন্দন, আপনি আপনার প্রথম সার্ভার তৈরি ও চালাতে পেরেছেন!
 
 #### Rust
 
-MCP ইনস্পেক্টর CLI দিয়ে Rust সার্ভার চালানোর জন্য নিম্নলিখিত কমান্ড ব্যবহার করুন:
+MCP Inspector CLI দিয়ে Rust সার্ভার চালাতে নিচের কমান্ডটি ব্যবহার করুন:
 
 ```sh
-npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-### সরকারী SDKs
+### অফিশিয়াল SDK
 
-MCP বিভিন্ন ভাষার জন্য সরকারী SDK প্রদান করে:
+MCP একাধিক ভাষার জন্য অফিসিয়াল SDK সরবরাহ করে:
 
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - মাইক্রোসফটের সহযোগিতায় রক্ষণাবেক্ষণ করা হচ্ছে
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Spring AI এর সহযোগিতায় রক্ষণাবেক্ষণ
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - সরকারী TypeScript বাস্তবায়ন
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - সরকারী Python বাস্তবায়ন
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - সরকারী Kotlin বাস্তবায়ন
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Loopwork AI এর সহযোগিতায় রক্ষণাবেক্ষণ
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - সরকারী Rust বাস্তবায়ন
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Microsoft-এর সঙ্গে সহযোগিতায় রক্ষণাবেক্ষণ করা হয়
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Spring AI-এর সঙ্গে সহযোগিতায় রক্ষণাবেক্ষণ করা হয়
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - অফিসিয়াল TypeScript বাস্তবায়ন
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - অফিসিয়াল Python বাস্তবায়ন
+- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - অফিসিয়াল Kotlin বাস্তবায়ন
+- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Loopwork AI-এর সঙ্গে সহযোগিতায় রক্ষণাবেক্ষণ করা হয়
+- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - অফিসিয়াল Rust বাস্তবায়ন
 
-## প্রধান বিষয়াবলী
+## মূল বিষয়গুলো
 
-- MCP ডেভেলপমেন্ট পরিবেশ সেটআপ করা ভাষাভিত্তিক SDK গুলোর সাহায্যে সহজ
-- MCP সার্ভার তৈরি মানে স্পষ্ট স্কিমা সহ টুল তৈরি ও রেজিস্টার করা
-- সফল MCP বাস্তবায়নের জন্য টেস্টিং এবং ডিবাগিং গুরুত্বপূর্ণ
+- ভাষাভিত্তিক SDK ব্যবহার করে MCP ডেভেলপমেন্ট পরিবেশ সেট আপ করা সহজ
+- MCP সার্ভার তৈরি করতে স্পষ্ট স্কিমাসহ টুল তৈরি ও নিবন্ধন করতে হয়
+- নির্ভরযোগ্য MCP বাস্তবায়নের জন্য পরীক্ষা ও ডিবাগিং অপরিহার্য
+
+## আপনার উপলব্ধি যাচাই করুন
+
+ক্লায়েন্ট যখন সার্ভারের কোনো টুল কল করে, তখন কী ঘটে? সার্ভার টুলটির
+হ্যান্ডলার চালায় এবং তার ফলাফল ক্লায়েন্টকে ফেরত দেয়। নিরাপদ হ্যান্ডলারকে অবশ্যই
+এর ইনপুট যাচাই করতে হবে।
 
 ## নমুনা
 
-- [Java Calculator](../samples/java/calculator/README.md)
-- [.NET Calculator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](../samples/javascript/README.md)
-- [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
-- [Rust Calculator](../../../../03-GettingStarted/samples/rust)
+- [Java ক্যালকুলেটর](../samples/java/calculator/README.md)
+- [.NET ক্যালকুলেটর](../../../../03-GettingStarted/samples/csharp)
+- [JavaScript ক্যালকুলেটর](../samples/javascript/README.md)
+- [TypeScript ক্যালকুলেটর](../samples/typescript/README.md)
+- [Python ক্যালকুলেটর](../../../../03-GettingStarted/samples/python)
+- [Rust ক্যালকুলেটর](../../../../03-GettingStarted/samples/rust)
 
 ## অ্যাসাইনমেন্ট
 
-আপনার পছন্দের একটি টুল নিয়ে একটি সহজ MCP সার্ভার তৈরি করুন:
+আপনার পছন্দের একটি টুলসহ একটি সাধারণ MCP সার্ভার তৈরি করুন:
 
-1. আপনার পছন্দের ভাষায় ( .NET, Java, Python, TypeScript, অথবা Rust) টুলটি বাস্তবায়ন করুন।
-2. ইনপুট প্যারামিটার ও রিটার্ন মান নির্ধারণ করুন।
-3. সার্ভার সঠিকভাবে কাজ করছে কিনা নিশ্চিত করতে ইনস্পেক্টর টুল চালান।
+1. আপনার পছন্দের ভাষায় টুলটি বাস্তবায়ন করুন (.NET, Java, Python, TypeScript, অথবা Rust).
+2. ইনপুট প্যারামিটার ও ফেরত মান নির্ধারণ করুন।
+3. সার্ভারটি প্রত্যাশামতো কাজ করছে কি না নিশ্চিত করতে Inspector টুল চালান।
 4. বিভিন্ন ইনপুট দিয়ে বাস্তবায়নটি পরীক্ষা করুন।
 
 ## সমাধান
 
-[Solution](./solution/README.md)
+[সমাধান](./solution/README.md)
 
-## অতিরিক্ত সংস্থান
+## অতিরিক্ত রিসোর্স
 
-- [Azure এ Model Context Protocol ব্যবহার করে এজেন্ট তৈরি করা](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Azure Container Apps (Node.js/TypeScript/JavaScript) সহ Remote MCP](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP Agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Azure-এ Model Context Protocol ব্যবহার করে এজেন্ট তৈরি করুন](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
-## পরবর্তী
+## এরপর কী
 
-পরবর্তী: [MCP ক্লায়েন্ট শুরু করা](../02-client/README.md)
+পরবর্তী: [MCP ক্লায়েন্ট দিয়ে শুরু করা](../02-client/README.md)
 
 ---
 

@@ -1,25 +1,33 @@
-# MCP stdio Server - .NET समाधान
+# MCP stdio सर्व्हर - .NET सोल्यूशन
 
-> **⚠️ महत्त्वाचे**: MCP Specification 2025-06-18 नुसार **stdio transport** वापरण्यासाठी हे समाधान अद्यतनित केले गेले आहे. मूळ SSE transport आता कालबाह्य झाले आहे.
+हा धडा यासाठी आहे [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) अधिकृत C# SDK 2.4.1 सह.
 
 ## आढावा
 
-हे .NET समाधान सध्याच्या stdio transport वापरून MCP सर्व्हर कसे तयार करायचे याचे उदाहरण देते. stdio transport अधिक सोपे, अधिक सुरक्षित आणि कालबाह्य SSE पद्धतीपेक्षा चांगली कार्यक्षमता प्रदान करते.
+ही सोल्यूशन HTTP लिसनर उघडण्याऐवजी मानक इनपुट आणि आउटपुटद्वारे संवाद साधते. SDK शोध, प्रत्येक विनंतीसाठी आवृत्ती आणि क्षमता मेटाडेटा, तसेच `resultType` फील्ड्सची अंमलबजावणी करते.
 
-## पूर्वतयारी
+## तुम्ही काय शिकाल
 
-- .NET 9.0 SDK किंवा त्यानंतरचे
+stdio सर्व्हर सुरू करा आणि त्याची चार टूल्स तपासा.
+
+## पूर्वअट
+
+- [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (रनटाइम 10.0.15)
+- [Node.js 26.14.0 LTS](https://nodejs.org/) Inspector 2.18.0 साठी
 - .NET dependency injection ची मूलभूत समज
+- पुनरावलोकन करा [stdio धडा](../../README.md).
 
 ## सेटअप सूचना
 
-### चरण 1: Dependencies पुनर्संचयित करा
+या डिरेक्टरीमधून या कमांड्स चालवा.
+
+### पायरी 1: डिपेंडन्सीज पुनर्संचयित करा
 
 ```bash
 dotnet restore
 ```
 
-### चरण 2: प्रकल्प तयार करा
+### पायरी 2: प्रोजेक्ट बिल्ड करा
 
 ```bash
 dotnet build
@@ -27,107 +35,130 @@ dotnet build
 
 ## सर्व्हर चालवणे
 
-stdio सर्व्हर जुन्या HTTP-आधारित सर्व्हरपेक्षा वेगळ्या प्रकारे चालतो. वेब सर्व्हर सुरू करण्याऐवजी, तो stdin/stdout च्या माध्यमातून संवाद साधतो:
+stdio सर्व्हर जुन्या HTTP-आधारित सर्व्हरपेक्षा वेगळ्या पद्धतीने चालतो. वेब सर्व्हर सुरू करण्याऐवजी, तो stdin/stdout:
 
 ```bash
 dotnet run
 ```
 
-**महत्त्वाचे**: सर्व्हर थांबलेला दिसेल - हे सामान्य आहे! तो stdin वरून JSON-RPC संदेशांची वाट पाहत आहे.
+**महत्त्वाचे**: सर्व्हर अडकलेला दिसेल - हे सामान्य आहे! तो stdin कडून JSON-RPC संदेशांची वाट पाहत आहे.
+सर्व्हर दिलेली नावे आणि संख्या stderr वर लॉग करतो. संवेदनशील नसलेली
+उदाहरणे वापरा आणि लॉग शेअर करण्यापूर्वी त्यांचे पुनरावलोकन करा.
 
-## सर्व्हर चाचणी करणे
+## सर्व्हरची चाचणी
 
-### पद्धत 1: MCP Inspector वापरणे (शिफारस केलेले)
+स्वयंचलित तपासण्यांसाठी, अनुसरण करा [.NET चाचणी सूचनांचे](../../../tests/dotnet/README.md) पूर्ण repository clone मधील. त्या protocol आवृत्ती निश्चित करतात `2026-07-28` आणि शोध तसेच चारही टूल्सची चाचणी करतात.
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+### पद्धत 1: MCP Inspector वापरणे (शिफारस केलेली)
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll
 ```
 
 यामुळे:
 1. तुमचा सर्व्हर subprocess म्हणून सुरू होईल
 2. चाचणीसाठी वेब इंटरफेस उघडेल
-3. सर्व्हर टूल्स परस्पर चाचणी करण्याची परवानगी देईल
+3. सर्व्हरच्या सर्व टूल्सची परस्परसंवादी पद्धतीने चाचणी करता येईल
 
-### पद्धत 2: थेट कमांड लाइन चाचणी
+### पद्धत 2: थेट कमांड लाइनद्वारे चाचणी
 
-तुम्ही Inspector थेट सुरू करून देखील चाचणी करू शकता:
+परस्परसंवादी UI न उघडता टूल्सची यादी दाखवा:
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run --project .
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll --method tools/list --protocol-era modern
 ```
+
+तुमच्या npm registry मध्ये निश्चित केलेली Inspector आवृत्ती नसल्यास,
+[.NET चाचणी सूचना](../../../tests/dotnet/README.md) ते source मधून कसे
+बिल्ड करायचे ते स्पष्ट करतात. ठेवा `--protocol-era modern` CLI चे जुने
+डीफॉल्ट टाळण्यासाठी.
 
 ### उपलब्ध टूल्स
 
-सर्व्हर खालील टूल्स प्रदान करतो:
+सर्व्हर ही टूल्स उपलब्ध करून देतो:
 
-- **AddNumbers(a, b)**: दोन संख्या एकत्र करा
-- **MultiplyNumbers(a, b)**: दोन संख्या गुणाकार करा  
-- **GetGreeting(name)**: वैयक्तिक अभिवादन तयार करा
-- **GetServerInfo()**: सर्व्हरची माहिती मिळवा
+- **add_numbers(a, b)**: दोन संख्यांची बेरीज करा
+- **multiply_numbers(a, b)**: दोन संख्यांचा गुणाकार करा
+- **get_greeting(name)**: वैयक्तिकृत शुभेच्छा तयार करा
+- **get_server_info()**: सर्व्हरबद्दल माहिती मिळवा
 
-### Claude Desktop सह चाचणी करणे
+C# पद्धतींची नावे अशी आहेत `AddNumbers`, `MultiplyNumbers`इत्यादी; MCP C# SDK त्यांना snake_case मध्ये प्रकाशित करते snake_caseम्हणून टूल्स कॉल करताना ही नावे वापरा.
 
-Claude Desktop सह हा सर्व्हर वापरण्यासाठी, तुमच्या `claude_desktop_config.json` मध्ये खालील कॉन्फिगरेशन जोडा:
+### Claude Desktop सह चाचणी
+
+हा सर्व्हर Claude Desktop सह वापरण्यासाठी, ही configuration तुमच्या `claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
     "example-stdio-server": {
       "command": "dotnet",
-      "args": ["run", "--project", "path/to/server.csproj"]
+      "args": ["/absolute/path/to/mcp-stdio-server.dll"]
     }
   }
 }
 ```
 
-## प्रकल्प संरचना
+आधी बिल्ड करा आणि संकलित DLL चा पूर्ण path वापरा, कारण Claude
+Desktop या फोल्डरमधून सर्व्हर सुरू करत नाही. यामुळे बिल्ड आउटपुटही
+stdio protocol प्रवाहापासून वेगळे राहते.
 
-```
+## प्रोजेक्टची रचना
+
+```text
 dotnet/
 ├── Program.cs           # Main server setup and configuration
 ├── Tools.cs            # Tool implementations
 ├── server.csproj       # Project file with dependencies
 ├── server.sln         # Solution file
-├── Properties/         # Project properties
 └── README.md          # This file
 ```
 
-## HTTP/SSE पासून मुख्य फरक
+## ट्रान्सपोर्टची निवड
 
-**stdio transport (सध्याचे):**
-- ✅ सोपी सेटअप - वेब सर्व्हरची गरज नाही
-- ✅ चांगली सुरक्षा - HTTP endpoints नाहीत
-- ✅ `Host.CreateApplicationBuilder()` चा वापर `WebApplication.CreateBuilder()` ऐवजी
-- ✅ `WithStdioTransport()` चा वापर `WithHttpTransport()` ऐवजी
-- ✅ Console application वेब application ऐवजी
-- ✅ चांगली कार्यक्षमता
+हा console application वापरतो `Host.CreateApplicationBuilder()` आणि `WithStdioServerTransport()`. नेटवर्क सेवेसाठी, स्वतंत्र [Streamable HTTP नमुना](../../../06-http-streaming/solution/dotnet/README.md)वापरा, जो ASP.NET Core आणि `app.MapMcp()`.
 
-**HTTP/SSE transport (कालबाह्य):**
-- ❌ ASP.NET Core वेब सर्व्हर आवश्यक
-- ❌ `app.MapMcp()` routing सेटअप आवश्यक
-- ❌ अधिक जटिल कॉन्फिगरेशन आणि dependencies
-- ❌ अतिरिक्त सुरक्षा विचार
-- ❌ MCP 2025-06-18 मध्ये आता कालबाह्य
+**जुन्या पद्धतीबद्दल टीप:** HTTP+SSE नापसंत केले गेले आहे. Streamable HTTP अजूनही समर्थित आहे; तो नापसंत केलेल्या HTTP+SSE पद्धतीसारखा ट्रान्सपोर्ट नाही.
 
 ## विकास वैशिष्ट्ये
 
-- **Dependency Injection**: सेवांसाठी आणि लॉगिंगसाठी पूर्ण DI समर्थन
-- **Structured Logging**: `ILogger<T>` वापरून stderr वर योग्य लॉगिंग
-- **Tool Attributes**: `[McpServerTool]` attributes वापरून स्वच्छ टूल परिभाषा
-- **Async Support**: सर्व टूल्स async ऑपरेशन्सला समर्थन देतात
-- **Error Handling**: सौम्य त्रुटी हाताळणी आणि लॉगिंग
+- **Dependency Injection**: सेवा आणि लॉगिंगसाठी पूर्ण DI समर्थन
+- **संरचित लॉगिंग**: याचा वापर करून stderr वर योग्य लॉगिंग `ILogger<T>`
+- **Tool Attributes**: वापरून स्वच्छ टूल व्याख्या `[McpServerTool]` attributes
+- **Async समर्थन**: सर्व टूल्स async ऑपरेशन्सना समर्थन देतात
+- **त्रुटी हाताळणी**: सौम्य त्रुटी हाताळणी आणि लॉगिंग
 
-## विकास टिप्स
+## विकासासाठीच्या टिपा
 
-- लॉगिंगसाठी `ILogger` वापरा (कधीही stdout वर थेट लिहू नका)
-- चाचणीपूर्वी `dotnet build` वापरून तयार करा
-- दृश्यात्मक डीबगिंगसाठी Inspector सह चाचणी करा
-- सर्व लॉगिंग आपोआप stderr वर जाते
-- सर्व्हर सौम्य shutdown सिग्नल हाताळतो
+- वापरा `ILogger` लॉगिंगसाठी (stdout वर थेट कधीही लिहू नका)
+- यासह बिल्ड करा `dotnet build` चाचणी करण्यापूर्वी
+- दृश्य डीबगिंगसाठी Inspector वापरून चाचणी करा
+- सर्व लॉगिंग stderr वर जाते: `Program.cs` सेट करते `LogToStandardErrorThreshold = LogLevel.Trace` console logger वर, ज्याचे डीफॉल्ट लक्ष्य stdout आहे
+- सर्व्हर सुरक्षितपणे बंद होण्याचे सिग्नल हाताळतो
 
-हे समाधान सध्याच्या MCP specification चे पालन करते आणि .NET वापरून stdio transport अंमलबजावणीसाठी सर्वोत्तम पद्धती दाखवते.
+हे सोल्यूशन .NET आणि सध्याच्या MCP specification चा वापर करून stdio ट्रान्सपोर्ट दाखवते
+ची.
+
+## समस्यानिवारण
+
+Inspector सर्व्हर सुरू करू शकत नसल्यास, तपासा की `dotnet build` पूर्ण झाले आहे आणि
+संकलित DLL वर दाखवलेल्या path वर आहे.
+
+## तुमची समज तपासा
+
+सर्व्हरचे लॉग stderr वर का पाठवले पाहिजेत? Stdout मधून MCP संदेश क्लायंटकडे जातात.
+
+## सारांश
+
+सर्व्हर HTTP पोर्ट न उघडता stdio द्वारे टूल कॉल हाताळतो.
+
+## पुढे काय
+
+पुढे सुरू ठेवा [Streamable HTTP सह](../../../06-http-streaming/README.md).
 
 ---
 
-**अस्वीकरण**:  
-हा दस्तऐवज AI भाषांतर सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) वापरून भाषांतरित करण्यात आला आहे. आम्ही अचूकतेसाठी प्रयत्नशील असलो तरी कृपया लक्षात ठेवा की स्वयंचलित भाषांतरे त्रुटी किंवा अचूकतेच्या अभावाने युक्त असू शकतात. मूळ भाषेतील दस्तऐवज हा अधिकृत स्रोत मानला जावा. महत्त्वाच्या माहितीसाठी व्यावसायिक मानवी भाषांतराची शिफारस केली जाते. या भाषांतराचा वापर करून उद्भवलेल्या कोणत्याही गैरसमज किंवा चुकीच्या अर्थासाठी आम्ही जबाबदार राहणार नाही.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**अस्वीकरण**:
+हा दस्तऐवज AI भाषांतर सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) चा वापर करून अनुवादित केला आहे. जरी आम्ही अचूकतेसाठी प्रयत्न करतो, तरी कृपया लक्षात घ्या की स्वयंचलित भाषांतरांमध्ये त्रुटी किंवा अचूकतेची कमतरता असू शकते. मूळ दस्तऐवज त्याच्या मूळ भाषेत अधिकृत स्रोत मानला पाहिजे. महत्त्वाची माहिती असल्यास, व्यावसायिक मानवी भाषांतराची शिफारस केली जाते. या भाषांतराच्या वापरामुळे उद्भवणाऱ्या कोणत्याही गैरसमज किंवा चुकीच्या अर्थलावणीसाठी आम्ही जबाबदार नाही.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

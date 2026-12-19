@@ -1,83 +1,99 @@
-# नमूना
+# JavaScript व्यावहारिक सर्भर
 
-यो MCP सर्भरको लागि एउटा JavaScript नमूना हो
+यो पाठ लक्षित छ [MCP विशिष्टीकरण 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-यहाँ एउटा उपकरण दर्ता गर्ने उदाहरण छ जहाँ हामी एउटा उपकरण दर्ता गर्छौं जसले LLM मा नकली कल गर्छ:
+Node.js प्रयोग गर्नुहोस् `26.14.0`, `@modelcontextprotocol/server` र परीक्षण क्लाइन्ट `2.4.0`,
+र Zod `4.6.7`। यो
+[व्यावहारिक कार्यान्वयन पाठ](../../README.md)को एउटा विकल्प हो, जसको अनुमानित समय 60–120
+मिनेट हो; यसमा सेटअप र डाउनलोडको समय समावेश छैन। आधारभूत JavaScript र MCP उपकरणहरूबारे जान्नुहोस्।
+तपाईंले सर्भर चलाउनुहुनेछ, एउटा उपकरण र स्रोत प्रयोग गरेर हेर्नुहुनेछ, र कुन
+प्रतिक्रियाहरू अनुकरण गरिएका हुन् भनेर पहिचान गर्नुहुनेछ।
+SDK भनेको सर्भर निर्माण गर्न प्रयोग गरिने लाइब्रेरी हो। स्रोत टेम्प्लेटले
+चलायमान भाग भएका ठेगानाहरू परिभाषित गर्छ; स्किमा प्रमाणीकरणले उपकरणका तर्कहरू
+अपेक्षित ढाँचामा छन् कि छैनन् भनेर जाँच्छ। निगरानी घटना भनेको कार्यक्रमले के भयो भनेर अभिलेख राख्न
+जारी गर्ने सन्देश हो।
 
-```javascript
-this.mcpServer.tool(
-    'completion',
-    {
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-    },
-    async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
-    
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
-    
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
-    
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-    
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-    
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-    }
-);
-```
+[index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js) ले एउटा completion उपकरण, टेम्प्लेट गरिएको
+`search://{query}` स्रोत, स्किमा प्रमाणीकरण र स्थानीय निगरानी घटनाहरू देखाउँछ।
+मोडेल पहिचानकर्ता हो `demo-model`: प्रतिक्रियाहरू, टोकन गणना र ढिलाइहरू
+अनुकरण गरिएका हुन्। कुनै AI वा खोज प्रदायकसँग सम्पर्क गरिँदैन, र यो स्ट्रिमिङ
+उत्पादनको उदाहरण होइन। टोकनहरू मोडेलले प्रयोग गर्ने पाठका टुक्रा हुन्; यस उदाहरणका
+टोकन गणनाहरू अनुकरण गरिएका हुन्, मोडेलको प्रयोगका मापन होइनन्।
 
-## स्थापना
+## स्थापना गरेर चलाउनुहोस्
 
-तलको कमाण्ड चलाउनुहोस्:
+यो डाइरेक्टरीबाट:
 
-```bash
-npm install
-```
-
-## चलाउनुहोस्
-
-```bash
+```powershell
+npm ci
 npm start
 ```
 
-**अस्वीकरण**:  
-यो दस्तावेज AI अनुवाद सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) प्रयोग गरी अनुवाद गरिएको हो। हामी शुद्धताका लागि प्रयासरत छौं, तर कृपया ध्यान दिनुहोस् कि स्वचालित अनुवादमा त्रुटि वा अशुद्धता हुन सक्छ। मूल दस्तावेज यसको मूल भाषामा नै अधिकारिक स्रोत मानिनुपर्छ। महत्वपूर्ण जानकारीका लागि व्यावसायिक मानव अनुवाद सिफारिस गरिन्छ। यस अनुवादको प्रयोगबाट उत्पन्न कुनै पनि गलतफहमी वा गलत व्याख्याका लागि हामी जिम्मेवार छैनौं।
+सर्भरले मानक इनपुट/आउटपुट (stdio)मार्फत क्लाइन्टको प्रतीक्षा गर्छ। यसमा
+शेल आदेशहरू नटाइप गर्नुहोस्। लगहरू मानक त्रुटि (stderr)मा जान्छन्; मानक आउटपुट
+(stdout) MCP सन्देशहरूका लागि छुट्याइएको हुन्छ।
+सर्भर रोक्न Ctrl+C थिच्नुहोस्। Inspector बिना यसलाई प्रयोग गरेर हेर्न, सर्भर रोक्नुहोस्
+र तलको साझा परीक्षण समूह चलाउनुहोस्; उक्त समूहले आफ्नै सर्भर सुरु गर्छ।
+
+कार्यान्वयनले SDK का `registerTool` र `registerResource`
+विधिहरू प्रयोग गर्छ। `serveStdio` ले हालको प्रोटोकल प्रयोग गरेर सञ्चार सुरु गर्छ र
+पुराना जडान सुरुवातहरू अस्वीकार गर्छ। समर्थित संस्करणहरूको सूचीले मात्र
+सन्देशहरू कसरी पठाइन्छन् भन्ने चयन गर्दैन।
+
+## साझा प्रोटोकल परीक्षणहरू चलाउनुहोस्
+
+परीक्षण समूहले यो सर्भर र बनाइएको TypeScript संस्करण दुवै सुरु गर्छ:
+
+```powershell
+npm ci
+Push-Location ..\typescript
+npm ci
+npm run build
+Pop-Location
+npm test
+```
+
+खोज सुविधाले क्लाइन्टलाई सर्भरले के-कस्ता क्षमता समर्थन गर्छ भन्ने थाहा पाउन दिन्छ। चारवटा परीक्षणले
+वास्तविक खोज, completion उपकरण, अमान्य मोडेल
+इनपुट, स्रोत टेम्प्लेट र पढाइ, उपकरण सूचीको एकरूपता, अनुरोध र
+क्यास मेटाडेटा, असमर्थित संस्करणहरू र पुराना ह्यान्डशेकहरूको अनुपस्थिति जाँच्छन्। क्यास
+मेटाडेटाले नतिजा भण्डारण गरेर पुनः प्रयोग गर्न मिल्छ कि मिल्दैन भन्ने बताउँछ।
+तिनले नक्कली प्रोटोकल होइन, वास्तविक आधिकारिक SDK र raw stdio सन्देशहरू प्रयोग गर्छन्।
+चारवटा परीक्षण सफल हुने र कुनै असफलता नहुने अपेक्षा गर्नुहोस्। यदि `npm ci` असफल भयो भने, Node को
+संस्करण र प्याकेज रजिस्ट्रीसँगको जडान जाँच्नुहोस्। परीक्षण समूहले
+TypeScript build फेला पार्न सकेन भने, चलाउनुअघि यसको स्थापना र build चरणहरू फेरि गर्नुहोस्। `npm test`.
+
+## सर्भर निरीक्षण गर्नुहोस्
+
+पहिले [Inspector CLI सेटअप](../../README.md#inspector-cli-setup) पछ्याउनुहोस्।
+यो डाइरेक्टरीबाट:
+
+```powershell
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+अन्यथा, Inspector का तदर्थ आदेशहरूले पूर्वनिर्धारित रूपमा पुरानो प्रोटोकल युग प्रयोग गर्छन्।
+यस नमुनामा रिमोट लिसनर वा OAuth कार्यान्वयन छैन। OAuth भनेको सेवाहरूमा पहुँच दिन प्रयोग गरिने
+ढाँचा हो; यहाँ विश्वासको सीमा सर्भर सुरु गर्ने
+स्थानीय प्रक्रिया हो।
+
+## जाँच्नुहोस् र अघि बढ्नुहोस्
+
+मा रहेको `completion` दर्ता [index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js)फेला पार्नुहोस्। यसले मोडेलसँग सम्पर्क नगरी के
+फिर्ता गर्छ?
+
+सर्भरले उपकरणका इनपुटहरू प्रमाणीकरण गर्छ र स्रोत टेम्प्लेट प्रदान गर्छ; यसको completion र खोज प्रतिक्रियाहरू दुवै अनुकरण गरिएका हुन्।
+फेरि
+[पाठको अभ्यास](../../README.md#exercise) मा जानुहोस् वा
+[पृष्ठाङ्कन](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**अस्वीकरण**:
+यो दस्तावेज़ AI अनुवाद सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) प्रयोग गरेर अनुवाद गरिएको हो। हामी सही हुन प्रयास गर्छौं, तर कृपया जानकार हुनुस् कि स्वचालित अनुवादमा त्रुटिहरू वा अशुद्धताहरू हुन सक्छन्। मूल दस्तावेज़ यसको मूल भाषामा आधिकारिक स्रोत मानिनुपर्छ। महत्वपूर्ण जानकारीका लागि व्यावसायिक मानव अनुवाद सिफारिस गरिन्छ। यस अनुवादको प्रयोगबाट उत्पन्न कुनै पनि गलत बुझाइ वा त्रुटिको लागि हामी जिम्मेवार छैनौं।
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

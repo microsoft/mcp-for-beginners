@@ -1,48 +1,114 @@
 # यो नमुना चलाउनुहोस्
 
+यो पाठले लक्षित गर्छ [MCP विनिर्देश 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) आधिकारिक C सँग# SDK 2.4.1।
+
+मोडेललाई स्थानीय क्याल्कुलेटर सर्भरसँग जोड्ने .NET क्लाइन्ट चलाउनुहोस्।
+
+## तपाईंले के सिक्नुहुनेछ
+
+MCP उपकरणहरूलाई मोडेल उपकरण परिभाषाहरूमा रूपान्तरण गर्नुहोस् र चयन गरिएको उपकरण चलाउनुहोस्।
+
+## पूर्वापेक्षाहरू
+
 > [!NOTE]
-> यो नमुना मान्छ कि तपाईं GitHub Codespaces प्रयोग गर्दै हुनुहुन्छ। यदि तपाईंले यो स्थानीय रूपमा चलाउन चाहनुहुन्छ भने, तपाईंले GitHub मा व्यक्तिगत पहुँच टोकन (PAT) सेटअप गर्न आवश्यक छ।
+> सक्रिय मोडेल, जस्तै `gpt-5.1` Microsoft Foundry मा डिप्लोय गर्नुहोस् र कन्फिगर गर्नुहोस्
+> यसको endpoint, API key र deployment name।
 >
 > ```bash
 > # zsh/bash
-> export GITHUB_TOKEN="{{YOUR_GITHUB_PAT}}"
+> export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+> export AZURE_OPENAI_API_KEY="<api-key>"
+> export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
 > ```
 >
 > ```powershell
 > # PowerShell
-> $env:GITHUB_TOKEN = "{{YOUR_GITHUB_PAT}}"
+> $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+> $env:AZURE_OPENAI_API_KEY = "<api-key>"
+> $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
 > ```
 
-## पुस्तकालयहरू स्थापना गर्नुहोस्
+प्रयोग गर्नुहोस् [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (रनटाइम 10.0.15).
+पूरै repository clone प्रयोग गर्नुहोस् र यही डाइरेक्टरीबाट आदेशहरू चलाउनुहोस्। प्रदायकका
+अनुरोधहरूमा शुल्क लाग्न सक्छ। निश्चित अंकगणितीय prompt र उपकरण परिभाषाहरू
+मोडेल प्रदायकलाई पठाइन्छन्; तिनलाई परिवर्तन गर्दा संवेदनशील नभएका उदाहरण प्रयोग गर्नुहोस्।
+उपकरण कलका argument हरू प्रिन्ट हुन्छन्, त्यसैले आउटपुट साझा गर्नुअघि जाँच गर्नुहोस्।
+
+MCP क्लाइन्टले प्रोटोकल संस्करण `2026-07-28` निश्चित रूपमा प्रयोग गर्छ, ताकि खोज र प्रत्येक अनुरोधको मेटाडेटा चुपचाप पुरानो handshake मा नफर्कियोस्। OpenAI क्लाइन्टले मोडेललाई सीधै कल गर्छ; यो नमुनाले सर्भरबाट सुरु गरिने MCP sampling प्रयोग गर्दैन।
+
+## सर्भर बनाउनुहोस्
+
+क्लाइन्टले कम्पाइल गरिएको .NET सर्भर यहाँबाट सुरु गर्छ `02-client/solution/server`त्यसैले पहिले यसलाई build गर्नुहोस्:
+
+```sh
+cd ../../../02-client/solution/server
+dotnet build
+cd ../../../03-llm-client/solution/dotnet
+```
+
+## लाइब्रेरीहरू स्थापना गर्नुहोस्
 
 ```sh
 dotnet restore
 ```
 
-तलका पुस्तकालयहरू स्थापना गर्नुपर्छ: Azure AI Inference, Azure Identity, Microsoft.Extension, Model.Hosting, ModelContextProtcol 
+यसले OpenAI .NET क्लाइन्ट र Model Context Protocol SDK स्थापना गर्छ।
 
 ## चलाउनुहोस्
 
-```sh 
+```sh
 dotnet run
 ```
 
-तपाईंले निम्न जस्तो आउटपुट देख्नु पर्नेछ:
+चयन गर्ने मोडेल प्रयोग गर्दा `add` उपकरणको नाम र argument हरू जाँच गर्नुहोस् र
+प्रविष्ट गर्नुहोस् `y` स्वीकृति दिन। अस्वीकार वा अन्तरक्रियात्मक नभएको इनपुटले प्रक्रिया सुरक्षित रूपमा रोक्छ। आउटपुट
+तलको जस्तो देखिन सक्छ; मोडेलको छनोट र प्रतिक्रिया फरक हुन सक्छ।
 
 ```text
 Setting up stdio transport
 Listing tools
-Connected to server with tools: Add
+Connected to server with tools: add
 Tool description: Adds two numbers
-Tool parameters: {"title":"Add","description":"Adds two numbers","type":"object","properties":{"a":{"type":"integer"},"b":{"type":"integer"}},"required":["a","b"]}
-Tool definition: Azure.AI.Inference.ChatCompletionsToolDefinition
-Properties: {"a":{"type":"integer"},"b":{"type":"integer"}}
-MCP Tools def: 0: Azure.AI.Inference.ChatCompletionsToolDefinition
-Tool call 0: Add with arguments {"a":2,"b":4}
+Tool parameters: {"type":"object","properties":{"a":{"type":"integer"},"b":{"type":"integer"}},"required":["a","b"]}
+Tool definition: OpenAI.Chat.ChatTool
+MCP Tools def: 0: OpenAI.Chat.ChatTool
+Approve tool call {"tool":"add","arguments":{"a":2,"b":4}}? [y/N] y
 Sum 6
 ```
 
-धेरै आउटपुट डिबगिङका लागि हो तर महत्वपूर्ण कुरा यो हो कि तपाईं MCP Server बाट उपकरणहरू सूचीबद्ध गर्दै हुनुहुन्छ, तीलाई LLM उपकरणहरूमा परिणत गर्दै हुनुहुन्छ र अन्ततः MCP क्लाइन्ट प्रतिक्रिया "Sum 6" प्राप्त गर्दै हुनुहुन्छ।
+क्लाइन्टले सर्भरका उपकरणहरूको सूची बनाउँछ, तिनका परिभाषाहरू मोडेललाई दिन्छ,
+र मोडेलले उपकरण चयन गर्दा नतिजा प्रिन्ट गर्छ। यो नमुनाले उपकरणको नतिजा
+अर्को प्रतिक्रिया दिनका लागि मोडेललाई फिर्ता पठाउँदैन।
 
-**अस्वीकरण**:  
-यो दस्तावेज AI अनुवाद सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) प्रयोग गरी अनुवाद गरिएको हो। हामी शुद्धताका लागि प्रयासरत छौं, तर कृपया ध्यान दिनुहोस् कि स्वचालित अनुवादमा त्रुटि वा अशुद्धता हुन सक्छ। मूल दस्तावेज यसको मूल भाषामा नै अधिकारिक स्रोत मानिनु पर्छ। महत्वपूर्ण जानकारीका लागि व्यावसायिक मानव अनुवाद सिफारिस गरिन्छ। यस अनुवादको प्रयोगबाट उत्पन्न कुनै पनि गलतफहमी वा गलत व्याख्याका लागि हामी जिम्मेवार छैनौं।
+## क्लाउड प्रमाणपत्रबिना परीक्षण गर्नुहोस्
+
+पूरै repository clone बाट, पालना गर्नुहोस् [.NET परीक्षण निर्देशनहरू](../../../tests/dotnet/README.md)। परीक्षण समूहले स्थानीय mock model endpoint सुरु गर्छ, उत्पन्न गरिएको उपकरण परिभाषा जाँच गर्छ र अन्तरक्रियात्मक नभएको उपकरण कल अस्वीकार भएको पुष्टि गर्छ। यसले क्लाउडमा कुनै कल गर्दैन र प्रमाणपत्र आवश्यक पर्दैन।
+
+Microsoft Foundry मा प्रत्यक्ष रूपमा चलाउन प्रमाणपत्र र सक्रिय deployment आवश्यक पर्छ।
+Mock ले क्लाउड प्राधिकरण वा मोडेल उपलब्धता जाँच गर्दैन।
+
+## समस्या निवारण
+
+यदि क्लाइन्टले सर्भर सुरु गर्न सक्दैन भने, जाँच गर्नुहोस् कि `dotnet build` सर्भर डाइरेक्टरीमा पूरा भएको छ। प्रदायकका त्रुटिहरूका लागि, त्यही टर्मिनलमा endpoint, deployment name,
+र API key जाँच गर्नुहोस्; key साझा नगर्नुहोस्।
+आफ्नो बुझाइ जाँच्नुहोस्
+
+## के offline mock ले तपाईंको क्लाउड deployment मा पहुँच प्रमाणित गर्छ? गर्दैन। यसले
+
+क्लाइन्ट र MCP सर्भरलाई क्लाउड अनुरोध नगरी परीक्षण गर्छ।
+सारांश
+
+## क्लाइन्टले मोडेललाई MCP उपकरण परिभाषाहरू दिन्छ र सर्भरलाई कल गर्छ।
+
+अब के गर्ने
+
+## अगाडि बढ्नुहोस्
+
+VS Code मा सर्भर प्रयोग गर्दै [को साथ](../../../04-vscode/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**अस्वीकरण**:
+यो दस्तावेज़ AI अनुवाद सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) प्रयोग गरेर अनुवाद गरिएको हो। हामी सही हुन प्रयास गर्छौं, तर कृपया जानकार हुनुस् कि स्वचालित अनुवादमा त्रुटिहरू वा अशुद्धताहरू हुन सक्छन्। मूल दस्तावेज़ यसको मूल भाषामा आधिकारिक स्रोत मानिनुपर्छ। महत्वपूर्ण जानकारीका लागि व्यावसायिक मानव अनुवाद सिफारिस गरिन्छ। यस अनुवादको प्रयोगबाट उत्पन्न कुनै पनि गलत बुझाइ वा त्रुटिको लागि हामी जिम्मेवार छैनौं।
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

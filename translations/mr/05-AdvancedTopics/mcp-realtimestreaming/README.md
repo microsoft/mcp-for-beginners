@@ -1,639 +1,338 @@
-# वास्तविक वेळ डेटा स्ट्रिमिंगसाठी मॉडेल संदर्भ प्रोटोकॉल
+# MCP द्वारे रिअल-टाइम डेटावर प्रक्रिया करा
 
-## आढावा
+> हा धडा लक्ष्यित करतो [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-वर्तमानाच्या डेटा-आधारित जगात वास्तविक वेळ डेटा स्ट्रिमिंग अनिवार्य झाले आहे, जिथे व्यवसाय आणि अनुप्रयोगांना वेळेवर निर्णय घेण्यासाठी त्वरित माहितीची गरज असते. मॉडेल संदर्भ प्रोटोकॉल (MCP) हे या वास्तविक वेळ स्ट्रिमिंग प्रक्रियांचा अनुकूलन करण्यामध्ये महत्वपूर्ण प्रगती दर्शवते, ज्यामुळे डेटा प्रक्रियेची कार्यक्षमता वाढते, संदर्भात्मक अखंडता राखली जाते आणि एकूण प्रणालीची कामगिरी सुधारली जाते.
+चालवता येणारी उदाहरणे Python वापरतात **3.13.17** आणि `mcp` **2.3.0** यामधून
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-हा मॉड्युल कसा MCP AI मॉडेल्स, स्ट्रिमिंग प्लेटफॉर्म आणि अनुप्रयोगांमध्ये संदर्भ व्यवस्थापनासाठी एक प्रमाणित दृष्टीकोन प्रदान करून वास्तविक वेळ डेटा स्ट्रिमिंगचे रूपांतर करतो याचा अभ्यास करतो.
+**टप्पा ५ · प्रगत · अंदाजे ६०–१२० मिनिटे**, सेटअप, डाउनलोड आणि
+क्लाउड तरतूद वगळून. पूर्ण करा [Module 09](../../09-CaseStudy/README.md)
+आणि तयार करा [स्थानिक चाचणी वातावरण](../README.md#run-and-validate).
+ब्रोकर ही अशी सेवा आहे जी अनुप्रयोगांमधील इव्हेंट स्वीकारते आणि वितरित करते.
+Pulsar सदस्यता ग्राहक संदेश कसे सामायिक करतात आणि त्यांची पावती कशी देतात हे ठरवते.
+सर्व्हर-सेंट इव्हेंट्स (SSE) ही सर्व्हरला HTTP द्वारे इव्हेंट पाठवण्याची पद्धत आहे.
 
-## वास्तविक वेळ डेटा स्ट्रिमिंगचे परिचय
+## अध्ययनाची उद्दिष्टे
 
-वास्तविक वेळ डेटा स्ट्रिमिंग हा एक तंत्रज्ञानाचा पैलू आहे जो डेटा सतत संपादित होतो, प्रक्रिया होतो आणि विश्लेषण होतो यास अनुमती देतो, ज्यामुळे प्रणाली नवीन माहितीवर त्वरित प्रतिसाद देऊ शकतात. पारंपरिक बॅच प्रक्रिया जे स्थिर डेटा संचांवर काम करते, त्याच्या विपरीत, स्ट्रिमिंग डेटा प्रवाहामध्ये काम करते, कमी विलंबाने अंतर्दृष्टी आणि क्रिया प्रदान करते.
+- ब्रोकर डेटा स्ट्रीमिंग आणि MCP प्रतिसाद स्ट्रीमिंग यांतील फरक ओळखा.
+- विनंतीच्या मर्यादेत प्रगती नोंदवत, मर्यादित इव्हेंट बॅचवर प्रक्रिया करा.
+- बॅकप्रेशर, रद्दीकरण, क्रम आणि रीप्ले धोरणे लागू करा.
+- टास्क हँडल, सदस्यता आणि विनंतीची प्रगती यांपैकी निवडा, आणि
+  प्रत्येकाच्या अपयशातून सावरून पुन्हा कार्यरत व्हा.
+- Kafka/आंतरकार्यक्षम MCP एंडपॉइंटमागे Pulsar एकत्रीकरण तयार करा.
 
-### वास्तविक वेळ डेटा स्ट्रिमिंगचे मुख्य संकल्पना:
+## उदाहरण चालवा
 
-- **सतत डेटा प्रवाह**: डेटा सतत, कधीही थांबणार नसलेल्या घटनां किंवा नोंदींच्या प्रवाहाप्रमाणे प्रक्रिया होतो.
-- **कमी विलंब प्रक्रिया**: डेटा निर्मिती आणि प्रक्रियेमध्ये वेळ कमी करण्यासाठी प्रणाली डिझाइन केल्या जातात.
-- **वाढवण्याची क्षमता**: स्ट्रिमिंग आर्किटेक्चर्सना वेगवेगळ्या डेटा प्रमाण आणि गती हाताळावी लागते.
-- **दोष सहिष्णुता**: डेटा प्रवाह निर्बाध राहण्यासाठी प्रणाली अपयश सहन करण्यायोग्य असल्या पाहिजेत.
-- **स्थितीपूर्ण प्रक्रिया**: घटनांवर संदर्भ ठेवणे महत्त्वाचे आहे ज्यामुळे अर्थपूर्ण विश्लेषण शक्य होते.
+सुरुवात करा `stream_observations` मधून
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py). हे १–१०
+कृत्रिम निरीक्षणांवर प्रक्रिया करते, प्रत्येकानंतर प्रगती नोंदवते आणि अंतिम
+संरचित परिणाम परत करते. कृत्रिम मूल्ये स्पष्ट चाचणी-नमुने आहेत; ब्रोकर अयशस्वी झाल्यास वापरला जाणारा
+उत्पादन पर्याय नाहीत.
 
-### मॉडेल संदर्भ प्रोटोकॉल आणि वास्तविक वेळ स्ट्रिमिंग
+पासून `05-AdvancedTopics`:
 
-मॉडेल संदर्भ प्रोटोकॉल (MCP) वास्तविक वेळ स्ट्रिमिंग वातावरणातील अनेक महत्वाच्या अडचणींचा सामना करतो:
-
-1. **संदर्भात्मक अखंडता**: MCP वितरित स्ट्रिमिंग घटकांमध्ये संदर्भ कसा राखायचा याचे मानकीकरण करतो, ज्यामुळे AI मॉडेल्स आणि प्रक्रिया नोड्सना संबंधित ऐतिहासिक आणि पर्यावरणीय संदर्भ मिळतो.
-
-2. **कार्यक्षम स्थिती व्यवस्थापन**: संदर्भ प्रसारणासाठी संरचित यंत्रणा प्रदान करून MCP स्ट्रीमिंग पाईपलाइनमधील स्थिती व्यवस्थापनाचा अधिक भार कमी करतो.
-
-3. **सामंजस्यपूर्ण व्यवहार्यता**: MCP विविध स्ट्रिमिंग तंत्रज्ञान आणि AI मॉडेल्सदरम्यान संदर्भ शेअरिंगसाठी सामान्य भाषा तयार करतो, ज्यामुळे अधिक लवचिक आणि विस्तारयोग्य आर्किटेक्चर शक्य होते.
-
-4. **स्ट्रिमिंगसाठी अनुकूल संदर्भ**: MCP अंमलबजावण्या वास्तविक वेळ निर्णय घेताना कोणता संदर्भ घटक महत्त्वाचा आहे हे प्राधान्य देऊ शकतात, ज्यामुळे कार्यक्षमता आणि अचूकता दोन्ही सुधारतात.
-
-5. **अनुकूली प्रक्रिया**: MCP मार्गे योग्य संदर्भ व्यवस्थापनामुळे, स्ट्रिमिंग प्रणाली डेटा मध्ये उद्भवणाऱ्या स्थिती आणि नमुन्यांनुसार प्रक्रिया गतिशीलपणे समायोजित करू शकतात.
-
-आधुनिक अनुप्रयोगांमध्ये, ज्यात IoT सेन्सर नेटवर्क्स पासून ते आर्थिक ट्रेडिंग प्लॅटफॉर्म पर्यंतचा समावेश आहे, MCP चा समावेश स्ट्रिमिंग तंत्रज्ञानांसह अधिक बुद्धिमान, संदर्भ-जाणणारी प्रक्रिया सक्षम करतो जी गुंतागुंतीच्या, विकसित होणाऱ्या परिस्थितींना वास्तविक वेळेत योग्य प्रतिसाद देऊ शकते.
-
-## शिकण्याचे उद्दिष्ट
-
-या धड्याच्या शेवटी, तुम्ही:
-
-- वास्तविक वेळ डेटा स्ट्रिमिंग आणि त्याच्या अडचणी समजावून घेऊ शकाल
-- मॉडेल संदर्भ प्रोटोकॉल (MCP) वास्तविक वेळ डेटा स्ट्रिमिंग कसा सुधारतो याचे नमूद करू शकाल
-- Kafka आणि Pulsar सारख्या लोकप्रिय फ्रेमवर्कचा वापर करून MCP-आधारित स्ट्रिमिंग सोल्यूशन्स लागू करू शकाल
-- MCP सह दोष सहिष्णू, उच्च-कार्यक्षम स्ट्रिमिंग आर्किटेक्चर डिझाइन आणि तैनात करू शकाल
-- MCP संकल्पना IoT, आर्थिक ट्रेडिंग आणि AI-चालित विश्लेषण वापर प्रकरणांमध्ये लागू करू शकाल
-- MCP-आधारित स्ट्रिमिंग तंत्रज्ञानातील उदयोन्मुख ट्रेंड्स आणि भविष्यातील नवकल्पना मूल्यांकन करू शकाल
-
-### व्याख्या व महत्त्व
-
-वास्तविक वेळ डेटा स्ट्रिमिंग म्हणजे कमी विलंबासह डेटा सतत निर्मिती, प्रक्रिया आणि वितरण. बॅच प्रक्रियेच्या विपरीत, जिथे डेटा समूहांमध्ये गोळा आणि प्रक्रिया केला जातो, स्ट्रिमिंग डेटा आगमनानुसार क्रमाने प्रक्रिया करून त्वरित अंतर्दृष्टी आणि क्रिया सक्षम करतो.
-
-वास्तविक वेळ डेटा स्ट्रिमिंगच्या मुख्य वैशिष्ट्यांमध्ये समाविष्ट आहे:
-
-- **कमी विलंब**: मिलीसेकंद ते सेकंदांच्या आत डेटा प्रक्रिया आणि विश्लेषण.
-- **सतत प्रवाह**: विविध स्रोतांकडून डेटा अखंडपणे येतो.
-- **तत्काल प्रक्रिया**: डेटा येताच विश्लेषण केले जाते, बॅचमध्ये नाही.
-- **घटना-आधारित आर्किटेक्चर**: घटना घडल्यावर त्वरित प्रतिसाद.
-
-### पारंपरिक डेटा स्ट्रिमिंग मधील अडचणी
-
-पारंपरिक डेटा स्ट्रिमिंग पद्धतींना काही मर्यादा भेडसावतात:
-
-1. **संदर्भ गमावणे**: वितरित प्रणालींमध्ये संदर्भ राखणे कठीण होते.
-2. **वाढवण्याच्या समस्या**: उच्च-प्रमाण व उच्च-गती डेटा हाताळण्यात अडचणी.
-3. **संघटनात्मक क्लिष्टता**: विविध प्रणालींमधील सामंजस्य राखण्यात त्रास.
-4. **विलंब व्यवस्थापन**: प्रक्रियेसाठी थ्रूपुट आणि वेळ संतुलित करणे.
-5. **डेटा सुसंगतता**: संपूर्ण प्रवाहात डेटा अचूक आणि पूर्ण ठेवल्याची खात्री करणे.
-
-## मॉडेल संदर्भ प्रोटोकॉल (MCP) समजून घेणे
-
-### MCP म्हणजे काय?
-
-मॉडेल संदर्भ प्रोटोकॉल (MCP) एक प्रमाणित संवाद प्रोटोकॉल आहे जो AI मॉडेल्स आणि अनुप्रयोग यांच्यात कार्यक्षम संवाद सुलभ करण्यासाठी डिझाइन केला आहे. वास्तविक वेळ डेटा स्ट्रिमिंगच्या संदर्भात, MCP एक फ्रेमवर्क प्रदान करतो जे:
-
-- डेटा पाईपलाइनमध्ये संदर्भ जपते
-- डेटा देवाणघेवाण फार्मॅट्स प्रमाणित करते
-- मोठ्या डेटा संचाच्या प्रेषणाचे सुधारीत संकलन करते
-- मॉडेल-टू-मॉडेल आणि मॉडेल-टू-अप्लिकेशन संवाद वाढवते
-
-### मुख्य घटक आणि आर्किटेक्चर
-
-वास्तविक वेळ स्ट्रिमिंगसाठी MCP आर्किटेक्चरमध्ये खालील मुख्य घटक समाविष्ट आहेत:
-
-1. **संदर्भ हँडलर्स**: स्ट्रिमिंग पाईपलाइनमध्ये संदर्भ माहिती व्यवस्थापित आणि राखतात.
-2. **स्ट्रिम प्रक्रिया करणारे**: संदर्भ-ज्ञानयुक्त तंत्र वापरून येणाऱ्या डेटा स्ट्रिम्सची प्रक्रिया करतात.
-3. **प्रोटोकॉल अ‍ॅडॉप्टर्स**: विविध स्ट्रिमिंग प्रोटोकॉल्स दरम्यान संदर्भ राखून रूपांतर करतात.
-4. **संदर्भ संच**: संदर्भ माहिती कार्यक्षमपणे संग्रहित आणि पुनर्प्राप्त करतात.
-5. **स्ट्रिमिंग कनेक्टर्स**: विविध स्ट्रिमिंग प्लॅटफॉर्म्सशी (Kafka, Pulsar, Kinesis, इ.) जोडतात.
-
-```mermaid
-graph TD
-    subgraph "डेटा स्रोत"
-        IoT[IoT उपकरणे]
-        APIs[एपीआय]
-        DB[डेटाबेस]
-        Apps[अर्ज]
-    end
-
-    subgraph "एमसीपी स्ट्रीमिंग लेयर"
-        SC[स्ट्रीमिंग कनेक्टर्स]
-        PA[प्रोटोकॉल अडॅप्टर्स]
-        CH[संदर्भ हँडलर्स]
-        SP[स्ट्रीम प्रोसेसर्स]
-        CS[संदर्भ स्टोअर]
-    end
-
-    subgraph "प्रोसेसिंग आणि विश्लेषण"
-        RT[रिअल-टाइम विश्लेषण]
-        ML[एमएल मॉडेल]
-        CEP[कॉम्प्लेक्स इव्हेंट प्रोसेसिंग]
-        Viz[व्हिज्युअलायझेशन]
-    end
-
-    subgraph "अर्ज आणि सेवा"
-        DA[निर्णय स्वयंचलन]
-        Alerts[अलर्टिंग प्रणाली]
-        DL[डेटा लेक/वेयरहाऊस]
-        API[एपीआय सेवा]
-    end
-
-    IoT -->|डेटा| SC
-    APIs -->|डेटा| SC
-    DB -->|बदल| SC
-    Apps -->|इव्हेंट| SC
-    
-    SC -->|कच्च्या स्ट्रीम| PA
-    PA -->|सामान्यीकृत स्ट्रीम| CH
-    CH <-->|संदर्भ ऑपरेशन्स| CS
-    CH -->|संदर्भ-समृद्ध डेटा| SP
-    SP -->|प्रोसेस केलेली स्ट्रीम| RT
-    SP -->|वैशिष्ट्ये| ML
-    SP -->|इव्हेंट| CEP
-    
-    RT -->|तज्ञता| Viz
-    ML -->|भविष्‍यवाणी| DA
-    CEP -->|कॉम्प्लेक्स इव्हेंट| Alerts
-    Viz -->|डॅशबोर्ड| Users((वापरकर्ते))
-    
-    RT -.->|ऐतिहासिक डेटा| DL
-    ML -.->|मॉडेल निकाल| DL
-    CEP -.->|इव्हेंट लॉग| DL
-    
-    DA -->|कारवाई| API
-    Alerts -->|सूचना| API
-    DL <-->|डेटा प्रवेश| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### MCP कसे वास्तविक वेळ डेटा हाताळणी सुधारते
+चाचणी अधिकृत SDK द्वारे कॉल करते, निरीक्षणांचा क्रम आणि तीन प्रगती अद्यतने पडताळते, तसेच अंतिम
+तपासते `resultType: "complete"`.
+क्लायंटच्या आउटपुटमध्ये तीन निरीक्षणे आणि
+क्रमांकाची मूल्ये `0`, `1`आणि `2`असलेला परिणाम शोधा. Python आयात अयशस्वी झाल्यास,
+यामधील वातावरण सक्रिय करा [मॉड्यूल सेटअप](../README.md#run-and-validate).
+ही [रांग अडॅप्टर](../../../../05-AdvancedTopics/samples/queue_transport.py) मर्यादित
+एक-संदेशाच्या रांगा आणि निर्धारक ट्रान्सपोर्ट साफसफाई दाखवतो.
 
-MCP पारंपरिक स्ट्रिमिंग अडचणींना खालीलप्रमाणे हाताळते:
+## तीन वेगवेगळे प्रवाह
 
-- **संदर्भात्मक अखंडता**: संपूर्ण पाईपलाइनमधील डेटा पॉईंट्समधील संबंध टिकवून ठेवते.
-- **सुधारित प्रेषण**: बुद्धिमान संदर्भ व्यवस्थापनाद्वारे डेटा देवाणघेवाणमधील पुनरावृत्ती कमी करते.
-- **मानकीकृत इंटरफेसेस**: स्ट्रिमिंग घटकांसाठी सुसंगत API उपलब्ध करुन देते.
-- **कमी विलंब**: कार्यक्षम संदर्भ हाताळणीने प्रक्रिया ओव्हरहेड कमी करते.
-- **वाढवण्याची क्षमता वाढवते**: संदर्भ जपून आडवे विस्तार शक्य करतो.
+| प्रवाह | उद्देश | कालावधी |
+| --- | --- | --- |
+| ब्रोकर विषय | टिकाऊ इव्हेंट्स आणि चेकपॉइंट्स | MCP पासून स्वतंत्र |
+| टूल प्रतिसाद/प्रगती | एका ऑपरेशनचे काम नोंदवा | ती विनंती |
+| `subscriptions/listen` | निवडून चालू केलेल्या बदलांच्या सूचना | एक POST प्रवाह |
 
-## एकत्रीकरण आणि अंमलबजावणी
+मनमानी टेलिमेट्री MCP संसाधन-बदल सूचना म्हणून पाठवू नका किंवा
+सामान्य ब्रोकर सदस्यता म्हणून टूल विनंती कायमची उघडी ठेवू नका. मर्यादित
+क्वेरी, स्नॅपशॉट किंवा अनुप्रयोगाला अनुरूप सर्व्हरने तयार केलेले कर्सर हँडल उघडे करा.
+हँडलची मुदत संपणारी असावीत, ती रद्द करता येण्याजोगी असावीत आणि प्रत्येक वापरावेळी अधिकृतता तपासली पाहिजे.
 
-वास्तविक वेळ डेटा स्ट्रिमिंग सिस्टम्सना कार्यक्षमता आणि संदर्भात्मक अखंडता दोन्ही राखण्यासाठी सुज्ञ आर्किटेक्चरल डिझाइन व अंमलबजावणी आवश्यक आहे. मॉडेल संदर्भ प्रोटोकॉल AI मॉडेल्स आणि स्ट्रिमिंग तंत्रज्ञानांचे प्रमाणित एकत्रीकरण ऑफर करतो, ज्यामुळे अधिक सुसंस्कृत, संदर्भ-जाणणाऱ्या प्रक्रिया पाईपलाइन तयार होतात.
+MCP मध्ये सर्व कनेक्शनसाठीचे प्रारंभिकरण किंवा प्रोटोकॉल सत्र नसते. प्रतिसाद
+प्रवाह खंडित झाल्यास त्यातील चालू विनंती हरवते; सध्याचे Streamable HTTP
+SSE इव्हेंट ID द्वारे पुन्हा सुरू होत नाही किंवा `Last-Event-ID`वापरत नाही. अनुप्रयोगाचा कर्सर
+जाणीवपूर्वक रीप्ले करण्यास मदत करू शकतो, पण तो ट्रान्सपोर्ट पुन्हा सुरू करण्याची क्षमता नाही.
 
-### स्ट्रिमिंग आर्किटेक्चरमध्ये MCP ची एकत्रीकरण झलक
+## नंतर पुन्हा विचारा, बदलल्यावर मला कळवा किंवा त्याची प्रगती कशी आहे ते सांगा
 
-वास्तविक वेळ स्ट्रिमिंगमध्ये MCP अंमलात आणताना काही महत्त्वाच्या बाबी लक्षात ठेवाव्या लागतात:
+जेव्हा क्लायंटला उत्तराची साधी प्रतीक्षा करता येत नाही, तेव्हा तो तीनपैकी एक
+प्रश्न विचारत असतो. MCP 2026-07-28 प्रत्येक प्रश्नाचे उत्तर वेगळ्या यंत्रणेने देते आणि प्रत्येक
+यंत्रणा वेगळ्या प्रकारे अयशस्वी होते. तुम्ही विचारत असलेल्या प्रश्नानुसार निवडा;
+“स्ट्रीमिंग” या शब्दानुसार नाही:
 
-1. **संदर्भ सिरीयलायझेशन आणि ट्रान्सपोर्ट**: MCP संदर्भ माहिती प्रवाहित डेटा पॅकेट्समध्ये संरचित आणि कुशल रीतीने समाविष्ट करण्याची सुविधा देतो, ज्यामुळे आवश्यक संदर्भ संपूर्ण प्रक्रिया पाईपलाइनमध्ये पाठविला जातो. यात स्ट्रिमिंग ट्रान्सपोर्टसाठी ऑप्टिमाइझ्ड मानकीकृत सिरीयलायझेशन फॉरमॅट्स आहेत.
+| पद्धत | MCP यंत्रणा | वापरला जाणारा प्रवाह | कोण सुरू करतो | अपयश झाल्यास काय होते | क्लायंट पुढे काय करतो | प्रयोगशाळा |
+| --- | --- | --- | --- | --- | --- | --- |
+| **नंतर पुन्हा विचारा** | Tasks विस्तार, `io.modelcontextprotocol/tasks`. हा बीटा विस्तार आहे; तो ऐच्छिकपणे सुरू करावा लागतो, तो मुख्य प्रोटोकॉलचा भाग नाही. कॉलमधून टास्क हँडल मिळते; त्यानंतर तुम्ही वापरता `tasks/get`, `tasks/update`, आणि `tasks/cancel`. | कोणताही प्रवाह उघडा ठेवलेला नाही. प्रत्येक पोल ही स्वतंत्र प्रतिसाद असलेली छोटी विनंती असते. | क्लायंट विस्तार घोषित करतो. सर्व्हर प्रत्येक विनंतीनुसार हँडल परत करायचे की नाही हे ठरवतो. | दुसऱ्या कॉलरचे `tasks/get` मिळते `-32602`. एक `tasks/cancel` टास्क सुरू असतानाच त्याची पावती दिली जाते `working`. | टास्क ID टिकाऊ संचयनात ठेवा आणि टास्क अंतिम स्थितीपर्यंत पोहोचेपर्यंत `pollIntervalMs` या अंतराने पोल करा. | [Tasks प्रयोगशाळा](../mcp-tasks/README.md#run-the-lab) |
+| **कॅटलॉग बदलल्यावर मला कळवा** | मुख्य `subscriptions/listen`, यांसारख्या फिल्टरसह `toolsListChanged` किंवा `resourceSubscriptions`, पावती आणि सदस्यता ID असलेल्या सूचना. | ऐकण्याच्या विनंतीचा स्वतःचा दीर्घकाळ उघडा राहणारा प्रतिसाद प्रवाह. | क्लायंट, त्याला हव्या असलेल्या सूचना प्रकारांची नावे देऊन. | प्रवाहाचा शेवट `subscriptions/listen` निकालाशिवाय होतो. तो बंद असताना झालेला बदल पुन्हा पाठवला जात नाही. | नव्या विनंती ID सह पुन्हा ऐका, नव्या पावतीची प्रतीक्षा करा आणि मग तुम्ही अवलंबून असलेली माहिती पुन्हा वाचा. | [सदस्यता प्रयोगशाळा](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **या विनंतीची प्रगती कशी आहे ते सांगा** | मुख्य `notifications/progress`, विनंतीने पाठवलेल्या `progressToken` शी जुळवलेले `_meta`. | त्या एकाच विनंतीचा प्रतिसाद प्रवाह. | क्लायंट, `progressToken`पाठवून. नोंद द्यायची की नाही हे सर्व्हर ठरवतो. | २ पैकी २ प्रगती नोंदवल्यानंतर प्रतिसाद हरवतो. प्रवाह पुन्हा सुरू होत नाही किंवा प्रतिसाद पुन्हा वितरित होत नाही. | परिणाम जाणून घेण्यासाठी पुन्हा वाचा किंवा नव्या विनंती ID सह नवी विनंती पाठवा. लेखन विनंतीसोबत ऑपरेशन की पाठवा. | [सदस्यता प्रयोगशाळा, कॉल प्रवाह](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. **स्थितीपूर्ण स्ट्रिम प्रक्रिया**: प्रसंस्करण नोड्समधील एकसारखा संदर्भ प्रतिनिधित्व राखून MCP अधिक बुद्धिमान स्थितीपूर्ण प्रक्रिया शक्य करते. हे विशेषतः वितरित स्ट्रिमिंग आर्किटेक्चर्समध्ये जिथे स्थिती व्यवस्थापन पारंपरिकपणे आव्हानात्मक आहे, तिथे उपयुक्त ठरते.
+तुम्ही या यंत्रणा एकत्र वापरू शकता. सदस्यता प्रयोगशाळेत ऐकण्याचा प्रवाह उघडा ठेवला जातो
+आणि प्रगती नोंदवणारे टूल कॉल केले जाते; क्लायंट हे दोन्ही वेगळे ओळखतो
+यांच्या आधारे `subscriptionId` आणि `progressToken`.
 
-3. **इव्हेंट-टाइम विरुद्ध प्रक्रिया-टाइम**: घटना केव्हा घडल्या आणि केव्हा प्रक्रिया झाल्या यातील भेद करण्यासाठी MCP अंमलबजावणींना सामान्य अडचणीशी सामना करावा लागतो. प्रोटोकॉलमध्ये अशा कालिक संदर्भाचा समावेश करता येऊ शकतो जो इव्हेंट टाइम सेमँटिक्स राखतो.
+### ट्रेस कॅप्चर करा आणि तपासा
 
-4. **बॅकप्रेशर व्यवस्थापन**: संदर्भ हाताळणी प्रमाणित करून, MCP स्ट्रिमिंग सिस्टममध्ये बॅकप्रेशर व्यवस्थापित करण्यात मदत करतो, ज्यामुळे घटक त्यांच्या प्रक्रिया क्षमतेचा संवाद साधू शकतात आणि प्रवाह त्यानुसार समायोजित करतात.
+खालील प्रत्येक अपयश ट्रेस प्रयोगशाळांच्या स्वतःच्या सर्व्हर कोडच्या प्रत्यक्ष रनमधून आला आहे,
+हाताने लिहिलेल्या उदाहरणातून नाही. [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) प्रत्येक परिस्थिती
+वेगळ्या Python प्रक्रियेत चालवते, प्रत्येक संदेशाची नोंद करते आणि
+एक अपयश घडवते. येथून `05-AdvancedTopics/mcp-realtimestreaming/traces`, चालवा:
 
-5. **संदर्भ विंडोइंग आणि एकत्रीकरण**: MCP कालिक आणि सापेक्ष संदर्भांच्या संरचित प्रतिमा प्रदान करून अधिक सुसंस्कृत विंडोइंग ऑपरेशन्स सुलभ करतो, ज्यामुळे घटनांच्या प्रवाहांवर अर्थपूर्ण एकत्रीकरण करता येते.
-
-6. **अख्ख्यांत अचूक प्रक्रिया**: स्ट्रिमिंग सिस्टम्समध्ये, जेथे अख्ख्यात एकदाच प्रक्रिया आवश्यक आहे, MCP अशा प्रक्रियेसाठी मेटाडेटा समाविष्ट करू शकतो ज्यायोगे वितरण घटकांमध्ये प्रक्रिया स्थिती ट्रॅक आणि सत्यापित करता येते.
-
-MCP ची विविध स्ट्रिमिंग तंत्रज्ञानांमध्ये अंमलबजावणी संदर्भ व्यवस्थापनासाठी एकसंध दृष्टीकोन तयार करते, ज्यामुळे सानुकूल एकत्रीकरण कोडची गरज कमी होते तर प्रणाली डेटा पाईपलाइनमध्ये प्रवाहित होताना अर्थपूर्ण संदर्भ राखण्याची क्षमता वाढते.
-
-### विविध डेटा स्ट्रिमिंग फ्रेमवर्क्समधील MCP
-
-हे उदाहरणे सध्याच्या MCP तपशीलांचे पालन करतात जे JSON-RPC आधारित प्रोटोकॉल असून वेगळ्या ट्रान्सपोर्ट यंत्रणा वापरतात. कोड दाखवतो की कसे तुम्ही कस्टम ट्रान्सपोर्ट अंमलात आणू शकता जे Kafka आणि Pulsar सारख्या स्ट्रिमिंग प्लॅटफॉर्म्सशी एकत्रित होतात आणि MCP प्रोटोकॉलशी पूर्ण सुसंगत राहतात.
-
-हे उदाहरणे दर्शवितात की कसे स्ट्रिमिंग प्लॅटफॉर्म्स MCP सोबत एकत्रित करून वास्तविक वेळ डेटा प्रक्रिया करू शकतात, जे MCP च्या मध्यवर्ती असलेल्या संदर्भ-जागरूकतेचे संरक्षण करतात. ही पध्दत जून 2025 पर्यंत उपलब्ध असलेल्या MCP तपशिलांचा नेमका प्रतिबिंब दाखवते.
-
-MCP लोकप्रिय स्ट्रिमिंग फ्रेमवर्क्ससह एकत्रित करता येते जे खालीलप्रमाणे:
-
-#### Apache Kafka चे एकत्रीकरण
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# MCP ला Kafka शी जोडण्याकरिता सानुकूल ट्रान्सपोर्ट वर्ग
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # संदेश मूल्य JSON-RPC म्हणून पार्स करा
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # कॉलबॅक ट्रिगर करा
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Kafka MCP ट्रान्सपोर्टचा उदाहरण वापर
-async def kafka_mcp_example():
-    # Kafka ट्रान्सपोर्टसह MCP क्लायंट तयार करा
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # Kafka ट्रान्सपोर्ट तयार करा आणि कनेक्ट करा
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # MCP सत्र प्रारंभ करा
-        await client.initialize()
-        
-        # MCP द्वारे टूल चालवण्याचा उदाहरण
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # स्वच्छ शटडाउन
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# उदाहरण चालवा
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### Apache Pulsarची अंमलबजावणी
+`--check` दोन्ही प्रयोगशाळा पुन्हा चालवते आणि नव्या कॅप्चरची जतन केलेल्या
+चाचणी-नमुन्यांशी तुलना करते. हे छापते `Checked 3 fixtures: a fresh capture of each lab matches.`
+स्क्रिप्ट `--check` शिवाय चालवा, म्हणजे प्रयोगशाळा बदलल्यानंतर चाचणी-नमुने पुन्हा लिहिले जातील.
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) फक्त जतन केलेले चाचणी-नमुने वाचते, त्यामुळे त्याला
+नेटवर्कची गरज नाही. ते शेवटी `Ran 19 tests` आणि `OK`दाखवते; प्रत्येक चाचणीचे नाव ती तपासत असलेल्या दाव्यानुसार दिलेले असते, जसे की
+प्रत्येक उतारा प्रति संदेश एका ओळीत संक्षिप्त केला आहे:
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+प्रत्येक उतारा प्रति संदेश एका ओळीत संक्षिप्त केला आहे:
 
-# पल्पसर वापरणारा सानुकूल MCP ट्रान्सपोर्ट तयार करा
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # टाइमआउटसह नॉन-ब्लॉकिंग रीसिव्ह
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # संदेश प्रक्रिया करा
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # संदेशाची मान्यता द्या
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # त्रुटी असल्यास नकारात्मक मान्यता द्या
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # टाइमआउट किंवा इतर अपवाद हाताळा
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` क्लायंटकडून सर्व्हरकडे, `<-` सर्व्हरकडून क्लायंटकडे, आणि `XX` सर्व्हरकडून आलेला
+  चाचणी रिलेने टाकून दिलेला संदेश.
+- `#` ओळी क्लायंट अॅपने काय पाहिले किंवा प्रयोगशाळेने केलेली एखादी पायरी दाखवतात.
+- उताऱ्यांमधून `jsonrpc`प्रति-विनंती `_meta` (प्रोटोकॉल आवृत्ती,
+  क्लायंट माहिती आणि क्षमता)कॅशे सूचना, TTL, टास्क टाइमस्टॅम्प,
+  `isError: false`सामग्री `type`आणि संसाधनाचे `uri` आणि `mimeType` यांचा
+  वाचन परिणामांमध्ये समावेश नाही. तसेच `server/discover` आणि `tools/list`
+  विनिमयही वगळले आहेत. त्यात `progressToken` आणि सदस्यता ID ठेवले आहेत. चाचणी-नमुन्यांमध्ये
+  प्रत्येक संदेश असतो आणि `test_readme_excerpts_come_from_the_fixtures`
+  प्रत्येक उतारा ओळ त्यांच्याशी तपासते.
 
-# प्रवाहित डेटा प्रक्रिया करणारा नमुना MCP साधन परिभाषित करा
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # MCP संदर्भाचा वापर करून उदाहरण प्रक्रिया
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # MCP मधून संभाषण संदर्भ प्रवेश करा
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # सुधारित संदर्भासह निकाल परत करा
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### अपयश ट्रेस: नंतर पुन्हा विचारा
 
-# पल्पसर ट्रान्सपोर्ट वापरून उदाहरण MCP सर्व्हर अंमलबजावणी
-async def run_mcp_server_with_pulsar():
-    # MCP सर्व्हर तयार करा
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # आमचे साधन नोंदणी करा
-    server.register_tool(process_streaming_data)
-    
-    # पल्पसर ट्रान्सपोर्ट तयार करा आणि कनेक्ट करा
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # पल्पसर ट्रान्सपोर्टसह सर्व्हर सुरू करा
-        await server.run(transport)
-    finally:
-        await transport.close()
+स्रोत: [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+यामधून कॅप्चर केले [Python Tasks प्रयोगशाळेतून](../mcp-tasks/solution/python/README.md)
+मेमरीमधील Streamable HTTP वर. प्रत्येक `->` आणि `<-` जोडीमध्ये एक POST आणि त्याचा
+HTTP प्रतिसाद असतो. Alice आणि Bob हे स्वतंत्र क्लायंट असून प्रत्येकाचे स्वतःचे bearer
+टोकन आहेत, त्यामुळे प्रत्येकाची विनंती ID 1 पासून सुरू होते आणि `server/discover`. `<taskId>`
+यादृच्छिक टास्क ID ची जागा घेते; चाचणी-नमुन्यात कधीही `Authorization`
+हेडर नोंदवला जात नाही.
 
-# सर्व्हर चालवा
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### तैनातीसाठी सर्वोत्तम पद्धती
+**यातून काय दिसते:** टास्क हँडल ही प्रमाणीकरणाची माहिती नाही आणि रद्दीकरणाची
+पावती म्हणजे काम संपले असे नाही. Bob ला नकार दिला जातो आणि Alice चे टास्क
+राहते `working` जोपर्यंत नंतरच्या पोलमध्ये `cancelled`.
 
-MCP वास्तविक वेळ स्ट्रिमिंगमध्ये अंमलात आणताना:
+स्थिती दिसत नाही `tasks/get` उत्तरात, `resultType: "complete"` उत्तराचे वर्णन करते,
+आणि `status` टास्कचे वर्णन करते. हे नियम
+[Tasks specification](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **दोष सहिष्णुतेसाठी डिझाइन करा**:
-   - योग्य त्रुटी हाताळणी अंमलात आणा
-   - अपयशी संदेशांसाठी मृत-पत्र पात्र वापरा
-   - अंतिम प्रक्रियाकारक तयार करा
+- [टास्क रद्दीकरण](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  “यशस्वी झाल्यास, सर्व्हरने **करणे आवश्यक आहे** रिकाम्या
+  निकालासह विनंतीची पावती द्यावी.” टास्कची दिसणारी स्थिती "**शकते** तशीच राहू शकते `working` (किंवा इतर
+  अंतिम नसलेली स्थिती) पावतीनंतरही.” “रद्दीकरण हे
+  **सहकार्यात्मक आहे**: विनंती हेतू दर्शवते आणि सर्व्हर ते
+  केव्हा आणि कसे मान्य करायचे हे ठरवतो.”
+- [सुरक्षाविषयक विचार](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  “सर्व्हरने **करणे आवश्यक आहे** प्रत्येक टास्क-संबंधित विनंतीवर प्रमाणीकरण आणि अधिकृतता तपासणी करणे
+  आवश्यक आहे, जेणेकरून क्लायंटला त्या
+  टास्कमध्ये प्रवेश करण्याची परवानगी आहे याची खात्री होईल.”
+- [टास्क पोलिंग](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  “क्लायंटने **करणे उचित आहे** टास्क ID टिकाऊ संचयनात जतन करणे, जेणेकरून पोलिंग
+  क्रॅश किंवा रीस्टार्टनंतर पुन्हा सुरू करता येईल.”
 
-2. **कार्यक्षमतेसाठी ऑप्टिमाइझ करा**:
-   - योग्य बफर आकार कॉन्फिगर करा
-   - योग्य ठिकाणी गुच्छित प्रक्रिया वापरा
-   - बॅकप्रेशर यंत्रणा लागू करा
+“अवैध किंवा अस्तित्वात नसलेल्या `taskId`साठी, specification मधील
+[प्रोटोकॉल त्रुटी](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+असे सांगतात: “सर्व्हरने **करणे आवश्यक आहे** ही त्रुटी `tasks/get`साठी परत करणे,” म्हणजे `-32602`.
+specification दुसऱ्या कॉलरच्या टास्कसाठी त्रुटी परिभाषित करत नाही. तीच
+`-32602` परत करणे ही प्रयोगशाळेची
+[पद्धत आहे](../mcp-tasks/README.md#practice-in-this-lab), त्यामुळे कॉलरला दुसऱ्या कोणाचे टास्क अस्तित्वात आहे की नाही हे
+कळू शकत नाही. क्लायंटने
+वापरल्यावर पोलिंग थांबवण्याचीही specification परवानगी देते. परिणाम महत्त्वाचा असल्यास, `tasks/cancel`पोलिंग सुरू ठेवा: काम अजूनही
+पूर्ण होऊ शकते `completed`.
 
-3. **निगराणी आणि निरीक्षण करा**:
-   - स्ट्रिम प्रक्रिया मेट्रिक्स ट्रॅक करा
-   - संदर्भ प्रसारण निरीक्षण करा
-   - अपवादांसाठी अलर्ट सेट करा
+### अपयश ट्रेस: कॅटलॉग बदलल्यावर मला कळवा
 
-4. **तुमच्या स्ट्रिम्सची सुरक्षा करा**:
-   - संवेदनशील डेटासाठी एन्क्रिप्शन अंमलात आणा
-   - प्रमाणीकरण आणि अधिकृतता वापरा
-   - योग्य प्रवेश नियंत्रण लागू करा
+स्रोत:
+[subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+यामधून कॅप्चर केले [subscriptions प्रयोगशाळेतून](../../03-GettingStarted/19-subscriptions/README.md)
+अधिकृत SDK च्या मेमरीतील प्रवाहांवर; त्यांत
+stdio प्रमाणेच संदेश असतात. `A`, `writer`, आणि `B` हे एकाच सर्व्हरशी आणि
+एका बोर्डशी जोडलेली तीन क्लायंट कनेक्शन्स आहेत. विनंती ID SDK च्याच आहेत; काहीही लपवलेले नाही.
 
-
-### IoT आणि एज कंप्यूटिंगमध्ये MCP
-
-MCP IoT स्ट्रिमिंग बरोबर खालील सुविधा वाढवतो:
-
-- प्रक्रिया पाईपलाइनमध्ये डिव्हाइस संदर्भ जपणे
-- कार्यक्षम एज-टू-क्लाउड डेटा स्ट्रिमिंग सक्षम करणे
-- IoT डेटा स्ट्रिम्सवर वास्तविक वेळ विश्लेषण
-- संदर्भासह डिव्हाइस-टू-डिव्हाइस संवाद सुलभ करणे
-
-उदाहरण: स्मार्ट सिटी सेन्सर नेटवर्क्स
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**यातून काय दिसते:** नव्या ऐकण्याच्या प्रवाहाला नवी ID आणि नवी
+पावती मिळते, पण चुकलेला बदल मिळत नाही. क्लायंटला
+`Missed during disconnect` फक्त बोर्ड पुन्हा वाचल्यावरच कळते; बोर्डाची आवृत्ती
+० वरून १ झाली होती.
+
+हे नियम
+[Subscriptions](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+पृष्ठावरून आले आहेत:
+
+- [पावती](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  “सर्व्हरने **करणे आवश्यक आहे** पाठवणे `notifications/subscriptions/acknowledged` हे सदस्यतेची ID असलेला
+  पहिला संदेश म्हणून `_meta` मध्ये
+  `io.modelcontextprotocol/subscriptionId`".
+- [सौम्यपणे बंद होणे](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  निकालाचा प्रतिसाद न देता बंद होणारा ट्रान्सपोर्ट “
+  अनपेक्षितपणे डिस्कनेक्ट झाल्याचे दर्शवतो; क्लायंट **शकतो** पुन्हा कनेक्ट होण्याचे कारण
+  मानू शकतो.” stdio वर, “क्लायंटने **करणे आवश्यक आहे** पुन्हा पाठवणे `subscriptions/listen` यासाठी, जेणेकरून
+  सदस्यता पुन्हा स्थापित होईल — सर्व्हर पुनर्कनेक्शननंतर सदस्यतेची स्थिती जतन करत नाही.”
+  ”
+
+नव्या प्रवाहावर चुकलेला बदल पुन्हा वितरित होत नाही; त्यामुळे
+नव्या पावतीनंतर पुन्हा वाचल्याने क्लायंटला अद्ययावत माहिती मिळते. प्रयोगशाळा एका
+संसाधनाचे अद्यतने ऐकते. `toolsListChanged`, `promptsListChanged`, आणि
+`resourcesListChanged` फिल्टर त्याच ऐकण्याच्या प्रवाहाचा, पावतीचा आणि
+पुनर्प्राप्तीचा वापर करतात; मात्र या ट्रेसमध्ये त्यांची चाचणी होत नाही.
+
+### अपयश ट्रेस: या विनंतीची प्रगती कशी आहे ते सांगा
+
+स्रोत: [progress-request-status.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+subscriptions प्रयोगशाळेच्या `import_tasks` आणि `add_task` टूल्समधून
+त्याच मेमरीतील प्रवाहांवर कॅप्चर केले. कनेक्शन `C` वर ऐकण्याचा प्रवाह आधीपासून
+`listen-1` उघडा आहे. रिले दोन प्रतिसाद टाकून देते: `import_tasks` नंतरचा निकाल,
+दोन्ही प्रगती सूचनांनंतरचा, आणि की दिलेल्या `add_task`चा प्रतिसाद. SDK चा
+एक-सेकंदाचा टाइमआउट नंतर अहवाल देतो `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### आर्थिक व्यवहार आणि उच्च-गुणवतंत्र ट्रेडिंगमधील भूमिका
+**यातून काय दिसते:** प्रगती २ पैकी २ पर्यंत पोहोचली, पण प्रतिसाद आला नाही, त्यामुळे
+प्रगतीमुळे क्लायंटला काम सुरू असल्याचे कळले, ते कसे संपले हे नाही. क्लायंट
+वाचून इम्पोर्टचा निकाल जाणून घेतो आणि तोच लेखन पुन्हा नवीन विनंती म्हणून पाठवतो
+(ID 3 नव्हे, ID 4) त्याच ऑपरेशन कीसह; सर्व्हर ते
+दोनदा लागू करत नाही.
 
-MCP आर्थिक डेटा स्ट्रिमिंगसाठी महत्त्वपूर्ण फायदे प्रदान करतो:
+हे नियम विनिर्देशातून आले आहेत:
 
-- ट्रेडिंग निर्णयांसाठी अतितयल विलंब प्रक्रिया
-- संपूर्ण प्रक्रियेदरम्यान व्यवहार संदर्भ राखणे
-- संदर्भात्मक जाणीव असलेल्या क्लिष्ट घटना प्रक्रिया समर्थन
-- वितरित ट्रेडिंग सिस्टममधील डेटा सुसंगतता सुनिश्चित करणे
+- [बदलनोंद, मोठा बदल 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  "विनंतीच्या व्याप्तीतील सूचना, जसे की `notifications/progress` आणि
+  `notifications/message` या विनंतीच्या प्रतिसाद प्रवाहातून पाठवल्या जात राहतात
+  ज्या विनंतीशी त्या संबंधित आहेत, त्या प्रवाहातून; `subscriptions/listen` प्रवाहातून नाहीत."
+- [बदलनोंद, मोठा बदल 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  "प्रतिसाद प्रवाह खंडित झाल्यास सुरू असलेली विनंती गमावली जाते; क्लायंटनी **करणे**
+  ती नवीन विनंती म्हणून, नवीन विनंती ID सह, पुन्हा पाठवलीच पाहिजे."
+- [प्रगती](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  "प्रगती सूचना **करणे** पूर्ण झाल्यानंतर थांबल्या पाहिजेत."
+- [रद्द करणे](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  stdio वर, "क्लायंटने **करणे** एक सूचना `notifications/cancelled`
+  विनंती ID चा संदर्भ देणारी पाठवली पाहिजे." Streamable HTTP वर, "
+  SSE प्रतिसाद प्रवाह बंद करणे हाच रद्द करण्याचा संकेत आहे."
 
-### AI-चालित डेटा विश्लेषण सुधारणा
+या इन-मेमरी प्रवाहांमध्ये, stdio प्रमाणेच, लिसन अपडेट आणि प्रगती
+एकच चॅनेल वापरतात; `subscriptionId` आणि `progressToken` त्यांना वेगळे ठेवतात. Streamable HTTP वर,
+प्रगती `tools/call` POST च्या स्वतःच्या SSE
+प्रतिसाद प्रवाहातून गेली असती. `-32001` हा Python SDK मधील टाइमआउट कोड आहे, विनिर्देशातील त्रुटी नाही:
+बदलनोंदीत `-32000` हे `-32019` अंमलबजावणीवर अवलंबून ठेवले आहे. हा
+`operation_key` युक्तिवाद प्रयोगशाळेतील अभियांत्रिकी पद्धतीचा भाग आहे, प्रोटोकॉलचे
+वैशिष्ट्य नाही; पाहा [विश्वसनीयता साइडकार्स](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP स्ट्रिमिंग विश्लेषणासाठी नवीन शक्यता तयार करतो:
+## टूलमागे Kafka किंवा Pulsar जोडा
 
-- वास्तविक वेळ मॉडेल प्रशिक्षण आणि अनुमान
-- स्ट्रिमिंग डेटा कडून सतत शिक्षण
-- संदर्भ-जाणणारा वैशिष्ट्य काढणे
-- संदर्भ जतन करून बहु-मॉडेल अनुमान पाईपलाइन
+मानक MCP सर्व्हर सार्वजनिक इंटरफेस म्हणून ठेवा आणि अंतर्गतपणे ब्रोकर
+कन्झ्युमर वापरा. Kafka साठी, टॉपिक/पार्टिशन अधिकृतता,
+कन्झ्युमर-ग्रुप मालकी, ऑफसेट कमिट आणि डुप्लिकेट हाताळणी निश्चित करा. Pulsar साठी,
+सबस्क्रिप्शनचा प्रकार, पावत्या, नकारात्मक पावत्या आणि
+पुन्हा वितरणाचे धोरण निश्चित करा. अनुमत यादीतून बाहेर पडण्यासाठी मॉडेलने दिलेला टॉपिक किंवा सबस्क्रिप्शन
+वापरू नका.
 
-## भविष्यातील ट्रेंड्स आणि नवकल्पना
+अंतर्गत रांगा मर्यादित ठेवा आणि अमर्यादित मेमरीऐवजी बॅकप्रेशर वापरा.
+डेडलाइन आणि रद्दीकरण पुढे पाठवा, तसेच लाइफसायकल
+क्लीनअपमध्ये कन्झ्युमर्स बंद करा. प्राप्तीची पोच आणि यशस्वी प्रक्रिया यांत फरक ठेवा.
+तुमच्या अॅप्लिकेशनमधील अट पूर्ण झाल्यानंतरच सुरक्षित चेकपॉइंट नोंदवा.
+MCP किंवा ब्रोकर यांपैकी कोणतीही गोष्ट साइड इफेक्ट आपोआप अगदी एकदाच घडेल याची खात्री देत नाही.
 
-### वास्तविक वेळ वातावरणांमध्ये MCP चे उत्क्रांती
+IoT साठी, इव्हेंटची वेळ वापरा आणि उशिरा येणारी रीडिंग्स स्वीकारा. आर्थिक किंवा कार्यात्मक
+निर्णयांसाठी, कमी विलंब म्हणजे अचूकता असे समजू नका; जुना डेटा आणि
+क्रमाबाहेर आलेल्या डेटासाठी धोरणे ठरवा. विश्लेषणासाठी, रीप्ले/आणि बॅकफिल वर्कलोड वेगळे ठेवा
+आणि सामायिक कोट्यांचे संरक्षण करा.
 
-आम्हाला अपेक्षा आहे की MCP खालील क्षेत्रांमध्ये विकास करेल:
+## मर्यादांची चाचणी आणि पुरावे
 
-- **क्वांटम संगणक एकत्रीकरण**: क्वांटम-आधारित स्ट्रिमिंग सिस्टम्ससाठी तयारी करणे
-- **एज-नेटिव्ह प्रक्रिया**: अधिक संदर्भ-जाणणी प्रक्रिया एज उपकरणांवर हलवणे
-- **स्वयंचलित स्ट्रिमिंग व्यवस्थापन**: स्वयं-अनुकूल स्ट्रिमिंग पाईपलाइन
-- **फेडरेटेड स्ट्रिमिंग**: गोपनीयता राखून वितरित प्रक्रिया
+सिंथेटिक निरीक्षण उत्पादकाच्या जागी तुमच्या नियंत्रणातील ब्रोकर वापरा आणि
+मर्यादित टूल इंटरफेस कायम ठेवा. डुप्लिकेट आणि क्रमाबाहेर आलेले इव्हेंट, कन्झ्युमर
+अपयश, कालबाह्य कर्सर, रद्दीकरण आणि पूर्ण भरलेली अंतर्गत रांग यांची चाचणी घ्या. मोजा
+विनंतीचा विलंबच नव्हे, तर सुरुवातीपासून शेवटपर्यंत इव्हेंटचे वयही.
 
-### तंत्रज्ञानातील संभाव्य प्रगती
+स्थानिक उदाहरण MCP सीमारेषेची चाचणी घेते; ते प्रत्यक्ष
+Kafka/Pulsar कनेक्टिव्हिटी, टिकाऊ रीप्ले, क्लाउड डिप्लॉयमेंट, थ्रूपुट किंवा
+संपूर्ण इव्हेंट-प्रोसेसिंग प्लॅटफॉर्म सिद्ध करत नाही. तरतूद केलेल्या ब्रोकर्ससह त्यांची चाचणी घ्या.
 
-भविष्यात MCP स्ट्रिमिंगला आकार देणारी उदयोन्मुख तंत्रज्ञान:
+अपयशाच्या ट्रेसेसमध्ये इन-मेमरी ट्रान्सपोर्ट आणि बनावट घड्याळ वापरले आहे. त्या
+खरे नेटवर्क खंडित होणे, Streamable HTTP प्रतिसाद प्रवाह
+प्रगती सुरू असताना मध्येच तुटणे किंवा C# टास्क लॅब दाखवत नाहीत.
 
-1. **AI-ऑप्टिमाइझ्ड स्ट्रिमिंग प्रोटोकॉल्स**: AI कार्यभारांसाठी खास डिझाइन केलेले प्रोटोकॉल.
-2. **न्यूरोमॉर्फिक संगणक एकत्रीकरण**: मेंदूच्या प्रेरणेसारखे संगणन स्ट्रिम प्रक्रियेसाठी.
-3. **सर्व्हरलेस स्ट्रिमिंग**: इन्फ्रास्ट्रक्चर व्यवस्थापनाशिवाय घटना-चालित, स्केलेबल स्ट्रिमिंग.
-4. **वितरित संदर्भ संच**: जागतिक स्तरावर वितरित, तरीही अत्यंत सुसंगत संदर्भ व्यवस्थापन.
+## तपासा आणि उजळणी करा
 
-## व्यावहारिक सराव
+एका टूल कॉलमधील प्रगती प्रवाह ही टिकाऊ ब्रोकर सबस्क्रिप्शन असते का?
+नाही. तो त्या विनंतीशी संबंधित असतो; टिकाऊ रीप्ले आणि चेकपॉइंट्स या स्वतंत्र
+अॅप्लिकेशन आणि ब्रोकरशी संबंधित बाबी आहेत. स्थानिक उदाहरण मर्यादित
+सिंथेटिक बॅचवर प्रक्रिया करते; थेट इव्हेंट्सवर नाही.
 
-### सराव 1: मूलभूत MCP स्ट्रिमिंग पाईपलाइन तयार करणे
-
-या सरावात, तुम्ही शिकाल:
-
-- साधा MCP स्ट्रिमिंग वातावरण कॉन्फिगर करणे
-- स्ट्रिम प्रक्रिया करण्यासाठी संदर्भ हँडलर्स अंमलात आणणे
-- संदर्भ जपण्याची चाचणी आणि पडताळणी करणे
-
-### सराव 2: वास्तविक वेळ विश्लेषण डॅशबोर्ड तयार करणे
-
-पूर्ण अनुप्रयोग तयार करा जे:
-
-- MCP वापरून डेटा स्ट्रिम स्वीकारतो
-- संदर्भ राखत स्ट्रिम प्रक्रिया करतो
-- वास्तविक वेळेत निकालांचे दृश्य प्रदान करतो
-
-### सराव 3: MCP सह क्लिष्ट घटना प्रक्रिया अंमलात आणणे
-
-प्रगत सराव ज्यामध्ये:
-
-- स्ट्रिममध्ये नमुने शोधणे
-- अनेक स्ट्रिमवर संदर्भात्मक सहसंबंध
-- जपलेला संदर्भ असलेल्या क्लिष्ट घटना निर्माण करणे
-
-## अतिरिक्त संसाधने
-
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) - अधिकृत MCP तपशील आणि दस्तऐवजीकरण
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - स्ट्रिम प्रक्रिया साठी Kafka बद्दल शिका
-- [Apache Pulsar](https://pulsar.apache.org/) - एकात्मिक संदेशवहन आणि स्ट्रिमिंग प्लॅटफॉर्म
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - स्ट्रिमिंग आर्किटेक्चर्सवर सविस्तर पुस्तक
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - व्यवस्थापित इव्हेंट स्ट्रिमिंग सेवा
-- [MLflow Documentation](https://mlflow.org/docs/latest/index.html) - ML मॉडेल ट्रॅकिंग आणि तैनातीसाठी
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - वास्तविक वेळ संगणनेची प्रक्रिया फ्रेमवर्क
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - Apache Flink साठी मशीन लर्निंग लायब्ररी
-- [LangChain Documentation](https://python.langchain.com/docs/get_started/introduction) - LLMs सह अनुप्रयोग तयार करणे
-
-## शिकण्याचे परिणाम
-
-हा मॉड्युल पूर्ण केल्यावर, तुम्ही:
-
-- वास्तविक वेळ डेटा स्ट्रिमिंगच्या मूलभूत तत्वे आणि अडचणी समजून घेतील
-- मॉडेल संदर्भ प्रोटोकॉल (MCP) वास्तविक वेळ डेटा स्ट्रिमिंग कसे सुधारतो ते स्पष्ट करू शकतील
-- Kafka आणि Pulsar सारख्या लोकप्रिय फ्रेमवर्कचा वापर करून MCP-आधारित स्ट्रिमिंग सोल्यूशन्स लागू करू शकतील
-- MCP सह दोष-तयार, उच्च कार्यक्षम स्ट्रिमिंग आर्किटेक्चर डिझाइन आणि तैनात करू शकतील
-- MCP संकल्पना IoT, आर्थिक ट्रेडिंग आणि AI-चालित विश्लेषण वापर प्रकरणांमध्ये लागू करू शकतील
-- MCP-आधारित स्ट्रिमिंग तंत्रज्ञानातील उदयोन्मुख ट्रेंड्स आणि भविष्यातील नवकल्पना मूल्यांकन करू शकतील
+सर्व्हरने तुमच्या `tasks/cancel`ची पोच दिली आहे. काम थांबले आहे का?
+असे आवश्यक नाही. रद्दीकरण सहकार्याने होते, त्यामुळे निकाल
+महत्त्वाचा असल्यास तपासत राहा. आणि तुमचा लिसन प्रवाह खंडित झाल्यास, पुन्हा लिसन करा आणि पुन्हा वाचा: नवीन
+प्रवाहात तुम्ही चुकवलेले काहीही पुन्हा पाठवले जाणार नाही.
 
 ## पुढे काय
 
-- [5.11 Realtime Search](../mcp-realtimesearch/README.md)
+**मागील:** [वेब शोध](../web-search-mcp/README.md) ·
+**पुढील:** [रिअल-टाइम वेब शोध](../mcp-realtimesearch/README.md).
 
 ---
 
